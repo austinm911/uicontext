@@ -1,0 +1,603 @@
+import { UiSchema, type View } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import * as Agent from "../agent/Agent.ts"
+import { Button } from "../Button.ts"
+import { field } from "../Controls.ts"
+import { sx } from "../Sx.ts"
+import { color, font, radius, space } from "../tokens.stylex.ts"
+import type { Tone } from "../variants.ts"
+import { Empty, Skeleton } from "./States.ts"
+import { ConfirmDialog, formatDateTime, NoticeView, StatusBadge } from "./Status.ts"
+
+// K-ROUTINE: one routine (a schedule or a trigger that starts an agent or automation). Its trigger
+// in plain words with the parsed result, the time zone, the next run in the person's time zone,
+// pause and resume, test, the last few results, and a schedule editor whose preview the app
+// computes. A routine proposed by an agent waits for approve or decline.
+//
+// The app owns the routine: every change is an event it maps to a command, and its answer comes back
+// through props (`pending` while it's in flight, `refusal` when it's refused).
+
+export const RoutineState = Schema.Literals(["active", "paused", "ended", "proposed", "draft"])
+export type RoutineState = typeof RoutineState.Type
+
+export const RoutineTrigger = Schema.Struct({
+	kind: Schema.Literals(["schedule", "event", "webhook", "manual"]),
+	/** in plain words: "Every weekday at 9am", "When an issue enters Triage" */
+	text: Schema.String,
+	/** what the words were parsed into, shown beside them: "Mon–Fri 09:00", "0 9 * * 1-5" */
+	parsed: Schema.optional(Schema.String),
+})
+
+export const RoutineResult = Schema.Struct({
+	id: Schema.String,
+	/** ISO 8601 */
+	at: Schema.String,
+	outcome: Schema.Literals(["succeeded", "failed", "skipped", "running"]),
+	/** why it failed or was skipped */
+	reason: Schema.optional(Schema.String),
+	/** the run, task or turn it opened */
+	href: Schema.optional(Schema.String),
+})
+
+/** The app's reading of a schedule the person is typing, for the editor's preview. */
+export const SchedulePreview = Schema.Struct({
+	/** the text this preview is for; a preview for older text is ignored */
+	text: Schema.String,
+	parsed: Schema.optional(Schema.String),
+	/** the next few runs, ISO 8601 */
+	nextRuns: Schema.Array(Schema.String),
+	/** why it can't be saved: "Routines can run at most every hour." */
+	error: Schema.optional(Schema.String),
+})
+export type SchedulePreview = typeof SchedulePreview.Type
+
+export const RoutineAction = Schema.Literals(["pause", "resume", "test", "reschedule", "delete", "approve", "decline"])
+export type RoutineAction = typeof RoutineAction.Type
+
+export const RoutineCardProps = Schema.Struct({
+	id: Schema.String,
+	title: Schema.String,
+	trigger: RoutineTrigger,
+	state: RoutineState,
+	/** the product's word for the state: "On", "Turned off" */
+	stateLabel: Schema.optional(Schema.String),
+	/** why it's paused: "Paused after 3 failures in a row" */
+	pausedReason: Schema.optional(Schema.String),
+	/** ISO 8601, or null when nothing is scheduled */
+	nextRun: Schema.optional(Schema.NullOr(Schema.String)),
+	/** the person's time zone (IANA), for every time shown */
+	timeZone: Schema.String,
+	locale: Schema.optional(Schema.String),
+	/** the time zones the editor offers; defaults to every zone the runtime knows */
+	timeZones: Schema.optional(Schema.Array(Schema.String)),
+	lastResults: Schema.optional(Schema.Array(RoutineResult)),
+	/** a webhook trigger's address and key, shown once */
+	webhook: Schema.optional(Schema.Struct({ url: Schema.String, secret: Schema.optional(Schema.String) })),
+	/** what this person may do here; anything absent is hidden */
+	can: Schema.Array(RoutineAction),
+	/** labels the product uses: { test: "Run now", delete: "End routine" } */
+	labels: Schema.optional(
+		Schema.Struct({ test: Schema.optional(Schema.String), delete: Schema.optional(Schema.String) }),
+	),
+	/** why this person can't change it: "Only the owner changes this routine" */
+	readOnly: Schema.optional(Schema.String),
+	/** the action in flight, shown as busy */
+	pending: Schema.optional(Schema.NullOr(RoutineAction)),
+	/** the last refusal, in words */
+	refusal: Schema.optional(Schema.NullOr(Schema.String)),
+	preview: Schema.optional(SchedulePreview),
+	/** this card's id for agents; defaults to routine:<id> */
+	agentId: Schema.optional(Schema.String),
+})
+export type RoutineCardProps = typeof RoutineCardProps.Type
+
+const RoutineCardModel = Schema.Struct({
+	editing: Schema.Boolean,
+	draft: Schema.String,
+	zone: Schema.String,
+	confirming: Schema.Boolean,
+})
+type RoutineCardModel = typeof RoutineCardModel.Type
+
+const RoutineCardMessage = UiSchema.TaggedEnum({
+	ClickedPause: {},
+	ClickedResume: {},
+	ClickedTest: {},
+	ClickedApprove: {},
+	ClickedDecline: {},
+	ClickedEditSchedule: {},
+	UpdatedSchedule: { text: Schema.String },
+	ChoseTimeZone: { timeZone: Schema.String },
+	SubmittedSchedule: {},
+	ClickedCancelEdit: {},
+	ClickedDelete: {},
+	ClickedCancelDelete: {},
+	ConfirmedDelete: {},
+})
+
+export const RoutineCardEvents = UiSchema.TaggedEnum({
+	RequestedPause: { id: Schema.String },
+	RequestedResume: { id: Schema.String },
+	RequestedTest: { id: Schema.String },
+	RequestedApprove: { id: Schema.String },
+	RequestedDecline: { id: Schema.String },
+	/** the person is typing a schedule: answer with `preview` */
+	RequestedPreview: { id: Schema.String, text: Schema.String, timeZone: Schema.String },
+	RequestedReschedule: { id: Schema.String, text: Schema.String, timeZone: Schema.String },
+	RequestedDelete: { id: Schema.String },
+})
+
+const can = (props: RoutineCardProps, action: RoutineAction) =>
+	props.readOnly === undefined && props.can.includes(action) && (props.pending ?? null) === null
+
+const canPause = (p: RoutineCardProps) => can(p, "pause") && p.state === "active"
+const canResume = (p: RoutineCardProps) => can(p, "resume") && p.state === "paused"
+const canTest = (p: RoutineCardProps) => can(p, "test") && p.state !== "ended"
+const canAnswer = (p: RoutineCardProps, action: "approve" | "decline") => can(p, action) && p.state === "proposed"
+const canReschedule = (p: RoutineCardProps) =>
+	can(p, "reschedule") && p.trigger.kind === "schedule" && p.state !== "ended"
+
+/** A preview counts only for the text it was made for. */
+const previewFor = (props: RoutineCardProps, draft: string) =>
+	props.preview !== undefined && props.preview.text === draft ? props.preview : undefined
+
+const canSubmit = (model: RoutineCardModel, props: RoutineCardProps) =>
+	model.editing && model.draft.trim() !== "" && previewFor(props, model.draft)?.error === undefined
+
+const zonesOf = (props: RoutineCardProps): ReadonlyArray<string> => {
+	const zones =
+		props.timeZones ?? (typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [])
+	return zones.includes(props.timeZone) ? zones : [props.timeZone, ...zones]
+}
+
+/** Agents read the routine and its schedule, pause, resume, test, reschedule, and delete it with a person's confirmation. */
+const RoutineCardAgent = Agent.contract({
+	component: "RoutineCard",
+	message: RoutineCardMessage,
+	id: (props: RoutineCardProps) => props.agentId ?? `routine:${props.id}`,
+	label: (_model: RoutineCardModel, props) => `Routine: ${props.title}`,
+	snapshot: {
+		schema: Schema.Struct({
+			title: Schema.String,
+			state: Schema.String,
+			trigger: Schema.String,
+			nextRun: Schema.NullOr(Schema.String),
+			timeZone: Schema.String,
+			editing: Schema.NullOr(
+				Schema.Struct({ draft: Schema.String, zone: Schema.String, preview: Schema.NullOr(Schema.String) }),
+			),
+			pending: Schema.NullOr(Schema.String),
+			refusal: Schema.NullOr(Schema.String),
+		}),
+		from: (model, props) => {
+			const preview = previewFor(props, model.draft)
+			return {
+				title: props.title,
+				state: props.state,
+				trigger:
+					props.trigger.parsed === undefined ? props.trigger.text : `${props.trigger.text} (${props.trigger.parsed})`,
+				nextRun: props.nextRun ?? null,
+				timeZone: props.timeZone,
+				editing: model.editing
+					? {
+							draft: model.draft,
+							zone: model.zone,
+							preview: preview === undefined ? null : (preview.error ?? preview.parsed ?? preview.nextRuns.join(", ")),
+						}
+					: null,
+				pending: props.pending ?? null,
+				refusal: props.refusal ?? null,
+			}
+		},
+	},
+	actions: {
+		ClickedPause: { description: "Pause the routine", enabled: (_m, p) => canPause(p) },
+		ClickedResume: { description: "Resume the paused routine", enabled: (_m, p) => canResume(p) },
+		ClickedTest: { description: "Run the routine once now, as a test", enabled: (_m, p) => canTest(p) },
+		ClickedApprove: {
+			description: "Approve the routine an agent proposed",
+			enabled: (_m, p) => canAnswer(p, "approve"),
+		},
+		ClickedDecline: {
+			description: "Decline the routine an agent proposed",
+			enabled: (_m, p) => canAnswer(p, "decline"),
+		},
+		ClickedEditSchedule: {
+			description: "Open the schedule editor",
+			enabled: (m, p) => !m.editing && canReschedule(p),
+		},
+		UpdatedSchedule: {
+			description: "Type the schedule in plain words, as a person would: 'every weekday at 9am'",
+			enabled: (m) => m.editing,
+		},
+		ChoseTimeZone: {
+			description: "Choose the schedule's IANA time zone",
+			enabled: (m) => m.editing,
+			check: (_m, p, message: { readonly timeZone: string }) =>
+				zonesOf(p).includes(message.timeZone) ? undefined : `${message.timeZone} isn't a time zone this editor offers.`,
+		},
+		SubmittedSchedule: {
+			description: "Save the schedule being edited",
+			enabled: (m, p) => canSubmit(m, p),
+		},
+		ClickedDelete: {
+			description: "Ask to delete the routine (opens the confirmation)",
+			enabled: (m, p) => !m.confirming && can(p, "delete"),
+		},
+		ConfirmedDelete: {
+			description: "Delete the routine. Name it as your target.",
+			consequential: true,
+			enabled: (m, p) => m.confirming && can(p, "delete"),
+			target: (_m, p) => ({ id: p.id, title: p.title, state: p.state }),
+		},
+	},
+})
+
+const styles = stylex.create({
+	card: {
+		display: "flex",
+		flexDirection: "column",
+		gap: space.md,
+		padding: space.lg,
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.raised,
+		color: color.fg,
+		fontSize: font.base,
+	},
+	proposed: { borderColor: `color-mix(in srgb, ${color.warning} 45%, ${color.line})` },
+	ended: { opacity: 0.75 },
+	head: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
+	title: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: font.base, fontWeight: 600, overflowWrap: "anywhere" },
+	facts: { display: "grid", gridTemplateColumns: "max-content 1fr", gap: `${space.xs} ${space.lg}`, margin: 0 },
+	dt: { fontSize: font.sm, color: color.faint },
+	dd: { margin: 0, fontSize: font.sm, minWidth: 0, overflowWrap: "anywhere" },
+	parsed: { marginInlineStart: space.md, fontFamily: font.mono, fontSize: font.xs, color: color.muted },
+	zone: { color: color.muted },
+	list: { display: "flex", flexDirection: "column", gap: space.md },
+	results: { display: "flex", flexWrap: "wrap", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
+	result: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.xs, color: color.muted },
+	resultLink: {
+		color: "inherit",
+		textUnderlineOffset: 2,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	actions: { display: "flex", flexWrap: "wrap", gap: space.sm },
+	editor: {
+		display: "flex",
+		flexDirection: "column",
+		gap: space.md,
+		margin: 0,
+		padding: space.md,
+		borderRadius: radius.md,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.panel,
+	},
+	row: { display: "flex", flexWrap: "wrap", gap: space.md, alignItems: "flex-end" },
+	grow: { flexGrow: 1, minWidth: 200 },
+	select: { height: 36 },
+	previewList: { margin: 0, paddingInlineStart: space.xl, fontSize: font.sm, color: color.muted },
+	previewError: { margin: 0, fontSize: font.sm, color: color.danger },
+	secret: { fontFamily: font.mono, fontSize: font.sm },
+	hint: { margin: 0, fontSize: font.sm, color: color.faint },
+})
+
+const stateTone: Record<RoutineState, Tone> = {
+	active: "success",
+	paused: "warning",
+	ended: "neutral",
+	proposed: "warning",
+	draft: "neutral",
+}
+const stateWords: Record<RoutineState, string> = {
+	active: "Active",
+	paused: "Paused",
+	ended: "Ended",
+	proposed: "Waiting for you",
+	draft: "Draft",
+}
+const resultTone = { succeeded: "success", failed: "danger", skipped: "neutral", running: "info" } as const
+const resultWords = { succeeded: "Succeeded", failed: "Failed", skipped: "Skipped", running: "Running" } as const
+const triggerWords = { schedule: "Schedule", event: "Trigger", webhook: "Webhook", manual: "Trigger" } as const
+
+/**
+ * A routine card. Put several in a `RoutineList`. Give each a `key`.
+ *
+ *   RoutineCard(h, { key: r.id, props: { ...r, timeZone: me.timeZone, can: ["pause", "resume", "test"] },
+ *     onEmit: { RequestedPause: ({ id }) => Msg.RequestedPauseRoutine({ id }), ... } })
+ */
+export const RoutineCard = Html.component({
+	name: "RoutineCard",
+	props: RoutineCardProps,
+	model: RoutineCardModel,
+	message: RoutineCardMessage,
+	events: RoutineCardEvents,
+}).make({
+	init: ({ props }) => ({ editing: false, draft: "", zone: props.timeZone, confirming: false }),
+	subscriptions: ($) => [RoutineCardAgent($)],
+	update: {
+		ClickedPause: ($) => (canPause($.props) ? $.emit(RoutineCardEvents.RequestedPause({ id: $.props.id })) : $.model),
+		ClickedResume: ($) =>
+			canResume($.props) ? $.emit(RoutineCardEvents.RequestedResume({ id: $.props.id })) : $.model,
+		ClickedTest: ($) => (canTest($.props) ? $.emit(RoutineCardEvents.RequestedTest({ id: $.props.id })) : $.model),
+		ClickedApprove: ($) =>
+			canAnswer($.props, "approve") ? $.emit(RoutineCardEvents.RequestedApprove({ id: $.props.id })) : $.model,
+		ClickedDecline: ($) =>
+			canAnswer($.props, "decline") ? $.emit(RoutineCardEvents.RequestedDecline({ id: $.props.id })) : $.model,
+		ClickedEditSchedule: ($) => {
+			if (!canReschedule($.props)) return $.model
+			// after a refusal, reopen on what the person typed; otherwise on the current schedule
+			const draft = ($.props.refusal ?? null) !== null && $.model.draft !== "" ? $.model.draft : $.props.trigger.text
+			return $.evolve({ editing: true, draft, zone: $.props.timeZone }).emit(
+				RoutineCardEvents.RequestedPreview({ id: $.props.id, text: draft, timeZone: $.props.timeZone }),
+			)
+		},
+		UpdatedSchedule: ($, { text }) =>
+			$.model.editing
+				? $.evolve({ draft: text }).emit(
+						RoutineCardEvents.RequestedPreview({ id: $.props.id, text, timeZone: $.model.zone }),
+					)
+				: $.model,
+		ChoseTimeZone: ($, { timeZone }) =>
+			$.model.editing
+				? $.evolve({ zone: timeZone }).emit(
+						RoutineCardEvents.RequestedPreview({ id: $.props.id, text: $.model.draft, timeZone }),
+					)
+				: $.model,
+		SubmittedSchedule: ($) =>
+			canSubmit($.model, $.props)
+				? $.evolve({ editing: false }).emit(
+						RoutineCardEvents.RequestedReschedule({
+							id: $.props.id,
+							text: $.model.draft.trim(),
+							timeZone: $.model.zone,
+						}),
+					)
+				: $.model,
+		ClickedCancelEdit: ($) => $.evolve({ editing: false, draft: "" }),
+		ClickedDelete: ($) => (can($.props, "delete") ? $.evolve({ confirming: true }) : $.model),
+		ClickedCancelDelete: ($) => $.evolve({ confirming: false }),
+		ConfirmedDelete: ($) =>
+			$.model.confirming && can($.props, "delete")
+				? $.evolve({ confirming: false }).emit(RoutineCardEvents.RequestedDelete({ id: $.props.id }))
+				: $.evolve({ confirming: false }),
+	},
+	view: (h, model) => {
+		const p = h.props
+		const where = { timeZone: p.timeZone, locale: p.locale }
+		const titleId = `routine-${p.id}-title`
+		const pending = p.pending ?? null
+		const busy = (action: RoutineAction, label: string, busyLabel: string) => (pending === action ? busyLabel : label)
+		const preview = previewFor(p, model.draft)
+		const deleteLabel = p.labels?.delete ?? "Delete"
+		return h.article
+			.attrs({
+				"aria-labelledby": titleId,
+				"aria-busy": pending !== null ? "true" : undefined,
+				...sx(styles.card, p.state === "proposed" && styles.proposed, p.state === "ended" && styles.ended),
+			})
+			.children(
+				h.header
+					.attrs(sx(styles.head))
+					.children(
+						h.h3.attrs({ id: titleId, ...sx(styles.title) }).children(p.title),
+						StatusBadge(h, { tone: stateTone[p.state], label: p.stateLabel ?? stateWords[p.state] }),
+					),
+				h.dl
+					.attrs(sx(styles.facts))
+					.children(
+						h.dt.attrs(sx(styles.dt)).children(triggerWords[p.trigger.kind]),
+						h.dd
+							.attrs(sx(styles.dd))
+							.children(
+								p.trigger.text,
+								p.trigger.parsed !== undefined && h.code.attrs(sx(styles.parsed)).children(p.trigger.parsed),
+							),
+						p.trigger.kind === "schedule" && h.dt.attrs(sx(styles.dt)).children("Time zone"),
+						p.trigger.kind === "schedule" && h.dd.attrs(sx(styles.dd, styles.zone)).children(p.timeZone),
+						p.nextRun !== undefined && h.dt.attrs(sx(styles.dt)).children("Next run"),
+						p.nextRun !== undefined &&
+							h.dd
+								.attrs(sx(styles.dd))
+								.children(
+									p.nextRun === null
+										? p.state === "paused"
+											? "Not while paused"
+											: "Nothing scheduled"
+										: h.time.attrs({ datetime: p.nextRun }).children(formatDateTime(p.nextRun, where, { zone: true })),
+								),
+					),
+				p.webhook !== undefined &&
+					h.div.attrs(sx(styles.editor)).children(
+						h.label
+							.attrs(sx(field.label))
+							.children(
+								"Address",
+								h.input
+									.attrs({ type: "text", readonly: "readonly", ...sx(field.input, styles.secret) })
+									.value(p.webhook.url),
+							),
+						p.webhook.secret !== undefined &&
+							h.label.attrs(sx(field.label)).children(
+								"Key",
+								h.input
+									.attrs({
+										type: "text",
+										readonly: "readonly",
+										autocomplete: "off",
+										...sx(field.input, styles.secret),
+									})
+									.value(p.webhook.secret),
+							),
+						p.webhook.secret !== undefined &&
+							h.p.attrs(sx(styles.hint)).children("Copy the key now. It won't be shown again."),
+					),
+				p.state === "paused" &&
+					p.pausedReason !== undefined &&
+					NoticeView(h, { tone: "warning", text: p.pausedReason }),
+				p.readOnly !== undefined && NoticeView(h, { tone: "neutral", text: p.readOnly }),
+				(p.refusal ?? null) !== null && NoticeView(h, { tone: "danger", text: p.refusal ?? "" }),
+				p.lastResults !== undefined &&
+					p.lastResults.length > 0 &&
+					h.ul.attrs({ "aria-label": "Recent results", ...sx(styles.results) }).children(
+						...p.lastResults.map((r) => {
+							const label = `${resultWords[r.outcome]} · ${formatDateTime(r.at, where)}${r.reason === undefined ? "" : ` · ${r.reason}`}`
+							return h.li
+								.key(r.id)
+								.attrs(sx(styles.result))
+								.children(
+									StatusBadge(h, { tone: resultTone[r.outcome], label: resultWords[r.outcome] }),
+									r.href === undefined
+										? h.span.children(formatDateTime(r.at, where))
+										: h.a
+												.attrs({ href: r.href, "aria-label": label, ...sx(styles.resultLink) })
+												.children(formatDateTime(r.at, where)),
+								)
+						}),
+					),
+				model.editing &&
+					h.form
+						.attrs({ "aria-label": `Schedule for ${p.title}`, ...sx(styles.editor) })
+						.on("submit", RoutineCardMessage.SubmittedSchedule())
+						.children(
+							h.div.attrs(sx(styles.row)).children(
+								h.label.attrs(sx(field.label, styles.grow)).children(
+									"When should it run?",
+									h.input
+										.attrs({
+											type: "text",
+											name: "schedule",
+											required: "required",
+											autocomplete: "off",
+											...sx(field.input),
+										})
+										.value(model.draft)
+										.on("input", ({ value }) => RoutineCardMessage.UpdatedSchedule({ text: value })),
+								),
+								h.label.attrs(sx(field.label)).children(
+									"Time zone",
+									h.select
+										.attrs({ name: "timeZone", ...sx(field.input, styles.select) })
+										.value(model.zone)
+										.on("change", ({ value }) => RoutineCardMessage.ChoseTimeZone({ timeZone: value }))
+										.children(...zonesOf(p).map((z) => h.option.key(z).attrs({ value: z }).children(z))),
+								),
+							),
+							h.div
+								.attrs({ role: "status", "aria-live": "polite" })
+								.children(
+									preview?.error !== undefined && h.p.attrs(sx(styles.previewError)).children(preview.error),
+									preview !== undefined &&
+										preview.error === undefined &&
+										h.p
+											.attrs(sx(styles.hint))
+											.children(preview.parsed !== undefined ? `Understood as ${preview.parsed}.` : "Next runs:"),
+									preview !== undefined &&
+										preview.error === undefined &&
+										preview.nextRuns.length > 0 &&
+										h.ol
+											.attrs({ "aria-label": "Next runs", ...sx(styles.previewList) })
+											.children(
+												...preview.nextRuns.map((at) =>
+													h.li
+														.key(at)
+														.children(
+															h.time
+																.attrs({ datetime: at })
+																.children(
+																	formatDateTime(at, { timeZone: model.zone, locale: p.locale }, { zone: true }),
+																),
+														),
+												),
+											),
+								),
+							h.div
+								.attrs(sx(styles.actions))
+								.children(
+									Button(h, { type: "submit", tone: "primary", size: "sm" })
+										.disabled(!canSubmit(model, p))
+										.children("Save schedule"),
+									Button(h, { size: "sm", emphasis: "ghost" })
+										.on("click", RoutineCardMessage.ClickedCancelEdit())
+										.children("Cancel"),
+								),
+						),
+				h.div.attrs(sx(styles.actions)).children(
+					p.state === "proposed" &&
+						p.can.includes("approve") &&
+						Button(h, { tone: "primary", size: "sm" })
+							.disabled(!canAnswer(p, "approve"))
+							.on("click", RoutineCardMessage.ClickedApprove())
+							.children(busy("approve", "Approve", "Approving…")),
+					p.state === "proposed" &&
+						p.can.includes("decline") &&
+						Button(h, { size: "sm" })
+							.disabled(!canAnswer(p, "decline"))
+							.on("click", RoutineCardMessage.ClickedDecline())
+							.children(busy("decline", "Decline", "Declining…")),
+					p.state === "active" &&
+						p.can.includes("pause") &&
+						Button(h, { size: "sm" })
+							.disabled(!canPause(p))
+							.on("click", RoutineCardMessage.ClickedPause())
+							.children(busy("pause", "Pause", "Pausing…")),
+					p.state === "paused" &&
+						p.can.includes("resume") &&
+						Button(h, { size: "sm", tone: "primary", emphasis: "soft" })
+							.disabled(!canResume(p))
+							.on("click", RoutineCardMessage.ClickedResume())
+							.children(busy("resume", "Resume", "Resuming…")),
+					p.can.includes("test") &&
+						p.state !== "ended" &&
+						Button(h, { size: "sm" })
+							.disabled(!canTest(p))
+							.on("click", RoutineCardMessage.ClickedTest())
+							.children(busy("test", p.labels?.test ?? "Test", "Running…")),
+					p.can.includes("reschedule") &&
+						p.trigger.kind === "schedule" &&
+						p.state !== "ended" &&
+						!model.editing &&
+						Button(h, { size: "sm", emphasis: "ghost" })
+							.disabled(!canReschedule(p))
+							.on("click", RoutineCardMessage.ClickedEditSchedule())
+							.children(busy("reschedule", "Edit schedule", "Saving…")),
+					p.can.includes("delete") &&
+						Button(h, { size: "sm", tone: "danger", emphasis: "ghost" })
+							.disabled(!can(p, "delete"))
+							.on("click", RoutineCardMessage.ClickedDelete())
+							.children(busy("delete", deleteLabel, "Deleting…")),
+				),
+				ConfirmDialog(h, {
+					open: model.confirming,
+					title: `${deleteLabel} “${p.title}”?`,
+					description: "It stops running and won't start again. Past runs stay in the history.",
+					confirmLabel: deleteLabel,
+					onCancel: RoutineCardMessage.ClickedCancelDelete(),
+					onConfirm: RoutineCardMessage.ConfirmedDelete(),
+				}),
+			)
+	},
+})
+
+/** Routine cards with their loading and empty states. */
+export const RoutineList = <M, C extends View.Children<M>>(
+	h: Html.H<M>,
+	options: {
+		readonly status: "loading" | "ready"
+		readonly label?: string
+		/** "No routines yet", "Ask the agent to do something on a schedule" */
+		readonly empty: { readonly title: string; readonly hint?: string }
+		readonly children: C
+	},
+) =>
+	options.status === "loading"
+		? Skeleton(h, { label: "Loading routines", shape: "block" })
+		: options.children.length === 0
+			? Empty(h, options.empty)
+			: h.section.attrs({ "aria-label": options.label ?? "Routines", ...sx(styles.list) }).children(options.children)

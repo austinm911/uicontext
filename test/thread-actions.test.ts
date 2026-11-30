@@ -1,0 +1,131 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Story, TestHost } from "@effect/ui/testing"
+import { Effect, Schema } from "effect"
+import { describe, expect, it } from "vitest"
+import {
+	ThreadMessage,
+	ThreadView,
+	ThreadViewEvents,
+	ThreadViewMessage,
+	type ThreadViewProps,
+} from "../src/kit/Thread.ts"
+import { agentPage, renderHtml, run } from "./kitHarness.ts"
+
+// K-THREAD with per-message actions (ThreadView): buttons per message, a request per click, and an
+// agent action that names the message it applies to.
+
+const ada = { id: "u1", name: "Ada" }
+const scout = { id: "a1", name: "Scout", agent: true }
+const messages: ReadonlyArray<ThreadMessage> = [
+	{
+		id: "m1",
+		author: ada,
+		at: "9:41",
+		text: "Book the train.",
+		actions: [
+			{ id: "copy", label: "Copy", consequential: false },
+			{ id: "delete", label: "Delete", tone: "danger" },
+		],
+	},
+	{ id: "m2", author: scout, at: "9:42", text: "Booked the 10:15.", onBehalfOf: "Ada" },
+]
+const props: ThreadViewProps = { messages, me: "u1", label: "Conversation" }
+
+describe("K-THREAD actions", () => {
+	it("renders each message's actions as buttons in a named group, and none where there are none", async () => {
+		const html = await renderHtml(ThreadView, props)
+		expect(html).toMatch(/<ol [^>]*aria-label="Conversation"/u)
+		expect(html).toMatch(/role="group" aria-label="Actions for Ada&#x27;s message"|role="group" aria-label="Actions for Ada's message"/u)
+		expect(html).toMatch(/<button type="button"[^>]*>Delete<\/button>/u)
+		expect(html.match(/role="group"/gu)).toHaveLength(1)
+	})
+
+	it("asks for an action the message has, and nothing else", () =>
+		Effect.runPromise(
+			Effect.scoped(
+				Effect.map(Story.make(ThreadView, props), (s) => {
+					s.send(ThreadViewMessage.ClickedMessageAction({ message: "m1", action: "delete" })).emitted(
+						ThreadViewEvents.RequestedAction({ message: "m1", action: "delete" }),
+					)
+					s.send(ThreadViewMessage.ClickedMessageAction({ message: "m2", action: "delete" })).check((c) =>
+						expect(c.emitted).toHaveLength(0),
+					)
+				}),
+			),
+		))
+})
+
+const PageMessage = UiSchema.TaggedEnum({ Requested: { message: Schema.String, action: Schema.String } })
+const Page = Html.component({
+	name: "Page",
+	model: Schema.Struct({ messages: Schema.Array(ThreadMessage), copied: Schema.NullOr(Schema.String) }),
+	message: PageMessage,
+}).make({
+	init: () => ({ messages, copied: null }),
+	update: {
+		Requested: ($, { message, action }) =>
+			action === "delete"
+				? $.evolve({ messages: (all) => all.filter((m) => m.id !== message) })
+				: $.evolve({ copied: message }),
+	},
+	view: (h, model) =>
+		h.div.children(
+			ThreadView(h, {
+				props: { ...props, messages: model.messages },
+				onEmit: { RequestedAction: ({ message, action }) => PageMessage.Requested({ message, action }) },
+			}),
+			h.output.children(`copied=${model.copied ?? "-"}`),
+		),
+})
+
+describe("K-THREAD actions' agent contract", () => {
+	it("shows the latest messages with their actions; Delete is consequential and names the message", () =>
+		run(
+			Effect.gen(function* () {
+				const page = yield* agentPage(Page, {}, ["Thread.*"])
+				const snapshot = yield* page.snapshot()
+				expect(snapshot.components[0]).toMatchObject({
+					id: "thread:Conversation",
+					state: {
+						messages: 2,
+						latest: [
+							{ id: "m1", author: "Ada", agent: false, text: "Book the train.", actions: ["copy", "delete"] },
+							{ id: "m2", author: "Scout", agent: true, actions: [] },
+						],
+					},
+					actions: [{ name: "ClickedMessageAction", consequential: "sometimes" }],
+				})
+				const copied = yield* page.act({
+					id: "thread:Conversation",
+					action: "ClickedMessageAction",
+					input: { message: "m1", action: "copy" },
+				})
+				expect(copied.results[0].error).toBeUndefined()
+				const stale = yield* page.act({
+					id: "thread:Conversation",
+					action: "ClickedMessageAction",
+					input: { message: "m1", action: "delete" },
+					target: { id: "m1", author: "Ada", text: "Something else" },
+				})
+				expect(stale.results[0].error).toContain("What your input names is now")
+				const none = yield* page.act({
+					id: "thread:Conversation",
+					action: "ClickedMessageAction",
+					input: { message: "m2", action: "delete" },
+					target: { id: "m2", author: "Scout", text: "Booked the 10:15." },
+				})
+				expect(none.results[0].error).toContain("no action delete")
+				const deleted = yield* page.act({
+					id: "thread:Conversation",
+					action: "ClickedMessageAction",
+					input: { message: "m1", action: "delete" },
+					target: { id: "m1", author: "Ada", text: "Book the train." },
+				})
+				expect(deleted.results[0].after).toMatchObject({ messages: 1 })
+				yield* TestHost.settle
+				expect(page.root.text()).toContain("copied=m1")
+				expect(page.root.text()).not.toContain("Book the train.")
+			}),
+		))
+})

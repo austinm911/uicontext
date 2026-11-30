@@ -1,0 +1,109 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Schema } from "effect"
+import { afterEach, describe, expect, it } from "vitest"
+import { userEvent } from "vitest/browser"
+import { CommandMenu, isApplePlatform } from "../../src/kit/CommandMenu.ts"
+import { find, mount, until } from "./harness.ts"
+
+// K-CMD in a real browser: the trigger shows the platform's own shortcut, Ctrl K or ⌘K opens the
+// menu with focus in its input, and closing it gives focus back.
+
+const HostMessage = UiSchema.TaggedEnum({ Heard: { event: Schema.String } })
+
+const commands = [
+	{ id: "open-inbox", label: "Go to inbox", group: "Navigation" },
+	{ id: "change-status", label: "Change status…", group: "Issue" },
+	{ id: "status-done", label: "Done", parent: "change-status" },
+	{ id: "status-todo", label: "Todo", parent: "change-status" },
+]
+
+const Host = Html.component({
+	name: "Host",
+	model: Schema.Struct({ heard: Schema.Array(Schema.String) }),
+	message: HostMessage,
+}).make({
+	init: () => ({ heard: [] }),
+	update: { Heard: ($, { event }) => $.evolve({ heard: (h) => [...h, event] }) },
+	view: (h, model) =>
+		h.div.children(
+			h.button.attrs({ type: "button", id: "elsewhere" }).children("Elsewhere"),
+			CommandMenu(h, {
+				props: { commands, trigger: "Search" },
+				onEmit: {
+					RequestedCommand: ({ id }) => HostMessage.Heard({ event: `run:${id}` }),
+					Searched: () => undefined,
+					Opened: () => HostMessage.Heard({ event: "opened" }),
+					Closed: () => HostMessage.Heard({ event: "closed" }),
+				},
+			}),
+			h.output.children(model.heard.join(" ")),
+		),
+})
+
+let dispose = async () => {}
+afterEach(() => dispose())
+
+const visible = (root: ParentNode, selector: string) =>
+	[...root.querySelectorAll<HTMLElement>(selector)].flatMap((e) => (e.checkVisibility() ? [e.textContent] : []))
+
+const heard = (root: ParentNode) => root.querySelector("output")?.textContent ?? ""
+
+describe("K-CMD in the browser", () => {
+	it("shows the platform's own shortcut on its trigger", async () => {
+		const mounted = mount(Host, {})
+		dispose = mounted.dispose
+		const trigger = await find(mounted.root, 'button[aria-haspopup="dialog"]')
+		expect(trigger.getAttribute("aria-keyshortcuts")).toBe("Control+K Meta+K")
+		const apple = isApplePlatform()
+		await until(() => (trigger.dataset["apple"] !== undefined) === apple, "the mount reads the platform")
+		expect(visible(trigger, "kbd")).toEqual([apple ? "⌘K" : "Ctrl K"])
+	})
+
+	it("opens on Ctrl K and on ⌘K with focus in the input, and gives focus back on Escape", async () => {
+		const mounted = mount(Host, {})
+		dispose = mounted.dispose
+		const dialog = await find<HTMLDialogElement>(mounted.root, "dialog")
+		const elsewhere = await find(mounted.root, "#elsewhere")
+		for (const chord of ["{Control>}k{/Control}", "{Meta>}k{/Meta}"]) {
+			elsewhere.focus()
+			await userEvent.keyboard(chord)
+			await until(() => dialog.open, `${chord} opens the menu`)
+			const input = await find<HTMLInputElement>(dialog, 'input[role="combobox"]')
+			await until(() => document.activeElement === input, "focus is in the input")
+			const active = document.getElementById(input.getAttribute("aria-activedescendant") ?? "")
+			expect(active?.textContent).toContain("Go to inbox")
+			await userEvent.keyboard("{Escape}")
+			await until(() => !dialog.open, "Escape closes the menu")
+			await until(() => document.activeElement === elsewhere, "focus goes back where it was")
+		}
+		expect(heard(mounted.root)).toBe("opened closed opened closed")
+	})
+
+	it("opens from its trigger, keeps focus in the input through a page, and Escape steps back first", async () => {
+		const mounted = mount(Host, {})
+		dispose = mounted.dispose
+		const dialog = await find<HTMLDialogElement>(mounted.root, "dialog")
+		const trigger = await find(mounted.root, 'button[aria-haspopup="dialog"]')
+		await userEvent.click(trigger)
+		await until(() => dialog.open, "the trigger opens the menu")
+		const input = await find<HTMLInputElement>(dialog, 'input[role="combobox"]')
+		await until(() => document.activeElement === input, "focus is in the input")
+		// down to "Change status…", Enter opens its page
+		await userEvent.keyboard("{ArrowDown}{Enter}")
+		await until(() => visible(dialog, '[role="option"]').some((t) => t?.includes("Todo") === true), "the page opens")
+		expect(document.activeElement).toBe(input)
+		// Escape goes back a level, and the dialog stays open
+		await userEvent.keyboard("{Escape}")
+		await until(() => visible(dialog, '[role="option"]').some((t) => t?.includes("Go to inbox") === true), "back a level")
+		expect(dialog.open).toBe(true)
+		expect(document.activeElement).toBe(input)
+		// typing reaches into the pages; Enter runs and closes, and focus returns to the trigger
+		await userEvent.keyboard("done")
+		await until(() => input.value === "done", "the query is typed")
+		await userEvent.keyboard("{Enter}")
+		await until(() => !dialog.open, "running a command closes the menu")
+		expect(heard(mounted.root)).toBe("opened run:status-done closed")
+		await until(() => document.activeElement === trigger, "focus goes back to the trigger")
+	})
+})

@@ -1,0 +1,80 @@
+import { Command, Component, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Schema } from "effect"
+import { Button } from "./Button.ts"
+import { sx } from "./Sx.ts"
+import { color, font, space } from "./tokens.stylex.ts"
+
+const Message = UiSchema.TaggedEnum({
+	ClickedCopy: {},
+	CompletedCopy: { attempt: Schema.Number, copied: Schema.Boolean },
+	CompletedFeedbackDelay: { attempt: Schema.Number },
+})
+
+class WriteClipboard extends Command.Service<WriteClipboard>()("UIContext/WriteClipboard", {
+	args: { value: Schema.String, attempt: Schema.Number },
+	success: Message,
+	mode: "switch",
+}) {
+	static readonly layer = this.toLayer(({ value, attempt }) =>
+		Effect.tryPromise({
+			try: () => navigator.clipboard.writeText(value),
+			catch: () => "ClipboardUnavailable" as const,
+		}).pipe(
+			Effect.match({
+				onSuccess: () => Message.CompletedCopy({ attempt, copied: true }),
+				onFailure: () => Message.CompletedCopy({ attempt, copied: false }),
+			}),
+		),
+	)
+}
+
+const WaitForFeedback = Command.make(
+	"UIContext/WaitForCopyFeedback",
+	{ args: { attempt: Schema.Number }, mode: "switch" },
+	({ attempt }) => Effect.sleep(1600).pipe(Effect.as(Message.CompletedFeedbackDelay({ attempt }))),
+)
+
+const styles = stylex.create({
+	root: { display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+	status: { color: color.muted, fontSize: font.sm },
+})
+
+export const CopyButton = Html.component({
+	name: "CopyButton",
+	props: Schema.Struct({
+		value: Schema.String,
+		label: Schema.String,
+		accessibleName: Schema.optionalKey(Schema.String),
+	}),
+	model: Schema.Struct({
+		attempt: Schema.Number,
+		feedback: Schema.Literals(["idle", "copied", "failed"]),
+	}),
+	message: Message,
+	restore: false,
+}).make({
+	init: () => ({ attempt: 0, feedback: "idle" }),
+	update: {
+		ClickedCopy: ($) => {
+			const attempt = $.model.attempt + 1
+			return $.evolve({ attempt, feedback: "idle" }).run(WriteClipboard.make({ value: $.props.value, attempt }))
+		},
+		CompletedCopy: ($, { attempt, copied }) =>
+			attempt !== $.model.attempt ? $.model
+				: copied ? $.evolve({ feedback: "copied" }).run(WaitForFeedback.make({ attempt }))
+					: $.evolve({ feedback: "failed" }),
+		CompletedFeedbackDelay: ($, { attempt }) =>
+			attempt === $.model.attempt ? $.evolve({ feedback: "idle" }) : $.model,
+	},
+	view: (h, { feedback }) => h.span.attrs(sx(styles.root)).children(
+		Button(h, { size: "sm", emphasis: "outline" })
+			.attr("aria-label", h.props.accessibleName)
+			.on("click", Message.ClickedCopy())
+			.children(h.props.label),
+		h.span.attrs({ role: "status", ...sx(styles.status) }).children(
+			feedback === "copied" ? "Copied" : feedback === "failed" ? "Select the text to copy it." : "",
+		),
+	),
+}).pipe(Component.provide(WriteClipboard.layer))

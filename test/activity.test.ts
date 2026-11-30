@@ -1,0 +1,74 @@
+import { HtmlServer } from "@effect/ui/html"
+import { Story } from "@effect/ui/testing"
+import { Effect } from "effect"
+import { describe, expect, it } from "vitest"
+import {
+	Activity,
+	type ActivityEntry,
+	ActivityEvents,
+	ActivityMessage,
+	entryText,
+	groupEntries,
+	timeText,
+} from "../src/kit/Activity.ts"
+import type { Actor } from "../src/kit/Attribution.ts"
+
+// K-ACTIVITY: grouping, wording, relative times, restore, and the server-rendered feed.
+
+const ada: Actor = { id: "ada", name: "Ada", kind: "person" }
+const agent: Actor = { id: "scout", name: "Scout", kind: "agent" }
+
+const entries: ReadonlyArray<ActivityEntry> = [
+	{ id: "a", by: ada, action: "created the issue", at: "2026-11-29T10:00:00Z" },
+	{ id: "b", by: ada, action: "set the priority to", to: { label: "High" }, at: "2026-11-29T10:03:00Z" },
+	{
+		id: "c",
+		by: agent,
+		onBehalfOf: ada,
+		via: "Slack",
+		action: "added the label",
+		to: { label: "Bug" },
+		at: "2026-11-29T10:04:00Z",
+	},
+	{ id: "d", by: ada, action: "edited the description", restore: "Restore", at: "2026-11-29T10:05:00Z" },
+]
+
+describe("Activity", () => {
+	it("groups one actor's changes a few minutes apart, but never across actors or restorable versions", () => {
+		expect(groupEntries(entries).map((g) => g.map((e) => e.id))).toEqual([["a", "b"], ["c"], ["d"]])
+	})
+
+	it("words an agent's entry with the person it acted for", () => {
+		expect(entryText(entries[2]!)).toBe("Scout for Ada via Slack added the label to Bug")
+	})
+
+	it("says how long ago", () => {
+		expect(timeText("2026-11-29T10:00:00Z", "2026-11-29T12:00:00Z", "en")).toBe("2 hours ago")
+		expect(timeText("2026-11-29T11:59:40Z", "2026-11-29T12:00:00Z", "en")).toBe("this minute")
+	})
+
+	it("asks to restore only an entry that can be restored", () => {
+		const s = Story.start(Activity, { label: "Activity", entries })
+		s.send(ActivityMessage.ClickedRestore({ entry: "a" }))
+		expect(s.current.emitted).toEqual([])
+		s.send(ActivityMessage.ClickedRestore({ entry: "d" }))
+		s.emitted(ActivityEvents.RequestedRestore({ entry: "d" }))
+		const off = Story.start(Activity, { label: "Activity", entries, restoreDisabled: "A generation is in progress" })
+		off.send(ActivityMessage.ClickedRestore({ entry: "d" }))
+		expect(off.current.emitted).toEqual([])
+	})
+
+	it("renders the newest entries with a way to show earlier ones", async () => {
+		const many = Array.from({ length: 30 }, (_, i): ActivityEntry => ({
+			id: `e${i}`,
+			by: i % 2 === 0 ? ada : agent,
+			action: `step ${i}`,
+			at: `2026-11-29T${String(i % 24).padStart(2, "0")}:00:00Z`,
+		}))
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Activity, { label: "Activity", entries: many }))
+		expect(html).toContain("Show 10 earlier")
+		expect(html).toContain("step 29")
+		expect(html).not.toContain("step 9<")
+		expect(html).toContain('aria-label="Activity"')
+	})
+})

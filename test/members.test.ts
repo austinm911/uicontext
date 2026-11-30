@@ -1,0 +1,141 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Locator, TestHost } from "@effect/ui/testing"
+import { Effect, Schema } from "effect"
+import { describe, expect, it } from "vitest"
+import { Members, type MembersProps } from "../src/kit/Members.ts"
+import { run, ssr, withAgent } from "./kit-harness.ts"
+
+// K-MEMBERS: people with roles, role changes and removal as requests (removal confirmed inline), an
+// invite form that asks for a link, the link shown once, and an agent contract that never reads it.
+
+const HostMessage = UiSchema.TaggedEnum({ Heard: { event: Schema.String } })
+
+const roles = [
+	{ value: "owner", label: "Owner" },
+	{ value: "admin", label: "Admin" },
+	{ value: "member", label: "Member" },
+]
+
+const base: MembersProps = {
+	people: [
+		{ id: "u1", name: "Ana Lima", email: "ana@example.com", role: "owner" },
+		{ id: "u2", name: "Bo Chen", email: "bo@example.com", role: "member" },
+		{ id: "u3", name: "Cy Park", role: "member", gone: "Removed" },
+	],
+	roles,
+	me: "u1",
+	editable: ["u2"],
+	removable: ["u1", "u2"],
+	removeNote: "Their work goes to you.",
+	invite: { roles: ["member", "admin"], note: "A link works once, for a week." },
+	agentId: "members",
+}
+
+const Host = Html.component({
+	name: "Host",
+	props: Schema.Struct({ invitation: Schema.optional(Schema.String), loading: Schema.optional(Schema.Boolean) }),
+	model: Schema.Struct({ heard: Schema.Array(Schema.String) }),
+	message: HostMessage,
+}).make({
+	init: () => ({ heard: [] }),
+	update: { Heard: ($, { event }) => $.evolve({ heard: (h) => [...h, event] }) },
+	view: (h, model) =>
+		h.div.children(
+			Members(h, {
+				props: { ...base, people: h.props.loading === true ? null : base.people, invitation: h.props.invitation ?? null },
+				onEmit: {
+					RequestedInvite: ({ email, role }) => HostMessage.Heard({ event: `invite:${email}:${role}` }),
+					RequestedRole: ({ person, role }) => HostMessage.Heard({ event: `role:${person}:${role}` }),
+					RequestedRemove: ({ person }) => HostMessage.Heard({ event: `remove:${person}` }),
+				},
+			}),
+			h.output.children(model.heard.join(" ")),
+		),
+})
+
+const heard = (root: TestHost.TestRoot<any, any, any, any>) => Locator.textOf(root.get(Locator.tag("output")))
+
+describe("K-MEMBERS", () => {
+	it("lists people with their roles, marks you, and shows a role select only where you may change it", async () => {
+		const html = await ssr(Host, {})
+		expect(html).toContain("Ana Lima (you)")
+		expect(html).toContain(`aria-label="Bo Chen's role"`)
+		expect(html).not.toContain(`aria-label="Ana Lima's role"`)
+		expect(html).toContain("Removed")
+		// you can't remove yourself from here, and a removed person has nothing to do
+		expect(html).toContain('aria-label="Remove Bo Chen"')
+		expect(html).not.toContain('aria-label="Remove Ana Lima"')
+		expect(html).not.toContain('aria-label="Remove Cy Park"')
+		expect(html).toContain('<form aria-label="Invite someone"')
+		expect(await ssr(Host, { loading: true })).toContain("Loading people")
+	})
+
+	it("asks to change a role, and confirms a removal inline before asking", () =>
+		run(
+			Effect.gen(function* () {
+				const root = yield* TestHost.mount(Host, {})
+				yield* TestHost.settle
+				Locator.fire(root.get(Locator.attr("aria-label", "Bo Chen's role")), "change", { value: "admin" })
+				Locator.fire(root.get(Locator.attr("aria-label", "Remove Bo Chen")), "click", {})
+				yield* TestHost.settle
+				expect(root.text()).toContain("Their work goes to you.")
+				Locator.fire(root.get(Locator.text("Keep")), "click", {})
+				yield* TestHost.settle
+				expect(root.text()).not.toContain("Their work goes to you.")
+				Locator.fire(root.get(Locator.attr("aria-label", "Remove Bo Chen")), "click", {})
+				yield* TestHost.settle
+				const remove = root.all(Locator.tag("button")).find((b) => Locator.textOf(b) === "Remove")!
+				Locator.fire(remove, "click", {})
+				yield* TestHost.settle
+				expect(heard(root)).toBe("role:u2:admin remove:u2")
+			}),
+		))
+
+	it("asks for an invitation with the email and role, then shows the link once with Copy", () =>
+		run(
+			Effect.gen(function* () {
+				const root = yield* TestHost.mount(Host, {})
+				yield* TestHost.settle
+				Locator.fire(root.get(Locator.attr("type", "email")), "input", { value: " dee@example.com " })
+				const select = root.all(Locator.tag("select")).find((s) => s.attrs?.["aria-label"] === undefined)!
+				Locator.fire(select, "change", { value: "admin" })
+				yield* TestHost.settle
+				Locator.fire(root.get(Locator.attr("aria-label", "Invite someone")), "submit", {})
+				yield* TestHost.settle
+				expect(heard(root)).toBe("invite:dee@example.com:admin")
+				const shown = yield* TestHost.mount(Host, { invitation: "https://app.test/join/i1?code=k" })
+				yield* TestHost.settle
+				expect(Locator.textOf(shown.get(Locator.attr("role", "status")))).toContain("https://app.test/join/i1?code=k")
+				expect(shown.text()).toContain("Copy")
+			}),
+		))
+
+	it("lets agents invite, change roles and remove against the current state, but never read the link", () =>
+		run(
+			Effect.gen(function* () {
+				const { snapshot, act } = yield* withAgent(
+					Host,
+					{ invitation: "https://app.test/join/i1?code=secret" },
+					{ allow: ["Members.*"], confirm: true },
+				)
+				const state = (yield* snapshot("members")).state
+				expect(state.invitationMade).toBe(true)
+				expect(JSON.stringify(state)).not.toContain("secret")
+				const stale = yield* act([
+					{ id: "members", action: "ChangedRole", input: { person: "u2", role: "admin" }, target: { person: "u2", role: "admin" } },
+				])
+				expect(stale.results[0].error).toBeDefined()
+				const notYours = yield* act([
+					{ id: "members", action: "ChangedRole", input: { person: "u1", role: "member" }, target: { person: "u1", role: "owner" } },
+				])
+				expect(notYours.results[0].error).toContain("can't change Ana Lima's role")
+				const yourself = yield* act([
+					{ id: "members", action: "ConfirmedRemove", input: { person: "u1" }, target: { person: "u1", name: "Ana Lima" } },
+				])
+				expect(yourself.results[0].error).toContain("can't remove Ana Lima")
+				const role = yield* act([{ id: "members", action: "ChoseInviteRole", input: { role: "owner" } }])
+				expect(role.results[0].error).toContain("can't give owner")
+			}),
+		))
+})

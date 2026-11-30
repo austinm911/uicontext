@@ -1,0 +1,330 @@
+import { describe, expect, it } from "vitest"
+import {
+	backspaceAtStart,
+	type Block,
+	blockShortcut,
+	deleteAtEnd,
+	deleteRange,
+	fromHtml,
+	fromMarkdown,
+	fromText,
+	type HtmlNodeLike,
+	hiddenBlocks,
+	indentBlocks,
+	inlineShortcut,
+	insertMention,
+	numbering,
+	pressEnter,
+	rangeHasMark,
+	replaceRange,
+	revision,
+	safeHref,
+	setLink,
+	textIn,
+	toggleMark,
+	toMarkdown,
+} from "../src/kit/Blocks.ts"
+
+const ids = () => {
+	let n = 0
+	return () => {
+		n += 1
+		return `n${n}`
+	}
+}
+const p = (id: string, text: string, extra: Partial<Block> = {}): Block => ({
+	id,
+	type: "paragraph",
+	content: text === "" ? [] : [{ text }],
+	...extra,
+})
+const h2 = (id: string, text: string): Block => ({ ...p(id, text), type: "heading2" })
+const at = (block: string, offset: number) => ({ anchor: { block, offset }, focus: { block, offset } })
+const texts = (blocks: ReadonlyArray<Block>) => blocks.map((b) => `${b.type}:${b.content.map((i) => i.text).join("")}`)
+
+describe("K-EDITOR's block model", () => {
+	it("splits a line on Enter; lists continue, an empty item steps out, code takes a new line", () => {
+		const doc = [p("a", "Hello world")]
+		const split = pressEnter(doc, at("a", 5), ids())
+		expect(texts(split.blocks)).toEqual(["paragraph:Hello", "paragraph: world"])
+		expect(split.caret).toEqual({ block: "n1", offset: 0 })
+
+		const list = [p("a", "one", { type: "bulleted" })]
+		const next = pressEnter(list, at("a", 3), ids())
+		expect(texts(next.blocks)).toEqual(["bulleted:one", "bulleted:"])
+		const out = pressEnter(next.blocks, at("n1", 0), ids())
+		expect(texts(out.blocks)).toEqual(["bulleted:one", "paragraph:"])
+
+		const nested = [p("a", "", { type: "todo", indent: 1, checked: true })]
+		expect(pressEnter(nested, at("a", 0), ids()).blocks[0]).toMatchObject({ type: "todo", indent: 0 })
+
+		const code = [p("c", "let x", { type: "code" })]
+		expect(texts(pressEnter(code, at("c", 5), ids()).blocks)).toEqual(["code:let x\n"])
+
+		const heading = [p("h", "Title", { type: "heading1" })]
+		expect(texts(pressEnter(heading, at("h", 5), ids()).blocks)).toEqual(["heading1:Title", "paragraph:"])
+		// Enter at the start of a line opens one above and keeps the caret with the text
+		const above = pressEnter(heading, at("h", 0), ids())
+		expect(texts(above.blocks)).toEqual(["paragraph:", "heading1:Title"])
+		expect(above.caret).toEqual({ block: "h", offset: 0 })
+	})
+
+	it("Backspace at the start: a styled block becomes text, nested steps out, text joins the line above", () => {
+		const doc = [p("a", "First"), p("b", "Second", { type: "heading2" })]
+		const plain = backspaceAtStart(doc, "b")
+		expect(texts(plain.blocks)).toEqual(["paragraph:First", "paragraph:Second"])
+		const joined = backspaceAtStart(plain.blocks, "b")
+		expect(texts(joined.blocks)).toEqual(["paragraph:FirstSecond"])
+		expect(joined.caret).toEqual({ block: "a", offset: 5 })
+		expect(backspaceAtStart([p("a", "x", { indent: 2 })], "a").blocks[0]!.indent).toBe(1)
+		const divider: Block = { id: "d", type: "divider", content: [] }
+		expect(texts(backspaceAtStart([divider, p("b", "after")], "b").blocks)).toEqual(["paragraph:after"])
+		expect(texts(deleteAtEnd([p("a", "one"), p("b", "two")], "a").blocks)).toEqual(["paragraph:onetwo"])
+	})
+
+	it("deletes across blocks, keeping the first block's type", () => {
+		const doc = [p("a", "Alpha", { type: "heading1" }), p("b", "Beta"), p("c", "Gamma")]
+		const edit = deleteRange(doc, { anchor: { block: "c", offset: 2 }, focus: { block: "a", offset: 2 } })
+		expect(texts(edit.blocks)).toEqual(["heading1:Almma"])
+		expect(edit.caret).toEqual({ block: "a", offset: 2 })
+		expect(textIn(doc, { anchor: { block: "a", offset: 3 }, focus: { block: "b", offset: 2 } })).toBe("ha\nBe")
+	})
+
+	it("toggles marks over a range and links only safe URLs", () => {
+		const doc = [p("a", "make this bold")]
+		const range = { anchor: { block: "a", offset: 5 }, focus: { block: "a", offset: 9 } }
+		const bold = toggleMark(doc, range, "bold")
+		expect(bold[0]!.content).toEqual([{ text: "make " }, { text: "this", marks: ["bold"] }, { text: " bold" }])
+		expect(rangeHasMark(bold, range, "bold")).toBe(true)
+		expect(toggleMark(bold, range, "bold")[0]!.content).toEqual([{ text: "make this bold" }])
+		expect(setLink(doc, range, "javascript:alert(1)")[0]!.content).toEqual([{ text: "make this bold" }])
+		expect(setLink(doc, range, "example.com")[0]!.content[1]).toEqual({ text: "this", href: "https://example.com" })
+		expect(safeHref("mailto:a@b.co")).toBe("mailto:a@b.co")
+		expect(safeHref("data:text/html,x")).toBeUndefined()
+	})
+
+	it("turns Markdown typed at the start of a line into blocks, and inline Markdown into marks", () => {
+		expect(blockShortcut([p("a", "# Title")], { block: "a", offset: 2 })?.blocks[0]).toMatchObject({
+			type: "heading1",
+			content: [{ text: "Title" }],
+		})
+		expect(blockShortcut([p("a", "[] ")], { block: "a", offset: 3 })?.blocks[0]).toMatchObject({
+			type: "todo",
+			checked: false,
+		})
+		expect(blockShortcut([p("a", "1. ")], { block: "a", offset: 3 })?.blocks[0]?.type).toBe("numbered")
+		const divider = blockShortcut([p("a", "---")], { block: "a", offset: 3 }, ids())
+		expect(texts(divider!.blocks)).toEqual(["divider:", "paragraph:"])
+		expect(blockShortcut([p("a", "```")], { block: "a", offset: 3 })?.blocks[0]?.type).toBe("code")
+		expect(blockShortcut([p("a", "no shortcut")], { block: "a", offset: 3 })).toBeNull()
+		// a heading doesn't turn into a list by typing in it
+		expect(blockShortcut([p("a", "- x", { type: "heading1" })], { block: "a", offset: 2 })).toBeNull()
+
+		const bold = inlineShortcut([p("a", "a **big** deal")], { block: "a", offset: 9 })
+		expect(bold?.blocks[0]!.content).toEqual([{ text: "a " }, { text: "big", marks: ["bold"] }, { text: " deal" }])
+		expect(bold?.caret).toEqual({ block: "a", offset: 5 })
+		expect(inlineShortcut([p("a", "use `npm`")], { block: "a", offset: 9 })?.blocks[0]!.content[1]).toEqual({
+			text: "npm",
+			marks: ["code"],
+		})
+		expect(inlineShortcut([p("a", "an *aside*")], { block: "a", offset: 10 })?.blocks[0]!.content[1]).toEqual({
+			text: "aside",
+			marks: ["italic"],
+		})
+		expect(inlineShortcut([p("a", "snake_case_name")], { block: "a", offset: 15 })).toBeNull()
+		expect(inlineShortcut([p("a", "** x**")], { block: "a", offset: 6 })).toBeNull()
+	})
+
+	it("nests with Tab one level under the block above at most", () => {
+		const doc = [p("a", "one", { type: "bulleted" }), p("b", "two", { type: "bulleted" })]
+		const once = indentBlocks(doc, ["b"], 1)
+		expect(once[1]!.indent).toBe(1)
+		expect(indentBlocks(once, ["b"], 1)[1]!.indent).toBe(1)
+		expect(indentBlocks(doc, ["a"], 1)[0]!.indent).toBeUndefined()
+		expect(indentBlocks(once, ["b"], -1)[1]!.indent).toBeUndefined()
+	})
+
+	it("numbers lists per depth and hides a collapsed toggle's children", () => {
+		const doc = [
+			p("1", "a", { type: "numbered" }),
+			p("2", "b", { type: "numbered" }),
+			p("2a", "b1", { type: "numbered", indent: 1 }),
+			p("3", "c", { type: "numbered" }),
+			p("x", "text"),
+			p("4", "again", { type: "numbered" }),
+		]
+		expect([...numbering(doc)]).toEqual([
+			["1", 1],
+			["2", 2],
+			["2a", 1],
+			["3", 3],
+			["4", 1],
+		])
+		const toggle = [p("t", "More", { type: "toggle", collapsed: true }), p("c", "inside", { indent: 1 }), p("o", "out")]
+		expect([...hiddenBlocks(toggle)]).toEqual(["c"])
+	})
+
+	it("inserts a mention as one character, and replaces a range with blocks", () => {
+		const doc = [p("a", "ask @an")]
+		const edit = insertMention(
+			doc,
+			{ anchor: { block: "a", offset: 4 }, focus: { block: "a", offset: 7 } },
+			{
+				kind: "person",
+				id: "u1",
+				label: "Ana",
+			},
+		)
+		expect(edit.blocks[0]!.content).toEqual([
+			{ text: "ask " },
+			{ text: "Ana", mention: { kind: "person", id: "u1", label: "Ana" } },
+			{ text: " " },
+		])
+		expect(edit.caret.offset).toBe(6)
+
+		const rewritten = replaceRange(
+			[p("a", "Keep this, fix that.")],
+			{ anchor: { block: "a", offset: 11 }, focus: { block: "a", offset: 19 } },
+			[p("r", "change it")],
+		)
+		expect(texts(rewritten.blocks)).toEqual(["paragraph:Keep this, change it."])
+		const multi = replaceRange([p("a", "before after")], at("a", 7), [p("x", "one"), p("y", "two")], ids())
+		// pasted paragraphs join the line at the caret, as every editor does
+		expect(texts(multi.blocks)).toEqual(["paragraph:before one", "paragraph:twoafter"])
+		const headed = replaceRange([p("a", "before after")], at("a", 7), [h2("x", "Title"), p("y", "two")], ids())
+		expect(texts(headed.blocks)).toEqual(["paragraph:before ", "heading2:Title", "paragraph:twoafter"])
+	})
+
+	it("replaceRange keeps an AI rewrite or a paste exact: no stray empty line, and the first block keeps its id", () => {
+		const span = (a: string, ao: number, f: string, fo: number) => ({
+			anchor: { block: a, offset: ao },
+			focus: { block: f, offset: fo },
+		})
+		// an AI keep over two whole paragraphs, with two paragraphs back
+		const two = [p("a", "First line."), p("b", "Second line."), p("c", "After.")]
+		const kept = replaceRange(two, span("a", 0, "b", 12), [p("x", "One."), p("y", "Two.")], ids())
+		expect(texts(kept.blocks)).toEqual(["paragraph:One.", "paragraph:Two.", "paragraph:After."])
+		expect(kept.blocks[0]!.id).toBe("a")
+		expect(kept.caret).toEqual({ block: kept.blocks[1]!.id, offset: 4 })
+		// a whole paragraph replaced by a heading and a paragraph: nothing empty is left before them
+		const whole = replaceRange([p("a", "Old text"), p("c", "After.")], span("a", 0, "a", 8), [h2("x", "Title"), p("y", "Body")], ids())
+		expect(texts(whole.blocks)).toEqual(["heading2:Title", "paragraph:Body", "paragraph:After."])
+		// a heading and a paragraph pasted at the start of a line: the line's text follows them
+		const start = replaceRange([p("a", "xyz")], at("a", 0), [h2("x", "Title"), p("y", "two")], ids())
+		expect(texts(start.blocks)).toEqual(["heading2:Title", "paragraph:twoxyz"])
+		// the line the caret was on keeps its id, so whatever points at it still does
+		expect(start.blocks.map((b) => b.id)).toContain("a")
+		expect(start.caret).toEqual({ block: "a", offset: 3 })
+		// a selection across blocks replaced by one sentence joins them
+		const joined = replaceRange(two, span("a", 6, "b", 6), [p("x", "and the")], ids())
+		expect(texts(joined.blocks)).toEqual(["paragraph:First and the line.", "paragraph:After."])
+		expect(joined.caret).toEqual({ block: "a", offset: 13 })
+		// a paste onto an empty line takes the pasted blocks' types
+		const empty = replaceRange([p("a", "")], at("a", 0), [h2("x", "Title"), p("y", "Body")], ids())
+		expect(texts(empty.blocks)).toEqual(["heading2:Title", "paragraph:Body"])
+		// nothing to paste changes nothing but the selection
+		expect(texts(replaceRange(two, span("a", 0, "a", 6), [], ids()).blocks)[0]).toBe("paragraph:line.")
+	})
+
+	it("round-trips Markdown", () => {
+		const source = [
+			"# Plan",
+			"",
+			"Some **bold**, _italic_, `code`, ~~gone~~ and [a link](https://example.com).",
+			"",
+			"- one",
+			"  - nested",
+			"- [x] done",
+			"- [ ] todo",
+			"1. first",
+			"2. second",
+			"",
+			"> quoted",
+			"",
+			"```ts",
+			"const x = 1",
+			"```",
+			"",
+			"---",
+		].join("\n")
+		const blocks = fromMarkdown(source, ids())
+		expect(texts(blocks)).toEqual([
+			"heading1:Plan",
+			"paragraph:Some bold, italic, code, gone and a link.",
+			"bulleted:one",
+			"bulleted:nested",
+			"todo:done",
+			"todo:todo",
+			"numbered:first",
+			"numbered:second",
+			"quote:quoted",
+			"code:const x = 1",
+			"divider:",
+		])
+		expect(blocks[3]!.indent).toBe(1)
+		expect(blocks[4]!.checked).toBe(true)
+		expect(blocks[9]!.language).toBe("ts")
+		expect(toMarkdown(blocks)).toBe(source)
+		expect(toMarkdown(fromMarkdown(toMarkdown(blocks), ids()))).toBe(source)
+		// what Markdown can't say stays text, and links can't run script
+		expect(fromMarkdown("[x](javascript:void) <b>hi</b>", ids())[0]!.content).toEqual([{ text: "x <b>hi</b>" }])
+		expect(toMarkdown([p("a", "2 * 3 = 6 # not a heading")])).toBe(String.raw`2 \* 3 = 6 \# not a heading`)
+		expect(texts(fromText("plain\nlines", ids()))).toEqual(["paragraph:plain", "paragraph:lines"])
+	})
+
+	it("reads pasted HTML through an allow-list: text, marks, safe links and structure only", () => {
+		const el = (name: string, kids: ReadonlyArray<HtmlNodeLike>, attrs: Record<string, string> = {}): HtmlNodeLike => ({
+			nodeType: 1,
+			nodeName: name,
+			textContent: kids.map((k) => k.textContent).join(""),
+			childNodes: kids,
+			getAttribute: (n) => attrs[n] ?? null,
+		})
+		const t = (text: string): HtmlNodeLike => ({ nodeType: 3, nodeName: "#text", textContent: text, childNodes: [] })
+		const html = el("BODY", [
+			el("H2", [t("Heading")]),
+			el("SCRIPT", [t("alert(1)")]),
+			el(
+				"P",
+				[
+					t("Hello "),
+					el("B", [t("bold")]),
+					t(" "),
+					el("A", [t("evil")], { href: "javascript:x" }),
+					t(" "),
+					el("A", [t("ok")], { href: "https://ok.dev" }),
+				],
+				{ onclick: "x" },
+			),
+			el("UL", [el("LI", [t("item")]), el("LI", [el("INPUT", [], { type: "checkbox", checked: "" }), t("done")])]),
+			el("IMG", [], { src: "x", onerror: "alert(1)" }),
+			el("PRE", [t("code\nblock\n")]),
+			el("HR", []),
+			el("P", [el("SPAN", [t("styled")], { style: "font-weight:700" })]),
+		])
+		const blocks = fromHtml(html, ids())
+		expect(texts(blocks)).toEqual([
+			"heading2:Heading",
+			"paragraph:Hello bold evil ok",
+			"bulleted:item",
+			"todo:done",
+			"code:code\nblock",
+			"divider:",
+			"paragraph:styled",
+		])
+		expect(blocks[1]!.content).toEqual([
+			{ text: "Hello " },
+			{ text: "bold", marks: ["bold"] },
+			{ text: " evil " },
+			{ text: "ok", href: "https://ok.dev" },
+		])
+		expect(blocks[3]!.checked).toBe(true)
+		expect(blocks[6]!.content).toEqual([{ text: "styled", marks: ["bold"] }])
+		expect(JSON.stringify(blocks)).not.toContain("alert")
+	})
+
+	it("fingerprints content for agents", () => {
+		expect(revision([p("a", "x")])).toBe(revision([p("a", "x")]))
+		expect(revision([p("a", "x")])).not.toBe(revision([p("a", "y")]))
+	})
+})

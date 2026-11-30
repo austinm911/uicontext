@@ -1,0 +1,361 @@
+import { UiSchema } from "@effect/ui"
+import { Html, HtmlCommand, HtmlServer } from "@effect/ui/html"
+import { Story, TestHost } from "@effect/ui/testing"
+import { Effect, Layer, Schema, type Scope } from "effect"
+import { describe, expect, it } from "vitest"
+import * as Agent from "../src/agent/Agent.ts"
+import { makeTools } from "../src/agent/AgentPage.ts"
+import { List, ListEvents, ListMessage, type ListProps } from "../src/kit/List.ts"
+import { Item, Outcome, type Property, Value } from "../src/kit/Property.ts"
+
+// K-LIST: its logic as Stories, its server-rendered HTML, and its agent contract on TestHost.
+
+const properties: ReadonlyArray<Property> = [
+	{
+		key: "status",
+		label: "Status",
+		kind: "select",
+		options: [
+			{ value: "todo", label: "Todo" },
+			{ value: "doing", label: "In Progress" },
+			{ value: "done", label: "Done" },
+		],
+	},
+	{ key: "estimate", label: "Estimate", kind: "number" },
+	{ key: "points", label: "Points", kind: "number", readOnly: "Computed from the estimate" },
+]
+
+const item = (n: number, status: string): Item => ({
+	id: `i${n}`,
+	title: `Task ${n}`,
+	prefix: `T-${n}`,
+	href: `/t/${n}`,
+	values: { status, estimate: n, points: n * 2 },
+})
+
+const items = [item(1, "todo"), item(2, "doing"), item(3, "todo"), item(4, "done")]
+
+const props = (extra: Partial<ListProps> = {}): ListProps => ({
+	label: "Tasks",
+	items,
+	properties,
+	columns: [{ key: "status", at: "start", compact: true }, { key: "estimate" }, { key: "points" }],
+	actions: [
+		{ id: "done", label: "Mark done" },
+		{ id: "trash", label: "Trash", tone: "danger", consequential: true },
+	],
+	...extra,
+})
+
+describe("List logic", () => {
+	it("edits a select cell through its menu and asks the app", () => {
+		const s = Story.start(List, props())
+		s.send(ListMessage.ClickedCell({ item: "i1", key: "status" }))
+		expect(s.model.editing).toEqual({ item: "i1", key: "status" })
+		s.send(ListMessage.PickedEditorOption({ value: "doing" }))
+		const request = s.model.pending[0]!.request
+		s.emitted(ListEvents.RequestedEdit({ request, item: "i1", key: "status", value: "doing" }))
+		expect(s.model.editing).toBeNull()
+		expect(s.model.pending).toEqual([{ request, item: "i1", key: "status", value: "doing" }])
+		// closing the editor gives focus back to the cell
+		s.expectExact(HtmlCommand.Focus).resolve(HtmlCommand.Focus, { found: true })
+	})
+
+	it("won't edit a read-only cell, or a title", () => {
+		const s = Story.start(List, props())
+		s.send(ListMessage.ClickedCell({ item: "i1", key: "points" }))
+		expect(s.model.editing).toBeNull()
+		s.send(ListMessage.CommittedEdit({ item: "i1", key: "points", value: 9 }))
+		expect(s.model.pending).toEqual([])
+	})
+
+	it("sends nothing when the value doesn't change", () => {
+		const s = Story.start(List, props())
+		s.send(ListMessage.CommittedEdit({ item: "i1", key: "status", value: "todo" }))
+		expect(s.model.pending).toEqual([])
+		expect(s.current.emitted).toEqual([])
+	})
+
+	it("selects with Space, extends with Shift, selects all with Mod+A, and clears with Escape", () => {
+		const s = Story.start(List, props())
+		s.send(ListMessage.FocusedCell({ item: "i1", key: "title" }))
+		s.send(ListMessage.PressedKey({ key: " ", shift: false, alt: false, mod: false }))
+		s.emitted(ListEvents.Selected({ items: ["i1"] }))
+		s.send(ListMessage.ClickedSelect({ item: "i3", shift: true }))
+		s.emitted(ListEvents.Selected({ items: ["i1", "i2", "i3"] }))
+		s.send(ListMessage.PressedKey({ key: "a", shift: false, alt: false, mod: true }))
+		s.emitted(ListEvents.Selected({ items: ["i1", "i2", "i3", "i4"] }))
+		s.send(ListMessage.ClickedAction({ action: "trash" }))
+		s.emitted(ListEvents.RequestedAction({ action: "trash", items: ["i1", "i2", "i3", "i4"] }))
+		s.send(ListMessage.PressedKey({ key: "Escape", shift: false, alt: false, mod: false }))
+		s.emitted(ListEvents.Selected({ items: [] }))
+	})
+
+	it("moves focus by row and cell with the arrow keys", () => {
+		const s = Story.start(List, props())
+		s.send(ListMessage.FocusedCell({ item: "i1", key: "title" }))
+		s.send(ListMessage.PressedKey({ key: "ArrowDown", shift: false, alt: false, mod: false }))
+		expect(s.model.focus).toEqual({ item: "i2", key: "title" })
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(ListMessage.PressedKey({ key: "ArrowRight", shift: false, alt: false, mod: false }))
+		expect(s.model.focus).toEqual({ item: "i2", key: "estimate" })
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(ListMessage.PressedKey({ key: "ArrowLeft", shift: false, alt: false, mod: false }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(ListMessage.PressedKey({ key: "ArrowLeft", shift: false, alt: false, mod: false }))
+		expect(s.model.focus).toEqual({ item: "i2", key: "status" })
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(ListMessage.PressedKey({ key: "Enter", shift: false, alt: false, mod: false }))
+		expect(s.model.editing).toEqual({ item: "i2", key: "status" })
+	})
+
+	it("opens a row with Enter on its title", () => {
+		const s = Story.start(List, props())
+		s.send(ListMessage.FocusedCell({ item: "i3", key: "title" }))
+		s.send(ListMessage.PressedKey({ key: "Enter", shift: false, alt: false, mod: false }))
+		s.emitted(ListEvents.RequestedOpen({ item: "i3" }))
+	})
+
+	it("edits text in place: Enter submits, the value is parsed for its kind", () => {
+		const s = Story.start(List, props())
+		s.send(ListMessage.ClickedCell({ item: "i2", key: "estimate" }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		expect(s.model.draft).toBe("2")
+		s.send(ListMessage.UpdatedDraft({ text: " 5 " })).send(ListMessage.SubmittedDraft())
+		const request = s.model.pending[0]!.request
+		s.emitted(ListEvents.RequestedEdit({ request, item: "i2", key: "estimate", value: 5 }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+	})
+
+	it("collapses a group with ArrowLeft and hides its rows", () => {
+		const s = Story.start(List, props({ groupBy: "status" }))
+		s.send(ListMessage.FocusedCell({ item: "g:todo", key: "title" }))
+		s.send(ListMessage.PressedKey({ key: "ArrowLeft", shift: false, alt: false, mod: false }))
+		expect(s.model.collapsed).toEqual(["todo"])
+		s.send(ListMessage.PressedKey({ key: "ArrowRight", shift: false, alt: false, mod: false }))
+		expect(s.model.collapsed).toEqual([])
+	})
+
+	it("reorders with Alt+Arrow when the list is reorderable", () => {
+		const s = Story.start(List, props({ reorderable: true }))
+		s.send(ListMessage.FocusedCell({ item: "i2", key: "title" }))
+		s.send(ListMessage.PressedKey({ key: "ArrowDown", shift: false, alt: true, mod: false }))
+		s.emitted(ListEvents.RequestedReorder({ item: "i2", before: "i4" }))
+		s.send(ListMessage.PressedKey({ key: "ArrowUp", shift: false, alt: true, mod: false }))
+		s.emitted(ListEvents.RequestedReorder({ item: "i2", before: "i1" }))
+	})
+})
+
+// --- a page that owns the items, applies or refuses edits, as an app does ---
+
+const PageMessage = UiSchema.TaggedEnum({
+	RequestedEditList: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
+	SelectedList: { items: Schema.Array(Schema.String) },
+	RequestedActionList: { action: Schema.String, items: Schema.Array(Schema.String) },
+})
+
+const Page = Html.component({
+	name: "Page",
+	props: Schema.Struct({ refuse: Schema.Boolean, count: Schema.Number, groupBy: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({
+		items: Schema.Array(Item),
+		outcomes: Schema.Array(Outcome),
+		selected: Schema.Array(Schema.String),
+		ran: Schema.Array(Schema.String),
+	}),
+	message: PageMessage,
+}).make({
+	init: ($) => ({
+		items: Array.from({ length: $.props.count }, (_, i) => item(i + 1, ["todo", "doing", "done"][i % 3]!)),
+		outcomes: [],
+		selected: [],
+		ran: [],
+	}),
+	update: {
+		RequestedEditList: ($, { request, item: id, key, value }) =>
+			$.props.refuse
+				? $.evolve({ outcomes: (o) => [...o, { request, refused: "That status isn't in this team's workflow." }] })
+				: $.evolve({
+						items: (all) => all.map((i) => (i.id === id ? { ...i, values: { ...i.values, [key]: value } } : i)),
+					}),
+		SelectedList: ($, { items }) => $.evolve({ selected: items }),
+		RequestedActionList: ($, { action, items }) => $.evolve({ ran: (r) => [...r, `${action}:${items.join(",")}`] }),
+	},
+	view: (h, model) =>
+		h.div.children(
+			List(h, {
+				props: {
+					...props({ items: model.items, outcomes: model.outcomes, groupBy: h.props.groupBy }),
+					agentId: "tasks",
+				},
+				onEmit: {
+					RequestedEdit: (e) => PageMessage.RequestedEditList(e),
+					Selected: ({ items }) => PageMessage.SelectedList({ items }),
+					RequestedAction: ({ action, items }) => PageMessage.RequestedActionList({ action, items }),
+					RequestedOpen: () => undefined,
+					RequestedReorder: () => undefined,
+					RequestedCreate: () => undefined,
+				},
+			}),
+			h.output.children(`ran=${model.ran.join("|")}`),
+		),
+})
+
+const run = <A, E>(effect: Effect.Effect<A, E, TestHost.TestHost | Scope.Scope>) =>
+	Effect.runPromise(effect.pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+const setup = (refuse: boolean, policy: "allow" | "default" = "default") =>
+	Effect.gen(function* () {
+		const registry = Agent.makeRegistry()
+		const tools = makeTools({
+			registry,
+			allow: { actions: ["List.*"] },
+			policy: {
+				decide: (step) => Effect.succeed(policy === "allow" ? "allow" : step.consequential ? "refuse" : "allow"),
+			},
+		})
+		const tool = (name: string) => (input: any) =>
+			Effect.promise(() =>
+				tools.find((t) => t.name === name)!.execute(input, new AbortController().signal),
+			) as Effect.Effect<any>
+		const root = yield* TestHost.mount(Page, { refuse, count: 4, groupBy: null }).pipe(
+			Effect.provide(Layer.succeed(Agent.AgentRegistry, registry)),
+		)
+		yield* TestHost.settle
+		return { root, tool }
+	})
+
+describe("List's agent contract", () => {
+	it("snapshots rows compactly, with their values as text", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool } = yield* setup(false)
+				const snapshot = yield* tool("page_snapshot")({})
+				const list = snapshot.components[0]
+				expect(list.id).toBe("tasks")
+				expect(list.state.rows).toBe(4)
+				expect(list.state.shown[0]).toEqual({
+					id: "i1",
+					title: "T-1 Task 1",
+					values: { status: "Todo", estimate: "1", points: "2" },
+				})
+				expect(list.actions.map((a: { name: string }) => a.name)).toEqual([
+					"CommittedEdit",
+					"RequestedSelection",
+					"ActivatedRow",
+				])
+			}),
+		))
+
+	it("edits a cell; the act returns once the app's value is back", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool, root } = yield* setup(false)
+				const result = yield* tool("page_act")({
+					steps: [{ id: "tasks", action: "CommittedEdit", input: { item: "i2", key: "status", value: "done" } }],
+				})
+				expect(result.results[0].after.shown[1].values.status).toBe("Done")
+				yield* TestHost.settle
+				expect(root.text()).toContain("Task 2")
+			}),
+		))
+
+	it("shows the app's refusal and puts the old value back", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool } = yield* setup(true)
+				const result = yield* tool("page_act")({
+					steps: [{ id: "tasks", action: "CommittedEdit", input: { item: "i2", key: "status", value: "done" } }],
+				})
+				const after = result.results[0].after
+				expect(after.shown[1].values.status).toBe("In Progress")
+				expect(after.refused).toEqual([
+					{ item: "i2", key: "status", message: "That status isn't in this team's workflow." },
+				])
+			}),
+		))
+
+	it("rejects values that aren't choices, read-only cells and unknown rows", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool } = yield* setup(false)
+				const bad = yield* tool("page_act")({
+					steps: [{ id: "tasks", action: "CommittedEdit", input: { item: "i2", key: "status", value: "nope" } }],
+				})
+				expect(bad.results[0].error).toContain("isn't a choice")
+				const locked = yield* tool("page_act")({
+					steps: [{ id: "tasks", action: "CommittedEdit", input: { item: "i2", key: "points", value: 1 } }],
+				})
+				expect(locked.results[0].error).toBe("Computed from the estimate")
+				const missing = yield* tool("page_act")({
+					steps: [{ id: "tasks", action: "CommittedEdit", input: { item: "zz", key: "status", value: "done" } }],
+				})
+				expect(missing.results[0].error).toContain("zz")
+			}),
+		))
+
+	it("selects rows, then runs an action; a destructive one names its rows and waits for a person", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool, root } = yield* setup(false)
+				yield* tool("page_act")({
+					steps: [
+						{ id: "tasks", action: "RequestedSelection", input: { items: ["i1", "i3"] } },
+						{ id: "tasks", action: "ClickedAction", input: { action: "done" } },
+					],
+				})
+				yield* TestHost.settle
+				expect(root.text()).toContain("ran=done:i1,i3")
+				const snapshot = yield* tool("page_snapshot")({})
+				// one action for all: consequential when the action is, targeting the selection
+				const actions = snapshot.components[0].actions.filter((a: { name: string }) => a.name.startsWith("Clicked"))
+				expect(actions.find((a: { name: string }) => a.name === "ClickedAction")).toEqual({
+					name: "ClickedAction",
+					consequential: "sometimes",
+					target: "per input",
+				})
+				expect(actions.some((a: { name: string }) => a.name === "ClickedConsequentialAction")).toBe(false)
+				// a destructive action without the selection named is refused, and says what it applies to
+				const unnamed = yield* tool("page_act")({
+					steps: [{ id: "tasks", action: "ClickedAction", input: { action: "trash" } }],
+				})
+				expect(JSON.stringify(unnamed.results[0].error)).toContain("i3")
+				const refused = yield* tool("page_act")({
+					steps: [
+						{
+							id: "tasks",
+							action: "ClickedAction",
+							input: { action: "trash" },
+							target: { selected: ["i1", "i3"] },
+						},
+					],
+				})
+				expect(refused.results[0].error).toContain("needs a person to confirm")
+			}),
+		))
+})
+
+describe("List on the server", () => {
+	it("renders a treegrid with the first rows of a long list, and one Tab stop", async () => {
+		const { html } = await Effect.runPromise(
+			HtmlServer.renderToHtml(Page, { refuse: false, count: 2000, groupBy: null }),
+		)
+		expect(html).toContain('role="treegrid"')
+		expect(html).toContain('aria-label="Tasks"')
+		expect(html).toContain('aria-rowcount="2000"')
+		expect(html).toContain("Task 1<")
+		expect(html).not.toContain("Task 500<")
+		expect(html).toContain('href="/t/1"')
+		expect(html.match(/tabindex="0"/gu)?.length ?? 0).toBeLessThanOrEqual(2)
+		expect(html).toContain('aria-label="Status: Todo"')
+		expect(html).toContain('aria-readonly="true"')
+	})
+
+	it("renders groups as expandable rows", async () => {
+		const { html } = await Effect.runPromise(
+			HtmlServer.renderToHtml(Page, { refuse: false, count: 6, groupBy: "status" }),
+		)
+		expect(html).toMatch(/aria-level="1" aria-expanded="true"|aria-expanded="true"[^>]*aria-level="1"/u)
+		expect(html).toContain("In Progress")
+	})
+})

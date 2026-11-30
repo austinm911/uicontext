@@ -1,0 +1,1139 @@
+import { Schema } from "effect"
+
+// The block model behind K-EDITOR: a page is a flat list of blocks, each with an id, a type, inline
+// content and an indent (nesting is the indent, as in an outline). Everything here is plain data and
+// pure functions, so the editor's Mount, its component, the app, a server and an agent all edit a
+// document the same way. Positions are `{ block, offset }`, where offset counts characters in the
+// block's text and a mention counts as one.
+//
+// Markdown goes both ways (`toMarkdown`, `fromMarkdown`), and pasted HTML is read element by element
+// into blocks (`fromHtml`): an allow-list of tags and marks, never markup passed through.
+
+export const BlockType = Schema.Literals([
+	"paragraph",
+	"heading1",
+	"heading2",
+	"heading3",
+	"bulleted",
+	"numbered",
+	"todo",
+	"toggle",
+	"quote",
+	"callout",
+	"code",
+	"divider",
+	/** an object the app links in: a page, file, issue or view; shown as a card */
+	"embed",
+])
+export type BlockType = typeof BlockType.Type
+
+export const Mark = Schema.Literals(["bold", "italic", "underline", "strike", "code"])
+export type Mark = typeof Mark.Type
+
+/** A person, page, issue, agent or date named inline. */
+export const MentionRef = Schema.Struct({
+	kind: Schema.String,
+	id: Schema.String,
+	label: Schema.String,
+	href: Schema.optional(Schema.String),
+})
+export type MentionRef = typeof MentionRef.Type
+
+/** A run of text with the same marks, or one mention (its `text` is the label, for reading). */
+export const Inline = Schema.Struct({
+	text: Schema.String,
+	marks: Schema.optional(Schema.Array(Mark)),
+	href: Schema.optional(Schema.String),
+	mention: Schema.optional(MentionRef),
+})
+export type Inline = typeof Inline.Type
+
+export const Embed = Schema.Struct({
+	kind: Schema.String,
+	id: Schema.String,
+	title: Schema.String,
+	detail: Schema.optional(Schema.String),
+	href: Schema.optional(Schema.String),
+})
+export type Embed = typeof Embed.Type
+
+export const Block = Schema.Struct({
+	id: Schema.String,
+	type: BlockType,
+	content: Schema.Array(Inline),
+	/** nesting depth: a list item under the one before it, or a toggle's children */
+	indent: Schema.optional(Schema.Number),
+	/** to-do */
+	checked: Schema.optional(Schema.Boolean),
+	/** toggle: its children are hidden */
+	collapsed: Schema.optional(Schema.Boolean),
+	/** code */
+	language: Schema.optional(Schema.String),
+	/** embed */
+	embed: Schema.optional(Embed),
+})
+export type Block = typeof Block.Type
+
+export const Point = Schema.Struct({ block: Schema.String, offset: Schema.Number })
+export type Point = typeof Point.Type
+
+/** A selection: where it started and where it ends, in either order. */
+export const Range = Schema.Struct({ anchor: Point, focus: Point })
+export type Range = typeof Range.Type
+
+/** The result of an edit: the new blocks and where the caret goes. */
+export interface Edit {
+	readonly blocks: ReadonlyArray<Block>
+	readonly caret: Point
+}
+
+export type MakeId = () => string
+
+/** A Schema type with its fields writable, for building one field at a time. */
+export type Draft<T> = { -readonly [K in keyof T]: T[K] }
+
+/** A run of text; marks and a link only when it has them. */
+export const run = (text: string, marks: ReadonlyArray<Mark> = [], href?: string): Inline => {
+	const inline: Draft<Inline> = { text }
+	if (marks.length > 0) inline.marks = marks
+	if (href !== undefined) inline.href = href
+	return inline
+}
+
+/** A mention, with a link only when it has one. */
+export const mentionRef = (kind: string, id: string, label: string, href?: string | null): MentionRef => {
+	const ref: Draft<MentionRef> = { kind, id, label }
+	if (href !== undefined && href !== null) ref.href = href
+	return ref
+}
+
+export interface BlockExtra {
+	readonly indent?: number | undefined
+	readonly checked?: boolean | undefined
+	readonly collapsed?: boolean | undefined
+	readonly language?: string | undefined
+	readonly embed?: Embed | undefined
+}
+
+/** A block, with the optional fields only when they mean something. */
+export const makeBlock = (id: string, type: BlockType, content: ReadonlyArray<Inline>, extra: BlockExtra = {}): Block => {
+	const block: Draft<Block> = { id, type, content }
+	if (extra.indent !== undefined && extra.indent > 0) block.indent = extra.indent
+	if (extra.checked !== undefined) block.checked = extra.checked
+	if (extra.collapsed !== undefined) block.collapsed = extra.collapsed
+	if (extra.language !== undefined) block.language = extra.language
+	if (extra.embed !== undefined) block.embed = extra.embed
+	return block
+}
+
+let counter = 0
+/** A fresh block id. Random, so two people's new blocks never collide. */
+export const newBlockId: MakeId = () => {
+	counter += 1
+	const random =
+		typeof crypto !== "undefined" && "randomUUID" in crypto
+			? crypto.randomUUID().slice(0, 8)
+			: Math.random().toString(36).slice(2, 10)
+	return `b${Date.now().toString(36)}${counter.toString(36)}${random}`
+}
+
+export const MAX_INDENT = 6
+
+// ---------------------------------------------------------------------------
+// Inline content
+// ---------------------------------------------------------------------------
+
+export const inlineLength = (inline: Inline) => (inline.mention === undefined ? inline.text.length : 1)
+export const contentLength = (content: ReadonlyArray<Inline>) =>
+	content.reduce((total, inline) => total + inlineLength(inline), 0)
+
+/** The block's text; a mention reads as its label. */
+export const plainText = (content: ReadonlyArray<Inline>) => content.map((inline) => inline.text).join("")
+
+/** Stands for a mention in offset text: one character, as the caret counts it. */
+export const MENTION_CHAR = "\uFFFC"
+
+/** The text as offsets see it: a mention is one placeholder character. */
+export const offsetText = (content: ReadonlyArray<Inline>) =>
+	content.map((inline) => (inline.mention === undefined ? inline.text : MENTION_CHAR)).join("")
+
+const sameMarks = (a: Inline, b: Inline) => {
+	const am = [...(a.marks ?? [])].sort().join()
+	const bm = [...(b.marks ?? [])].sort().join()
+	return am === bm && a.href === b.href
+}
+
+const tidy = (inline: Inline): Inline => {
+	const marks = inline.marks === undefined ? [] : [...new Set(inline.marks)].sort()
+	const out: Draft<Inline> = { ...run(inline.text, marks, inline.href) }
+	if (inline.mention !== undefined) out.mention = inline.mention
+	return out
+}
+
+/** Drops empty runs and joins neighbours with the same marks. */
+export const normalize = (content: ReadonlyArray<Inline>): ReadonlyArray<Inline> => {
+	const out: Array<Inline> = []
+	for (const raw of content) {
+		const inline = tidy(raw)
+		if (inline.mention === undefined && inline.text === "") continue
+		const last = out.at(-1)
+		if (last !== undefined && last.mention === undefined && inline.mention === undefined && sameMarks(last, inline)) {
+			out[out.length - 1] = { ...last, text: last.text + inline.text }
+		} else out.push(inline)
+	}
+	return out
+}
+
+/** The content between two offsets. */
+export const slice = (content: ReadonlyArray<Inline>, from: number, to = Number.POSITIVE_INFINITY) => {
+	const out: Array<Inline> = []
+	let at = 0
+	for (const inline of content) {
+		const length = inlineLength(inline)
+		const start = Math.max(from, at)
+		const end = Math.min(to, at + length)
+		if (end > start) {
+			out.push(inline.mention === undefined ? { ...inline, text: inline.text.slice(start - at, end - at) } : inline)
+		}
+		at += length
+	}
+	return normalize(out)
+}
+
+/** Inserts inline content at an offset. */
+export const insertAt = (content: ReadonlyArray<Inline>, offset: number, inserted: ReadonlyArray<Inline>) =>
+	normalize([...slice(content, 0, offset), ...inserted, ...slice(content, offset)])
+
+/** The marks of the character before an offset (what typing there continues). */
+export const marksAt = (content: ReadonlyArray<Inline>, offset: number): ReadonlyArray<Mark> => {
+	const before = slice(content, Math.max(0, offset - 1), offset)[0]
+	return before === undefined || before.mention !== undefined ? [] : (before.marks ?? [])
+}
+
+const mapRange = (
+	content: ReadonlyArray<Inline>,
+	from: number,
+	to: number,
+	f: (inline: Inline) => Inline,
+): ReadonlyArray<Inline> =>
+	normalize([...slice(content, 0, from), ...slice(content, from, to).map((i) => (i.mention ? i : f(i))), ...slice(content, to)])
+
+const hasMark = (inline: Inline, mark: Mark) => (inline.marks ?? []).includes(mark)
+
+// ---------------------------------------------------------------------------
+// Blocks
+// ---------------------------------------------------------------------------
+
+export const isTextBlock = (block: Block) => block.type !== "divider" && block.type !== "embed"
+export const isListLike = (type: BlockType) =>
+	type === "bulleted" || type === "numbered" || type === "todo" || type === "toggle"
+export const indentOf = (block: Block) => block.indent ?? 0
+
+export const paragraph = (id: string, text = ""): Block => ({
+	id,
+	type: "paragraph",
+	content: text === "" ? [] : [{ text }],
+})
+
+/** An empty document still has one line to type on. */
+export const ensureLine = (blocks: ReadonlyArray<Block>, makeId: MakeId = newBlockId): ReadonlyArray<Block> =>
+	blocks.length === 0 ? [paragraph(makeId())] : blocks
+
+const indexOf = (blocks: ReadonlyArray<Block>, id: string) => blocks.findIndex((b) => b.id === id)
+
+const replaceAt = (blocks: ReadonlyArray<Block>, index: number, count: number, ...items: ReadonlyArray<Block>) => [
+	...blocks.slice(0, index),
+	...items,
+	...blocks.slice(index + count),
+]
+
+const withContent = (block: Block, content: ReadonlyArray<Inline>): Block => ({ ...block, content: normalize(content) })
+
+/** The two ends of a range in document order. */
+export const ordered = (blocks: ReadonlyArray<Block>, range: Range): { readonly from: Point; readonly to: Point } => {
+	const a = indexOf(blocks, range.anchor.block)
+	const f = indexOf(blocks, range.focus.block)
+	const anchorFirst = a < f || (a === f && range.anchor.offset <= range.focus.offset)
+	return anchorFirst ? { from: range.anchor, to: range.focus } : { from: range.focus, to: range.anchor }
+}
+
+export const isCollapsed = (range: Range) =>
+	range.anchor.block === range.focus.block && range.anchor.offset === range.focus.offset
+
+/** The selected text, blocks joined by new lines. */
+export const textIn = (blocks: ReadonlyArray<Block>, range: Range) => {
+	const { from, to } = ordered(blocks, range)
+	const start = indexOf(blocks, from.block)
+	const end = indexOf(blocks, to.block)
+	if (start < 0 || end < 0) return ""
+	return blocks
+		.slice(start, end + 1)
+		.flatMap((block) => {
+			if (!isTextBlock(block)) return []
+			const a = block.id === from.block ? from.offset : 0
+			const b = block.id === to.block ? to.offset : Number.POSITIVE_INFINITY
+			return [plainText(slice(block.content, a, b))]
+		})
+		.join("\n")
+}
+
+/** The blocks a range touches, cut to the range (for copying, or for an AI to rewrite). */
+export const blocksIn = (blocks: ReadonlyArray<Block>, range: Range): ReadonlyArray<Block> => {
+	const { from, to } = ordered(blocks, range)
+	const start = indexOf(blocks, from.block)
+	const end = indexOf(blocks, to.block)
+	if (start < 0 || end < 0) return []
+	return blocks.slice(start, end + 1).map((block) => {
+		if (!isTextBlock(block)) return block
+		const a = block.id === from.block ? from.offset : 0
+		const b = block.id === to.block ? to.offset : Number.POSITIVE_INFINITY
+		return withContent(block, slice(block.content, a, b))
+	})
+}
+
+/** Deletes what a range covers; the first block keeps its type and takes the rest of the last. */
+export const deleteRange = (blocks: ReadonlyArray<Block>, range: Range): Edit => {
+	const { from, to } = ordered(blocks, range)
+	const start = indexOf(blocks, from.block)
+	const end = indexOf(blocks, to.block)
+	if (start < 0 || end < 0) return { blocks, caret: from }
+	const first = blocks[start]!
+	const last = blocks[end]!
+	if (start === end) {
+		if (!isTextBlock(first)) return { blocks, caret: from }
+		return {
+			blocks: replaceAt(blocks, start, 1, withContent(first, [...slice(first.content, 0, from.offset), ...slice(first.content, to.offset)])),
+			caret: from,
+		}
+	}
+	const head = isTextBlock(first) ? slice(first.content, 0, from.offset) : []
+	const tail = isTextBlock(last) ? slice(last.content, to.offset) : []
+	if (!isTextBlock(first)) {
+		// a selection that starts on a divider or card takes it with it
+		const keep = isTextBlock(last) ? withContent(last, tail) : paragraph(last.id)
+		return { blocks: replaceAt(blocks, start, end - start + 1, keep), caret: { block: keep.id, offset: 0 } }
+	}
+	return {
+		blocks: replaceAt(blocks, start, end - start + 1, withContent(first, [...head, ...tail])),
+		caret: from,
+	}
+}
+
+/** Types text at a point, or over a selection. New text takes the marks given (default: none). */
+export const insertText = (
+	blocks: ReadonlyArray<Block>,
+	range: Range,
+	text: string,
+	marks: ReadonlyArray<Mark> = [],
+): Edit => {
+	const cleared = isCollapsed(range) ? { blocks, caret: ordered(blocks, range).from } : deleteRange(blocks, range)
+	const index = indexOf(cleared.blocks, cleared.caret.block)
+	const block = cleared.blocks[index]
+	if (block === undefined || !isTextBlock(block)) return cleared
+	const inserted: Inline = marks.length > 0 ? { text, marks } : { text }
+	return {
+		blocks: replaceAt(cleared.blocks, index, 1, withContent(block, insertAt(block.content, cleared.caret.offset, [inserted]))),
+		caret: { block: block.id, offset: cleared.caret.offset + text.length },
+	}
+}
+
+/** Inserts one mention, replacing a range (the `@query` that found it). */
+export const insertMention = (blocks: ReadonlyArray<Block>, range: Range, mention: MentionRef): Edit => {
+	const cleared = deleteRange(blocks, range)
+	const index = indexOf(cleared.blocks, cleared.caret.block)
+	const block = cleared.blocks[index]
+	if (block === undefined || !isTextBlock(block)) return cleared
+	const content = insertAt(block.content, cleared.caret.offset, [{ text: mention.label, mention }, { text: " " }])
+	return {
+		blocks: replaceAt(cleared.blocks, index, 1, withContent(block, content)),
+		caret: { block: block.id, offset: cleared.caret.offset + 2 },
+	}
+}
+
+const continued = (type: BlockType): BlockType =>
+	type === "bulleted" || type === "numbered" || type === "todo" || type === "toggle" ? type : "paragraph"
+
+/**
+ * Enter. Splits the block at the caret; lists continue, headings and quotes end. An empty list item
+ * steps out (outdents, then becomes text). In code, Enter is a new line.
+ */
+export const pressEnter = (blocks: ReadonlyArray<Block>, range: Range, makeId: MakeId = newBlockId): Edit => {
+	const cleared = isCollapsed(range) ? { blocks, caret: ordered(blocks, range).from } : deleteRange(blocks, range)
+	const index = indexOf(cleared.blocks, cleared.caret.block)
+	const block = cleared.blocks[index]
+	if (block === undefined) return cleared
+	if (!isTextBlock(block)) {
+		const next = paragraph(makeId())
+		return { blocks: replaceAt(cleared.blocks, index + 1, 0, next), caret: { block: next.id, offset: 0 } }
+	}
+	if (block.type === "code") return insertText(cleared.blocks, { anchor: cleared.caret, focus: cleared.caret }, "\n")
+	const offset = cleared.caret.offset
+	const length = contentLength(block.content)
+	if (length === 0 && block.type !== "paragraph") {
+		const stepped: Block =
+			indentOf(block) > 0 && isListLike(block.type)
+				? { ...block, indent: indentOf(block) - 1 }
+				: makeBlock(block.id, "paragraph", [], { indent: block.indent })
+		return { blocks: replaceAt(cleared.blocks, index, 1, stepped), caret: { block: block.id, offset: 0 } }
+	}
+	const type = continued(block.type)
+	const fresh = (content: ReadonlyArray<Inline>): Block =>
+		makeBlock(makeId(), type, content, { indent: block.indent, checked: type === "todo" ? false : undefined })
+	if (offset === 0 && length > 0) {
+		// at the start: a new empty line above, the caret stays with the text
+		const above: Block = { ...fresh([]), type: isListLike(block.type) ? block.type : "paragraph" }
+		return { blocks: replaceAt(cleared.blocks, index, 0, above), caret: { block: block.id, offset: 0 } }
+	}
+	// a toggle's first child goes inside it when it's open
+	const child = block.type === "toggle" && block.collapsed !== true && offset === length
+	const next = child
+		? { id: makeId(), type: "paragraph" as const, content: [], indent: indentOf(block) + 1 }
+		: fresh(slice(block.content, offset))
+	return {
+		blocks: replaceAt(cleared.blocks, index, 1, withContent(block, slice(block.content, 0, offset)), next),
+		caret: { block: next.id, offset: 0 },
+	}
+}
+
+/**
+ * Backspace at the start of a block: a styled block becomes text, a nested one steps out, and text
+ * joins the line above. A divider or card above is removed.
+ */
+export const backspaceAtStart = (blocks: ReadonlyArray<Block>, id: string): Edit => {
+	const index = indexOf(blocks, id)
+	const block = blocks[index]
+	if (block === undefined) return { blocks, caret: { block: id, offset: 0 } }
+	const at = { block: id, offset: 0 }
+	if (!isTextBlock(block)) {
+		const previous = blocks[index - 1]
+		const rest = replaceAt(blocks, index, 1)
+		if (previous === undefined) return { blocks: ensureLine(rest), caret: { block: ensureLine(rest)[0]!.id, offset: 0 } }
+		return { blocks: rest, caret: { block: previous.id, offset: isTextBlock(previous) ? contentLength(previous.content) : 0 } }
+	}
+	if (block.type !== "paragraph") {
+		const { checked: _c, collapsed: _t, language: _l, ...rest } = block
+		return { blocks: replaceAt(blocks, index, 1, { ...rest, type: "paragraph" }), caret: at }
+	}
+	if (indentOf(block) > 0) return { blocks: replaceAt(blocks, index, 1, { ...block, indent: indentOf(block) - 1 }), caret: at }
+	const previous = blocks[index - 1]
+	if (previous === undefined) return { blocks, caret: at }
+	if (!isTextBlock(previous)) return { blocks: replaceAt(blocks, index - 1, 1), caret: at }
+	const offset = contentLength(previous.content)
+	return {
+		blocks: replaceAt(blocks, index - 1, 2, withContent(previous, [...previous.content, ...block.content])),
+		caret: { block: previous.id, offset },
+	}
+}
+
+/** Delete at the end of a block: the next line joins this one. A divider or card below is removed. */
+export const deleteAtEnd = (blocks: ReadonlyArray<Block>, id: string): Edit => {
+	const index = indexOf(blocks, id)
+	const block = blocks[index]
+	const next = blocks[index + 1]
+	if (block === undefined || next === undefined || !isTextBlock(block)) {
+		return { blocks, caret: { block: id, offset: block === undefined ? 0 : contentLength(block.content) } }
+	}
+	const offset = contentLength(block.content)
+	if (!isTextBlock(next)) return { blocks: replaceAt(blocks, index + 1, 1), caret: { block: id, offset } }
+	return {
+		blocks: replaceAt(blocks, index, 2, withContent(block, [...block.content, ...next.content])),
+		caret: { block: id, offset },
+	}
+}
+
+/** Tab and Shift+Tab: nests the blocks under the one above (one level deeper at most) or steps out. */
+export const indentBlocks = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>, delta: 1 | -1) => {
+	const chosen = new Set(ids)
+	let previousIndent = -1
+	return blocks.map((block): Block => {
+		if (!chosen.has(block.id)) {
+			previousIndent = indentOf(block)
+			return block
+		}
+		const wanted = indentOf(block) + delta
+		const indent = Math.max(0, Math.min(wanted, previousIndent + 1, MAX_INDENT))
+		previousIndent = indent
+		if (indent === indentOf(block)) return block
+		const { indent: _, ...rest } = block
+		return indent === 0 ? rest : { ...block, indent }
+	})
+}
+
+/** The ids of the blocks a range touches. */
+export const idsIn = (blocks: ReadonlyArray<Block>, range: Range) => {
+	const { from, to } = ordered(blocks, range)
+	const start = indexOf(blocks, from.block)
+	const end = indexOf(blocks, to.block)
+	return start < 0 || end < 0 ? [] : blocks.slice(start, end + 1).map((b) => b.id)
+}
+
+/** Turns a block into another type, keeping its text. */
+export const setType = (
+	blocks: ReadonlyArray<Block>,
+	id: string,
+	type: BlockType,
+	extra: Partial<Pick<Block, "language" | "checked" | "embed">> = {},
+): ReadonlyArray<Block> => {
+	const index = indexOf(blocks, id)
+	const block = blocks[index]
+	if (block === undefined) return blocks
+	const content =
+		type === "divider" || type === "embed" ? [] : type === "code" ? [{ text: plainText(block.content) }] : block.content
+	const next = makeBlock(block.id, type, content, {
+		indent: block.indent,
+		checked: type === "todo" ? (extra.checked ?? false) : undefined,
+		language: type === "code" ? extra.language : undefined,
+		embed: type === "embed" ? extra.embed : undefined,
+	})
+	return replaceAt(blocks, index, 1, next)
+}
+
+/** Changes one block's fields: checked, collapsed, language. */
+export const updateBlock = (
+	blocks: ReadonlyArray<Block>,
+	id: string,
+	change: Partial<Pick<Block, "checked" | "collapsed" | "language">>,
+): ReadonlyArray<Block> => blocks.map((b) => (b.id === id ? { ...b, ...change } : b))
+
+/** Whether every character in a range has a mark (so the toolbar shows it pressed). */
+export const rangeHasMark = (blocks: ReadonlyArray<Block>, range: Range, mark: Mark) => {
+	const parts = blocksIn(blocks, range).filter(isTextBlock)
+	const runs = parts.flatMap((b) => b.content.filter((i) => i.mention === undefined))
+	return runs.length > 0 && runs.every((i) => hasMark(i, mark))
+}
+
+/** The link on a range, when all of it has the same one. */
+export const rangeHref = (blocks: ReadonlyArray<Block>, range: Range) => {
+	const runs = blocksIn(blocks, range).flatMap((b) => b.content)
+	const first = runs[0]?.href
+	return first !== undefined && runs.every((i) => i.href === first) ? first : undefined
+}
+
+const formatRange = (blocks: ReadonlyArray<Block>, range: Range, f: (inline: Inline) => Inline) => {
+	const { from, to } = ordered(blocks, range)
+	const ids = new Set(idsIn(blocks, range))
+	return blocks.map((block) => {
+		if (!ids.has(block.id) || !isTextBlock(block)) return block
+		const a = block.id === from.block ? from.offset : 0
+		const b = block.id === to.block ? to.offset : contentLength(block.content)
+		return withContent(block, mapRange(block.content, a, b, f))
+	})
+}
+
+/** Bold, italic and the rest: on for all of the range, or off when it's all on already. */
+export const toggleMark = (blocks: ReadonlyArray<Block>, range: Range, mark: Mark): ReadonlyArray<Block> => {
+	if (isCollapsed(range)) return blocks
+	const on = !rangeHasMark(blocks, range, mark)
+	return formatRange(blocks, range, (inline) => ({
+		...inline,
+		marks: on ? [...(inline.marks ?? []), mark] : (inline.marks ?? []).filter((m) => m !== mark),
+	}))
+}
+
+/** Only web and mail links, and links within the app. */
+export const safeHref = (href: string): string | undefined => {
+	const trimmed = href.trim()
+	if (trimmed === "") return undefined
+	if (/^(?:https?:|mailto:|\/|#)/iu.test(trimmed)) return trimmed
+	if (/^[a-z][a-z0-9+.-]*:/iu.test(trimmed)) return undefined
+	return /^[^\s/]+\.[^\s/]+/u.test(trimmed) ? `https://${trimmed}` : undefined
+}
+
+/** Links a range, or unlinks it with `undefined`. */
+export const setLink = (blocks: ReadonlyArray<Block>, range: Range, href: string | undefined): ReadonlyArray<Block> => {
+	const safe = href === undefined ? undefined : safeHref(href)
+	return formatRange(blocks, range, (inline) => {
+		const { href: _, ...rest } = inline
+		return safe === undefined ? rest : { ...rest, href: safe }
+	})
+}
+
+/**
+ * Replaces a range with blocks (pasted, or an AI's rewrite). Inline when one text block replaces
+ * part of a line; otherwise the line splits around them.
+ */
+export const replaceRange = (
+	blocks: ReadonlyArray<Block>,
+	range: Range,
+	replacement: ReadonlyArray<Block>,
+	makeId: MakeId = newBlockId,
+): Edit => {
+	const cleared = deleteRange(blocks, range)
+	const index = indexOf(cleared.blocks, cleared.caret.block)
+	const block = cleared.blocks[index]
+	if (block === undefined || replacement.length === 0) return cleared
+	const offset = cleared.caret.offset
+	const [first, ...rest] = replacement
+	if (!isTextBlock(block)) {
+		const fresh = replacement.map((b) => ({ ...b, id: makeId() }))
+		return {
+			blocks: replaceAt(cleared.blocks, index + 1, 0, ...fresh),
+			caret: { block: fresh.at(-1)!.id, offset: isTextBlock(fresh.at(-1)!) ? contentLength(fresh.at(-1)!.content) : 0 },
+		}
+	}
+	const head = slice(block.content, 0, offset)
+	const tail = slice(block.content, offset)
+	if (rest.length === 0 && first !== undefined && isTextBlock(first)) {
+		const content = [...head, ...first.content, ...tail]
+		// pasting a heading or list item on an empty line takes its type
+		const typed = contentLength(head) === 0 && contentLength(tail) === 0 && block.type === "paragraph"
+		const next = typed ? { ...first, id: block.id, content: normalize(content) } : withContent(block, content)
+		return {
+			blocks: replaceAt(cleared.blocks, index, 1, next),
+			caret: { block: block.id, offset: offset + contentLength(first.content) },
+		}
+	}
+	const fresh = replacement.map((b) => ({ ...b, id: makeId() }))
+	// as every editor does: pasted paragraphs join the line at the caret, the first one to the text
+	// before it and the last one to the text after it; other blocks stand on their own
+	const joinsHead = fresh[0]!.type === "paragraph" && isTextBlock(fresh[0]!)
+	const joinsTail = fresh.length > 1 && fresh.at(-1)!.type === "paragraph" && isTextBlock(fresh.at(-1)!)
+	const middle = fresh.slice(joinsHead ? 1 : 0, joinsTail ? -1 : undefined)
+	const headContent = joinsHead ? [...head, ...fresh[0]!.content] : head
+	// the caret's line stays before the paste only when something is on it; an empty head isn't kept
+	// as a stray empty line
+	const keepsLead = joinsHead || contentLength(head) > 0
+	const lead = keepsLead ? [withContent(block, headContent)] : []
+	// without a lead, the line's tail keeps its id, so whatever points at the line still does
+	const tailId = keepsLead ? makeId() : block.id
+	const tailBlock: Block | undefined = joinsTail
+		? { ...block, id: tailId, content: normalize([...fresh.at(-1)!.content, ...tail]) }
+		: contentLength(tail) > 0
+			? { ...block, id: tailId, content: tail }
+			: undefined
+	const out = [...lead, ...middle, ...(tailBlock === undefined ? [] : [tailBlock])]
+	const caret: Point =
+		joinsTail && tailBlock !== undefined
+			? { block: tailBlock.id, offset: contentLength(fresh.at(-1)!.content) }
+			: middle.length > 0
+				? { block: middle.at(-1)!.id, offset: isTextBlock(middle.at(-1)!) ? contentLength(middle.at(-1)!.content) : 0 }
+				: { block: block.id, offset: contentLength(headContent) }
+	return { blocks: replaceAt(cleared.blocks, index, 1, ...out), caret }
+}
+
+/** Number of each numbered item, counting runs at the same depth. */
+export const numbering = (blocks: ReadonlyArray<Block>): ReadonlyMap<string, number> => {
+	const out = new Map<string, number>()
+	const counts: Array<number> = []
+	for (const block of blocks) {
+		const depth = indentOf(block)
+		counts.length = depth + 1
+		if (block.type === "numbered") {
+			counts[depth] = (counts[depth] ?? 0) + 1
+			out.set(block.id, counts[depth]!)
+		} else counts[depth] = 0
+	}
+	return out
+}
+
+/** The blocks inside a collapsed toggle. */
+export const hiddenBlocks = (blocks: ReadonlyArray<Block>): ReadonlySet<string> => {
+	const out = new Set<string>()
+	let hideDeeperThan: number | null = null
+	for (const block of blocks) {
+		const depth = indentOf(block)
+		if (hideDeeperThan !== null && depth > hideDeeperThan) {
+			out.add(block.id)
+			continue
+		}
+		hideDeeperThan = block.type === "toggle" && block.collapsed === true ? depth : null
+	}
+	return out
+}
+
+// ---------------------------------------------------------------------------
+// Markdown shortcuts, as you type
+// ---------------------------------------------------------------------------
+
+const prefixes: ReadonlyArray<readonly [string, BlockType, Partial<Block>?]> = [
+	["#", "heading1"],
+	["##", "heading2"],
+	["###", "heading3"],
+	["-", "bulleted"],
+	["*", "bulleted"],
+	["+", "bulleted"],
+	["1.", "numbered"],
+	["1)", "numbered"],
+	["[]", "todo", { checked: false }],
+	["[ ]", "todo", { checked: false }],
+	["[x]", "todo", { checked: true }],
+	[">", "quote"],
+	['"', "quote"],
+	["|>", "toggle"],
+	["!", "callout"],
+]
+
+/**
+ * After a space is typed: a Markdown prefix at the start of a paragraph turns it into that block
+ * (`# `, `- `, `1. `, `[] `, `> `). After a third backtick or dash on an empty line: a code block or a
+ * divider. Returns null when the text isn't a shortcut.
+ */
+export const blockShortcut = (
+	blocks: ReadonlyArray<Block>,
+	caret: Point,
+	makeId: MakeId = newBlockId,
+): Edit | null => {
+	const index = indexOf(blocks, caret.block)
+	const block = blocks[index]
+	if (block === undefined || block.type === "code" || !isTextBlock(block)) return null
+	const text = offsetText(block.content)
+	const before = text.slice(0, caret.offset)
+	if (before === "```" || before === "---") {
+		if (block.type !== "paragraph") return null
+		const rest = slice(block.content, caret.offset)
+		if (before === "```") {
+			const code = makeBlock(block.id, "code", rest, { indent: block.indent })
+			return { blocks: replaceAt(blocks, index, 1, code), caret: { block: block.id, offset: 0 } }
+		}
+		const next: Block = { ...paragraph(makeId()), content: rest }
+		return {
+			blocks: replaceAt(blocks, index, 1, { id: block.id, type: "divider", content: [] }, next),
+			caret: { block: next.id, offset: 0 },
+		}
+	}
+	if (!before.endsWith(" ")) return null
+	const marker = before.slice(0, -1)
+	const match = prefixes.find(([p]) => p === marker)
+	if (match === undefined) return null
+	const [, type, extra] = match
+	// only text turns into a block; a list item can become a different list or a heading
+	if (block.type !== "paragraph" && !(isListLike(block.type) && type !== block.type)) return null
+	const { checked: _c, collapsed: _t, ...rest } = block
+	const next: Block = { ...rest, ...extra, type, content: slice(block.content, caret.offset) }
+	return { blocks: replaceAt(blocks, index, 1, next), caret: { block: block.id, offset: 0 } }
+}
+
+const inlineMarkers: ReadonlyArray<readonly [string, Mark]> = [
+	["`", "code"],
+	["**", "bold"],
+	["__", "bold"],
+	["~~", "strike"],
+	["*", "italic"],
+	["_", "italic"],
+]
+
+/**
+ * After a closing `*`, `_`, `` ` `` or `~` is typed: `**bold**`, `*italic*`, `` `code` ``, `~~strike~~`
+ * become marked text, without the markers. Only within plain text (not across a mention).
+ */
+export const inlineShortcut = (blocks: ReadonlyArray<Block>, caret: Point): Edit | null => {
+	const index = indexOf(blocks, caret.block)
+	const block = blocks[index]
+	if (block === undefined || block.type === "code" || !isTextBlock(block)) return null
+	const before = offsetText(block.content).slice(0, caret.offset)
+	for (const [marker, mark] of inlineMarkers) {
+		if (!before.endsWith(marker)) continue
+		const close = before.length - marker.length
+		const single = marker.length === 1 && marker !== "`"
+		// the second half of a double marker isn't a single one
+		if (single && before[close - 1] === marker) continue
+		const open = before.lastIndexOf(marker, close - 1)
+		if (open < 0 || open + marker.length > close) continue
+		const inner = before.slice(open + marker.length, close)
+		if (inner === "" || inner.includes(MENTION_CHAR) || inner.includes(marker)) continue
+		if (marker !== "`" && (/^\s/u.test(inner) || /\s$/u.test(inner))) continue
+		if (single && before[open - 1] === marker) continue
+		// snake_case stays as typed
+		if (marker === "_" && /\w/u.test(before[open - 1] ?? "")) continue
+		const marked = slice(block.content, open + marker.length, close).map((i) => ({
+			...i,
+			marks: [...(i.marks ?? []), mark],
+		}))
+		const content = [...slice(block.content, 0, open), ...marked, ...slice(block.content, caret.offset)]
+		return {
+			blocks: replaceAt(blocks, index, 1, withContent(block, content)),
+			caret: { block: block.id, offset: close - marker.length },
+		}
+	}
+	return null
+}
+
+// ---------------------------------------------------------------------------
+// Markdown
+// ---------------------------------------------------------------------------
+
+const escapeMarkdown = (text: string) => text.replaceAll(/([\\`*_[\]~<>#|])/gu, String.raw`\$1`)
+
+const inlineMarkdown = (content: ReadonlyArray<Inline>) =>
+	content
+		.map((inline) => {
+			if (inline.mention !== undefined) {
+				const label = `@${escapeMarkdown(inline.mention.label)}`
+				return inline.mention.href === undefined ? label : `[${label}](${inline.mention.href})`
+			}
+			const marks = inline.marks ?? []
+			let text = marks.includes("code")
+				? `\`${inline.text.replaceAll("`", "'")}\``
+				: escapeMarkdown(inline.text).replaceAll("\n", "\\\n")
+			if (marks.includes("strike")) text = `~~${text}~~`
+			if (marks.includes("italic")) text = `_${text}_`
+			if (marks.includes("bold")) text = `**${text}**`
+			if (inline.href !== undefined) text = `[${text}](${inline.href})`
+			return text
+		})
+		.join("")
+
+/** The document as Markdown (GitHub flavor: task lists, strikethrough, alerts for callouts). */
+export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
+	const numbers = numbering(blocks)
+	const lines: Array<string> = []
+	let previous: Block | undefined
+	for (const block of blocks) {
+		const pad = "  ".repeat(indentOf(block))
+		const text = inlineMarkdown(block.content)
+		const tight = previous !== undefined && isListLike(previous.type) && isListLike(block.type)
+		if (previous !== undefined) lines.push(tight ? "\n" : "\n\n")
+		switch (block.type) {
+			case "heading1":
+				lines.push(`# ${text}`)
+				break
+			case "heading2":
+				lines.push(`## ${text}`)
+				break
+			case "heading3":
+				lines.push(`### ${text}`)
+				break
+			case "bulleted":
+			case "toggle":
+				lines.push(`${pad}- ${text}`)
+				break
+			case "numbered":
+				lines.push(`${pad}${numbers.get(block.id) ?? 1}. ${text}`)
+				break
+			case "todo":
+				lines.push(`${pad}- [${block.checked === true ? "x" : " "}] ${text}`)
+				break
+			case "quote":
+				lines.push(`> ${text.replaceAll("\\\n", "\n> ")}`)
+				break
+			case "callout":
+				lines.push(`> [!NOTE]\n> ${text.replaceAll("\\\n", "\n> ")}`)
+				break
+			case "code": {
+				const value = plainText(block.content)
+				const fence = value.includes("```") ? "````" : "```"
+				lines.push(`${fence}${block.language ?? ""}\n${value}\n${fence}`)
+				break
+			}
+			case "divider":
+				lines.push("---")
+				break
+			case "embed":
+				lines.push(
+					block.embed === undefined
+						? ""
+						: block.embed.href === undefined
+							? escapeMarkdown(block.embed.title)
+							: `[${escapeMarkdown(block.embed.title)}](${block.embed.href})`,
+				)
+				break
+			default:
+				lines.push(pad === "" ? text : `${pad}${text}`)
+		}
+		previous = block
+	}
+	return lines.join("")
+}
+
+/** Reads `**bold**`, `_italic_`, `` `code` ``, `~~strike~~` and `[text](url)`. Anything else is text. */
+export const parseInline = (source: string, marks: ReadonlyArray<Mark> = []): ReadonlyArray<Inline> => {
+	const out: Array<Inline> = []
+	let text = ""
+	const flush = () => {
+		if (text !== "") out.push(marks.length > 0 ? { text, marks } : { text })
+		text = ""
+	}
+	let i = 0
+	while (i < source.length) {
+		const rest = source.slice(i)
+		const ch = source[i]!
+		if (ch === "\\" && i + 1 < source.length) {
+			text += source[i + 1] === "\n" ? "\n" : source[i + 1]
+			i += 2
+			continue
+		}
+		const code = /^`([^`]+)`/u.exec(rest)
+		if (code !== null) {
+			flush()
+			out.push({ text: code[1]!, marks: [...marks, "code"] })
+			i += code[0].length
+			continue
+		}
+		const link = /^\[((?:\\.|[^\]\\])*)\]\(([^)\s]+)\)/u.exec(rest)
+		if (link !== null) {
+			flush()
+			const href = safeHref(link[2]!)
+			const inner = parseInline(link[1]!, marks)
+			out.push(...(href === undefined ? inner : inner.map((x) => ({ ...x, href }))))
+			i += link[0].length
+			continue
+		}
+		const wrapped = /^(\*\*|__|~~|\*|_)(?=\S)([\s\S]*?\S)\1(?![*_~])/u.exec(rest)
+		if (wrapped !== null && !(wrapped[1] === "_" && /\w/u.test(source[i - 1] ?? ""))) {
+			flush()
+			const mark: Mark = wrapped[1] === "~~" ? "strike" : wrapped[1]!.length === 2 ? "bold" : "italic"
+			out.push(...parseInline(wrapped[2]!, [...marks, mark]))
+			i += wrapped[0].length
+			continue
+		}
+		text += ch
+		i += 1
+	}
+	flush()
+	return normalize(out)
+}
+
+/** Reads Markdown into blocks, line by line. It never fails: what it doesn't know stays text. */
+export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): ReadonlyArray<Block> => {
+	const lines = source.replaceAll("\r\n", "\n").split("\n")
+	const out: Array<Block> = []
+	let paragraphLines: Array<string> = []
+	const flush = () => {
+		if (paragraphLines.length > 0) {
+			out.push({ id: makeId(), type: "paragraph", content: parseInline(paragraphLines.join("\n")) })
+		}
+		paragraphLines = []
+	}
+	let i = 0
+	while (i < lines.length) {
+		const line = lines[i]!
+		const fence = /^\s*(`{3,}|~{3,})\s*([\w+-]*)\s*$/u.exec(line)
+		if (fence !== null) {
+			flush()
+			const body: Array<string> = []
+			i += 1
+			while (i < lines.length && !lines[i]!.trim().startsWith(fence[1]!)) {
+				body.push(lines[i]!)
+				i += 1
+			}
+			i += 1
+			const language = fence[2] === "" ? {} : { language: fence[2]! }
+			out.push({ id: makeId(), type: "code", content: body.length === 0 ? [] : [{ text: body.join("\n") }], ...language })
+			continue
+		}
+		if (line.trim() === "") {
+			flush()
+			i += 1
+			continue
+		}
+		const indent = Math.min(MAX_INDENT, Math.floor((/^\s*/u.exec(line)![0].replaceAll("\t", "  ").length) / 2))
+		const trimmed = line.trim()
+		const nest = indent > 0 ? { indent } : {}
+		const heading = /^(#{1,6})\s+(.*)$/u.exec(trimmed)
+		const task = /^[-*+]\s+\[([ xX])\]\s+(.*)$/u.exec(trimmed)
+		const bullet = /^[-*+]\s+(.*)$/u.exec(trimmed)
+		const numbered = /^\d+[.)]\s+(.*)$/u.exec(trimmed)
+		if (/^(?:-{3,}|\*{3,}|_{3,})$/u.test(trimmed)) {
+			flush()
+			out.push({ id: makeId(), type: "divider", content: [] })
+		} else if (heading !== null) {
+			flush()
+			const level = Math.min(3, heading[1]!.length)
+			out.push({ id: makeId(), type: `heading${level}` as BlockType, content: parseInline(heading[2]!) })
+		} else if (task !== null) {
+			flush()
+			out.push({ id: makeId(), type: "todo", checked: task[1] !== " ", content: parseInline(task[2]!), ...nest })
+		} else if (bullet !== null) {
+			flush()
+			out.push({ id: makeId(), type: "bulleted", content: parseInline(bullet[1]!), ...nest })
+		} else if (numbered !== null) {
+			flush()
+			out.push({ id: makeId(), type: "numbered", content: parseInline(numbered[1]!), ...nest })
+		} else if (trimmed.startsWith(">")) {
+			flush()
+			const quoted: Array<string> = []
+			while (i < lines.length && lines[i]!.trim().startsWith(">")) {
+				quoted.push(lines[i]!.trim().replace(/^>\s?/u, ""))
+				i += 1
+			}
+			const alert = /^\[!(\w+)\]\s*$/u.exec(quoted[0] ?? "")
+			const body = (alert === null ? quoted : quoted.slice(1)).join("\n")
+			out.push({ id: makeId(), type: alert === null ? "quote" : "callout", content: parseInline(body) })
+			continue
+		} else {
+			paragraphLines.push(trimmed)
+		}
+		i += 1
+	}
+	flush()
+	return out
+}
+
+// ---------------------------------------------------------------------------
+// Pasted HTML
+// ---------------------------------------------------------------------------
+
+/** What `fromHtml` reads of a node: the DOM's own shape, so the browser passes real nodes. */
+export interface HtmlNodeLike {
+	readonly nodeType: number
+	readonly nodeName: string
+	readonly textContent: string | null
+	readonly childNodes: ArrayLike<HtmlNodeLike>
+	readonly getAttribute?: (name: string) => string | null
+}
+
+const SKIP = new Set(["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT", "IFRAME", "OBJECT", "EMBED", "SVG", "HEAD", "TITLE", "META", "LINK", "BUTTON", "SELECT", "TEXTAREA"])
+const BLOCK_TAGS = new Set(["P", "DIV", "H1", "H2", "H3", "H4", "H5", "H6", "LI", "BLOCKQUOTE", "PRE", "HR", "UL", "OL", "TABLE", "TR", "SECTION", "ARTICLE", "HEADER", "FOOTER", "MAIN", "ASIDE", "FIGURE", "DL", "DT", "DD", "BODY", "HTML"])
+/** The mark each formatting tag stands for. */
+export const markTags: ReadonlyMap<string, Mark> = new Map([
+	["B", "bold"],
+	["STRONG", "bold"],
+	["I", "italic"],
+	["EM", "italic"],
+	["U", "underline"],
+	["INS", "underline"],
+	["S", "strike"],
+	["DEL", "strike"],
+	["STRIKE", "strike"],
+	["CODE", "code"],
+	["KBD", "code"],
+	["SAMP", "code"],
+])
+
+const children = (node: HtmlNodeLike) => Array.from(node.childNodes)
+const attr = (node: HtmlNodeLike, name: string) => node.getAttribute?.(name) ?? null
+
+const styleMarks = (node: HtmlNodeLike): ReadonlyArray<Mark> => {
+	const style = (attr(node, "style") ?? "").toLowerCase()
+	const out: Array<Mark> = []
+	if (/font-weight\s*:\s*(?:bold|[6-9]00)/u.test(style)) out.push("bold")
+	if (/font-style\s*:\s*italic/u.test(style)) out.push("italic")
+	if (/text-decoration[^;]*underline/u.test(style)) out.push("underline")
+	if (/text-decoration[^;]*line-through/u.test(style)) out.push("strike")
+	return out
+}
+
+/**
+ * Reads pasted HTML (already parsed into an inert document, as DOMParser does) into blocks. Only
+ * text, a fixed set of marks, links with safe URLs, and block structure come through; scripts,
+ * styles, attributes, images and everything else are dropped.
+ */
+export const fromHtml = (root: HtmlNodeLike, makeId: MakeId = newBlockId): ReadonlyArray<Block> => {
+	const out: Array<Block> = []
+	let line: Array<Inline> = []
+	let lineBlock: Omit<Block, "id" | "content"> = { type: "paragraph" }
+	const flush = () => {
+		const content = normalize(line)
+		const text = plainText(content)
+		if (text.trim() !== "" || lineBlock.type === "todo") {
+			const trimmed = normalize(content.map((inline, i) => (i === 0 ? { ...inline, text: inline.text.replace(/^\s+/u, "") } : inline)))
+			out.push({ id: makeId(), ...lineBlock, content: trimmed })
+		}
+		line = []
+		lineBlock = { type: "paragraph" }
+	}
+	const walkInline = (node: HtmlNodeLike, marks: ReadonlyArray<Mark>, href: string | undefined, pre: boolean) => {
+		if (node.nodeType === 3) {
+			const raw = node.textContent ?? ""
+			const text = pre ? raw : raw.replaceAll(/\s+/gu, " ")
+			if (text !== "") line.push(run(text, marks, href))
+			return
+		}
+		if (node.nodeType !== 1) return
+		const tag = node.nodeName.toUpperCase()
+		if (SKIP.has(tag)) return
+		if (tag === "BR") {
+			line.push({ text: "\n" })
+			return
+		}
+		if (tag === "INPUT" && (attr(node, "type") ?? "").toLowerCase() === "checkbox") {
+			lineBlock = { ...lineBlock, type: "todo", checked: attr(node, "checked") !== null }
+			return
+		}
+		if (tag === "IMG") {
+			const alt = attr(node, "alt")
+			if (alt !== null && alt.trim() !== "") line.push({ text: alt })
+			return
+		}
+		if (BLOCK_TAGS.has(tag)) {
+			walkBlock(node, marks, 0)
+			return
+		}
+		const mark = markTags.get(tag)
+		const next = [...marks, ...(mark === undefined ? [] : [mark]), ...styleMarks(node)]
+		const link = tag === "A" ? safeHref(attr(node, "href") ?? "") : href
+		for (const child of children(node)) walkInline(child, next, link, pre)
+	}
+	const walkBlock = (node: HtmlNodeLike, marks: ReadonlyArray<Mark>, depth: number, listType?: BlockType) => {
+		const tag = node.nodeName.toUpperCase()
+		if (SKIP.has(tag)) return
+		const nest = depth > 0 ? { indent: Math.min(MAX_INDENT, depth) } : {}
+		switch (tag) {
+			case "HR":
+				flush()
+				out.push({ id: makeId(), type: "divider", content: [] })
+				return
+			case "UL":
+			case "OL":
+				flush()
+				for (const child of children(node)) {
+					if (child.nodeName.toUpperCase() === "LI") walkBlock(child, marks, depth, tag === "OL" ? "numbered" : "bulleted")
+					else if (child.nodeType === 1) walkBlock(child, marks, depth)
+				}
+				return
+			case "LI": {
+				flush()
+				lineBlock = depth > 0 ? { type: listType ?? "bulleted", indent: Math.min(MAX_INDENT, depth) } : { type: listType ?? "bulleted" }
+				for (const child of children(node)) {
+					const childTag = child.nodeName.toUpperCase()
+					if (childTag === "UL" || childTag === "OL") {
+						flush()
+						walkBlock(child, marks, depth + 1)
+					} else if (childTag === "P" || childTag === "DIV") {
+						for (const inner of children(child)) walkInline(inner, marks, undefined, false)
+					} else walkInline(child, marks, undefined, false)
+				}
+				flush()
+				return
+			}
+			case "PRE":
+				flush()
+				out.push({ id: makeId(), type: "code", content: normalize([{ text: (node.textContent ?? "").replace(/\n$/u, "") }]) })
+				return
+			case "TR":
+				flush()
+				out.push({
+					id: makeId(),
+					type: "paragraph",
+					content: [{ text: children(node).map((c) => (c.textContent ?? "").trim()).join("\t") }],
+					...nest,
+				})
+				return
+			default: {
+				flush()
+				const heading = /^H([1-6])$/u.exec(tag)
+				if (heading !== null) lineBlock = { type: `heading${Math.min(3, Number(heading[1]))}` as BlockType }
+				else if (tag === "BLOCKQUOTE") lineBlock = { type: "quote" }
+				for (const child of children(node)) {
+					const childTag = child.nodeName.toUpperCase()
+					if (child.nodeType === 1 && BLOCK_TAGS.has(childTag)) {
+						const keep = lineBlock
+						flush()
+						walkBlock(child, marks, depth, listType)
+						lineBlock = keep.type === "quote" ? keep : { type: "paragraph" }
+					} else walkInline(child, marks, undefined, false)
+				}
+				flush()
+			}
+		}
+	}
+	walkBlock(root, [], 0)
+	return out
+}
+
+/** Plain text (one line per paragraph) into blocks; reads it as Markdown when it looks like it. */
+export const fromText = (text: string, makeId: MakeId = newBlockId): ReadonlyArray<Block> =>
+	/(?:^|\n)\s*(?:#{1,3}\s|[-*+]\s|\d+[.)]\s|>|```)|\*\*|\[[^\]]+\]\(/u.test(text)
+		? fromMarkdown(text, makeId)
+		: text
+				.replaceAll("\r\n", "\n")
+				.split(/\n/u)
+				.map((lineText) => paragraph(makeId(), lineText))
+
+/** A short, stable fingerprint of the content: agents name it back so they don't edit a stale copy. */
+export const revision = (blocks: ReadonlyArray<Block>) => {
+	const text = JSON.stringify(blocks)
+	let hash = 5381
+	for (let i = 0; i < text.length; i += 1) hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0
+	return (hash >>> 0).toString(36)
+}

@@ -1,0 +1,243 @@
+import { UiSchema } from "@effect/ui"
+import { Html, HtmlServer } from "@effect/ui/html"
+import { Story, TestHost } from "@effect/ui/testing"
+import { Effect, Layer, Schema, type Scope } from "effect"
+import { describe, expect, it } from "vitest"
+import * as Agent from "../src/agent/Agent.ts"
+import { makeTools } from "../src/agent/AgentPage.ts"
+import {
+	RunDetail,
+	RunDetailEvents,
+	RunHistory,
+	RunHistoryEvents,
+	type RunHistoryProps,
+	type RunSummary,
+} from "../src/kit/Runs.ts"
+
+const failed: RunSummary = {
+	id: "r1",
+	title: "New lead to CRM",
+	status: "failed",
+	reason: "Rate limit exceeded",
+	trigger: "Webhook",
+	startedAt: "2026-11-29T15:00:00Z",
+	durationMs: 1200,
+	cost: { value: 3, unit: "tasks" },
+	version: "v12",
+	group: "Version 12",
+	sideEffects: true,
+	can: ["replay", "replayFromStart", "delete"],
+}
+const ok: RunSummary = {
+	id: "r2",
+	title: "Daily summary",
+	status: "succeeded",
+	startedAt: "2026-11-29T09:00:00Z",
+	durationMs: 95_000,
+	cost: { value: 0.42, currency: "USD" },
+	group: "Version 11",
+	can: ["replay", "delete"],
+}
+const running: RunSummary = {
+	id: "r3",
+	title: "Weekly report",
+	status: "running",
+	startedAt: "2026-11-29T15:30:00Z",
+	group: "Version 12",
+	can: ["stop"],
+}
+
+const history: RunHistoryProps = {
+	runs: [failed, ok, running],
+	status: "ready",
+	label: "Run history",
+	timeZone: "Europe/London",
+	locale: "en-GB",
+	selectable: true,
+}
+
+const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
+
+describe("RunHistory", () => {
+	it("replays a run without side effects at once, and asks first for one with side effects", () =>
+		scoped(
+			Effect.gen(function* () {
+				const s = yield* Story.make(RunHistory, history)
+				s.send({ _tag: "ClickedReplay", id: "r2", from: "failed" }).emitted(
+					RunHistoryEvents.RequestedReplay({ ids: ["r2"], from: "failed" }),
+				)
+				s.send({ _tag: "ClickedReplay", id: "r1", from: "start" })
+				expect(s.model.confirming).toEqual({ action: "replay", from: "start", ids: ["r1"] })
+				s.send({ _tag: "ConfirmedAction" }).emitted(RunHistoryEvents.RequestedReplay({ ids: ["r1"], from: "start" }))
+				expect(s.model.confirming).toBeNull()
+			}),
+		))
+
+	it("won't replay a running run, or stop a finished one", () =>
+		scoped(
+			Effect.gen(function* () {
+				const s = yield* Story.make(RunHistory, history)
+				s.send({ _tag: "ClickedReplay", id: "r3", from: "failed" }).send({ _tag: "ClickedStop", id: "r2" })
+				s.send({ _tag: "ClickedStop", id: "r3" }).emitted(RunHistoryEvents.RequestedStop({ id: "r3" }))
+			}),
+		))
+
+	it("deletes the ticked runs it may delete, after a confirmation", () =>
+		scoped(
+			Effect.gen(function* () {
+				const s = yield* Story.make(RunHistory, history)
+				s.send({ _tag: "ToggledAll", checked: true })
+				expect(s.model.checked).toEqual(["r1", "r2", "r3"])
+				s.send({ _tag: "ClickedDeleteChecked" })
+				expect(s.model.confirming).toEqual({ action: "delete", from: "failed", ids: ["r1", "r2"] })
+				s.send({ _tag: "ConfirmedAction" }).emitted(RunHistoryEvents.RequestedDelete({ ids: ["r1", "r2"] }))
+				expect(s.model.checked).toEqual([])
+			}),
+		))
+
+	it("renders a captioned table, grouped, with times, durations and costs through Intl", () =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const { html } = yield* HtmlServer.renderToHtml(RunHistory, history)
+				expect(html).toContain("<table")
+				expect(html).toContain("<caption")
+				expect(html).toContain('scope="rowgroup"')
+				expect(html.indexOf("Version 12")).toBeLessThan(html.indexOf("Version 11"))
+				// r3 sits with r1 under Version 12, before Version 11
+				expect(html.indexOf("Weekly report")).toBeLessThan(html.indexOf("Version 11"))
+				expect(html).toContain('datetime="2026-11-29T15:00:00Z"')
+				expect(html).toContain("1.2 sec")
+				expect(html).toContain("1 min 35 sec")
+				expect(html).toContain("3 tasks")
+				expect(html).toContain("US$0.42")
+				expect(html).toContain("Rate limit exceeded")
+				expect(html).toContain('aria-label="Stop Weekly report')
+			}),
+		))
+
+	it("shows the loading and empty states", () =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const loading = yield* HtmlServer.renderToHtml(RunHistory, { ...history, status: "loading" })
+				expect(loading.html).toContain('aria-busy="true"')
+				const empty = yield* HtmlServer.renderToHtml(RunHistory, { ...history, runs: [] })
+				expect(empty.html).toContain("No runs yet")
+			}),
+		))
+})
+
+describe("RunDetail", () => {
+	it("stops a running run and asks before replaying one with side effects", () =>
+		scoped(
+			Effect.gen(function* () {
+				const live = yield* Story.make(RunDetail, { run: running, steps: [], streaming: true, timeZone: "UTC" })
+				live.send({ _tag: "ClickedStop" }).emitted(RunDetailEvents.RequestedStop({ id: "r3" }))
+				const s = yield* Story.make(RunDetail, { run: failed, steps: [], timeZone: "UTC" })
+				s.send({ _tag: "ClickedReplay", from: "failed" })
+				s.send({ _tag: "ConfirmedReplay" }).emitted(RunDetailEvents.RequestedReplay({ ids: ["r1"], from: "failed" }))
+			}),
+		))
+
+	it("renders each step with its status, reason and cost, and links a refusal to its setting", () =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const { html } = yield* HtmlServer.renderToHtml(RunDetail, {
+					run: failed,
+					timeZone: "UTC",
+					locale: "en-US",
+					steps: [
+						{
+							id: "s1",
+							title: "Read the lead",
+							status: "succeeded",
+							durationMs: 300,
+							cost: { value: 1, unit: "task" },
+						},
+						{
+							id: "s2",
+							title: "Search the web",
+							status: "refused",
+							reason: "web access is off",
+							reasonHref: "/settings/web",
+						},
+						{ id: "s3", title: "Create the contact", status: "failed", reason: "Rate limit exceeded" },
+					],
+				})
+				expect(html).toContain("Read the lead")
+				expect(html).toContain("0.3 sec · 1 task")
+				expect(html).toContain("Search the web (refused: web access is off)")
+				expect(html).toContain('href="/settings/web"')
+				expect(html).toContain("Create the contact: Rate limit exceeded")
+				expect(html).toContain("Replay from failed step")
+			}),
+		))
+})
+
+// The contract, through the page tools.
+
+const PageMessage = UiSchema.TaggedEnum({
+	Replayed: { ids: Schema.Array(Schema.String) },
+	Deleted: { ids: Schema.Array(Schema.String) },
+})
+
+const Page = Html.component({
+	name: "Page",
+	model: Schema.Struct({ log: Schema.Array(Schema.String) }),
+	message: PageMessage,
+}).make({
+	init: () => ({ log: [] }),
+	update: {
+		Replayed: ($, { ids }) => $.evolve({ log: (l) => [...l, `replay:${ids.join(",")}`] }),
+		Deleted: ($, { ids }) => $.evolve({ log: (l) => [...l, `delete:${ids.join(",")}`] }),
+	},
+	view: (h, model) =>
+		h.div.children(
+			RunHistory(h, {
+				props: { ...history, agentId: "runs" },
+				onEmit: {
+					RequestedOpen: () => undefined,
+					RequestedReplay: ({ ids }) => PageMessage.Replayed({ ids }),
+					RequestedStop: () => undefined,
+					RequestedDelete: ({ ids }) => PageMessage.Deleted({ ids }),
+				},
+			}),
+			h.output.children(model.log.join("|")),
+		),
+})
+
+const run = <A, E>(effect: Effect.Effect<A, E, TestHost.TestHost | Scope.Scope>) =>
+	Effect.runPromise(effect.pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+describe("RunHistory's agent contract", () => {
+	it("replays a run with side effects only after opening the confirmation and naming it", () =>
+		run(
+			Effect.gen(function* () {
+				const registry = Agent.makeRegistry()
+				const tools = makeTools({
+					registry,
+					allow: { actions: ["RunHistory.*"] },
+					policy: { decide: () => Effect.succeed("allow") },
+				})
+				const act = (steps: ReadonlyArray<any>) =>
+					Effect.promise(() =>
+						tools.find((t) => t.name === "page_act")!.execute({ steps }, new AbortController().signal),
+					) as Effect.Effect<any>
+				const root = yield* TestHost.mount(Page, {}).pipe(Effect.provide(Layer.succeed(Agent.AgentRegistry, registry)))
+				yield* TestHost.settle
+				const bad = yield* act([{ id: "runs", action: "ClickedReplay", input: { id: "r3", from: "failed" } }])
+				expect(bad.results[0].error).toContain("can't be replayed")
+				const opened = yield* act([{ id: "runs", action: "ClickedReplay", input: { id: "r1", from: "failed" } }])
+				expect(opened.results[0].after.confirming).toEqual({ action: "replay", from: "failed", ids: ["r1"] })
+				const wrong = yield* act([
+					{ id: "runs", action: "ConfirmedAction", target: { action: "replay", from: "failed", ids: ["r2"] } },
+				])
+				expect(wrong.results[0].error).toContain("changed since your snapshot")
+				const done = yield* act([
+					{ id: "runs", action: "ConfirmedAction", target: { action: "replay", from: "failed", ids: ["r1"] } },
+				])
+				expect(done.results[0].error).toBeUndefined()
+				yield* TestHost.settle
+				expect(root.text()).toContain("replay:r1")
+			}),
+		))
+})

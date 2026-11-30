@@ -1,0 +1,104 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Schema } from "effect"
+import { afterEach, describe, expect, it } from "vitest"
+import { userEvent } from "vitest/browser"
+import { Table } from "../../src/kit/Table.ts"
+import { find, mount, until } from "./harness.ts"
+
+const HostMessage = UiSchema.TaggedEnum({ Heard: { event: Schema.String } })
+const Host = Html.component({
+	name: "Host",
+	model: Schema.Struct({ heard: Schema.Array(Schema.String) }),
+	message: HostMessage,
+}).make({
+	init: () => ({ heard: [] }),
+	update: { Heard: ($, { event }) => $.evolve({ heard: (heard) => [...heard, event] }) },
+	view: (h, model) =>
+		h.div.children(
+			Table(h, {
+				props: {
+					label: "Projects",
+					items: [{ id: "p1", title: "First project", values: { stage: "draft" } }],
+					properties: [{ key: "stage", label: "Stage", kind: "text" }],
+					columnActions: [
+						{ id: "edit", label: "Edit field" },
+						{ id: "hide", label: "Hide field" },
+					],
+				},
+				onEmit: {
+					RequestedEdit: () => undefined,
+					RequestedOpen: () => undefined,
+					RequestedAction: () => undefined,
+					RequestedCreate: () => undefined,
+					RequestedSort: () => HostMessage.Heard({ event: "sort" }),
+					RequestedCellAction: () => undefined,
+					ResizedColumn: () => undefined,
+					RequestedAddColumn: () => undefined,
+					RequestedColumnAction: ({ key, action }) => HostMessage.Heard({ event: `${key}:${action}` }),
+					Selected: () => undefined,
+				},
+			}),
+			h.output.children(model.heard.join(" ")),
+		),
+})
+
+let dispose = async () => {}
+afterEach(() => dispose())
+
+describe("K-TABLE in the browser", () => {
+	it("opens column actions from the header and returns focus after Escape or selection", async () => {
+		const mounted = mount(Host, {})
+		dispose = mounted.dispose
+		await find(mounted.root, 'table[role="grid"]')
+		const trigger = await find<HTMLButtonElement>(mounted.root, 'button[aria-label="Stage column menu"]')
+		const header = trigger.closest("th")
+		const menu = await find(mounted.root, '[role="dialog"][aria-label="Stage column"]')
+		await userEvent.keyboard("{Tab}{ArrowUp}{ArrowRight}")
+		await until(() => document.activeElement === header, "grid arrows reach the column header")
+		expect(header?.getAttribute("aria-keyshortcuts")).toBe("Shift+F10")
+		expect(getComputedStyle(trigger).opacity).toBe("1")
+
+		await userEvent.keyboard("{Shift>}{F10}{/Shift}")
+		await until(() => menu.matches(":popover-open"), "Shift+F10 opens column actions")
+		await until(() => document.activeElement?.textContent === "Edit field", "the first action has focus")
+		await userEvent.keyboard("{Escape}")
+		await until(() => !menu.matches(":popover-open"), "Escape closes column actions")
+		await until(() => document.activeElement === header, "Escape gives focus back to the header")
+
+		await userEvent.keyboard("{ContextMenu}")
+		await until(() => menu.matches(":popover-open"), "the Menu key opens column actions")
+		await until(() => document.activeElement?.textContent === "Edit field", "the first action has focus again")
+		await userEvent.keyboard("{Tab}")
+		expect(document.activeElement?.textContent).toBe("Hide field")
+		await userEvent.keyboard("{Enter}")
+		await until(
+			() => mounted.root.querySelector("output")?.textContent === "stage:hide",
+			"only the action is requested",
+		)
+		await until(() => !menu.matches(":popover-open"), "choosing an action closes column actions")
+		await until(() => document.activeElement === header, "choosing an action gives focus back to the header")
+	})
+
+	it("opens from the column's button without sorting and still allows sorting from the header", async () => {
+		const mounted = mount(Host, {})
+		dispose = mounted.dispose
+		const trigger = await find<HTMLButtonElement>(mounted.root, 'button[aria-label="Stage column menu"]')
+		const menu = await find(mounted.root, '[role="dialog"][aria-label="Stage column"]')
+		await userEvent.click(trigger)
+		await until(() => menu.matches(":popover-open"), "the menu button opens column actions")
+		await until(() => document.activeElement?.textContent === "Edit field", "the first action has focus")
+		expect(mounted.root.querySelector("output")?.textContent).toBe("")
+		await userEvent.keyboard("{Escape}")
+		await until(() => !menu.matches(":popover-open"), "Escape closes column actions")
+		trigger.focus()
+		await userEvent.keyboard("{Enter}")
+		await until(() => menu.matches(":popover-open"), "Enter on the menu button reopens column actions")
+		expect(mounted.root.querySelector("output")?.textContent).toBe("")
+		await userEvent.keyboard("{Escape}")
+		const header = trigger.closest("th")!
+		header.focus()
+		await userEvent.keyboard("{Enter}")
+		await until(() => mounted.root.querySelector("output")?.textContent === "sort", "Enter on the header still sorts")
+	})
+})

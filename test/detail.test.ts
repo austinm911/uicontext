@@ -1,0 +1,234 @@
+import { UiSchema } from "@effect/ui"
+import { Html, HtmlCommand, HtmlServer } from "@effect/ui/html"
+import { Story, TestHost } from "@effect/ui/testing"
+import { Effect, Layer, Schema, type Scope } from "effect"
+import { describe, expect, it } from "vitest"
+import * as Agent from "../src/agent/Agent.ts"
+import { makeTools } from "../src/agent/AgentPage.ts"
+import { Detail, DetailEvents, DetailMessage, type DetailProps } from "../src/kit/Detail.ts"
+import { Item, Outcome, type Property, Value } from "../src/kit/Property.ts"
+
+// K-DETAIL: property edits as requests, the title, header actions (a destructive one names its
+// item), its agent contract, and its server-rendered HTML.
+
+const properties: ReadonlyArray<Property> = [
+	{
+		key: "status",
+		label: "Status",
+		kind: "select",
+		options: [
+			{ value: "todo", label: "Todo" },
+			{ value: "done", label: "Done" },
+		],
+	},
+	{
+		key: "labels",
+		label: "Labels",
+		kind: "multiSelect",
+		options: [
+			{ value: "bug", label: "Bug" },
+			{ value: "docs", label: "Docs" },
+		],
+	},
+	{ key: "estimate", label: "Estimate", kind: "number" },
+	{ key: "points", label: "Points", kind: "number", readOnly: "Computed from Estimate" },
+	{ key: "flagged", label: "Flagged", kind: "checkbox" },
+]
+
+const item: Item = {
+	id: "t1",
+	prefix: "T-1",
+	title: "Fix the export",
+	values: { status: "todo", labels: ["bug"], estimate: 3, points: 6, flagged: false },
+}
+
+const props = (extra: Partial<DetailProps> = {}): DetailProps => ({
+	item,
+	properties,
+	titleEditable: true,
+	actions: [
+		{ id: "archive", label: "Archive" },
+		{ id: "delete", label: "Delete", tone: "danger", consequential: true },
+	],
+	...extra,
+})
+
+describe("Detail logic", () => {
+	it("picks a choice from a property's menu and asks the app", () => {
+		const s = Story.start(Detail, props())
+		s.send(DetailMessage.ClickedProperty({ key: "status" }))
+		expect(s.model.editing).toBe("status")
+		s.send(DetailMessage.PickedEditorOption({ value: "done" }))
+		const request = s.model.pending[0]!.request
+		s.emitted(DetailEvents.RequestedEdit({ request, item: "t1", key: "status", value: "done" }))
+		expect(s.model.editing).toBeNull()
+		s.resolve(HtmlCommand.Focus, { found: true })
+	})
+
+	it("keeps a multi-select's menu open while choices are added", () => {
+		const s = Story.start(Detail, props())
+		s.send(DetailMessage.ClickedProperty({ key: "labels" }))
+		s.send(DetailMessage.PickedEditorOption({ value: "docs", checked: true }))
+		const request = s.model.pending[0]!.request
+		s.emitted(DetailEvents.RequestedEdit({ request, item: "t1", key: "labels", value: ["bug", "docs"] }))
+		expect(s.model.editing).toBe("labels")
+	})
+
+	it("edits a number in place, toggles a checkbox, and skips read-only properties", () => {
+		const s = Story.start(Detail, props())
+		s.send(DetailMessage.ClickedProperty({ key: "estimate" }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		expect(s.model.draft).toBe("3")
+		s.send(DetailMessage.UpdatedDraft({ text: "5" })).send(DetailMessage.SubmittedDraft())
+		const first = s.model.pending[0]!.request
+		s.emitted(DetailEvents.RequestedEdit({ request: first, item: "t1", key: "estimate", value: 5 }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(DetailMessage.ClickedProperty({ key: "flagged" }))
+		const second = s.model.pending.at(-1)!.request
+		s.emitted(DetailEvents.RequestedEdit({ request: second, item: "t1", key: "flagged", value: true }))
+		s.send(DetailMessage.ClickedProperty({ key: "points" }))
+		expect(s.model.editing).toBeNull()
+	})
+
+	it("edits the title; an empty title is dropped", () => {
+		const s = Story.start(Detail, props())
+		s.send(DetailMessage.ClickedTitle())
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(DetailMessage.UpdatedDraft({ text: "  " })).send(DetailMessage.SubmittedDraft())
+		expect(s.model.pending).toEqual([])
+		s.send(DetailMessage.ClickedTitle())
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(DetailMessage.UpdatedDraft({ text: "Fix the CSV export" })).send(DetailMessage.SubmittedDraft())
+		const request = s.model.pending[0]!.request
+		s.emitted(DetailEvents.RequestedEdit({ request, item: "t1", key: "title", value: "Fix the CSV export" }))
+	})
+
+	it("edits nothing when the page is read-only", () => {
+		const s = Story.start(Detail, props({ readOnly: "This issue is in the trash." }))
+		s.send(DetailMessage.ClickedProperty({ key: "status" }))
+		s.send(DetailMessage.ClickedTitle())
+		s.send(DetailMessage.CommittedEdit({ key: "estimate", value: 1 }))
+		expect(s.model.editing).toBeNull()
+		expect(s.model.pending).toEqual([])
+	})
+})
+
+// --- a page that owns the item ---
+
+const PageMessage = UiSchema.TaggedEnum({
+	RequestedEditDetail: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
+	RequestedActionDetail: { action: Schema.String, item: Schema.String },
+})
+
+const Page = Html.component({
+	name: "Page",
+	props: Schema.Struct({ refuse: Schema.Boolean }),
+	model: Schema.Struct({ item: Item, outcomes: Schema.Array(Outcome), ran: Schema.Array(Schema.String) }),
+	message: PageMessage,
+}).make({
+	init: () => ({ item, outcomes: [], ran: [] }),
+	update: {
+		RequestedEditDetail: ($, { request, key, value }) =>
+			$.props.refuse
+				? $.evolve({ outcomes: (o) => [...o, { request, refused: "Estimates go up to 8." }] })
+				: $.evolve({ item: (i) => ({ ...i, values: { ...i.values, [key]: value } }) }),
+		RequestedActionDetail: ($, { action, item: id }) => $.evolve({ ran: (r) => [...r, `${action}:${id}`] }),
+	},
+	view: (h, model) =>
+		h.div.children(
+			Detail(h, {
+				props: { ...props({ item: model.item, outcomes: model.outcomes }) },
+				slots: { body: h.p.children("The body"), footer: h.p.children("The footer") },
+				onEmit: {
+					RequestedEdit: (e) => PageMessage.RequestedEditDetail(e),
+					RequestedAction: (e) => PageMessage.RequestedActionDetail(e),
+				},
+			}),
+			h.output.children(`ran=${model.ran.join("|")}`),
+		),
+})
+
+const run = <A, E>(effect: Effect.Effect<A, E, TestHost.TestHost | Scope.Scope>) =>
+	Effect.runPromise(effect.pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+const setup = (refuse: boolean) =>
+	Effect.gen(function* () {
+		const registry = Agent.makeRegistry()
+		const tools = makeTools({
+			registry,
+			allow: { actions: ["Detail.*"] },
+			policy: { decide: (step) => Effect.succeed(step.consequential ? "refuse" : "allow") },
+		})
+		const tool = (name: string) => (input: { readonly [key: string]: Agent.Json }) =>
+			Effect.promise(() =>
+				tools.find((t) => t.name === name)!.execute(input, new AbortController().signal),
+			) as Effect.Effect<any>
+		const root = yield* TestHost.mount(Page, { refuse }).pipe(
+			Effect.provide(Layer.succeed(Agent.AgentRegistry, registry)),
+		)
+		yield* TestHost.settle
+		return { tool, root }
+	})
+
+describe("Detail's agent contract", () => {
+	it("snapshots values as text and says which ones are read-only", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool } = yield* setup(false)
+				const snapshot = yield* tool("page_snapshot")({})
+				const detail = snapshot.components.find((c: { id: string }) => c.id === "detail:t1")
+				expect(detail.state.values).toEqual({
+					status: "Todo",
+					labels: "Bug",
+					estimate: "3",
+					points: "6",
+					flagged: "No",
+				})
+				expect(detail.state.readOnly).toEqual({ points: "Computed from Estimate" })
+			}),
+		))
+
+	it("edits a property and waits for it; a refusal says why and puts it back", () =>
+		run(
+			Effect.gen(function* () {
+				const ok = yield* setup(false)
+				const done = yield* ok.tool("page_act")({
+					steps: [{ id: "detail:t1", action: "CommittedEdit", input: { key: "status", value: "done" } }],
+				})
+				expect(done.results[0].after.values.status).toBe("Done")
+				const no = yield* setup(true)
+				const refused = yield* no.tool("page_act")({
+					steps: [{ id: "detail:t1", action: "CommittedEdit", input: { key: "estimate", value: 20 } }],
+				})
+				expect(refused.results[0].after.values.estimate).toBe("3")
+				expect(refused.results[0].after.refused).toEqual([{ key: "estimate", message: "Estimates go up to 8." }])
+			}),
+		))
+
+	it("runs an ordinary action; a destructive one names the item and waits for a person", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool, root } = yield* setup(false)
+				yield* tool("page_act")({ steps: [{ id: "detail:t1", action: "ClickedAction", input: { action: "archive" } }] })
+				yield* TestHost.settle
+				expect(root.text()).toContain("ran=archive:t1")
+				const refused = yield* tool("page_act")({
+					steps: [{ id: "detail:t1", action: "ClickedAction", input: { action: "delete" }, target: { item: "t1" } }],
+				})
+				expect(refused.results[0].error).toContain("needs a person to confirm")
+			}),
+		))
+})
+
+describe("Detail on the server", () => {
+	it("renders the title, the slots and a labelled properties panel", async () => {
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Page, { refuse: false }))
+		expect(html).toContain("Fix the export")
+		expect(html).toContain("The body")
+		expect(html).toContain("The footer")
+		expect(html).toContain('aria-label="Properties"')
+		expect(html).toContain('aria-label="Status: Todo"')
+		expect(html).toContain('aria-haspopup="menu"')
+		expect(html).toContain('aria-disabled="true"')
+	})
+})

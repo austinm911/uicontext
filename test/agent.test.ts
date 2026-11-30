@@ -1,0 +1,276 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { TestHost } from "@effect/ui/testing"
+import { Effect, Layer, Schema, type Scope } from "effect"
+import { describe, expect, it } from "vitest"
+import * as Agent from "../src/agent/Agent.ts"
+import { makeTools } from "../src/agent/AgentPage.ts"
+
+// A small component with a contract, driven through the page's real tools on TestHost.
+
+const PanelMessage = UiSchema.TaggedEnum({
+	ClickedToggle: {},
+	ChoseSize: { size: Schema.Literals(["sm", "md", "lg"]) },
+	ClickedClear: {},
+	ClickedHidden: {},
+})
+
+const PanelAgent = Agent.contract({
+	component: "Panel",
+	message: PanelMessage,
+	id: (props: { readonly name: string }) => `panel:${props.name}`,
+	label: (_model, props) => `${props.name} panel`,
+	snapshot: {
+		schema: Schema.Struct({ on: Schema.Boolean, size: Schema.String, items: Schema.Number }),
+		from: (model: { readonly on: boolean; readonly size: string; readonly items: number }) => model,
+	},
+	choices: () => [
+		{ value: "sm", label: "Small" },
+		{ value: "md", label: "Medium" },
+		{ value: "lg", label: "Large" },
+	],
+	actions: {
+		ClickedToggle: { description: "Turn the panel on or off" },
+		ChoseSize: {
+			description: "Choose the panel's size",
+			check: (model, _props, message: { readonly size: string }) =>
+				message.size === model.size ? `It's already ${model.size}.` : undefined,
+		},
+		ClickedClear: {
+			description: "Remove every item",
+			consequential: true,
+			target: (model) => ({ items: model.items }),
+		},
+		ClickedHidden: { description: "Never available", enabled: () => false },
+	},
+})
+
+const Panel = Html.component({
+	name: "Panel",
+	props: Schema.Struct({ name: Schema.String }),
+	model: Schema.Struct({ on: Schema.Boolean, size: Schema.String, items: Schema.Number }),
+	message: PanelMessage,
+}).make({
+	init: () => ({ on: false, size: "md", items: 3 }),
+	update: {
+		ClickedToggle: ($) => $.evolve({ on: (on) => !on }),
+		ChoseSize: ($, { size }) => $.evolve({ size }),
+		ClickedClear: ($) => $.evolve({ items: 0 }),
+		ClickedHidden: ($) => $.model,
+	},
+	subscriptions: ($) => [PanelAgent($)],
+	view: (h, model) =>
+		h.button
+			.on("click", PanelMessage.ClickedToggle())
+			.children(`${h.props.name}:${model.on ? "on" : "off"}:${model.size}:${model.items}`),
+})
+
+const PageMessage = UiSchema.TaggedEnum({ ClickedRemove: {} })
+const Page = Html.component({
+	name: "Page",
+	model: Schema.Struct({ shown: Schema.Boolean }),
+	message: PageMessage,
+}).make({
+	init: () => ({ shown: true }),
+	update: { ClickedRemove: ($) => $.evolve({ shown: false }) },
+	view: (h, model) => h.div.children(model.shown && Panel(h, { key: "a", props: { name: "a" } })),
+})
+
+const setup = (policy: "default" | "allow-all" = "default") =>
+	Effect.gen(function* () {
+		const registry = Agent.makeRegistry()
+		const activity: Array<unknown> = []
+		const tools = makeTools({
+			registry,
+			allow: { actions: ["Panel.ClickedToggle", "Panel.ChoseSize", "Panel.ClickedClear"] },
+			policy: {
+				decide: (step) => Effect.succeed(policy === "allow-all" ? "allow" : step.consequential ? "refuse" : "allow"),
+			},
+			onActivity: (a) => activity.push(a),
+		})
+		const tool = (name: string) => (input: any) =>
+			Effect.promise(() =>
+				tools.find((t) => t.name === name)!.execute(input, new AbortController().signal),
+			) as Effect.Effect<any>
+		const root = yield* TestHost.mount(Page, {}).pipe(Effect.provide(Layer.succeed(Agent.AgentRegistry, registry)))
+		yield* TestHost.settle
+		return { registry, root, tool, activity, tools }
+	})
+
+const run = <A, E>(effect: Effect.Effect<A, E, TestHost.TestHost | Scope.Scope>) =>
+	Effect.runPromise(effect.pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+describe("the agent layer", () => {
+	it("registers three page tools with honest annotations", () =>
+		run(
+			Effect.gen(function* () {
+				const { tools } = yield* setup()
+				expect(tools.map((t) => [t.name, t.annotations])).toEqual([
+					["page_snapshot", { readOnlyHint: true, untrustedContentHint: true }],
+					["page_query", { readOnlyHint: true, untrustedContentHint: true }],
+					["page_act", { consequentialHint: true }],
+				])
+				for (const t of tools) expect(t.name.length).toBeLessThan(30)
+				for (const t of tools) expect(t.description.length).toBeLessThan(500)
+			}),
+		))
+
+	it("snapshots mounted components, their state, and only the allowed, enabled actions", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool } = yield* setup()
+				const result = yield* tool("page_snapshot")({})
+				expect(result).toEqual({
+					components: [
+						{
+							id: "panel:a",
+							component: "Panel",
+							label: "a panel",
+							state: { on: false, size: "md", items: 3 },
+							actions: [
+								{ name: "ClickedToggle" },
+								{ name: "ChoseSize" },
+								{ name: "ClickedClear", consequential: true, target: { items: 3 } },
+							],
+						},
+					],
+				})
+			}),
+		))
+
+	it("queries a component's choices", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool } = yield* setup()
+				expect(yield* tool("page_query")({ id: "panel:a" })).toEqual({
+					id: "panel:a",
+					choices: [
+						{ value: "sm", label: "Small" },
+						{ value: "md", label: "Medium" },
+						{ value: "lg", label: "Large" },
+					],
+				})
+			}),
+		))
+
+	it("acts through the component's own update: the Model and the view both change", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool, root, activity } = yield* setup()
+				const result = yield* tool("page_act")({
+					steps: [
+						{ id: "panel:a", action: "ClickedToggle" },
+						{ id: "panel:a", action: "ChoseSize", input: { size: "lg" } },
+					],
+				})
+				expect(result.results).toEqual([
+					{
+						id: "panel:a",
+						action: "ClickedToggle",
+						before: { on: false, size: "md", items: 3 },
+						after: { on: true, size: "md", items: 3 },
+					},
+					{
+						id: "panel:a",
+						action: "ChoseSize",
+						before: { on: true, size: "md", items: 3 },
+						after: { on: true, size: "lg", items: 3 },
+					},
+				])
+				yield* TestHost.settle
+				expect(root.text()).toBe("a:on:lg:3")
+				expect(activity).toMatchObject([
+					{ source: "agent", id: "panel:a", action: "ClickedToggle", outcome: "done" },
+					{ source: "agent", id: "panel:a", action: "ChoseSize", outcome: "done" },
+				])
+			}),
+		))
+
+	it("returns { error } for invalid input, disallowed or disabled actions, and unknown components", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool, root } = yield* setup()
+				const invalid = yield* tool("page_act")({
+					steps: [{ id: "panel:a", action: "ChoseSize", input: { size: "huge" } }],
+				})
+				expect(invalid.results[0].error).toBeTypeOf("string")
+				const hidden = yield* tool("page_act")({ steps: [{ id: "panel:a", action: "ClickedHidden" }] })
+				expect(hidden.results[0].error).toContain("isn't allowed")
+				const unknown = yield* tool("page_act")({ steps: [{ id: "panel:zzz", action: "ClickedToggle" }] })
+				expect(unknown.results[0].error).toContain("panel:zzz")
+				const malformed = yield* tool("page_act")({ steps: "nope" })
+				expect(malformed.error).toBeTypeOf("string")
+				yield* TestHost.settle
+				expect(root.text()).toBe("a:off:md:3")
+			}),
+		))
+
+	it("checks input against the current state before sending", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool } = yield* setup()
+				const result = yield* tool("page_act")({
+					steps: [{ id: "panel:a", action: "ChoseSize", input: { size: "md" } }],
+				})
+				expect(result.results[0].error).toBe("It's already md.")
+			}),
+		))
+
+	it("stops at the first failing step", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool, root } = yield* setup()
+				const result = yield* tool("page_act")({
+					steps: [
+						{ id: "panel:a", action: "ChoseSize", input: { size: "md" } },
+						{ id: "panel:a", action: "ClickedToggle" },
+					],
+				})
+				expect(result.results).toHaveLength(1)
+				yield* TestHost.settle
+				expect(root.text()).toBe("a:off:md:3")
+			}),
+		))
+
+	it("refuses consequential actions under the default policy", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool, root } = yield* setup()
+				const result = yield* tool("page_act")({
+					steps: [{ id: "panel:a", action: "ClickedClear", target: { items: 3 } }],
+				})
+				expect(result.results[0].error).toContain("needs a person to confirm")
+				yield* TestHost.settle
+				expect(root.text()).toBe("a:off:md:3")
+			}),
+		))
+
+	it("runs a confirmed consequential action only against the target the agent named", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool, root } = yield* setup("allow-all")
+				const stale = yield* tool("page_act")({
+					steps: [{ id: "panel:a", action: "ClickedClear", target: { items: 5 } }],
+				})
+				expect(stale.results[0].error).toContain("changed since your snapshot")
+				const done = yield* tool("page_act")({
+					steps: [{ id: "panel:a", action: "ClickedClear", target: { items: 3 } }],
+				})
+				expect(done.results[0].after).toEqual({ on: false, size: "md", items: 0 })
+				yield* TestHost.settle
+				expect(root.text()).toBe("a:off:md:0")
+			}),
+		))
+
+	it("forgets a component when it unmounts", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool, root, registry } = yield* setup()
+				root.send(PageMessage.ClickedRemove())
+				yield* TestHost.settle
+				expect(registry.list()).toEqual([])
+				const result = yield* tool("page_act")({ steps: [{ id: "panel:a", action: "ClickedToggle" }] })
+				expect(result.results[0].error).toContain("panel:a")
+			}),
+		))
+})

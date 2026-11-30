@@ -1,0 +1,1276 @@
+import { Mount } from "@effect/ui"
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Queue, Schema, Stream } from "effect"
+import { color } from "../tokens.stylex.ts"
+import {
+	backspaceAtStart,
+	Block,
+	blockShortcut,
+	blocksIn,
+	contentLength,
+	deleteAtEnd,
+	deleteRange,
+	type Edit,
+	ensureLine,
+	fromHtml,
+	fromText,
+	hiddenBlocks,
+	idsIn,
+	indentBlocks,
+	inlineShortcut,
+	insertText,
+	isCollapsed,
+	isTextBlock,
+	type Mark,
+	marksAt,
+	markTags,
+	MENTION_CHAR,
+	mentionRef,
+	type MentionRef,
+	newBlockId,
+	numbering,
+	offsetText,
+	ordered,
+	pressEnter,
+	Range,
+	replaceRange,
+	run,
+	safeHref,
+	setLink,
+	setType,
+	textIn,
+	toggleMark,
+	toMarkdown,
+	updateBlock,
+	type BlockType,
+	type Inline,
+} from "./Blocks.ts"
+import { blockStyle, blockStyles, blockTag, classOf, isPerson, markerStyle, markStyle, textStyle } from "./EditorBlocks.ts"
+
+// K-EDITOR's Mount: one native contenteditable, run with the platform. The browser types, selects,
+// spell-checks, composes (IME) and deletes inside a block; this Mount reads the block back after each
+// `input` and reports it. What the browser would do badly across blocks (Enter, Backspace at a
+// block's start, deleting a selection that spans blocks, paste, formatting, undo) is cancelled in
+// `beforeinput` or `keydown` and done on the block model instead, then drawn. Pasted content is
+// read into blocks through an allow-list (`fromHtml`); no HTML from content is ever inserted.
+//
+// It also places the editor's floating parts (slash menu, selection toolbar, an aside such as an AI
+// prompt) through the CSSOM, and keeps a held range highlighted while focus is elsewhere.
+
+export const Trigger = Schema.Struct({
+	kind: Schema.Literals(["slash", "mention"]),
+	block: Schema.String,
+	/** where the `/` or `@` is */
+	from: Schema.Number,
+	query: Schema.String,
+})
+export type Trigger = typeof Trigger.Type
+
+export const EditorArgs = Schema.Struct({
+	blocks: Schema.Array(Block),
+	placeholder: Schema.String,
+	emptyPlaceholder: Schema.String,
+	menuOpen: Schema.Boolean,
+	slash: Schema.Boolean,
+	mentions: Schema.Boolean,
+	/** a selection to put back, once per nonce (after a menu or toolbar edit) */
+	select: Schema.NullOr(Schema.Struct({ range: Range, nonce: Schema.Number })),
+	/** a range kept highlighted while focus is elsewhere */
+	held: Schema.NullOr(Range),
+	menuId: Schema.String,
+	toolbarId: Schema.String,
+	asideId: Schema.String,
+	/** where the held range is drawn: an element behind the editor */
+	layerId: Schema.String,
+})
+export type EditorArgs = typeof EditorArgs.Type
+
+export type MenuKey = "ArrowDown" | "ArrowUp" | "Enter" | "Tab" | "Escape"
+
+export type EditorReport =
+	| { readonly _tag: "Live" }
+	| { readonly _tag: "Edited"; readonly blocks: ReadonlyArray<Block>; readonly selection: Range | null }
+	| { readonly _tag: "Selected"; readonly selection: Range | null }
+	| { readonly _tag: "Triggered"; readonly trigger: Trigger | null }
+	| { readonly _tag: "PressedMenuKey"; readonly key: MenuKey }
+	| { readonly _tag: "PressedShortcut"; readonly shortcut: "link" | "toolbar" | "escape" }
+	| { readonly _tag: "OpenedLink"; readonly href: string }
+	| { readonly _tag: "OpenedMention"; readonly mention: MentionRef }
+
+/** Copied blocks, so a paste inside an editor keeps marks and structure. */
+export const BLOCKS_MIME = "application/x-editor-blocks+json"
+
+const styles = stylex.create({
+	// one rectangle of a held range, drawn behind the text while focus is in an aside
+	held: {
+		position: "absolute",
+		borderRadius: 2,
+		backgroundColor: `color-mix(in srgb, ${color.accent} 20%, transparent)`,
+		pointerEvents: "none",
+	},
+})
+
+const decodeBlocks = Schema.decodeUnknownSync(Schema.Array(Block))
+
+type Snapshot = { readonly blocks: ReadonlyArray<Block>; readonly selection: Range | null }
+
+const typePlaceholder: Partial<Record<BlockType, string>> = {
+	heading1: "Heading 1",
+	heading2: "Heading 2",
+	heading3: "Heading 3",
+	bulleted: "List",
+	numbered: "List",
+	todo: "To-do",
+	toggle: "Toggle",
+	quote: "Quote",
+	callout: "Callout",
+}
+
+/** Mod+Alt+digit turns the block into a type (the keys document editors share). */
+const typeByDigit: ReadonlyMap<string, BlockType> = new Map([
+	["Digit0", "paragraph"],
+	["Digit1", "heading1"],
+	["Digit2", "heading2"],
+	["Digit3", "heading3"],
+	["Digit4", "todo"],
+	["Digit5", "bulleted"],
+	["Digit6", "numbered"],
+	["Digit7", "toggle"],
+	["Digit8", "code"],
+])
+
+// ---------------------------------------------------------------------------
+// Drawing blocks
+// ---------------------------------------------------------------------------
+
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string) => {
+	const node = document.createElement(tag)
+	if (className !== undefined && className !== "") node.className = className
+	return node
+}
+
+const fillInline = (container: HTMLElement, content: ReadonlyArray<Inline>) => {
+	for (const inline of content) {
+		if (inline.mention !== undefined) {
+			const m = inline.mention
+			const href = m.href === undefined ? undefined : safeHref(m.href)
+			const chip = href === undefined ? el("span", classOf(blockStyles.mention)) : el("a", classOf(blockStyles.mention))
+			if (href !== undefined) chip.setAttribute("href", href)
+			chip.contentEditable = "false"
+			chip.dataset.mention = m.kind
+			chip.dataset.id = m.id
+			chip.dataset.label = m.label
+			if (isPerson(m)) {
+				const at = el("span", classOf(blockStyles.mentionAt))
+				at.textContent = "@"
+				chip.append(at, m.label)
+			} else {
+				const name = el("span", classOf(blockStyles.mentionObject))
+				name.textContent = m.label
+				chip.append(name)
+			}
+			container.append(chip)
+			continue
+		}
+		const marks = inline.marks ?? []
+		let node: Node = document.createTextNode(inline.text)
+		if (marks.length > 0) {
+			const tag = marks.includes("code") ? "code" : marks.includes("bold") ? "strong" : marks.includes("italic") ? "em" : "span"
+			const run = el(tag, classOf(...marks.map((mark) => markStyle[mark])))
+			run.dataset.marks = marks.join(" ")
+			run.append(node)
+			node = run
+		}
+		const href = inline.href === undefined ? undefined : safeHref(inline.href)
+		if (href !== undefined) {
+			const link = el("a", classOf(blockStyles.link))
+			link.setAttribute("href", href)
+			link.setAttribute("rel", "noopener noreferrer")
+			link.append(node)
+			node = link
+		}
+		container.append(node)
+	}
+	// an empty line, or one ending in a line break, needs a placeholder break to show its last line
+	const last = content.at(-1)
+	if (last === undefined || (last.mention === undefined && last.text.endsWith("\n"))) {
+		const br = el("br")
+		br.dataset.trailing = ""
+		container.append(br)
+	}
+}
+
+const textContainer = (block: Block) => {
+	const container = el(block.type === "code" ? "code" : "span", classOf(...textStyle(block)))
+	container.dataset.text = ""
+	if (block.type === "code") container.spellcheck = false
+	fillInline(container, block.content)
+	return container
+}
+
+const marker = (block: Block) => {
+	const span = el("span", classOf(...markerStyle(block)))
+	span.contentEditable = "false"
+	return span
+}
+
+const drawBlock = (block: Block, first: boolean, number: number | undefined, hidden: boolean): HTMLElement => {
+	const node = el(isTextBlock(block) ? (blockTag(block) as keyof HTMLElementTagNameMap) : "div", classOf(...blockStyle(block, first, hidden)))
+	node.dataset.block = block.id
+	node.dataset.type = block.type
+	if (number !== undefined) node.dataset.number = String(number)
+	switch (block.type) {
+		case "divider": {
+			node.contentEditable = "false"
+			node.append(el("hr", classOf(blockStyles.rule)))
+			return node
+		}
+		case "embed": {
+			node.contentEditable = "false"
+			const e = block.embed
+			if (e === undefined) return node
+			const href = e.href === undefined ? undefined : safeHref(e.href)
+			const card = el(href === undefined ? "span" : "a", classOf(blockStyles.embed))
+			if (href !== undefined) card.setAttribute("href", href)
+			card.dataset.embed = ""
+			const kind = el("span", classOf(blockStyles.embedKind))
+			kind.textContent = e.kind
+			const title = el("span", classOf(blockStyles.embedTitle))
+			title.textContent = e.title
+			card.append(kind, title)
+			if (e.detail !== undefined) {
+				const detail = el("span", classOf(blockStyles.embedDetail))
+				detail.textContent = e.detail
+				card.append(detail)
+			}
+			node.append(card)
+			return node
+		}
+		case "todo": {
+			const box = marker(block)
+			const input = el("input", classOf(blockStyles.check))
+			input.type = "checkbox"
+			input.checked = block.checked === true
+			input.dataset.action = "check"
+			input.setAttribute("aria-label", block.checked === true ? "Done" : "Not done")
+			box.append(input)
+			node.append(box)
+			break
+		}
+		case "toggle": {
+			const box = marker(block)
+			const button = el("button", classOf(blockStyles.toggleButton, block.collapsed !== true && blockStyles.toggleOpen))
+			button.type = "button"
+			button.dataset.action = "toggle"
+			button.setAttribute("aria-expanded", block.collapsed === true ? "false" : "true")
+			button.setAttribute("aria-label", block.collapsed === true ? "Show what's inside" : "Hide what's inside")
+			button.textContent = "▶"
+			box.append(button)
+			node.append(box)
+			break
+		}
+		case "callout": {
+			const icon = el("span", classOf(blockStyles.calloutIcon))
+			icon.contentEditable = "false"
+			icon.setAttribute("aria-hidden", "true")
+			icon.textContent = "💡"
+			node.append(icon)
+			break
+		}
+		case "code": {
+			if (block.language !== undefined) {
+				const label = el("span", classOf(blockStyles.codeLabel))
+				label.contentEditable = "false"
+				label.setAttribute("aria-hidden", "true")
+				label.textContent = block.language
+				node.append(label)
+			}
+			break
+		}
+		default:
+			break
+	}
+	node.append(textContainer(block))
+	return node
+}
+
+// ---------------------------------------------------------------------------
+// Reading blocks back, and offsets
+// ---------------------------------------------------------------------------
+
+const isElement = (node: Node): node is HTMLElement => node.nodeType === 1
+const isText = (node: Node): node is Text => node.nodeType === 3
+
+/** Reads a text container's inline content: text, marks, links and mentions. */
+const readInline = (container: HTMLElement): ReadonlyArray<Inline> => {
+	const out: Array<Inline & { br?: true }> = []
+	const walk = (node: Node, marks: ReadonlyArray<Mark>, href: string | undefined) => {
+		for (const child of Array.from(node.childNodes)) {
+			if (isText(child)) {
+				const text = child.data.replaceAll("\u200B", "")
+				if (text !== "") out.push(run(text, marks, href))
+			} else if (isElement(child)) {
+				if (child.dataset.mention !== undefined) {
+					const label = child.dataset.label ?? child.textContent ?? ""
+					const link = child.getAttribute("href")
+					out.push({ text: label, mention: mentionRef(child.dataset.mention, child.dataset.id ?? "", label, link) })
+				} else if (child.tagName === "BR") {
+					out.push({ text: "\n", br: true })
+				} else if (child.contentEditable !== "false") {
+					const own = child.dataset.marks
+					const added: ReadonlyArray<Mark> =
+						own !== undefined ? (own.split(" ").filter(Boolean) as ReadonlyArray<Mark>) : [markTags.get(child.tagName)].filter((m) => m !== undefined)
+					const link = child.tagName === "A" ? (safeHref(child.getAttribute("href") ?? "") ?? href) : href
+					walk(child, [...marks, ...added], link)
+				}
+			}
+		}
+	}
+	walk(container, [], undefined)
+	// the last break only holds the line open
+	if (out.at(-1)?.br === true) out.pop()
+	return out.map(({ br: _, ...inline }) => inline)
+}
+
+type Unit = { readonly node: Node; readonly length: number }
+
+/** The pieces of a container that offsets count: text, mentions (1) and line breaks (1). */
+const unitsOf = (container: HTMLElement): ReadonlyArray<Unit> => {
+	const out: Array<Unit> = []
+	const walk = (node: Node) => {
+		for (const child of Array.from(node.childNodes)) {
+			if (isText(child)) out.push({ node: child, length: child.data.length })
+			else if (isElement(child)) {
+				if (child.dataset.mention !== undefined) out.push({ node: child, length: 1 })
+				else if (child.tagName === "BR") out.push({ node: child, length: child.dataset.trailing === undefined ? 1 : 0 })
+				else if (child.contentEditable !== "false") walk(child)
+			}
+		}
+	}
+	walk(container)
+	// a trailing break the browser left counts for nothing
+	const last = out.at(-1)
+	if (last !== undefined && isElement(last.node) && last.node.tagName === "BR") out[out.length - 1] = { node: last.node, length: 0 }
+	return out
+}
+
+const precedes = (a: Node, b: Node) => !b.contains(a) && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+
+const offsetBefore = (units: ReadonlyArray<Unit>, target: Node) =>
+	units.reduce((sum, unit) => (unit.node !== target && precedes(unit.node, target) ? sum + unit.length : sum), 0)
+
+const offsetInContainer = (container: HTMLElement, node: Node, offset: number) => {
+	const units = unitsOf(container)
+	if (isText(node)) return offsetBefore(units, node) + Math.min(offset, node.data.length)
+	if (node === container && offset >= node.childNodes.length) return units.reduce((s, u) => s + u.length, 0)
+	const child = node.childNodes[offset]
+	if (child !== undefined) return offsetBefore(units, child)
+	const inside = units.filter((u) => node.contains(u.node)).reduce((s, u) => s + u.length, 0)
+	return offsetBefore(units, node) + inside
+}
+
+const domPointIn = (container: HTMLElement, offset: number): readonly [Node, number] => {
+	let at = 0
+	for (const unit of unitsOf(container)) {
+		if (isText(unit.node)) {
+			if (offset <= at + unit.length) return [unit.node, offset - at]
+		} else if (offset === at) {
+			const parent = unit.node.parentNode!
+			return [parent, Array.prototype.indexOf.call(parent.childNodes, unit.node)]
+		}
+		at += unit.length
+	}
+	const last = container.lastChild
+	if (last !== null && isElement(last) && last.tagName === "BR") return [container, container.childNodes.length - 1]
+	return [container, container.childNodes.length]
+}
+
+// ---------------------------------------------------------------------------
+// The session
+// ---------------------------------------------------------------------------
+
+const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/u.test(navigator.platform)
+
+const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorReport) => void) => {
+	let args = first
+	let doc: ReadonlyArray<Block> = ensureLine(first.blocks)
+	let lastArgsJson = JSON.stringify(first.blocks)
+	const recent: Array<string> = []
+	const nodes = new Map<string, { readonly el: HTMLElement; readonly key: string }>()
+	let byId = new Map<string, Block>()
+	let composing = false
+	let pendingArgs = false
+	let trigger: Trigger | null = null
+	let selection: Range | null = null
+	let lastNonce = first.select?.nonce ?? -1
+	let focused = false
+	let tabOut = false
+	let pendingMarks: ReadonlyArray<Mark> | null = null
+	let frame = 0
+	const undo: Array<Snapshot> = []
+	const redo: Array<Snapshot> = []
+	let lastKind = ""
+	let lastTime = 0
+	const cleanup: Array<() => void> = []
+	const on = <E extends Event>(target: EventTarget, type: string, handler: (event: E) => void, options?: AddEventListenerOptions) => {
+		const listener = handler as EventListener
+		target.addEventListener(type, listener, options)
+		cleanup.push(() => target.removeEventListener(type, listener, options))
+	}
+
+	/** What a block's element was drawn from: a block is drawn again only when this changes. */
+	const drawnKey = (block: Block, index: number, numbers: ReadonlyMap<string, number>, hidden: ReadonlySet<string>) =>
+		JSON.stringify([block, numbers.get(block.id) ?? 0, hidden.has(block.id), index === 0])
+
+	const draw = () => {
+		const numbers = numbering(doc)
+		const hidden = hiddenBlocks(doc)
+		byId = new Map(doc.map((b) => [b.id, b]))
+		const seen = new Set<string>()
+		let before: ChildNode | null = root.firstChild
+		doc.forEach((block, index) => {
+			const number = numbers.get(block.id)
+			const key = drawnKey(block, index, numbers, hidden)
+			let entry = nodes.get(block.id)
+			if (entry === undefined || entry.key !== key || seen.has(block.id)) {
+				entry = { el: drawBlock(block, index === 0, number, hidden.has(block.id)), key }
+				nodes.set(block.id, entry)
+			}
+			seen.add(block.id)
+			if (entry.el !== before) root.insertBefore(entry.el, before)
+			before = entry.el.nextSibling
+		})
+		// forget removed blocks first, so their elements go too
+		for (const id of Array.from(nodes.keys())) if (!seen.has(id)) nodes.delete(id)
+		for (const child of Array.from(root.childNodes)) {
+			const id = isElement(child) ? child.dataset.block : undefined
+			if (id === undefined || nodes.get(id)?.el !== child) child.remove()
+		}
+		placeholders()
+	}
+
+	const containerOf = (id: string) => nodes.get(id)?.el.querySelector<HTMLElement>("[data-text]") ?? null
+
+	const blockElementOf = (node: Node): HTMLElement | null => {
+		let at: Node | null = node
+		while (at !== null && at.parentNode !== root) at = at.parentNode
+		return at !== null && isElement(at) && at.dataset.block !== undefined ? at : null
+	}
+
+	const toPoint = (node: Node | null, offset: number) => {
+		if (node === null || !root.contains(node)) return null
+		if (node === root) {
+			const child = root.childNodes[Math.min(offset, root.childNodes.length - 1)]
+			const id = child !== undefined && isElement(child) ? child.dataset.block : undefined
+			if (id === undefined) return null
+			const block = byId.get(id)
+			const end = offset >= root.childNodes.length
+			return { block: id, offset: end && block !== undefined ? contentLength(block.content) : 0 }
+		}
+		const blockEl = blockElementOf(node)
+		const id = blockEl?.dataset.block
+		const block = id === undefined ? undefined : byId.get(id)
+		if (blockEl === null || id === undefined || block === undefined) return null
+		if (!isTextBlock(block)) return { block: id, offset: 0 }
+		const container = blockEl.querySelector<HTMLElement>("[data-text]")
+		if (container === null) return { block: id, offset: 0 }
+		if (container.contains(node)) return { block: id, offset: offsetInContainer(container, node, offset) }
+		// in a marker, or beside the text: before it or after it
+		const after = node === blockEl ? offset > Array.prototype.indexOf.call(blockEl.childNodes, container) : precedes(container, node)
+		return { block: id, offset: after ? contentLength(block.content) : 0 }
+	}
+
+	const read = (): Range | null => {
+		const sel = document.getSelection()
+		if (sel === null || sel.rangeCount === 0) return null
+		const anchor = toPoint(sel.anchorNode, sel.anchorOffset)
+		const focus = toPoint(sel.focusNode, sel.focusOffset)
+		return anchor === null || focus === null ? null : { anchor, focus }
+	}
+
+	const domPoint = (point: Range["anchor"]): readonly [Node, number] | null => {
+		const entry = nodes.get(point.block)
+		const block = byId.get(point.block)
+		if (entry === undefined || block === undefined) return null
+		if (!isTextBlock(block)) return [root, Array.prototype.indexOf.call(root.childNodes, entry.el)]
+		const container = containerOf(point.block)
+		if (container === null) return null
+		return domPointIn(container, Math.max(0, Math.min(point.offset, contentLength(block.content))))
+	}
+
+	const domRange = (range: Range) => {
+		const { from, to } = ordered(doc, range)
+		const a = domPoint(from)
+		const b = domPoint(to)
+		if (a === null || b === null) return null
+		const r = document.createRange()
+		r.setStart(a[0], a[1])
+		r.setEnd(b[0], b[1])
+		return r
+	}
+
+	const write = (range: Range) => {
+		const sel = document.getSelection()
+		const a = domPoint(range.anchor)
+		const f = domPoint(range.focus)
+		if (sel === null || a === null || f === null) return
+		sel.setBaseAndExtent(a[0], a[1], f[0], f[1])
+		selection = range
+	}
+
+	const placeholders = () => {
+		const only = doc.length === 1 ? doc[0] : undefined
+		const empty = only !== undefined && only.type === "paragraph" && contentLength(only.content) === 0
+		const caret = focused && selection !== null && isCollapsed(selection) ? selection.anchor.block : null
+		for (const [id] of nodes) {
+			const container = containerOf(id)
+			const block = byId.get(id)
+			if (container === null || block === undefined) continue
+			let text: string | undefined
+			if (contentLength(block.content) === 0) {
+				if (empty) text = args.emptyPlaceholder
+				else if (block.type === "paragraph") text = id === caret ? args.placeholder : undefined
+				else text = typePlaceholder[block.type]
+			}
+			if (text === undefined || text === "") delete container.dataset.placeholder
+			else if (container.dataset.placeholder !== text) container.dataset.placeholder = text
+		}
+	}
+
+	const record = (kind: string) => {
+		const now = Date.now()
+		if (kind === lastKind && (kind === "typing" || kind === "deleting") && now - lastTime < 1200) {
+			lastTime = now
+			return
+		}
+		undo.push({ blocks: doc, selection })
+		if (undo.length > 300) undo.shift()
+		redo.length = 0
+		lastKind = kind
+		lastTime = now
+	}
+
+	const emit = () => {
+		const json = JSON.stringify(doc)
+		recent.push(json)
+		if (recent.length > 8) recent.shift()
+		report({ _tag: "Edited", blocks: doc, selection })
+	}
+
+	const apply = (edit: Edit, kind: string, moveCaret = true) => {
+		record(kind)
+		doc = ensureLine(edit.blocks)
+		draw()
+		if (moveCaret) write({ anchor: edit.caret, focus: edit.caret })
+		pendingMarks = null
+		emit()
+		follow()
+	}
+
+	const restore = (from: Array<Snapshot>, to: Array<Snapshot>) => {
+		const snapshot = from.pop()
+		if (snapshot === undefined) return
+		to.push({ blocks: doc, selection })
+		doc = snapshot.blocks
+		draw()
+		if (snapshot.selection !== null) write(snapshot.selection)
+		lastKind = "history"
+		emit()
+		follow()
+	}
+
+	// ---- triggers (slash menu, mentions) ----
+
+	const setTrigger = (next: Trigger | null) => {
+		if (JSON.stringify(next) === JSON.stringify(trigger)) return
+		trigger = next
+		report({ _tag: "Triggered", trigger })
+	}
+
+	const followTrigger = () => {
+		if (trigger === null) return
+		const block = byId.get(trigger.block)
+		const sel = selection
+		if (block === undefined || sel === null || !isCollapsed(sel) || sel.anchor.block !== trigger.block) return setTrigger(null)
+		const text = offsetText(block.content)
+		const caret = sel.anchor.offset
+		if (text[trigger.from] !== (trigger.kind === "slash" ? "/" : "@") || caret <= trigger.from) return setTrigger(null)
+		const query = text.slice(trigger.from + 1, caret)
+		if (query.includes("\n") || query.includes(MENTION_CHAR) || query.length > 40 || /^\s|\s{2}/u.test(query)) {
+			return setTrigger(null)
+		}
+		setTrigger({ ...trigger, query })
+	}
+
+	const maybeOpen = (data: string) => {
+		const sel = selection
+		if (sel === null || !isCollapsed(sel)) return
+		const block = byId.get(sel.anchor.block)
+		if (block === undefined || block.type === "code" || !isTextBlock(block)) return
+		const kind = data === "/" && args.slash ? "slash" : data === "@" && args.mentions ? "mention" : null
+		if (kind === null) return
+		const from = sel.anchor.offset - 1
+		const before = offsetText(block.content)[from - 1]
+		if (before !== undefined && !/\s/u.test(before)) return
+		setTrigger({ kind, block: block.id, from, query: "" })
+	}
+
+	// ---- floating parts ----
+
+	const caretRect = (range: Range | null) => {
+		if (range === null) return null
+		const r = domRange(range)
+		if (r === null) return null
+		const rects = r.getClientRects()
+		const box = Array.from(rects).at(-1) ?? r.getBoundingClientRect()
+		if (box.width === 0 && box.height === 0) {
+			const container = containerOf(range.focus.block)
+			return container?.getBoundingClientRect() ?? null
+		}
+		return box
+	}
+
+	const position = (node: HTMLElement, rect: DOMRect, side: "above" | "below", stretch: boolean) => {
+		const margin = 8
+		const width = stretch ? root.getBoundingClientRect().width : node.offsetWidth
+		const height = node.offsetHeight
+		let top = side === "above" ? rect.top - height - margin : rect.bottom + 6
+		if (side === "above" && top < margin) top = rect.bottom + margin
+		if (side === "below" && top + height > innerHeight - margin && rect.top - height - 6 > margin) top = rect.top - height - 6
+		const left = stretch ? root.getBoundingClientRect().left : Math.max(margin, Math.min(rect.left, innerWidth - width - margin))
+		node.style.setProperty("position", "fixed")
+		node.style.setProperty("inset", "auto")
+		node.style.setProperty("margin", "0")
+		node.style.setProperty("top", `${Math.round(top)}px`)
+		node.style.setProperty("left", `${Math.round(left)}px`)
+		if (stretch) node.style.setProperty("width", `${Math.round(width)}px`)
+	}
+
+	const openPart = (id: string) => {
+		const node = document.getElementById(id)
+		return node !== null && node.matches(":popover-open") ? node : null
+	}
+
+	const place = () => {
+		const menu = openPart(args.menuId)
+		if (menu !== null) {
+			const rect = caretRect(selection)
+			if (rect !== null) position(menu, rect, "below", false)
+		}
+		const toolbar = openPart(args.toolbarId)
+		if (toolbar !== null && selection !== null) {
+			const r = domRange(selection)
+			const rect = r?.getBoundingClientRect()
+			if (rect !== undefined) position(toolbar, rect, "above", false)
+		}
+		const aside = openPart(args.asideId)
+		const anchor = args.held ?? selection
+		if (aside !== null && anchor !== null) {
+			const r = domRange(anchor)
+			const rects = r?.getClientRects()
+			const last = (rects === undefined ? undefined : Array.from(rects).at(-1)) ?? r?.getBoundingClientRect()
+			if (last !== undefined) position(aside, last, "below", true)
+		}
+	}
+
+	const highlight = () => {
+		const layer = document.getElementById(args.layerId)
+		if (layer === null) return
+		const range = args.held === null ? null : domRange(args.held)
+		const rects = range === null ? [] : Array.from(range.getClientRects()).filter((r) => r.width > 1)
+		const origin = layer.getBoundingClientRect()
+		while (layer.childElementCount > rects.length) layer.lastElementChild?.remove()
+		rects.forEach((rect, i) => {
+			let mark = layer.children[i] as HTMLElement | undefined
+			if (mark === undefined) {
+				mark = el("div", classOf(styles.held))
+				layer.append(mark)
+			}
+			mark.style.setProperty("top", `${rect.top - origin.top}px`)
+			mark.style.setProperty("left", `${rect.left - origin.left}px`)
+			mark.style.setProperty("width", `${rect.width}px`)
+			mark.style.setProperty("height", `${rect.height}px`)
+		})
+	}
+
+	const follow = () => {
+		followTrigger()
+		placeholders()
+		place()
+		highlight()
+	}
+
+	// ---- reading what the browser typed ----
+
+	/** Moves anything the browser typed beside a block's text into it. */
+	const adopt = (blockEl: HTMLElement) => {
+		const container = blockEl.querySelector<HTMLElement>("[data-text]")
+		if (container === null) return
+		let after = false
+		for (const child of Array.from(blockEl.childNodes)) {
+			if (child === container) {
+				after = true
+				continue
+			}
+			if (isElement(child) && child.contentEditable === "false") continue
+			if (after) container.append(child)
+			else container.insertBefore(child, container.firstChild)
+		}
+	}
+
+	const readAll = (): ReadonlyArray<Block> => {
+		const out: Array<Block> = []
+		const used = new Set<string>()
+		let loose: Array<Inline> = []
+		const flushLoose = () => {
+			if (loose.length > 0) out.push({ id: newBlockId(), type: "paragraph", content: loose })
+			loose = []
+		}
+		for (const child of Array.from(root.childNodes)) {
+			if (isText(child)) {
+				if (child.data !== "") loose.push({ text: child.data })
+				continue
+			}
+			if (!isElement(child)) continue
+			const id = child.dataset.block
+			const known = id === undefined ? undefined : byId.get(id)
+			if (known === undefined) {
+				const span = el("span")
+				span.append(...Array.from(child.childNodes).map((n) => n.cloneNode(true)))
+				loose.push(...readInline(span))
+				continue
+			}
+			flushLoose()
+			const fresh = used.has(known.id) ? newBlockId() : known.id
+			used.add(fresh)
+			if (!isTextBlock(known)) {
+				out.push({ ...known, id: fresh })
+				continue
+			}
+			adopt(child)
+			const container = child.querySelector<HTMLElement>("[data-text]")
+			out.push({ ...known, id: fresh, content: container === null ? [] : readInline(container) })
+		}
+		flushLoose()
+		return out
+	}
+
+	const sync = (inputType: string, data: string | null) => {
+		const before = doc
+		const structural =
+			root.childNodes.length !== nodes.size ||
+			Array.from(root.childNodes).some((child) => !isElement(child) || nodes.get(child.dataset.block ?? "")?.el !== child)
+		if (structural) {
+			doc = ensureLine(readAll())
+		} else {
+			const sel = document.getSelection()
+			const touched = new Set<string>()
+			for (const node of [sel?.anchorNode, sel?.focusNode]) {
+				const blockEl = node === null || node === undefined ? null : blockElementOf(node)
+				if (blockEl?.dataset.block !== undefined) touched.add(blockEl.dataset.block)
+			}
+			if (touched.size === 0) doc = ensureLine(readAll())
+			else {
+				doc = doc.map((block) => {
+					if (!touched.has(block.id) || !isTextBlock(block)) return block
+					const blockEl = nodes.get(block.id)?.el
+					if (blockEl === undefined) return block
+					adopt(blockEl)
+					const container = containerOf(block.id)
+					return container === null ? block : { ...block, content: readInline(container) }
+				})
+			}
+		}
+		selection = read()
+		// redraw what the browser wrote in its own way (stray elements, a lost break)
+		const stale = doc.some((block, i) => {
+			const entry = nodes.get(block.id)
+			if (entry === undefined || block === before[i]) return entry === undefined
+			const fresh = drawBlock(block, i === 0, numbering(doc).get(block.id), false)
+			const now = entry.el.querySelector("[data-text]")
+			return now === null || fresh.querySelector("[data-text]")?.innerHTML !== now.innerHTML
+		})
+		if (structural || stale) {
+			const keep = selection
+			draw()
+			if (keep !== null) write(keep)
+		} else {
+			byId = new Map(doc.map((b) => [b.id, b]))
+			// the browser drew these edits itself: note what each element now shows, so an undo back to
+			// the earlier text draws it again
+			const numbers = numbering(doc)
+			const hidden = hiddenBlocks(doc)
+			doc.forEach((block, index) => {
+				const entry = nodes.get(block.id)
+				if (entry !== undefined && block !== before[index]) {
+					nodes.set(block.id, { ...entry, key: drawnKey(block, index, numbers, hidden) })
+				}
+			})
+		}
+		// Markdown shortcuts
+		const caret = selection !== null && isCollapsed(selection) ? selection.anchor : null
+		if (inputType === "insertText" && data !== null && caret !== null) {
+			const blockEdit = data === " " || data === "`" || data === "-" ? blockShortcut(doc, caret) : null
+			const inlineEdit = blockEdit === null && "*_~`".includes(data) ? inlineShortcut(doc, caret) : null
+			const shortcut = blockEdit ?? inlineEdit
+			if (shortcut !== null) {
+				// undo goes back to the text as typed
+				undo.push({ blocks: doc, selection })
+				lastKind = "shortcut"
+				doc = ensureLine(shortcut.blocks)
+				draw()
+				write({ anchor: shortcut.caret, focus: shortcut.caret })
+				// text typed after `**bold**` isn't bold
+				pendingMarks = inlineEdit === null ? null : []
+				emit()
+				follow()
+				return
+			}
+			maybeOpen(data)
+		}
+		emit()
+		follow()
+	}
+
+	// ---- commands on the model ----
+
+	const markRange = (mark: Mark) => {
+		const sel = selection ?? read()
+		if (sel === null) return
+		if (isCollapsed(sel)) {
+			const block = byId.get(sel.anchor.block)
+			const current = pendingMarks ?? (block === undefined ? [] : marksAt(block.content, sel.anchor.offset))
+			pendingMarks = current.includes(mark) ? current.filter((m) => m !== mark) : [...current, mark]
+			return
+		}
+		record("format")
+		doc = toggleMark(doc, sel, mark)
+		draw()
+		write(sel)
+		emit()
+		follow()
+	}
+
+	const turnInto = (type: BlockType) => {
+		const sel = selection ?? read()
+		if (sel === null) return
+		record("format")
+		let next = doc
+		for (const id of idsIn(doc, sel)) {
+			const block = byId.get(id)
+			if (block !== undefined && isTextBlock(block)) next = setType(next, id, type)
+		}
+		doc = next
+		draw()
+		write(sel)
+		emit()
+		follow()
+	}
+
+	// ---- events ----
+
+	on<InputEvent>(root, "beforeinput", (event) => {
+		if (event.isComposing || composing) return
+		const sel = read()
+		if (sel === null) return
+		selection = sel
+		const collapsed = isCollapsed(sel)
+		const multi = sel.anchor.block !== sel.focus.block
+		const startBlock = byId.get(ordered(doc, sel).from.block)
+		const onCard = startBlock !== undefined && !isTextBlock(startBlock)
+		const type = event.inputType
+		const cancel = () => event.preventDefault()
+		switch (type) {
+			case "insertParagraph":
+				cancel()
+				return apply(pressEnter(doc, sel), "split")
+			case "insertLineBreak":
+				cancel()
+				return apply(insertText(doc, sel, "\n"), "typing")
+			case "historyUndo":
+				cancel()
+				return restore(undo, redo)
+			case "historyRedo":
+				cancel()
+				return restore(redo, undo)
+			case "formatBold":
+				cancel()
+				return markRange("bold")
+			case "formatItalic":
+				cancel()
+				return markRange("italic")
+			case "formatUnderline":
+				cancel()
+				return markRange("underline")
+			case "formatStrikeThrough":
+				cancel()
+				return markRange("strike")
+			case "insertFromPaste":
+			case "insertFromPasteAsQuotation":
+			case "insertFromDrop":
+			case "insertFromYank":
+			case "insertLink":
+				// handled in paste and drop; never let markup in
+				cancel()
+				return
+			default:
+				break
+		}
+		if (type.startsWith("format")) {
+			cancel()
+			return
+		}
+		if (type.startsWith("delete")) {
+			const backward = type.includes("Backward")
+			if (onCard) {
+				cancel()
+				return apply(backspaceAtStart(doc, startBlock.id), "deleting")
+			}
+			if (multi) {
+				cancel()
+				return apply(deleteRange(doc, sel), "range")
+			}
+			if (collapsed) {
+				const block = byId.get(sel.anchor.block)
+				if (block !== undefined && backward && sel.anchor.offset === 0) {
+					cancel()
+					return apply(backspaceAtStart(doc, block.id), "join")
+				}
+				if (block !== undefined && !backward && sel.anchor.offset >= contentLength(block.content)) {
+					cancel()
+					return apply(deleteAtEnd(doc, block.id), "join")
+				}
+			}
+			record("deleting")
+			return
+		}
+		if (type === "insertText" || type === "insertReplacementText") {
+			const data = event.data ?? event.dataTransfer?.getData("text/plain") ?? ""
+			if (onCard) {
+				cancel()
+				const opened = pressEnter(doc, { anchor: { block: startBlock.id, offset: 0 }, focus: { block: startBlock.id, offset: 0 } })
+				return apply(insertText(opened.blocks, { anchor: opened.caret, focus: opened.caret }, data), "typing")
+			}
+			if (multi || (pendingMarks !== null && collapsed)) {
+				cancel()
+				const marks = pendingMarks ?? []
+				const edit = insertText(doc, sel, data, marks)
+				// the caret now sits at the end of the run just typed, so typing goes on natively
+				pendingMarks = null
+				record("typing")
+				doc = ensureLine(edit.blocks)
+				draw()
+				write({ anchor: edit.caret, focus: edit.caret })
+				emit()
+				follow()
+				return
+			}
+			record("typing")
+			return
+		}
+		record("typing")
+	})
+
+	on<InputEvent>(root, "input", (event) => {
+		if (composing || event.isComposing) return
+		sync(event.inputType, event.data)
+	})
+
+	on(root, "compositionstart", () => {
+		composing = true
+		record("typing")
+	})
+	on<CompositionEvent>(root, "compositionend", () => {
+		composing = false
+		sync("insertCompositionText", null)
+		if (pendingArgs) {
+			pendingArgs = false
+			update(args)
+		}
+	})
+
+	on<KeyboardEvent>(root, "keydown", (event) => {
+		if (event.isComposing || composing) return
+		const mod = isMac() ? event.metaKey : event.ctrlKey
+		const key = event.key
+		if (trigger !== null && args.menuOpen && !mod && (key === "ArrowDown" || key === "ArrowUp" || key === "Enter" || key === "Tab" || key === "Escape")) {
+			event.preventDefault()
+			if (key === "Escape") setTrigger(null)
+			report({ _tag: "PressedMenuKey", key })
+			return
+		}
+		if (key === "Escape") {
+			// the next Tab leaves the editor instead of indenting
+			tabOut = true
+			report({ _tag: "PressedShortcut", shortcut: "escape" })
+			return
+		}
+		if (key === "Tab" && !mod && !event.altKey) {
+			if (tabOut) {
+				tabOut = false
+				return
+			}
+			event.preventDefault()
+			const sel = selection ?? read()
+			if (sel === null) return
+			const block = byId.get(sel.anchor.block)
+			if (block?.type === "code" && !event.shiftKey) return apply(insertText(doc, sel, "  "), "typing")
+			record("indent")
+			doc = indentBlocks(doc, idsIn(doc, sel), event.shiftKey ? -1 : 1)
+			draw()
+			write(sel)
+			emit()
+			follow()
+			return
+		}
+		tabOut = false
+		if (event.altKey && key === "F10") {
+			event.preventDefault()
+			report({ _tag: "PressedShortcut", shortcut: "toolbar" })
+			return
+		}
+		if (!mod) return
+		const lower = key.toLowerCase()
+		const digit = event.altKey ? typeByDigit.get(event.code) : undefined
+		if (digit !== undefined) {
+			event.preventDefault()
+			return turnInto(digit)
+		}
+		if (event.altKey) return
+		const mark: Mark | undefined =
+			lower === "b" && !event.shiftKey
+				? "bold"
+				: lower === "i" && !event.shiftKey
+					? "italic"
+					: lower === "u" && !event.shiftKey
+						? "underline"
+						: lower === "e" && !event.shiftKey
+							? "code"
+							: (lower === "s" || lower === "x") && event.shiftKey
+								? "strike"
+								: undefined
+		if (mark !== undefined) {
+			event.preventDefault()
+			return markRange(mark)
+		}
+		if (lower === "k" && !event.shiftKey) {
+			event.preventDefault()
+			report({ _tag: "PressedShortcut", shortcut: "link" })
+			return
+		}
+		if (lower === "z") {
+			event.preventDefault()
+			return event.shiftKey ? restore(redo, undo) : restore(undo, redo)
+		}
+		if (lower === "y" && !isMac()) {
+			event.preventDefault()
+			return restore(redo, undo)
+		}
+		if (key === "Enter") {
+			const sel = selection ?? read()
+			const block = sel === null ? undefined : byId.get(sel.anchor.block)
+			if (block?.type === "todo" || block?.type === "toggle") {
+				event.preventDefault()
+				const change = block.type === "todo" ? { checked: block.checked !== true } : { collapsed: block.collapsed !== true }
+				record("format")
+				doc = updateBlock(doc, block.id, change)
+				draw()
+				if (sel !== null) write(sel)
+				emit()
+				follow()
+			}
+		}
+	})
+
+	on<MouseEvent>(root, "click", (event) => {
+		const target = event.target as Element | null
+		if (target === null) return
+		const action = target.closest<HTMLElement>("[data-action]")
+		if (action !== null && root.contains(action)) {
+			const id = blockElementOf(action)?.dataset.block
+			const block = id === undefined ? undefined : byId.get(id)
+			if (block === undefined) return
+			if (action.dataset.action === "toggle") event.preventDefault()
+			const change = action.dataset.action === "check" ? { checked: (action as HTMLInputElement).checked } : { collapsed: block.collapsed !== true }
+			return apply({ blocks: updateBlock(doc, block.id, change), caret: { block: block.id, offset: 0 } }, "format", false)
+		}
+		const mention = target.closest<HTMLElement>("[data-mention]")
+		if (mention !== null && root.contains(mention)) {
+			event.preventDefault()
+			const label = mention.dataset.label ?? ""
+			const href = mention.getAttribute("href")
+			report({
+				_tag: "OpenedMention",
+				mention: mentionRef(mention.dataset.mention ?? "", mention.dataset.id ?? "", label, href),
+			})
+			return
+		}
+		const link = target.closest<HTMLAnchorElement>("a[href]")
+		if (link !== null && root.contains(link)) {
+			event.preventDefault()
+			const mod = isMac() ? event.metaKey : event.ctrlKey
+			// a card opens on click; a link in text opens with Mod+click (a click puts the caret there)
+			if (mod || link.dataset.embed !== undefined) report({ _tag: "OpenedLink", href: link.getAttribute("href") ?? "" })
+		}
+	})
+
+	on<ClipboardEvent>(root, "paste", (event) => {
+		const data = event.clipboardData
+		const sel = read()
+		if (data === null || sel === null) return
+		event.preventDefault()
+		const block = byId.get(sel.anchor.block)
+		const text = data.getData("text/plain")
+		if (block?.type === "code") return apply(insertText(doc, sel, text), "paste")
+		let fragment: ReadonlyArray<Block> | null = null
+		const own = data.getData(BLOCKS_MIME)
+		if (own !== "") {
+			try {
+				fragment = decodeBlocks(JSON.parse(own))
+			} catch {
+				fragment = null
+			}
+		}
+		const html = data.getData("text/html")
+		if (fragment === null && html !== "") {
+			// an inert document: nothing in it runs or loads
+			const parsed = new DOMParser().parseFromString(html, "text/html")
+			fragment = fromHtml(parsed.body)
+		}
+		if (fragment === null || fragment.length === 0) fragment = text === "" ? [] : fromText(text)
+		if (fragment.length === 0) return
+		// a web address pasted over selected text links it
+		const url = text.trim()
+		if (!isCollapsed(sel) && sel.anchor.block === sel.focus.block && /^https?:\/\/\S+$/u.test(url)) {
+			return apply({ blocks: setLink(doc, sel, url), caret: sel.focus }, "format")
+		}
+		apply(replaceRange(doc, sel, fragment), "paste")
+	})
+
+	const copy = (event: ClipboardEvent, cut: boolean) => {
+		const sel = read()
+		if (sel === null || isCollapsed(sel) || event.clipboardData === null) return
+		event.preventDefault()
+		const part = blocksIn(doc, sel)
+		event.clipboardData.setData("text/plain", part.length === 1 ? textIn(doc, sel) : toMarkdown(part))
+		event.clipboardData.setData(BLOCKS_MIME, JSON.stringify(part))
+		if (cut) apply(deleteRange(doc, sel), "cut")
+	}
+	on<ClipboardEvent>(root, "copy", (event) => copy(event, false))
+	on<ClipboardEvent>(root, "cut", (event) => copy(event, true))
+	on<DragEvent>(root, "dragstart", (event) => event.preventDefault())
+	on<DragEvent>(root, "drop", (event) => {
+		event.preventDefault()
+		const text = event.dataTransfer?.getData("text/plain") ?? ""
+		const sel = read()
+		if (text === "" || sel === null) return
+		apply(replaceRange(doc, sel, fromText(text)), "paste")
+	})
+
+	on(root, "focus", () => {
+		focused = true
+		placeholders()
+	})
+	on(root, "blur", () => {
+		focused = false
+		pendingMarks = null
+		placeholders()
+	})
+
+	on(document, "selectionchange", () => {
+		if (frame !== 0) return
+		frame = requestAnimationFrame(() => {
+			frame = 0
+			const sel = read()
+			if (sel === null) return
+			// keep the caret inside a block's text, not beside it
+			const anchor = document.getSelection()?.anchorNode ?? null
+			if (isCollapsed(sel) && anchor !== null && root.contains(anchor)) {
+				const container = containerOf(sel.anchor.block)
+				const block = byId.get(sel.anchor.block)
+				if (container !== null && block !== undefined && isTextBlock(block) && !container.contains(anchor)) write(sel)
+			}
+			if (JSON.stringify(sel) === JSON.stringify(selection) && focused) return
+			if (JSON.stringify(sel) !== JSON.stringify(selection)) pendingMarks = null
+			selection = sel
+			report({ _tag: "Selected", selection: sel })
+			follow()
+		})
+	})
+	// a part is placed as it opens (the host shows popovers after the Mount hears its args)
+	on<ToggleEvent>(
+		document,
+		"toggle",
+		(event) => {
+			const id = (event.target as Element | null)?.id
+			if (event.newState === "open" && (id === args.menuId || id === args.toolbarId || id === args.asideId)) place()
+		},
+		{ capture: true },
+	)
+	const replace = () => {
+		place()
+		highlight()
+	}
+	on(window, "scroll", replace, { capture: true, passive: true })
+	on(window, "resize", replace, { passive: true })
+
+	// ---- the component's args ----
+
+	const update = (next: EditorArgs) => {
+		args = next
+		if (composing) {
+			pendingArgs = true
+			return
+		}
+		const json = JSON.stringify(next.blocks)
+		if (json !== lastArgsJson) {
+			lastArgsJson = json
+			const mine = JSON.stringify(doc)
+			// an echo of an edit this editor already moved past isn't a change
+			if (json !== mine && !recent.includes(json)) {
+				undo.push({ blocks: doc, selection })
+				redo.length = 0
+				lastKind = "external"
+				const keep = focused ? read() : null
+				doc = ensureLine(next.blocks)
+				draw()
+				if (keep !== null && keep.anchor.block !== "" && byId.has(keep.anchor.block) && byId.has(keep.focus.block)) write(keep)
+			}
+		}
+		if (next.select !== null && next.select.nonce !== lastNonce) {
+			lastNonce = next.select.nonce
+			root.focus({ preventScroll: true })
+			write(next.select.range)
+			report({ _tag: "Selected", selection: next.select.range })
+		}
+		follow()
+	}
+
+	draw()
+	report({ _tag: "Live" })
+	return {
+		update,
+		destroy: () => {
+			for (const undoListener of cleanup) undoListener()
+			if (frame !== 0) cancelAnimationFrame(frame)
+			args = { ...args, held: null }
+			highlight()
+		},
+	}
+}
+
+/**
+ * Attaches the editor to its contenteditable root. Reports each edit, selection change, trigger
+ * (a typed `/` or `@`) and the keys a menu needs, for as long as the element lives.
+ */
+export const AttachEditor = Mount.makeStream("Editor.Attach", { args: EditorArgs }, (root: HTMLElement, initial, changes) =>
+	Stream.callback<EditorReport>(
+		Effect.fnUntraced(function* (queue) {
+			const session = yield* Effect.acquireRelease(
+				Effect.sync(() => createSession(root, initial, (r) => Queue.offerUnsafe(queue, r))),
+				(s) => Effect.sync(() => s.destroy()),
+			)
+			yield* Stream.runForEach(changes, (args) => Effect.sync(() => session.update(args))).pipe(Effect.forkScoped)
+		}),
+	),
+)

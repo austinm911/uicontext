@@ -1,37 +1,65 @@
 # UI Context
 
-Editable components for Effect UI and StyleX. The shadcn CLI copies the TypeScript into your app.
+Editable components for Effect UI and StyleX. The shadcn CLI copies their source into your app. The catalog includes native controls, application layouts, record views, editors, and agent interfaces.
 
 ## Install
 
-Run this from the app you want to install into.
+Run the commands from your app.
 
 ```sh
-npx shadcn@latest add checkfu/uicontext/button
+npx shadcn@latest list checkfu/uicontext
+npx shadcn@latest add checkfu/uicontext/form-controls
+npx shadcn@latest add checkfu/uicontext/app-shell
 ```
 
-To pin the source, append `#` and a commit SHA to the item address. The hosted registry will use shadcn's standard `/r/` path at `uicontext.com`.
+Use `checkfu/uicontext/all` to install the full kit. You can append `#` and a commit SHA to an item address to pin the source. Each item contains the local files it imports, so pinning an item also pins its source dependencies. This includes the Apache 2.0 license.
 
-The Button item adds `button.ts`, `tokens.stylex.ts`, and the Apache 2.0 license under `src/ui/uicontext/`. It installs the Effect UI snapshot and StyleX runtime used to verify these files.
+Components install under `src/ui/uicontext/components/`. The original `button` item keeps its path at `src/ui/uicontext/button.ts` and its `variant` and `size` API. The `button-family` item supplies the kit’s themed `Button` and `Toggle`.
 
-In a Vite app, configure the [StyleX Vite plugin](https://stylexjs.com/docs/learn/installation/vite/) and import a global CSS file from the app entry point so Vite has a stylesheet to receive the compiled rules. Set TypeScript's `strict` and `exactOptionalPropertyTypes` options for Effect UI. Set `color-scheme: light dark` on the app root for automatic light and dark themes, or choose one scheme in your app CSS.
+### App setup
 
-Use Button in an Effect UI view and let the app supply its own messages.
+- Set TypeScript’s `strict` and `exactOptionalPropertyTypes` options and include `ES2023` or later and `DOM` in the TypeScript library types. UI Context uses the Effect UI snapshot pinned in [package.json](package.json) and the [matching upstream guide](https://github.com/Effect-TS/ui/blob/9d672ab/LLMS.md).
+- Configure your [StyleX build integration](https://stylexjs.com/docs/learn/installation/vite/). With Vite, import a base CSS file from your app entry point so generated rules have a stylesheet.
+- Set `color-scheme: light dark` on the app root to follow the device setting. Apply a theme from the `themes` item to customize a subtree.
+
+Bun projects installing items that use `@effect/ui-kit` need this entry in their root `package.json` `overrides` before running `add`. Bun otherwise tries to resolve the preview’s peer dependency on npm.
+
+```json
+{
+  "overrides": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab"
+  }
+}
+```
+
+### Compose native controls
 
 ```ts
-Button(h, { variant: "outline" }).on("click", Message.ClickedCancel()).children("Cancel")
-Button(h, { type: "submit" }).children("Save")
-ButtonLink(h, "/sessions").children("View sessions")
+import { FormField, Input } from "./ui/uicontext/components/FormControls.ts"
+
+FormField(h, {
+  id: "project-name",
+  label: "Project Name",
+  description: "Choose a name your team will recognize.",
+}, (attrs) =>
+  Input(h).attrs({ ...attrs, name: "project", autocomplete: "organization", required: "" }),
+)
 ```
 
-## Build and try locally
+Use `data-table` for a semantic, read-only collection and `table` for an interactive, virtualized record grid. Route queries, mutations, and permissions live in the app's Effect UI services. For WebMCP, install `agent-tools` and provide an explicit action allow list in your app.
+
+## Develop
 
 ```sh
 bun install --frozen-lockfile
+bun run dev
 bun run typecheck
+bun run test
 bun run build
 ```
 
-The build reads `registry.json` and embeds the source files in `public/r/button.json`. From a separate consumer app, pass the absolute path to that generated file to `npx shadcn@latest add`.
+Run `bun run test:browser` with Playwright Chromium installed. Set `CHROME_PATH` to use an existing headless Chrome binary.
 
-Component view functions follow the [Effect UI guide at the pinned snapshot](https://github.com/Effect-TS/ui/blob/9d672ab/LLMS.md#stateless-view-wrappers). Button uses the browser's native keyboard, focus, disabled, and form behavior.
+Edit the corresponding source under `src/` and refresh the catalog with `bun run registry:generate` when an item or its source dependencies change. The build checks the manifest and generates static JSON under `public/r/` and the gallery under `docs/dist/`. To try a built item from a separate app, pass its absolute JSON path to `shadcn add`.
+
+Edit theme values in [tokens/source.ts](tokens/source.ts) and run `bun run tokens` to regenerate the StyleX files and the design-token exports in `tokens/dist/`.
