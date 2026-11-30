@@ -1,5 +1,5 @@
 import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Html, HtmlServer } from "@effect/ui/html"
 import { TestHost } from "@effect/ui/testing"
 import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
@@ -75,6 +75,30 @@ const setup = (canAnswer: boolean) =>
 
 const run = <A, E>(effect: Effect.Effect<A, E, TestHost.TestHost | Scope.Scope>) =>
 	Effect.runPromise(effect.pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+describe("Approval's answered footer", () => {
+	it.each([
+		{ at: "", footer: "Allow · Ada" },
+		{ at: "  ", footer: "Allow · Ada" },
+		{ at: "10:30 AM", footer: "Allow · Ada · 10:30 AM" },
+	])("renders the outcome for timestamp '$at'", ({ at, footer }) =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const { html } = yield* HtmlServer.renderToHtml(Approval, {
+					id: "email",
+					title: "Email finance",
+					fields: [],
+					digest: "email:finance:7f3a",
+					requester: { id: "a1", name: "Scout" },
+					choices: [{ id: "allow", label: "Allow" }],
+					canAnswer: false,
+					state: { _tag: "Answered", choice: "allow", by: "Ada", at },
+				})
+				expect(html).toContain(`>${footer}</span>`)
+			}),
+		),
+	)
+})
 
 describe("Approval's agent contract", () => {
 	it("answers only against the exact action's digest", () =>

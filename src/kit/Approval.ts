@@ -196,7 +196,9 @@ export const Approval = Html.component({
 						),
 					pending && !canAnswer && h.span.attrs(sx(styles.note)).children(whoMayAnswer ?? "Someone else answers this."),
 					state._tag === "Answered" &&
-						h.span.attrs(sx(styles.outcome)).children(`${answeredLabel} · ${state.by} · ${state.at}`),
+						h.span
+							.attrs(sx(styles.outcome))
+							.children(`${answeredLabel} · ${state.by}${state.at.trim() === "" ? "" : ` · ${state.at}`}`),
 					state._tag === "Expired" && h.span.attrs(sx(styles.outcome)).children("Expired without an answer"),
 					state._tag === "Retired" && h.span.attrs(sx(styles.outcome)).children(state.reason),
 					h.span.attrs(sx(styles.spacer)),
