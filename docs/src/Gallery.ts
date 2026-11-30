@@ -235,7 +235,7 @@ export const Gallery = Html.component({
 		h.div.attrs(sx(styles.page, ...themes[model.theme], model.scheme !== "system" && scheme[model.scheme])).children(
 			h.a.attrs({ href: "#main", ...sx(styles.skip) }).children("Skip to content"),
 			h.header.attrs(sx(styles.bar)).children(
-				h.a.attrs({ href: "#main", ...sx(styles.brand) }).children("UI Context"),
+				h.a.attrs({ href: "#main", ...sx(styles.brand) }).children("UiContext"),
 				h.nav.attrs({ "aria-label": "Site", ...sx(styles.nav) }).children(
 					h.a.attrs({ href: "#catalog", ...sx(styles.link) }).children("Catalog"),
 					h.a.attrs({ href: "#previews", ...sx(styles.link) }).children("Previews"),

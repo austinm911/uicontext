@@ -24,7 +24,7 @@ const styles = stylex.create({
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 })
 
-const FocusTitle = Mount.make("UIContext/FocusPageTitle", {}, (heading: HTMLHeadingElement) =>
+const FocusTitle = Mount.make("uicontext/FocusPageTitle", {}, (heading: HTMLHeadingElement) =>
 	Effect.sync(() => {
 		heading.focus({ preventScroll: true })
 		return Component.noop

@@ -12,7 +12,7 @@ const Message = UiSchema.TaggedEnum({
 	CompletedFeedbackDelay: { attempt: Schema.Number },
 })
 
-class WriteClipboard extends Command.Service<WriteClipboard>()("UIContext/WriteClipboard", {
+class WriteClipboard extends Command.Service<WriteClipboard>()("uicontext/WriteClipboard", {
 	args: { value: Schema.String, attempt: Schema.Number },
 	success: Message,
 	mode: "switch",
@@ -31,7 +31,7 @@ class WriteClipboard extends Command.Service<WriteClipboard>()("UIContext/WriteC
 }
 
 const WaitForFeedback = Command.make(
-	"UIContext/WaitForCopyFeedback",
+	"uicontext/WaitForCopyFeedback",
 	{ args: { attempt: Schema.Number }, mode: "switch" },
 	({ attempt }) => Effect.sleep(1600).pipe(Effect.as(Message.CompletedFeedbackDelay({ attempt }))),
 )

@@ -4123,7 +4123,7 @@
       "name": "all",
       "type": "registry:item",
       "title": "Full UI Kit",
-      "description": "Every UI Context component, theme, and helper.",
+      "description": "Every UiContext component, theme, and helper.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
         "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",

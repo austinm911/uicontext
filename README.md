@@ -1,4 +1,4 @@
-# UI Context
+# UiContext
 
 Editable components for Effect UI and StyleX. The shadcn CLI copies their source into your app. The catalog includes native controls, application layouts, record views, editors, and agent interfaces.
 
@@ -20,7 +20,7 @@ The `compact-dashboard` item includes native Effect UI controls and collection v
 
 ### App setup
 
-- Set TypeScript’s `strict` and `exactOptionalPropertyTypes` options and include `ES2023` or later and `DOM` in the TypeScript library types. UI Context uses the Effect UI snapshot pinned in [package.json](package.json) and the [matching upstream guide](https://github.com/Effect-TS/ui/blob/9d672ab/LLMS.md).
+- Set TypeScript’s `strict` and `exactOptionalPropertyTypes` options and include `ES2023` or later and `DOM` in the TypeScript library types. UiContext uses the Effect UI snapshot pinned in [package.json](package.json) and the [matching upstream guide](https://github.com/Effect-TS/ui/blob/9d672ab/LLMS.md).
 - Configure your [StyleX build integration](https://stylexjs.com/docs/learn/installation/vite/). With Vite, import a base CSS file from your app entry point so generated rules have a stylesheet.
 - Set `color-scheme: light dark` on the app root to follow the device setting. Apply a theme from the `themes` item to customize a subtree.
 

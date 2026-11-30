@@ -93,7 +93,7 @@ const sourceFiles = readdirSync("src", { recursive: true, withFileTypes: true })
 const items = Object.values(catalog).flatMap((group) =>
 	Object.entries(group).map(([name, [title, description, ...roots]]) => makeItem(name, title, description, roots)),
 )
-items.push(makeItem("all", "Full UI Kit", "Every UI Context component, theme, and helper.", ["registry/button.ts", ...sourceFiles]))
+items.push(makeItem("all", "Full UI Kit", "Every UiContext component, theme, and helper.", ["registry/button.ts", ...sourceFiles]))
 const names = items.map((item) => item.name)
 if (new Set(names).size !== names.length) throw new Error("Registry item names must be unique.")
 
