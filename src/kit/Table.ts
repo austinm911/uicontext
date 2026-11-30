@@ -431,6 +431,35 @@ const ColumnWidths = Mount.make(
 		),
 )
 
+const RevealAddColumn = Mount.make(
+	"Table.RevealAddColumn",
+	{ args: { columns: Schema.Number } },
+	(button: HTMLElement, _args, changes) => {
+		const view = button.ownerDocument.defaultView
+		const viewport = button.closest("table")?.parentElement ?? null
+		if (view === null || viewport === null) return Effect.succeed(Component.noop)
+		// The dialog can restore focus in a different commit from the column update.
+		return Stream.merge(changes, Stream.fromEventListener(button, "focus")).pipe(
+			Stream.runForEach(() =>
+				Effect.callback<void>((resume) => {
+					const frame = view.requestAnimationFrame(() => {
+						if (button.ownerDocument.activeElement === button) {
+							const left = viewport.getBoundingClientRect().left + viewport.clientLeft
+							const bounds = button.getBoundingClientRect()
+							const right = left + viewport.clientWidth
+							const offset = bounds.right > right ? bounds.right - right : Math.min(0, bounds.left - left)
+							if (offset !== 0) viewport.scrollBy({ left: offset, behavior: "instant" })
+						}
+						resume(Effect.void)
+					})
+					return Effect.sync(() => view.cancelAnimationFrame(frame))
+				}),
+			),
+			Effect.as(Component.noop),
+		)
+	},
+)
+
 // --- the agent contract ----------------------------------------------------------------------------
 
 const SNAPSHOT_ROWS = 12
@@ -1643,6 +1672,7 @@ export const Table = Html.component({
 								.on("click", TableMessage.ClickedAddColumn())
 								// Keep native button activation out of the grid's cell shortcuts.
 								.on("keydown", () => undefined)
+								.onMount(RevealAddColumn({ columns: layout.columns.length }))
 								.children("+"),
 					),
 		)
