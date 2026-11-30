@@ -60,7 +60,7 @@ export const NativeControlsSection = Html.component({
 							.on("input", Message.ChangedName()),
 					),
 					FormField(h, { id: "run-filter-status", label: "Status", style: styles.field }, (attrs) =>
-						Select(h).attrs({ ...attrs, name: "status" }).children(
+						Select(h).attrs(attrs).attr("name", "status").children(
 							h.option.attr("value", "").children("All statuses"),
 							h.option.attr("value", "Complete").children("Complete"),
 							h.option.attr("value", "In Progress").children("In Progress"),

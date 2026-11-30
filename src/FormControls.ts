@@ -61,7 +61,7 @@ interface FieldOptions {
 	readonly style?: Style
 }
 
-interface FieldControlAttrs {
+type FieldControlAttrs = {
 	readonly id: string
 	readonly "aria-describedby": string | undefined
 	readonly "aria-invalid": "true" | undefined
