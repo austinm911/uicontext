@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Chip, DataTable } from "../../../src/compact-dashboard/collection.ts"
+import { Chip, DataTable, Description, DescriptionList } from "../../../src/compact-dashboard/collection.ts"
 import { Button, Field, Select } from "../../../src/compact-dashboard/controls.ts"
 import { sx } from "../../../src/compact-dashboard/sx.ts"
 import { color, font, space } from "../../../src/compact-dashboard/tokens.stylex.ts"
@@ -54,6 +54,10 @@ export const CompactDashboardSection = Html.component({
 				]),
 				Button(h, { variant: "outline" }).on("click", Message.ClickedReset()).children("Reset"),
 			),
+			DescriptionList(h, [
+				...Description(h, "Environment", ["Production"]),
+				...Description(h, "Schedule", ["Daily at 09:00 UTC"]),
+			]),
 			DataTable(h, {
 				rows: runs.filter((run) => status === "All" || run.status === status),
 				rowKey: ({ id }) => id,

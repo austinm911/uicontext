@@ -16,7 +16,7 @@ Use `checkfu/uicontext/all` to install the full kit. You can append `#` and a co
 
 Components install under `src/ui/uicontext/components/`. The original `button` item keeps its path at `src/ui/uicontext/button.ts` and its `variant` and `size` API. The `button-family` item supplies the kit’s themed `Button` and `Toggle`.
 
-The `compact-dashboard` item includes native Effect UI controls and collection views under `components/compact-dashboard/`. Its StyleX tokens and recipes match Checkfu’s dashboard density and can be shared across renderers during a migration.
+The `compact-dashboard` item includes native Effect UI controls, tables, and description lists under `components/compact-dashboard/`. Its StyleX tokens and recipes match Checkfu’s dashboard density and can be shared across renderers during a migration.
 
 ### App setup
 
