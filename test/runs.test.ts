@@ -101,7 +101,10 @@ describe("RunHistory", () => {
 				const { html } = yield* HtmlServer.renderToHtml(RunHistory, history)
 				expect(html).toContain("<table")
 				expect(html).toContain("<caption")
-				expect(html).toContain('scope="rowgroup"')
+				expect(html).toContain('scope="rowgroup" colspan="8"')
+				expect(html).toContain(">Trigger</th>")
+				expect(html).toContain(">Duration</th>")
+				expect(html).toContain(">Cost</th>")
 				expect(html.indexOf("Version 12")).toBeLessThan(html.indexOf("Version 11"))
 				// r3 sits with r1 under Version 12, before Version 11
 				expect(html.indexOf("Weekly report")).toBeLessThan(html.indexOf("Version 11"))
@@ -112,6 +115,27 @@ describe("RunHistory", () => {
 				expect(html).toContain("US$0.42")
 				expect(html).toContain("Rate limit exceeded")
 				expect(html).toContain('aria-label="Stop Weekly report')
+			}),
+		))
+
+	it("omits configured headings and cells and keeps grouped rows aligned", () =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const { html } = yield* HtmlServer.renderToHtml(RunHistory, {
+					...history,
+					selectable: false,
+					hideColumns: ["trigger", "cost"],
+				})
+				expect(html).not.toContain(">Trigger</th>")
+				expect(html).not.toContain(">Webhook</td>")
+				expect(html).not.toContain(">Cost</th>")
+				expect(html).not.toContain("3 tasks")
+				expect(html).toContain(">Duration</th>")
+				expect(html).toContain("1.2 sec")
+				expect(html).toContain('aria-label="Stop Weekly report')
+				expect(html.match(/scope="col"/g)).toHaveLength(5)
+				expect(html.match(/scope="rowgroup" colspan="5"/g)).toHaveLength(2)
+				expect(html.match(/<td[\s>]/g)).toHaveLength(history.runs.length * 5)
 			}),
 		))
 

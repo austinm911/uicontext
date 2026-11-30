@@ -213,6 +213,8 @@ export const RunHistoryProps = Schema.Struct({
 	selected: Schema.optional(Schema.NullOr(Schema.String)),
 	/** checkboxes and bulk replay or delete */
 	selectable: Schema.optional(Schema.Boolean),
+	/** metadata columns to omit from the history table when the product doesn't show them */
+	hideColumns: Schema.optional(Schema.Array(Schema.Literals(["trigger", "duration", "cost"]))),
 	/** a bulk outcome or a refusal: "2 of 5 runs couldn't be replayed: the Zap is off." */
 	notice: Schema.optional(Schema.NullOr(Notice)),
 	empty: Schema.optional(Schema.Struct({ title: Schema.String, hint: Schema.optional(Schema.String) })),
@@ -429,7 +431,11 @@ export const RunHistory = Html.component({
 			if (existing !== undefined) existing.runs.push(run)
 			else groups.push({ name: run.group, runs: [run] })
 		}
-		const columns = selectable ? 8 : 7
+		const hidden = p.hideColumns ?? []
+		const showTrigger = !hidden.includes("trigger")
+		const showDuration = !hidden.includes("duration")
+		const showCost = !hidden.includes("cost")
+		const columnCount = 4 + Number(selectable) + Number(showTrigger) + Number(showDuration) + Number(showCost)
 		const allChecked = p.runs.length > 0 && p.runs.every((r) => model.checked.includes(r.id))
 		const confirming = model.confirming
 		const confirmRuns = confirming === null ? [] : p.runs.filter((r) => confirming.ids.includes(r.id))
@@ -443,18 +449,19 @@ export const RunHistory = Html.component({
 				})
 				.children(
 					selectable &&
-						h.td.attrs(sx(styles.td)).children(
+						h.td.key("select").attrs(sx(styles.td)).children(
 							h.input
 								.attrs({ type: "checkbox", "aria-label": `Select ${name}`, ...sx(styles.check) })
 								.checked(model.checked.includes(run.id))
 								.on("change", ({ checked }) => RunHistoryMessage.ToggledRun({ id: run.id, checked })),
 						),
 					h.td
+						.key("status")
 						.attrs(sx(styles.td))
 						.children(
 							StatusBadge(h, { tone: statusTone[run.status], label: run.statusLabel ?? statusWords[run.status] }),
 						),
-					h.td.attrs(sx(styles.td)).children(
+					h.td.key("run").attrs(sx(styles.td)).children(
 						h.div.attrs(sx(styles.titleCell)).children(
 							h.span.children(
 								run.href !== undefined
@@ -473,17 +480,22 @@ export const RunHistory = Html.component({
 							run.requester !== undefined && h.span.attrs(sx(styles.sub)).children(`For ${run.requester}`),
 						),
 					),
-					h.td.attrs(sx(styles.td, styles.muted, styles.wide)).children(run.trigger ?? ""),
+					showTrigger && h.td.key("trigger").attrs(sx(styles.td, styles.muted, styles.wide)).children(run.trigger ?? ""),
 					h.td
+						.key("started")
 						.attrs(sx(styles.td, styles.muted))
 						.children(h.time.attrs({ datetime: run.startedAt }).children(formatDateTime(run.startedAt, where))),
-					h.td
-						.attrs(sx(styles.td, styles.num, styles.wide))
-						.children(run.durationMs === undefined ? "" : formatDuration(run.durationMs, p.locale)),
-					h.td
-						.attrs(sx(styles.td, styles.num))
-						.children(run.cost === undefined ? "" : formatAmount(run.cost, p.locale)),
-					h.td.attrs(sx(styles.td)).children(
+					showDuration &&
+						h.td
+							.key("duration")
+							.attrs(sx(styles.td, styles.num, styles.wide))
+							.children(run.durationMs === undefined ? "" : formatDuration(run.durationMs, p.locale)),
+					showCost &&
+						h.td
+							.key("cost")
+							.attrs(sx(styles.td, styles.num))
+							.children(run.cost === undefined ? "" : formatAmount(run.cost, p.locale)),
+					h.td.key("actions").attrs(sx(styles.td)).children(
 						h.div.attrs(sx(styles.actions)).children(
 							canStop(run) &&
 								Button(h, { size: "sm" })
@@ -528,19 +540,20 @@ export const RunHistory = Html.component({
 					h.thead.children(
 						h.tr.children(
 							selectable &&
-								h.th.attrs({ scope: "col", ...sx(styles.th) }).children(
+								h.th.key("select").attrs({ scope: "col", ...sx(styles.th) }).children(
 									h.input
 										.attrs({ type: "checkbox", "aria-label": "Select all runs", ...sx(styles.check) })
 										.checked(allChecked)
 										.on("change", ({ checked }) => RunHistoryMessage.ToggledAll({ checked })),
 								),
-							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Status"),
-							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Run"),
-							h.th.attrs({ scope: "col", ...sx(styles.th, styles.wide) }).children("Trigger"),
-							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Started"),
-							h.th.attrs({ scope: "col", ...sx(styles.th, styles.num, styles.wide) }).children("Duration"),
-							h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children("Cost"),
-							h.th.attrs({ scope: "col", ...sx(styles.th) }).children(VisuallyHidden(h, "Actions")),
+							h.th.key("status").attrs({ scope: "col", ...sx(styles.th) }).children("Status"),
+							h.th.key("run").attrs({ scope: "col", ...sx(styles.th) }).children("Run"),
+							showTrigger && h.th.key("trigger").attrs({ scope: "col", ...sx(styles.th, styles.wide) }).children("Trigger"),
+							h.th.key("started").attrs({ scope: "col", ...sx(styles.th) }).children("Started"),
+							showDuration &&
+								h.th.key("duration").attrs({ scope: "col", ...sx(styles.th, styles.num, styles.wide) }).children("Duration"),
+							showCost && h.th.key("cost").attrs({ scope: "col", ...sx(styles.th, styles.num) }).children("Cost"),
+							h.th.key("actions").attrs({ scope: "col", ...sx(styles.th) }).children(VisuallyHidden(h, "Actions")),
 						),
 					),
 					...groups.map((g, i) =>
@@ -549,7 +562,7 @@ export const RunHistory = Html.component({
 							.children(
 								g.name !== undefined &&
 									h.tr.children(
-										h.th.attrs({ scope: "rowgroup", colspan: String(columns), ...sx(styles.group) }).children(g.name),
+										h.th.attrs({ scope: "rowgroup", colspan: String(columnCount), ...sx(styles.group) }).children(g.name),
 									),
 								...g.runs.map(row),
 							),
