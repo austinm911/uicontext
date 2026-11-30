@@ -1641,6 +1641,8 @@ export const Table = Html.component({
 									...sx(styles.addColumnButton),
 								})
 								.on("click", TableMessage.ClickedAddColumn())
+								// Keep native button activation out of the grid's cell shortcuts.
+								.on("keydown", () => undefined)
 								.children("+"),
 					),
 		)

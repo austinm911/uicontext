@@ -9,6 +9,7 @@ import { find, mount, until } from "./harness.ts"
 const HostMessage = UiSchema.TaggedEnum({ Heard: { event: Schema.String } })
 const Host = Html.component({
 	name: "Host",
+	props: Schema.Struct({ addColumn: Schema.optional(Schema.String) }),
 	model: Schema.Struct({ heard: Schema.Array(Schema.String) }),
 	message: HostMessage,
 }).make({
@@ -19,8 +20,10 @@ const Host = Html.component({
 			Table(h, {
 				props: {
 					label: "Projects",
+					title: { label: "Name", editable: true },
 					items: [{ id: "p1", title: "First project", values: { stage: "draft" } }],
 					properties: [{ key: "stage", label: "Stage", kind: "text" }],
+					addColumn: h.props.addColumn,
 					columnActions: [
 						{ id: "edit", label: "Edit field" },
 						{ id: "hide", label: "Hide field" },
@@ -34,7 +37,7 @@ const Host = Html.component({
 					RequestedSort: () => HostMessage.Heard({ event: "sort" }),
 					RequestedCellAction: () => undefined,
 					ResizedColumn: () => undefined,
-					RequestedAddColumn: () => undefined,
+					RequestedAddColumn: () => HostMessage.Heard({ event: "add-column" }),
 					RequestedColumnAction: ({ key, action }) => HostMessage.Heard({ event: `${key}:${action}` }),
 					Selected: () => undefined,
 				},
@@ -100,5 +103,29 @@ describe("K-TABLE in the browser", () => {
 		header.focus()
 		await userEvent.keyboard("{Enter}")
 		await until(() => mounted.root.querySelector("output")?.textContent === "sort", "Enter on the header still sorts")
+	})
+
+	it.each([
+		{ name: "Enter", key: "{Enter}" },
+		{ name: "Space", key: " " },
+	])("adds a column once with $name without editing the grid cell", async ({ key }) => {
+		const mounted = mount(Host, { addColumn: "Add a property" })
+		dispose = mounted.dispose
+		const grid = await find(mounted.root, 'table[role="grid"]')
+		const add = await find<HTMLButtonElement>(grid, 'button[aria-label="Add a property"]')
+		const output = await find(mounted.root, "output")
+		const nameEditor = 'input[aria-label="Name"]'
+		add.focus()
+		await userEvent.keyboard(key)
+		await expect
+			.poll(() => ({ events: output.textContent, editing: grid.querySelector(nameEditor) !== null }), { timeout: 3000 })
+			.toEqual({ events: "add-column", editing: false })
+
+		const nameCell = await find(grid, 'tbody td[role="rowheader"]')
+		nameCell.focus()
+		await userEvent.keyboard("{Enter}")
+		const editor = await find<HTMLInputElement>(grid, nameEditor)
+		expect(editor.value).toBe("First project")
+		expect(output.textContent).toBe("add-column")
 	})
 })
