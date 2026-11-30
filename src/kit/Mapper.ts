@@ -144,14 +144,12 @@ const tokens = (p: StepConfiguratorProps) =>
 	(p.data ?? []).flatMap((d) => d.fields.map((f) => ({ token: tokenOf(d.step, f.path), step: d, field: f })))
 const missing = (m: StepConfiguratorModel, p: StepConfiguratorProps) =>
 	(p.fields ?? []).filter((f) => f.required === true && shownValue(m, p, f).trim() === "")
-const canTest = (m: StepConfiguratorModel, p: StepConfiguratorProps) =>
-	p.can.includes("test") &&
-	editable(p) &&
-	idle(p) &&
+const setupDone = (p: StepConfiguratorProps) =>
 	p.app.value !== null &&
-	(p.event === undefined || p.event.value !== null) &&
-	(p.account === undefined || p.account.value !== null) &&
-	missing(m, p).length === 0
+	(p.event === undefined || (p.event.value ?? "") !== "") &&
+	(p.account === undefined || p.account.value !== null)
+const canTest = (m: StepConfiguratorModel, p: StepConfiguratorProps) =>
+	p.can.includes("test") && editable(p) && idle(p) && setupDone(p) && missing(m, p).length === 0
 
 const withoutKey = (record: Readonly<Record<string, string>>, key: string) =>
 	Object.fromEntries(Object.entries(record).filter(([k]) => k !== key))
@@ -565,7 +563,7 @@ export const StepConfigurator = Html.component({
 			)
 		}
 
-		const setupDone = p.app.value !== null && (p.event?.value ?? "") !== "" && (p.account === undefined || p.account.value !== null)
+		const configured = setupDone(p)
 		const stepMark = (n: number, done: boolean) =>
 			h.span
 				.attrs({ "aria-hidden": "true", ...sx(styles.step, done && styles.stepDone) })
@@ -576,7 +574,7 @@ export const StepConfigurator = Html.component({
 			p.readOnly !== undefined && h.div.key("readonly").children(NoticeView(h, p.readOnly)),
 			(p.refusal ?? null) !== null && h.div.key("refusal").children(NoticeView(h, p.refusal ?? { tone: "danger", text: "" })),
 			h.fieldset.key("setup").attrs(sx(styles.group)).disabled(!editable(p)).children(
-				h.legend.attrs(sx(styles.legend)).children(stepMark(1, setupDone), "Setup"),
+				h.legend.attrs(sx(styles.legend)).children(stepMark(1, configured), "Setup"),
 				select("app", "App", p.app, (value) => StepConfiguratorMessage.ChoseApp({ value })),
 				p.event !== undefined && select("event", "Event", p.event, (value) => StepConfiguratorMessage.ChoseEvent({ value })),
 				p.account !== undefined &&
@@ -591,7 +589,7 @@ export const StepConfigurator = Html.component({
 							),
 					),
 			),
-			setupDone &&
+			configured &&
 				(p.fields ?? []).length > 0 &&
 				h.fieldset
 					.key("fields")
@@ -601,7 +599,7 @@ export const StepConfigurator = Html.component({
 						h.legend.attrs(sx(styles.legend)).children(stepMark(2, lacking.length === 0), "Fields"),
 						...(p.fields ?? []).map(fieldView),
 					),
-			setupDone &&
+			configured &&
 				p.test !== undefined &&
 				h.fieldset.key("test").attrs(sx(styles.group)).disabled(!editable(p)).children(
 					h.legend.attrs(sx(styles.legend)).children(stepMark(3, p.test.state === "passed"), "Test"),

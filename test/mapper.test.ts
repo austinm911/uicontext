@@ -8,6 +8,8 @@ import { agentPage, run } from "./kitHarness.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
 
+const eventChoice = { value: "contact", options: [{ value: "contact", label: "Create contact" }] }
+
 const props: StepConfiguratorProps = {
 	id: "s2",
 	title: "2. Create contact",
@@ -18,7 +20,7 @@ const props: StepConfiguratorProps = {
 			{ value: "chat", label: "Chat", disabled: "Not allowed by your workspace" },
 		],
 	},
-	event: { value: "contact", options: [{ value: "contact", label: "Create contact" }] },
+	event: eventChoice,
 	account: { value: "a1", options: [{ value: "a1", label: "Sales" }] },
 	fields: [
 		{ id: "email", label: "Email", kind: "text", required: true, value: "" },
@@ -78,6 +80,41 @@ describe("StepConfigurator", () => {
 				filled.send({ _tag: "ClickedTest" }).emitted(StepConfiguratorEvents.RequestedTest({ id: "s2" }))
 			}),
 		))
+
+	it.each([
+		{ label: "absent", event: undefined, ready: true },
+		{ label: "unselected", event: { ...eventChoice, value: null }, ready: false },
+		{ label: "empty", event: { ...eventChoice, value: "" }, ready: false },
+		{ label: "selected", event: eventChoice, ready: true },
+	])("gates field rendering and testing when the event selector is $label", ({ event, ready }) =>
+		scoped(
+			Effect.gen(function* () {
+				const configured = {
+					...props,
+					event,
+					account: undefined,
+					fields: [
+						{
+							id: "table",
+							label: "Table",
+							kind: "select" as const,
+							value: "projects",
+							required: true,
+							options: [{ value: "projects", label: "Projects" }],
+						},
+					],
+				}
+				const { html } = yield* HtmlServer.renderToHtml(StepConfigurator, configured)
+				expect(html.includes('id="step-s2-field-table"')).toBe(ready)
+				expect(html.includes("Test step")).toBe(ready)
+
+				const story = yield* Story.make(StepConfigurator, configured)
+				const clicked = story.send({ _tag: "ClickedTest" })
+				if (ready) clicked.emitted(StepConfiguratorEvents.RequestedTest({ id: "s2" }))
+				else clicked.check(({ emitted }) => expect(emitted).toEqual([]))
+			}),
+		),
+	)
 
 	it("renders blocked options with the reason, the mapped data with its sample, and the test's cost", () =>
 		Effect.runPromise(
