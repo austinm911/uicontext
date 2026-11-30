@@ -159,6 +159,7 @@ export const ConfirmDialog = <M>(
 ) =>
 	Dialog(h, {
 		open: options.open,
+		label: options.title,
 		onClose: options.onCancel,
 		size: "sm",
 		children: [
