@@ -116,6 +116,23 @@ describe("Timeline", () => {
 		expect(html.match(/tabindex="0"/gu)?.length).toBe(1)
 	})
 
+	it("links an undated row title and keeps grid keyboard navigation", async () => {
+		const entries = props({
+			items: [
+				item(1, "2026-12-01", "2026-12-10"),
+				item(3, null, null, { href: "/projects/p3" }),
+			],
+		})
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Timeline, entries))
+		expect(html).toMatch(/<a [^>]*href="\/projects\/p3"[^>]*tabindex="-1"[^>]*>Project 3<\/a>/u)
+		expect(html).not.toMatch(/<a [^>]*>Project 1<\/a>/u)
+		expect(html.match(/tabindex="0"/gu)).toHaveLength(1)
+
+		const story = Story.start(Timeline, entries)
+		story.send(TimelineMessage.FocusedBar({ item: "p3" }))
+		story.send(key("Enter")).emitted(TimelineEvents.RequestedOpen({ item: "p3" }))
+	})
+
 	it("renders only the first rows of a long timeline, counting every row for assistive tech", async () => {
 		const many = Array.from({ length: 2000 }, (_, i) => item(i + 1, "2026-12-01", "2026-12-10"))
 		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Timeline, props({ items: many })))

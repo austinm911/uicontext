@@ -336,6 +336,11 @@ const styles = stylex.create({
 		overflow: "hidden",
 	},
 	titleText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	titleLink: {
+		color: "inherit",
+		textDecorationLine: { default: "none", ":hover": "underline", ":focus-visible": "underline" },
+		textUnderlineOffset: 2,
+	},
 	prefix: { flexShrink: 0, color: color.faint },
 	track: {
 		position: "relative",
@@ -621,7 +626,9 @@ export const Timeline = Html.component({
 						.children(
 							option?.glyph !== undefined && GlyphView(h, option.glyph, 14),
 							item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
-							h.span.attrs(sx(styles.titleText)).children(item.title),
+							item.href === undefined
+								? h.span.attrs(sx(styles.titleText)).children(item.title)
+								: h.a.attrs({ href: item.href, tabindex: "-1", ...sx(styles.titleText, styles.titleLink) }).children(item.title),
 							item.busy !== undefined && BusyMark(h, item.busy),
 						),
 					h.div
