@@ -62,6 +62,12 @@ export const SkillLibraryProps = Schema.Struct({
 	limit: Schema.optional(Schema.Struct({ used: Schema.Number, max: Schema.Number })),
 	/** the word for what's listed: "skill", "playbook", "plugin" */
 	noun: Schema.optional(Schema.String),
+	/** Copy for a removal such as taking a plugin off the current account. */
+	deleteCopy: Schema.optional(Schema.Struct({
+		label: Schema.String,
+		pendingLabel: Schema.String,
+		description: Schema.String,
+	})),
 	empty: Schema.optional(Schema.Struct({ title: Schema.String, hint: Schema.optionalKey(Schema.String) })),
 	pending: Schema.optional(Schema.NullOr(Schema.Struct({ action: Schema.String, skill: Schema.optional(Schema.String) }))),
 	refusal: Schema.optional(Schema.NullOr(Notice)),
@@ -240,12 +246,12 @@ const SkillLibraryAgent = Agent.contract({
 			check: (_m, p, message: { readonly skill: string }) => (may(p, "accept", message.skill) ? undefined : `${message.skill} isn't a draft.`),
 		},
 		ClickedDelete: {
-			description: "Ask to delete a skill (opens the confirmation)",
+			description: "Open confirmation to remove an entry from the library",
 			enabled: (m, p) => m.deleting === null && p.can.includes("delete"),
 			check: (_m, p, message: { readonly skill: string }) => (may(p, "delete", message.skill) ? undefined : `${message.skill} can't be deleted.`),
 		},
 		ConfirmedDelete: {
-			description: "Delete the skill being confirmed. Name it as your target.",
+			description: "Remove the library entry being confirmed. Name it as your target.",
 			consequential: true,
 			enabled: (m, p) => m.deleting !== null && may(p, "delete", m.deleting),
 			target: (m, p) => ({ skill: m.deleting, name: m.deleting === null ? null : (skillOf(p, m.deleting)?.name ?? null) }),
@@ -424,6 +430,7 @@ export const SkillLibrary = Html.component({
 	view: (h, model) => {
 		const p = h.props
 		const noun = p.noun ?? "skill"
+		const deleteLabel = p.deleteCopy?.label ?? "Delete"
 		const pending = p.pending ?? null
 		const busy = (action: string, skill: string) => pending?.action === action && pending.skill === skill
 		const deleting = model.deleting === null ? undefined : skillOf(p, model.deleting)
@@ -482,6 +489,7 @@ export const SkillLibrary = Html.component({
 			if (model.editing !== null && model.editing.id === s.id) return h.li.key(s.id).children(editor(model.editing))
 			const titleId = `skill-${p.id}-${s.id}`
 			const meta = [s.origin, s.version, s.usage].filter((x) => x !== undefined).join(" · ")
+			const deletePending = busy("delete", s.id)
 			return h.li.key(s.id).children(
 				h.article.attrs({ "aria-labelledby": titleId, ...sx(styles.skill, s.draft === true && styles.draft) }).children(
 					h.div.attrs(sx(styles.top)).children(
@@ -567,10 +575,10 @@ export const SkillLibrary = Html.component({
 							s.draft !== true &&
 								p.can.includes("delete") &&
 								Button(h, { size: "sm", emphasis: "ghost", tone: "danger" })
-									.attrs({ "aria-label": `Delete ${s.name}` })
+									.attrs({ "aria-label": `${deleteLabel} ${s.name}`, "aria-busy": deletePending ? "true" : undefined })
 									.disabled(!may(p, "delete", s.id))
 									.on("click", SkillLibraryMessage.ClickedDelete({ skill: s.id }))
-									.children(busy("delete", s.id) ? "Deleting…" : "Delete"),
+									.children(deletePending ? (p.deleteCopy?.pendingLabel ?? "Deleting…") : deleteLabel),
 						),
 				),
 			)
@@ -600,7 +608,7 @@ export const SkillLibrary = Html.component({
 				),
 			(p.refusal ?? null) !== null && h.div.key("refusal").children(NoticeView(h, p.refusal ?? { tone: "danger", text: "" })),
 			full(p) &&
-				h.div.key("full").children(NoticeView(h, { tone: "warning", text: `You've reached the limit of ${p.limit?.max} ${noun}s. Delete one to add another.` })),
+				h.div.key("full").children(NoticeView(h, { tone: "warning", text: `You've reached the limit of ${p.limit?.max} ${noun}s. ${deleteLabel} one to add another.` })),
 			model.editing !== null && model.editing.id === null && h.div.key("new").children(editor(model.editing)),
 			h.div.key("list").children(
 				p.status === "loading"
@@ -611,12 +619,12 @@ export const SkillLibrary = Html.component({
 			),
 			ConfirmDialog(h, {
 				open: deleting !== undefined,
-				title: `Delete “${deleting?.name ?? ""}”?`,
+				title: `${deleteLabel} “${deleting?.name ?? ""}”?`,
 				description:
-					deleting?.published === true
+					p.deleteCopy?.description ?? (deleting?.published === true
 						? "It's removed here and from everyone it was published to. Agents stop using it."
-						: "Agents stop using it. This can't be undone.",
-				confirmLabel: "Delete",
+						: "Agents stop using it. This can't be undone."),
+				confirmLabel: deleteLabel,
 				onCancel: SkillLibraryMessage.ClickedCancelDelete(),
 				onConfirm: SkillLibraryMessage.ConfirmedDelete(),
 			}),

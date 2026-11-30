@@ -1,8 +1,9 @@
 import { HtmlServer } from "@effect/ui/html"
-import { Story } from "@effect/ui/testing"
+import { Locator, Story, TestHost } from "@effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import { SkillLibrary, SkillLibraryEvents, type SkillLibraryProps } from "../src/kit/Skills.ts"
+import { run } from "./kitHarness.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
 
@@ -77,7 +78,51 @@ describe("SkillLibrary", () => {
 				expect(html).toContain('role="switch"')
 				expect(html).toContain("Change it by pull request.")
 				expect(html).toContain("3 of 50")
+				expect(html).toContain('aria-label="Delete Triage"')
+				expect(html).toContain("Agents stop using it. This can't be undone.")
 				expect(html).not.toContain('aria-label="Delete Deploy"')
+			}),
+		))
+
+	it("uses account removal copy while keeping the named confirmation and delete event", () =>
+		run(
+			Effect.gen(function* () {
+				const plugin: SkillLibraryProps = {
+					id: "plugins",
+					label: "Plugins",
+					noun: "plugin",
+					skills: [{ id: "notes", name: "Notes", description: "Organize notes." }],
+					can: ["delete"],
+					deleteCopy: {
+						label: "Remove",
+						pendingLabel: "Removing…",
+						description: "This removes the plugin from your account. You can add it again.",
+					},
+				}
+				const root = yield* TestHost.mount(SkillLibrary, plugin)
+				const row = Locator.attr("aria-label", "Remove Notes")
+				const dialog = Locator.tag("dialog")
+				expect(Locator.textOf(root.get(row))).toBe("Remove")
+				Locator.fire(root.get(row), "click", {})
+				yield* TestHost.settle
+				const confirmation = Locator.textOf(root.get(dialog))
+				expect(confirmation).toContain("Remove “Notes”?")
+				expect(confirmation).toContain("This removes the plugin from your account. You can add it again.")
+				expect(confirmation).not.toContain("Agents stop using it.")
+				expect(root.emitted).toEqual([])
+				Locator.fire(root.get(Locator.inside(dialog, Locator.text("Cancel"))), "click", {})
+				yield* TestHost.settle
+				expect(root.emitted).toEqual([])
+				Locator.fire(root.get(row), "click", {})
+				yield* TestHost.settle
+				Locator.fire(root.get(Locator.inside(dialog, Locator.text("Remove", { exact: true }))), "click", {})
+				yield* TestHost.settle
+				expect(root.emitted).toEqual([SkillLibraryEvents.RequestedDelete({ id: "plugins", skill: "notes" })])
+				root.setProps({ ...plugin, pending: { action: "delete", skill: "notes" } })
+				yield* TestHost.settle
+				const pending = root.get(row)
+				expect(Locator.textOf(pending)).toBe("Removing…")
+				expect(pending.attrs?.["aria-busy"]).toBe("true")
 			}),
 		))
 })
