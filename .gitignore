@@ -1,5 +1,6 @@
 /node_modules/
 /public/r/
-/docs/dist/
+/www/public/r/
+/www/dist/
 /test/coverage/
 /tokens/dist/

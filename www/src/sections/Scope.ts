@@ -18,7 +18,7 @@ const Message = UiSchema.TaggedEnum({
 const styles = stylex.create({
 	layout: {
 		display: "grid",
-		gridTemplateColumns: "minmax(180px, 220px) minmax(0, 560px)",
+		gridTemplateColumns: { default: "minmax(150px, 220px) minmax(0, 560px)", "@container (max-width: 34rem)": "minmax(0, 1fr)" },
 		gap: space.xl,
 		alignItems: "start",
 	},

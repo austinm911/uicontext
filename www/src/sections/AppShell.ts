@@ -209,6 +209,7 @@ const labelOf = (model: Model, id: string) =>
 
 export const AppShellSection = Html.component({
 	name: "AppShellSection",
+	props: Schema.Struct({ example: Schema.String }),
 	model: Schema.Struct({
 		current: Schema.String,
 		pagesLoaded: Schema.Boolean,
@@ -261,9 +262,58 @@ export const AppShellSection = Html.component({
 		ClosedPanel: ($) => $.evolve({ panel: false }),
 		ToggledNarrow: ($) => $.evolve({ narrow: (n) => !n }),
 	},
-	view: (h, model) =>
-		Section(h, {
-			title: "App shell and navigation",
+	view: (h, model) => {
+		const account = () =>
+			AccountMenu(h, {
+				props: {
+					person: { id: "u1", name: "Ana Lima", email: "ana@example.com" },
+					workspace: { id: "acme", name: "Acme" },
+					workspaces: [
+						{ id: "acme", name: "Acme" },
+						{ id: "labs", name: "Acme Labs" },
+					],
+					items: [
+						{ id: "settings", label: "Settings", href: "#settings", shortcut: "G S" },
+						{ id: "members", label: "Members", href: "#members" },
+					],
+					agentId: "gallery-account",
+				},
+				onEmit: {
+					RequestedItem: ({ id }) => Message.RequestedNavAction({ id: "account", action: id }),
+					RequestedWorkspace: ({ id }) => Message.RequestedNavAction({ id: "workspace", action: id }),
+					RequestedSignOut: () => Message.RequestedNavAction({ id: "account", action: "sign out" }),
+				},
+			})
+		const navigation = () =>
+			Nav(h, {
+				props: {
+					label: "Workspace",
+					sections: sectionsOf(model),
+					current: model.current,
+					agentId: "gallery-nav",
+				},
+				onEmit: {
+					RequestedOpen: ({ id }) => Message.OpenedItem({ id }),
+					RequestedAction: ({ id, action }) => Message.RequestedNavAction({ id, action }),
+					RequestedMove: ({ id, into, before }) => Message.RequestedNavMove({ id, into, before }),
+					RequestedAdd: ({ section }) => Message.RequestedNavAdd({ section }),
+					// a placement's link names the page whose children to load
+					Expanded: ({ link }) => Message.ExpandedItem({ id: link }),
+					Collapsed: () => undefined,
+				},
+			})
+		if (h.props.example === "account-menu" || h.props.example === "nav") {
+			const isMenu = h.props.example === "account-menu"
+			return Section(h, {
+				title: isMenu ? "Switch workspace" : "Workspace navigation",
+				children: [
+					h.div.attr("class", "preview-navigation").children(isMenu ? account() : navigation()),
+					model.note !== null && h.p.attrs({ role: "status", ...sx(gallery.note) }).children(model.note),
+				],
+			})
+		}
+		return Section(h, {
+			title: "Workspace layout",
 			kit: "K-SHELL · K-NAV",
 			note: String.raw`Drag the sidebar's edge or focus it and use the arrow keys; Ctrl+\ collapses it. Each nav section is one Tab stop: arrows move, Right and Left open and close, letters jump, Shift+F10 opens an item's actions. Drag pages onto pages, or onto a row's edge to put them in order; Alt+arrows do the same from the keyboard. Handbook is also a favorite: both places load its pages. Narrow frames turn the sidebar into a drawer.`,
 			children: [
@@ -285,47 +335,8 @@ export const AppShellSection = Html.component({
 						},
 						slots: {
 							sidebar: [
-								h.div.attrs(sx(styles.workspace)).children(
-									AccountMenu(h, {
-										props: {
-											person: { id: "u1", name: "Ana Lima", email: "ana@example.com" },
-											workspace: { id: "acme", name: "Acme" },
-											workspaces: [
-												{ id: "acme", name: "Acme" },
-												{ id: "labs", name: "Acme Labs" },
-											],
-											items: [
-												{ id: "settings", label: "Settings", href: "#settings", shortcut: "G S" },
-												{ id: "members", label: "Members", href: "#members" },
-											],
-											agentId: "gallery-account",
-										},
-										onEmit: {
-											RequestedItem: ({ id }) => Message.RequestedNavAction({ id: "account", action: id }),
-											RequestedWorkspace: ({ id }) => Message.RequestedNavAction({ id: "workspace", action: id }),
-											RequestedSignOut: () => Message.RequestedNavAction({ id: "account", action: "sign out" }),
-										},
-									}),
-								),
-								h.div.attrs(sx(styles.navBox)).children(
-									Nav(h, {
-										props: {
-											label: "Workspace",
-											sections: sectionsOf(model),
-											current: model.current,
-											agentId: "gallery-nav",
-										},
-										onEmit: {
-											RequestedOpen: ({ id }) => Message.OpenedItem({ id }),
-											RequestedAction: ({ id, action }) => Message.RequestedNavAction({ id, action }),
-											RequestedMove: ({ id, into, before }) => Message.RequestedNavMove({ id, into, before }),
-											RequestedAdd: ({ section }) => Message.RequestedNavAdd({ section }),
-											// a placement's link names the page whose children to load
-											Expanded: ({ link }) => Message.ExpandedItem({ id: link }),
-											Collapsed: () => undefined,
-										},
-									}),
-								),
+								h.div.attrs(sx(styles.workspace)).children(account()),
+								h.div.attrs(sx(styles.navBox)).children(navigation()),
 							],
 							main: [
 								h.header.attrs(sx(styles.header)).children(
@@ -335,16 +346,15 @@ export const AppShellSection = Html.component({
 										.on("click", Message.ClickedPanel())
 										.children("Agent"),
 								),
-								h.div
-									.attrs(sx(styles.body))
-									.children("The page goes here. The shell gives it the room between the sidebar and the panel."),
+								h.div.attrs(sx(styles.body)).children("Select a page from the workspace navigation."),
 							],
-							panel: h.div.attrs(sx(styles.panel)).children("An agent panel, a detail rail, or comments."),
+							panel: h.div.attrs(sx(styles.panel)).children("No recent agent activity."),
 						},
 					}),
 				),
 			],
-		}),
+		})
+	},
 })
 
 /** What agents may do in this section: collected into the docs' allow list (agent.config.ts). */

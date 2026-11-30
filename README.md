@@ -66,6 +66,15 @@ bun run build
 
 Run `bun run test:browser` with Playwright Chromium installed. Set `CHROME_PATH` to use an existing headless Chrome binary.
 
-Edit the corresponding source under `src/` and refresh the catalog with `bun run registry:generate` when an item or its source dependencies change. The build checks the manifest and generates static JSON under `public/r/` and the gallery under `docs/dist/`. To try a built item from a separate app, pass its absolute JSON path to `shadcn add`.
+Edit the corresponding source under `src/` and refresh the catalog with `bun run registry:generate` when an item or its source dependencies change. The build generates the registry under `www/public/r/` and includes it in the website at `www/dist/r/`. To try a built item from a separate app, pass its absolute JSON path to `shadcn add`.
 
 Edit theme values in [tokens/source.ts](tokens/source.ts) and run `bun run tokens` to regenerate the StyleX files and the design-token exports in `tokens/dist/`.
+
+## Deploy the website
+
+From `main`, build the site and upload it to the `uicontext` Pages project using Wrangler with the Cloudflare production account.
+
+```sh
+bun run build
+npx wrangler@4.169.1 pages deploy www/dist --project-name uicontext --branch main
+```

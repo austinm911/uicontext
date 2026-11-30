@@ -407,30 +407,6 @@ const CopyText = Command.make("Table.CopyText", { args: { text: Schema.String } 
 	),
 )
 
-const applyWidths = (node: HTMLElement, widths: ReadonlyArray<number>) => {
-	const cols = node.children
-	for (let i = 0; i < cols.length; i++) {
-		const col = cols[i] as HTMLElement
-		col.style.setProperty("width", `${widths[i] ?? 0}px`)
-	}
-	node.parentElement?.style.setProperty("width", `${widths.reduce((a, b) => a + b, 0)}px`)
-}
-
-/** Writes the column widths on a <colgroup>'s <col>s, and the table's width, through the CSSOM. */
-const ColumnWidths = Mount.make(
-	"Table.ColumnWidths",
-	{
-		args: { widths: Schema.Array(Schema.Number) },
-		paint: (node: HTMLElement, { widths }) => applyWidths(node, widths),
-		beforeCommit: true,
-	},
-	(node: HTMLElement, { widths }, changes) =>
-		Effect.sync(() => applyWidths(node, widths)).pipe(
-			Effect.andThen(Stream.runForEach(changes, (next) => Effect.sync(() => applyWidths(node, next.widths)))),
-			Effect.as(Component.noop),
-		),
-)
-
 const RevealAddColumn = Mount.make(
 	"Table.RevealAddColumn",
 	{ args: { columns: Schema.Number } },
@@ -684,6 +660,7 @@ const styles = stylex.create({
 		borderSpacing: 0,
 		fontVariantNumeric: "tabular-nums",
 	},
+	width: (pixels: string) => ({ width: pixels }),
 	th: {
 		position: "sticky",
 		top: 0,
@@ -1497,6 +1474,7 @@ export const Table = Html.component({
 			...layout.columns.map((c) => widthOf(model, c)),
 			...(props.addColumn === undefined ? [] : [ADD_WIDTH]),
 		]
+		const tableWidth = widths.reduce((total, width) => total + width, 0)
 		const rowHeight = props.rowHeight ?? 32
 		const allSelected = selectable && layout.order.length > 0 && selected.size === layout.order.length
 
@@ -1677,9 +1655,9 @@ export const Table = Html.component({
 					),
 		)
 
-		const colgroup = h.colgroup
-			.onMount(ColumnWidths({ widths }))
-			.children(...widths.map((_, i) => h.col.key(String(i))))
+		const colgroup = h.colgroup.children(
+			...widths.map((width, i) => h.col.key(String(i)).attrs(sx(styles.width(`${width}px`)))),
+		)
 
 		if (props.loading === true) {
 			return h.div.attrs({ "aria-busy": "true", ...sx(styles.root) }).children(
@@ -1983,7 +1961,7 @@ export const Table = Html.component({
 											"aria-colcount": String(layout.columns.length + 1),
 											"aria-multiselectable": selectable ? "true" : undefined,
 											"aria-readonly": props.readOnly === undefined ? undefined : "true",
-											...sx(styles.table),
+											...sx(styles.table, styles.width(`${tableWidth}px`)),
 										})
 										.on("keydown", gridKey, { preventDefault: true })
 										.on("paste", ({ text }) => TableMessage.PastedText({ text }))

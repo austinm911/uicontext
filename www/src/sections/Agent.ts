@@ -28,7 +28,7 @@ const Message = UiSchema.TaggedEnum({
 })
 
 const styles = stylex.create({
-	cards: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: space.md },
+	cards: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))", gap: space.md },
 })
 
 const sources = [
@@ -39,6 +39,7 @@ const sources = [
 
 export const AgentSection = Html.component({
 	name: "AgentSection",
+	props: Schema.Struct({ example: Schema.String }),
 	model: Schema.Struct({
 		primary: Schema.String,
 		asked: Schema.Boolean,
@@ -96,65 +97,66 @@ export const AgentSection = Html.component({
 	},
 	view: (h, model) =>
 		Section(h, {
-			title: "Agent card and editor",
+			title: h.props.example === "agent-editor" ? "Edit an agent" : "Agent tools",
 			kit: "K-AGENT",
 			note: "Cards for a gallery, with a primary star and request access. The editor keeps name, description and instructions as drafts until Save; the model, tools, choices and knowledge ask at once. Native select, radios and checkboxes in fieldsets; read-only disables the fieldset. Delete asks for the name.",
 			children: [
-				h.div.attrs(sx(styles.cards)).children(
-					AgentCard(h, {
-						key: "research",
-						props: {
-							id: "research",
-							name: model.name,
-							description: model.description,
-							status: { tone: "success", label: "Active" },
-							owner: "Ada Lovelace",
-							facts: [`${model.tools.length} tools`, "Last run 2 hr ago"],
-							href: "#agent-research",
-							primary: { on: model.primary === "research" },
-							agentId: "gallery-agent-card-research",
-						},
-						onEmit: {
-							RequestedPrimary: ({ id, on }) => Message.Starred({ id, on }),
-							RequestedAccess: ({ id }) => Message.Asked({ id }),
-						},
-					}),
-					AgentCard(h, {
-						key: "triage",
-						props: {
-							id: "triage",
-							name: "Support triage",
-							description: "Sorts new tickets by urgency and routes them to the right team",
-							picture: { emoji: "🛟" },
-							status: { tone: "warning", label: "Needs you" },
-							owner: "Shared with Support",
-							facts: ["Last run 5 min ago"],
-							href: "#agent-triage",
-							primary: { on: false, disabled: "A team agent can't be your primary agent." },
-							agentId: "gallery-agent-card-triage",
-						},
-						onEmit: {
-							RequestedPrimary: ({ id, on }) => Message.Starred({ id, on }),
-							RequestedAccess: ({ id }) => Message.Asked({ id }),
-						},
-					}),
-					AgentCard(h, {
-						key: "finance",
-						props: {
-							id: "finance",
-							name: "Month-end close",
-							description: "Reconciles invoices against the ledger",
-							status: { tone: "neutral", label: "Draft" },
-							owner: "Grace Hopper",
-							access: model.asked ? "requested" : "request",
-							agentId: "gallery-agent-card-finance",
-						},
-						onEmit: {
-							RequestedPrimary: ({ id, on }) => Message.Starred({ id, on }),
-							RequestedAccess: ({ id }) => Message.Asked({ id }),
-						},
-					}),
-				),
+				h.props.example !== "agent-editor" &&
+					h.div.attrs(sx(styles.cards)).children(
+						AgentCard(h, {
+							key: "research",
+							props: {
+								id: "research",
+								name: model.name,
+								description: model.description,
+								status: { tone: "success", label: "Active" },
+								owner: "Ada Lovelace",
+								facts: [`${model.tools.length} tools`, "Last run 2 hr ago"],
+								href: "#agent-research",
+								primary: { on: model.primary === "research" },
+								agentId: "gallery-agent-card-research",
+							},
+							onEmit: {
+								RequestedPrimary: ({ id, on }) => Message.Starred({ id, on }),
+								RequestedAccess: ({ id }) => Message.Asked({ id }),
+							},
+						}),
+						AgentCard(h, {
+							key: "triage",
+							props: {
+								id: "triage",
+								name: "Support triage",
+								description: "Sorts new tickets by urgency and routes them to the right team",
+								picture: { emoji: "🛟" },
+								status: { tone: "warning", label: "Needs you" },
+								owner: "Shared with Support",
+								facts: ["Last run 5 min ago"],
+								href: "#agent-triage",
+								primary: { on: false, disabled: "A team agent can't be your primary agent." },
+								agentId: "gallery-agent-card-triage",
+							},
+							onEmit: {
+								RequestedPrimary: ({ id, on }) => Message.Starred({ id, on }),
+								RequestedAccess: ({ id }) => Message.Asked({ id }),
+							},
+						}),
+						AgentCard(h, {
+							key: "finance",
+							props: {
+								id: "finance",
+								name: "Month-end close",
+								description: "Reconciles invoices against the ledger",
+								status: { tone: "neutral", label: "Draft" },
+								owner: "Grace Hopper",
+								access: model.asked ? "requested" : "request",
+								agentId: "gallery-agent-card-finance",
+							},
+							onEmit: {
+								RequestedPrimary: ({ id, on }) => Message.Starred({ id, on }),
+								RequestedAccess: ({ id }) => Message.Asked({ id }),
+							},
+						}),
+					),
 				!model.deleted &&
 					AgentEditor(h, {
 						props: {

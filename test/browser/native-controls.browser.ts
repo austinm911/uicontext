@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { NativeControlsSection } from "../../docs/src/sections/NativeControls.ts"
+import { NativeControlsSection } from "../../www/src/sections/NativeControls.ts"
 import { find, mount, until } from "./harness.ts"
 
 let cleanup = async () => {}

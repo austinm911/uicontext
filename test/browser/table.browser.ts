@@ -50,6 +50,24 @@ let dispose = async () => {}
 afterEach(() => dispose())
 
 describe("K-TABLE in the browser", () => {
+	it("keeps the frozen title beside the next column after a render", async () => {
+		const mounted = mount(Host, {}, { width: 700 })
+		dispose = mounted.dispose
+		const grid = await find(mounted.root, 'table[role="grid"]')
+		const lead = await find(grid, "thead th:nth-child(1)")
+		const title = await find(grid, "thead th:nth-child(2)")
+		const stage = await find(grid, "thead th:nth-child(3)")
+		const expectAlignedColumns = () => {
+			expect(lead.getBoundingClientRect().right).toBeCloseTo(title.getBoundingClientRect().left)
+			expect(title.getBoundingClientRect().right).toBeCloseTo(stage.getBoundingClientRect().left)
+		}
+		expectAlignedColumns()
+		stage.focus()
+		await userEvent.keyboard("{Enter}")
+		await until(() => mounted.root.querySelector("output")?.textContent === "sort", "sorting rerenders the table")
+		expectAlignedColumns()
+	})
+
 	it("opens column actions from the header and returns focus after Escape or selection", async () => {
 		const mounted = mount(Host, {})
 		dispose = mounted.dispose

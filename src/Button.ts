@@ -56,6 +56,7 @@ const styles = stylex.create({
 		borderColor: `color-mix(in srgb, ${buttonTone.tone} 55%, ${color.lineStrong})`,
 		color: buttonTone.toneText,
 	},
+	neutralOutline: { borderColor: color.lineStrong },
 	ghost: {
 		backgroundColor: { default: "transparent", ":hover:not(:disabled)": color.hover },
 		color: buttonTone.toneText,
@@ -121,14 +122,19 @@ export interface ButtonOptions {
 }
 
 /** The StyleX styles for a button, for an element that must look like one (a link, a menu trigger). */
-export const buttonStyle = (options: ButtonOptions = {}): ReadonlyArray<Style> => [
-	styles.base,
-	styles[options.size ?? "md"],
-	tones[options.tone ?? "neutral"],
-	styles[options.emphasis ?? (options.tone === undefined || options.tone === "neutral" ? "outline" : "solid")],
-	options.iconOnly === true && styles.iconOnly,
-	options.style,
-]
+export const buttonStyle = (options: ButtonOptions = {}): ReadonlyArray<Style> => {
+	const tone = options.tone ?? "neutral"
+	const emphasis = options.emphasis ?? (tone === "neutral" ? "outline" : "solid")
+	return [
+		styles.base,
+		styles[options.size ?? "md"],
+		tones[tone],
+		styles[emphasis],
+		(emphasis === "outline" && tone === "neutral") && styles.neutralOutline,
+		options.iconOnly === true && styles.iconOnly,
+		options.style,
+	]
+}
 
 export const Button = <M>(h: Html.H<M>, options: ButtonOptions = {}) =>
 	h.button.attrs({ type: options.type ?? "button", ...sx(...buttonStyle(options)) })

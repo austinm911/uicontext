@@ -1,0 +1,22 @@
+import type { Html } from "@effect/ui/html"
+
+const paths = {
+	arrow: "M5 12h14m-6-6 6 6-6 6",
+	diagonal: "M7 17 17 7M7 7h10v10",
+	search: "m21 21-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z",
+	sun: "M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z",
+	moon: "M20.99 13.22A9 9 0 1 1 10.78 3 7 7 0 0 0 21 13.22Z",
+	plus: "M12 5v14M5 12h14",
+	activity: "M3 12h4l3-7 4 14 3-7h4",
+	table: "M4 6h16v12H4zm0 4h16m-11 0v8",
+	form: "M6 4h12v16H6zm3 5h6m-6 4h6m-6 4h4",
+	shield: "M12 22s7-3.5 7-11V5l-7-3-7 3v6c0 7.5 7 11 7 11Zm-3-10 2 2 4-4",
+	check: "m5 12 4 4L19 6",
+} as const
+
+export const Icon = <M>(h: Html.H<M>, name: keyof typeof paths, size = 16) =>
+	h.svg.attrs({
+		viewBox: "0 0 24 24", width: String(size), height: String(size), fill: "none",
+		stroke: "currentColor", "stroke-width": "1.65", "stroke-linecap": "round",
+		"stroke-linejoin": "round", "aria-hidden": "true",
+	}).children(h.path.attr("d", paths[name]))

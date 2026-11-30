@@ -273,7 +273,7 @@ export const TableSection = Html.component({
 							agentId: "gallery-projects",
 							items: model.items,
 							properties,
-							title: { label: "Project", editable: true },
+							title: { label: "Project", editable: true, width: 160 },
 							sort: model.sort,
 							actions: [
 								{ id: "duplicate", label: "Duplicate" },

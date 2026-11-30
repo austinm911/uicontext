@@ -55,12 +55,13 @@ type SectionSlug = keyof typeof previews
 
 export const isSectionSlug = (slug: string): slug is SectionSlug => Object.hasOwn(previews, slug)
 
-export const renderPreview = <M>(h: Html.H<M>, slug: SectionSlug) => {
-	const Preview = previews[slug]
-	return Preview(h, {
-		key: slug,
-		fallback: (result) => h.p.attr("role", "status").children(
-			result._tag === "Failure" ? "Couldn’t load this preview. Reload the page to retry." : "Loading preview…",
-		),
-	})
+export const renderPreview = <M>(h: Html.H<M>, slug: SectionSlug, example: string) => {
+	const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
+		result._tag === "Failure" ? "Couldn’t load this preview. Reload the page to retry." : "Loading preview…",
+	)
+	if (slug === "conversation") return previews.conversation(h, { key: example, props: { example }, fallback })
+	if (slug === "records") return previews.records(h, { key: example, props: { example }, fallback })
+	if (slug === "app-shell") return previews["app-shell"](h, { key: example, props: { example }, fallback })
+	if (slug === "agent") return previews.agent(h, { key: example, props: { example }, fallback })
+	return previews[slug](h, { key: slug, fallback })
 }
