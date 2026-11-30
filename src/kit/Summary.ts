@@ -217,6 +217,11 @@ export const Summary = Html.component({
 		const long = p.collapseAfter !== undefined && p.text.length > p.collapseAfter
 		const clamped = long && !model.expanded && p.status === "done"
 		const stale = p.stale === true && !running(p.status)
+		const stream = {
+			status: p.status === "waiting" ? "waiting" : "streaming",
+			text: p.text,
+			waitingLabel: p.waitingLabel ?? "Summarizing…",
+		} as const
 		const regenerate =
 			mayRegenerate(p) &&
 			h.button
@@ -257,12 +262,7 @@ export const Summary = Html.component({
 								.children("Generate"),
 					),
 				running(p.status) &&
-					Stream(h, {
-						status: p.status === "waiting" ? "waiting" : "streaming",
-						text: p.text,
-						waitingLabel: p.waitingLabel ?? "Summarizing…",
-						...(mayStop(p) ? { onStop: SummaryMessage.ClickedStop() } : {}),
-					}),
+					Stream(h, mayStop(p) ? { ...stream, onStop: SummaryMessage.ClickedStop() } : stream),
 				(p.status === "done" ||
 					p.status === "stopped" ||
 					((p.status === "failed" || p.status === "refused") && p.text !== "")) &&
