@@ -68,10 +68,22 @@ describe("K-SUMMARY", () => {
 		const long = await renderHtml(Summary, { ...done, collapseAfter: 10 })
 		expect(long).toContain('aria-expanded="false"')
 	})
+
+	it("keeps showing a run that cannot be cancelled without rendering Stop", async () => {
+		const html = await renderHtml(Summary, { ...done, status: "streaming", canStop: false })
+		expect(html).toContain("Checkout fails for EU cards")
+		expect(html).toContain('aria-busy="true"')
+		expect(html).not.toContain("Stop")
+	})
 })
 
 const PageMessage = UiSchema.TaggedEnum({ Requested: {}, Stopped: {} })
-const Page = Html.component({ name: "Page", model: Schema.Struct({ status: SummaryStatus }), message: PageMessage }).make({
+const Page = Html.component({
+	name: "Page",
+	props: Schema.Struct({ canStop: Schema.optional(Schema.Boolean) }),
+	model: Schema.Struct({ status: SummaryStatus }),
+	message: PageMessage,
+}).make({
 	init: () => ({ status: "done" as const }),
 	update: {
 		Requested: ($) => $.evolve({ status: "streaming" }),
@@ -80,7 +92,7 @@ const Page = Html.component({ name: "Page", model: Schema.Struct({ status: Summa
 	view: (h, model) =>
 		h.div.children(
 			Summary(h, {
-				props: { ...done, status: model.status },
+				props: { ...done, status: model.status, ...h.props },
 				onEmit: {
 					RequestedGenerate: () => PageMessage.Requested(),
 					RequestedRegenerate: () => PageMessage.Requested(),
@@ -110,5 +122,15 @@ describe("K-SUMMARY's agent contract", () => {
 				const generate = yield* page.act({ id: "summary:discussion", action: "ClickedGenerate", input: {} })
 				expect(generate.results[0].error).toBeDefined()
 			}),
+		))
+
+	it("rejects agent Stop when the app cannot cancel the run", () =>
+		run(
+			Effect.gen(function* () {
+				const page = yield* agentPage(Page, { canStop: false }, ["Summary.*"])
+				yield* page.act({ id: "summary:discussion", action: "ClickedRegenerate", input: {} })
+				const stopped = yield* page.act({ id: "summary:discussion", action: "ClickedStop", input: {} })
+				expect(stopped.results[0].error).toBeDefined()
+			})
 		))
 })

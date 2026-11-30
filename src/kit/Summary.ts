@@ -53,6 +53,8 @@ export const SummaryProps = Schema.Struct({
 	notice: Schema.optional(Schema.String),
 	/** false hides generate and regenerate (a viewer, or a plan without it) */
 	canRegenerate: Schema.optional(Schema.Boolean),
+	/** false hides Stop when the current run cannot be cancelled */
+	canStop: Schema.optional(Schema.Boolean),
 	/** what a run costs, said before it runs: "Uses 1 credit" */
 	usage: Schema.optional(Schema.String),
 	/** the app opens sources itself (`OpenedSource`) instead of following their links */
@@ -84,6 +86,7 @@ export const SummaryEvents = UiSchema.TaggedEnum({
 })
 
 const running = (status: SummaryStatus) => status === "waiting" || status === "streaming"
+const mayStop = (props: SummaryProps) => props.canStop !== false && running(props.status)
 const mayRegenerate = (props: SummaryProps) =>
 	props.canRegenerate !== false &&
 	(props.status === "done" || props.status === "failed" || props.status === "stopped" || props.status === "empty")
@@ -122,7 +125,7 @@ const SummaryAgent = Agent.contract({
 		},
 		ClickedStop: {
 			description: "Stop the summary being written",
-			enabled: (_model, props) => running(props.status),
+			enabled: (_model, props) => mayStop(props),
 			settled: (_model, props) => !running(props.status),
 		},
 	},
@@ -200,7 +203,7 @@ export const Summary = Html.component({
 				: $.model,
 		ClickedRegenerate: ($) =>
 			mayRegenerate($.props) ? $.emit(SummaryEvents.RequestedRegenerate({ id: $.props.id })) : $.model,
-		ClickedStop: ($) => (running($.props.status) ? $.emit(SummaryEvents.RequestedStop({ id: $.props.id })) : $.model),
+		ClickedStop: ($) => (mayStop($.props) ? $.emit(SummaryEvents.RequestedStop({ id: $.props.id })) : $.model),
 		ToggledExpanded: ($) => $.evolve({ expanded: (e) => !e }),
 		ClickedSource: ($, { id }) =>
 			$.props.sources.some((s) => s.id === id)
@@ -258,7 +261,7 @@ export const Summary = Html.component({
 						status: p.status === "waiting" ? "waiting" : "streaming",
 						text: p.text,
 						waitingLabel: p.waitingLabel ?? "Summarizing…",
-						onStop: SummaryMessage.ClickedStop(),
+						...(mayStop(p) ? { onStop: SummaryMessage.ClickedStop() } : {}),
 					}),
 				(p.status === "done" ||
 					p.status === "stopped" ||
