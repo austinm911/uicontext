@@ -57,7 +57,7 @@ describe("K-CMD in the browser", () => {
 		expect(trigger.getAttribute("aria-keyshortcuts")).toBe("Control+K Meta+K")
 		const apple = isApplePlatform()
 		await until(() => (trigger.dataset["apple"] !== undefined) === apple, "the mount reads the platform")
-		expect(visible(trigger, "kbd")).toEqual([apple ? "⌘K" : "Ctrl K"])
+		await expect.poll(() => visible(trigger, "kbd"), { timeout: 5000 }).toEqual([apple ? "⌘K" : "Ctrl K"])
 	})
 
 	it("opens on Ctrl K and on ⌘K with focus in the input, and gives focus back on Escape", async () => {
