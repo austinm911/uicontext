@@ -16,6 +16,8 @@ Use `checkfu/uicontext/all` to install the full kit. You can append `#` and a co
 
 Components install under `src/ui/uicontext/components/`. The original `button` item keeps its path at `src/ui/uicontext/button.ts` and its `variant` and `size` API. The `button-family` item supplies the kit’s themed `Button` and `Toggle`.
 
+The `compact-dashboard` item includes native Effect UI controls and collection views under `components/compact-dashboard/`. Its StyleX tokens and recipes match Checkfu’s dashboard density and can be shared across renderers during a migration.
+
 ### App setup
 
 - Set TypeScript’s `strict` and `exactOptionalPropertyTypes` options and include `ES2023` or later and `DOM` in the TypeScript library types. UI Context uses the Effect UI snapshot pinned in [package.json](package.json) and the [matching upstream guide](https://github.com/Effect-TS/ui/blob/9d672ab/LLMS.md).

@@ -167,6 +167,89 @@
       ]
     },
     {
+      "name": "compact-dashboard",
+      "type": "registry:item",
+      "title": "Compact Dashboard",
+      "description": "Native controls, collection views, and StyleX recipes for a dense dashboard.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/compact-dashboard/chip-styles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/chip-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/clipboard.ts"
+        },
+        {
+          "path": "src/compact-dashboard/collection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/collection.ts"
+        },
+        {
+          "path": "src/compact-dashboard/control-styles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/control-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/controls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/controls.ts"
+        },
+        {
+          "path": "src/compact-dashboard/copy-styles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/copy-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/format.ts"
+        },
+        {
+          "path": "src/compact-dashboard/header-styles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/header-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/layout-styles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/layout-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/shell-styles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/shell-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/sx.ts"
+        },
+        {
+          "path": "src/compact-dashboard/table-styles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/table-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "layout",
       "type": "registry:item",
       "title": "Layout",
@@ -4160,6 +4243,71 @@
           "path": "src/button.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/compact-dashboard/chip-styles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/chip-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/clipboard.ts"
+        },
+        {
+          "path": "src/compact-dashboard/collection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/collection.ts"
+        },
+        {
+          "path": "src/compact-dashboard/control-styles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/control-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/controls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/controls.ts"
+        },
+        {
+          "path": "src/compact-dashboard/copy-styles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/copy-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/format.ts"
+        },
+        {
+          "path": "src/compact-dashboard/header-styles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/header-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/layout-styles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/layout-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/shell-styles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/shell-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/sx.ts"
+        },
+        {
+          "path": "src/compact-dashboard/table-styles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/table-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/tokens.stylex.ts"
         },
         {
           "path": "src/kit/AccountMenu.ts",

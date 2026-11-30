@@ -7,6 +7,12 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		themes: ["Themes", "Semantic StyleX tokens and nestable light and dark themes.", "src/themes.stylex.ts"],
 		"form-controls": ["Form Controls", "Labeled native inputs, selects and textareas with inline validation.", "src/FormControls.ts"],
 		controls: ["Control Styles", "StyleX recipes for native buttons and fields.", "src/Controls.ts"],
+		"compact-dashboard": [
+			"Compact Dashboard",
+			"Native controls, collection views, and StyleX recipes for a dense dashboard.",
+			"src/compact-dashboard/collection.ts",
+			"src/compact-dashboard/shell-styles.ts",
+		],
 		layout: ["Layout", "Shared layout, navigation, and empty-state styles.", "src/Layout.ts"],
 		glyph: ["Glyphs", "Small status, priority, and identity glyphs.", "src/Glyph.ts"],
 		callout: ["Callout", "Inline information and error messages.", "src/Callout.ts"],
