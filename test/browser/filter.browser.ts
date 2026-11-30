@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { FilterBar } from "../../src/kit/Filter.ts"
+import { emptyFilter, FilterBar, type Filter } from "../../src/kit/Filter.ts"
 import { Outcome } from "../../src/kit/Property.ts"
 import { find, mount, until } from "./harness.ts"
 
@@ -11,6 +11,7 @@ const Message = UiSchema.TaggedEnum({
 	Saved: { label: Schema.String, request: Schema.optional(Schema.String) },
 	Resolved: { refused: Schema.NullOr(Schema.String) },
 })
+const filter: Filter = { match: "all", conditions: [{ key: "name", op: "contains", value: "Q4" }] }
 const Host = Html.component({
 	name: "FilterHost",
 	props: Schema.Struct({ trackSave: Schema.Boolean }),
@@ -29,7 +30,12 @@ const Host = Html.component({
 				props: {
 					label: "Projects",
 					properties: [{ key: "name", label: "Name", kind: "text" }],
-					filter: { match: "all", conditions: [{ key: "name", op: "contains", value: "Q4" }] },
+					filter,
+					views: [
+						{ id: "all", label: "All projects", filter: emptyFilter, shared: true },
+						model.outcome?.refused === null ? { id: "saved", label: model.saved, filter } : null,
+					].filter((view) => view !== null),
+					view: model.outcome?.refused === null ? "saved" : "all",
 					saveViewOutcome: h.props.trackSave ? model.outcome : undefined,
 				},
 				onEmit: {
@@ -75,6 +81,7 @@ it("keeps a refused draft open and closes only when the retry succeeds", async (
 	const input = await find<HTMLInputElement>(popover, 'input[aria-label="View name"]')
 	const save = await find(popover, 'button[type="submit"]')
 	const output = await find(mounted.root, "output")
+	expect(mounted.root.textContent).toContain("Save for everyone")
 	await userEvent.click(trigger)
 	await userEvent.fill(input, "Quarterly projects")
 	await userEvent.click(save)
@@ -93,6 +100,9 @@ it("keeps a refused draft open and closes only when the retry succeeds", async (
 	expect(popover.matches(":popover-open")).toBe(true)
 	;(await find(mounted.root, "#accept")).click()
 	await until(() => !popover.matches(":popover-open"), "success closes the popover")
+	expect(mounted.root.textContent).not.toContain("Save for everyone")
+	expect(trigger.isConnected).toBe(true)
+	expect(popover.isConnected).toBe(true)
 	expect(document.activeElement).toBe(trigger)
 	await userEvent.click(trigger)
 	expect(input.value).toBe("")

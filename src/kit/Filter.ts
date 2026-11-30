@@ -508,6 +508,7 @@ const styles = stylex.create({
 		outline: "none",
 	},
 	row: { display: "flex", alignItems: "center", gap: space.sm, justifyContent: "flex-end" },
+	saveView: { display: "contents" },
 	saveError: { margin: 0, color: color.danger, fontSize: font.sm },
 	note: { color: color.faint, fontSize: font.xs },
 })
@@ -822,48 +823,48 @@ export const FilterBar = Html.component({
 						.children(active?.shared === true ? "Save for everyone" : "Save"),
 				filter.conditions.length > 0 &&
 					props.locked === undefined &&
-					PopoverTrigger(h, { target: saveId })
-						.attrs(sx(...buttonStyle({ size: "sm", emphasis: "ghost" })))
-						.children("Save as view"),
-				filter.conditions.length > 0 &&
-					props.locked === undefined &&
-					Popover(h, {
-						id: saveId,
-						open: model.open === "save",
-						onToggle: (open) => FilterBarMessage.ToggledPopover({ popover: "save", open }),
-						label: "Save as a new view",
-						children: [
-							h.form
-								.attrs({ "aria-busy": saving ? "true" : undefined, ...sx(styles.panel) })
-								.on("submit", FilterBarMessage.SubmittedNewView({}))
-								.children(
-									h.input
-										.attrs({
-											type: "text",
-											placeholder: "View name",
-											"aria-label": "View name",
-											required: "",
-												readonly: saving ? "" : undefined,
-											...sx(styles.field),
-										})
-										.value(model.name)
-										.on("input", ({ value }) => FilterBarMessage.UpdatedViewName({ name: value })),
-									model.saveError != null &&
-										h.p.attrs({ role: "alert", ...sx(styles.saveError) }).children(model.saveError),
-									h.div
-										.attrs(sx(styles.row))
-										.children(
-											h.button
-												.attrs({
-													type: "submit",
-													"aria-disabled": saving ? "true" : undefined,
-													...sx(...buttonStyle({ size: "sm", tone: "primary" })),
-												})
-												.children(saving ? "Saving…" : "Save view"),
-										),
-								),
-						],
-					}),
+					h.div.key("save-view").attrs(sx(styles.saveView)).children(
+						PopoverTrigger(h, { target: saveId })
+							.attrs(sx(...buttonStyle({ size: "sm", emphasis: "ghost" })))
+							.children("Save as view"),
+						Popover(h, {
+							id: saveId,
+							open: model.open === "save",
+							onToggle: (open) => FilterBarMessage.ToggledPopover({ popover: "save", open }),
+							label: "Save as a new view",
+							children: [
+								h.form
+									.attrs({ "aria-busy": saving ? "true" : undefined, ...sx(styles.panel) })
+									.on("submit", FilterBarMessage.SubmittedNewView({}))
+									.children(
+										h.input
+											.attrs({
+												type: "text",
+												placeholder: "View name",
+												"aria-label": "View name",
+												required: "",
+													readonly: saving ? "" : undefined,
+												...sx(styles.field),
+											})
+											.value(model.name)
+											.on("input", ({ value }) => FilterBarMessage.UpdatedViewName({ name: value })),
+										model.saveError != null &&
+											h.p.attrs({ role: "alert", ...sx(styles.saveError) }).children(model.saveError),
+										h.div
+											.attrs(sx(styles.row))
+											.children(
+												h.button
+													.attrs({
+														type: "submit",
+														"aria-disabled": saving ? "true" : undefined,
+														...sx(...buttonStyle({ size: "sm", tone: "primary" })),
+													})
+													.children(saving ? "Saving…" : "Save view"),
+											),
+									),
+							],
+						}),
+					),
 				props.locked !== undefined && h.span.attrs(sx(styles.note)).children(props.locked),
 				props.count !== undefined &&
 					h.span
