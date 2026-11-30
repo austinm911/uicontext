@@ -1,0 +1,35 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "uicontext",
+  "homepage": "https://uicontext.com",
+  "items": [
+    {
+      "name": "button",
+      "type": "registry:item",
+      "title": "Button",
+      "description": "A native button and a matching link for Effect UI, styled with StyleX.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "registry/button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/button.ts"
+        },
+        {
+          "path": "registry/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/tokens.stylex.ts"
+        },
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        }
+      ]
+    }
+  ]
+}
