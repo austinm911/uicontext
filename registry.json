@@ -228,6 +228,11 @@
           "target": "~/src/ui/uicontext/components/compact-dashboard/layout-styles.ts"
         },
         {
+          "path": "src/compact-dashboard/page-header.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/page-header.ts"
+        },
+        {
           "path": "src/compact-dashboard/shell-styles.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/compact-dashboard/shell-styles.ts"
@@ -241,6 +246,49 @@
           "path": "src/compact-dashboard/table-styles.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/compact-dashboard/table-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "compact-page-header",
+      "type": "registry:item",
+      "title": "Compact Page Header",
+      "description": "A dense dashboard heading with breadcrumb, description, and action slots.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/compact-dashboard/header-styles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/header-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/layout-styles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/layout-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/page-header.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/page-header.ts"
+        },
+        {
+          "path": "src/compact-dashboard/sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/sx.ts"
         },
         {
           "path": "src/compact-dashboard/tokens.stylex.ts",
@@ -4288,6 +4336,11 @@
           "path": "src/compact-dashboard/layout-styles.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/compact-dashboard/layout-styles.ts"
+        },
+        {
+          "path": "src/compact-dashboard/page-header.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/compact-dashboard/page-header.ts"
         },
         {
           "path": "src/compact-dashboard/shell-styles.ts",

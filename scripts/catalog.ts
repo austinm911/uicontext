@@ -13,6 +13,11 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 			"src/compact-dashboard/collection.ts",
 			"src/compact-dashboard/shell-styles.ts",
 		],
+		"compact-page-header": [
+			"Compact Page Header",
+			"A dense dashboard heading with breadcrumb, description, and action slots.",
+			"src/compact-dashboard/page-header.ts",
+		],
 		layout: ["Layout", "Shared layout, navigation, and empty-state styles.", "src/Layout.ts"],
 		glyph: ["Glyphs", "Small status, priority, and identity glyphs.", "src/Glyph.ts"],
 		callout: ["Callout", "Inline information and error messages.", "src/Callout.ts"],
