@@ -52,6 +52,8 @@ export interface PreparedStep {
 	readonly target: Json | undefined
 	/** the action's description, for a person to read */
 	readonly description: string
+	/** A confirmation title for the specific requested input, when the action has more than one use. */
+	readonly confirmationTitle?: string | undefined
 	/** the component's label right now */
 	readonly label: string
 	/** it can be undone, so a person may allow it for the session (`ActionSpec.reversible`) */
@@ -122,6 +124,9 @@ type MessageSchema<Msg> = Schema.Codec<Msg, any> & {
 
 export interface ActionSpec<Model, Props> {
 	readonly description: string
+	/** Use the app's action label when the generic description covers several input choices. */
+	// oxlint-disable-next-line typescript/no-explicit-any -- the action's decoded Message
+	readonly confirmationTitle?: (model: Model, props: Props, message: any) => string | undefined
 	/** hidden from agents while false */
 	readonly enabled?: (model: Model, props: Props) => boolean
 	/** checks the decoded input against the current state; return why it's wrong, or undefined */
@@ -279,12 +284,21 @@ export const contract =
 											: `What your input names is now ${JSON.stringify(current).slice(0, 400)}. Pass that as the target if it's still what you mean.`,
 								})
 							}
-							return { consequential, current, state }
+							const confirmationTitle = consequential
+								? actionSpec.confirmationTitle?.(state.model, state.props, message)
+								: undefined
+							return { consequential, current, confirmationTitle, state }
 						})
 						const checked = yield* validate()
 						const run = () =>
 							Effect.gen(function* () {
-								yield* validate()
+								const current = yield* validate()
+								if (current.confirmationTitle !== checked.confirmationTitle) {
+									return yield* new AgentError({
+										reason: "stale-target",
+										message: "The action changed while waiting for confirmation. Review it again.",
+									})
+								}
 								const before = snapshot()
 								let accepted = false
 								controls.emit(message as Msg, () => {
@@ -321,6 +335,7 @@ export const contract =
 							consequential: checked.consequential,
 							target: checked.current,
 							description: actionSpec.description,
+							confirmationTitle: checked.confirmationTitle,
 							label: spec.label(checked.state.model, checked.state.props),
 							reversible: actionSpec.reversible === true,
 							run,

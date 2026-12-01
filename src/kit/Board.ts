@@ -385,6 +385,8 @@ const BoardAgent = Agent.contract({
 			// one message for every action: destructive ones are consequential, and target the selection
 			consequential: (_model, props, message: { readonly action: string }) =>
 				(props.actions ?? []).find((a) => a.id === message.action)?.consequential === true,
+			confirmationTitle: (_model, props, message: { readonly action: string }) =>
+				props.actions?.find((action) => action.id === message.action)?.label,
 			targetOf: (model, props) => ({ selected: visibleSelection(model, layoutOf(model, props)) }),
 		},
 		ClickedCreate: {

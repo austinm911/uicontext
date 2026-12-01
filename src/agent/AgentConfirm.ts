@@ -143,7 +143,7 @@ export const make = (options: { readonly timeout?: Duration.Input } = {}) =>
 						label: step.label,
 						component: step.component,
 						action: step.action,
-						description: step.description,
+						description: step.confirmationTitle ?? step.description,
 						target: fieldsOf(step.target),
 						input: fieldsOf(step.input as Json | undefined),
 						reversible: step.reversible,
