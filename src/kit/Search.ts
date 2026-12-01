@@ -74,6 +74,9 @@ export const SearchProps = Schema.Struct({
 })
 export type SearchProps = typeof SearchProps.Type
 
+const resultVisible = (props: SearchProps, id: string) =>
+	props.query.trim() !== "" && props.results.some((result) => result.id === id)
+
 const SearchModel = Schema.Struct({ draft: Schema.String, active: Schema.NullOr(Schema.String) })
 type SearchModel = typeof SearchModel.Type
 
@@ -313,7 +316,7 @@ export const Search = Html.component({
 			return $.emit(SearchEvents.RequestedSearch({ query: $.model.draft, sources }))
 		},
 		PressedKey: ($, { key }) => {
-			const results = $.props.results
+			const results = $.props.query.trim() === "" ? [] : $.props.results
 			const index = results.findIndex((r) => r.id === $.model.active)
 			const move = (to: SearchResult | undefined) =>
 				to === undefined
@@ -325,13 +328,14 @@ export const Search = Html.component({
 				case "ArrowUp":
 					return move(index <= 0 ? undefined : results[index - 1])
 				case "Enter":
-					return $.model.active === null ? $.model : $.emit(SearchEvents.RequestedOpen({ id: $.model.active }))
+					return index < 0 ? $.evolve({ active: null }) : $.emit(SearchEvents.RequestedOpen({ id: results[index]!.id }))
 				default:
 					return $.model
 			}
 		},
-		HoveredResult: ($, { id }) => ($.model.active === id ? $.model : $.evolve({ active: id })),
-		OpenedResult: ($, { id }) => $.evolve({ active: id }).emit(SearchEvents.RequestedOpen({ id })),
+		HoveredResult: ($, { id }) => resultVisible($.props, id) && $.model.active !== id ? $.evolve({ active: id }) : $.model,
+		OpenedResult: ($, { id }) =>
+			resultVisible($.props, id) ? $.evolve({ active: id }).emit(SearchEvents.RequestedOpen({ id })) : $.model,
 		ClickedAsk: ($) => $.emit(SearchEvents.RequestedAsk({ query: $.props.query })),
 		ClickedStop: ($) => $.emit(SearchEvents.RequestedStop()),
 	},
@@ -340,6 +344,7 @@ export const Search = Html.component({
 		const label = props.label ?? "Search"
 		const listId = h.id("results")
 		const optionId = (id: string) => h.id("result", id)
+		const activeId = model.active !== null && resultVisible(props, model.active) ? model.active : null
 		const selected = props.selected ?? []
 		const sources = props.sources ?? []
 		const answer = props.answer ?? null
@@ -426,7 +431,7 @@ export const Search = Html.component({
 								})
 								.children(
 									...props.results.map((r) => {
-										const active = model.active === r.id
+										const active = activeId === r.id
 										return h.li
 											.key(r.id)
 											.ref(Result.at(r.id))
@@ -480,7 +485,7 @@ export const Search = Html.component({
 							"aria-expanded": String(props.results.length > 0 && query !== ""),
 							"aria-controls": listId,
 							"aria-autocomplete": "list",
-							"aria-activedescendant": model.active === null ? undefined : optionId(model.active),
+							"aria-activedescendant": activeId === null ? undefined : optionId(activeId),
 							...sx(styles.field),
 						})
 						.value(model.draft)
@@ -488,7 +493,7 @@ export const Search = Html.component({
 						.on(
 							"keydown",
 							({ key, composing }) =>
-								!composing && (key === "ArrowDown" || key === "ArrowUp" || (key === "Enter" && model.active !== null))
+								!composing && (key === "ArrowDown" || key === "ArrowUp" || (key === "Enter" && activeId !== null))
 									? SearchMessage.PressedKey({ key })
 									: undefined,
 							{ preventDefault: true },
