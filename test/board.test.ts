@@ -100,6 +100,17 @@ describe("Board logic", () => {
 		expect(s.model.following).toBeNull()
 	})
 
+	it("reconciles a refusal when a capped outcomes array stays the same length", () => {
+		const s = Story.start(Board, props())
+		s.send(BoardMessage.FocusedCard({ item: "i1" }))
+		s.send(key("ArrowRight", { mod: true }))
+		const request = s.model.pending[0]!.request
+		s.emitted(BoardEvents.RequestedEdit({ request, item: "i1", key: "status", value: "doing" }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		expect(boardColumns(s.model, props({ outcomes: [{ request: "previous", refused: null }] }))[1]?.items).toContain("i1")
+		expect(boardColumns(s.model, props({ outcomes: [{ request, refused: "Denied" }] }))[0]?.items).toContain("i1")
+	})
+
 	it("sends a refused card back to its column", () => {
 		const s = Story.start(Board, props())
 		s.send(BoardMessage.MovedCard({ item: "i3", to: "done" }))

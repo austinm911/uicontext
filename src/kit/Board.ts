@@ -159,9 +159,15 @@ const shownValue = (model: BoardModel, props: BoardProps, item: Item, key: strin
 	return shown._tag === "Pending" ? shown.value : readValue(item, key)
 }
 
+// Item identity owns the cache. Properties and outcomes are immutable inputs; the key covers grouping, ordering and tentative placement.
 const layouts = new WeakMap<
 	ReadonlyArray<Item>,
-	{ readonly key: string; readonly properties: ReadonlyArray<Property>; readonly layout: Layout }
+	{
+		readonly key: string
+		readonly properties: BoardProps["properties"]
+		readonly outcomes: BoardProps["outcomes"]
+		readonly layout: Layout
+	}
 >()
 
 const layoutOf = (model: BoardModel, props: BoardProps): Layout => {
@@ -174,10 +180,12 @@ const layoutOf = (model: BoardModel, props: BoardProps): Layout => {
 		props.showEmptyGroup,
 		live,
 		model.placed,
-		props.outcomes?.length,
+		props.locale,
 	])
 	const cached = layouts.get(props.items)
-	if (cached !== undefined && cached.key === cacheKey && cached.properties === props.properties) return cached.layout
+	if (cached !== undefined && cached.key === cacheKey && cached.properties === props.properties && cached.outcomes === props.outcomes) {
+		return cached.layout
+	}
 	// a card asked to move sits in its new column until the app answers
 	const shown =
 		live.length === 0
@@ -211,7 +219,7 @@ const layoutOf = (model: BoardModel, props: BoardProps): Layout => {
 	const at = new Map<string, readonly [number, number]>()
 	columns.forEach((c, ci) => c.items.forEach((item, ri) => at.set(item.id, [ci, ri])))
 	const layout = { columns, byId: new Map(props.items.map((i) => [i.id, i])), at, property }
-	layouts.set(props.items, { key: cacheKey, properties: props.properties, layout })
+	layouts.set(props.items, { key: cacheKey, properties: props.properties, outcomes: props.outcomes, layout })
 	return layout
 }
 
