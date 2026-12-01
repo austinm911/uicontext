@@ -31,6 +31,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"app-shell": ["App Shell", "A responsive workspace shell with navigation and content slots.", "src/kit/AppShell.ts"],
 		shell: ["Workspace Chrome", "Page and workspace framing primitives.", "src/kit/Shell.ts"],
 		"account-menu": ["Account Menu", "An account switcher and action menu.", "src/kit/AccountMenu.ts"],
+		"route-nav": ["Route Navigation", "Horizontal navigation with native links and a current page.", "src/kit/RouteNav.ts"],
 		nav: ["Navigation", "A keyboard-operable workspace navigation tree.", "src/kit/Nav.ts"],
 		"command-menu": ["Command Menu", "A searchable menu of navigation targets and actions.", "src/kit/CommandMenu.ts"],
 		search: ["Search", "Search inputs, results, and recent items.", "src/kit/Search.ts"],
