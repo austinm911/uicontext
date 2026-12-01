@@ -118,3 +118,115 @@ describe("K-NAV in the browser", () => {
 		await until(() => document.activeElement?.getAttribute("href") === "#beta", "focus is on Beta")
 	})
 })
+
+const ActionsMessage = UiSchema.TaggedEnum({ Heard: { event: Schema.String } })
+
+const ActionsHost = Html.component({
+	name: "ActionsHost",
+	model: Schema.Struct({ heard: Schema.Array(Schema.String) }),
+	message: ActionsMessage,
+}).make({
+	init: () => ({ heard: [] }),
+	update: { Heard: ($, { event }) => $.evolve({ heard: (h) => [...h, event] }) },
+	view: (h, model) =>
+		h.div.children(
+			Nav(h, {
+				props: {
+					label: "Workspace",
+					sections: [
+						{
+							id: "teams",
+							title: "Teams",
+							add: "New team",
+							items: [
+								{
+									id: "eng",
+									label: "Engineering",
+									href: "#eng",
+									actions: [
+										{ id: "settings", label: "Settings" },
+										{ id: "leave", label: "Leave team" },
+										{ id: "archive", label: "Archive", disabled: "Only admins can." },
+									],
+								},
+								{ id: "design", label: "Design", href: "#design" },
+							],
+						},
+					],
+				},
+				onEmit: {
+					RequestedOpen: () => undefined,
+					RequestedAction: ({ action }) => ActionsMessage.Heard({ event: `action:${action}` }),
+					RequestedAdd: () => undefined,
+					RequestedMove: () => undefined,
+					Expanded: () => undefined,
+					Collapsed: () => undefined,
+				},
+			}),
+			h.output.children(model.heard.join(" ")),
+		),
+})
+
+describe("K-NAV's actions menu and hints in the browser", () => {
+	it("opens a row's actions with Shift+F10 on the first one, reaches a disabled one with its reason, and gives focus back", async () => {
+		const mounted = mount(ActionsHost, {}, { width: 280, height: 400 })
+		dispose = mounted.dispose
+		const eng = await find<HTMLAnchorElement>(mounted.root, 'a[href="#eng"]')
+		const menu = await find(mounted.root, '[role="menu"]')
+		const open = () => menu.closest("[popover]")?.matches(":popover-open") === true
+		const focusedText = () => document.activeElement?.textContent ?? ""
+		const heard = () => mounted.root.querySelector("output")?.textContent ?? ""
+		eng.focus()
+		await userEvent.keyboard("{Shift>}{F10}{/Shift}")
+		await until(open, "the menu opens")
+		await until(() => focusedText() === "Settings", "focus is on the first action")
+		// the menu sits under the row's "…" button, once its enter animation has settled
+		const more = mounted.root.querySelector<HTMLElement>('button[aria-label="Actions for Engineering"]')!
+		await until(
+			() => menu.getBoundingClientRect().top >= more.getBoundingClientRect().bottom - 1,
+			"the menu sits under its button",
+		)
+		await userEvent.keyboard("{End}")
+		await until(() => focusedText().startsWith("Archive"), "End reaches the disabled action")
+		const archive = document.activeElement!
+		expect(archive.getAttribute("aria-disabled")).toBe("true")
+		const reason = document.getElementById(archive.getAttribute("aria-describedby") ?? "")
+		expect(reason?.textContent).toBe("Only admins can.")
+		// the reason is on screen, not only in a hover title
+		expect(archive.hasAttribute("title")).toBe(false)
+		expect(reason!.getBoundingClientRect().height).toBeGreaterThan(0)
+		await userEvent.keyboard("{Enter}")
+		expect(heard()).toBe("")
+		await userEvent.keyboard("{Escape}")
+		await until(() => !open(), "Escape closes it")
+		await until(() => document.activeElement === eng, "focus is back on the row")
+		// typing a letter moves to the action it starts, and Enter picks it
+		await userEvent.keyboard("{Shift>}{F10}{/Shift}")
+		await until(open, "the menu opens again")
+		await until(() => focusedText() === "Settings", "on the first action again")
+		await userEvent.keyboard("l")
+		await until(() => focusedText() === "Leave team", "typeahead moves to Leave team")
+		await userEvent.keyboard("{Enter}")
+		await until(() => heard() === "action:leave", "the action is asked for")
+		await until(() => !open(), "picking closes it")
+		await until(() => document.activeElement === eng, "focus is back on the row after picking")
+	})
+
+	it("shows the add button's label in a tooltip on keyboard focus", async () => {
+		const mounted = mount(ActionsHost, {}, { width: 280, height: 400 })
+		dispose = mounted.dispose
+		const add = await find<HTMLButtonElement>(mounted.root, 'button[aria-label="New team"]')
+		expect(add.hasAttribute("title")).toBe(false)
+		const title = await find<HTMLButtonElement>(mounted.root, "button[aria-controls]")
+		title.focus()
+		await userEvent.keyboard("{Tab}")
+		await until(() => document.activeElement === add, "Tab moves to the add button")
+		await until(
+			() =>
+				[...mounted.root.querySelectorAll<HTMLElement>("[popover]")].some(
+					(p) => p.matches(":popover-open") && p.textContent === "New team",
+				),
+			"its tooltip shows",
+		)
+	})
+})

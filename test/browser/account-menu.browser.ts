@@ -33,24 +33,26 @@ describe("K-SHELL account menu in the browser", () => {
 		dispose = mounted.dispose
 		const button = await find<HTMLButtonElement>(mounted.root, 'button[aria-haspopup="menu"]')
 		const menu = await find(mounted.root, '[role="menu"]')
+		// the menu role is on the popup, inside the popover that places it
+		const open = () => menu.closest("[popover]")?.matches(":popover-open") === true
 		button.focus()
 		await userEvent.keyboard("{ArrowDown}")
-		await until(() => menu.matches(":popover-open"), "the menu opens")
+		await until(() => open(), "the menu opens")
 		await until(() => document.activeElement?.textContent === "Settings", "focus is on the first entry")
 		// the menu sits under its button
 		expect(menu.getBoundingClientRect().top).toBeGreaterThanOrEqual(button.getBoundingClientRect().bottom - 1)
 		await userEvent.keyboard("{ArrowDown}")
 		await until(() => document.activeElement?.textContent === "Sign out", "ArrowDown moves focus")
 		await userEvent.keyboard("{Escape}")
-		await until(() => !menu.matches(":popover-open"), "Escape closes it")
+		await until(() => !open(), "Escape closes it")
 		await until(() => document.activeElement === button, "focus is back on the button")
 		expect(button.getAttribute("aria-expanded")).toBe("false")
 		// Enter opens it too (the button's own click), and a click outside closes it
 		await userEvent.keyboard("{Enter}")
-		await until(() => menu.matches(":popover-open"), "Enter opens it")
+		await until(() => open(), "Enter opens it")
 		// the open menu covers what's under it: click the frame's empty bottom corner
 		await userEvent.click(mounted.root, { position: { x: 300, y: 390 } })
-		await until(() => !menu.matches(":popover-open"), "a click outside closes it")
+		await until(() => !open(), "a click outside closes it")
 		await until(() => button.getAttribute("aria-expanded") === "false", "the button says so")
 	})
 })

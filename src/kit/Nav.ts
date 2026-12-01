@@ -1,10 +1,10 @@
 import { Component, Mount, UiSchema, type View } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
+import { Menu, Tooltip } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Glyph, GlyphView } from "../Glyph.ts"
-import { Anchor } from "../Popover.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 
@@ -109,8 +109,13 @@ const NavModel = Schema.Struct({
 	shut: Schema.Array(Schema.String),
 	closed: Schema.Array(Schema.String),
 	focus: Schema.NullOr(Schema.String),
+	/** the item whose actions menu is open, or was last: focus goes back to its row as the menu closes */
 	menu: Schema.NullOr(Schema.String),
-	menuActive: Schema.NullOr(Schema.String),
+	menuOpen: Schema.Boolean,
+	/** it was opened from its row's keys (Shift+F10, the Menu key): the menu starts on its first action */
+	menuByKey: Schema.Boolean,
+	/** the section whose add button shows its tooltip */
+	addTip: Schema.NullOr(Schema.String),
 	typed: Schema.String,
 	/** where a drag would drop now, for the indicator */
 	drop: Schema.NullOr(Schema.Struct({ id: Schema.String, place: Schema.Literals(["before", "after", "into"]) })),
@@ -126,9 +131,12 @@ const NavMessage = UiSchema.TaggedEnum({
 	FocusedRow: { id: Schema.String },
 	ToggledItem: { id: Schema.String },
 	ActivatedItem: { id: Schema.String },
-	ToggledMenu: { id: Schema.String, open: Schema.Boolean },
-	PressedMenuKey: { id: Schema.String, key: Schema.String },
+	RequestedOpenActions: { id: Schema.String },
+	RequestedCloseActions: {},
+	PickedAction: { id: Schema.String, action: Schema.String },
 	ClickedItemAction: { id: Schema.String, action: Schema.String },
+	RequestedOpenAddTip: { section: Schema.String },
+	RequestedCloseAddTip: { section: Schema.String },
 	/**
 	 * `into` an item, or null for the section's top level; `before`, in a reorderable section: the
 	 * sibling it goes before there, or null for last
@@ -340,7 +348,7 @@ const close = (model: NavModel, id: string) => ({
 
 const Link = Html.ref("Nav.link", "a")
 const Plain = Html.ref("Nav.plain", "div")
-const MenuItem = Html.ref("Nav.menuitem", "button")
+
 const silent = () => Component.noop
 
 const focusRow = (item: NavItem) =>
@@ -673,12 +681,10 @@ const styles = stylex.create({
 		backgroundColor: color.overlay,
 		color: color.fg,
 		boxShadow: shadow.lg,
-		inset: "auto",
-		top: "anchor(bottom)",
-		left: "anchor(left)",
-		positionTryFallbacks: "flip-block, flip-inline",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	menuItem: {
+		boxSizing: "border-box",
 		display: "flex",
 		alignItems: "center",
 		width: "100%",
@@ -686,7 +692,7 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: "transparent",
+		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.base,
@@ -694,9 +700,43 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
-	menuItemActive: { backgroundColor: color.hover },
 	menuItemDanger: { color: color.danger },
 	menuItemDisabled: { color: color.faint, cursor: "not-allowed" },
+	// a disabled action shows why under its label
+	menuItemWithReason: {
+		flexDirection: "column",
+		alignItems: "flex-start",
+		justifyContent: "center",
+		gap: space.px,
+		height: "auto",
+		minHeight: 32,
+		paddingBlock: space.xs,
+	},
+	menuReason: { fontSize: font.xs, color: color.faint },
+	// the browser's popover box, reset: the popup inside carries the look
+	positioner: {
+		margin: 0,
+		padding: 0,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		overflow: "visible",
+		outline: { default: "none", ":focus": "2px solid transparent" },
+	},
+	contents: { display: "contents" },
+	tip: {
+		paddingInline: space.sm,
+		paddingBlock: space.xxs,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.sm,
+		backgroundColor: color.overlay,
+		color: color.fg,
+		boxShadow: shadow.sm,
+		fontSize: font.xs,
+		whiteSpace: "nowrap",
+		pointerEvents: "none",
+	},
 })
 
 const levels = [styles.l1, styles.l2, styles.l3, styles.l4, styles.l5] as const
@@ -718,7 +758,9 @@ export const Nav = Html.component({
 		closed: [...($.props.closed ?? [])],
 		focus: null,
 		menu: null,
-		menuActive: null,
+		menuOpen: false,
+		menuByKey: false,
+		addTip: null,
 		typed: "",
 		drop: null,
 		following: null,
@@ -817,12 +859,8 @@ export const Nav = Html.component({
 				}
 				case "ContextMenu":
 				case "F10": {
-					const first = enabledActions(row.item)[0]
-					return first === undefined
-						? $.model
-						: $.evolve({ menu: id, menuActive: first.id }).run(
-								HtmlCommand.focus(MenuItem.at(`${id}\u0001${first.id}`), silent),
-							)
+					// the menu opens against the row's "…" button, on its first action
+					return enabledActions(row.item).length === 0 ? $.model : $.evolve({ menu: id, menuOpen: true, menuByKey: true, typed: "" })
 				}
 				default: {
 					if (key.length !== 1) return $.model
@@ -838,50 +876,30 @@ export const Nav = Html.component({
 				}
 			}
 		},
-		ToggledMenu: ($, { id, open }) => {
-			if (open) {
-				const first = enabledActions(findItem($.props, id)?.item ?? { id, label: "" })[0]
-				const opened = $.evolve({ menu: id, menuActive: first?.id ?? null })
-				return first === undefined
-					? opened
-					: opened.run(HtmlCommand.focus(MenuItem.at(`${id}\u0001${first.id}`), silent))
-			}
-			return $.model.menu === id ? $.evolve({ menu: null, menuActive: null }) : $.model
-		},
-		PressedMenuKey: ($, { id, key }) => {
+		RequestedOpenActions: ($, { id }) =>
+			(findItem($.props, id)?.item.actions ?? []).length === 0 || ($.model.menuOpen && $.model.menu === id)
+				? $.model
+				: $.evolve({ menu: id, menuOpen: true, menuByKey: false }),
+		RequestedCloseActions: ($) => ($.model.menuOpen ? $.evolve({ menuOpen: false, menuByKey: false }) : $.model),
+		// from the menu, which gives focus back to the row as it closes
+		PickedAction: ($, { id, action }) => {
 			const item = findItem($.props, id)?.item
-			if (item === undefined) return $.model
-			const actions = enabledActions(item)
-			const index = actions.findIndex((a) => a.id === $.model.menuActive)
-			const activate = (action: NavAction | undefined) =>
-				action === undefined
-					? $.model
-					: $.evolve({ menuActive: action.id }).run(HtmlCommand.focus(MenuItem.at(`${id}\u0001${action.id}`), silent))
-			switch (key) {
-				case "ArrowDown":
-					return activate(actions[(index + 1) % actions.length])
-				case "ArrowUp":
-					return activate(actions[(index - 1 + actions.length) % actions.length])
-				case "Home":
-					return activate(actions[0])
-				case "End":
-					return activate(actions.at(-1))
-				case "Escape":
-					return $.evolve({ menu: null, menuActive: null }).run(focusRow(item))
-				case "Tab":
-					return $.evolve({ menu: null, menuActive: null })
-				default:
-					return $.model
-			}
+			const chosen = item?.actions?.find((a) => a.id === action)
+			if (item === undefined || chosen === undefined || chosen.disabled !== undefined) return $.model
+			return $.evolve({ menuOpen: false, menuByKey: false }).emit(
+				NavEvents.RequestedAction({ id, action, link: linkOf(item) }),
+			)
 		},
 		ClickedItemAction: ($, { id, action }) => {
 			const item = findItem($.props, id)?.item
 			const chosen = item?.actions?.find((a) => a.id === action)
 			if (item === undefined || chosen === undefined || chosen.disabled !== undefined) return $.model
-			return $.evolve({ menu: null, menuActive: null })
+			return $.evolve({ menuOpen: false, menuByKey: false })
 				.emit(NavEvents.RequestedAction({ id, action, link: linkOf(item) }))
 				.run(focusRow(item))
 		},
+		RequestedOpenAddTip: ($, { section }) => ($.model.addTip === section ? $.model : $.evolve({ addTip: section })),
+		RequestedCloseAddTip: ($, { section }) => ($.model.addTip === section ? $.evolve({ addTip: null }) : $.model),
 		MovedItem: ($, { id, into, before }) => {
 			const found = findItem($.props, id)
 			if (found === undefined || moveProblem($.props, id, into, before) !== undefined) return $.model
@@ -913,265 +931,301 @@ export const Nav = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const menuId = (id: string) => h.id("menu", id)
-
-		const itemRow = (
-			row: Row,
-			tabStop: string | null,
-			rows: ReadonlyArray<Row>,
-		): View.Content<typeof NavMessage.Type> => {
-			const { item } = row
-			const current = isCurrent(props, item)
-			const actions = item.actions ?? []
-			const countText =
-				item.count === undefined
-					? undefined
-					: `, ${item.count}${item.countLabel === undefined ? "" : ` ${item.countLabel}`}`
-			const content = [
-				row.expandable
-					? h.span
-							.attrs({ "aria-hidden": "true", ...sx(styles.chevron, row.expanded && styles.chevronOpen) })
-							.on("click", NavMessage.ToggledItem({ id: item.id }), { preventDefault: true })
-							.children("›")
-					: h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevronSpace) }),
-				item.glyph !== undefined && GlyphView(h, item.glyph),
-				h.span.attrs(sx(styles.label)).children(item.label),
-				item.attention === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
-				item.attention === true && h.span.attrs(sx(styles.sr)).children(", needs you"),
-				item.badge !== undefined && h.span.attrs(sx(styles.badge)).children(item.badge),
-				item.count !== undefined &&
-					h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children(String(item.count)),
-				countText !== undefined && h.span.attrs(sx(styles.sr)).children(countText),
-			]
-			const attrs = {
-				role: "treeitem",
-				tabindex: tabStop === item.id ? "0" : "-1",
-				"aria-level": String(row.level),
-				"aria-expanded": row.expandable ? String(row.expanded) : undefined,
-				"aria-current": current ? "page" : undefined,
-				"aria-keyshortcuts":
-					[
-						actions.length > 0 ? "Shift+F10" : undefined,
-						item.movable === true ? "Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight" : undefined,
+		const moreId = (id: string) => h.id("more", id)
+		const allItems = props.sections.flatMap((s) => s.items)
+		const itemOfTrigger = new Map(allItems.map((i) => [moreId(i.id), i.id]))
+		const menuItem = model.menu === null ? undefined : findItem(props, model.menu)?.item
+		const menuOpen = model.menuOpen && menuItem !== undefined
+		const menuActions = menuOpen ? (menuItem.actions ?? []) : []
+		return Menu(h, {
+			props: {
+				open: menuOpen,
+				triggerId: menuItem === undefined ? null : moreId(menuItem.id),
+				items: menuActions.map((a) => ({ value: a.id, label: a.label, disabled: a.disabled !== undefined })),
+				// opened from the row's keys, which the menu can't see: it starts on the first action
+				...(model.menuByKey ? { openMethod: "keyboard" as const, openReason: "trigger-press" as const } : {}),
+				// not modal: the rest of the page stays usable, and a press outside closes it
+				modal: false,
+				side: "bottom",
+				align: "start",
+				sideOffset: 0,
+			},
+			onEmit: {
+				RequestedOpen: ({ triggerId }) => {
+					const id = triggerId === null ? undefined : itemOfTrigger.get(triggerId)
+					return id === undefined ? undefined : NavMessage.RequestedOpenActions({ id })
+				},
+				RequestedClose: () => NavMessage.RequestedCloseActions(),
+				Picked: ({ value }) =>
+					menuItem === undefined ? undefined : NavMessage.PickedAction({ id: menuItem.id, action: value }),
+				Highlighted: () => undefined,
+				RequestedQuery: () => undefined,
+				Settled: () => undefined,
+			},
+			view: (menu) => {
+				const itemRow = (
+					row: Row,
+					tabStop: string | null,
+					rows: ReadonlyArray<Row>,
+				): View.Content<typeof NavMessage.Type> => {
+					const { item } = row
+					const current = isCurrent(props, item)
+					const actions = item.actions ?? []
+					const countText =
+						item.count === undefined
+							? undefined
+							: `, ${item.count}${item.countLabel === undefined ? "" : ` ${item.countLabel}`}`
+					const content = [
+						row.expandable
+							? h.span
+									.attrs({ "aria-hidden": "true", ...sx(styles.chevron, row.expanded && styles.chevronOpen) })
+									.on("click", NavMessage.ToggledItem({ id: item.id }), { preventDefault: true })
+									.children("›")
+							: h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevronSpace) }),
+						item.glyph !== undefined && GlyphView(h, item.glyph),
+						h.span.attrs(sx(styles.label)).children(item.label),
+						item.attention === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
+						item.attention === true && h.span.attrs(sx(styles.sr)).children(", needs you"),
+						item.badge !== undefined && h.span.attrs(sx(styles.badge)).children(item.badge),
+						item.count !== undefined &&
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children(String(item.count)),
+						countText !== undefined && h.span.attrs(sx(styles.sr)).children(countText),
 					]
-						.filter((k) => k !== undefined)
-						.join(" ") || undefined,
-				"aria-describedby": item.movable === true ? h.id("move-hint", row.section.id) : undefined,
-				"aria-busy": item.loading === true ? "true" : undefined,
-				...sx(
-					styles.row,
-					levels[Math.min(row.level, levels.length) - 1],
-					current && styles.current,
-					item.muted === true && styles.muted,
-					actions.length > 0 && styles.withMore,
-					model.drop?.id === item.id && dropStyles[model.drop.place],
-					stylex.defaultMarker(),
-				),
-			}
-			const onKey = (press: {
-				readonly key: string
-				readonly shift: boolean
-				readonly ctrl: boolean
-				readonly meta: boolean
-				readonly alt: boolean
-			}) => {
-				const { key, shift } = press
-				// Alt+arrows move a movable item
-				if (press.alt && !press.ctrl && !press.meta && !shift && item.movable === true && key.startsWith("Arrow")) {
-					return NavMessage.PressedRowKey({ id: item.id, key: `Alt+${key}` })
+					const attrs = {
+						role: "treeitem",
+						tabindex: tabStop === item.id ? "0" : "-1",
+						"aria-level": String(row.level),
+						"aria-expanded": row.expandable ? String(row.expanded) : undefined,
+						"aria-current": current ? "page" : undefined,
+						"aria-keyshortcuts":
+							[
+								actions.length > 0 ? "Shift+F10" : undefined,
+								item.movable === true ? "Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight" : undefined,
+							]
+								.filter((k) => k !== undefined)
+								.join(" ") || undefined,
+						"aria-describedby": item.movable === true ? h.id("move-hint", row.section.id) : undefined,
+						"aria-busy": item.loading === true ? "true" : undefined,
+						...sx(
+							styles.row,
+							levels[Math.min(row.level, levels.length) - 1],
+							current && styles.current,
+							item.muted === true && styles.muted,
+							actions.length > 0 && styles.withMore,
+							model.drop?.id === item.id && dropStyles[model.drop.place],
+							stylex.defaultMarker(),
+						),
+					}
+					const onKey = (press: {
+						readonly key: string
+						readonly shift: boolean
+						readonly ctrl: boolean
+						readonly meta: boolean
+						readonly alt: boolean
+					}) => {
+						const { key, shift } = press
+						// Alt+arrows move a movable item
+						if (press.alt && !press.ctrl && !press.meta && !shift && item.movable === true && key.startsWith("Arrow")) {
+							return NavMessage.PressedRowKey({ id: item.id, key: `Alt+${key}` })
+						}
+						// other shortcuts with a modifier belong to the app (Mod+K) or the browser
+						if (press.ctrl || press.meta || press.alt) return undefined
+						if (key === "F10" && !shift) return undefined
+						if (key === "Enter" && item.href !== undefined) return undefined
+						if (key === " " || key === "Tab" || key === "Escape") return undefined
+						return NavMessage.PressedRowKey({ id: item.id, key })
+					}
+					const base =
+						item.href === undefined
+							? h.div
+									.ref(Plain.at(item.id))
+									.attrs(attrs)
+									.on("click", NavMessage.ActivatedItem({ id: item.id }))
+							: h.a.ref(Link.at(item.id)).attrs({ ...attrs, href: item.href })
+					const draggable =
+						item.movable === true
+							? base
+									.draggable({ [DRAG_TYPE]: item.id }, { effectAllowed: "move" })
+									.on("dragend", NavMessage.EndedDrag())
+							: base
+					// a drop target when it takes items inside, or when its siblings can be put in order around it
+					const target =
+						item.accepts === true || row.section.reorderable === true
+							? draggable
+									.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
+									.on("dragover", ({ y, height }) => NavMessage.DraggedOver({ id: item.id, y, height }))
+									.on("dragleave", NavMessage.LeftDrop({ id: item.id }))
+									.on("drop", ({ data, y, height }) =>
+										data[DRAG_TYPE] === undefined
+											? undefined
+											: NavMessage.DroppedOnItem({ id: item.id, dragged: data[DRAG_TYPE], y, height }),
+									)
+							: draggable
+					const childRows = rows.filter((r) => r.parent === item.id)
+					return h.li
+						.key(item.id)
+						.attrs({ role: "none", ...sx(styles.li) })
+						.children(
+							// focus comes back to the row when its actions menu closes
+							(model.menu === item.id ? menu.finalFocus(target) : target)
+								.onMount(FollowFocus({ want: model.following === item.id }))
+								.on("focus", NavMessage.FocusedRow({ id: item.id }))
+								.on("keydown", onKey, { preventDefault: true })
+								.children(...content),
+							actions.length > 0 &&
+								menu
+									.trigger({ element: h.button.attr("id", moreId(item.id)) })
+									.attrs({
+										tabindex: "-1",
+										"aria-label": `Actions for ${item.label}`,
+										...sx(styles.icon, styles.more, menuOpen && model.menu === item.id && styles.moreOpen),
+									})
+									.children("…"),
+							row.expanded &&
+								h.ul
+									.attrs({ role: "group", "aria-busy": item.loading === true ? "true" : undefined, ...sx(styles.group) })
+									.children(
+										...childRows.map((child) => itemRow(child, tabStop, rows)),
+										item.loading === true &&
+											childRows.length === 0 &&
+											h.li
+												.attrs({ role: "none", ...sx(styles.loading, levels[Math.min(row.level + 1, levels.length) - 1]) })
+												.children("Loading…"),
+									),
+						)
 				}
-				// other shortcuts with a modifier belong to the app (Mod+K) or the browser
-				if (press.ctrl || press.meta || press.alt) return undefined
-				if (key === "F10" && !shift) return undefined
-				if (key === "Enter" && item.href !== undefined) return undefined
-				if (key === " " || key === "Tab" || key === "Escape") return undefined
-				return NavMessage.PressedRowKey({ id: item.id, key })
-			}
-			const base =
-				item.href === undefined
-					? h.div
-							.ref(Plain.at(item.id))
-							.attrs(attrs)
-							.on("click", NavMessage.ActivatedItem({ id: item.id }))
-					: h.a.ref(Link.at(item.id)).attrs({ ...attrs, href: item.href })
-			const draggable =
-				item.movable === true
-					? base
-							.draggable({ [DRAG_TYPE]: item.id }, { effectAllowed: "move" })
-							.on("dragend", NavMessage.EndedDrag())
-					: base
-			// a drop target when it takes items inside, or when its siblings can be put in order around it
-			const target =
-				item.accepts === true || row.section.reorderable === true
-					? draggable
-							.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
-							.on("dragover", ({ y, height }) => NavMessage.DraggedOver({ id: item.id, y, height }))
-							.on("dragleave", NavMessage.LeftDrop({ id: item.id }))
-							.on("drop", ({ data, y, height }) =>
-								data[DRAG_TYPE] === undefined
-									? undefined
-									: NavMessage.DroppedOnItem({ id: item.id, dragged: data[DRAG_TYPE], y, height }),
-							)
-					: draggable
-			const childRows = rows.filter((r) => r.parent === item.id)
-			return h.li
-				.key(item.id)
-				.attrs({ role: "none", ...sx(styles.li) })
-				.children(
-					target
-						.onMount(FollowFocus({ want: model.following === item.id }))
-						.on("focus", NavMessage.FocusedRow({ id: item.id }))
-						.on("keydown", onKey, { preventDefault: true })
-						.children(...content),
-					actions.length > 0 &&
-						h.button
-							.attrs({
-								type: "button",
-								tabindex: "-1",
-								"aria-label": `Actions for ${item.label}`,
-								"aria-haspopup": "menu",
-								popovertarget: menuId(item.id),
-								...sx(styles.icon, styles.more, model.menu === item.id && styles.moreOpen),
-							})
-							.children("…"),
-					actions.length > 0 &&
-						h.div
-							.attrs({
-								id: menuId(item.id),
-								role: "menu",
-								"aria-label": `Actions for ${item.label}`,
-								...sx(styles.menu),
-							})
-							.popover("auto", model.menu === item.id)
-							.on("toggle", ({ open }) => NavMessage.ToggledMenu({ id: item.id, open }))
-							.onMount(Anchor({ id: menuId(item.id) }).pipe(Mount.map(() => Component.noop)))
-							.children(
-								...(model.menu === item.id
-									? actions.map((action) =>
-											h.button
-												.key(action.id)
-												.ref(MenuItem.at(`${item.id}\u0001${action.id}`))
-												.attrs({
-													type: "button",
-													role: "menuitem",
-													tabindex: model.menuActive === action.id ? "0" : "-1",
-													"aria-disabled": action.disabled === undefined ? undefined : "true",
-													title: action.disabled,
-													...sx(
-														styles.menuItem,
-														model.menuActive === action.id && styles.menuItemActive,
-														action.consequential === true && styles.menuItemDanger,
-														action.disabled !== undefined && styles.menuItemDisabled,
-													),
-												})
-												.on("click", NavMessage.ClickedItemAction({ id: item.id, action: action.id }))
-												.on(
-													"keydown",
-													({ key }) =>
-														["ArrowDown", "ArrowUp", "Home", "End", "Escape", "Tab"].includes(key)
-															? NavMessage.PressedMenuKey({ id: item.id, key })
-															: undefined,
-													{ preventDefault: true },
-												)
-												.children(action.label),
-										)
-									: []),
-							),
-					row.expanded &&
-						h.ul
-							.attrs({ role: "group", "aria-busy": item.loading === true ? "true" : undefined, ...sx(styles.group) })
-							.children(
-								...childRows.map((child) => itemRow(child, tabStop, rows)),
-								item.loading === true &&
-									childRows.length === 0 &&
-									h.li
-										.attrs({ role: "none", ...sx(styles.loading, levels[Math.min(row.level + 1, levels.length) - 1]) })
-										.children("Loading…"),
-							),
-				)
-		}
 
-		return h.nav.attrs({ "aria-label": props.label, ...sx(styles.nav) }).children(
-			...props.sections.map((section) => {
-				const closed = model.closed.includes(section.id)
-				const rows = visibleRows(props, model, section)
-				const titleId = h.id("title", section.id)
-				const treeId = h.id("tree", section.id)
-				// one Tab stop per tree: the focused row, else the current item, else the first
-				const tabStop =
-					rows.find((r) => r.item.id === model.focus)?.item.id ??
-					rows.find((r) => r.item.id === props.current)?.item.id ??
-					rows[0]?.item.id ??
-					null
-				const title =
-					section.title !== undefined &&
-					h.div.attrs(sx(styles.header)).children(
-						h.h2.attrs(sx(styles.heading)).children(
-							(section.accepts === true
-								? h.button
-										.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
-										.on("drop", ({ data }) =>
-											data[DRAG_TYPE] === undefined
-												? undefined
-												: NavMessage.MovedItem({ id: data[DRAG_TYPE], into: null }),
-										)
-								: h.button
+				return h.nav.attrs({ "aria-label": props.label, ...sx(styles.nav) }).children(
+					...props.sections.map((section) => {
+						const closed = model.closed.includes(section.id)
+						const rows = visibleRows(props, model, section)
+						const titleId = h.id("title", section.id)
+						const treeId = h.id("tree", section.id)
+						// one Tab stop per tree: the focused row, else the current item, else the first
+						const tabStop =
+							rows.find((r) => r.item.id === model.focus)?.item.id ??
+							rows.find((r) => r.item.id === props.current)?.item.id ??
+							rows[0]?.item.id ??
+							null
+						const title =
+							section.title !== undefined &&
+							h.div.attrs(sx(styles.header)).children(
+								h.h2.attrs(sx(styles.heading)).children(
+									(section.accepts === true
+										? h.button
+												.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
+												.on("drop", ({ data }) =>
+													data[DRAG_TYPE] === undefined
+														? undefined
+														: NavMessage.MovedItem({ id: data[DRAG_TYPE], into: null }),
+												)
+										: h.button
+									)
+										.attrs({
+											type: "button",
+											id: titleId,
+											"aria-expanded": String(!closed),
+											"aria-controls": treeId,
+											...sx(styles.title),
+										})
+										.on("click", NavMessage.ClickedSection({ section: section.id }))
+										.children(
+											h.span.children(section.title),
+											h.span
+												.attrs({ "aria-hidden": "true", ...sx(styles.caret, closed && styles.caretClosed) })
+												.children("›"),
+										),
+								),
+								section.add !== undefined &&
+									Tooltip(h, {
+										key: section.id,
+										props: { open: model.addTip === section.id, side: "top", sideOffset: 4 },
+										onEmit: {
+											RequestedOpen: () => NavMessage.RequestedOpenAddTip({ section: section.id }),
+											RequestedClose: () => NavMessage.RequestedCloseAddTip({ section: section.id }),
+										},
+										// the button's name is its label; the tooltip shows it on hover and keyboard focus
+										view: (tooltip) =>
+											h.span.attrs(sx(styles.contents)).children(
+												tooltip
+													.trigger(h.button)
+													.attrs({ type: "button", "aria-label": section.add, ...sx(styles.icon, styles.add) })
+													.on("click", NavMessage.ClickedSectionAdd({ section: section.id }))
+													.children("+"),
+												tooltip
+													.positioner(h.div)
+													.attrs(sx(styles.positioner))
+													.children(tooltip.popup(h.div).attrs(sx(styles.tip)).children(section.add)),
+											),
+									}),
 							)
-								.attrs({
-									type: "button",
-									id: titleId,
-									"aria-expanded": String(!closed),
-									"aria-controls": treeId,
-									...sx(styles.title),
-								})
-								.on("click", NavMessage.ClickedSection({ section: section.id }))
-								.children(
-									h.span.children(section.title),
+						const topRows = rows.filter((r) => r.level === 1)
+						const movable = section.items.some((i) => i.movable === true)
+						return h.div
+							.key(section.id)
+							.attrs(sx(styles.section, stylex.defaultMarker()))
+							.children(
+								title,
+								!closed &&
+									(section.items.length === 0
+										? section.empty !== undefined && h.p.attrs(sx(styles.empty)).children(section.empty)
+										: h.ul
+												.attrs({
+													id: treeId,
+													role: "tree",
+													"aria-labelledby": section.title === undefined ? undefined : titleId,
+													"aria-label": section.title === undefined ? props.label : undefined,
+													...sx(styles.tree),
+												})
+												.children(...topRows.map((row) => itemRow(row, tabStop, rows)))),
+								movable &&
 									h.span
-										.attrs({ "aria-hidden": "true", ...sx(styles.caret, closed && styles.caretClosed) })
-										.children("›"),
+										.attrs({ id: h.id("move-hint", section.id), hidden: "", ...sx(styles.sr) })
+										.children(
+											section.reorderable === true
+												? "Alt+Up or Alt+Down moves it among its siblings, Alt+Right into the item above, Alt+Left out of its parent."
+												: "Alt+Right moves it into the item above, Alt+Left out of its parent.",
+										),
+							)
+					}),
+					// one menu for every row: it opens against the "…" button of the row it's for
+					menu
+						.positioner(h.div)
+						.attrs(sx(styles.positioner))
+						.children(
+							menu
+								.popup(h.div)
+								// named by its trigger: "Actions for …"
+								.attrs(sx(styles.menu))
+								.children(
+									...menuActions.map((action) => {
+										const reasonId = h.id("reason", action.id)
+										const labelId = h.id("action", action.id)
+										return menu
+											.item({ element: h.div, value: action.id })
+											.attrs({
+												"aria-labelledby": action.disabled === undefined ? undefined : labelId,
+												"aria-describedby": action.disabled === undefined ? undefined : reasonId,
+												...sx(
+													styles.menuItem,
+													action.consequential === true && styles.menuItemDanger,
+													action.disabled !== undefined && styles.menuItemDisabled,
+													action.disabled !== undefined && styles.menuItemWithReason,
+												),
+											})
+											.children(
+												action.disabled === undefined
+													? action.label
+													: h.span.attrs({ id: labelId }).children(action.label),
+												// why it can't be done now: visible, and read as the item's description
+												action.disabled !== undefined &&
+													h.span.attrs({ id: reasonId, ...sx(styles.menuReason) }).children(action.disabled),
+											)
+									}),
 								),
 						),
-						section.add !== undefined &&
-							h.button
-								.attrs({
-									type: "button",
-									"aria-label": section.add,
-									title: section.add,
-									...sx(styles.icon, styles.add),
-								})
-								.on("click", NavMessage.ClickedSectionAdd({ section: section.id }))
-								.children("+"),
-					)
-				const topRows = rows.filter((r) => r.level === 1)
-				const movable = section.items.some((i) => i.movable === true)
-				return h.div
-					.key(section.id)
-					.attrs(sx(styles.section, stylex.defaultMarker()))
-					.children(
-						title,
-						!closed &&
-							(section.items.length === 0
-								? section.empty !== undefined && h.p.attrs(sx(styles.empty)).children(section.empty)
-								: h.ul
-										.attrs({
-											id: treeId,
-											role: "tree",
-											"aria-labelledby": section.title === undefined ? undefined : titleId,
-											"aria-label": section.title === undefined ? props.label : undefined,
-											...sx(styles.tree),
-										})
-										.children(...topRows.map((row) => itemRow(row, tabStop, rows)))),
-						movable &&
-							h.span
-								.attrs({ id: h.id("move-hint", section.id), hidden: "", ...sx(styles.sr) })
-								.children(
-									section.reorderable === true
-										? "Alt+Up or Alt+Down moves it among its siblings, Alt+Right into the item above, Alt+Left out of its parent."
-										: "Alt+Right moves it into the item above, Alt+Left out of its parent.",
-								),
-					)
-			}),
-		)
+				)
+			},
+		})
 	},
 })
