@@ -66,8 +66,19 @@ export const Trigger = Schema.Struct({
 })
 export type Trigger = typeof Trigger.Type
 
+const Revision = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
+
+export const EditorChangeToken = Schema.Struct({ session: Schema.String, sequence: Revision, revision: Revision })
+export type EditorChangeToken = typeof EditorChangeToken.Type
+
+export const EditorSync = Schema.Struct({
+	revision: Revision,
+	acknowledged: Schema.optional(EditorChangeToken),
+})
+
 export const EditorArgs = Schema.Struct({
 	blocks: Schema.Array(Block),
+	sync: Schema.optional(EditorSync),
 	placeholder: Schema.String,
 	emptyPlaceholder: Schema.String,
 	menuOpen: Schema.Boolean,
@@ -89,7 +100,12 @@ export type MenuKey = "ArrowDown" | "ArrowUp" | "Enter" | "Tab" | "Escape"
 
 export type EditorReport =
 	| { readonly _tag: "Live" }
-	| { readonly _tag: "Edited"; readonly blocks: ReadonlyArray<Block>; readonly selection: Range | null }
+	| {
+			readonly _tag: "Edited"
+			readonly blocks: ReadonlyArray<Block>
+			readonly selection: Range | null
+			readonly change: EditorChangeToken | undefined
+	  }
 	| { readonly _tag: "Selected"; readonly selection: Range | null }
 	| { readonly _tag: "Triggered"; readonly trigger: Trigger | null }
 	| { readonly _tag: "PressedMenuKey"; readonly key: MenuKey }
@@ -395,11 +411,14 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	let args = first
 	let doc: ReadonlyArray<Block> = ensureLine(first.blocks)
 	let lastArgsJson = JSON.stringify(first.blocks)
-	const recent: Array<string> = []
+	const session = first.sync === undefined ? "" : newBlockId()
+	let revision = first.sync?.revision
+	let sequence = 0
 	const nodes = new Map<string, { readonly el: HTMLElement; readonly key: string }>()
 	let byId = new Map<string, Block>()
 	let composing = false
-	let pendingArgs = false
+	let pendingArgs: EditorArgs | null = null
+	let pendingReplacement: EditorArgs | null = null
 	let trigger: Trigger | null = null
 	let selection: Range | null = null
 	let lastNonce = first.select?.nonce ?? -1
@@ -551,10 +570,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	}
 
 	const emit = () => {
-		const json = JSON.stringify(doc)
-		recent.push(json)
-		if (recent.length > 8) recent.shift()
-		report({ _tag: "Edited", blocks: doc, selection })
+		const change = revision === undefined ? undefined : { session, revision, sequence: ++sequence }
+		report({ _tag: "Edited", blocks: doc, selection, change })
 	}
 
 	const apply = (edit: Edit, kind: string, moveCaret = true) => {
@@ -982,11 +999,13 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	})
 	on<CompositionEvent>(root, "compositionend", () => {
 		composing = false
-		sync("insertCompositionText", null)
-		if (pendingArgs) {
-			pendingArgs = false
-			update(args)
-		}
+		const latest = pendingArgs
+		const replacement = pendingReplacement
+		pendingArgs = null
+		pendingReplacement = null
+		if (replacement === null) sync("insertCompositionText", null)
+		else update(replacement, true)
+		if (latest !== null && latest !== replacement) update(latest)
 	})
 
 	on<KeyboardEvent>(root, "keydown", (event) => {
@@ -1216,23 +1235,42 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 
 	// ---- the component's args ----
 
-	const update = (next: EditorArgs) => {
+	const documentChange = (next: EditorArgs, json: string) => {
+		if (revision === undefined) return json === lastArgsJson ? undefined : "replace"
+		const state = next.sync
+		if (state === undefined) return undefined
+		const token = state.acknowledged
+		if (state.revision > revision) return token === undefined ? "replace" : undefined
+		return token?.session === session && token.revision === revision && token.sequence === sequence && sequence > 0
+			? "acknowledge"
+			: undefined
+	}
+
+	const update = (next: EditorArgs, discardComposition = false) => {
+		const incomingRevision = next.sync?.revision
+		if (revision !== undefined && incomingRevision !== undefined && incomingRevision < revision) return
 		args = next
+		const json = JSON.stringify(next.blocks)
+		const change = documentChange(next, json)
 		if (composing) {
-			pendingArgs = true
+			pendingArgs = next
+			if (revision === undefined && json === JSON.stringify(doc)) {
+				lastArgsJson = json
+				pendingReplacement = null
+			} else if (change === "replace" && (incomingRevision ?? 0) >= (pendingReplacement?.sync?.revision ?? 0)) {
+				pendingReplacement = next
+			}
 			return
 		}
-		const json = JSON.stringify(next.blocks)
-		if (json !== lastArgsJson) {
+		if (change !== undefined) {
 			lastArgsJson = json
-			const mine = JSON.stringify(doc)
-			// an echo of an edit this editor already moved past isn't a change
-			if (json !== mine && !recent.includes(json)) {
-				undo.push({ blocks: doc, selection })
-				redo.length = 0
-				lastKind = "external"
+			if (revision !== undefined && incomingRevision !== undefined && change === "replace") revision = incomingRevision
+			const changed = json !== JSON.stringify(doc)
+			if (changed || discardComposition) {
+				if (changed) record("external")
 				const keep = focused ? read() : null
-				doc = ensureLine(next.blocks)
+				if (changed) doc = ensureLine(next.blocks)
+				if (discardComposition) nodes.clear()
 				draw()
 				if (keep !== null && keep.anchor.block !== "" && byId.has(keep.anchor.block) && byId.has(keep.focus.block)) write(keep)
 			}

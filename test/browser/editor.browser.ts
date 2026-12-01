@@ -4,13 +4,13 @@ import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { Block, paragraph, plainText } from "../../src/kit/Blocks.ts"
-import { Editor } from "../../src/kit/Editor.ts"
+import { Editor, EditorChangeToken } from "../../src/kit/Editor.ts"
 import { caretAtEnd, find, mount, until } from "./harness.ts"
 
 // K-EDITOR in a real browser: pasted HTML comes in as blocks with nothing of its markup, and undo and
 // redo walk back through what was typed.
 
-const HostMessage = UiSchema.TaggedEnum({ Edited: { blocks: Schema.Array(Block) } })
+const HostMessage = UiSchema.TaggedEnum({ Edited: { blocks: Schema.Array(Block) }, RestoredEarlier: {} })
 
 const Host = Html.component({
 	name: "Host",
@@ -18,7 +18,10 @@ const Host = Html.component({
 	message: HostMessage,
 }).make({
 	init: () => ({ blocks: [paragraph("b1", "Start")] }),
-	update: { Edited: ($, { blocks }) => $.evolve({ blocks }) },
+	update: {
+		Edited: ($, { blocks }) => $.evolve({ blocks }),
+		RestoredEarlier: ($) => $.evolve({ blocks: [paragraph("b1", "StartA")] }),
+	},
 	view: (h, model) =>
 		h.div.children(
 			Editor(h, {
@@ -36,6 +39,7 @@ const Host = Html.component({
 			}),
 			// what the app holds: each block's type and text
 			h.output.children(model.blocks.map((b) => `${b.type}:${plainText(b.content)}`).join(" | ")),
+			h.button.attrs({ type: "button", id: "restore-earlier" }).on("click", HostMessage.RestoredEarlier()).children("Restore earlier text"),
 		),
 })
 
@@ -50,6 +54,104 @@ const setup = async () => {
 	return { root: mounted.root, editor, held }
 }
 
+const RevisionsMessage = UiSchema.TaggedEnum({
+	Edited: { blocks: Schema.Array(Block), change: Schema.optional(EditorChangeToken) },
+	DeliveredEarlierSave: {},
+	Normalized: {},
+	ReplacedSameContent: {},
+	Remounted: {},
+})
+
+const RevisionsHost = Html.component({
+	name: "RevisionedEditorHost",
+	model: Schema.Struct({
+		blocks: Schema.Array(Block),
+		revision: Schema.Int,
+		mount: Schema.Int,
+		latest: Schema.NullOr(EditorChangeToken),
+		earlier: Schema.NullOr(EditorChangeToken),
+		injectEarlier: Schema.Boolean,
+	}),
+	message: RevisionsMessage,
+}).make({
+	init: () => ({
+		blocks: [paragraph("b1", "Start")],
+		revision: 0,
+		mount: 0,
+		latest: null,
+		earlier: null,
+		injectEarlier: false,
+	}),
+	update: {
+		Edited: ($, { blocks, change }) =>
+			$.evolve({
+				blocks,
+				latest: change ?? null,
+				revision: change === undefined ? $.model.revision + 1 : $.model.revision,
+				earlier: $.model.latest ?? $.model.earlier,
+				injectEarlier: false,
+			}),
+		DeliveredEarlierSave: ($) => $.evolve({ injectEarlier: true }),
+		Normalized: ($) => $.evolve({ blocks: [paragraph("b1", "Normalized")], injectEarlier: false }),
+		ReplacedSameContent: ($) => $.evolve({ revision: (n) => n + 1, latest: null, injectEarlier: false }),
+		Remounted: ($) =>
+			$.evolve({
+				mount: (n) => n + 1,
+				revision: (n) => n + 1,
+				latest: null,
+				injectEarlier: false,
+				blocks: [paragraph("b1", "Fresh mount")],
+			}),
+	},
+	view: (h, model) => {
+		const earlier = model.injectEarlier ? model.earlier : null
+		return h.div.children(
+			Editor(h, {
+				key: String(model.mount),
+				props: {
+					id: `revisioned-${model.mount}`,
+					label: "Revisioned page",
+					blocks: earlier === null ? model.blocks : [paragraph("b1", "Obsolete response")],
+					sync: {
+						revision: earlier?.revision ?? model.revision,
+						acknowledged: earlier ?? model.latest ?? undefined,
+					},
+				},
+				onEmit: {
+					Changed: ({ blocks, change }) => RevisionsMessage.Edited({ blocks, change }),
+					ChoseCommand: () => undefined,
+					QueriedMention: () => undefined,
+					RequestedAction: () => undefined,
+					OpenedLink: () => undefined,
+					OpenedMention: () => undefined,
+					Blurred: () => undefined,
+				},
+			}),
+			h.output.attrs({
+				"data-revision": String(model.revision),
+				"data-sequence": String(model.latest?.sequence ?? 0),
+				"data-injected": String(model.injectEarlier),
+				"data-session": model.latest?.session ?? "",
+			}).children(model.blocks.map((block) => plainText(block.content)).join("\n")),
+			h.button.attr("id", "older-save").on("click", RevisionsMessage.DeliveredEarlierSave()).children("Deliver earlier save"),
+			h.button.attr("id", "normalize").on("click", RevisionsMessage.Normalized()).children("Normalize latest save"),
+			h.button.attr("id", "new-revision").on("click", RevisionsMessage.ReplacedSameContent()).children("Replace with same text"),
+			h.button.attr("id", "remount").on("click", RevisionsMessage.Remounted()).children("Remount editor"),
+		)
+	},
+})
+
+const waitForMount = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+
+const compose = (editor: HTMLElement, text: string) => {
+	editor.focus()
+	caretAtEnd(editor)
+	editor.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }))
+	editor.querySelector("[data-text]")!.textContent = text
+	caretAtEnd(editor)
+	return () => editor.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: text }))
+}
+
 /** Pastes as the clipboard would: the same ClipboardEvent the browser fires, with its DataTransfer. */
 const paste = (target: HTMLElement, data: Readonly<Record<string, string>>) => {
 	const transfer = new DataTransfer()
@@ -58,6 +160,101 @@ const paste = (target: HTMLElement, data: Readonly<Record<string, string>>) => {
 }
 
 describe("K-EDITOR in the browser", () => {
+	it("renders an intentional restore of previously edited content", async () => {
+		const { editor, held, root } = await setup()
+		editor.focus()
+		caretAtEnd(editor)
+		await userEvent.keyboard("A")
+		await until(() => held() === "paragraph:StartA", "the first edit reaches the app")
+		await userEvent.keyboard("B")
+		await until(() => held() === "paragraph:StartAB", "the second edit reaches the app")
+		const restore = await find(root, "#restore-earlier")
+		await userEvent.click(restore)
+		await until(() => held() === "paragraph:StartA", "the app restores the earlier value")
+		await until(() => editor.textContent === "StartA", "the editor renders the restored value")
+		expect(document.activeElement).toBe(restore)
+	})
+
+	it("renders an external replacement that arrives during composition without emitting the unfinished text", async () => {
+		const { editor, held, root } = await setup()
+		const endComposition = compose(editor, "Unfinished text")
+		const restore = await find<HTMLButtonElement>(root, "#restore-earlier")
+		restore.click()
+		await until(() => held() === "paragraph:StartA", "the app installs the new text")
+		await waitForMount()
+		expect(editor.textContent).toBe("Unfinished text")
+		endComposition()
+		await until(() => editor.textContent === "StartA", "the deferred replacement reaches the editor")
+		expect(held()).toBe("paragraph:StartA")
+	})
+
+	it("rejects earlier save responses and acknowledges only the current native edit across remounts", async () => {
+		const { root, dispose: unmount } = mount(RevisionsHost, {})
+		dispose = unmount
+		const editor = await find(root, '[data-editor="revisioned-0"]')
+		const output = await find(root, "output")
+		editor.focus()
+		caretAtEnd(editor)
+		await userEvent.keyboard("ABCDEFGHIJK")
+		await until(() => output.textContent === "StartABCDEFGHIJK", "the app owns every native edit")
+		const session = output.dataset.session
+		expect(Number(output.dataset.sequence)).toBeGreaterThan(8)
+		const older = await find(root, "#older-save")
+		await userEvent.click(older)
+		await until(() => output.dataset.injected === "true", "the older response reaches the controlled props")
+		await waitForMount()
+		expect(editor.textContent).toBe("StartABCDEFGHIJK")
+		await userEvent.click(await find(root, "#normalize"))
+		await until(() => editor.textContent === "Normalized", "the current acknowledgement can normalize the text")
+		await userEvent.click(await find(root, "#remount"))
+		const next = await find(root, '[data-editor="revisioned-1"]')
+		await until(() => next.textContent === "Fresh mount", "the new mount renders its initial content")
+		await userEvent.click(older)
+		await waitForMount()
+		expect(next.textContent).toBe("Fresh mount")
+		next.focus()
+		caretAtEnd(next)
+		await userEvent.keyboard("!")
+		await until(() => output.textContent === "Fresh mount!", "the new session can edit")
+		expect(output.dataset.session).not.toBe(session)
+		expect(output.dataset.revision).toBe("1")
+	})
+
+	it("treats a higher revision with the same text as a replacement during composition", async () => {
+		const { root, dispose: unmount } = mount(RevisionsHost, {})
+		dispose = unmount
+		const editor = await find(root, '[data-editor="revisioned-0"]')
+		const output = await find(root, "output")
+		const endComposition = compose(editor, "Keep this out of the saved document")
+		const replace = await find<HTMLButtonElement>(root, "#new-revision")
+		replace.click()
+		await until(() => output.dataset.revision === "1", "the replacement revision reaches the parent")
+		await waitForMount()
+		endComposition()
+		await until(() => editor.textContent === "Start", "the new revision redraws the unchanged text")
+		expect(output.textContent).toBe("Start")
+		expect(output.dataset.sequence).toBe("0")
+	})
+
+	it("keeps composed text when an earlier save response arrives during composition", async () => {
+		const { root, dispose: unmount } = mount(RevisionsHost, {})
+		dispose = unmount
+		const editor = await find(root, '[data-editor="revisioned-0"]')
+		const output = await find(root, "output")
+		editor.focus()
+		caretAtEnd(editor)
+		await userEvent.keyboard("AB")
+		await until(() => output.textContent === "StartAB", "the parent receives both native edits")
+		const endComposition = compose(editor, "StartAB続")
+		const earlier = await find<HTMLButtonElement>(root, "#older-save")
+		earlier.click()
+		await until(() => output.dataset.injected === "true", "the stale response is published during composition")
+		await waitForMount()
+		endComposition()
+		await until(() => output.textContent === "StartAB続", "the parent keeps the completed composition")
+		expect(editor.textContent).toBe("StartAB続")
+	})
+
 	it("pastes HTML as blocks, keeping text, marks and safe links, and none of its markup", async () => {
 		const { editor, held, root } = await setup()
 		editor.focus()

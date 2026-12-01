@@ -35,7 +35,9 @@ import {
 	updateBlock,
 } from "./Blocks.ts"
 import { blockStyles, BlocksView } from "./EditorBlocks.ts"
-import { AttachEditor, type EditorReport, Trigger } from "./EditorMount.ts"
+import { AttachEditor, EditorChangeToken, type EditorReport, EditorSync, Trigger } from "./EditorMount.ts"
+
+export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
 
 // K-EDITOR: a block editor for documents, descriptions, comments and instructions. One native
 // contenteditable run by a Mount (EditorMount.ts); blocks are plain data (Blocks.ts) and controlled:
@@ -91,6 +93,8 @@ export const EditorProps = Schema.Struct({
 	/** the accessible name: "Page content", "Description" */
 	label: Schema.String,
 	blocks: Schema.Array(Block),
+	/** Opt in from the first mount when persisting native changes asynchronously. */
+	sync: Schema.optional(EditorSync),
 	/** shown as plain elements, with no editing (below Can edit, a locked page) */
 	readOnly: Schema.optional(Schema.Boolean),
 	/** smaller type, for comments and descriptions in a dense app */
@@ -137,7 +141,7 @@ const MenuKey = Schema.Literals(["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape
 export const EditorMessage = UiSchema.TaggedEnum({
 	// from the Mount
 	WentLive: {},
-	EditedBlocks: { blocks: Schema.Array(Block), selection: Schema.NullOr(Range) },
+	EditedBlocks: { blocks: Schema.Array(Block), selection: Schema.NullOr(Range), change: Schema.optional(EditorChangeToken) },
 	MovedSelection: { selection: Schema.NullOr(Range) },
 	Triggered: { trigger: Schema.NullOr(Trigger) },
 	PressedMenuKey: { key: MenuKey },
@@ -169,8 +173,8 @@ export const EditorMessage = UiSchema.TaggedEnum({
 export type EditorMessage = typeof EditorMessage.Type
 
 export const EditorEvents = UiSchema.TaggedEnum({
-	/** every edit: keep these blocks, and save them when you like */
-	Changed: { id: Schema.String, blocks: Schema.Array(Block) },
+	/** Keep blocks immediately. Native edits include an acknowledgement token in revisioned mode. */
+	Changed: { id: Schema.String, blocks: Schema.Array(Block), change: Schema.optional(EditorChangeToken) },
 	/** one of the app's `/` commands; the `/query` is already gone from the line */
 	ChoseCommand: { id: Schema.String, command: Schema.String, block: Schema.String },
 	/** the person typed after `@`: answer with `mentionOptions` */
@@ -546,7 +550,7 @@ const reportToMessage = (report: EditorReport): EditorMessage => {
 		case "Live":
 			return EditorMessage.WentLive()
 		case "Edited":
-			return EditorMessage.EditedBlocks({ blocks: report.blocks, selection: report.selection })
+			return EditorMessage.EditedBlocks({ blocks: report.blocks, selection: report.selection, change: report.change })
 		case "Selected":
 			return EditorMessage.MovedSelection({ selection: report.selection })
 		case "Triggered":
@@ -625,8 +629,15 @@ export const Editor = Html.component({
 		switch (message._tag) {
 			case "WentLive":
 				return $.evolve({ live: true })
-			case "EditedBlocks":
-				return $.evolve({ selection: message.selection }).emit(changed(message.blocks))
+			case "EditedBlocks": {
+				const { change } = message
+				if (change !== undefined && p.sync !== undefined && change.revision < p.sync.revision) return $.model
+				return $.evolve({ selection: message.selection }).emit(
+					change === undefined
+						? changed(message.blocks)
+						: EditorEvents.Changed({ id: p.id, blocks: message.blocks, change }),
+				)
+			}
 			case "MovedSelection":
 				return $.evolve({
 					selection: message.selection,
@@ -825,6 +836,7 @@ export const Editor = Html.component({
 					.onMount(
 						AttachEditor({
 							blocks: p.blocks,
+							sync: p.sync,
 							placeholder: p.placeholder ?? "Type '/' for commands",
 							emptyPlaceholder: p.emptyPlaceholder ?? "Write something, or press '/' for commands…",
 							menuOpen,
