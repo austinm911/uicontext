@@ -194,12 +194,12 @@ export const ConversationSection = Html.component({
 							key: "composer",
 							props: {
 								label: "Message the agent",
-								busy: model.streaming === "streaming",
-								modes: [
+								busy: composerExample && model.streaming === "streaming",
+								modes: composerExample ? [
 									{ id: "agent", label: "Agent" },
 									{ id: "ask", label: "Ask" },
-								],
-								attachments: true,
+								] : undefined,
+								attachments: composerExample,
 							},
 							onEmit: { Sent: ({ text }) => Message.Sent({ text }), Attached: () => undefined },
 						}),
