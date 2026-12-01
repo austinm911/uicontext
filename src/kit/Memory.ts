@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, Subscription, UiSchema } from "@effect/ui"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -183,6 +183,8 @@ const resetTarget = (p: MemoryViewerProps): Schema.Json => {
 
 const canSwitch = (p: MemoryViewerProps) => p.memory !== undefined && p.memory.state !== "locked" && idle(p)
 const savingCorrection = (m: MemoryViewerModel) => m.editing?.tracking?.request != null
+const correctionHidden = (m: MemoryViewerModel, p: MemoryViewerProps) =>
+	m.editing !== null && (p.status === "loading" || entryOf(p, m.editing.id) === undefined)
 const canStartCorrection = (m: MemoryViewerModel, p: MemoryViewerProps, entry: string) =>
 	m.editing?.tracking === undefined && may(p, "correct", entry)
 const canSubmit = (m: MemoryViewerModel, p: MemoryViewerProps) =>
@@ -345,6 +347,8 @@ const styles = stylex.create({
 	},
 })
 
+const Heading = Html.ref("MemoryViewer.heading", "h3")
+
 /** What an agent remembers in one scope. */
 export const MemoryViewer = Html.component({
 	name: "MemoryViewer",
@@ -418,7 +422,13 @@ export const MemoryViewer = Html.component({
 					: { ...editing, tracking: { ...tracking, request: null, refusal: outcome.refused } },
 			})
 		},
-		ClickedCancelCorrection: ($) => (savingCorrection($.model) ? $.model : $.evolve({ editing: null })),
+		ClickedCancelCorrection: ($) => {
+			if (savingCorrection($.model)) return $.model
+			const cancelled = $.evolve({ editing: null })
+			return correctionHidden($.model, $.props)
+				? cancelled.run(HtmlCommand.focus(Heading, () => Component.noop))
+				: cancelled
+		},
 		ClickedForget: ($, { entry }) => (may($.props, "forget", entry) ? $.evolve({ forgetting: entry }) : $.model),
 		ConfirmedForget: ($) => {
 			const entry = $.model.forgetting
@@ -443,6 +453,7 @@ export const MemoryViewer = Html.component({
 		const p = h.props
 		const where = { timeZone: p.timeZone, locale: p.locale }
 		const pending = p.pending ?? null
+		const saving = savingCorrection(model)
 		const forgetting = model.forgetting === null ? undefined : entryOf(p, model.forgetting)
 		const proposed = p.entries.filter((e) => e.state === "proposed")
 		const remembered = p.entries.filter((e) => e.state === "remembered")
@@ -571,7 +582,10 @@ export const MemoryViewer = Html.component({
 				h.div
 					.attrs(sx(styles.headText))
 					.children(
-						h.h3.attrs({ id: `memory-${p.id}-title`, ...sx(styles.h) }).children(p.label),
+						h.h3
+						.ref(Heading)
+						.attrs({ id: `memory-${p.id}-title`, tabindex: "-1", ...sx(styles.h) })
+						.children(p.label),
 						p.memory?.note !== undefined && h.p.attrs(sx(styles.sub)).children(p.memory.note),
 					),
 				p.memory !== undefined &&
@@ -587,6 +601,16 @@ export const MemoryViewer = Html.component({
 			),
 			p.notice !== undefined && h.div.key("notice").children(NoticeView(h, p.notice)),
 			(p.refusal ?? null) !== null && h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: p.refusal ?? "" })),
+			correctionHidden(model, p) &&
+				h.div.key("hidden-correction").attrs(sx(styles.row)).children(
+					h.p.attrs({ role: "status", ...sx(styles.sub) }).children(
+						saving ? "Saving correction…" : "Return to the original entry to continue editing your draft.",
+					),
+					Button(h, { size: "sm", emphasis: "ghost" })
+						.disabled(saving)
+						.on("click", MemoryViewerMessage.ClickedCancelCorrection())
+						.children("Cancel correction"),
+				),
 			h.div.key("body").children(body),
 			p.can.includes("reset") &&
 				(resetCount(p) ?? 1) > 0 &&

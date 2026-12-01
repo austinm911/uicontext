@@ -22,6 +22,8 @@ const Message = UiSchema.TaggedEnum({
 	Refused: {},
 	Accepted: {},
 	Reset: {},
+	NextPage: {},
+	PreviousPage: {},
 })
 const Host = Html.component({
 	name: "MemoryOutcomeHost",
@@ -32,10 +34,11 @@ const Host = Html.component({
 		corrections: Schema.Array(Correction),
 		outcome: Schema.NullOr(Outcome),
 		resets: Schema.Number,
+		nextPage: Schema.Boolean,
 	}),
 	message: Message,
 }).make({
-	init: () => ({ entryText: "Original note", revision: "revision-one", corrections: [], outcome: null, resets: 0 }),
+	init: () => ({ entryText: "Original note", revision: "revision-one", corrections: [], outcome: null, resets: 0, nextPage: false }),
 	update: {
 		Correction: ($, { entry, text, request, baseRevision }) =>
 			$.evolve({ corrections: (all) => [...all, { entry, text, request, baseRevision }] }),
@@ -55,6 +58,8 @@ const Host = Html.component({
 					})
 		},
 		Reset: ($) => $.evolve({ resets: (count) => count + 1 }),
+		NextPage: ($) => $.evolve({ nextPage: true }),
+		PreviousPage: ($) => $.evolve({ nextPage: false }),
 	},
 	view: (h, model) =>
 		h.div.attrs(sx(scheme[h.props.appearance])).children(
@@ -66,7 +71,9 @@ const Host = Html.component({
 				props: {
 					id: "account",
 					label: "Saved memories",
-					entries: [{ id: "note", text: model.entryText, state: "remembered", revision: model.revision }],
+					entries: model.nextPage
+						? [{ id: "second", text: "Another page", state: "remembered", revision: "second-revision" }]
+						: [{ id: "note", text: model.entryText, state: "remembered", revision: model.revision }],
 					can: ["correct", "reset"],
 					timeZone: "UTC",
 					correctionOutcome: model.outcome,
@@ -81,6 +88,8 @@ const Host = Html.component({
 					RequestedReset: () => Message.Reset(),
 				},
 			}),
+			h.button.attr("type", "button").on("click", Message.PreviousPage()).children("Previous page"),
+			h.button.attr("type", "button").on("click", Message.NextPage()).children("Next page"),
 			h.output.attrs({ id: "corrections" }).children(JSON.stringify(model.corrections)),
 			h.output.attrs({ id: "resets" }).children(String(model.resets)),
 		),
@@ -133,6 +142,57 @@ it.each(["light", "dark"] as const)("retains the same correction draft on a stal
 		await answer(root, "#accept")
 		await expect.element(page.getByRole("button", { name: "Correct: Reviewed correction" })).toBeVisible()
 		expect(root.querySelector("textarea")).toBeNull()
+	} finally {
+		await dispose()
+	}
+})
+
+it.each(["light", "dark"] as const)("lets the user resume or cancel a correction across pages in %s", async (appearance) => {
+	const { root, dispose } = mount(Host, { appearance })
+	try {
+		const first = page.getByRole("button", { name: "Correct: Original note" })
+		const second = page.getByRole("button", { name: "Correct: Another page" })
+		const next = page.getByRole("button", { name: "Next page" })
+		const previous = page.getByRole("button", { name: "Previous page" })
+		const status = page.getByRole("region", { name: "Saved memories" }).getByRole("status")
+		const cancel = page.getByRole("button", { name: "Cancel correction" })
+
+		await first.click()
+		await userEvent.fill(await find<HTMLTextAreaElement>(root, "textarea"), "Unsent correction")
+		await next.click()
+		await expect.element(second).toBeDisabled()
+		await expect.element(status, { timeout: 2000 }).toHaveTextContent("Return to the original entry to continue editing your draft.")
+		await expect.element(cancel).toBeEnabled()
+		expect(root.querySelector("textarea")).toBeNull()
+		expect(root.textContent).not.toContain("Unsent correction")
+
+		await previous.click()
+		const draft = page.getByRole("textbox", { name: "What it should remember" })
+		await expect.element(draft).toHaveValue("Unsent correction")
+		await expect.element(cancel).not.toBeInTheDocument()
+		await next.click()
+		const cancelButton = (await cancel.element()) as HTMLButtonElement
+		cancelButton.focus()
+		await userEvent.keyboard("{Enter}")
+		await expect.element(second).toBeEnabled()
+		await expect.element(page.getByRole("heading", { name: "Saved memories" })).toHaveFocus()
+		expect(root.querySelector("#corrections")?.textContent).toBe("[]")
+		await previous.click()
+		await expect.element(first).toBeEnabled()
+		expect(root.querySelector("textarea")).toBeNull()
+
+		await first.click()
+		await userEvent.fill(await find<HTMLTextAreaElement>(root, "textarea"), "Submitted correction")
+		await page.getByRole("button", { name: "Save", exact: true }).click()
+		await until(() => root.querySelector("#corrections")?.textContent?.includes("Submitted correction") === true, "one write request")
+		await next.click()
+		await expect.element(status).toHaveTextContent("Saving correction…")
+		await expect.element(cancel).toBeDisabled()
+		await answer(root, "#refuse")
+		await expect.element(cancel).toBeEnabled()
+		await previous.click()
+		await expect.element(draft).toHaveValue("Submitted correction")
+		await expect.element(page.getByRole("alert")).toHaveTextContent("This memory changed.")
 	} finally {
 		await dispose()
 	}
