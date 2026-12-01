@@ -2512,6 +2512,11 @@
           "target": "~/src/ui/uicontext/components/kit/Memory.ts"
         },
         {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
           "path": "src/kit/States.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/States.ts"

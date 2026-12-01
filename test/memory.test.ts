@@ -38,6 +38,71 @@ describe("MemoryViewer", () => {
 			}),
 		))
 
+	it("replays a correction from the same model with the same request identity", () =>
+		scoped(
+			Effect.gen(function* () {
+				const tracked = { ...props, correctionOutcome: null }
+				const original = yield* Story.make(MemoryViewer, tracked)
+				original.send({ _tag: "ClickedCorrect", entry: "a" }).send({ _tag: "UpdatedDraft", text: "Reviewed note." })
+				const draft = original.model
+				original.send({ _tag: "SubmittedCorrection" })
+				const request = original.model.editing?.tracking?.request
+				expect(request).toBeTypeOf("string")
+				original.emitted(MemoryViewerEvents.RequestedCorrect({ id: "m", entry: "a", text: "Reviewed note.", request: request! }))
+
+				const replay = yield* Story.make(MemoryViewer, tracked)
+				replay.given(draft).send({ _tag: "SubmittedCorrection" })
+				expect(replay.model.editing?.tracking?.request).toBe(request)
+				replay.emitted(MemoryViewerEvents.RequestedCorrect({ id: "m", entry: "a", text: "Reviewed note.", request: request! }))
+			}),
+		))
+
+	it("separates fresh and restored requests while keeping earlier outcomes matchable", () =>
+		scoped(
+			Effect.gen(function* () {
+				const tracked = { ...props, correctionOutcome: null }
+				const original = yield* Story.make(MemoryViewer, tracked)
+				original.send({ _tag: "ClickedCorrect", entry: "a" }).send({ _tag: "UpdatedDraft", text: "Reviewed note." })
+				const draft = original.model
+				original.send({ _tag: "SubmittedCorrection" })
+				const first = original.model.editing?.tracking?.request
+				expect(first).toBeTypeOf("string")
+				original.emitted(MemoryViewerEvents.RequestedCorrect({ id: "m", entry: "a", text: "Reviewed note.", request: first! }))
+				const saved = MemoryViewer.definition.restore
+				if (typeof saved !== "function") throw new Error("MemoryViewer must preserve its state in history")
+				const snapshot = Schema.decodeUnknownSync(MemoryViewer.model)(saved(original.model, tracked))
+				expect(snapshot.editing).toEqual(original.model.editing)
+
+				const fresh = yield* Story.make(MemoryViewer, tracked)
+				fresh.send({ _tag: "ClickedCorrect", entry: "a" }).send({ _tag: "UpdatedDraft", text: "Reviewed note." })
+				fresh.send({ _tag: "SubmittedCorrection" })
+				const freshRequest = fresh.model.editing?.tracking?.request
+				expect(freshRequest).toBeTypeOf("string")
+				expect(freshRequest).not.toBe(first)
+				fresh.emitted(MemoryViewerEvents.RequestedCorrect({ id: "m", entry: "a", text: "Reviewed note.", request: freshRequest! }))
+
+				const restored = yield* Story.make(MemoryViewer, tracked)
+				restored.given(snapshot).send({ _tag: "SettledCorrection", outcome: { request: first!, refused: "Review the note." } })
+				expect(restored.model.editing?.draft).toBe(draft.editing?.draft)
+				restored.send({ _tag: "SubmittedCorrection" })
+				const retry = restored.model.editing?.tracking?.request
+				expect(retry).toBeTypeOf("string")
+				expect(retry).not.toBe(first)
+				expect(retry).not.toBe(freshRequest)
+				restored.emitted(MemoryViewerEvents.RequestedCorrect({ id: "m", entry: "a", text: "Reviewed note.", request: retry! }))
+
+				original.send({ _tag: "SettledCorrection", outcome: { request: first!, refused: "Review the note." } })
+				original.send({ _tag: "SubmittedCorrection" })
+				const continued = original.model.editing?.tracking?.request
+				expect(continued).toBeTypeOf("string")
+				expect(continued).not.toBe(first)
+				expect(continued).not.toBe(retry)
+				original.emitted(MemoryViewerEvents.RequestedCorrect({ id: "m", entry: "a", text: "Reviewed note.", request: continued! }))
+				restored.send({ _tag: "SettledCorrection", outcome: { request: first!, refused: null } })
+				expect(restored.model.editing?.tracking?.request).toBe(retry)
+			}),
+		))
+
 	it("forgets after one confirmation and resets after two", () =>
 		scoped(
 			Effect.gen(function* () {

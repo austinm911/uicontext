@@ -7,6 +7,7 @@ import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
 import { color, font, radius, space } from "../tokens.stylex.ts"
+import { makeRequestNonce } from "./RequestNonce.ts"
 import { Empty, Skeleton } from "./States.ts"
 import { ConfirmDialog, formatDateTime, Notice, NoticeView, StatusBadge } from "./Status.ts"
 
@@ -86,6 +87,8 @@ export const MemoryViewerProps = Schema.Struct({
 export type MemoryViewerProps = typeof MemoryViewerProps.Type
 
 const MemoryViewerModel = Schema.Struct({
+	nonce: Schema.String,
+	seq: Schema.Number,
 	editing: Schema.NullOr(
 		Schema.Struct({
 			id: Schema.String,
@@ -342,8 +345,6 @@ const styles = stylex.create({
 	},
 })
 
-let nextCorrectionRequest = 0
-
 /** What an agent remembers in one scope. */
 export const MemoryViewer = Html.component({
 	name: "MemoryViewer",
@@ -351,8 +352,9 @@ export const MemoryViewer = Html.component({
 	model: MemoryViewerModel,
 	message: MemoryViewerMessage,
 	events: MemoryViewerEvents,
+	restore: (model) => ({ ...model, nonce: makeRequestNonce() }),
 }).make({
-	init: () => ({ editing: null, forgetting: null, resetting: 0 }),
+	init: () => ({ nonce: makeRequestNonce(), seq: 0, editing: null, forgetting: null, resetting: 0 }),
 	subscriptions: ($) => {
 		const outcome = $.props.correctionOutcome
 		return [
@@ -395,9 +397,12 @@ export const MemoryViewer = Html.component({
 			if (tracking === undefined) {
 				return $.evolve({ editing: null }).emit(MemoryViewerEvents.RequestedCorrect(correction))
 			}
-			const request = `${Date.now().toString(36)}.${++nextCorrectionRequest}`
+			const request = `${$.model.nonce}.${$.model.seq}`
 			const submitted = { ...correction, request }
-			return $.evolve({ editing: { ...editing, tracking: { ...tracking, request, refusal: null } } }).emit(
+			return $.evolve({
+				seq: $.model.seq + 1,
+				editing: { ...editing, tracking: { ...tracking, request, refusal: null } },
+			}).emit(
 				MemoryViewerEvents.RequestedCorrect(
 					tracking.baseRevision === undefined ? submitted : { ...submitted, baseRevision: tracking.baseRevision },
 				),
