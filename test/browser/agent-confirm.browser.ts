@@ -61,6 +61,22 @@ const sleep = (ms: number) =>
 const focusedText = () => (document.activeElement as HTMLElement | null)?.textContent ?? ""
 
 describe("AgentConfirm in the browser", () => {
+	it("lets a person inspect a long target before deciding", async () => {
+		const { dialog, held } = await setup()
+		const target = `${"x".repeat(240)}<final value>`
+		const { answer } = await held(step({ target }))
+		await until(() => dialog.open && focusedText() === "Deny", "the dialog opens with Deny focused")
+		const details = await find<HTMLDetailsElement>(dialog, "details")
+		const full = await find(details, "pre")
+		expect(details.open).toBe(false)
+		expect(full.checkVisibility()).toBe(false)
+		await userEvent.click(await find(details, "summary"))
+		await until(() => details.open && full.checkVisibility(), "the full target is visible")
+		expect(full.textContent).toBe(target)
+		await userEvent.keyboard("{Escape}")
+		expect(await answer).toBe("refuse")
+	})
+
 	it("opens as a modal with Deny focused, traps Tab inside, and Escape denies and gives focus back", async () => {
 		const { dialog, typing, held } = await setup()
 		const { answer } = await held(step())

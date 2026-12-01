@@ -76,10 +76,7 @@ export const AgentConfirmQueue: Context.Reference<AgentConfirmQueueShape> = Cont
 
 const MAX_VALUE = 160
 
-const text = (value: Json | undefined): string => {
-	const shown = typeof value === "string" ? value : JSON.stringify(value ?? null)
-	return shown.length > MAX_VALUE ? `${shown.slice(0, MAX_VALUE - 1)}…` : shown
-}
+const text = (value: Json | undefined): string => typeof value === "string" ? value : JSON.stringify(value ?? null)
 
 /** A JSON value as named lines: an object's keys, or one "value" line. */
 export const fieldsOf = (value: Json | undefined): ReadonlyArray<ConfirmField> => {
@@ -246,6 +243,7 @@ const styles = stylex.create({
 	},
 	name: { color: color.muted },
 	value: { margin: 0, color: color.fg, fontFamily: font.mono, overflowWrap: "anywhere" },
+	fullValue: { margin: 0, maxBlockSize: "12rem", overflow: "auto", whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	more: { margin: 0, fontSize: font.sm, color: color.faint },
 	remember: { display: "flex", alignItems: "flex-start", gap: space.sm, fontSize: font.sm, color: color.muted },
 	checkbox: { marginBlock: 2, accentColor: color.accent },
@@ -263,7 +261,12 @@ const Fields = <M>(h: Html.H<M>, title: string, fields: ReadonlyArray<ConfirmFie
 				.children(
 					...fields.flatMap((f) => [
 						h.dt.attrs(sx(styles.name)).children(f.name),
-						h.dd.attrs(sx(styles.value)).children(f.value),
+						h.dd.attrs(sx(styles.value)).children(
+							f.value.length <= MAX_VALUE ? f.value : h.details.children(
+								h.summary.children(`${f.value.slice(0, MAX_VALUE - 1)}…`),
+								h.pre.attrs(sx(styles.fullValue)).children(f.value),
+							),
+						),
 					]),
 				),
 		)
