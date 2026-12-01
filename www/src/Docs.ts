@@ -7,6 +7,7 @@ import { categories, componentHref, componentIndex, components, installCommand, 
 import type { CatalogItem } from "./components.ts"
 import { Icon } from "./icons.ts"
 import { Preview } from "./Preview.ts"
+import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 
 export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: string): View.Content<M> =>
 	h.div.attr("class", "command-block").children(
@@ -148,7 +149,7 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 			h.h1.children(item.title),
 			h.p.children(item.description),
 		),
-		h.section.attrs({ id: "preview", "aria-label": "Live preview" }).children(
+		h.section.attrs({ id: "preview", "aria-label": "Live preview", ...prerenderedPreviewAttrs }).children(
 			Preview(h, {
 				key: item.slug,
 				props: { slug: previewOf(item.slug), item: item.slug },
