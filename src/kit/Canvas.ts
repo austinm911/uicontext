@@ -46,6 +46,10 @@ export interface CanvasStep {
 	readonly status?: CanvasStepStatus | undefined
 	/** why it needs attention or failed: "Choose an account" */
 	readonly statusText?: string | undefined
+	/** Set false to prevent moving this step. Siblings may still move across its position. */
+	readonly canMove?: boolean | undefined
+	/** Set false to prevent removing this step directly. */
+	readonly canRemove?: boolean | undefined
 	/** a mark that it changed: { tone: "info", label: "Edited by the assistant" } */
 	readonly badge?: { readonly tone: Tone; readonly label: string } | undefined
 	/** a paths step's branches */
@@ -67,6 +71,8 @@ export const CanvasStep: Schema.Codec<CanvasStep> = Schema.Struct({
 	picture: Schema.optional(AgentPicture),
 	status: Schema.optional(CanvasStepStatus),
 	statusText: Schema.optional(Schema.String),
+	canMove: Schema.optional(Schema.Boolean),
+	canRemove: Schema.optional(Schema.Boolean),
 	badge: Schema.optional(Schema.Struct({ tone: Tone, label: Schema.String })),
 	paths: Schema.optional(Schema.Array(Schema.suspend((): Schema.Codec<CanvasPath> => CanvasPath))),
 })
@@ -133,23 +139,29 @@ const editable = (p: WorkflowCanvasProps) => p.readOnly === undefined && (p.pend
 const full = (p: WorkflowCanvasProps) => p.maxSteps !== undefined && allSteps(p.steps).length >= p.maxSteps
 const canAdd = (p: WorkflowCanvasProps) => editable(p) && p.can.includes("add") && !full(p)
 const canMove = (p: WorkflowCanvasProps) => editable(p) && p.can.includes("move")
-const canRemove = (p: WorkflowCanvasProps, step: string) =>
-	editable(p) && p.can.includes("remove") && stepOf(p, step) !== undefined && stepOf(p, step)?.kind !== "trigger"
+const hasMoveSource = (steps: ReadonlyArray<CanvasStep>) =>
+	steps.length > 1 && steps.some((step) => step.canMove !== false)
+const allowsRemoval = (step: CanvasStep) => step.kind !== "trigger" && step.canRemove !== false
+const canRemove = (p: WorkflowCanvasProps, step: CanvasStep | undefined) =>
+	step !== undefined && allowsRemoval(step) && editable(p) && p.can.includes("remove")
+
+const rootOffset = (steps: ReadonlyArray<CanvasStep>) => (steps[0]?.kind === "trigger" ? 1 : 0)
 
 /** Why a move can't happen, or undefined. The trigger stays first. */
 const moveProblem = (p: WorkflowCanvasProps, path: string, from: number, to: number) => {
 	const steps = sequence(p, path)
 	if (steps === undefined) return `${path} isn't a sequence here.`
-	const first = path === ROOT && steps[0]?.kind === "trigger" ? 1 : 0
-	if (from < first || to < first || from >= steps.length || to >= steps.length) {
+	const first = path === ROOT ? rootOffset(steps) : 0
+	if (!Number.isInteger(from) || !Number.isInteger(to) || from < first || to < first || from >= steps.length || to >= steps.length) {
 		return `Positions run from ${first} to ${steps.length - 1}${first === 1 ? "; the trigger stays first" : ""}.`
 	}
+	if (steps[from]?.canMove === false) return "This step can't be moved."
 	return from === to ? "The step is already there." : undefined
 }
 const addProblem = (p: WorkflowCanvasProps, path: string, index: number) => {
 	const steps = sequence(p, path)
 	if (steps === undefined) return `${path} isn't a sequence here.`
-	const first = path === ROOT && steps[0]?.kind === "trigger" ? 1 : 0
+	const first = path === ROOT ? rootOffset(steps) : 0
 	return index < first || index > steps.length ? `Add at a position from ${first} to ${steps.length}.` : undefined
 }
 
@@ -230,20 +242,21 @@ const WorkflowCanvasAgent = Agent.contract({
 		},
 		MovedStep: {
 			description: `Move a step within its sequence ("${ROOT}" or a path id), from one index to another`,
-			enabled: (_m, p) => canMove(p),
+			enabled: (_m, p) =>
+				canMove(p) && (hasMoveSource(p.steps.slice(rootOffset(p.steps))) || allPaths(p.steps).some((path) => hasMoveSource(path.steps))),
 			check: (_m, p, message: { readonly path: string; readonly from: number; readonly to: number }) =>
 				moveProblem(p, message.path, message.from, message.to),
 		},
 		ClickedRemove: {
 			description: "Ask to remove a step by id (opens the confirmation)",
-			enabled: (m, p) => m.confirming === null && editable(p) && p.can.includes("remove"),
+			enabled: (m, p) => m.confirming === null && editable(p) && p.can.includes("remove") && allSteps(p.steps).some(allowsRemoval),
 			check: (_m, p, message: { readonly step: string }) =>
-				canRemove(p, message.step) ? undefined : `${message.step} can't be removed.`,
+				canRemove(p, stepOf(p, message.step)) ? undefined : `${message.step} can't be removed.`,
 		},
 		ConfirmedRemove: {
 			description: "Remove the step being confirmed. Name it as your target.",
 			consequential: true,
-			enabled: (m, p) => m.confirming !== null && canRemove(p, m.confirming),
+			enabled: (m, p) => m.confirming !== null && canRemove(p, stepOf(p, m.confirming)),
 			target: (m, p) => ({ step: m.confirming, title: m.confirming === null ? null : (stepOf(p, m.confirming)?.title ?? null) }),
 		},
 		ClickedEdit: { description: "Open the read-only workflow for editing", enabled: (_m, p) => p.readOnly !== undefined },
@@ -450,10 +463,10 @@ export const WorkflowCanvas = Html.component({
 			canMove($.props) && moveProblem($.props, path, from, to) === undefined
 				? $.emit(WorkflowCanvasEvents.RequestedMove({ path, from, to }))
 				: $.model,
-		ClickedRemove: ($, { step }) => (canRemove($.props, step) ? $.evolve({ confirming: step }) : $.model),
+		ClickedRemove: ($, { step }) => (canRemove($.props, stepOf($.props, step)) ? $.evolve({ confirming: step }) : $.model),
 		ConfirmedRemove: ($) => {
 			const step = $.model.confirming
-			return step !== null && canRemove($.props, step)
+			return step !== null && canRemove($.props, stepOf($.props, step))
 				? $.evolve({ confirming: null }).emit(WorkflowCanvasEvents.RequestedRemove({ step }))
 				: $.evolve({ confirming: null })
 		},
@@ -466,6 +479,7 @@ export const WorkflowCanvas = Html.component({
 		const adding = canAdd(p)
 		const fullText = p.maxSteps === undefined ? undefined : `A workflow can have at most ${p.maxSteps} steps.`
 		const confirming = model.confirming === null ? undefined : stepOf(p, model.confirming)
+		const confirmationAllowed = canRemove(p, confirming)
 		const name = (s: CanvasStep) => `${s.number === undefined ? "" : `${s.number}. `}${s.title}`
 
 		const addButton = (path: string, index: number, after: string, end: boolean, plain = false) =>
@@ -486,7 +500,12 @@ export const WorkflowCanvas = Html.component({
 
 		const card = (s: CanvasStep, handle: View.Content<typeof WorkflowCanvasMessage.Type> | false) => {
 			const label = `${kindWords[s.kind]} ${name(s)}${s.status === undefined ? "" : `, ${statusWords[s.status]}`}`
-			return h.div
+			// Descendants such as images can start a native drag even on a non-draggable row.
+			const surface =
+				s.canMove === false
+					? h.div.on("dragstart", () => undefined, { data: {}, preventDefault: "always" })
+					: h.div
+			return surface
 				.attrs(
 					sx(
 						styles.card,
@@ -523,12 +542,12 @@ export const WorkflowCanvas = Html.component({
 						),
 					h.span.attrs(sx(styles.tools)).children(
 						handle,
-						s.kind !== "trigger" &&
+						allowsRemoval(s) &&
 							p.can.includes("remove") &&
 							p.readOnly === undefined &&
 							h.button
 								.attrs({ type: "button", "aria-label": `Remove ${name(s)}`, title: "Remove", ...sx(styles.handle) })
-								.disabled(!canRemove(p, s.id))
+								.disabled(!canRemove(p, s))
 								.on("click", WorkflowCanvasMessage.ClickedRemove({ step: s.id }))
 								.children(h.span.attrs({ "aria-hidden": "true" }).children("×")),
 					),
@@ -537,7 +556,7 @@ export const WorkflowCanvas = Html.component({
 
 		// One sequence: the steps after `offset` are sortable; each is followed by its connector and "+".
 		const seq = (path: string, steps: ReadonlyArray<CanvasStep>, offset: number): View.Content<typeof WorkflowCanvasMessage.Type> => {
-			const movable = steps.slice(offset)
+			const sortableSteps = steps.slice(offset)
 			const branches = (s: CanvasStep) =>
 				(s.paths ?? []).length > 0 &&
 				h.div.attrs(sx(styles.branches)).children(
@@ -567,20 +586,22 @@ export const WorkflowCanvas = Html.component({
 						.attrs(sx(styles.item))
 						.children(card(s, false), addButton(path, i + 1, name(s), false, (s.paths ?? []).length > 0), branches(s)),
 				),
-				movable.length > 0 &&
+				sortableSteps.length > 0 &&
 					SortableList(h, {
 						key: path,
-						props: { items: movable.map((s) => s.id), disabled: !canMove(p) || movable.length < 2 },
+						props: { items: sortableSteps.map((s) => s.id), disabled: !canMove(p) || !hasMoveSource(sortableSteps) },
 						onEmit: ({ from, to }) => WorkflowCanvasMessage.MovedStep({ path, from: from + offset, to: to + offset }),
 						view: (sortable) => {
 							const moving = sortable.moving
 							const announce = sortable.announcement
-							const announced = announce === undefined ? undefined : movable.find((s) => s.id === announce.id)
+							const announced = announce === undefined ? undefined : sortableSteps.find((s) => s.id === announce.id)
 							return h.div.children(
 								sortable.list(h.ol.attrs({ "aria-label": path === ROOT ? `Steps of ${p.label}` : "Steps" })).attrs(sx(styles.list)).children(
-									...movable.map((s, i) =>
-										sortable
-											.item({ element: h.li, id: s.id })
+									...sortableSteps.map((s, i) => {
+										const item = sortable.item({ element: h.li, id: s.id })
+										// A locked row can still be a drop target for a sibling.
+										const row = s.canMove === false ? item.attr("draggable", "false") : item
+										return row
 											.attrs(
 												sx(
 													styles.item,
@@ -591,7 +612,8 @@ export const WorkflowCanvas = Html.component({
 											.children(
 												card(
 													s,
-													p.can.includes("move") &&
+													s.canMove !== false &&
+														p.can.includes("move") &&
 														p.readOnly === undefined &&
 														sortable
 															.handle({ element: h.button, id: s.id })
@@ -611,10 +633,10 @@ export const WorkflowCanvas = Html.component({
 																	),
 															),
 												),
-												addButton(path, offset + i + 1, name(s), i === movable.length - 1 && (s.paths ?? []).length === 0, (s.paths ?? []).length > 0),
+												addButton(path, offset + i + 1, name(s), i === sortableSteps.length - 1 && (s.paths ?? []).length === 0, (s.paths ?? []).length > 0),
 												branches(s),
-											),
-									),
+											)
+									}),
 								),
 								sortable.status(h.div.attrs(sx(styles.sr))).children(
 									announce === undefined || announced === undefined
@@ -633,7 +655,6 @@ export const WorkflowCanvas = Html.component({
 			)
 		}
 
-		const trigger = p.steps[0]?.kind === "trigger" ? 1 : 0
 		return h.section.attrs({ "aria-label": p.label, ...sx(styles.wrap) }).children(
 			p.readOnly !== undefined &&
 				h.div.key("readonly").attrs(sx(styles.editBar)).children(
@@ -651,16 +672,19 @@ export const WorkflowCanvas = Html.component({
 								.on("click", WorkflowCanvasMessage.ClickedAdd({ path: ROOT, index: 0 }))
 								.children("Choose a trigger"),
 						)
-					: seq(ROOT, p.steps, trigger),
+					: seq(ROOT, p.steps, rootOffset(p.steps)),
 			),
 			ConfirmDialog(h, {
 				open: confirming !== undefined,
 				title: `Remove ${confirming === undefined ? "this step" : `“${name(confirming)}”`}?`,
 				description:
-					(confirming?.paths ?? []).length > 0
-						? "Its paths and every step in them are removed too. Steps after it move up."
-						: "Its setup is lost. Steps after it move up, and fields mapped from it need new values.",
+					confirming?.canRemove === false
+						? "This step can no longer be removed."
+						: (confirming?.paths ?? []).length > 0
+							? "Its paths and every step in them are removed too. Steps after it move up."
+							: "Its setup is lost. Steps after it move up, and fields mapped from it need new values.",
 				confirmLabel: "Remove",
+				confirmDisabled: !confirmationAllowed,
 				onCancel: WorkflowCanvasMessage.ClickedCancelRemove(),
 				onConfirm: WorkflowCanvasMessage.ConfirmedRemove(),
 			}),
