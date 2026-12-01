@@ -10,6 +10,7 @@ import { EmptyState } from "../Layout.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import {
 	BusyMark,
 	CellMarks,
@@ -335,6 +336,17 @@ const layoutOf = (props: TableProps, collapsed: ReadonlyArray<string>): Layout =
 	}
 	layouts.set(props.items, { key: cacheKey, properties: props.properties, layout })
 	return layout
+}
+
+const effectiveFocus = (layout: Layout, focus: TableModel["focus"]): NonNullable<TableModel["focus"]> => {
+	if (focus !== null && (focus.item === HEADER || layout.at.has(focus.item))) {
+		return layout.cells.includes(focus.key) ? focus : { item: focus.item, key: TITLE }
+	}
+	const first = layout.entries[0]
+	return {
+		item: first === undefined ? HEADER : first._tag === "Group" ? groupKey(first.group.value) : first.item.id,
+		key: TITLE,
+	}
 }
 
 const propertyOf = (props: TableProps, key: string): Property | undefined =>
@@ -1198,11 +1210,7 @@ export const Table = Html.component({
 			ClickedCell: ({ item, key }) => (model.armed ? edit(item, key) : $.evolve({ focus: { item, key } })),
 			DoubleClickedCell: ({ item, key }) => edit(item, key),
 			PressedKey: ({ key, shift, alt, mod }) => {
-				const first = layout.entries[0]
-				const focus = model.focus ?? {
-					item: first === undefined ? HEADER : first._tag === "Group" ? groupKey(first.group.value) : first.item.id,
-					key: TITLE,
-				}
+				const focus = effectiveFocus(layout, model.focus)
 				const row = focus.item === HEADER ? -1 : (layout.at.get(focus.item) ?? 0)
 				const col = Math.max(0, layout.cells.indexOf(focus.key))
 				const onHeader = focus.item === HEADER
@@ -1437,19 +1445,7 @@ export const Table = Html.component({
 		const refused = refusals(model.pending, props.items, props.outcomes).filter(
 			(r) => !model.dismissed.includes(r.request),
 		)
-		const firstEntry = layout.entries[0]
-		const focus =
-			model.focus !== null && (model.focus.item === HEADER || layout.at.has(model.focus.item))
-				? model.focus
-				: {
-						item:
-							firstEntry === undefined
-								? HEADER
-								: firstEntry._tag === "Group"
-									? groupKey(firstEntry.group.value)
-									: firstEntry.item.id,
-						key: TITLE,
-					}
+		const focus = effectiveFocus(layout, model.focus)
 		const editingProperty = model.editing === null ? undefined : propertyOf(props, model.editing.key)
 		const editingItem = model.editing === null ? undefined : layout.byId.get(model.editing.item)
 		const menuOpen = editingProperty !== undefined && editingItem !== undefined && menuKind(editingProperty)
@@ -1791,7 +1787,8 @@ export const Table = Html.component({
 				)
 		}
 
-		return h.div.attrs(sx(styles.root)).children(
+		const root = h.div.attrs({ "data-uicontext-collection": "", ...sx(styles.root) }).onMount(RestoreCollectionFocus())
+		return root.children(
 			actionBar,
 			noticeBar,
 			live,
