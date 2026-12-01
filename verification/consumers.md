@@ -2,13 +2,13 @@
 
 UiContext releases have two kinds of browser evidence. The [registry fixtures](registry-consumer/cases) exercise source installed into a fresh app. The consumer journeys below exercise UiContext in the apps that use it. Record the consumer revision, UiContext pin, exercised path, and result when qualifying a change.
 
-UiContext `02e45142c01b10cc1d8b9118504448f97646767f` passed the registry fixtures and fresh installs of `all` and `compact-dashboard`. Both installs typechecked every shipped source file and built a production app. Chrome exercised native form controls with compiled StyleX in the full install and heading focus and a native table in the compact install.
+UiContext `42aa7d5ec3ee3170750fecb355ccb757791d09b2` passed all seven registry fixtures and fresh installs of `all` and `compact-dashboard` with `compact-page-header`. Both installs typechecked every shipped source file and built a production app. Chrome exercised native form controls with compiled StyleX in the full install and heading focus and a native table in the compact install.
 
 ## Examples
 
-All nine apps use the shared `packages/ui` mirror. The workspace records source pins and app-specific browser evidence in its own notes. [Source pins](https://github.com/andyrewlee/examples/blob/73969fd30e7a1e22d90172b8664920880b3c2954/packages/ui/notes/uicontext.md) · [Examples handover](https://github.com/andyrewlee/examples/blob/ae383cb5159bec15cddbc4268d9d68f8931b8e24/docs/handoff.md)
+All nine apps use the shared `packages/ui` mirror. The workspace records source pins and app-specific browser evidence in its own notes. [Source pins](https://github.com/andyrewlee/examples/blob/5b04753b534464ea03e9255228b992a701f700b5/packages/ui/notes/uicontext.md) · [Examples handover](https://github.com/andyrewlee/examples/blob/2d3cd059a03faac5cb7cc1947fdf3181e98e5c9f/docs/handoff.md)
 
-Examples `73969fd30e7a1e22d90172b8664920880b3c2954` passed a frozen install, all 31 workspace typechecks with no cache hits, the stack typecheck, and repository lint. All nine fresh production web builds emitted JavaScript and StyleX stylesheets. Signed Chrome verified the journeys below on local Workerd. The HTML and referenced JavaScript and CSS matched the built assets byte for byte. The subsequent revision `ae383cb5` updated two documentation files.
+Examples `5b04753b534464ea03e9255228b992a701f700b5` passed a frozen install, all 31 workspace typechecks with no cache hits, the stack typecheck, and repository lint. All nine fresh production web builds emitted JavaScript and StyleX stylesheets. Signed Chrome verified the journeys below on local Workerd. The HTML and referenced JavaScript and CSS matched the built assets byte for byte. Subsequent Examples revision `2d3cd059` has the same shared UI and app web source trees.
 
 | Workflow | Representative browser journey |
 | --- | --- |
@@ -18,7 +18,7 @@ Examples `73969fd30e7a1e22d90172b8664920880b3c2954` passed a frozen install, all
 | Coding agent workspace | Open the service-user dialog with Enter, verify input focus and Escape focus return, and read the single created row after reload. |
 | Bot workspace | Create a bot, reopen it after reload, and render the shared connected-app catalog. |
 | Issue tracker | Create a team, use Enter on the native Board link, and return to the canonical List destination through Back and reload. |
-| Document workspace | Switch saved views by keyboard, keep the same grid mounted, and check saved filters, search revocation, and native new-tab navigation. |
+| Document workspace | Switch saved views by keyboard, keep the same grid mounted, save a filter with focus returning to the same trigger, and create a gallery with the separate Add view action. |
 | Starter app | Claim the workspace, invite a member, verify note privacy, edit a note, sign out and back in, and archive the persisted note in dark mode. |
 | Automation builder | Create a workflow, open its editor, and verify the same saved draft after reload and reopening it from the workflow list. |
 
@@ -32,6 +32,6 @@ The signed Search check at `73969fd3` repeated revocation, focus, and native lin
 
 The dashboard installs the compact dashboard registry source at UiContext `4d31733655306170694a7524b7566782a8272c10`. The app owns branding, routes, and services. [Dashboard source pin](https://github.com/checkfu/checkfu/blob/fb5449b7b5f07fa649325d9590894fa8aa538a8c/packages/ui/src/ui/uicontext/README.md)
 
-Dashboard revision `66045b95f44524487eabac3cbf44ca031ccad498` passed a frozen install, UI and app typechecks, production build, and 35 tests across six suites. Chrome exercised sign-in with draft retention, returning from Session details to a filtered and paged list, new Session admission, Automation preview, and an integration-triggered Automation. The browser suites serve the built dashboard with local API fixtures. The 30 bundle checks cover production screens and entry points.
+Dashboard revision `5551cbdffdef9468d39f01925e411bd6dfca2007` passed a frozen install, UI and app typechecks, production build, and 35 tests across six suites. Chrome exercised sign-in with draft retention, returning from Session details to a filtered and paged list, new Session admission, Automation preview, and an integration-triggered Automation. The browser suites serve the built dashboard with local API fixtures. The 30 bundle checks cover production screens and entry points. Subsequent dashboard revision `0e1a04f23` has the same app and UI source trees.
 
 Dashboard revision `ca369287` uses the compact page header on the New Session and New Automation screens. Chrome exercised Session admission and the Automation preview, and all 30 bundle checks passed. [Header adoption](https://github.com/checkfu/checkfu/pull/807)
