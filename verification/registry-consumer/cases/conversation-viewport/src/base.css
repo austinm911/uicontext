@@ -1,0 +1,11 @@
+:root {
+	font-family: system-ui, sans-serif;
+}
+
+.workspace {
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto;
+	gap: 8px;
+	block-size: 280px;
+	max-inline-size: 32rem;
+}
