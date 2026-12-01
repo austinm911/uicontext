@@ -252,7 +252,7 @@ code { font-family: var(--mono); }
 .block-buttons button { min-height: 1.875rem; padding-inline: .55rem; border: 1px solid transparent; border-radius: .375rem; background: transparent; color: var(--muted); font-size: .8125rem; font-weight: 550; cursor: pointer; }
 .block-buttons button:hover, .block-buttons button[aria-pressed="true"] { background: var(--raised); color: var(--ink); }
 .block-buttons button[aria-pressed="true"] { border-color: var(--line); }
-.block-modes button[aria-pressed="true"] { background: var(--surface); }
+.block-modes button[aria-selected="true"] { background: var(--surface); border-color: var(--line); color: var(--ink); }
 .starter-devices button { display: grid; min-width: 1.875rem; padding-inline: 0; place-items: center; }
 .block-demo, .block-code-pane { min-height: 30rem; }
 .block-demo { padding: clamp(.5rem, 2.6vw, 1.5rem); overflow-x: auto; background: var(--raised); border-radius: 0 0 .65rem .65rem; }

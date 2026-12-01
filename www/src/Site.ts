@@ -1,15 +1,19 @@
-import { Command, Head, Route, Router, UiSchema } from "@effect/ui"
+import { Command, Component, Head, Route, Router, UiSchema } from "@effect/ui"
 import type { View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Effect, Schema } from "effect"
 import { sx } from "../../src/Sx.ts"
 import { scheme } from "../../src/themes.stylex.ts"
-import { Blocks, BlocksCatalog, StandaloneBlock, blockOf, blocksHref } from "./Blocks.ts"
+import { BlocksCatalog, blockOf, blocksHref, starterOf } from "./BlockCatalog.ts"
 import { Catalog } from "./Catalog.ts"
 import { componentIndex, componentOf } from "./components.ts"
 import { ComponentDocument, DocsLayout, Intro, Installation, componentLinks, installationLinks } from "./Docs.ts"
 import { Icon } from "./icons.ts"
-import { StandaloneStarter, StarterDetail, starterOf } from "./Starters.ts"
+
+const Blocks = Component.lazy("Blocks", () => import("./Blocks.ts").then((module) => module.Blocks))
+const StarterDetail = Component.lazy("StarterDetail", () => import("./Starters.ts").then((module) => module.StarterDetail))
+const StandaloneBlock = Component.lazy("StandaloneBlock", () => import("./Blocks.ts").then((module) => module.StandaloneBlock))
+const StandaloneStarter = Component.lazy("StandaloneStarter", () => import("./Starters.ts").then((module) => module.StandaloneStarter))
 
 export const SiteRoute = Route.union({
 	Home: Route.make("/"),
@@ -75,6 +79,9 @@ export const Site = Html.component({
 		const item = route._tag === "Component" ? componentOf(route.params.slug) : undefined
 		const starter = route._tag === "Block" || route._tag === "BlockPreview" ? starterOf(route.params.slug) : undefined
 		const block = route._tag === "Block" || route._tag === "BlockPreview" ? blockOf(route.params.slug) : undefined
+		const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
+			result._tag === "Failure" ? "Couldn’t load this block. Reload to retry." : "Loading block…",
+		)
 		const content = (): View.Content<typeof Message.Type> => {
 			switch (route._tag) {
 				case "Home":
@@ -85,12 +92,12 @@ export const Site = Html.component({
 					break
 				case "Blocks": return BlocksCatalog(h, appearance)
 				case "Block":
-					if (starter !== undefined) return StarterDetail(h, { key: starter.slug, props: { slug: starter.slug } })
-					if (block !== undefined) return Blocks(h, { key: block.slug, props: { slug: block.slug } })
+					if (starter !== undefined) return StarterDetail(h, { key: starter.slug, props: { slug: starter.slug }, fallback })
+					if (block !== undefined) return Blocks(h, { key: block.slug, props: { slug: block.slug }, fallback })
 					break
 				case "BlockPreview":
-					if (starter !== undefined) return StandaloneStarter(h, starter.slug)
-					if (block !== undefined) return StandaloneBlock(h, block.slug)
+					if (starter !== undefined) return StandaloneStarter(h, { key: starter.slug, props: { slug: starter.slug }, fallback })
+					if (block !== undefined) return StandaloneBlock(h, { key: block.slug, props: { slug: block.slug }, fallback })
 					break
 			}
 			return h.div.attr("class", "not-found").children(h.h1.children("Page not found"), h.a.attr("href", componentIndex).children("Browse components"))
