@@ -1,6 +1,6 @@
 import { Command, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Effect, Schema } from "effect"
+import { Effect, Redacted, Schema } from "effect"
 import { Member, Members } from "../../../src/kit/Members.ts"
 import { Section } from "../Section.ts"
 
@@ -9,7 +9,7 @@ import { Section } from "../Section.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedInvite: { email: Schema.String, role: Schema.String },
-	CompletedInvite: { link: Schema.String },
+	CompletedInvite: { link: Schema.Redacted(Schema.String) },
 	RequestedRole: { person: Schema.String, role: Schema.String },
 	RequestedRemove: { person: Schema.String },
 })
@@ -18,7 +18,7 @@ const MakeLink = Command.make("Gallery.makeInvitation", { args: { email: Schema.
 	Effect.sleep("500 millis").pipe(
 		Effect.as(
 			Message.CompletedInvite({
-				link: `https://acme.example/join/inv-${email === "" ? "anyone" : "one"}?code=k7Qx2Lm9`,
+				link: Redacted.make(`https://acme.example/join/inv-${email === "" ? "anyone" : "one"}?code=k7Qx2Lm9`),
 			}),
 		),
 	),
@@ -36,7 +36,7 @@ export const MembersSection = Html.component({
 	name: "MembersSection",
 	model: Schema.Struct({
 		people: Schema.Array(Member),
-		invitation: Schema.NullOr(Schema.String),
+		invitation: Schema.NullOr(Schema.Redacted(Schema.String)),
 		inviting: Schema.Boolean,
 		error: Schema.NullOr(Schema.String),
 	}),

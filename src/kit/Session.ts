@@ -67,20 +67,24 @@ export class SignOut extends Command.Service<SignOut>()("session/SignOut", {
 /** How someone arrived: plain sign-in, the owner's claim link, or an invitation link. */
 export const Arrival = Schema.Union([
 	Schema.TaggedStruct("SignIn", {}),
-	Schema.TaggedStruct("Claim", { code: Schema.String }),
-	Schema.TaggedStruct("Join", { id: Schema.String, code: Schema.String }),
+	Schema.TaggedStruct("Claim", { code: Schema.Redacted(Schema.String) }),
+	Schema.TaggedStruct("Join", { id: Schema.String, code: Schema.Redacted(Schema.String) }),
 ])
 export type Arrival = typeof Arrival.Type
 
-/** The arrival a route's claim or invitation link stands for: a code makes it a claim or a join. */
+type RouteCode = string | Redacted.Redacted<string>
+
+const protectCode = (code: RouteCode) => typeof code === "string" ? Redacted.make(code) : code
+
+/** The arrival a route's claim or invitation link stands for. Accepts raw or already protected route codes. */
 export const arrivalOf = (link: {
-	readonly claim?: string | undefined
-	readonly join?: { readonly id: string; readonly code: string | undefined } | undefined
+	readonly claim?: RouteCode | undefined
+	readonly join?: { readonly id: string; readonly code: RouteCode | undefined } | undefined
 }): Arrival =>
 	link.claim !== undefined
-		? { _tag: "Claim", code: link.claim }
+		? { _tag: "Claim", code: protectCode(link.claim) }
 		: link.join !== undefined && link.join.code !== undefined
-			? { _tag: "Join", id: link.join.id, code: link.join.code }
+			? { _tag: "Join", id: link.join.id, code: protectCode(link.join.code) }
 			: { _tag: "SignIn" }
 
 export const InvitationPreview = Schema.Union([
@@ -91,7 +95,7 @@ export type InvitationPreview = typeof InvitationPreview.Type
 
 /** What an invitation link offers: the email it was sent to (if any) and the role. */
 export class Invitation extends Query.Service<Invitation>()("session/Invitation", {
-	args: { id: Schema.String, code: Schema.String },
+	args: { id: Schema.String, code: Schema.Redacted(Schema.String) },
 	success: InvitationPreview,
 	staleTime: "5 minutes",
 }) {
@@ -102,7 +106,7 @@ export class Invitation extends Query.Service<Invitation>()("session/Invitation"
 				id === ""
 					? Effect.succeed({ valid: false as const })
 					: http
-							.get(`/api/auth/invitation?id=${encodeURIComponent(id)}&code=${encodeURIComponent(code)}`)
+							.get(`/api/auth/invitation?id=${encodeURIComponent(id)}&code=${encodeURIComponent(Redacted.value(code))}`)
 							.pipe(
 								Effect.flatMap(HttpClientResponse.schemaBodyJson(InvitationPreview)),
 								// can't tell: let them try, and the sign-up says what's wrong
@@ -152,12 +156,12 @@ export class Authenticate extends Command.Service<Authenticate>()("session/Authe
 					arrival._tag === "SignIn"
 						? post("/api/auth/sign-in", { email, password: secret })
 						: arrival._tag === "Claim"
-							? post("/api/auth/sign-up", { email, name, password: secret, claimCode: arrival.code })
+							? post("/api/auth/sign-up", { email, name, password: secret, claimCode: Redacted.value(arrival.code) })
 							: post("/api/auth/sign-up", {
 									email,
 									name,
 									password: secret,
-									invitation: { id: arrival.id, code: arrival.code },
+									invitation: { id: arrival.id, code: Redacted.value(arrival.code) },
 								})
 				return call.pipe(Effect.provideService(HttpClient.HttpClient, http))
 			}
@@ -225,6 +229,8 @@ const styles = stylex.create({
 	full: { width: "100%" },
 })
 
+const noInvitation = { id: "", code: Redacted.make("") }
+
 /**
  * K-AUTH: sign in, or make an account from the owner's claim link or an invitation. One form with
  * real inputs (autocomplete, constraint validation); the password stays Redacted in the Model. An
@@ -245,7 +251,7 @@ export const AuthScreenNoDeps = Html.component({
 		invitation: {
 			query: Invitation,
 			args: ({ props }) =>
-				props.arrival._tag === "Join" ? { id: props.arrival.id, code: props.arrival.code } : { id: "", code: "" },
+				props.arrival._tag === "Join" ? { id: props.arrival.id, code: props.arrival.code } : noInvitation,
 		},
 	},
 }).make({

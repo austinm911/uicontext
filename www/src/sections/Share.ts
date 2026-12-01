@@ -1,7 +1,7 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Redacted, Schema } from "effect"
 import { Button } from "../../../src/Button.ts"
 import { RoleBadge, Share, ShareEntry, type ShareProps } from "../../../src/kit/Share.ts"
 import { sx } from "../../../src/Sx.ts"
@@ -118,7 +118,7 @@ export const ShareSection = Html.component({
 						note: "Agents you add act with the access you give them here.",
 						link: "https://example.com/p/q3-launch",
 						invite: model.invite
-							? { url: "https://example.com/join/7Hq2mV9x", note: "Joins as Can edit. Expires in 7 days." }
+							? { url: Redacted.make("https://example.com/join/7Hq2mV9x"), note: "Joins as Can edit. Expires in 7 days." }
 							: { note: "Anyone with the link can join as Can edit." },
 						layout: "dialog",
 						open: model.open,
