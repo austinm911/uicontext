@@ -1146,6 +1146,11 @@
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
         },
         {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
           "path": "src/kit/Table.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Table.ts"
@@ -1225,6 +1230,11 @@
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
         },
         {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -1287,6 +1297,11 @@
           "path": "src/kit/Property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -1479,6 +1494,11 @@
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
         },
         {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
           "path": "src/kit/Timeline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Timeline.ts"
@@ -1541,6 +1561,11 @@
           "path": "src/kit/Property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -2980,6 +3005,11 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -4630,6 +4660,11 @@
           "target": "~/src/ui/uicontext/components/kit/PullRequest.ts"
         },
         {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
           "path": "src/kit/RouteNav.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/RouteNav.ts"
@@ -4847,6 +4882,11 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -5134,6 +5174,11 @@
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
         },
         {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
           "path": "src/themes.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/themes.stylex.ts"
@@ -5360,6 +5405,11 @@
           "path": "src/kit/Property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
         },
         {
           "path": "src/kit/Table.ts",

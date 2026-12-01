@@ -5,7 +5,7 @@ import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
-import { Detail, DetailEvents, DetailMessage, type DetailProps } from "../src/kit/Detail.ts"
+import { Detail, DetailEvents, DetailMessage, DetailModel, type DetailProps } from "../src/kit/Detail.ts"
 import { Item, Outcome, type Property, Value } from "../src/kit/Property.ts"
 
 // K-DETAIL: property edits as requests, the title, header actions (a destructive one names its
@@ -102,6 +102,33 @@ describe("Detail logic", () => {
 		const request = s.model.pending[0]!.request
 		s.emitted(DetailEvents.RequestedEdit({ request, item: "t1", key: "title", value: "Fix the CSV export" }))
 	})
+
+	it("keeps pending requests in history and gives a restored edit a fresh identity", () => {
+		const original = Story.start(Detail, props())
+		original.send(DetailMessage.CommittedEdit({ key: "estimate", value: 8 }))
+		const saved = Detail.definition.restore
+		if (typeof saved !== "function") throw new Error("Detail must preserve its state in history")
+		const snapshot = Schema.decodeUnknownSync(DetailModel)(saved(original.model, props()))
+		expect(snapshot.pending).toEqual(original.model.pending)
+
+		const edit = DetailMessage.CommittedEdit({ key: "flagged", value: true })
+		original.send(edit)
+		const restored = Story.start(Detail, props()).given(snapshot).send(edit)
+		expect(restored.model.pending.at(-1)!.request).not.toBe(original.model.pending.at(-1)!.request)
+		expect(restored.model.pending[0]).toEqual(original.model.pending[0])
+	})
+
+	it("replays recorded edits with the same request identity", () =>
+		run(Effect.gen(function* () {
+			const root = yield* TestHost.mount(Detail, props())
+			yield* TestHost.settle
+			root.send(DetailMessage.CommittedEdit({ key: "estimate", value: 8 }))
+			yield* TestHost.settle
+			const replay = Story.fromLog(Detail, root.log())
+			expect(replay.replayed).toBeGreaterThan(0)
+			expect(replay.divergence).toBeUndefined()
+			expect(replay.model.pending).toEqual(root.model()?.pending)
+		})))
 
 	it("edits nothing when the page is read-only", () => {
 		const s = Story.start(Detail, props({ readOnly: "This issue is in the trash." }))

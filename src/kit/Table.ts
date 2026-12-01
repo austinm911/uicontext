@@ -40,6 +40,7 @@ import {
 	Value,
 	ValueView,
 } from "./Property.ts"
+import { makeRequestNonce } from "./RequestNonce.ts"
 
 // K-TABLE: a data grid of typed columns. A real <table> in the WAI-ARIA grid pattern: one Tab
 // stop, arrows move between cells (the header row included), Enter or F2 edits, typing starts an
@@ -1069,10 +1070,19 @@ export const Table = Html.component({
 	model: TableModel,
 	message: TableMessage,
 	events: TableEvents,
-	restore: (model) => ({ ...model, editing: null, draft: "", query: "", scroll: null, resizing: null, armed: false }),
+	restore: (model) => ({
+		...model,
+		nonce: makeRequestNonce(),
+		editing: null,
+		draft: "",
+		query: "",
+		scroll: null,
+		resizing: null,
+		armed: false,
+	}),
 }).make({
 	init: () => ({
-		nonce: Date.now().toString(36),
+		nonce: makeRequestNonce(),
 		seq: 0,
 		focus: null,
 		selected: [],

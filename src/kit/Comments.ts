@@ -10,6 +10,7 @@ import { color, font, radius, space } from "../tokens.stylex.ts"
 import { timeText } from "./Activity.ts"
 import { Actor } from "./Attribution.ts"
 import { Prose } from "./Prose.ts"
+import { makeRequestNonce } from "./RequestNonce.ts"
 
 // K-COMMENTS: threaded comments on an object. Each thread is a discussion (a page's inline
 // discussion has the text it's about); replies follow. Bodies are Markdown through Prose, and
@@ -426,10 +427,10 @@ export const Comments = Html.component({
 	model: CommentsModel,
 	message: CommentsMessage,
 	events: CommentsEvents,
-	restore: (model) => ({ ...model, mention: null }),
+	restore: (model) => ({ ...model, nonce: makeRequestNonce(), mention: null }),
 }).make({
 	init: () => ({
-		nonce: Date.now().toString(36),
+		nonce: makeRequestNonce(),
 		seq: 0,
 		drafts: {},
 		carets: {},
