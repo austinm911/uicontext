@@ -1,7 +1,7 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Locator, TestHost } from "@effect/ui/testing"
-import { Effect, Fiber, Layer, Schema, type Scope } from "effect"
+import { Effect, Fiber, Layer, Option, Schema, Stream, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { AgentConfirm, AgentConfirmQueue, fieldsOf, forPeople, make } from "../src/agent/AgentConfirm.ts"
@@ -71,9 +71,9 @@ const setup = (confirm = true) =>
 		const registry = Agent.makeRegistry()
 		const { queue, policy } = yield* make()
 		const tools = makeTools({ registry, allow: { actions: ["Bin.*"] }, policy })
-		const act = (steps: ReadonlyArray<any>) =>
+		const act = (steps: ReadonlyArray<any>, signal = new AbortController().signal) =>
 			Effect.promise(() =>
-				tools.find((t) => t.name === "page_act")!.execute({ steps }, new AbortController().signal),
+				tools.find((t) => t.name === "page_act")!.execute({ steps }, signal),
 			) as Effect.Effect<any>
 		const root = yield* TestHost.mount(Page, { confirm }).pipe(
 			Effect.provide(
@@ -106,6 +106,24 @@ const shown = (root: { readonly text: () => string }, text = "Delete everything"
 	})
 
 describe("AgentConfirm", () => {
+	it("clears cancelled confirmation without running the rest of the batch", () =>
+		run(
+			Effect.gen(function* () {
+				const { root, act, queue } = yield* setup()
+				const abort = new AbortController()
+				const rename = (label: string) => ({ id: "bin", action: "ClickedLabel", input: { label } })
+				const fiber = yield* Effect.forkChild(act([rename("Before"), empty, rename("After")], abort.signal))
+				yield* shown(root)
+				expect(root.text()).toContain("Before:4")
+				abort.abort()
+				expect(yield* Fiber.join(fiber)).toEqual({ error: "The tool was cancelled." })
+				yield* TestHost.settle
+				expect(root.text()).toContain("Before:4")
+				expect(root.text()).not.toContain("Delete everything")
+				expect(yield* queue.current.pipe(Stream.runHead)).toEqual(Option.some(null))
+			}),
+		))
+
 	it("holds a consequential step until a person allows it, naming the component, action and target", () =>
 		run(
 			Effect.gen(function* () {
