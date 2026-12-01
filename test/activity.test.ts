@@ -26,7 +26,7 @@ const entries: ReadonlyArray<ActivityEntry> = [
 		id: "c",
 		by: agent,
 		onBehalfOf: ada,
-		via: "Slack",
+		via: "team chat",
 		action: "added the label",
 		to: { label: "Bug" },
 		at: "2026-11-29T10:04:00Z",
@@ -40,7 +40,7 @@ describe("Activity", () => {
 	})
 
 	it("words an agent's entry with the person it acted for", () => {
-		expect(entryText(entries[2]!)).toBe("Scout for Ada via Slack added the label to Bug")
+		expect(entryText(entries[2]!)).toBe("Scout for Ada via team chat added the label to Bug")
 	})
 
 	it("says how long ago", () => {

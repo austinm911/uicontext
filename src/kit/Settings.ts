@@ -6,7 +6,7 @@ import * as stylex from "@stylexjs/stylex"
 
 // K-SETTINGS: a settings page's body, a scrolling column of titled sections, each a heading, a
 // sentence about it, an optional control beside the heading, and a card that holds the controls.
-// View functions; rows of switches and choices are SettingList (SettingList.ts). From claude-tag.
+// Use SettingList for rows of switches and choices.
 
 export const settingsStyles = stylex.create({
 	body: { flexGrow: 1, minHeight: 0, overflowY: "auto" },

@@ -27,7 +27,7 @@ export const SearchResult = Schema.Struct({
 	snippet: Schema.optional(Schema.String),
 	/** where it lives: "Engineering › Specs" */
 	path: Schema.optional(Schema.String),
-	/** the source's label: "Pages", "Slack" */
+	/** The source label, such as "Pages" or "Messages". */
 	source: Schema.optional(Schema.String),
 	/** a quiet detail: "Edited 3 days ago", already formatted by the app */
 	meta: Schema.optional(Schema.String),
