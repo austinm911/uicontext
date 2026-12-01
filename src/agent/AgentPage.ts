@@ -117,7 +117,11 @@ const StepInput = Schema.Struct({
 })
 const ActInput = Schema.Struct({ steps: Schema.Array(StepInput).check(Schema.isMinLength(1), Schema.isMaxLength(10)) })
 const SnapshotInput = Schema.Struct({ cursor: Schema.optional(Schema.Int) })
-const QueryInput = Schema.Struct({ id: Schema.String, cursor: Schema.optional(Schema.Int) })
+const QueryInput = Schema.Struct({
+	id: Schema.String,
+	cursor: Schema.optional(Schema.Int),
+	action: Schema.optional(Schema.String),
+})
 
 /** The page's tools, built over a registry. Exposed for tests; `layer` registers them. */
 export const makeTools = (options: {
@@ -230,22 +234,43 @@ export const makeTools = (options: {
 		},
 		{
 			name: "page_query",
-			title: "Choices in a component",
+			title: "Component choices or action input",
 			description:
-				"Lists the choices inside one component, such as a picker's options, by its id from page_snapshot. Pass the returned cursor to continue.",
+				"Lists the choices inside one component, such as a picker's options, by its id from page_snapshot. Pass the returned cursor to continue. Supply an action name instead to discover its input schema.",
 			inputSchema: json(QueryInput),
 			annotations: { readOnlyHint: true, untrustedContentHint: true },
 			execute: (input, signal) =>
 				run(
 					signal,
 					Effect.gen(function* () {
-						const { id, cursor } = yield* decode(QueryInput, input)
+						const { id, cursor, action } = yield* decode(QueryInput, input)
 						const entry = registry.get(id)
 						if (entry === undefined || !listed(allow, entry)) {
 							return yield* new AgentError({
 								reason: "unknown-component",
 								message: `Nothing on the page has the id ${id}.`,
 							})
+						}
+						if (action !== undefined) {
+							if (cursor !== undefined) {
+								return yield* new AgentError({ reason: "invalid-input", message: "Action queries do not take a cursor." })
+							}
+							const match = allowedAction(allow, entry, action) ? entry.actions().find((item) => item.name === action) : undefined
+							if (match === undefined) {
+								return yield* new AgentError({ reason: "not-allowed", message: "This action is unavailable." })
+							}
+							const target = match.consequential ? (match.targetPerInput ? "per input" : entry.target(action) ?? null) : undefined
+							return {
+								id,
+								action: {
+									name: match.name,
+									description: match.description,
+									input: match.input,
+									consequential: match.consequential,
+									targetPerInput: match.targetPerInput,
+									...(target === undefined ? {} : { target }),
+								},
+							}
 						}
 						const { items, next } = page(entry.choices() ?? [], cursor ?? 0)
 						return next === undefined ? { id, choices: items } : { id, choices: items, next }
