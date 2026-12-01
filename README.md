@@ -80,6 +80,8 @@ Increment `sync.revision` and clear the acknowledgement for restores, component 
 
 Pass `correctionOutcome: null` to keep the `MemoryViewer` editor open while the app saves. Put the displayed record's opaque revision in `entries[].revision`. The viewer captures it when the editor opens and returns it as `RequestedCorrect.baseRevision` beside a unique `request`. Use the base revision in the app's write. Return `{ request, refused: null }` when the saved entry is ready to display, or `{ request, refused: "…" }` to keep the draft and show the refusal.
 
+Keep the viewer mounted while paging within the same memory scope. The correction draft and its base revision stay with the original entry. When that entry leaves the view, the person can return to it or cancel the draft from the current page.
+
 When reset affects more than the loaded rows, pass `resetScope: { count }`, `resetScope: { description }`, or both. Use the authoritative number of remembered entries affected or a description of what the last confirmation removes. The agent confirms the same scope. [Memory viewer example](www/src/sections/Memory.ts)
 
 ### Protect invitation and webhook credentials
