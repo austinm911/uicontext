@@ -35,10 +35,10 @@ const Host = Html.component({
 			slots: { content: Thread(h, {
 				label: "Messages",
 				messages: model.messages.map((text, index) => ({ id: String(index), author: assistant, at: "Now", text })),
-				pending: { author: assistant, children: Stream(h, {
+				pending: { author: assistant, children: [Stream(h, {
 					status: "streaming",
 					text: Array.from({ length: model.lines }, (_, index) => `Streaming line ${index + 1}`).join("\n\n"),
-				}) },
+				})] },
 			}) },
 		}),
 		Composer(h, {
