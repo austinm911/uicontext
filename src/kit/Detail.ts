@@ -851,7 +851,7 @@ export const Detail = Html.component({
 												...menuItems.map((mi) => {
 													const option = menuOptions.find((o) => o.value === mi.value)
 													const body = [
-														option?.glyph !== undefined && GlyphView(h, option.glyph),
+														option?.glyph !== undefined && GlyphView(h, option.glyph).attr("aria-hidden", "true"),
 														h.span.attrs(sx(styles.menuItemText)).children(mi.label),
 													]
 													return multi
@@ -870,10 +870,14 @@ export const Detail = Html.component({
 																)
 														: menu
 																.item({ element: h.div, value: mi.value })
-																.attrs(sx(styles.menuItem))
+																				.attrs({
+																					...sx(styles.menuItem),
+																					"aria-current": mi.checked === true ? "true" : undefined,
+																				})
 																.children(
 																	...body,
-																	mi.checked === true && h.span.attrs(sx(styles.menuCheck)).children("✓"),
+																					mi.checked === true &&
+																						h.span.attrs({ ...sx(styles.menuCheck), "aria-hidden": "true" }).children("✓"),
 																)
 												}),
 												menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children("No matches"),
