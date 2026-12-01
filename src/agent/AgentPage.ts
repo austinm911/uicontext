@@ -70,6 +70,8 @@ export interface TaskTool {
 	readonly target: { readonly id: string; readonly action: string }
 	/** the task's input, as the agent sees it; the component's Message schema checks it again */
 	readonly input: Schema.Top
+	/** Require the caller to acknowledge the observed target separately from the action input. */
+	readonly targetAcknowledgement?: "explicit"
 	readonly consequential?: boolean
 }
 
@@ -211,6 +213,8 @@ export const makeTools = (options: {
 			Effect.mapError((issue) => new AgentError({ reason: "invalid-input", message: String(issue).slice(0, 300) })),
 		)
 
+	const taskEnvelope = Schema.Struct({ input: Schema.Json, target: Schema.Json })
+
 	const tools: Array<WebMcp.Tool> = [
 		{
 			name: "page_snapshot",
@@ -305,18 +309,23 @@ export const makeTools = (options: {
 
 	for (const task of options.tasks ?? []) {
 		if (!(allow.tasks ?? []).includes(task.name)) continue
+		const explicitTarget = task.targetAcknowledgement === "explicit"
+		const taskInput = task.input as Schema.Codec<unknown, unknown>
 		tools.push({
 			name: task.name,
 			title: task.title,
 			description: task.description,
-			inputSchema: json(task.input),
+			inputSchema: json(explicitTarget ? Schema.Struct({ input: task.input, target: Schema.Json }) : task.input),
 			annotations: task.consequential === true ? { consequentialHint: true } : {},
 			execute: (input, signal) =>
 				run(
 					signal,
-					runStep({ id: task.target.id, action: task.target.action, input }, true).pipe(
-						Effect.map(({ after }) => ({ after })),
-					),
+					Effect.gen(function* () {
+						const wire = explicitTarget ? yield* decode(taskEnvelope, input) : { input, target: undefined }
+						if (explicitTarget) yield* decode(taskInput, wire.input)
+						const { after } = yield* runStep({ id: task.target.id, action: task.target.action, ...wire }, true)
+						return { after }
+					}),
 				),
 		})
 	}

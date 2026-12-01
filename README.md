@@ -58,6 +58,8 @@ Use `data-table` for a semantic, read-only collection and `table` for an interac
 
 Call `page_snapshot` for component IDs and actions, then call `page_query` with `id` and `action` to inspect that action’s input schema before using `page_act`.
 
+A named task with `targetAcknowledgement: "explicit"` takes `{ input, target }`. The task definition's `target` routes the action, and the caller's `target` acknowledges the state the action applies to.
+
 ## Develop
 
 ```sh

@@ -4,7 +4,7 @@ import { TestHost } from "@effect/ui/testing"
 import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
-import { makeTools } from "../src/agent/AgentPage.ts"
+import { makeTools, type TaskTool } from "../src/agent/AgentPage.ts"
 
 // A small component with a contract, driven through the page's real tools on TestHost.
 
@@ -76,13 +76,14 @@ const Page = Html.component({
 	view: (h, model) => h.div.children(model.shown && Panel(h, { key: "a", props: { name: "a" } })),
 })
 
-const setup = (policy: "default" | "allow-all" = "default") =>
+const setup = (policy: "default" | "allow-all" = "default", tasks: ReadonlyArray<TaskTool> = []) =>
 	Effect.gen(function* () {
 		const registry = Agent.makeRegistry()
 		const activity: Array<unknown> = []
 		const tools = makeTools({
 			registry,
-			allow: { actions: ["Panel.ClickedToggle", "Panel.ChoseSize", "Panel.ClickedClear"] },
+			allow: { actions: ["Panel.ClickedToggle", "Panel.ChoseSize", "Panel.ClickedClear"], tasks: tasks.map((task) => task.name) },
+			tasks,
 			policy: {
 				decide: (step) => Effect.succeed(policy === "allow-all" ? "allow" : step.consequential ? "refuse" : "allow"),
 			},
@@ -101,6 +102,24 @@ const run = <A, E>(effect: Effect.Effect<A, E, TestHost.TestHost | Scope.Scope>)
 	Effect.runPromise(effect.pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
 describe("the agent layer", () => {
+	it("requires an explicit, matching target for an opted-in task", () =>
+		run(Effect.gen(function* () {
+			const { tool } = yield* setup("allow-all", [{
+				name: "clear_panel",
+				title: "Clear panel",
+				description: "Clear the currently observed panel",
+				target: { id: "panel:a", action: "ClickedClear" },
+				input: Schema.Struct({}),
+				targetAcknowledgement: "explicit",
+				consequential: true,
+			}])
+			const clear = tool("clear_panel")
+			expect(yield* clear({ input: {} })).toHaveProperty("error")
+			expect(yield* clear({ input: {}, target: { items: 1 } })).toHaveProperty("error")
+			const target = { items: 3, scope: { order: ["first", "last"], kind: "panel" } }
+			expect(yield* clear({ input: {}, target })).toEqual({ after: { on: false, size: "md", items: 0 } })
+		})))
+
 	it("discovers the input schema of an available action", () =>
 		run(
 			Effect.gen(function* () {
