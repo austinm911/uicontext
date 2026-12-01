@@ -1,0 +1,60 @@
+:root {
+	color-scheme: light dark;
+	font-family: "Avenir Next", "Segoe UI", sans-serif;
+	color: light-dark(#171717, #ededed);
+	background: light-dark(#fafafa, #151515);
+	--border: light-dark(#dedede, #3a3a3a);
+	--muted: light-dark(#575757, #b5b5b5);
+}
+
+body {
+	margin: 0;
+}
+
+main {
+	box-sizing: border-box;
+	max-inline-size: 48rem;
+	margin-inline: auto;
+	padding: clamp(2.5rem, 7vw, 5rem) 1.25rem;
+}
+
+h1,
+h2 {
+	margin: 0;
+	font-size: clamp(1.85rem, 4vw, 2.5rem);
+	font-weight: 650;
+	letter-spacing: -0.045em;
+	line-height: 1.1;
+}
+
+h2 {
+	font-size: 1.25rem;
+	letter-spacing: -0.025em;
+}
+
+header p {
+	max-inline-size: 34rem;
+	margin: 0.75rem 0 2rem;
+	color: var(--muted);
+	line-height: 1.6;
+}
+
+.table {
+	block-size: 15rem;
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: 0.5rem;
+}
+
+.feedback {
+	min-block-size: 1.5em;
+	margin: 0.65rem 0 0;
+	color: var(--muted);
+	font-size: 0.875rem;
+}
+
+.contract-examples { display: grid; gap: 2rem; }
+.contract-notes { display: grid; gap: .75rem; }
+.contract-notes [contenteditable] { padding: .75rem; border: 1px solid var(--border); border-radius: .5rem; }
+.contract-notes output, .contract-notes > p { color: var(--muted); font-size: .875rem; }
+.contract-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
