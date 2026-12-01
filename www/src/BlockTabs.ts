@@ -1,7 +1,8 @@
 import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
-import { makeTabs } from "@effect/ui-kit"
+import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
+import { Tabs } from "../../src/kit/Tabs.ts"
 import { blockHref, blocksHref, type BlockEntry } from "./BlockCatalog.ts"
 import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
@@ -9,7 +10,25 @@ import { Icon } from "./icons.ts"
 
 export const BlockMode = Schema.Literals(["Preview", "Code"])
 type BlockMode = typeof BlockMode.Type
-const Tabs = makeTabs({ value: BlockMode })
+const items = [
+	{ value: "Preview", label: "Preview", keepMounted: true },
+	{ value: "Code", label: "Code" },
+] as const
+
+const styles = stylex.create({
+	root: { borderWidth: 1, borderStyle: "solid", borderColor: "var(--line)", borderRadius: ".65rem", backgroundColor: "var(--surface)" },
+	toolbar: {
+		justifyContent: "space-between", gap: ".5rem", minHeight: "3rem", paddingBlock: ".375rem", paddingInline: ".625rem",
+		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: "var(--line)",
+	},
+	list: { backgroundColor: "var(--raised)", borderRadius: ".45rem", padding: ".125rem", gap: ".25rem" },
+	tab: {
+		minHeight: "1.875rem", paddingInline: ".55rem", fontSize: ".8125rem", fontWeight: 550, borderRadius: ".375rem",
+		color: { default: "var(--muted)", ":hover": "var(--ink)" },
+		backgroundColor: { default: "transparent", ":hover": "var(--hover)" },
+	},
+	current: { backgroundColor: { default: "var(--surface)", ":hover": "var(--surface)" }, borderColor: "var(--line)", color: "var(--ink)" },
+})
 
 export const BlockTabs = <M>(
 	h: Html.H<M>,
@@ -22,21 +41,17 @@ export const BlockTabs = <M>(
 	},
 ) =>
 	Tabs(h, {
-		props: {
-			value: options.mode,
-			tabs: [{ value: "Preview", keepMounted: true }, { value: "Code" }],
-		},
-		onEmit: { Selected: ({ value }) => options.select(value) },
-		view: (tabs) => tabs.root(h.div.attr("class", "block-example")).children(
-			h.div.attr("class", "block-toolbar").children(
-				tabs.list(h.div.attrs({ "aria-label": "Block view", class: "block-buttons block-modes" })).children(
-					BlockMode.literals.map((value) => tabs.tab({ element: h.button, value }).children(value)),
-				),
-				options.actions,
-			),
-			tabs.panel({ element: h.div, value: "Preview" })?.children(options.preview),
-			tabs.panel({ element: h.div, value: "Code" })?.children(options.source()),
-		),
+		label: "Block view",
+		value: options.mode,
+		items,
+		onSelect: options.select,
+		actions: options.actions,
+		style: styles.root,
+		toolbarStyle: styles.toolbar,
+		listStyle: styles.list,
+		tabStyle: styles.tab,
+		currentStyle: styles.current,
+		panel: (value) => value === "Preview" ? options.preview : options.source(),
 	})
 
 export const BlockBack = <M>(h: Html.H<M>, href: string, label: string) =>
@@ -52,5 +67,5 @@ export const BlockDetailHeader = <M>(h: Html.H<M>, { slug, title, description }:
 	)
 
 export const FullBlockPreview = <M>(h: Html.H<M>, slug: string) =>
-	h.a.attrs({ href: `${blockHref(slug)}/preview`, target: "_blank", rel: "noopener" })
+	h.a.attrs({ class: "block-full-preview", href: `${blockHref(slug)}/preview`, target: "_blank", rel: "noopener" })
 		.children("Full preview", Icon(h, "diagonal", 14))

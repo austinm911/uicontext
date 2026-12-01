@@ -30,7 +30,7 @@ const form: Case = { name: "form-controls", items: ["form-controls"] }
 const cases: ReadonlyArray<Case> = values.template && values.items
 	? [{ name: "custom", template: resolve(values.template), items: values.items.split(",") }]
 	: [form, { name: "picker", items: ["picker"] }, { name: "editor", items: ["editor"] },
-		{ name: "route-nav", items: ["route-nav"] },
+		{ name: "route-nav", items: ["route-nav"] }, { name: "tabs", items: ["tabs"] },
 		{ name: "menu-dialog", items: ["detail", "dialog"] }, {
 		name: "agent-table",
 		items: ["agent-tools", "agent-confirm", "table"],

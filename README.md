@@ -64,6 +64,8 @@ FormField(h, {
 
 Use `data-table` for a semantic, read-only collection and `table` for an interactive, virtualized record grid. Route queries, mutations, and permissions live in the app's Effect UI services. For WebMCP, install `agent-tools` and provide an explicit action allow list in your app.
 
+Use `tabs` for panels within a page and `route-nav` for destinations with their own URLs. Tabs support separate kept-mounted panels for editors and a shared panel for views that update one grid. When updating a copied item, review its dependency files alongside the changes and keep your app’s token values where it customizes the theme.
+
 ### Agent IDs across surfaces
 
 `ArtifactCard` defaults its `agentId` to `artifact:${id}`. `ArtifactViewer` defaults to `artifact-viewer:${id}`. When two instances share an agent registry and can mount at the same time, including during navigation, give each instance a stable, distinct `agentId`. For example, two cards for the same file can use `artifact:task:${id}` and `artifact:make:${id}`. Keep `id` as the artifact's identifier in your app.

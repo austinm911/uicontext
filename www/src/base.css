@@ -242,17 +242,14 @@ code { font-family: var(--mono); }
 }
 
 .block-example { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: .65rem; }
-.block-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; min-height: 3rem; padding: .375rem .625rem; border-bottom: 1px solid var(--line); }
-.block-toolbar a, .block-back { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.875rem; color: var(--muted); font-size: .8125rem; text-decoration: none; white-space: nowrap; }
-.block-toolbar a:hover, .block-back:hover { color: var(--ink); text-decoration: underline; }
+.block-full-preview, .block-back { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.875rem; color: var(--muted); font-size: .8125rem; text-decoration: none; white-space: nowrap; }
+.block-full-preview:hover, .block-back:hover { color: var(--ink); text-decoration: underline; }
 .block-actions, .block-buttons { display: flex; align-items: center; gap: .25rem; }
 .block-actions { margin-inline-start: auto; gap: .55rem; }
 .block-buttons { flex-wrap: wrap; }
-.block-modes { border-radius: .45rem; padding: .125rem; background: var(--raised); }
 .block-buttons button { min-height: 1.875rem; padding-inline: .55rem; border: 1px solid transparent; border-radius: .375rem; background: transparent; color: var(--muted); font-size: .8125rem; font-weight: 550; cursor: pointer; }
 .block-buttons button:hover, .block-buttons button[aria-pressed="true"] { background: var(--raised); color: var(--ink); }
 .block-buttons button[aria-pressed="true"] { border-color: var(--line); }
-.block-modes button[aria-selected="true"] { background: var(--surface); border-color: var(--line); color: var(--ink); }
 .starter-devices button { display: grid; min-width: 1.875rem; padding-inline: 0; place-items: center; }
 .block-demo, .block-code-pane { min-height: 30rem; }
 .block-demo { padding: clamp(.5rem, 2.6vw, 1.5rem); overflow-x: auto; background: var(--raised); border-radius: 0 0 .65rem .65rem; }

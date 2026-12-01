@@ -47,6 +47,7 @@ const previews = {
 	"suggest": Component.lazy("SuggestSection", () => import("./Suggest.ts").then((m) => m.SuggestSection)),
 	"summary": Component.lazy("SummarySection", () => import("./Summary.ts").then((m) => m.SummarySection)),
 	"table": Component.lazy("TableSection", () => import("./Table.ts").then((m) => m.TableSection)),
+	"tabs": Component.lazy("TabsSection", () => import("./Tabs.ts").then((m) => m.TabsSection)),
 	"timeline": Component.lazy("TimelineSection", () => import("./Timeline.ts").then((m) => m.TimelineSection)),
 	"usage": Component.lazy("UsageSection", () => import("./Usage.ts").then((m) => m.UsageSection)),
 }
