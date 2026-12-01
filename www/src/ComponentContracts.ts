@@ -23,7 +23,8 @@ export const contracts = {
 		file: "entry.ts",
 		guidance: [
 			"Set submissionOutcome to null on the first mount and keep the composer keyed to the conversation. Sent includes the draft and a request ID. Send it through your app command.",
-			"Return that request ID with refused set to null once your app accepts or queues the message. Return a refusal the person can act on if the send fails. The draft and selected files stay available for retry.",
+			"Return that request ID with refused set to null once your app accepts or queues the message. For a confirmed refusal, explain what the person can do next. The draft and selected files stay available for retry.",
+			"If the connection drops before you get a receipt, the write may already have succeeded. Retain the draft and check for the saved message. If you retry the same send, reuse the original command ID and payload.",
 		],
 	},
 	"agent-tools": {
