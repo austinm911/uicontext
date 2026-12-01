@@ -22,6 +22,27 @@ const base: RoutineCardProps = {
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
 
 describe("RoutineCard", () => {
+	it("keeps the schedule draft when rescheduling is revoked", () =>
+		scoped(
+			Effect.gen(function* () {
+				const s = yield* Story.make(RoutineCard, base)
+				s.send({ _tag: "ClickedEditSchedule" }).emitted(
+					RoutineCardEvents.RequestedPreview({ id: "r1", text: "Every weekday at 9am", timeZone: "America/New_York" }),
+				)
+				s.send({ _tag: "UpdatedSchedule", text: "every hour" }).emitted(
+					RoutineCardEvents.RequestedPreview({ id: "r1", text: "every hour", timeZone: "America/New_York" }),
+				)
+				s.props({ ...base, can: [] })
+				s.send({ _tag: "SubmittedSchedule" })
+				expect(s.model.editing).toBe(true)
+				expect(s.model.draft).toBe("every hour")
+				s.props(base)
+				s.send({ _tag: "SubmittedSchedule" }).emitted(
+					RoutineCardEvents.RequestedReschedule({ id: "r1", text: "every hour", timeZone: "America/New_York" }),
+				)
+			}),
+		))
+
 	it("asks to pause, test and reschedule, and previews what's typed", () =>
 		scoped(
 			Effect.gen(function* () {
