@@ -114,20 +114,22 @@ const isSending = (model: ComposerModel) => model.submission?.request != null
 const canSubmit = (model: ComposerModel, props: ComposerProps) =>
 	(props.disabledReason ?? null) === null && !isSending(model) && model.draft.trim() !== ""
 
+const ComposerSnapshot = Schema.Struct({
+	draft: Schema.String,
+	busy: Schema.Boolean,
+	disabledReason: Schema.NullOr(Schema.String),
+	sending: Schema.optional(Schema.Boolean),
+	refusal: Schema.optional(Schema.String),
+})
+
 /** Agents write a message and send it, as a person would. */
-const ComposerAgent = Agent.contract({
+const ComposerAgent = Agent.contract<ComposerModel, ComposerProps, typeof ComposerMessage.Type, typeof ComposerSnapshot.Type>({
 	component: "Composer",
 	message: ComposerMessage,
-	id: (props: ComposerProps) => props.agentId ?? `composer:${props.label}`,
-	label: (_model: ComposerModel, props) => props.label,
+	id: (props) => props.agentId ?? `composer:${props.label}`,
+	label: (_model, props) => props.label,
 	snapshot: {
-		schema: Schema.Struct({
-			draft: Schema.String,
-			busy: Schema.Boolean,
-			disabledReason: Schema.NullOr(Schema.String),
-			sending: Schema.optional(Schema.Boolean),
-			refusal: Schema.optional(Schema.String),
-		}),
+		schema: ComposerSnapshot,
 		from: (model, props) => ({
 			draft: model.draft,
 			busy: props.busy === true,
