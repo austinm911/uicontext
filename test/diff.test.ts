@@ -47,15 +47,25 @@ describe("K-DIFF's algorithm", () => {
 
 	it("groups changes into hunks keyed by their start lines, with context", () => {
 		const result = hunks(diffLines(before, after), 2)
-		expect(result.map((h) => h.key)).toEqual(["1-1", "12-12"])
+		expect(result.map((h) => h.key)).toEqual(["1-1", "11-11"])
 		expect(result[0]).toMatchObject({ added: 1, removed: 1 })
-		expect(result[1]).toMatchObject({ added: 1, removed: 0 })
+		expect(result[1]).toMatchObject({ added: 2, removed: 1 })
 		// close changes share one hunk
 		expect(hunks(diffLines(before, after), 6)).toHaveLength(1)
 	})
 
+	it("round-trips line endings, including newline-only decisions", () => {
+		for (const [before, after] of [["x\n", "x"], ["x", "x\n"], ["a\r\nb\r\n", "a\nb\n"], ["", "\n"]] as const) {
+			const [hunk] = hunks(diffLines(before, after))
+			expect(hunk).toBeDefined()
+			expect(applyDecisions(before, after, { [hunk!.key]: "accepted" })).toBe(after)
+			expect(applyDecisions(before, after, { [hunk!.key]: "rejected" })).toBe(before)
+			expect(applyDecisions(before, before, {})).toBe(before)
+		}
+	})
+
 	it("applies per-hunk decisions", () => {
-		expect(applyDecisions(before, after, { "1-1": "accepted", "12-12": "rejected" }, "accepted", 2)).toBe(
+		expect(applyDecisions(before, after, { "1-1": "accepted", "11-11": "rejected" }, "accepted", 2)).toBe(
 			after.replace("\nn", ""),
 		)
 		expect(applyDecisions(before, after, {}, "rejected", 2)).toBe(before)
