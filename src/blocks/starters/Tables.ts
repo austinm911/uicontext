@@ -88,7 +88,7 @@ export const Tables = Html.component({
 				),
 				h.div.attrs(sx(starter.stage)).children(Table(h, {
 					key: dataset,
-					props: { label: dataset, items, properties, columns, title: { label: "Name", editable: true, width: 200 }, sort,
+					props: { label: dataset, items, properties, columns, title: { label: "Name", width: 200 }, sort,
 						groupBy: grouped ? "stage" : null, selectable: false, openable: true, resizable: true, create: "Add a record", rowHeight: 37 },
 					onEmit: { RequestedEdit: (event) => Message.Edited(event), RequestedOpen: (event) => Message.Opened(event),
 						RequestedSort: (event) => Message.Sorted(event), RequestedCreate: () => Message.StartedCreate(),
