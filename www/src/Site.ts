@@ -1,15 +1,15 @@
 import { Command, Component, Head, Route, Router, UiSchema } from "@effect/ui"
 import type { View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Html, HtmlHead } from "@effect/ui/html"
 import { Effect, Schema } from "effect"
-import { sx } from "../../src/Sx.ts"
-import { scheme } from "../../src/themes.stylex.ts"
 import { AiInterfaces, aiInterfaceLinks } from "./AiInterfaces.ts"
 import { BlocksCatalog, blockOf, blocksHref, starterOf } from "./BlockCatalog.ts"
 import { Catalog } from "./Catalog.ts"
-import { componentIndex, componentOf } from "./components.ts"
-import { ComponentDocument, DocsLayout, Intro, Installation, aiInterfacesHref, componentLinks, installationLinks } from "./Docs.ts"
+import { componentIndex, componentOf, previewOf } from "./components.ts"
+import { ComponentDocument, DocsLayout, Intro, Installation, aiInterfacesHref, componentLinks, installationLinks, preloadComponentDocument } from "./Docs.ts"
 import { Icon } from "./icons.ts"
+import { absolute, ogImage, pageAt, repository, siteDescription, siteName, siteUrl } from "./pages.ts"
+import { preloadPreview } from "./Preview.ts"
 
 const Blocks = Component.lazy("Blocks", () => import("./Blocks.ts").then((module) => module.Blocks))
 const StarterDetail = Component.lazy("StarterDetail", () => import("./Starters.ts").then((module) => module.StarterDetail))
@@ -28,56 +28,128 @@ export const SiteRoute = Route.union({
 	BlockPreview: Route.make("/blocks/:slug/preview", { params: { slug: Schema.String } }),
 	NotFound: Route.make("/*"),
 })
+
+/**
+ * Loads the code-split modules the page at `route` renders. Hydration adopts a lazy component's
+ * server nodes only when its module is already loaded; otherwise it shows the fallback until the
+ * module arrives. The browser entry waits for this before it hydrates.
+ */
+export const preloadRoute = async (route: typeof SiteRoute.Type): Promise<void> => {
+	if (route._tag === "Component") {
+		const item = componentOf(route.params.slug)
+		if (item !== undefined) await Promise.all([preloadPreview(previewOf(item.slug)), preloadComponentDocument(item.slug)])
+		return
+	}
+	if (route._tag !== "Block" && route._tag !== "BlockPreview") return
+	const detail = route._tag === "Block"
+	const starter = starterOf(route.params.slug)
+	const block = blockOf(route.params.slug)
+	if (starter !== undefined) {
+		await Promise.all([(detail ? StarterDetail : StandaloneStarter).preload(), import("./Starters.ts").then((module) => module.preloadDemo(starter.slug))])
+	} else if (block !== undefined) {
+		await Promise.all([(detail ? Blocks : StandaloneBlock).preload(), import("./Blocks.ts").then((module) => module.preloadBlockDemo(block.slug))])
+	}
+}
+
 const Appearance = Schema.Literals(["light", "dark"])
 type Appearance = typeof Appearance.Type
 const Message = UiSchema.TaggedEnum({ ChangedRoute: { route: SiteRoute }, ToggledAppearance: {} })
 export const appearanceKey = "uicontext-appearance"
 
-const ApplyAppearance = Command.make("uicontext/ApplyAppearance", { args: { value: Appearance } }, ({ value }) =>
+// The reader's appearance lives on `<html data-appearance>`, which the head script in index.html
+// sets before the first paint. The page's markup doesn't depend on it: CSS picks the colors, the
+// toggle's icon and label, and the preview images, so the server's HTML hydrates as it is.
+const ToggleAppearance = Command.make("uicontext/ToggleAppearance", {}, () =>
 	Effect.sync(() => {
-		document.documentElement.dataset["appearance"] = value
+		const root = document.documentElement
+		const value: Appearance = root.dataset["appearance"] === "dark" ? "light" : "dark"
+		root.dataset["appearance"] = value
 		try { localStorage.setItem(appearanceKey, value) } catch { /* Appearance still applies to this tab. */ }
 	}),
 )
 
-const github = "https://github.com/checkfu/uicontext"
+const github = repository
 
-const pageTitle = (route: typeof SiteRoute.Type) => {
-	switch (route._tag) {
-		case "Component": return componentOf(route.params.slug)?.title ?? "Page not found"
-		case "Block":
-		case "BlockPreview": return starterOf(route.params.slug)?.title ?? blockOf(route.params.slug)?.title ?? "Page not found"
-		case "Docs": return "Introduction"
-		case "AiInterfaces": return "AI interfaces"
-		case "NotFound": return "Page not found"
-		default: return route._tag
+const site = { "@type": "WebSite", "@id": `${siteUrl}/#website`, name: siteName, url: `${siteUrl}/`, description: siteDescription }
+const source = {
+	"@type": "SoftwareSourceCode",
+	"@id": `${siteUrl}/#source`,
+	name: siteName,
+	description: siteDescription,
+	codeRepository: repository,
+	license: "https://www.apache.org/licenses/LICENSE-2.0",
+	programmingLanguage: "TypeScript",
+	runtimePlatform: "Effect UI",
+}
+
+/** Title, description, canonical, social cards and structured data for the page at `route`. */
+const pageHead = (route: typeof SiteRoute.Type) => {
+	const page = pageAt(SiteRoute.printPath(route))
+	const title = page.kind === "home" ? page.title : `${page.title} · ${siteName}`
+	const url = absolute(page.path)
+	const image = absolute(ogImage.path)
+	const graph: Array<object> = [site, source]
+	if (page.kind === "component" || page.kind === "block") {
+		graph.push({
+			"@type": "SoftwareSourceCode",
+			"@id": `${url}#source`,
+			name: page.crumbs.at(-1)?.name ?? page.title,
+			description: page.description,
+			url,
+			codeRepository: repository,
+			license: "https://www.apache.org/licenses/LICENSE-2.0",
+			programmingLanguage: "TypeScript",
+			isPartOf: { "@id": `${siteUrl}/#source` },
+		})
 	}
+	if (page.crumbs.length > 0) {
+		graph.push({
+			"@type": "BreadcrumbList",
+			itemListElement: page.crumbs.map((crumb, index) => ({
+				"@type": "ListItem", position: index + 1, name: crumb.name, item: absolute(crumb.path),
+			})),
+		})
+	}
+	return [
+		Head.title(title),
+		HtmlHead.lang("en"),
+		HtmlHead.meta({ name: "description", content: page.description }),
+		HtmlHead.meta({ name: "robots", content: page.index ? "index, follow" : "noindex, follow" }),
+		page.kind === "not-found" ? null : HtmlHead.link({ rel: "canonical", href: url }),
+		HtmlHead.meta({ property: "og:type", content: page.kind === "home" ? "website" : "article" }),
+		HtmlHead.meta({ property: "og:site_name", content: siteName }),
+		HtmlHead.meta({ property: "og:title", content: title }),
+		HtmlHead.meta({ property: "og:description", content: page.description }),
+		page.kind === "not-found" ? null : HtmlHead.meta({ property: "og:url", content: url }),
+		HtmlHead.meta({ property: "og:image", content: image }),
+		HtmlHead.meta({ property: "og:image:width", content: String(ogImage.width) }),
+		HtmlHead.meta({ property: "og:image:height", content: String(ogImage.height) }),
+		HtmlHead.meta({ property: "og:image:alt", content: ogImage.alt }),
+		HtmlHead.meta({ name: "twitter:card", content: "summary_large_image" }),
+		HtmlHead.meta({ name: "twitter:title", content: title }),
+		HtmlHead.meta({ name: "twitter:description", content: page.description }),
+		HtmlHead.meta({ name: "twitter:image", content: image }),
+		HtmlHead.jsonLd({ "@context": "https://schema.org", "@graph": graph }, { key: "page" }),
+	].filter((entry) => entry !== null)
 }
 
 export const Site = Html.component({
 	name: "Site",
-	props: Schema.Struct({ route: SiteRoute, appearance: Appearance }),
-	model: Schema.Struct({ route: SiteRoute, appearance: Appearance }),
+	props: Schema.Struct({ route: SiteRoute }),
+	model: Schema.Struct({ route: SiteRoute }),
 	message: Message,
 	restore: false,
 }).make({
-	init: ({ props }) => props,
+	init: ({ props }) => ({ route: props.route }),
 	subscriptions: ({ model }) => [
 		Router.subscription(SiteRoute, model.route, (route) => Message.ChangedRoute({ route })),
 	],
 	update: {
 		ChangedRoute: ($, { route }) => $.evolve({ route }),
-		ToggledAppearance: ($) => {
-			const value = $.model.appearance === "light" ? "dark" : "light"
-			return $.evolve({ appearance: value }).run(ApplyAppearance.make({ value }).pipe(Command.asNoop))
-		},
+		ToggledAppearance: ($) => $.run(ToggleAppearance.make().pipe(Command.asNoop)),
 	},
-	head: ({ model: { route } }) => [
-		Head.title(route._tag === "Home"
-			? "UiContext — Components for Effect UI"
-			: `${pageTitle(route)} · UiContext`),
-	],
-	view: (h, { route, appearance }): View.Content<typeof Message.Type> => {
+	head: ({ model: { route } }) => pageHead(route),
+	view: (h, { route }): View.Content<typeof Message.Type> => {
 		const current = SiteRoute.printPath(route)
 		const item = route._tag === "Component" ? componentOf(route.params.slug) : undefined
 		const starter = route._tag === "Block" || route._tag === "BlockPreview" ? starterOf(route.params.slug) : undefined
@@ -92,9 +164,9 @@ export const Site = Html.component({
 				case "Installation": return DocsLayout(h, current, [Installation(h)], installationLinks)
 				case "AiInterfaces": return DocsLayout(h, current, [AiInterfaces(h)], aiInterfaceLinks)
 				case "Components": return DocsLayout(h, current, [Catalog(h, { props: {} })])
-				case "Component": if (item !== undefined) return DocsLayout(h, current, [ComponentDocument(h, item, appearance)], componentLinks(item.slug))
+				case "Component": if (item !== undefined) return DocsLayout(h, current, [ComponentDocument(h, item)], componentLinks(item.slug))
 					break
-				case "Blocks": return BlocksCatalog(h, appearance)
+				case "Blocks": return BlocksCatalog(h)
 				case "Block":
 					if (starter !== undefined) return StarterDetail(h, { key: starter.slug, props: { slug: starter.slug }, fallback })
 					if (block !== undefined) return Blocks(h, { key: block.slug, props: { slug: block.slug }, fallback })
@@ -106,8 +178,7 @@ export const Site = Html.component({
 			}
 			return h.div.attr("class", "not-found").children(h.h1.children("Page not found"), h.a.attr("href", componentIndex).children("Browse components"))
 		}
-		const themed = sx(scheme[appearance])
-		return h.div.attrs({ ...themed, class: `site ${themed.class ?? ""}` }).children(
+		return h.div.attr("class", "site").children(
 			h.a.attrs({ href: "#main", class: "skip-link" }).children("Skip to content"),
 			h.header.attr("class", "site-header").children(
 				h.div.attr("class", "site-header-inner").children(
@@ -120,8 +191,10 @@ export const Site = Html.component({
 					h.div.attr("class", "site-utilities").children(
 						h.a.attrs({ href: `${componentIndex}#component-search`, class: "site-icon-action", "aria-label": "Search components" }).children(Icon(h, "search", 17)),
 						h.a.attrs({ href: github, class: "github-link" }).children("GitHub", Icon(h, "diagonal", 13)),
-						h.button.attrs({ type: "button", class: "appearance-toggle", "aria-label": appearance === "light" ? "Switch to dark mode" : "Switch to light mode" })
-							.on("click", Message.ToggledAppearance()).children(Icon(h, appearance === "light" ? "moon" : "sun")),
+						h.button.attrs({ type: "button", class: "appearance-toggle" }).on("click", Message.ToggledAppearance()).children(
+							h.span.attr("class", "when-light").children(Icon(h, "moon"), h.span.attr("class", "visually-hidden").children("Switch to dark mode")),
+							h.span.attr("class", "when-dark").children(Icon(h, "sun"), h.span.attr("class", "visually-hidden").children("Switch to light mode")),
+						),
 					),
 				),
 			),
