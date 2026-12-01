@@ -180,8 +180,8 @@ const rowKey = (id: string) => `r:${id}`
 const groupKey = (value: string) => `g:${value}`
 
 // Layout is derived from props on every render and every update. Sorting and grouping thousands of
-// rows on each keystroke would be wasteful, so the last result is kept per items array.
-const layouts = new WeakMap<ReadonlyArray<Item>, { readonly key: string; readonly layout: Layout }>()
+// rows on each keystroke would be wasteful. All properties can affect grouping, sorting or columns.
+const layouts = new WeakMap<ReadonlyArray<Item>, { readonly key: string; readonly properties: ListProps["properties"]; readonly layout: Layout }>()
 
 const layoutOf = (props: ListProps, collapsed: ReadonlyArray<string>): Layout => {
 	const cacheKey = JSON.stringify([
@@ -190,13 +190,12 @@ const layoutOf = (props: ListProps, collapsed: ReadonlyArray<string>): Layout =>
 		props.columns,
 		collapsed,
 		props.locale,
-		props.properties.length,
 	])
 	const cached = layouts.get(props.items)
 	if (
 		cached !== undefined &&
 		cached.key === cacheKey &&
-		cached.layout.columns.every((c, i) => c.property === props.properties.find((p) => p.key === c.column.key) && i >= 0)
+		cached.properties === props.properties
 	) {
 		return cached.layout
 	}
@@ -240,7 +239,7 @@ const layoutOf = (props: ListProps, collapsed: ReadonlyArray<string>): Layout =>
 		cells,
 		grouped,
 	}
-	layouts.set(props.items, { key: cacheKey, layout })
+	layouts.set(props.items, { key: cacheKey, properties: props.properties, layout })
 	return layout
 }
 
