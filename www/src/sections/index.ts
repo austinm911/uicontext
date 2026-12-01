@@ -31,6 +31,7 @@ const previews = {
 	"provenance": Component.lazy("ProvenanceSection", () => import("./Provenance.ts").then((m) => m.ProvenanceSection)),
 	"pull-request": Component.lazy("PullRequestSection", () => import("./PullRequest.ts").then((m) => m.PullRequestSection)),
 	"records": Component.lazy("RecordsSection", () => import("./Records.ts").then((m) => m.RecordsSection)),
+	"route-nav": Component.lazy("RouteNavSection", () => import("./RouteNav.ts").then((m) => m.RouteNavSection)),
 	"routine": Component.lazy("RoutineSection", () => import("./Routine.ts").then((m) => m.RoutineSection)),
 	"rules": Component.lazy("RulesSection", () => import("./Rules.ts").then((m) => m.RulesSection)),
 	"runs": Component.lazy("RunsSection", () => import("./Runs.ts").then((m) => m.RunsSection)),

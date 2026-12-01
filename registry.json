@@ -747,6 +747,39 @@
       ]
     },
     {
+      "name": "route-nav",
+      "type": "registry:item",
+      "title": "Route Navigation",
+      "description": "Horizontal navigation with native links and a current page.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/kit/RouteNav.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RouteNav.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "nav",
       "type": "registry:item",
       "title": "Navigation",
@@ -4546,6 +4579,11 @@
           "path": "src/kit/PullRequest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/PullRequest.ts"
+        },
+        {
+          "path": "src/kit/RouteNav.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RouteNav.ts"
         },
         {
           "path": "src/kit/Routine.ts",
