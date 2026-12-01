@@ -11,11 +11,26 @@ const isPair = (v: string | Pair): v is Pair => typeof v !== "string"
 const css = (v: string | Pair) => (isPair(v) ? `light-dark(${v.light}, ${v.dark})` : v)
 const lit = (s: string) => JSON.stringify(s)
 
+const parseShadow = (value: string) => {
+	const [, offsetX, offsetY, blur, alpha] = /^(\S+) (\S+) (\S+) rgb\(0 0 0 \/ ([\d.]+)\)$/u.exec(value) ?? []
+	if (!offsetX || !offsetY || !blur || !alpha) throw new Error(`Unsupported shadow format: ${value}`)
+	return { offsetX, offsetY, blur, alpha }
+}
+
+const shadowCss = (pair: Pair) => {
+	const light = parseShadow(pair.light)
+	const dark = parseShadow(pair.dark)
+	if (light.offsetX !== dark.offsetX || light.offsetY !== dark.offsetY || light.blur !== dark.blur) {
+		throw new Error("Paired shadows require identical offsets and blur")
+	}
+	return `${light.offsetX} ${light.offsetY} ${light.blur} light-dark(rgb(0 0 0 / ${light.alpha}), rgb(0 0 0 / ${dark.alpha}))`
+}
+
 // ---- StyleX: one defineVars per semantic group --------------------------------------------------
 
 const groupVars = (name: string, values: Record<string, string | Pair>) => {
 	const body = Object.entries(values)
-		.map(([k, v]) => `\t${k}: ${lit(css(v))},`)
+		.map(([k, v]) => `\t${k}: ${lit(name === "shadow" && isPair(v) ? shadowCss(v) : css(v))},`)
 		.join("\n")
 	return `export const ${name} = stylex.defineVars({\n${body}\n})\n`
 }
@@ -109,9 +124,7 @@ const dimensionValue = (css: string) => {
 }
 
 const shadowValue = (css: string) => {
-	const match = /^(\S+) (\S+) (\S+) rgb\(0 0 0 \/ ([\d.]+)\)$/u.exec(css)
-	const [, offsetX, offsetY, blur, alpha] = match ?? []
-	if (!offsetX || !offsetY || !blur || !alpha) throw new Error(`Unsupported shadow format: ${css}`)
+	const { offsetX, offsetY, blur, alpha } = parseShadow(css)
 	return {
 		color: { ...colorValue("#000000"), alpha: Number(alpha) },
 		offsetX: dimensionValue(offsetX),

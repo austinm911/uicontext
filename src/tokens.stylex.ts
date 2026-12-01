@@ -61,9 +61,9 @@ export const radius = stylex.defineVars({
 })
 
 export const shadow = stylex.defineVars({
-	sm: "light-dark(0 1px 2px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4))",
-	md: "light-dark(0 4px 12px rgb(0 0 0 / 0.08), 0 4px 12px rgb(0 0 0 / 0.45))",
-	lg: "light-dark(0 16px 48px rgb(0 0 0 / 0.14), 0 16px 48px rgb(0 0 0 / 0.6))",
+	sm: "0 1px 2px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.4))",
+	md: "0 4px 12px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.45))",
+	lg: "0 16px 48px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.6))",
 })
 
 export const motion = stylex.defineVars({
