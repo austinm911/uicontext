@@ -82,9 +82,9 @@ Edit theme values in [tokens/source.ts](tokens/source.ts) and run `bun run token
 
 ## Deploy the website
 
-From `main`, build the site and upload it to the `uicontext` Pages project using Wrangler with the Cloudflare production account.
+From `main`, run the same verification suite as CI, then upload the resulting build to the `uicontext` Pages project using the Cloudflare production account. The suite needs Playwright Chromium (`bunx playwright install chromium`) or an existing Chrome binary set with `CHROME_PATH`.
 
 ```sh
-bun run build
+bun run verify
 npx wrangler@4.169.1 pages deploy www/dist --project-name uicontext --branch main
 ```
