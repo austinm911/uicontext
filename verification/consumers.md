@@ -8,9 +8,13 @@ UiContext `0ce98fb5069a550f2b0096b7053a62fc97309373` passed all seven registry f
 
 ## Examples
 
-All nine apps use the shared `packages/ui` mirror. The workspace records source pins and app-specific browser evidence in its own notes. [Source pins](https://github.com/andyrewlee/examples/blob/5b04753b534464ea03e9255228b992a701f700b5/packages/ui/notes/uicontext.md) · [Examples handover](https://github.com/andyrewlee/examples/blob/2d3cd059a03faac5cb7cc1947fdf3181e98e5c9f/docs/handoff.md)
+All nine apps use the shared `packages/ui` mirror. The workspace records source pins and app-specific browser evidence in its own notes. [Source pins](https://github.com/andyrewlee/examples/blob/5b04753b534464ea03e9255228b992a701f700b5/packages/ui/notes/uicontext.md) · [Examples handover](https://github.com/andyrewlee/examples/blob/c4882e1a5960bf0d8d393e63f6bd01e8def60b89/docs/handoff.md)
 
 Examples `5b04753b534464ea03e9255228b992a701f700b5` passed a frozen install, all 31 workspace typechecks with no cache hits, the stack typecheck, and repository lint. All nine fresh production web builds emitted JavaScript and StyleX stylesheets. Signed Chrome verified the journeys below on local Workerd. The HTML and referenced JavaScript and CSS matched the built assets byte for byte. Examples revision `f16b992c` has the same shared UI tree and the same web trees for eight apps. The record workspace changed its Automation Editor in `867eafa6`. Signed Chrome verified that editing, moving, removing and adding a supported step preserved the original integration payloads through reload in both themes. [Record workspace receipt](https://github.com/andyrewlee/examples/blob/620119ed/apps/airtable/NOTES.md)
+
+Examples mirrored the exact WorkflowCanvas source from UiContext `42aa7d5e` at `5c24c4d6`. The record workspace adapter landed at `3ead53c2` with the same source as signed candidate `50636e70`. Workerd Chrome in both themes selected a protected step, blocked its drag, and saved each sibling edit, move, removal and addition once. Independent reads confirmed that every integration payload survived reload. The combined mirror passed 381 unit tests, 34 Chrome tests, UI and app typechecks, and both editor Stories. [Source mirror](https://github.com/andyrewlee/examples/commit/5c24c4d6) · [Signed adapter](https://github.com/andyrewlee/examples/commit/3ead53c2)
+
+The automation builder typechecked and built at integrated revision `3ead53c2`. Signed Workerd Chrome matched the production assets and used the default add, keyboard move and confirmed remove controls on scratch draft steps in both themes. It also reopened the same persisted workflow after reload and through its list link.
 
 | Workflow | Representative browser journey |
 | --- | --- |
