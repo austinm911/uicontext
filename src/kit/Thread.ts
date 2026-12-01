@@ -142,13 +142,20 @@ export const Thread = <M, P extends View.Children<M> = []>(
 		readonly pending?: { readonly author: ThreadMessage["author"]; readonly children: P }
 		readonly label?: string
 	},
-) => threadList(
-	h,
-	options.label,
-	options.messages.map((m) => row(h, m, options.me, false)),
-	options.pending?.author,
-	options.pending?.children,
-)
+) =>
+	h.ol
+		.attrs({ "aria-label": options.label ?? "Messages", ...sx(styles.thread) })
+		.children(
+			...options.messages.map((m) => row(h, m, options.me, false)),
+			options.pending !== undefined &&
+				h.li
+					.key("pending")
+					.attrs(sx(styles.message))
+					.children(
+						...pendingHead(h, options.pending.author),
+						h.div.attrs(sx(styles.body)).children(options.pending.children),
+					),
+		)
 
 // --- ThreadView: a thread with per-message actions -------------------------------------------------
 
