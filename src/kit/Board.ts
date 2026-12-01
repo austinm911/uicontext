@@ -32,6 +32,7 @@ import {
 	Value,
 	ValueView,
 } from "./Property.ts"
+import { makeRequestNonce } from "./RequestNonce.ts"
 
 // K-BOARD: columns by one property, a card per item. Dragging a card to another column is an edit
 // of that property, sent as a request: the card lands in its new column at once, and a refusal
@@ -619,10 +620,10 @@ export const Board = Html.component({
 	model: BoardModel,
 	message: BoardMessage,
 	events: BoardEvents,
-	restore: (model) => ({ ...model, dragging: null, over: null, scroll: null }),
+	restore: (model) => ({ ...model, nonce: makeRequestNonce(), dragging: null, over: null, scroll: null }),
 }).make({
 	init: () => ({
-		nonce: Date.now().toString(36),
+		nonce: makeRequestNonce(),
 		seq: 0,
 		focus: null,
 		selected: [],

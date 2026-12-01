@@ -36,6 +36,7 @@ import {
 	Value,
 	ValueView,
 } from "./Property.ts"
+import { makeRequestNonce } from "./RequestNonce.ts"
 
 // K-LIST: grouped, sorted rows with inline property edits and multi-select. Rows are a WAI-ARIA
 // treegrid: one Tab stop, arrows move between rows and cells, Enter opens a row or edits a cell,
@@ -97,7 +98,7 @@ export type ListProps = typeof ListProps.Type
 const Focus = Schema.Struct({ item: Schema.String, key: Schema.String })
 
 export const ListModel = Schema.Struct({
-	/** makes request ids unique across instances */
+	/** request prefix reserved for this instance */
 	nonce: Schema.String,
 	seq: Schema.Number,
 	focus: Schema.NullOr(Focus),
@@ -653,10 +654,18 @@ export const List = Html.component({
 	model: ListModel,
 	message: ListMessage,
 	events: ListEvents,
-	restore: (model) => ({ ...model, editing: null, draft: "", query: "", scroll: null, dragging: null }),
+	restore: (model) => ({
+		...model,
+		nonce: makeRequestNonce(),
+		editing: null,
+		draft: "",
+		query: "",
+		scroll: null,
+		dragging: null,
+	}),
 }).make({
 	init: () => ({
-		nonce: Date.now().toString(36),
+		nonce: makeRequestNonce(),
 		seq: 0,
 		focus: null,
 		selected: [],

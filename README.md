@@ -66,6 +66,8 @@ Use `data-table` for a semantic, read-only collection and `table` for an interac
 
 Use `tabs` for panels within a page and `route-nav` for destinations with their own URLs. Tabs support separate kept-mounted panels for editors and a shared panel for views that update one grid. When updating a copied item, review its dependency files alongside the changes and keep your app’s token values where it customizes the theme.
 
+Edit and comment outcomes carry the same `request` string emitted by the component. Keep that string verbatim when replying, including when several views share the same outcome list.
+
 ### Own editor state
 
 Store `Editor`'s `Changed.blocks` immediately and persist asynchronously. Changed `blocks` props are authoritative in the default mode.

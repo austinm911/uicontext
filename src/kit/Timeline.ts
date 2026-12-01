@@ -22,6 +22,7 @@ import {
 	shownEdit,
 	Value,
 } from "./Property.ts"
+import { makeRequestNonce } from "./RequestNonce.ts"
 
 // K-TIMELINE: bars over time, one row per item, between two date properties (a project's start and
 // target, a cycle's dates). Dragging a bar moves it, dragging an edge changes one date; the bar
@@ -458,9 +459,9 @@ export const Timeline = Html.component({
 	model: TimelineModel,
 	message: TimelineMessage,
 	events: TimelineEvents,
-	restore: (model) => ({ ...model, drag: null }),
+	restore: (model) => ({ ...model, nonce: makeRequestNonce(), drag: null }),
 }).make({
-	init: () => ({ nonce: Date.now().toString(36), seq: 0, focus: null, pending: [], dismissed: [], drag: null }),
+	init: () => ({ nonce: makeRequestNonce(), seq: 0, focus: null, pending: [], dismissed: [], drag: null }),
 	subscriptions: ($) => [TimelineAgent($)],
 	update: ($, message) => {
 		const props = $.props

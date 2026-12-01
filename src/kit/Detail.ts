@@ -30,6 +30,7 @@ import {
 	Value,
 	ValueView,
 } from "./Property.ts"
+import { makeRequestNonce } from "./RequestNonce.ts"
 
 // K-DETAIL: one object's page. A title (editable in place), a banner when the object is in a
 // special state (a duplicate, in the trash), the app's body (an editor) and footer (activity,
@@ -448,10 +449,10 @@ export const Detail = Html.component({
 	message: DetailMessage,
 	events: DetailEvents,
 	slots: ["body", "footer"],
-	restore: (model) => ({ ...model, editing: null, draft: "", query: "" }),
+	restore: (model) => ({ ...model, nonce: makeRequestNonce(), editing: null, draft: "", query: "" }),
 }).make({
 	init: () => ({
-		nonce: Date.now().toString(36),
+		nonce: makeRequestNonce(),
 		seq: 0,
 		editing: null,
 		draft: "",
