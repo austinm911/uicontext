@@ -18,5 +18,24 @@ export async function run({ page }) {
 	const denied = await execute([{ id, action: "ClickedClearSelection" }])
 	assert.match(denied.results[0].error, /allowed|unavailable/iu)
 	await page.getByRole("toolbar", { name: "Workflows: selected rows" }).waitFor()
-	return { journeys: [{ name: "registered table tool respects the action allow list", passed: true }] }
+	const archive = { id, action: "ClickedAction", input: { action: "archive" }, target: { selected: ["row"] } }
+	const request = execute([archive])
+	const dialog = page.getByRole("alertdialog")
+	await dialog.waitFor()
+	const title = await dialog.getByRole("heading", { level: 2 }).textContent()
+	if (title !== "Archive selected") {
+		await dialog.getByRole("button", { name: "Deny" }).click()
+		await request
+	}
+	assert.equal(title, "Archive selected")
+	assert.match(await dialog.innerText(), /It applies to[\s\S]*row/u)
+	assert.equal(await page.getByLabel("Archived rows").textContent(), "")
+	await dialog.getByRole("button", { name: "Allow" }).press("Enter")
+	assert.ok((await request).results[0].after)
+	await row.waitFor({ state: "hidden" })
+	assert.equal(await page.getByLabel("Archived rows").textContent(), "row")
+	return { journeys: [
+		{ name: "registered table tool respects the action allow list", passed: true },
+		{ name: "confirmation names the app’s action and applies to the acknowledged rows", passed: true },
+	] }
 }

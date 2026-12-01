@@ -574,6 +574,8 @@ const TableAgent = Agent.contract({
 			// one message for every action: destructive ones are consequential, and target the selection
 			consequential: (_model, props, message: { readonly action: string }) =>
 				(props.actions ?? []).find((a) => a.id === message.action)?.consequential === true,
+			confirmationTitle: (_model, props, message: { readonly action: string }) =>
+				props.actions?.find((action) => action.id === message.action)?.label,
 			targetOf: (model, props) => ({ selected: visibleSelection(model, layoutOf(props, model.collapsed)) }),
 		},
 		ClickedSort: {
@@ -606,6 +608,8 @@ const TableAgent = Agent.contract({
 						: `${message.action} isn't one of the columns' actions.`,
 			consequential: (_model, props, message: { readonly action: string }) =>
 				(props.columnActions ?? []).some((a) => a.id === message.action && a.consequential === true),
+			confirmationTitle: (_model, props, message: { readonly action: string }) =>
+				props.columnActions?.find((action) => action.id === message.action)?.label,
 			targetOf: (_model, _props, message: { readonly key: string }) => ({ column: message.key }),
 		},
 	},

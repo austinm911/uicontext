@@ -27,6 +27,8 @@ export interface Step {
 	readonly action: string
 	/** what the action does, in the component's words: "Remove every item" */
 	readonly description: string
+	/** An optional label for the actual action that the person confirms. */
+	readonly confirmationTitle?: string | undefined
 	readonly input: unknown
 	readonly consequential: boolean
 	/** for a consequential step, the exact state it applies to (the agent named the same) */
@@ -167,6 +169,7 @@ export const makeTools = (options: {
 				label: prepared.label,
 				action: step.action,
 				description: prepared.description,
+				confirmationTitle: prepared.confirmationTitle,
 				input: step.input,
 				consequential: prepared.consequential,
 				target: prepared.target,

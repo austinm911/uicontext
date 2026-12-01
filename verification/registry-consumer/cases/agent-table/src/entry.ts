@@ -1,4 +1,5 @@
 import "@w3c/webmcp-polyfill/auto"
+import { UiSchema } from "@effect/ui"
 import { BrowserHost, Html } from "@effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { AgentConfirm, layer as confirmLayer } from "./ui/uicontext/components/agent/AgentConfirm.ts"
@@ -6,24 +7,43 @@ import { layer as pageLayer } from "./ui/uicontext/components/agent/AgentPage.ts
 import { Table } from "./ui/uicontext/components/kit/Table.ts"
 import "./base.css"
 
-const App = Html.component({ name: "RegistryAgentTable", model: Schema.Null, message: Schema.Never }).make({
-	init: () => null,
-	update: {},
-	view: (h) => h.div.children(
+const Message = UiSchema.TaggedEnum({ Archived: { items: Schema.Array(Schema.String) } })
+const App = Html.component({
+	name: "RegistryAgentTable",
+	model: Schema.Struct({ archived: Schema.Array(Schema.String) }),
+	message: Message,
+}).make({
+	init: () => ({ archived: [] }),
+	update: { Archived: ($, { items }) => $.evolve({ archived: (all) => [...all, ...items] }) },
+	view: (h, { archived }) => h.div.children(
 		Table(h, {
 			props: {
 				agentId: "consumer-table",
 				label: "Workflows",
 				properties: [],
-				items: [{ id: "row", title: "Daily digest", values: {} }],
+				items: archived.includes("row") ? [] : [{ id: "row", title: "Daily digest", values: {} }],
+				actions: [{ id: "archive", label: "Archive selected", consequential: true }],
+			},
+			onEmit: {
+				RequestedAction: ({ action, items }) => action === "archive" ? Message.Archived({ items }) : undefined,
+				RequestedEdit: () => undefined,
+				RequestedOpen: () => undefined,
+				RequestedCreate: () => undefined,
+				RequestedSort: () => undefined,
+				RequestedCellAction: () => undefined,
+				ResizedColumn: () => undefined,
+				RequestedAddColumn: () => undefined,
+				RequestedColumnAction: () => undefined,
+				Selected: () => undefined,
 			},
 		}),
+		h.output.attr("aria-label", "Archived rows").children(archived.join(", ")),
 		AgentConfirm(h, {}),
 	),
 })
 
 const main = BrowserHost.mount(App, {}, document.querySelector("main")!).pipe(
-	Layer.provide(pageLayer({ allow: { actions: ["Table.RequestedSelection"] } })),
+	Layer.provide(pageLayer({ allow: { actions: ["Table.RequestedSelection", "Table.ClickedAction"] } })),
 	Layer.provide(confirmLayer()),
 )
 Effect.runFork(Layer.launch(main))

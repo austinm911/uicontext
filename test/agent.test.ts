@@ -18,7 +18,7 @@ const PanelMessage = UiSchema.TaggedEnum({
 const PanelAgent = Agent.contract({
 	component: "Panel",
 	message: PanelMessage,
-	id: (props: { readonly name: string }) => `panel:${props.name}`,
+	id: (props: { readonly name: string; readonly actionTitle: string }) => `panel:${props.name}`,
 	label: (_model, props) => `${props.name} panel`,
 	snapshot: {
 		schema: Schema.Struct({ on: Schema.Boolean, size: Schema.String, items: Schema.Number }),
@@ -38,6 +38,7 @@ const PanelAgent = Agent.contract({
 		},
 		ClickedClear: {
 			description: "Remove every item",
+			confirmationTitle: (_model, props) => props.actionTitle,
 			consequential: true,
 			target: (model) => ({ items: model.items, scope: { kind: "panel", order: ["first", "last"] } }),
 		},
@@ -47,7 +48,7 @@ const PanelAgent = Agent.contract({
 
 const Panel = Html.component({
 	name: "Panel",
-	props: Schema.Struct({ name: Schema.String }),
+	props: Schema.Struct({ name: Schema.String, actionTitle: Schema.String }),
 	model: Schema.Struct({ on: Schema.Boolean, size: Schema.String, items: Schema.Number }),
 	message: PanelMessage,
 }).make({
@@ -65,15 +66,21 @@ const Panel = Html.component({
 			.children(`${h.props.name}:${model.on ? "on" : "off"}:${model.size}:${model.items}`),
 })
 
-const PageMessage = UiSchema.TaggedEnum({ ClickedRemove: {} })
+const PageMessage = UiSchema.TaggedEnum({ ClickedRemove: {}, RenamedAction: {} })
 const Page = Html.component({
 	name: "Page",
-	model: Schema.Struct({ shown: Schema.Boolean }),
+	model: Schema.Struct({ shown: Schema.Boolean, actionTitle: Schema.String }),
 	message: PageMessage,
 }).make({
-	init: () => ({ shown: true }),
-	update: { ClickedRemove: ($) => $.evolve({ shown: false }) },
-	view: (h, model) => h.div.children(model.shown && Panel(h, { key: "a", props: { name: "a" } })),
+	init: () => ({ shown: true, actionTitle: "Archive all items" }),
+	update: {
+		ClickedRemove: ($) => $.evolve({ shown: false }),
+		RenamedAction: ($) => $.evolve({ actionTitle: "Delete all items" }),
+	},
+	view: (h, model) => h.div.children(model.shown && Panel(h, {
+		key: "a",
+		props: { name: "a", actionTitle: model.actionTitle },
+	})),
 })
 
 const setup = (policy: "default" | "allow-all" = "default", tasks: ReadonlyArray<TaskTool> = []) =>
@@ -102,6 +109,24 @@ const run = <A, E>(effect: Effect.Effect<A, E, TestHost.TestHost | Scope.Scope>)
 	Effect.runPromise(effect.pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
 describe("the agent layer", () => {
+	it("requires a fresh confirmation when the app changes the action title", () =>
+		run(Effect.gen(function* () {
+			const { registry, root } = yield* setup("allow-all")
+			const entry = registry.get("panel:a")!
+			const target = { items: 3, scope: { kind: "panel", order: ["first", "last"] } }
+			const step = yield* entry.prepare("ClickedClear", {}, target)
+			expect(step.description).toBe("Remove every item")
+			expect(step.confirmationTitle).toBe("Archive all items")
+			root.send(PageMessage.RenamedAction())
+			yield* TestHost.settle
+			const refusal = yield* Effect.flip(step.run())
+			expect(refusal.reason).toBe("stale-target")
+			expect(entry.snapshot()).toMatchObject({ items: 3 })
+			const reviewed = yield* entry.prepare("ClickedClear", {}, target)
+			expect(reviewed.confirmationTitle).toBe("Delete all items")
+			expect((yield* reviewed.run()).after).toMatchObject({ items: 0 })
+		})))
+
 	it("requires an explicit, matching target for an opted-in task", () =>
 		run(Effect.gen(function* () {
 			const { tool } = yield* setup("allow-all", [{
