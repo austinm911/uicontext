@@ -144,7 +144,7 @@ const previewFor = (props: RoutineCardProps, draft: string) =>
 	props.preview !== undefined && props.preview.text === draft ? props.preview : undefined
 
 const canSubmit = (model: RoutineCardModel, props: RoutineCardProps) =>
-	model.editing && model.draft.trim() !== "" && previewFor(props, model.draft)?.error === undefined
+	model.editing && canReschedule(props) && model.draft.trim() !== "" && previewFor(props, model.draft)?.error === undefined
 
 const zonesOf = (props: RoutineCardProps): ReadonlyArray<string> => {
 	const zones =
