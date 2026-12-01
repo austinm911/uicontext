@@ -1,0 +1,9 @@
+:root {
+	color-scheme: light;
+	font-family: system-ui, sans-serif;
+}
+
+main {
+	max-inline-size: 45rem;
+	margin: 2rem auto;
+}
