@@ -52,6 +52,10 @@ export const ActivityProps = Schema.Struct({
 	now: Schema.optional(Schema.String),
 	/** how many of the newest entries show before "Show earlier"; 20 by default */
 	shown: Schema.optional(Schema.Number),
+	/** The order the application already supplied. Oldest first by default. */
+	order: Schema.optional(Schema.Literals(["oldest-first", "newest-first"])),
+	/** Compact gives every entry its own row. Timeline groups nearby entries by actor. */
+	presentation: Schema.optional(Schema.Literals(["timeline", "compact"])),
 	/** why restoring isn't possible now: "A generation is in progress" */
 	restoreDisabled: Schema.optional(Schema.String),
 	loading: Schema.optional(Schema.Boolean),
@@ -134,10 +138,9 @@ export const entryText = (entry: ActivityEntry) =>
 		.filter((part) => part !== false)
 		.join(" ")
 
-const visibleEntries = (model: ActivityModel, props: ActivityProps) => {
-	const limit = props.shown ?? 20
-	return model.expanded || props.entries.length <= limit ? props.entries : props.entries.slice(-limit)
-}
+const newestWindow = (props: ActivityProps, limit: number) => props.order === "newest-first"
+	? props.entries.slice(0, limit)
+	: props.entries.slice(-limit)
 
 const ActivityAgent = Agent.contract({
 	component: "Activity",
@@ -159,7 +162,7 @@ const ActivityAgent = Agent.contract({
 		}),
 		from: (_model, props) => ({
 			total: props.entries.length,
-			latest: props.entries.slice(-15).map((e) => ({
+			latest: newestWindow(props, 15).map((e) => ({
 				id: e.id,
 				text: entryText(e),
 				at: e.at,
@@ -199,6 +202,10 @@ const styles = stylex.create({
 		backgroundColor: color.line,
 	},
 	group: { position: "relative", display: "flex", gap: space.md, paddingBlock: space.sm },
+	compactGroup: {
+		paddingBlock: space.sm, borderBottomWidth: { default: 0, ":not(:last-child)": 1 },
+		borderBottomStyle: "solid", borderBottomColor: color.line,
+	},
 	mark: {
 		position: "relative",
 		zIndex: 1,
@@ -284,8 +291,11 @@ export const Activity = Html.component({
 				.attrs({ "aria-busy": "true", "aria-label": props.label, ...sx(styles.root) })
 				.children(...[0, 1, 2].map((i) => h.div.key(String(i)).attrs(sx(styles.skeleton))))
 		}
-		const visible = visibleEntries(model, props)
+		const compact = props.presentation === "compact"
+		const newestFirst = props.order === "newest-first"
+		const visible = model.expanded ? props.entries : newestWindow(props, props.shown ?? 20)
 		const hidden = props.entries.length - visible.length
+		const groups = compact ? visible.map((entry) => [entry]) : groupEntries(visible)
 		const name = (actor: Actor) => {
 			const style = sx(styles.name, actor.kind !== "person" && styles.agentName)
 			return actor.href === undefined
@@ -300,21 +310,19 @@ export const Activity = Html.component({
 						.children(value.glyph !== undefined && GlyphView(h, value.glyph, 14), value.label)
 		const dot = () => h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }).children("·")
 
+		const earlier = hidden > 0 && h.button.key("earlier")
+			.attrs({ type: "button", ...sx(styles.earlier) }).on("click", ActivityMessage.ClickedShowEarlier()).children(`Show ${hidden} earlier`)
 		return h.section.attrs({ "aria-label": props.label, ...sx(styles.root) }).children(
-			hidden > 0 &&
-				h.button
-					.attrs({ type: "button", ...sx(styles.earlier) })
-					.on("click", ActivityMessage.ClickedShowEarlier())
-					.children(`Show ${hidden} earlier`),
+			!newestFirst && earlier,
 			props.entries.length === 0 && h.p.attrs(sx(styles.empty)).children("Nothing has happened here yet."),
 			h.ol.attrs(sx(styles.list)).children(
-				h.li.attrs({ "aria-hidden": "true", role: "presentation", ...sx(styles.rail) }),
-				...groupEntries(visible).map((group) => {
+				!compact && h.li.attrs({ "aria-hidden": "true", role: "presentation", ...sx(styles.rail) }),
+				...groups.map((group) => {
 					const first = group[0]!
 					const actor = first.by
 					return h.li
 						.key(first.id)
-						.attrs(sx(styles.group))
+						.attrs(sx(styles.group, compact && styles.compactGroup))
 						.children(
 							h.span
 								.attrs({ "aria-hidden": "true", ...sx(styles.mark) })
@@ -368,6 +376,7 @@ export const Activity = Html.component({
 						)
 				}),
 			),
+			newestFirst && earlier,
 		)
 	},
 })
