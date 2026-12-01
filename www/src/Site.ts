@@ -4,12 +4,12 @@ import { Html } from "@effect/ui/html"
 import { Effect, Schema } from "effect"
 import { sx } from "../../src/Sx.ts"
 import { scheme } from "../../src/themes.stylex.ts"
-import { Blocks, StandaloneBlock, blockOf, blocksHref } from "./Blocks.ts"
+import { Blocks, BlocksCatalog, StandaloneBlock, blockOf, blocksHref } from "./Blocks.ts"
 import { Catalog } from "./Catalog.ts"
 import { componentIndex, componentOf } from "./components.ts"
 import { ComponentDocument, DocsLayout, Intro, Installation, componentLinks, installationLinks } from "./Docs.ts"
 import { Icon } from "./icons.ts"
-import { StandaloneStarter, StarterGallery, starterOf } from "./Starters.ts"
+import { StandaloneStarter, StarterDetail, starterOf } from "./Starters.ts"
 
 export const SiteRoute = Route.union({
 	Home: Route.make("/"),
@@ -83,9 +83,9 @@ export const Site = Html.component({
 				case "Components": return DocsLayout(h, current, [Catalog(h, { props: {} })])
 				case "Component": if (item !== undefined) return DocsLayout(h, current, [ComponentDocument(h, item, appearance)], componentLinks(item.slug))
 					break
-				case "Blocks": return StarterGallery(h)
+				case "Blocks": return BlocksCatalog(h, appearance)
 				case "Block":
-					if (starter !== undefined) return StarterGallery(h, starter.slug)
+					if (starter !== undefined) return StarterDetail(h, { key: starter.slug, props: { slug: starter.slug } })
 					if (block !== undefined) return Blocks(h, { key: block.slug, props: { slug: block.slug } })
 					break
 				case "BlockPreview":
