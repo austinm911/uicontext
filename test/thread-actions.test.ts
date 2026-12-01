@@ -1,9 +1,10 @@
-import { UiSchema } from "@effect/ui"
+import { Command, UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Story, TestHost } from "@effect/ui/testing"
 import { Effect, Schema } from "effect"
-import { describe, expect, it } from "vitest"
+import { describe, expect, expectTypeOf, it } from "vitest"
 import {
+	Thread,
 	ThreadMessage,
 	ThreadView,
 	ThreadViewEvents,
@@ -32,6 +33,32 @@ const messages: ReadonlyArray<ThreadMessage> = [
 	{ id: "m2", author: scout, at: "9:42", text: "Booked the 10:15.", onBehalfOf: "Ada" },
 ]
 const props: ThreadViewProps = { messages, me: "u1", label: "Conversation" }
+
+const PendingMessage = UiSchema.TaggedEnum({ Loaded: {} })
+class LoadPending extends Command.Service<LoadPending>()("test/LoadPending", { success: PendingMessage }) {}
+
+const LivePending = Html.component({
+	name: "LivePending",
+	model: Schema.Struct({}),
+	message: PendingMessage,
+}).make({
+	init: ($) => $.set({}).run(LoadPending.make()),
+	update: { Loaded: ($) => $.model },
+	view: (h) => h.p.children("Live reply"),
+})
+
+const plainThread = (h: Html.H<never>) => Thread(h, { messages })
+const liveThread = (h: Html.H<never>) => Thread(h, {
+	messages,
+	pending: { author: scout, children: [h.p.children("Loading"), LivePending(h, {})] },
+})
+
+describe("K-THREAD read-only requirements", () => {
+	it("keeps plain threads closed and forwards the pending children's requirements", () => {
+		expectTypeOf<View.Requirements<ReturnType<typeof plainThread>>>().toEqualTypeOf<never>()
+		expectTypeOf<View.Requirements<ReturnType<typeof liveThread>>>().toEqualTypeOf<LoadPending>()
+	})
+})
 
 describe("K-THREAD actions", () => {
 	it("renders each message's actions as buttons in a named group, and none where there are none", async () => {
