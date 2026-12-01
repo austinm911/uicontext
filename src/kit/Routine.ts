@@ -70,6 +70,8 @@ export const RoutineCardProps = Schema.Struct({
 	/** the person's time zone (IANA), for every time shown */
 	timeZone: Schema.String,
 	locale: Schema.optional(Schema.String),
+	/** Include the year in next-run, schedule preview, and history timestamps. */
+	showYear: Schema.optional(Schema.Boolean),
 	/** the time zones the editor offers; defaults to every zone the runtime knows */
 	timeZones: Schema.optional(Schema.Array(Schema.String)),
 	lastResults: Schema.optional(Schema.Array(RoutineResult)),
@@ -371,6 +373,7 @@ export const RoutineCard = Html.component({
 	view: (h, model) => {
 		const p = h.props
 		const where = { timeZone: p.timeZone, locale: p.locale }
+		const dateOptions = { year: p.showYear === true }
 		const titleId = `routine-${p.id}-title`
 		const pending = p.pending ?? null
 		const busy = (action: RoutineAction, label: string, busyLabel: string) => (pending === action ? busyLabel : label)
@@ -410,7 +413,7 @@ export const RoutineCard = Html.component({
 										? p.state === "paused"
 											? "Not while paused"
 											: "Nothing scheduled"
-										: h.time.attrs({ datetime: p.nextRun }).children(formatDateTime(p.nextRun, where, { zone: true })),
+										: h.time.attrs({ datetime: p.nextRun }).children(formatDateTime(p.nextRun, where, { ...dateOptions, zone: true })),
 								),
 					),
 				p.webhook !== undefined &&
@@ -447,17 +450,17 @@ export const RoutineCard = Html.component({
 					p.lastResults.length > 0 &&
 					h.ul.attrs({ "aria-label": "Recent results", ...sx(styles.results) }).children(
 						...p.lastResults.map((r) => {
-							const label = `${resultWords[r.outcome]} · ${formatDateTime(r.at, where)}${r.reason === undefined ? "" : ` · ${r.reason}`}`
+							const label = `${resultWords[r.outcome]} · ${formatDateTime(r.at, where, dateOptions)}${r.reason === undefined ? "" : ` · ${r.reason}`}`
 							return h.li
 								.key(r.id)
 								.attrs(sx(styles.result))
 								.children(
 									StatusBadge(h, { tone: resultTone[r.outcome], label: resultWords[r.outcome] }),
 									r.href === undefined
-										? h.span.children(formatDateTime(r.at, where))
+										? h.span.children(formatDateTime(r.at, where, dateOptions))
 										: h.a
 												.attrs({ href: r.href, "aria-label": label, ...sx(styles.resultLink) })
-												.children(formatDateTime(r.at, where)),
+												.children(formatDateTime(r.at, where, dateOptions)),
 								)
 						}),
 					),
@@ -511,7 +514,7 @@ export const RoutineCard = Html.component({
 															h.time
 																.attrs({ datetime: at })
 																.children(
-																	formatDateTime(at, { timeZone: model.zone, locale: p.locale }, { zone: true }),
+																	formatDateTime(at, { timeZone: model.zone, locale: p.locale }, { ...dateOptions, zone: true }),
 																),
 														),
 												),
