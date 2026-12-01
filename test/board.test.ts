@@ -55,6 +55,13 @@ const key = (k: string, extra: Partial<{ shift: boolean; alt: boolean; mod: bool
 	BoardMessage.PressedKey({ key: k, shift: false, alt: false, mod: false, ...extra })
 
 describe("Board logic", () => {
+	it("keeps selected records in a hidden column and drops removed records", () => {
+		const s = Story.start(Board, props({ hidden: ["done"] }))
+		s.send(BoardMessage.RequestedSelection({ items: ["i4", "i2"] })).emitted(BoardEvents.Selected({ items: ["i4", "i2"] }))
+		s.props(props({ hidden: ["done"], items: items.filter((item) => item.id !== "i2") }))
+		s.send(BoardMessage.ClickedAction({ action: "trash" })).emitted(BoardEvents.RequestedAction({ action: "trash", items: ["i4"] }))
+	})
+
 	it("moves a card to the next column with Mod+Arrow, at once, and asks the app", () => {
 		const s = Story.start(Board, props())
 		s.send(BoardMessage.FocusedCard({ item: "i1" }))
