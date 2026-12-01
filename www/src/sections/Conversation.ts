@@ -94,6 +94,7 @@ export const ConversationSection = Html.component({
 				onStop: Message.ClickedStop(),
 			})
 		const viewportExample = example === "conversation-viewport"
+		const composerExample = example === "composer"
 		const thread = (withPending: boolean) => ThreadView(h, {
 			key: "thread",
 			props: {
@@ -107,7 +108,8 @@ export const ConversationSection = Html.component({
 		})
 		return Section(h, {
 			title,
-			kit: "K-THREAD · K-STREAM · K-STEPS · K-CHECKLIST · K-ASK · K-APPROVAL · K-COMPOSER",
+			kit: viewportExample ? "K-CONVERSATION-VIEWPORT · K-THREAD · K-COMPOSER"
+				: "K-THREAD · K-STREAM · K-STEPS · K-CHECKLIST · K-ASK · K-APPROVAL · K-COMPOSER",
 			note: viewportExample ? "Scroll up to read earlier messages. Use Jump to latest to resume following."
 				: example === "thread" ? "Hover or focus a message to see its actions." : undefined,
 			children: [
@@ -187,7 +189,7 @@ export const ConversationSection = Html.component({
 							},
 							onEmit: { Chose: ({ choice }) => Message.Chose({ choice }) },
 						}),
-					(example === "composer" || viewportExample) &&
+					(composerExample || viewportExample) &&
 						Composer(h, {
 							key: "composer",
 							props: {
@@ -201,7 +203,7 @@ export const ConversationSection = Html.component({
 							},
 							onEmit: { Sent: ({ text }) => Message.Sent({ text }), Attached: () => undefined },
 						}),
-					(example === "composer" || viewportExample) &&
+					composerExample &&
 						model.messages.length > 2 &&
 						h.p.attr("role", "status").children("Sent: ", model.messages.at(-1)?.text),
 				),
