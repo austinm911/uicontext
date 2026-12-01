@@ -70,7 +70,7 @@ describe("MemoryViewer", () => {
 				original.emitted(MemoryViewerEvents.RequestedCorrect({ id: "m", entry: "a", text: "Reviewed note.", request: first! }))
 				const saved = MemoryViewer.definition.restore
 				if (typeof saved !== "function") throw new Error("MemoryViewer must preserve its state in history")
-				const snapshot = saved(original.model, tracked)
+				const snapshot = Schema.decodeUnknownSync(MemoryViewer.model)(saved(original.model, tracked))
 				expect(snapshot.editing).toEqual(original.model.editing)
 
 				const fresh = yield* Story.make(MemoryViewer, tracked)
