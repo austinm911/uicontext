@@ -101,6 +101,22 @@ const run = <A, E>(effect: Effect.Effect<A, E, TestHost.TestHost | Scope.Scope>)
 	Effect.runPromise(effect.pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
 describe("the agent layer", () => {
+	it("discovers the input schema of an available action", () =>
+		run(
+			Effect.gen(function* () {
+				const { tool } = yield* setup()
+				const query = tool("page_query")
+				const result = yield* query({ id: "panel:a", action: "ChoseSize" })
+				expect(result.action).toMatchObject({
+					name: "ChoseSize",
+					input: { properties: { size: { enum: ["sm", "md", "lg"] } } },
+					consequential: false,
+				})
+				expect(yield* query({ id: "panel:a", action: "ClickedHidden" })).toEqual({ error: "This action is unavailable." })
+				expect(yield* query({ id: "panel:a", action: "ChoseSize", cursor: 0 })).toHaveProperty("error")
+			}),
+		))
+
 	it("does not enter tools whose signal is already aborted", () =>
 		run(
 			Effect.gen(function* () {

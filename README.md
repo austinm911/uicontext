@@ -54,6 +54,10 @@ Use `data-table` for a semantic, read-only collection and `table` for an interac
 
 `ArtifactCard` defaults its `agentId` to `artifact:${id}`. `ArtifactViewer` defaults to `artifact-viewer:${id}`. When two instances share an agent registry and can mount at the same time, including during navigation, give each instance a stable, distinct `agentId`. For example, two cards for the same file can use `artifact:task:${id}` and `artifact:make:${id}`. Keep `id` as the artifact's identifier in your app.
 
+### Agent action inputs
+
+Call `page_snapshot` for component IDs and actions, then call `page_query` with `id` and `action` to inspect that action’s input schema before using `page_act`.
+
 ## Develop
 
 ```sh
