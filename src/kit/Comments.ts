@@ -652,10 +652,10 @@ export const Comments = Html.component({
 											.on("input", ({ value }) => CommentsMessage.UpdatedEditDraft({ text: value }))
 											.on(
 												"keydown",
-												({ key, ctrl, meta }) =>
-													key === "Escape"
+												({ key, ctrl, meta, composing }) =>
+													!composing && key === "Escape"
 														? CommentsMessage.CanceledEdit()
-														: key === "Enter" && (ctrl || meta)
+														: !composing && key === "Enter" && (ctrl || meta)
 															? CommentsMessage.SavedEdit()
 															: undefined,
 												{ preventDefault: true },
@@ -732,9 +732,11 @@ export const Comments = Html.component({
 						.on("selectionchange", ({ selectionStart }) => CommentsMessage.MovedCaret({ box, caret: selectionStart }))
 						.on(
 							"keydown",
-							({ key, ctrl, meta }) =>
-								(matches.length > 0 && ["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].includes(key)) ||
-								(key === "Enter" && (ctrl || meta))
+							({ key, ctrl, meta, composing }) =>
+								!composing && (
+									(matches.length > 0 && ["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].includes(key)) ||
+									(key === "Enter" && (ctrl || meta))
+								)
 									? CommentsMessage.PressedBoxKey({ box, key, mod: ctrl || meta })
 									: undefined,
 							{ preventDefault: true },

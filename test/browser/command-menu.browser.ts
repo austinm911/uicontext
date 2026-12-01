@@ -50,6 +50,22 @@ const visible = (root: ParentNode, selector: string) =>
 const heard = (root: ParentNode) => root.querySelector("output")?.textContent ?? ""
 
 describe("K-CMD in the browser", () => {
+	it("leaves composition Enter to the input method", async () => {
+		const mounted = mount(Host, {})
+		dispose = mounted.dispose
+		const dialog = await find<HTMLDialogElement>(mounted.root, "dialog")
+		await userEvent.click(await find(mounted.root, 'button[aria-haspopup="dialog"]'))
+		await until(() => dialog.open, "the trigger opens the menu")
+		const input = await find<HTMLInputElement>(dialog, 'input[role="combobox"]')
+		const composing = new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true })
+		input.dispatchEvent(composing)
+		expect(composing.defaultPrevented).toBe(false)
+		expect(dialog.open).toBe(true)
+		await userEvent.keyboard("{Enter}")
+		await until(() => !dialog.open, "regular Enter runs the active command")
+		expect(heard(mounted.root)).toContain("run:open-inbox")
+	})
+
 	it("shows the platform's own shortcut on its trigger", async () => {
 		const mounted = mount(Host, {})
 		dispose = mounted.dispose

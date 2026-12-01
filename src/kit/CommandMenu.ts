@@ -447,8 +447,8 @@ export const CommandMenu = Html.component({
 		$.props.shortcut !== false &&
 			HtmlSubscription.onDocument(
 				"keydown",
-				({ key, ctrl, meta, alt, shift }) =>
-					key.toLowerCase() === "k" && (ctrl || meta) && !alt && !shift
+				({ key, ctrl, meta, alt, shift, composing }) =>
+					!composing && key.toLowerCase() === "k" && (ctrl || meta) && !alt && !shift
 						? CommandMenuMessage.PressedOpenShortcut()
 						: undefined,
 				{ preventDefault: true },
@@ -576,8 +576,8 @@ export const CommandMenu = Html.component({
 									.on("input", ({ value }) => CommandMenuMessage.UpdatedQuery({ query: value }))
 									.on(
 										"keydown",
-										({ key }) =>
-											key === "ArrowDown" || key === "ArrowUp" || key === "Enter" || key === "Backspace"
+										({ key, composing }) =>
+											!composing && (key === "ArrowDown" || key === "ArrowUp" || key === "Enter" || key === "Backspace")
 												? CommandMenuMessage.PressedKey({ key })
 												: undefined,
 										// Backspace keeps deleting text: only the empty-query case pops a page, and then
