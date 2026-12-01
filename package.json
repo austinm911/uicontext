@@ -15,7 +15,8 @@
     "test:browser": "vitest run -c vitest.browser.config.ts",
     "test:consumer": "bun scripts/verify-consumer.ts",
     "tokens": "bun tokens/generate.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify": "bun run typecheck && bun run test && bun run test:browser && bun run registry:check && bun run test:consumer && bun run build"
   },
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
