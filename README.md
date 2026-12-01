@@ -26,6 +26,8 @@ The `compact-dashboard` item includes native Effect UI controls, tables, and des
 
 Bun projects installing items that use `@effect/ui-kit` need this entry in their root `package.json` `overrides` before running `add`. Bun otherwise tries to resolve the preview’s peer dependency on npm.
 
+The registry pins a Menu Escape backport built from the `9d672ab` UI Kit snapshot. The release provides the exact package and source patch. [UI Kit backport](https://github.com/checkfu/uicontext/releases/tag/effect-ui-kit-9d672ab-menu-escape.1)
+
 ```json
 {
   "overrides": {
