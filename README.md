@@ -66,6 +66,14 @@ Use `data-table` for a semantic, read-only collection and `table` for an interac
 
 Use `tabs` for panels within a page and `route-nav` for destinations with their own URLs. Tabs support separate kept-mounted panels for editors and a shared panel for views that update one grid. When updating a copied item, review its dependency files alongside the changes and keep your app’s token values where it customizes the theme.
 
+### Own editor state
+
+Store `Editor`'s `Changed.blocks` immediately and persist asynchronously. Changed `blocks` props are authoritative in the default mode.
+
+To apply responses that can arrive out of order, provide `sync: { revision: 0 }` from the first mount. Store each native edit's `Changed.change` token with its blocks and pass it back as `sync.acknowledged`. Apply a save response only if its revision, session, and sequence still match that token. The current response can supply normalized blocks with the same acknowledgement.
+
+Increment `sync.revision` and clear the acknowledgement for restores, component edits without a token, and remounts. Keep the revision in the parent across remounts and advance it before creating the new editor. A revision change also lets the parent restore the same block values. [Editor reducer example](www/src/sections/Editor.ts)
+
 ### Agent IDs across surfaces
 
 `ArtifactCard` defaults its `agentId` to `artifact:${id}`. `ArtifactViewer` defaults to `artifact-viewer:${id}`. When two instances share an agent registry and can mount at the same time, including during navigation, give each instance a stable, distinct `agentId`. For example, two cards for the same file can use `artifact:task:${id}` and `artifact:make:${id}`. Keep `id` as the artifact's identifier in your app.

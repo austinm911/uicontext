@@ -127,7 +127,7 @@ describe("K-EDITOR", () => {
 		}))
 
 	it("formats the selection from the toolbar, and hands the app its own actions", () =>
-		story(props, (s) => {
+		story({ ...props, sync: { revision: 2 } }, (s) => {
 			const range = { anchor: { block: "b2", offset: 6 }, focus: { block: "b2", offset: 11 } }
 			s.send(EditorMessage.MovedSelection({ selection: range }))
 			s.send(EditorMessage.ClickedMark({ mark: "bold" })).emitted(
@@ -142,6 +142,24 @@ describe("K-EDITOR", () => {
 			// an action the app didn't offer does nothing
 			s.send(EditorMessage.ClickedAction({ action: "delete-everything" }))
 		}))
+
+	it("forwards a native edit's acknowledgement token without adding one to component edits", () =>
+		story({ ...props, sync: { revision: 2 } }, (s) => {
+			const change = { session: "native-editor", sequence: 7, revision: 2 }
+			s.send(EditorMessage.EditedBlocks({ blocks: doc, selection: null, change })).emitted(
+				EditorEvents.Changed({ id: "page", blocks: doc, change }),
+			)
+		}))
+
+	it("discards a native report queued before the parent replaced its revision", () => {
+		const state = Story.start(Editor, { ...props, sync: { revision: 2 } })
+		state.send(EditorMessage.EditedBlocks({
+			blocks: doc,
+			selection: null,
+			change: { session: "native-editor", sequence: 5, revision: 1 },
+		}))
+		expect(state.current.emitted).toEqual([])
+	})
 })
 
 // A page that keeps the blocks, as an app would.

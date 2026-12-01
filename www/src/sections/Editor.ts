@@ -1,9 +1,9 @@
-import { UiSchema } from "@effect/ui"
+import { Command, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { Block, fromMarkdown, toMarkdown } from "../../../src/kit/Blocks.ts"
-import { Editor, type MentionOption } from "../../../src/kit/Editor.ts"
+import { Editor, EditorChangeToken, type MentionOption } from "../../../src/kit/Editor.ts"
 import { BlocksView } from "../../../src/kit/EditorBlocks.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
@@ -49,11 +49,16 @@ const seed = fromMarkdown(
 )
 
 const Message = UiSchema.TaggedEnum({
-	EditedDoc: { blocks: Schema.Array(Block) },
+	EditedDoc: { blocks: Schema.Array(Block), change: Schema.optional(EditorChangeToken) },
+	SettledDoc: { blocks: Schema.Array(Block), change: EditorChangeToken },
 	EditedNote: { blocks: Schema.Array(Block) },
 	QueriedMention: { query: Schema.String },
 	ClickedReset: {},
 })
+
+const SaveDoc = Command.make("EditorGallery.SaveDoc", {
+	args: { blocks: Schema.Array(Block), change: EditorChangeToken },
+}, ({ blocks, change }) => Effect.sleep("250 millis").pipe(Effect.as(Message.SettledDoc({ blocks, change }))))
 
 const styles = stylex.create({
 	page: {
@@ -91,15 +96,31 @@ const styles = stylex.create({
 
 export const EditorSection = Html.component({
 	name: "EditorSection",
-	model: Schema.Struct({ doc: Schema.Array(Block), note: Schema.Array(Block), query: Schema.String }),
+	model: Schema.Struct({
+		doc: Schema.Array(Block),
+		note: Schema.Array(Block),
+		query: Schema.String,
+		revision: Schema.Int,
+		acknowledged: Schema.NullOr(EditorChangeToken),
+	}),
 	message: Message,
 }).make({
-	init: () => ({ doc: seed, note: [], query: "" }),
+	init: () => ({ doc: seed, note: [], query: "", revision: 0, acknowledged: null }),
 	update: {
-		EditedDoc: ($, { blocks }) => $.evolve({ doc: blocks }),
+		EditedDoc: ($, { blocks, change }) => {
+			if (change === undefined) return $.evolve({ doc: blocks, revision: (previous) => previous + 1, acknowledged: null })
+			if (change.revision !== $.model.revision) return $.model
+			return $.evolve({ doc: blocks, acknowledged: change }).run(SaveDoc.make({ blocks, change }))
+		},
+		SettledDoc: ($, { blocks, change }) => {
+			const current = $.model.acknowledged
+			return current?.revision === change.revision && current.session === change.session && current.sequence === change.sequence
+				? $.evolve({ doc: blocks })
+				: $.model
+		},
 		EditedNote: ($, { blocks }) => $.evolve({ note: blocks }),
 		QueriedMention: ($, { query }) => $.evolve({ query }),
-		ClickedReset: ($) => $.evolve({ doc: seed, note: [] }),
+		ClickedReset: ($) => $.evolve({ doc: seed, note: [], revision: (previous) => previous + 1, acknowledged: null }),
 	},
 	view: (h, model) => {
 		const q = model.query.toLowerCase()
@@ -124,6 +145,7 @@ export const EditorSection = Html.component({
 								id: "gallery-doc",
 								label: "Page content",
 								blocks: model.doc,
+								sync: { revision: model.revision, acknowledged: model.acknowledged ?? undefined },
 								mentions: true,
 								mentionOptions: options,
 								commands: [
@@ -152,7 +174,7 @@ export const EditorSection = Html.component({
 							},
 							onEmit: {
 								...silent,
-								Changed: ({ blocks }) => Message.EditedDoc({ blocks }),
+								Changed: ({ blocks, change }) => Message.EditedDoc({ blocks, change }),
 								QueriedMention: ({ query }) => Message.QueriedMention({ query }),
 							},
 						}),
