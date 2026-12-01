@@ -161,7 +161,7 @@ export const Composer = Html.component({
 					.on("input", ({ value }) => ComposerMessage.ChangedDraft({ text: value }))
 					.on(
 						"keydown",
-						({ key, shift }) => (key === "Enter" && !shift ? ComposerMessage.SubmittedDraft() : undefined),
+						({ key, shift, composing }) => (!composing && key === "Enter" && !shift ? ComposerMessage.SubmittedDraft() : undefined),
 						{ preventDefault: true },
 					),
 				h.div.attrs(sx(styles.row)).children(

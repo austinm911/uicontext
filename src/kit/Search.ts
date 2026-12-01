@@ -487,8 +487,8 @@ export const Search = Html.component({
 						.on("input", ({ value }) => SearchMessage.UpdatedQuery({ query: value }))
 						.on(
 							"keydown",
-							({ key }) =>
-								key === "ArrowDown" || key === "ArrowUp" || (key === "Enter" && model.active !== null)
+							({ key, composing }) =>
+								!composing && (key === "ArrowDown" || key === "ArrowUp" || (key === "Enter" && model.active !== null))
 									? SearchMessage.PressedKey({ key })
 									: undefined,
 							{ preventDefault: true },
