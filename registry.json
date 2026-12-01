@@ -1987,6 +1987,54 @@
       ]
     },
     {
+      "name": "conversation-viewport",
+      "type": "registry:item",
+      "title": "Conversation Viewport",
+      "description": "Follow new replies and return to the latest message after reading history.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/kit/ConversationViewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "composer",
       "type": "registry:item",
       "title": "Composer",
@@ -4580,6 +4628,11 @@
           "target": "~/src/ui/uicontext/components/kit/Connect.ts"
         },
         {
+          "path": "src/kit/ConversationViewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
+        },
+        {
           "path": "src/kit/Detail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Detail.ts"
@@ -5651,6 +5704,11 @@
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
+        },
+        {
+          "path": "src/kit/ConversationViewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
         },
         {
           "path": "src/kit/Prose.ts",

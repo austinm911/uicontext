@@ -28,6 +28,7 @@ const previewAliases: Readonly<Record<string, string>> = {
 	calendar: "records",
 	cite: "provenance",
 	composer: "conversation",
+	"conversation-viewport": "conversation",
 	gallery: "records",
 	nav: "app-shell",
 	property: "records",

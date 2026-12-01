@@ -1,0 +1,104 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Schema } from "effect"
+import { expect, it } from "vitest"
+import { page, userEvent } from "vitest/browser"
+import { Composer } from "../../src/kit/Composer.ts"
+import { ConversationViewport } from "../../src/kit/ConversationViewport.ts"
+import { Stream } from "../../src/kit/Stream.ts"
+import { Thread } from "../../src/kit/Thread.ts"
+import { sx } from "../../src/Sx.ts"
+import { scheme } from "../../src/themes.stylex.ts"
+import { mount, until } from "./harness.ts"
+
+const Message = UiSchema.TaggedEnum({ Grew: {}, Sent: { text: Schema.String } })
+const assistant = { id: "agent", name: "Assistant", agent: true }
+
+const Host = Html.component({
+	name: "ConversationViewportHost",
+	props: Schema.Struct({ appearance: Schema.Literals(["light", "dark"]) }),
+	model: Schema.Struct({ messages: Schema.Array(Schema.String), lines: Schema.Number }),
+	message: Message,
+}).make({
+	init: () => ({
+		messages: Array.from({ length: 8 }, (_, index) => `Earlier reply ${index + 1}`),
+		lines: 1,
+	}),
+	update: {
+		Grew: ($) => $.evolve({ lines: (lines) => lines + 4 }),
+		Sent: ($, { text }) => $.evolve({ messages: (messages) => [...messages, text] }),
+	},
+	view: (h, model) => h.div.attrs(sx(scheme[h.props.appearance])).children(
+		ConversationViewport(h, {
+			key: "history",
+			props: { label: "Conversation history", maxHeight: 240 },
+			slots: { content: Thread(h, {
+				label: "Messages",
+				messages: model.messages.map((text, index) => ({ id: String(index), author: assistant, at: "Now", text })),
+				pending: { author: assistant, children: Stream(h, {
+					status: "streaming",
+					text: Array.from({ length: model.lines }, (_, index) => `Streaming line ${index + 1}`).join("\n\n"),
+				}) },
+			}) },
+		}),
+		Composer(h, {
+			key: "composer", props: { label: "Write a reply" },
+			onEmit: (event) => event._tag === "Sent" ? Message.Sent({ text: event.text }) : undefined,
+		}),
+		h.button.attr("type", "button").on("click", Message.Grew()).children("Grow stream"),
+	),
+})
+
+it.each(["light", "dark"] as const)("follows new content and preserves native history reading in %s", async (appearance) => {
+	const { dispose } = mount(Host, { appearance })
+	try {
+		const region = page.getByRole("region", { name: "Conversation history" })
+		await expect.element(region).toBeVisible()
+		const viewport = region.element() as HTMLElement
+		const transcript = region.getByRole("list", { name: "Messages" })
+		const firstRow = transcript.getByText("Earlier reply 1", { exact: true }).element()
+		const input = page.getByRole("textbox", { name: "Write a reply" })
+		const grow = page.getByRole("button", { name: "Grow stream" })
+		const jump = page.getByRole("button", { name: "Jump to latest" })
+		const remaining = () => viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop
+
+		await until(() => viewport.scrollTop > 200 && remaining() <= 2, "initial latest message")
+		await expect.element(jump).not.toBeInTheDocument()
+		await grow.click()
+		await expect.element(transcript.getByText("Streaming line 5", { exact: true })).toBeVisible()
+		await until(() => remaining() <= 2, "follow the taller pending reply")
+		await expect.element(grow).toHaveFocus()
+
+		viewport.focus({ preventScroll: true })
+		await userEvent.keyboard("{Home}")
+		await until(() => viewport.scrollTop <= 2, "native Home goes to the beginning")
+		await expect.element(region).toHaveFocus()
+		await expect.element(jump).toBeVisible()
+		const reading = viewport.scrollTop
+
+		await input.fill("An incoming reply")
+		await userEvent.keyboard("{Enter}")
+		await expect.element(transcript.getByText("An incoming reply", { exact: true })).toBeVisible()
+		await grow.click()
+		await expect.element(transcript.getByText("Streaming line 9", { exact: true })).toBeVisible()
+		expect(viewport.scrollTop).toBe(reading)
+		expect(transcript.getByText("Earlier reply 1", { exact: true }).element()).toBe(firstRow)
+		expect(region.element()).toBe(viewport)
+
+		viewport.focus({ preventScroll: true })
+		await userEvent.tab()
+		await expect.element(jump).toHaveFocus()
+		await userEvent.keyboard("{Enter}")
+		await until(() => remaining() <= 2, "return to the latest reply")
+		await expect.element(jump).not.toBeInTheDocument()
+		await expect.element(region).toHaveFocus()
+
+		await userEvent.keyboard("{Home}")
+		await expect.element(jump).toBeVisible()
+		await userEvent.keyboard("{End}")
+		await until(() => remaining() <= 2, "native End resumes following")
+		await expect.element(jump).not.toBeInTheDocument()
+	} finally {
+		await dispose()
+	}
+})

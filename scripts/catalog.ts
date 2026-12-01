@@ -54,6 +54,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"agent-confirm": ["Agent Confirmation", "A confirmation dialog for consequential browser tool actions.", "src/agent/AgentConfirm.ts"],
 		"agent-editor": ["Agent Editor", "An editor for agent instructions and settings.", "src/kit/AgentEditor.ts"],
 		thread: ["Thread", "Messages and actions in a conversation.", "src/kit/Thread.ts"],
+		"conversation-viewport": ["Conversation Viewport", "Follow new replies and return to the latest message after reading history.", "src/kit/ConversationViewport.ts"],
 		composer: ["Composer", "A message composer for threaded conversations.", "src/kit/Composer.ts"],
 		stream: ["Stream", "Streaming message and reasoning content.", "src/kit/Stream.ts"],
 		steps: ["Steps", "Execution steps, checklists, and progress.", "src/kit/Steps.ts"],

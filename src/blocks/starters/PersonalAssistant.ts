@@ -8,6 +8,7 @@ import { FormField, Input } from "../../FormControls.ts"
 import { sx } from "../../Sx.ts"
 import { Approval, ApprovalState } from "../../kit/Approval.ts"
 import { Composer } from "../../kit/Composer.ts"
+import { ConversationViewport } from "../../kit/ConversationViewport.ts"
 import { Stream } from "../../kit/Stream.ts"
 import { Summary } from "../../kit/Summary.ts"
 import { ThreadMessage, ThreadViewWithBodies } from "../../kit/Thread.ts"
@@ -51,7 +52,6 @@ const styles = stylex.create({
 	layout: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1.35fr) minmax(17rem, 1fr)", [stacked]: "minmax(0, 1fr)" }, minWidth: 0, flexGrow: 1,
 		borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
 	main: { display: "grid", alignContent: "start", gap: space.lg, minWidth: 0, padding: space.xl },
-	thread: { maxHeight: 440, overflowY: "auto", paddingInlineEnd: space.xxs, minWidth: 0 },
 	aside: { display: "grid", alignContent: "start", gap: space.xl, minWidth: 0, padding: space.xl, backgroundColor: color.app,
 		borderInlineStartWidth: { default: 1, [stacked]: 0 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
 		borderBlockStartWidth: { default: 0, [stacked]: 1 }, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
@@ -155,15 +155,18 @@ export const PersonalAssistantApp = Html.component({
 				h.div.attrs(sx(styles.layout)).children(
 					h.div.attrs(sx(styles.main)).children(
 						chat && h.div.key("conversation").attrs(sx(styles.section)).children(
-							h.div.attrs(sx(styles.thread)).children(ThreadViewWithBodies(h, {
-								key: "assistant-thread", props: { messages: model.messages, label: "Assistant conversation", me: person.id,
-									pendingAuthor: model.replying ? assistant : undefined },
-								onEmit: () => undefined,
-								slots: { pending: model.replying ? Stream(h, { status: "waiting", text: "", waitingLabel: "Preparing a reply…" }) : undefined },
-								renderBody: (message) => message.id === brief.id ? Summary(h, { key: brief.id, props: {
-									...brief, status: "done", generatedAt: "8:05 AM", sources: [], canRegenerate: false, canStop: false,
-								} }) : undefined,
-							})),
+							ConversationViewport(h, {
+								key: "assistant-viewport", props: { label: "Conversation history", maxHeight: 440 },
+								slots: { content: ThreadViewWithBodies(h, {
+									key: "assistant-thread", props: { messages: model.messages, label: "Assistant conversation", me: person.id,
+										pendingAuthor: model.replying ? assistant : undefined },
+									onEmit: () => undefined,
+									slots: { pending: model.replying ? Stream(h, { status: "waiting", text: "", waitingLabel: "Preparing a reply…" }) : undefined },
+									renderBody: (message) => message.id === brief.id ? Summary(h, { key: brief.id, props: {
+										...brief, status: "done", generatedAt: "8:05 AM", sources: [], canRegenerate: false, canStop: false,
+									} }) : undefined,
+								}) },
+							}),
 							Composer(h, { key: "assistant-composer", props: { label: "Message your assistant", placeholder: "Ask about your day…",
 								disabledReason: model.replying ? "Lumen is replying" : null },
 								onEmit: (event) => event._tag === "Sent" ? Message.Sent({ text: event.text }) : undefined }),

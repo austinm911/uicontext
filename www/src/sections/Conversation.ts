@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { Approval } from "../../../src/kit/Approval.ts"
 import { Ask } from "../../../src/kit/Ask.ts"
 import { Composer } from "../../../src/kit/Composer.ts"
+import { ConversationViewport } from "../../../src/kit/ConversationViewport.ts"
 import { Checklist, Steps } from "../../../src/kit/Steps.ts"
 import { Stream } from "../../../src/kit/Stream.ts"
 import { type MessageAction, ThreadMessage, ThreadView } from "../../../src/kit/Thread.ts"
@@ -31,6 +32,7 @@ const me = { id: "u1", name: "Ada Lovelace" }
 const agent = { id: "a1", name: "Scout", agent: true }
 const titles: Readonly<Record<string, string>> = {
 	thread: "Conversation",
+	"conversation-viewport": "Follow a conversation",
 	composer: "Compose a message",
 	stream: "Streaming reply",
 	steps: "Progress",
@@ -49,7 +51,7 @@ export const ConversationSection = Html.component({
 	}),
 	message: Message,
 }).make({
-	init: () => ({
+	init: ({ props }) => ({
 		messages: [
 			{ id: "m1", author: me, at: "9:41", text: "Find last year's conference receipt and **expense** it." },
 			{
@@ -59,6 +61,10 @@ export const ConversationSection = Html.component({
 				text: "Found it in Gmail: the 2-day pass, `$749`. I'll log it once you approve the email.",
 				onBehalfOf: "Ada",
 			},
+			...(props.example === "conversation-viewport" ? [
+				{ id: "m3", author: me, at: "9:43", text: "Before you send it, please check which cost center covers the pass." },
+				{ id: "m4", author: agent, at: "9:44", text: "The events budget covers registration. I have the receipt and the cost center ready for review." },
+			] : []),
 		],
 		streaming: "streaming",
 		approval: null,
@@ -87,24 +93,30 @@ export const ConversationSection = Html.component({
 				stoppedBy: "Ada",
 				onStop: Message.ClickedStop(),
 			})
+		const viewportExample = example === "conversation-viewport"
+		const thread = (withPending: boolean) => ThreadView(h, {
+			key: "thread",
+			props: {
+				messages: model.messages.map((m) => ({ ...m, actions: actionsFor(m.author.id) })),
+				me: me.id,
+				label: "Conversation",
+				pendingAuthor: withPending ? agent : undefined,
+				agentId: "gallery-thread",
+			},
+			onEmit: { RequestedAction: ({ message, action }) => Message.RequestedAction({ message, action }) },
+		})
 		return Section(h, {
 			title,
 			kit: "K-THREAD · K-STREAM · K-STEPS · K-CHECKLIST · K-ASK · K-APPROVAL · K-COMPOSER",
-			note: example === "thread" ? "Hover or focus a message to see its actions." : undefined,
+			note: viewportExample ? "Scroll up to read earlier messages. Use Jump to latest to resume following."
+				: example === "thread" ? "Hover or focus a message to see its actions." : undefined,
 			children: [
 				h.div.attrs(sx(gallery.column)).children(
-					example === "thread" &&
-						ThreadView(h, {
-							key: "thread",
-							props: {
-								messages: model.messages.map((m) => ({ ...m, actions: actionsFor(m.author.id) })),
-								me: me.id,
-								label: "Conversation",
-								pendingAuthor: agent,
-								agentId: "gallery-thread",
-							},
-							onEmit: { RequestedAction: ({ message, action }) => Message.RequestedAction({ message, action }) },
-						}),
+					example === "thread" && thread(true),
+					viewportExample && ConversationViewport(h, {
+						key: "viewport", props: { label: "Conversation history", maxHeight: 224 },
+						slots: { content: thread(false) },
+					}),
 					example === "stream" && stream(),
 					example === "steps" &&
 						Steps(h, {
@@ -175,7 +187,7 @@ export const ConversationSection = Html.component({
 							},
 							onEmit: { Chose: ({ choice }) => Message.Chose({ choice }) },
 						}),
-					example === "composer" &&
+					(example === "composer" || viewportExample) &&
 						Composer(h, {
 							key: "composer",
 							props: {
@@ -189,7 +201,7 @@ export const ConversationSection = Html.component({
 							},
 							onEmit: { Sent: ({ text }) => Message.Sent({ text }), Attached: () => undefined },
 						}),
-					example === "composer" &&
+					(example === "composer" || viewportExample) &&
 						model.messages.length > 2 &&
 						h.p.attr("role", "status").children("Sent: ", model.messages.at(-1)?.text),
 				),
