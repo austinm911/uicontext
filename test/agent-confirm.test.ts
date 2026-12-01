@@ -258,7 +258,7 @@ describe("AgentConfirm", () => {
 			{ name: "status", value: "done" },
 			{ name: "count", value: "2" },
 		])
-		expect(fieldsOf("x".repeat(300))[0]!.value).toHaveLength(160)
+		expect(fieldsOf("x".repeat(300))[0]!.value).toBe("x".repeat(300))
 		expect(fieldsOf(null)).toEqual([])
 	})
 
