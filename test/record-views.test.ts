@@ -34,6 +34,17 @@ const calendar: CalendarProps = {
 }
 
 describe("K-GALLERY", () => {
+	it("renders independently focusable record actions and URL fields", async () => {
+		const html = await renderHtml(Gallery, {
+			...gallery,
+			items: items.map((item) => ({ ...item, values: { ...item.values, web: "https://example.test" } })),
+			properties: [{ key: "web", label: "Website", kind: "url" }],
+		})
+		expect(html).toMatch(/<a href="\/r\/r1"[^>]*>[^<]*<\/a>.*<a href="https:\/\/example.test"/u)
+		expect(html).toMatch(/<button type="button"[^>]*>[^<]*<\/button>.*<a href="https:\/\/example.test"/u)
+		expect(html).not.toContain('tabindex="-1"')
+	})
+
 	it("renders a list of cards: links where records have one, a cover, and the first fields", async () => {
 		const html = await renderHtml(Gallery, gallery)
 		expect(html).toMatch(/<ul [^>]*aria-label="Projects"/u)
