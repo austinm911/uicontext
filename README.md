@@ -68,6 +68,10 @@ Use `tabs` for panels within a page and `route-nav` for destinations with their 
 
 Edit and comment outcomes carry the same `request` string emitted by the component. Keep that string verbatim when replying, including when several views share the same outcome list.
 
+### Follow a conversation
+
+Wrap a chronological transcript in `ConversationViewport` using its `content` slot. Give the region an accessible label and set `maxHeight` in CSS pixels or size it from a constrained parent. Keep the composer outside the scroll region. New replies stay in view until the reader scrolls up. Scrolling back to the bottom or choosing Jump to latest resumes following. [Conversation example](https://www.uicontext.com/docs/components/conversation-viewport)
+
 ### Own editor state
 
 Store `Editor`'s `Changed.blocks` immediately and persist asynchronously. Changed `blocks` props are authoritative in the default mode.

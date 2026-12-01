@@ -10,6 +10,7 @@ const patterns = [
 		description: "Give people a place to ask, see a reply arrive, and return to earlier messages.",
 		links: [
 			["Thread", componentHref("thread"), "Render saved messages and their actions."],
+			["Conversation Viewport", componentHref("conversation-viewport"), "Follow new replies and let people return to the latest message."],
 			["Composer", componentHref("composer"), "Collect a message and its attachments."],
 			["Stream", componentHref("stream"), "Show the current reply and tool activity as it arrives."],
 			["Citations", componentHref("cite"), "Connect claims in a reply to supporting sources."],
