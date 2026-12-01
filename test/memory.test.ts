@@ -3,7 +3,7 @@ import { Html, HtmlServer } from "@effect/ui/html"
 import { Story, TestHost } from "@effect/ui/testing"
 import { Effect, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
-import { MemoryViewer, MemoryViewerEvents, type MemoryViewerProps } from "../src/kit/Memory.ts"
+import { MemoryResetScope, MemoryViewer, MemoryViewerEvents, type MemoryViewerProps } from "../src/kit/Memory.ts"
 import { agentPage, run } from "./kitHarness.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
@@ -71,21 +71,33 @@ describe("MemoryViewer", () => {
 		))
 })
 
-const PageMessage = UiSchema.TaggedEnum({ Forgot: { entry: Schema.String } })
-const Page = Html.component({ name: "Page", model: Schema.Array(Schema.String), message: PageMessage }).make({
+const PageMessage = UiSchema.TaggedEnum({ Forgot: { entry: Schema.String }, Reset: {} })
+const Page = Html.component({
+	name: "Page",
+	props: Schema.Struct({ resetScope: Schema.optional(MemoryResetScope), empty: Schema.optional(Schema.Boolean) }),
+	model: Schema.Array(Schema.String),
+	message: PageMessage,
+}).make({
 	init: () => props.entries.map((e) => e.id),
-	update: { Forgot: ($, { entry }) => $.model.filter((id) => id !== entry) },
+	update: {
+		Forgot: ($, { entry }) => $.model.filter((id) => id !== entry),
+		Reset: () => ["reset-received"],
+	},
 	view: (h, ids) =>
 		h.div.children(
 			MemoryViewer(h, {
-				props: { ...props, entries: props.entries.filter((e) => ids.includes(e.id)) },
+				props: {
+					...props,
+					entries: h.props.empty === true ? [] : props.entries.filter((e) => ids.includes(e.id)),
+					resetScope: h.props.resetScope,
+				},
 				onEmit: {
 					RequestedCorrect: () => PageMessage.Forgot({ entry: "" }),
 					RequestedForget: ({ entry }) => PageMessage.Forgot({ entry }),
 					RequestedApprove: () => PageMessage.Forgot({ entry: "" }),
 					RequestedReject: () => PageMessage.Forgot({ entry: "" }),
 					RequestedMemory: () => PageMessage.Forgot({ entry: "" }),
-					RequestedReset: () => PageMessage.Forgot({ entry: "" }),
+					RequestedReset: () => PageMessage.Reset(),
 				},
 			}),
 			h.output.children(ids.join(",")),
@@ -112,4 +124,35 @@ describe("MemoryViewer's agent contract", () => {
 				expect(page.root.text()).toContain("p,w")
 			}),
 		))
+
+	it.each([
+		{ scope: { count: 26 }, description: "All 26 remembered entries are removed for good.", target: { id: "m", entries: 26 } },
+		{
+			scope: { description: "All pages and their saved notes are cleared." },
+			description: "All pages and their saved notes are cleared.",
+			target: { id: "m", scope: "All pages and their saved notes are cleared." },
+		},
+		{
+			scope: { count: 26, description: "All account notes are cleared." },
+			description: "All account notes are cleared.",
+			target: { id: "m", entries: 26, scope: "All account notes are cleared." },
+		},
+	])("uses the whole reset scope in the dialog and agent target with no loaded entries", ({ scope, description, target }) =>
+		run(Effect.gen(function* () {
+			const page = yield* agentPage(Page, { resetScope: scope, empty: true }, ["MemoryViewer.*"])
+			const first = yield* page.act(
+				{ id: "memory:m", action: "ClickedReset" },
+				{ id: "memory:m", action: "ContinuedReset" },
+			)
+			expect(first.results.map((result: { error?: string }) => result.error)).toEqual([undefined, undefined])
+			yield* TestHost.settle
+			expect(page.root.text()).toContain(description)
+			const stale = yield* page.act({ id: "memory:m", action: "ConfirmedReset", target: { id: "m", entries: 2 } })
+			expect(stale.results[0].error).toBeTypeOf("string")
+			expect(page.root.text()).not.toContain("reset-received")
+			const confirmed = yield* page.act({ id: "memory:m", action: "ConfirmedReset", target })
+			expect(confirmed.results[0].error).toBeUndefined()
+			expect(page.root.text()).toContain("reset-received")
+		})))
+
 })
