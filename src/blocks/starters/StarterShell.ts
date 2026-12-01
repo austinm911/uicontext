@@ -18,7 +18,7 @@ export const starter = stylex.create({
 	pine: { backgroundColor: "#26745b" },
 	nav: { display: "flex", flexDirection: { default: "column", [narrow]: "row" }, flexWrap: "wrap", gap: space.xxs },
 	navLabel: { display: { default: "block", [narrow]: "none" }, color: color.muted, fontSize: font.xs, paddingInline: space.sm, paddingBlock: space.xs },
-	navButton: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, minHeight: 31, textAlign: "start", borderWidth: 0, borderRadius: radius.md,
+	navButton: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, minHeight: 31, textAlign: "start", overflowWrap: "anywhere", borderWidth: 0, borderRadius: radius.md,
 		paddingInline: space.sm, backgroundColor: { default: "transparent", ":hover": color.hover }, color: color.muted, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer" },
 	navActive: { backgroundColor: { default: color.selected, ":hover": color.selected }, color: color.fg, fontWeight: 600 },
 	navCount: { marginInlineStart: "auto", fontSize: font.xs, fontVariantNumeric: "tabular-nums", color: color.muted },
@@ -54,6 +54,9 @@ const icons = {
 	grid: "M3 4h18v16H3zm0 5h18m-18 5h18M10 4v16",
 	building: "M5 21V5l14-2v18M3 21h18M9 8h1m4 0h1m-6 4h1m4 0h1m-6 4h1m4 0h1",
 	clock: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2",
+	branch: "M6 8v8m0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM18 8v1a6 6 0 0 1-6 6H6m12-7a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
+	chat: "M4 5h16v11H9l-5 4V5Zm4 4h8m-8 3h5",
+	sun: "M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2m-17.1 7.1 1.4-1.4M17.7 6.3l1.4-1.4M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z",
 } as const
 export type StarterIconName = keyof typeof icons
 export const StarterIcon = <M>(h: Html.H<M>, name: StarterIconName, size = 15) => h.svg.attrs({
@@ -69,13 +72,14 @@ export const StarterLink = <M>(h: Html.H<M>, options: {
 
 export const StarterShell = <M, R>(h: Html.H<M>, options: {
 	readonly name: string; readonly breadcrumb: string; readonly current: string; readonly tone: "ink" | "violet" | "pine";
+	readonly navLabel?: string;
 	readonly nav: View.Children<M, never>; readonly actions?: View.Children<M, never>; readonly children: View.Children<M, R>;
 }) => h.section.attrs({ "aria-label": `${options.name} workspace`, ...sx(starter.root) }).children(
 	h.div.attrs(sx(starter.frame)).children(
 		h.aside.attrs(sx(starter.side)).children(
 			h.div.attrs(sx(starter.brand)).children(h.span.attrs({ "aria-hidden": "true", ...sx(starter.mark, starter[options.tone]) }).children(options.name[0]), options.name),
-			h.span.attrs(sx(starter.navLabel)).children("Workspace"),
-			h.nav.attrs({ "aria-label": `${options.name} views`, ...sx(starter.nav) }).children(options.nav),
+			h.span.attrs(sx(starter.navLabel)).children(options.navLabel ?? "Workspace"),
+			h.nav.attrs({ "aria-label": options.navLabel ?? `${options.name} views`, ...sx(starter.nav) }).children(options.nav),
 			h.div.attrs(sx(starter.sideFooter)).children(StarterIcon(h, "person"), "Maya Chen"),
 		),
 		h.div.attrs(sx(starter.main)).children(

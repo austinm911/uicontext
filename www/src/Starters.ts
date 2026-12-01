@@ -17,6 +17,8 @@ const demos = {
 	"issue-tracker": Component.lazy("IssueTracker", () => import("../../src/blocks/starters/IssueTracker.ts").then((m) => m.IssueTracker)),
 	"automation-builder": Component.lazy("AutomationBuilder", () => import("../../src/blocks/starters/AutomationBuilder.ts").then((m) => m.AutomationBuilder)),
 	"tables": Component.lazy("TablesStarter", () => import("../../src/blocks/starters/Tables.ts").then((m) => m.Tables)),
+	"coding-agent-workspace": Component.lazy("CodingWorkspace", () => import("../../src/blocks/starters/CodingWorkspace.ts").then((m) => m.CodingWorkspace)),
+	"personal-assistant": Component.lazy("PersonalAssistant", () => import("../../src/blocks/starters/PersonalAssistant.ts").then((m) => m.PersonalAssistant)),
 } as const
 
 const Demo = <M>(h: Html.H<M>, slug: StarterSlug, key: string): View.Content<M> => {
@@ -107,7 +109,7 @@ export const StarterGallery = <M>(h: Html.H<M>, selected?: StarterSlug): View.Co
 	h.div.attr("class", "starters-page").children(
 		h.header.attr("class", "starters-hero").children(
 			h.h1.children("Start with a working app."),
-			h.p.children("Install an issue tracker, workflow builder, or database. Each starter includes the screens, interactions, and sample data to get going."),
+			h.p.children("Install a workspace for issues, automations, data, or agents. Each starter includes working screens and editable sample data."),
 			h.div.attr("class", "inline-links").children(
 				h.a.attrs({ href: "#starters", class: "site-action site-action--primary" }).children("Browse starters", Icon(h, "arrow", 15)),
 				h.a.attrs({ href: "/docs/installation", class: "site-action site-action--secondary" }).children("Setup guide"),

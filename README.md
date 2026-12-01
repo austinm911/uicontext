@@ -20,12 +20,14 @@ The `compact-dashboard` item includes native Effect UI controls, tables, and des
 
 ### Blocks
 
-The Blocks gallery includes working starters for an issue tracker, an automation builder, and a database workspace. Each starter installs the screens, editable sample data, and the components they use. Mount the starter in an Effect UI route and connect the update handlers to your app's services.
+The Blocks gallery includes working starters for an issue tracker, automation builder, database workspace, coding agent workspace, and personal assistant. Each starter installs the screens, editable sample data, and the components they use. Mount the starter in an Effect UI route and connect its update handlers and Effect commands to your app's services.
 
 ```sh
 npx shadcn@latest add checkfu/uicontext/issue-tracker
 npx shadcn@latest add checkfu/uicontext/automation-builder
 npx shadcn@latest add checkfu/uicontext/tables
+npx shadcn@latest add checkfu/uicontext/coding-agent-workspace
+npx shadcn@latest add checkfu/uicontext/personal-assistant
 ```
 
 ### App setup
