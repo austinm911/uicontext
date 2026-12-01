@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html"
 import { Locator, TestHost } from "@effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Search, SearchAnswer, type SearchResult } from "../src/kit/Search.ts"
+import { Search, SearchAnswer, SearchResult } from "../src/kit/Search.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
 // K-SEARCH: a search field over its results, source filters, the AI answer, and the agent contract.
@@ -26,7 +26,7 @@ const HostMessage = UiSchema.TaggedEnum({
 
 const Host = Html.component({
 	name: "Host",
-	props: Schema.Struct({ answer: Schema.NullOr(SearchAnswer) }),
+	props: Schema.Struct({ answer: Schema.NullOr(SearchAnswer), results: Schema.optional(Schema.Array(SearchResult)) }),
 	model: Schema.Struct({
 		query: Schema.String,
 		sources: Schema.Array(Schema.String),
@@ -46,12 +46,12 @@ const Host = Html.component({
 			Search(h, {
 				props: {
 					query: model.query,
-					results:
+					results: h.props.results ?? (
 						model.query === "nothing"
 							? []
 							: results.filter(
 									(r) => model.sources.length === 0 || model.sources.includes((r.source ?? "").toLowerCase()),
-								),
+								)),
 					status: "ready",
 					sources: [
 						{ id: "pages", label: "Pages", count: 1 },
@@ -77,6 +77,22 @@ const key = (k: string) => ({ key: k, shift: false, ctrl: false, meta: false, al
 const heard = (root: TestHost.TestRoot<any, any, any, any>) => Locator.textOf(root.get(Locator.tag("output")))
 
 describe("K-SEARCH", () => {
+	it("drops the active descendant when a response replaces the results", () =>
+		run(Effect.gen(function* () {
+			const root = yield* TestHost.mount(Host, { answer: null })
+			yield* TestHost.settle
+			const field = Locator.attr("role", "combobox")
+			Locator.fire(root.get(field), "keydown", key("ArrowDown"))
+			yield* TestHost.settle
+			expect(root.get(field).attrs?.["aria-activedescendant"]).toContain("r1")
+			root.setProps({ answer: null, results: [] })
+			yield* TestHost.settle
+			expect(root.get(field).attrs?.["aria-activedescendant"]).toBeUndefined()
+			Locator.fire(root.get(field), "keydown", key("Enter"))
+			yield* TestHost.settle
+			expect(heard(root)).not.toContain("open:r1")
+		}))),
+
 	it("renders a search form, results as links with the query marked, and a count", async () => {
 		const html = await ssr(Host, { answer: null })
 		expect(html).toMatch(/<form [^>]*role="search"/u)
