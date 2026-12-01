@@ -231,8 +231,7 @@ const lockedReason = (props: BoardProps, item: Item, key: string): string | unde
 	return item.locked ?? property.readOnly ?? item.cells?.[key]?.locked
 }
 
-const visibleSelection = (model: BoardModel, props: BoardProps) =>
-	model.selected.filter((id) => props.items.some((i) => i.id === id))
+const visibleSelection = (model: BoardModel, layout: Layout) => model.selected.filter((id) => layout.byId.has(id))
 
 const titleOf = (item: Item) => (item.prefix === undefined ? item.title : `${item.prefix} ${item.title}`)
 
@@ -294,24 +293,27 @@ const BoardAgent = Agent.contract({
 			notice: Schema.NullOr(Schema.String),
 			readOnly: Schema.NullOr(Schema.String),
 		}),
-		from: (model, props) => ({
-			groupBy: props.groupBy,
-			columns: layoutOf(model, props).columns.map(({ group, items }) => ({
-				value: group.value,
-				label: group.label,
-				count: items.length,
-				cards: items.slice(0, SNAPSHOT_CARDS).map((i) => ({ id: i.id, title: titleOf(i) })),
-				more: Math.max(0, items.length - SNAPSHOT_CARDS),
-			})),
-			selected: visibleSelection(model, props).slice(0, 50),
-			refused: refusals(model.pending, props.items, props.outcomes).map(({ item, key, message }) => ({
-				item,
-				key,
-				message,
-			})),
-			notice: props.notice ?? null,
-			readOnly: props.readOnly ?? null,
-		}),
+		from: (model, props) => {
+			const layout = layoutOf(model, props)
+			return {
+				groupBy: props.groupBy,
+				columns: layout.columns.map(({ group, items }) => ({
+					value: group.value,
+					label: group.label,
+					count: items.length,
+					cards: items.slice(0, SNAPSHOT_CARDS).map((i) => ({ id: i.id, title: titleOf(i) })),
+					more: Math.max(0, items.length - SNAPSHOT_CARDS),
+				})),
+				selected: visibleSelection(model, layout).slice(0, 50),
+				refused: refusals(model.pending, props.items, props.outcomes).map(({ item, key, message }) => ({
+					item,
+					key,
+					message,
+				})),
+				notice: props.notice ?? null,
+				readOnly: props.readOnly ?? null,
+			}
+		},
 	},
 	choices: (_model, props) => props.items.map((i) => ({ value: i.id, label: titleOf(i) })),
 	actions: {
@@ -382,7 +384,7 @@ const BoardAgent = Agent.contract({
 			// one message for every action: destructive ones are consequential, and target the selection
 			consequential: (_model, props, message: { readonly action: string }) =>
 				(props.actions ?? []).find((a) => a.id === message.action)?.consequential === true,
-			targetOf: (model, props) => ({ selected: visibleSelection(model, props) }),
+			targetOf: (model, props) => ({ selected: visibleSelection(model, layoutOf(model, props)) }),
 		},
 		ClickedCreate: {
 			description: "Start a new card in the column with this value",
@@ -839,7 +841,7 @@ export const Board = Html.component({
 						),
 			ClickedClearSelection: () => changeSelection([], null),
 			ClickedAction: ({ action }) => {
-				const items = visibleSelection(model, props)
+				const items = visibleSelection(model, layout)
 				return items.length === 0 || !(props.actions ?? []).some((a) => a.id === action)
 					? $.model
 					: $.emit(BoardEvents.RequestedAction({ action, items }))
@@ -882,7 +884,7 @@ export const Board = Html.component({
 		const props = h.props
 		const layout = layoutOf(model, props)
 		const selectable = props.selectable !== false
-		const selected = new Set(visibleSelection(model, props))
+		const selected = new Set(visibleSelection(model, layout))
 		const refused = refusals(model.pending, props.items, props.outcomes).filter(
 			(r) => !model.dismissed.includes(r.request),
 		)
