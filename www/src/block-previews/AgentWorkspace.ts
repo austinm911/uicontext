@@ -1,0 +1,41 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Schema } from "effect"
+import { AgentWorkspace } from "../../../src/blocks/AgentWorkspace.ts"
+import { ApprovalState } from "../../../src/kit/Approval.ts"
+import { ThreadMessage } from "../../../src/kit/Thread.ts"
+
+const agent = { id: "scout", name: "Scout", agent: true }
+const reader = { id: "maya", name: "Maya Chen" }
+const messages: ReadonlyArray<ThreadMessage> = [
+	{ id: "1", author: reader, at: "9:12 AM", text: "Can you prepare the weekly support update?" },
+	{ id: "2", author: agent, at: "9:13 AM", text: "I’ve drafted the update using this week’s support tickets. The main theme is export reliability.\n\nI’m ready to share it with the support team once you approve." },
+]
+const Message = UiSchema.TaggedEnum({ Sent: { text: Schema.String }, Answered: { choice: Schema.String } })
+
+export const AgentWorkspacePreview = Html.component({
+	name: "AgentWorkspacePreview",
+	model: Schema.Struct({ messages: Schema.Array(ThreadMessage), sequence: Schema.Number, state: ApprovalState }),
+	message: Message,
+}).make({
+	init: () => ({ messages, sequence: 3, state: { _tag: "Pending" } }),
+	update: {
+		Sent: ($, { text }) => $.evolve({
+			messages: (messages) => [...messages, { id: String($.model.sequence), author: reader, at: "Just now", text }],
+			sequence: (sequence) => sequence + 1,
+		}),
+		Answered: ($, { choice }) => $.evolve({ state: { _tag: "Answered", choice, by: reader.name, at: "Just now" } }),
+	},
+	view: (h, { messages, state }) => AgentWorkspace(h, {
+		props: {
+			workspace: "Fieldwork / Support", title: "Weekly support update", messages, me: reader.id,
+			approval: {
+				id: "weekly-update", digest: "weekly-update:v1", requester: agent, title: "Post the weekly support update",
+				fields: [{ label: "Channel", value: "#support" }, { label: "Draft", value: "This week’s trends, ticket volume, and next steps." }],
+				choices: [{ id: "publish", label: "Approve", primary: true }, { id: "decline", label: "Decline" }],
+				canAnswer: true, state,
+			},
+		},
+		onEmit: { Sent: ({ text }) => Message.Sent({ text }), Answered: ({ choice }) => Message.Answered({ choice }), RequestedMessageAction: () => undefined },
+	}),
+})

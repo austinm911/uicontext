@@ -18,6 +18,14 @@ Components install under `src/ui/uicontext/components/`. The original `button` i
 
 The `compact-dashboard` item includes native Effect UI controls, tables, and description lists under `components/compact-dashboard/`. Its StyleX tokens and recipes match Checkfu’s dashboard density and can be shared across renderers during a migration.
 
+### Blocks
+
+The Blocks gallery has live examples of issue triage, automation run history, and agent approvals. Each block installs the screen and its component dependencies. Give it your records and handle its action events in your app.
+
+```sh
+npx shadcn@latest add checkfu/uicontext/issue-workspace
+```
+
 ### App setup
 
 - Set TypeScript’s `strict` and `exactOptionalPropertyTypes` options and include `ES2023` or later and `DOM` in the TypeScript library types. UiContext uses the Effect UI snapshot pinned in [package.json](package.json) and the [matching upstream guide](https://github.com/Effect-TS/ui/blob/9d672ab/LLMS.md).

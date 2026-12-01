@@ -4683,6 +4683,266 @@
           "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
+    },
+    {
+      "name": "issue-workspace",
+      "type": "registry:block",
+      "title": "Issue workspace",
+      "description": "Search and triage issues, then edit a record beside the list.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://github.com/checkfu/uicontext/releases/download/effect-ui-kit-9d672ab-menu-escape.1/effect-ui-kit-9d672ab-menu-escape.1.tgz",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/blocks/IssueWorkspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/IssueWorkspace.ts"
+        },
+        {
+          "path": "src/blocks/WorkspaceFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/WorkspaceFrame.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/kit/Detail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Detail.ts"
+        },
+        {
+          "path": "src/kit/Property.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Property.ts"
+        },
+        {
+          "path": "src/kit/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "automation-runs",
+      "type": "registry:block",
+      "title": "Automation runs",
+      "description": "Find failed runs, inspect step outputs, and replay an execution.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/blocks/AutomationRuns.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/AutomationRuns.ts"
+        },
+        {
+          "path": "src/blocks/WorkspaceFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/WorkspaceFrame.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/kit/Runs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Runs.ts"
+        },
+        {
+          "path": "src/kit/States.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/States.ts"
+        },
+        {
+          "path": "src/kit/Status.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Status.ts"
+        },
+        {
+          "path": "src/kit/Steps.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Steps.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "agent-workspace",
+      "type": "registry:block",
+      "title": "Agent workspace",
+      "description": "Send instructions and review an agent’s proposed action in the same workspace.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/blocks/AgentWorkspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/AgentWorkspace.ts"
+        },
+        {
+          "path": "src/blocks/WorkspaceFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/WorkspaceFrame.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/kit/Approval.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Approval.ts"
+        },
+        {
+          "path": "src/kit/Composer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.ts"
+        },
+        {
+          "path": "src/kit/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/Thread.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Thread.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
     }
   ]
 }
