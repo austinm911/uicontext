@@ -442,7 +442,11 @@ export const Search = Html.component({
 												...sx(styles.result, active && styles.resultActive),
 											})
 											.on("pointermove", SearchMessage.HoveredResult({ id: r.id }))
-											.on("click", SearchMessage.OpenedResult({ id: r.id }))
+											.on("click", ({ button, alt, ctrl, meta, shift }) =>
+												r.href !== undefined && (button !== 0 || alt || ctrl || meta || shift)
+													? undefined
+													: SearchMessage.OpenedResult({ id: r.id }),
+											)
 											.children(
 												r.glyph !== undefined && GlyphView(h, r.glyph),
 												h.div
