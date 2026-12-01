@@ -4,10 +4,11 @@ import { Html } from "@effect/ui/html"
 import { Effect, Schema } from "effect"
 import { sx } from "../../src/Sx.ts"
 import { scheme } from "../../src/themes.stylex.ts"
+import { AiInterfaces, aiInterfaceLinks } from "./AiInterfaces.ts"
 import { BlocksCatalog, blockOf, blocksHref, starterOf } from "./BlockCatalog.ts"
 import { Catalog } from "./Catalog.ts"
 import { componentIndex, componentOf } from "./components.ts"
-import { ComponentDocument, DocsLayout, Intro, Installation, componentLinks, installationLinks } from "./Docs.ts"
+import { ComponentDocument, DocsLayout, Intro, Installation, aiInterfacesHref, componentLinks, installationLinks } from "./Docs.ts"
 import { Icon } from "./icons.ts"
 
 const Blocks = Component.lazy("Blocks", () => import("./Blocks.ts").then((module) => module.Blocks))
@@ -19,6 +20,7 @@ export const SiteRoute = Route.union({
 	Home: Route.make("/"),
 	Docs: Route.make("/docs"),
 	Installation: Route.make("/docs/installation"),
+	AiInterfaces: Route.make(aiInterfacesHref),
 	Components: Route.make("/docs/components"),
 	Component: Route.make("/docs/components/:slug", { params: { slug: Schema.String } }),
 	Blocks: Route.make("/blocks"),
@@ -46,6 +48,7 @@ const pageTitle = (route: typeof SiteRoute.Type) => {
 		case "Block":
 		case "BlockPreview": return starterOf(route.params.slug)?.title ?? blockOf(route.params.slug)?.title ?? "Page not found"
 		case "Docs": return "Introduction"
+		case "AiInterfaces": return "AI interfaces"
 		case "NotFound": return "Page not found"
 		default: return route._tag
 	}
@@ -87,6 +90,7 @@ export const Site = Html.component({
 				case "Home":
 				case "Docs": return DocsLayout(h, "/docs", [Intro(h)], [["how-it-works", "How it works"], ["what-you-get", "What’s in the registry"]])
 				case "Installation": return DocsLayout(h, current, [Installation(h)], installationLinks)
+				case "AiInterfaces": return DocsLayout(h, current, [AiInterfaces(h)], aiInterfaceLinks)
 				case "Components": return DocsLayout(h, current, [Catalog(h, { props: {} })])
 				case "Component": if (item !== undefined) return DocsLayout(h, current, [ComponentDocument(h, item, appearance)], componentLinks(item.slug))
 					break
@@ -109,7 +113,7 @@ export const Site = Html.component({
 				h.div.attr("class", "site-header-inner").children(
 					h.a.attrs({ href: "/", class: "site-brand" }).children(h.span.attrs({ class: "wordmark-icon", "aria-hidden": "true" }), "UiContext"),
 					h.nav.attrs({ "aria-label": "Main navigation", class: "site-nav" }).children(
-						h.a.attrs({ href: "/docs", "aria-current": route._tag === "Home" || route._tag === "Docs" || route._tag === "Installation" ? "page" : undefined }).children("Docs"),
+						h.a.attrs({ href: "/docs", "aria-current": route._tag === "Home" || route._tag === "Docs" || route._tag === "Installation" || route._tag === "AiInterfaces" ? "page" : undefined }).children("Docs"),
 						h.a.attrs({ href: componentIndex, "aria-current": route._tag === "Components" || route._tag === "Component" ? "page" : undefined }).children("Components"),
 						h.a.attrs({ href: blocksHref, "aria-current": route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview" ? "page" : undefined }).children("Blocks"),
 					),
