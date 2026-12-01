@@ -183,12 +183,13 @@ export interface Locale {
 	readonly locale?: string | undefined
 }
 
-/** "Mon, Dec 1, 9:00 AM" in the given time zone. */
-export const formatDateTime = (iso: string, where: Locale, options?: { readonly zone?: boolean }) =>
+/** Formats a date in the given locale and zone. Set `year` for dates that must distinguish calendar years. */
+export const formatDateTime = (iso: string, where: Locale, options?: { readonly zone?: boolean; readonly year?: boolean }) =>
 	new Intl.DateTimeFormat(where.locale, {
 		weekday: "short",
 		month: "short",
 		day: "numeric",
+		year: options?.year === true ? "numeric" : undefined,
 		hour: "numeric",
 		minute: "2-digit",
 		timeZone: where.timeZone,

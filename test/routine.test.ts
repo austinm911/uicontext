@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
 import { RoutineCard, RoutineCardEvents, type RoutineCardProps } from "../src/kit/Routine.ts"
+import { formatDateTime } from "../src/kit/Status.ts"
 
 const base: RoutineCardProps = {
 	id: "r1",
@@ -22,6 +23,34 @@ const base: RoutineCardProps = {
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
 
 describe("RoutineCard", () => {
+	it("opts into distinguishing otherwise identical dates across years", () => {
+		const zone = { locale: "en-US", timeZone: "America/Los_Angeles" }
+		const iso = (year: number) => `${year}-08-15T12:00:00.000Z`
+		expect(formatDateTime(iso(2028), zone, { zone: true })).toBe(formatDateTime(iso(2090), zone, { zone: true }))
+		expect(formatDateTime(iso(2028), zone, { zone: true, year: true })).toMatch(/2028.*5:00 AM PDT/u)
+		expect(formatDateTime(iso(2090), zone, { zone: true, year: true })).toMatch(/2090.*5:00 AM PDT/u)
+	})
+
+	it("shows the selected year format in next run, history and schedule preview", () =>
+		run(Effect.gen(function* () {
+			const past = "2028-08-15T12:00:00.000Z"
+			const future = "2090-08-15T12:00:00.000Z"
+			const root = yield* TestHost.mount(RoutineCard, {
+				...base,
+				timeZone: "America/Los_Angeles",
+				showYear: true,
+				nextRun: future,
+				lastResults: [{ id: "last", at: past, outcome: "succeeded" }],
+				preview: { text: base.trigger.text, nextRuns: [past, future] },
+			})
+			yield* TestHost.settle
+			expect(root.text()).toMatch(/2090.*5:00 AM PDT/u)
+			expect(root.text()).toMatch(/2028.*5:00 AM/u)
+			root.send({ _tag: "ClickedEditSchedule" })
+			yield* TestHost.settle
+			expect(root.text()).toMatch(/2028.*5:00 AM PDT/u)
+		})))
+
 	it("keeps the schedule draft when rescheduling is revoked", () =>
 		scoped(
 			Effect.gen(function* () {
