@@ -303,10 +303,10 @@ code { font-family: var(--mono); }
 
 .starter-preview { background: var(--raised); }
 .starter-preview[data-width="phone"] { padding: .75rem; }
-.starter-viewport { width: 100%; min-width: 0; margin-inline: auto; background: var(--surface); }
-.starter-preview[data-width="phone"] .starter-viewport { width: min(100%, 25rem); border: 1px solid var(--line); border-radius: .5rem; overflow: clip; }
+.starter-viewport { width: 100%; min-width: 0; margin-inline: auto; background: var(--surface); overflow: clip; }
+.starter-preview[data-width="phone"] .starter-viewport { width: min(100%, 25rem); border: 1px solid var(--line); border-radius: .5rem; }
 .starter-viewport > .preview-wait { min-height: 34rem; }
-.block-standalone .starter-viewport { border: 1px solid var(--line); border-radius: .65rem; overflow: clip; }
+.block-standalone .starter-viewport { border: 1px solid var(--line); border-radius: .65rem; }
 .starter-mount { padding: .75rem 1rem; font-size: .8125rem; color: var(--muted); border-bottom: 1px solid var(--line); }
 .starter-mount code { color: var(--ink); }
 @media (max-width: 35rem) {
