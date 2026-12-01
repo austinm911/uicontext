@@ -12,6 +12,9 @@ const paths = {
 	form: "M6 4h12v16H6zm3 5h6m-6 4h6m-6 4h4",
 	shield: "M12 22s7-3.5 7-11V5l-7-3-7 3v6c0 7.5 7 11 7 11Zm-3-10 2 2 4-4",
 	check: "m5 12 4 4L19 6",
+	desktop: "M4 5h16v12H4zm4 16h8m-4-4v4",
+	mobile: "M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3 14h2",
+	refresh: "M20 11a8 8 0 1 0-2.1 5.4M20 4v7h-7",
 } as const
 
 export const Icon = <M>(h: Html.H<M>, name: keyof typeof paths, size = 16) =>

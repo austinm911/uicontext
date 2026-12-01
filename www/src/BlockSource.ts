@@ -4,7 +4,7 @@ import { Effect, Schema } from "effect"
 import { CopyButton } from "../../src/CopyButton.ts"
 import { sourceHref } from "./components.ts"
 
-const sources = import.meta.glob<string>("../../src/blocks/*.ts", { query: "?raw", import: "default" })
+const sources = import.meta.glob<string>("../../src/blocks/**/*.ts", { query: "?raw", import: "default" })
 const Message = UiSchema.TaggedEnum({ Loaded: { source: Schema.String }, Failed: {} })
 const LoadSource = Command.make("uicontext/LoadBlockSource", { args: { path: Schema.String } }, ({ path }) => {
 	const load = sources[`../../${path}`]

@@ -1,0 +1,89 @@
+import type { Html } from "@effect/ui/html"
+import type { View } from "@effect/ui"
+import * as stylex from "@stylexjs/stylex"
+import { sx } from "../../Sx.ts"
+import { color, font, radius, space } from "../../tokens.stylex.ts"
+
+const narrow = "@container (max-width: 700px)"
+export const starter = stylex.create({
+	root: { containerType: "inline-size", color: color.fg, backgroundColor: color.app, minWidth: 0 },
+	frame: { display: "grid", gridTemplateColumns: { default: "13rem minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" }, minHeight: 540 },
+	side: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0, padding: space.lg,
+		borderInlineEndWidth: { default: 1, [narrow]: 0 }, borderInlineEndStyle: "solid", borderInlineEndColor: color.line,
+		borderBlockEndWidth: { default: 0, [narrow]: 1 }, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
+	brand: { display: "flex", alignItems: "center", gap: space.md, fontSize: font.base, fontWeight: 650, paddingInline: space.sm, minHeight: 30 },
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 25, height: 25, borderRadius: radius.md, color: "#fff", fontSize: 12, fontWeight: 700 },
+	ink: { backgroundColor: "#35455f" },
+	violet: { backgroundColor: "#654bac" },
+	pine: { backgroundColor: "#26745b" },
+	nav: { display: "flex", flexDirection: { default: "column", [narrow]: "row" }, flexWrap: "wrap", gap: space.xxs },
+	navLabel: { display: { default: "block", [narrow]: "none" }, color: color.muted, fontSize: font.xs, paddingInline: space.sm, paddingBlock: space.xs },
+	navButton: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, minHeight: 31, textAlign: "start", borderWidth: 0, borderRadius: radius.md,
+		paddingInline: space.sm, backgroundColor: { default: "transparent", ":hover": color.hover }, color: color.muted, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer" },
+	navActive: { backgroundColor: { default: color.selected, ":hover": color.selected }, color: color.fg, fontWeight: 600 },
+	navCount: { marginInlineStart: "auto", fontSize: font.xs, fontVariantNumeric: "tabular-nums", color: color.muted },
+	sideFooter: { display: { default: "flex", [narrow]: "none" }, alignItems: "center", gap: space.sm, marginTop: "auto", color: color.muted, fontSize: font.sm, padding: space.sm },
+	main: { display: "flex", flexDirection: "column", minWidth: 0, backgroundColor: color.panel },
+	bar: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: space.md, minHeight: 51, padding: `${space.sm} ${space.xl}`,
+		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	trail: { display: "flex", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
+	trailCurrent: { color: color.fg, fontWeight: 600 },
+	body: { flexGrow: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" },
+	heading: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", gap: space.md, padding: `${space.xl} ${space.xl} ${space.md}` },
+	title: { fontSize: "1.55rem", lineHeight: 1.15, fontWeight: 650, letterSpacing: "-.035em", margin: 0 },
+	hint: { color: color.muted, fontSize: font.sm, margin: 0, lineHeight: 1.55 },
+	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minWidth: 0 },
+	tools: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: space.md, padding: `${space.sm} ${space.xl}`,
+		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	pill: { display: "inline-flex", alignItems: "center", gap: 5, borderRadius: radius.full, padding: "3px 8px", fontSize: font.xs, fontWeight: 600, whiteSpace: "nowrap", color: color.muted, backgroundColor: color.hover },
+	search: { width: "min(100%, 13rem)", minWidth: 0 },
+	select: { width: "min(100%, 9.5rem)" },
+	stage: { height: 380, minWidth: 0, overflow: "hidden", position: "relative" },
+	tall: { height: 426 },
+	modal: { display: "grid", gap: space.xl },
+})
+
+const icons = {
+	issues: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+	board: "M4 5h5v14H4zm5 0h11v14H9m6-14v14",
+	person: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
+	check: "m5 12 4 4L19 6",
+	plus: "M12 5v14M5 12h14",
+	pulse: "M3 12h4l3-7 4 14 3-7h4",
+	flow: "M9 3h6v6H9zm-6 12h6v6H3zm12 0h6v6h-6zM12 9v3M6 15v-3h12v3",
+	grid: "M3 4h18v16H3zm0 5h18m-18 5h18M10 4v16",
+	building: "M5 21V5l14-2v18M3 21h18M9 8h1m4 0h1m-6 4h1m4 0h1m-6 4h1m4 0h1",
+	clock: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2",
+} as const
+export type StarterIconName = keyof typeof icons
+export const StarterIcon = <M>(h: Html.H<M>, name: StarterIconName, size = 15) => h.svg.attrs({
+	width: String(size), height: String(size), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.65",
+	"stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true",
+}).children(h.path.attr("d", icons[name]))
+
+export const StarterLink = <M>(h: Html.H<M>, options: {
+	readonly id: string; readonly label: string; readonly icon: StarterIconName; readonly active: boolean; readonly select: M; readonly count?: number | undefined;
+}) => h.button.key(options.id).attrs({ type: "button", "aria-pressed": String(options.active), ...sx(starter.navButton, options.active && starter.navActive) })
+	.on("click", options.select).children(StarterIcon(h, options.icon), options.label,
+		options.count !== undefined && h.span.attrs(sx(starter.navCount)).children(String(options.count)))
+
+export const StarterShell = <M, R>(h: Html.H<M>, options: {
+	readonly name: string; readonly breadcrumb: string; readonly current: string; readonly tone: "ink" | "violet" | "pine";
+	readonly nav: View.Children<M, never>; readonly actions?: View.Children<M, never>; readonly children: View.Children<M, R>;
+}) => h.section.attrs({ "aria-label": `${options.name} workspace`, ...sx(starter.root) }).children(
+	h.div.attrs(sx(starter.frame)).children(
+		h.aside.attrs(sx(starter.side)).children(
+			h.div.attrs(sx(starter.brand)).children(h.span.attrs({ "aria-hidden": "true", ...sx(starter.mark, starter[options.tone]) }).children(options.name[0]), options.name),
+			h.span.attrs(sx(starter.navLabel)).children("Workspace"),
+			h.nav.attrs({ "aria-label": `${options.name} views`, ...sx(starter.nav) }).children(options.nav),
+			h.div.attrs(sx(starter.sideFooter)).children(StarterIcon(h, "person"), "Maya Chen"),
+		),
+		h.div.attrs(sx(starter.main)).children(
+			h.header.attrs(sx(starter.bar)).children(
+				h.div.attrs(sx(starter.trail)).children(options.breadcrumb, h.span.attr("aria-hidden", "true").children("/"), h.span.attrs(sx(starter.trailCurrent)).children(options.current)),
+				h.div.attrs(sx(starter.row)).children(options.actions),
+			),
+			h.div.attrs(sx(starter.body)).children(options.children),
+		),
+	),
+)

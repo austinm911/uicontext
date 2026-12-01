@@ -4,11 +4,12 @@ import { Html } from "@effect/ui/html"
 import { Effect, Schema } from "effect"
 import { sx } from "../../src/Sx.ts"
 import { scheme } from "../../src/themes.stylex.ts"
-import { Blocks, StandaloneBlock, blockOf, blocksHref, defaultBlock } from "./Blocks.ts"
+import { Blocks, StandaloneBlock, blockOf, blocksHref } from "./Blocks.ts"
 import { Catalog } from "./Catalog.ts"
 import { componentIndex, componentOf } from "./components.ts"
 import { ComponentDocument, DocsLayout, Intro, Installation, componentLinks, installationLinks } from "./Docs.ts"
 import { Icon } from "./icons.ts"
+import { StandaloneStarter, StarterGallery, starterOf } from "./Starters.ts"
 
 export const SiteRoute = Route.union({
 	Home: Route.make("/"),
@@ -39,7 +40,7 @@ const pageTitle = (route: typeof SiteRoute.Type) => {
 	switch (route._tag) {
 		case "Component": return componentOf(route.params.slug)?.title ?? "Page not found"
 		case "Block":
-		case "BlockPreview": return blockOf(route.params.slug)?.title ?? "Page not found"
+		case "BlockPreview": return starterOf(route.params.slug)?.title ?? blockOf(route.params.slug)?.title ?? "Page not found"
 		case "Docs": return "Introduction"
 		case "NotFound": return "Page not found"
 		default: return route._tag
@@ -72,6 +73,7 @@ export const Site = Html.component({
 	view: (h, { route, appearance }): View.Content<typeof Message.Type> => {
 		const current = SiteRoute.printPath(route)
 		const item = route._tag === "Component" ? componentOf(route.params.slug) : undefined
+		const starter = route._tag === "Block" || route._tag === "BlockPreview" ? starterOf(route.params.slug) : undefined
 		const block = route._tag === "Block" || route._tag === "BlockPreview" ? blockOf(route.params.slug) : undefined
 		const content = (): View.Content<typeof Message.Type> => {
 			switch (route._tag) {
@@ -81,10 +83,14 @@ export const Site = Html.component({
 				case "Components": return DocsLayout(h, current, [Catalog(h, { props: {} })])
 				case "Component": if (item !== undefined) return DocsLayout(h, current, [ComponentDocument(h, item, appearance)], componentLinks(item.slug))
 					break
-				case "Blocks": return Blocks(h, { key: defaultBlock, props: { slug: defaultBlock } })
-				case "Block": if (block !== undefined) return Blocks(h, { key: block.slug, props: { slug: block.slug } })
+				case "Blocks": return StarterGallery(h)
+				case "Block":
+					if (starter !== undefined) return StarterGallery(h, starter.slug)
+					if (block !== undefined) return Blocks(h, { key: block.slug, props: { slug: block.slug } })
 					break
-				case "BlockPreview": if (block !== undefined) return StandaloneBlock(h, block.slug)
+				case "BlockPreview":
+					if (starter !== undefined) return StandaloneStarter(h, starter.slug)
+					if (block !== undefined) return StandaloneBlock(h, block.slug)
 					break
 			}
 			return h.div.attr("class", "not-found").children(h.h1.children("Page not found"), h.a.attr("href", componentIndex).children("Browse components"))
