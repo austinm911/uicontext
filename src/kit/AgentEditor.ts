@@ -537,10 +537,11 @@ const changedElsewhere = (m: AgentEditorModel, p: AgentEditorProps) =>
 
 const canSave = (m: AgentEditorModel, p: AgentEditorProps) =>
 	editable(p) && idle(p) && dirtyFields(m, p).length > 0 && shown(m, p, "name").trim() !== ""
-const canPublish = (p: AgentEditorProps) =>
+const canPublish = (m: AgentEditorModel, p: AgentEditorProps) =>
 	p.can.includes("publish") &&
 	p.readOnly === undefined &&
 	idle(p) &&
+	dirtyFields(m, p).length === 0 &&
 	(p.version?.state === "draft" || p.version?.state === "changed")
 const canOpenDraft = (p: AgentEditorProps) =>
 	locked(p) && p.can.includes("edit") && p.readOnly === undefined && idle(p)
@@ -674,7 +675,7 @@ const AgentEditorAgent = Agent.contract({
 					? undefined
 					: `${message.source} isn't a source of this agent.`,
 		},
-		ClickedPublish: { description: "Publish the current settings as the live version", enabled: (_m, p) => canPublish(p) },
+		ClickedPublish: { description: "Publish the current settings as the live version", enabled: (m, p) => canPublish(m, p) },
 		ClickedEdit: { description: "Open a draft of the locked live version", enabled: (_m, p) => canOpenDraft(p) },
 		ClickedDelete: {
 			description: "Ask to delete the agent (opens the confirmation)",
@@ -882,7 +883,7 @@ export const AgentEditor = Html.component({
 				? $.emit(AgentEditorEvents.RequestedRemoveKnowledge({ id: $.props.id, source }))
 				: $.model,
 		ClickedPublish: ($) =>
-			canPublish($.props) ? $.emit(AgentEditorEvents.RequestedPublish({ id: $.props.id })) : $.model,
+			canPublish($.model, $.props) ? $.emit(AgentEditorEvents.RequestedPublish({ id: $.props.id })) : $.model,
 		ClickedEdit: ($) => (canOpenDraft($.props) ? $.emit(AgentEditorEvents.RequestedEdit({ id: $.props.id })) : $.model),
 		ClickedDelete: ($) => (canDelete($.props) ? $.evolve({ confirming: true, typedName: "" }) : $.model),
 		UpdatedConfirmName: ($, { text }) => $.evolve({ typedName: text }),
@@ -955,7 +956,7 @@ export const AgentEditor = Html.component({
 						p.can.includes("publish") &&
 							(version?.state === "draft" || version?.state === "changed") &&
 							Button(h, { size: "sm", tone: "primary" })
-								.disabled(!canPublish(p) || dirty.length > 0)
+								.disabled(!canPublish(model, p))
 								.attrs({ title: dirty.length > 0 ? "Save your changes first" : undefined })
 								.on("click", AgentEditorMessage.ClickedPublish())
 								.children(pending === "publish" ? "Publishing…" : "Publish"),

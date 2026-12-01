@@ -58,6 +58,17 @@ const base: AgentEditorProps = {
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
 
 describe("AgentEditor", () => {
+	it("publishes only after text drafts are saved or discarded", () =>
+		scoped(
+			Effect.gen(function* () {
+				const s = yield* Story.make(AgentEditor, base)
+				s.send({ _tag: "UpdatedName", text: "Unsaved name" })
+				s.send({ _tag: "ClickedPublish" })
+				s.send({ _tag: "UpdatedName", text: base.name })
+				s.send({ _tag: "ClickedPublish" }).emitted(AgentEditorEvents.RequestedPublish({ id: "a1" }))
+			}),
+		))
+
 	it("saves only the text fields the person changed, and won't save an empty name", () =>
 		scoped(
 			Effect.gen(function* () {
