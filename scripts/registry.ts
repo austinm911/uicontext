@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { posix } from "node:path"
 import { blocks } from "./blocks.ts"
 import { catalog } from "./catalog.ts"
+import { starters, starterSource } from "./starters.ts"
 import packageJson from "../package.json" with { type: "json" }
 
 const runtimeVersions: Readonly<Record<string, string>> = packageJson.dependencies
@@ -98,6 +99,9 @@ const items = Object.values(catalog).flatMap((group) =>
 items.push(makeItem("all", "Full UI Kit", "Every UiContext component, theme, and helper.", ["registry/button.ts", ...sourceFiles]))
 items.push(...Object.entries(blocks).map(([name, { title, description, source }]) =>
 	makeItem(name, title, description, [source], "registry:block"),
+))
+items.push(...Object.entries(starters).map(([name, { title, description, entry }]) =>
+	makeItem(name, title, description, [starterSource(entry), "src/themes.stylex.ts"], "registry:block"),
 ))
 const names = items.map((item) => item.name)
 if (new Set(names).size !== names.length) throw new Error("Registry item names must be unique.")

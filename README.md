@@ -20,10 +20,12 @@ The `compact-dashboard` item includes native Effect UI controls, tables, and des
 
 ### Blocks
 
-The Blocks gallery has live examples of issue triage, automation run history, and agent approvals. Each block installs the screen and its component dependencies. Give it your records and handle its action events in your app.
+The Blocks gallery includes working starters for an issue tracker, an automation builder, and a database workspace. Each starter installs the screens, editable sample data, and the components they use. Mount the starter in an Effect UI route and connect the update handlers to your app's services.
 
 ```sh
-npx shadcn@latest add checkfu/uicontext/issue-workspace
+npx shadcn@latest add checkfu/uicontext/issue-tracker
+npx shadcn@latest add checkfu/uicontext/automation-builder
+npx shadcn@latest add checkfu/uicontext/tables
 ```
 
 ### App setup
@@ -92,7 +94,9 @@ Edit theme values in [tokens/source.ts](tokens/source.ts) and run `bun run token
 
 ## Deploy the website
 
-From `main`, run the same verification suite as CI, then upload the resulting build to the `uicontext` Pages project using the Cloudflare production account. The suite needs Playwright Chromium (`bunx playwright install chromium`) or an existing Chrome binary set with `CHROME_PATH`.
+The Verify workflow deploys the verified `www/dist` artifact from `main` to the `uicontext` Pages project. Its GitHub `production` environment needs a `CLOUDFLARE_ACCOUNT_ID` variable and a `CLOUDFLARE_API_TOKEN` secret with Cloudflare Pages Edit permission for the production account.
+
+For a manual deploy, run the same verification suite from `main` and upload the result with Wrangler. Install Playwright Chromium (`bunx playwright install chromium`) or set `CHROME_PATH` to an existing Chrome binary.
 
 ```sh
 bun run verify
