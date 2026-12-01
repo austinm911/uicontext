@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { HttpClient, HttpClientResponse } from "effect/http"
-import { AuthScreen } from "../../../src/kit/Session.ts"
+import { AuthScreen, arrivalOf } from "../../../src/kit/Session.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, radius, space } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
@@ -72,7 +72,7 @@ const SessionSectionNoDeps = Html.component({
 						AuthScreen(h, {
 							key: "claim",
 							props: {
-								arrival: { _tag: "Claim", code: "demo" },
+								arrival: arrivalOf({ claim: "demo" }),
 								claimed: false,
 								copy: { claim: { title: "Set up your team" } },
 							},
@@ -83,7 +83,7 @@ const SessionSectionNoDeps = Html.component({
 						.children(
 							AuthScreen(h, {
 								key: "join",
-								props: { arrival: { _tag: "Join", id: "demo", code: "demo" }, claimed: true, tone: "neutral" },
+								props: { arrival: arrivalOf({ join: { id: "demo", code: "demo" } }), claimed: true, tone: "neutral" },
 							}),
 						),
 				),

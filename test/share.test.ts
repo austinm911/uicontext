@@ -1,7 +1,7 @@
 import { UiSchema } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
 import { Story, TestHost } from "@effect/ui/testing"
-import { Effect, Schema } from "effect"
+import { Effect, Redacted, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { Share, ShareEntry, ShareEvents, ShareMessage, type ShareProps } from "../src/kit/Share.ts"
 import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
@@ -85,7 +85,7 @@ const Page = Html.component({
 		}),
 })
 
-const INVITE = "https://example.com/join/abc123"
+const INVITE = Redacted.make("https://example.com/join/abc123")
 
 describe("K-SHARE", () => {
 	it("an invite link: asks the app, then shows the link for the person to copy, never to agents", () =>

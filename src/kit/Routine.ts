@@ -1,7 +1,7 @@
 import { UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Redacted, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
@@ -76,7 +76,7 @@ export const RoutineCardProps = Schema.Struct({
 	timeZones: Schema.optional(Schema.Array(Schema.String)),
 	lastResults: Schema.optional(Schema.Array(RoutineResult)),
 	/** a webhook trigger's address and key, shown once */
-	webhook: Schema.optional(Schema.Struct({ url: Schema.String, secret: Schema.optional(Schema.String) })),
+	webhook: Schema.optional(Schema.Struct({ url: Schema.String, secret: Schema.optional(Schema.Redacted(Schema.String)) })),
 	/** what this person may do here; anything absent is hidden */
 	can: Schema.Array(RoutineAction),
 	/** labels the product uses: { test: "Run now", delete: "End routine" } */
@@ -436,7 +436,7 @@ export const RoutineCard = Html.component({
 										autocomplete: "off",
 										...sx(field.input, styles.secret),
 									})
-									.value(p.webhook.secret),
+									.value(Redacted.value(p.webhook.secret)),
 							),
 						p.webhook.secret !== undefined &&
 							h.p.attrs(sx(styles.hint)).children("Copy the key now. It won't be shown again."),

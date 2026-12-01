@@ -1,6 +1,7 @@
+import { MessageLog, Route, UiSchema } from "@effect/ui"
 import { Locator, TestHost } from "@effect/ui/testing"
-import { Effect, Layer, type Scope } from "effect"
-import { HtmlServer } from "@effect/ui/html"
+import { Effect, Layer, Option, Redacted, Schema, type Scope } from "effect"
+import { Html, HtmlServer } from "@effect/ui/html"
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { describe, expect, it } from "vitest"
 import { AuthScreen, arrivalOf, authWords } from "../src/kit/Session.ts"
@@ -11,11 +12,14 @@ import { run } from "./kit-harness.ts"
 
 const server = (answers: Record<string, { status: number; body: unknown }>) => {
 	const asked: Array<{ method: string; path: string; body: unknown }> = []
+	const previewCodes: Array<string | null> = []
 	const client = HttpClient.make((request, url) =>
 		Effect.sync(() => {
 			const body = request.body._tag === "Uint8Array" ? JSON.parse(new TextDecoder().decode(request.body.body)) : null
 			asked.push({ method: request.method, path: url.pathname, body })
-			const answer = answers[`${request.method} ${url.pathname}`] ?? { status: 404, body: { error: "Not found." } }
+			if (url.pathname === "/api/auth/invitation") previewCodes.push(url.searchParams.get("code"))
+			const route = `${request.method} ${url.pathname}`
+			const answer = answers[route + url.search] ?? answers[route] ?? { status: 404, body: { error: "Not found." } }
 			return HttpClientResponse.fromWeb(
 				request,
 				new Response(JSON.stringify(answer.body), {
@@ -27,7 +31,7 @@ const server = (answers: Record<string, { status: number; body: unknown }>) => {
 	)
 	// the browser resolves "/api/…" against the page; here, against a made-up origin
 	const based = client.pipe(HttpClient.mapRequest(HttpClientRequest.prependUrl("http://app.test")))
-	return { asked, layer: Layer.succeed(HttpClient.HttpClient, based) }
+	return { asked, previewCodes, layer: Layer.succeed(HttpClient.HttpClient, based) }
 }
 
 const mount = (props: unknown, layer: Layer.Layer<HttpClient.HttpClient>) =>
@@ -54,7 +58,7 @@ describe("K-AUTH", () => {
 		expect(authWords({ arrival: { _tag: "SignIn" }, claimed: false }).lede).toContain("no owner yet")
 		expect(
 			authWords({
-				arrival: { _tag: "Claim", code: "c" },
+				arrival: arrivalOf({ claim: "c" }),
 				claimed: false,
 				copy: { claim: { title: "Set up your team" } },
 			}),
@@ -69,11 +73,40 @@ describe("K-AUTH", () => {
 	})
 
 	it("reads a route's link as an arrival", () => {
-		expect(arrivalOf({ claim: "abc" })).toEqual({ _tag: "Claim", code: "abc" })
-		expect(arrivalOf({ join: { id: "i1", code: "k" } })).toEqual({ _tag: "Join", id: "i1", code: "k" })
+		expect(arrivalOf({ claim: "abc" })).toEqual({ _tag: "Claim", code: Redacted.make("abc") })
+		expect(arrivalOf({ join: { id: "i1", code: "k" } })).toEqual({ _tag: "Join", id: "i1", code: Redacted.make("k") })
 		expect(arrivalOf({ join: { id: "i1", code: undefined } })).toEqual({ _tag: "SignIn" })
 		expect(arrivalOf({})).toEqual({ _tag: "SignIn" })
+		const protectedCode = Redacted.make("already-protected")
+		const arrival = arrivalOf({ claim: protectedCode })
+		expect(arrival._tag === "Claim" && arrival.code).toBe(protectedCode)
 	})
+
+	it("can keep a claim route protected before mounting the screen", () =>
+		run(Effect.gen(function* () {
+			const code = "fixture-parent-claim"
+			const routes = Route.union({
+				Claim: Route.make("/claim", { search: { code: Schema.optional(Schema.RedactedFromValue(Schema.String)) } }),
+			})
+			const route = Option.getOrThrow(routes.parse(`/claim?code=${code}`))
+			expect(routes.print(route)).toBe(`/claim?code=${code}`)
+			expect(arrivalOf({ claim: route.search.code })).toEqual({ _tag: "Claim", code: Redacted.make(code) })
+			const Message = UiSchema.TaggedEnum({ ChangedRoute: { route: routes } })
+			const state = Schema.Struct({ route: routes })
+			const Parent = Html.component({ name: "RouteOwner", props: state, model: state, message: Message }).make({
+				init: ($) => ({ route: $.props.route }),
+				update: { ChangedRoute: ($, { route }) => $.evolve({ route }) },
+				view: (h) => h.div.children("Authentication route"),
+			})
+			const root = yield* TestHost.mount(Parent, { route })
+			yield* TestHost.settle
+			root.send(Message.ChangedRoute({ route }))
+			yield* TestHost.settle
+			const frames = root.log().map(MessageLog.makeEncoder().encode)
+			expect(frames.some((entry) => entry._tag === "Mounted")).toBe(true)
+			expect(frames.some((entry) => entry._tag === "Update")).toBe(true)
+			expect(JSON.stringify(frames).includes(code)).toBe(false)
+		})))
 
 	it("renders a real sign-in form on the server: email and current-password, no name", async () => {
 		const { html } = await Effect.runPromise(
@@ -108,6 +141,52 @@ describe("K-AUTH", () => {
 			}),
 		))
 
+	it("keeps a claim code out of mounted props and authentication command logs", () =>
+		run(Effect.gen(function* () {
+			const code = "fixture-claim-for-wire-test"
+			const fake = server({ "POST /api/auth/sign-up": { status: 200, body: {} } })
+			const root = yield* mount({ arrival: arrivalOf({ claim: code }), claimed: false }, fake.layer)
+			yield* settle
+			Locator.fire(root.get(Locator.tag("form")), "submit", {})
+			yield* settle
+			expect(fake.asked.at(-1)?.body).toMatchObject({ claimCode: code })
+			const encoder = MessageLog.makeEncoder()
+			const frames = root.log().map(encoder.encode)
+			expect(frames.some((entry) => entry._tag === "Mounted")).toBe(true)
+			expect(frames.some((entry) => entry._tag === "CommandStarted")).toBe(true)
+			expect(JSON.stringify(frames).includes(code)).toBe(false)
+		})))
+
+	it("uses separate preview cache entries for two codes on one invitation without logging either code", () =>
+		run(Effect.gen(function* () {
+			const withdrawn = "fixture-withdrawn-invitation"
+			const valid = "fixture-current-invitation"
+			const route = "GET /api/auth/invitation?id=inv1&code="
+			const fake = server({
+				[route + withdrawn]: { status: 200, body: { valid: false } },
+				[route + valid]: { status: 200, body: { valid: true, email: null, role: "member" } },
+				"POST /api/auth/sign-up": { status: 200, body: {} },
+			})
+			const propsFor = (code: string) => ({ arrival: arrivalOf({ join: { id: "inv1", code } }), claimed: true })
+			const root = yield* mount(propsFor(withdrawn), fake.layer)
+			yield* settle
+			expect(root.text()).toContain("expired")
+			root.setProps(propsFor(valid))
+			yield* settle
+			expect(root.text()).not.toContain("expired")
+			expect(fake.previewCodes).toEqual([withdrawn, valid])
+			Locator.fire(root.get(Locator.tag("form")), "submit", {})
+			yield* settle
+			expect(fake.asked.at(-1)?.body).toMatchObject({ invitation: { id: "inv1", code: valid } })
+			const encoder = MessageLog.makeEncoder()
+			const frames = root.log().map(encoder.encode)
+			expect(frames.filter((entry) => entry._tag === "FetchStarted")).toHaveLength(2)
+			expect(frames.some((entry) => entry._tag === "PropsChanged")).toBe(true)
+			const encoded = JSON.stringify(frames)
+			expect(encoded.includes(withdrawn)).toBe(false)
+			expect(encoded.includes(valid)).toBe(false)
+		})))
+
 	it("shows the server's refusal", () =>
 		run(
 			Effect.gen(function* () {
@@ -124,7 +203,7 @@ describe("K-AUTH", () => {
 		run(
 			Effect.gen(function* () {
 				const fake = server({ "POST /api/auth/sign-up": { status: 200, body: {} } })
-				const root = yield* mount({ arrival: { _tag: "Claim", code: "claim-1" }, claimed: false }, fake.layer)
+				const root = yield* mount({ arrival: arrivalOf({ claim: "claim-1" }), claimed: false }, fake.layer)
 				yield* settle
 				expect(root.text()).toContain("Claim this workspace")
 				const [name, email, password] = root.all(Locator.tag("input")) as Array<any>
@@ -149,7 +228,7 @@ describe("K-AUTH", () => {
 					"GET /api/auth/invitation": { status: 200, body: { valid: true, email: "bo@example.com", role: "member" } },
 					"POST /api/auth/sign-up": { status: 200, body: {} },
 				})
-				const root = yield* mount({ arrival: { _tag: "Join", id: "inv1", code: "k1" }, claimed: true }, fake.layer)
+				const root = yield* mount({ arrival: arrivalOf({ join: { id: "inv1", code: "k1" } }), claimed: true }, fake.layer)
 				yield* settle
 				const [name, email, password] = root.all(Locator.tag("input")) as Array<any>
 				expect(email.attrs?.value ?? email.props?.value).toBe("bo@example.com")
@@ -171,7 +250,7 @@ describe("K-AUTH", () => {
 		run(
 			Effect.gen(function* () {
 				const fake = server({ "GET /api/auth/invitation": { status: 200, body: { valid: false } } })
-				const root = yield* mount({ arrival: { _tag: "Join", id: "inv1", code: "old" }, claimed: true }, fake.layer)
+				const root = yield* mount({ arrival: arrivalOf({ join: { id: "inv1", code: "old" } }), claimed: true }, fake.layer)
 				yield* settle
 				expect(root.text()).toContain("expired or was already used")
 				// a disabled submit: the attribute is there (an empty string)

@@ -1,7 +1,7 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Locator, TestHost } from "@effect/ui/testing"
-import { Effect, Schema } from "effect"
+import { Effect, Redacted, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { Members, type MembersProps } from "../src/kit/Members.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
@@ -34,7 +34,7 @@ const base: MembersProps = {
 
 const Host = Html.component({
 	name: "Host",
-	props: Schema.Struct({ invitation: Schema.optional(Schema.String), loading: Schema.optional(Schema.Boolean) }),
+	props: Schema.Struct({ invitation: Schema.optional(Schema.Redacted(Schema.String)), loading: Schema.optional(Schema.Boolean) }),
 	model: Schema.Struct({ heard: Schema.Array(Schema.String) }),
 	message: HostMessage,
 }).make({
@@ -104,7 +104,7 @@ describe("K-MEMBERS", () => {
 				Locator.fire(root.get(Locator.attr("aria-label", "Invite someone")), "submit", {})
 				yield* TestHost.settle
 				expect(heard(root)).toBe("invite:dee@example.com:admin")
-				const shown = yield* TestHost.mount(Host, { invitation: "https://app.test/join/i1?code=k" })
+				const shown = yield* TestHost.mount(Host, { invitation: Redacted.make("https://app.test/join/i1?code=k") })
 				yield* TestHost.settle
 				expect(Locator.textOf(shown.get(Locator.attr("role", "status")))).toContain("https://app.test/join/i1?code=k")
 				expect(shown.text()).toContain("Copy")
@@ -116,7 +116,7 @@ describe("K-MEMBERS", () => {
 			Effect.gen(function* () {
 				const { snapshot, act } = yield* withAgent(
 					Host,
-					{ invitation: "https://app.test/join/i1?code=secret" },
+					{ invitation: Redacted.make("https://app.test/join/i1?code=secret") },
 					{ allow: ["Members.*"], confirm: true },
 				)
 				const state = (yield* snapshot("members")).state

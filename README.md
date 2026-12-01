@@ -80,6 +80,14 @@ Pass `correctionOutcome: null` to keep the `MemoryViewer` editor open while the 
 
 When reset affects more than the loaded rows, pass `resetScope: { count }`, `resetScope: { description }`, or both. Use the authoritative number of remembered entries affected or a description of what the last confirmation removes. The agent confirms the same scope. [Memory viewer example](www/src/sections/Memory.ts)
 
+### Protect invitation and webhook credentials
+
+Use `arrivalOf` for claim and invitation routes. It accepts raw codes and returns an `Arrival` with redacted codes. In an Effect UI route, define the query field as `Schema.optional(Schema.RedactedFromValue(Schema.String))` so it is already protected in the parent route, model, and messages.
+
+Wrap bearer values with `Redacted.make(value)` before putting them in `Members.invitation`, `Share.invite.url`, or `RoutineCard.webhook.secret`. Use `Schema.Redacted(Schema.String)` for those same values in the parent’s props, models, and command results. Reveal the string only at an intentional display, clipboard, or HTTP boundary. Ordinary object links and webhook addresses use string fields.
+
+This covers Effect UI’s serialized message log. The app also controls URL history, HTTP logs, and any other telemetry.
+
 ### Agent IDs across surfaces
 
 `ArtifactCard` defaults its `agentId` to `artifact:${id}`. `ArtifactViewer` defaults to `artifact-viewer:${id}`. When two instances share an agent registry and can mount at the same time, including during navigation, give each instance a stable, distinct `agentId`. For example, two cards for the same file can use `artifact:task:${id}` and `artifact:make:${id}`. Keep `id` as the artifact's identifier in your app.

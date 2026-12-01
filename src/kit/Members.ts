@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Schema } from "effect"
+import { Effect, Redacted, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { field } from "../Controls.ts"
@@ -59,7 +59,7 @@ export const MembersProps = Schema.Struct({
 		}),
 	),
 	/** the link the app made for the last invitation, shown once */
-	invitation: Schema.optional(Schema.NullOr(Schema.String)),
+	invitation: Schema.optional(Schema.NullOr(Schema.Redacted(Schema.String))),
 	/** an invitation is being made */
 	inviting: Schema.optional(Schema.Boolean),
 	/** why the last request was refused */
@@ -94,8 +94,8 @@ export const MembersEvents = UiSchema.TaggedEnum({
 	RequestedRemove: { person: Schema.String },
 })
 
-const CopyLink = Command.make("Members.copy", { args: { text: Schema.String } }, ({ text }) =>
-	Effect.tryPromise({ try: () => navigator.clipboard.writeText(text), catch: () => "unavailable" as const }).pipe(
+const CopyLink = Command.make("Members.copy", { args: { text: Schema.Redacted(Schema.String) } }, ({ text }) =>
+	Effect.tryPromise({ try: () => navigator.clipboard.writeText(Redacted.value(text)), catch: () => "unavailable" as const }).pipe(
 		Effect.as(MembersMessage.CompletedCopy({ ok: true })),
 		Effect.orElseSucceed(() => MembersMessage.CompletedCopy({ ok: false })),
 	),
@@ -401,7 +401,7 @@ export const Members = Html.component({
 					props.invitation !== undefined &&
 						props.invitation !== null &&
 						h.div.attrs({ role: "status", ...sx(styles.link) }).children(
-							h.span.attrs(sx(styles.linkText)).children(props.invitation),
+							h.span.attrs(sx(styles.linkText)).children(Redacted.value(props.invitation)),
 							h.button
 								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) })
 								.on("click", MembersMessage.ClickedCopy())

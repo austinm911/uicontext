@@ -1,7 +1,7 @@
 import { Command, type Renderer, UiSchema } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Schema } from "effect"
+import { Effect, Redacted, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
@@ -110,7 +110,7 @@ export const ShareProps = Schema.Struct({
 			/** "Create invite link" by default */
 			label: Schema.optional(Schema.String),
 			/** the link, once made */
-			url: Schema.optional(Schema.String),
+			url: Schema.optional(Schema.Redacted(Schema.String)),
 			/** the request is out */
 			pending: Schema.optional(Schema.Boolean),
 			/** what it grants and for how long: "Joins as Editor. Expires in 7 days." */
@@ -159,13 +159,13 @@ export const ShareEvents = UiSchema.TaggedEnum({
 	RequestedClose: {},
 })
 
-/** Copies a link. Plain text: links aren't secrets (K-SECRET's ShownOnce copies those). */
+/** Copies a link. Protect clipboard command arguments because an invitation link grants access. */
 export const CopyLink = Command.make(
 	"Share.copyLink",
-	{ args: { text: Schema.String, which: Schema.Literals(["link", "invite"]) } },
+	{ args: { text: Schema.Redacted(Schema.String), which: Schema.Literals(["link", "invite"]) } },
 	({ text, which }) =>
 		Effect.tryPromise({
-			try: () => navigator.clipboard.writeText(text),
+			try: () => navigator.clipboard.writeText(Redacted.value(text)),
 			catch: () => "clipboard-unavailable" as const,
 		}).pipe(
 			Effect.as(ShareMessage.CompletedCopy({ ok: true, which })),
@@ -539,7 +539,7 @@ export const Share = Html.component({
 				: $.evolve({ widening: null }),
 		CancelledGeneral: ($) => $.evolve({ widening: null, attempt: $.model.attempt + 1 }).run(focus(GeneralSelect)),
 		ClickedCopyLink: ($) =>
-			$.props.link === undefined ? $.model : $.run(CopyLink.make({ text: $.props.link, which: "link" })),
+			$.props.link === undefined ? $.model : $.run(CopyLink.make({ text: Redacted.make($.props.link), which: "link" })),
 		ClickedInviteLink: ($) =>
 			mayInvite($.props) ? $.evolve({ inviteCopied: null }).emit(ShareEvents.RequestedInviteLink()) : $.model,
 		ClickedCopyInvite: ($) =>
@@ -743,7 +743,7 @@ export const Share = Html.component({
 								.attrs({
 									type: "text",
 									readonly: "",
-									value: invite.url,
+									value: Redacted.value(invite.url),
 									"aria-label": "Invite link",
 									"aria-describedby": invite.note === undefined ? undefined : `${base}-invite-note`,
 									...sx(field.input, styles.inviteInput),
