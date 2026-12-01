@@ -9,8 +9,8 @@ import { formatValue, Item, Property, ValueView } from "./Property.ts"
 import { Empty, Skeleton } from "./States.ts"
 
 // K-GALLERY: records as cards (a database's gallery view). Each card is the record's title, an
-// optional cover image, and its first few fields with values. A card is a real link to the record
-// when it has an href (a button that asks to open it otherwise); it is read-only here, the record's
+// optional cover image, and its first few fields with values. The title links to the record
+// or is a button that asks to open it. The card is read-only here; the record's
 // page is where it's edited. Agents see the cards and open one by id.
 
 export const GalleryProps = Schema.Struct({
@@ -119,10 +119,7 @@ const styles = stylex.create({
 		fontSize: "inherit",
 		textAlign: "start",
 		textDecoration: "none",
-		cursor: "pointer",
 		boxShadow: { default: "none", ":hover": shadow.md },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		outlineOffset: 2,
 	},
 	cover: {
 		display: "block",
@@ -132,7 +129,23 @@ const styles = stylex.create({
 		borderRadius: radius.md,
 		backgroundColor: color.hover,
 	},
-	title: { fontWeight: 600, fontSize: font.base, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: {
+		alignSelf: "start",
+		maxWidth: "100%",
+		borderWidth: 0,
+		padding: 0,
+		backgroundColor: "transparent",
+		color: color.fg,
+		cursor: "pointer",
+		fontFamily: "inherit",
+		fontWeight: 600,
+		fontSize: font.base,
+		textAlign: "start",
+		textDecoration: { default: "none", ":hover": "underline" },
+		overflow: "hidden",
+		textOverflow: "ellipsis",
+		whiteSpace: "nowrap",
+	},
 	field: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
 	fieldLabel: { fontSize: font.xs, color: color.faint },
 })
@@ -166,32 +179,34 @@ export const Gallery = Html.component({
 		return h.ul.attrs({ "aria-label": props.label, ...sx(styles.grid) }).children(
 			...props.items.map((item) => {
 				const src = cover === undefined ? undefined : item.values[cover.key]
+				const title = titleOf(item)
+				const action = item.href === undefined
+					? h.button.attrs({ type: "button", ...sx(styles.title) })
+						.on("click", GalleryMessage.ActivatedRecord({ item: item.id })).children(title)
+					: h.a.attrs({ href: item.href, ...sx(styles.title) }).children(title)
 				const body = [
 					typeof src === "string" &&
 						src !== "" &&
 						h.img.attrs({ src, alt: "", loading: "lazy", decoding: "async", ...sx(styles.cover) }),
-					h.span.attrs(sx(styles.title)).children(titleOf(item)),
-					...fields.map((p) =>
-						h.span
+					action,
+					...fields.map((p) => {
+						const value = item.values[p.key]
+						return h.span
 							.key(p.key)
 							.attrs(sx(styles.field))
 							.children(
 								h.span.attrs(sx(styles.fieldLabel)).children(p.label),
-								ValueView(h, { property: p, value: item.values[p.key], locale: props.locale }),
-							),
-					),
+								p.kind === "url" && typeof value === "string" && value !== ""
+									? h.a.attrs({ href: value, target: "_blank", rel: "noopener noreferrer", "aria-label": `${value} (${p.label} for ${title})` })
+										.children(value.replace(/^https?:\/\//u, ""))
+									: ValueView(h, { property: p, value, locale: props.locale }),
+							)
+					}),
 				]
 				return h.li
 					.key(item.id)
 					.attrs(sx(styles.cell))
-					.children(
-						item.href === undefined
-							? h.button
-									.attrs({ type: "button", ...sx(styles.card) })
-									.on("click", GalleryMessage.ActivatedRecord({ item: item.id }))
-									.children(...body)
-							: h.a.attrs({ href: item.href, ...sx(styles.card) }).children(...body),
-					)
+					.children(h.div.attrs(sx(styles.card)).children(...body))
 			}),
 		)
 	},
