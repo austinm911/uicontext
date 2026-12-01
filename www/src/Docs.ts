@@ -161,7 +161,7 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 		contract === undefined ? null : h.section.attr("id", "integration").children(
 			h.h2.children("Integration"),
 			contract.guidance.map((paragraph) => h.p.key(paragraph).children(paragraph)),
-			CommandBlock(h, "bun run test:consumer --case contracts --keep", "Copy the example verification command"),
+			CommandBlock(h, `bun run test:consumer --case ${contract.fixture} --keep`, "Copy the example verification command"),
 			h.p.children("Run this from the UiContext checkout. From the temporary app it prints, run ",
 				h.code.children("bunx vite"), " to open it."),
 			ContractExample(h, { key: item.slug, props: { slug: contract.slug } }),
