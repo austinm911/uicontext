@@ -20,7 +20,7 @@ The `compact-dashboard` item includes native Effect UI controls, tables, and des
 
 ### Blocks
 
-[Browse Blocks](https://uicontext.com/blocks) to try an issue workspace, automation run history, or an agent workspace with approvals. Each block includes the screen and its component dependencies. Give it your records and handle its action events in your app.
+The Blocks gallery has live examples of issue triage, automation run history, and agent approvals. Each block installs the screen and its component dependencies. Give it your records and handle its action events in your app.
 
 ```sh
 npx shadcn@latest add checkfu/uicontext/issue-workspace
