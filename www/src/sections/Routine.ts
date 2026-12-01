@@ -14,12 +14,19 @@ const Message = UiSchema.TaggedEnum({
 	Tested: { id: Schema.String },
 	Approved: { id: Schema.String },
 	Declined: { id: Schema.String },
-	Previewed: { text: Schema.String, timeZone: Schema.String },
-	Rescheduled: { id: Schema.String, text: Schema.String },
+	Previewed: { id: Schema.String, text: Schema.String, timeZone: Schema.String, request: Schema.String },
+	Rescheduled: { id: Schema.String, text: Schema.String, timeZone: Schema.String },
 	Deleted: { id: Schema.String },
 })
 
-const Routine = Schema.Struct({ id: Schema.String, title: Schema.String, state: RoutineState, text: Schema.String })
+const Routine = Schema.Struct({
+	id: Schema.String,
+	title: Schema.String,
+	state: RoutineState,
+	text: Schema.String,
+	timeZone: Schema.String,
+})
+const defaultZone = "Europe/London"
 
 const hourly = /every (\d+) hours?/iu
 const daily = /every day at (\d{1,2})/iu
@@ -52,16 +59,18 @@ export const RoutineSection = Html.component({
 	name: "RoutineSection",
 	model: Schema.Struct({
 		routines: Schema.Array(Routine),
-		preview: Schema.NullOr(Schema.Struct({ text: Schema.String, timeZone: Schema.String })),
+		preview: Schema.NullOr(Schema.Struct({
+			id: Schema.String, text: Schema.String, timeZone: Schema.String, request: Schema.String,
+		})),
 		tested: Schema.NullOr(Schema.String),
 	}),
 	message: Message,
 }).make({
 	init: () => ({
 		routines: [
-			{ id: "digest", title: "Morning digest", state: "active" as const, text: "every day at 9" },
-			{ id: "sync", title: "Sync the sales sheet", state: "paused" as const, text: "every 2 hours" },
-			{ id: "triage", title: "Triage new issues", state: "proposed" as const, text: "every 4 hours" },
+			{ id: "digest", title: "Morning digest", state: "active" as const, text: "every day at 9", timeZone: defaultZone },
+			{ id: "sync", title: "Sync the sales sheet", state: "paused" as const, text: "every 2 hours", timeZone: defaultZone },
+			{ id: "triage", title: "Triage new issues", state: "proposed" as const, text: "every 4 hours", timeZone: defaultZone },
 		],
 		preview: null,
 		tested: null,
@@ -76,7 +85,8 @@ export const RoutineSection = Html.component({
 		Declined: ($, { id }) => $.evolve({ routines: (rs) => rs.filter((r) => r.id !== id) }),
 		Tested: ($, { id }) => $.evolve({ tested: id }),
 		Previewed: ($, preview) => $.evolve({ preview }),
-		Rescheduled: ($, { id, text }) => $.evolve({ routines: (rs) => rs.map((r) => (r.id === id ? { ...r, text } : r)) }),
+		Rescheduled: ($, { id, text, timeZone }) =>
+			$.evolve({ routines: (rs) => rs.map((r) => (r.id === id ? { ...r, text, timeZone } : r)) }),
 		Deleted: ($, { id }) => $.evolve({ routines: (rs) => rs.filter((r) => r.id !== id) }),
 	},
 	view: (h, model) =>
@@ -90,8 +100,11 @@ export const RoutineSection = Html.component({
 						status: "ready",
 						empty: { title: "No routines", hint: "Ask the agent to do something on a schedule." },
 						children: model.routines.map((r) => {
-							const preview = model.preview === null ? undefined : previewOf(model.preview.text, model.preview.timeZone)
-							const parsed = previewOf(r.text, "Europe/London")
+							const pending = model.preview
+							const preview = pending?.id === r.id
+								? { ...previewOf(pending.text, pending.timeZone), request: pending.request }
+								: undefined
+							const parsed = previewOf(r.text, r.timeZone)
 							return RoutineCard(h, {
 								key: r.id,
 								props: {
@@ -106,7 +119,7 @@ export const RoutineSection = Html.component({
 									state: r.state,
 									pausedReason: r.state === "paused" ? "Paused after 3 failures in a row." : undefined,
 									nextRun: r.state === "active" ? (parsed.nextRuns[0] ?? null) : null,
-									timeZone: "Europe/London",
+									timeZone: r.timeZone,
 									timeZones: ["Europe/London", "America/New_York", "Asia/Tokyo"],
 									lastResults:
 										r.id === "digest"
@@ -120,6 +133,7 @@ export const RoutineSection = Html.component({
 										r.state === "proposed"
 											? ["approve", "decline"]
 											: ["pause", "resume", "test", "reschedule", "delete"],
+									requirePreview: true,
 									preview,
 								},
 								onEmit: {
@@ -128,8 +142,9 @@ export const RoutineSection = Html.component({
 									RequestedTest: ({ id }) => Message.Tested({ id }),
 									RequestedApprove: ({ id }) => Message.Approved({ id }),
 									RequestedDecline: ({ id }) => Message.Declined({ id }),
-									RequestedPreview: ({ text, timeZone }) => Message.Previewed({ text, timeZone }),
-									RequestedReschedule: ({ id, text }) => Message.Rescheduled({ id, text }),
+									RequestedPreview: ({ id, text, timeZone, request }) =>
+										request === undefined ? undefined : Message.Previewed({ id, text, timeZone, request }),
+									RequestedReschedule: ({ id, text, timeZone }) => Message.Rescheduled({ id, text, timeZone }),
 									RequestedDelete: ({ id }) => Message.Deleted({ id }),
 								},
 							})

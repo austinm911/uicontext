@@ -21,6 +21,10 @@ const base: RoutineCardProps = {
 }
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
+const isPreviewRequest = (event: typeof RoutineCardEvents.Type):
+	event is Extract<typeof RoutineCardEvents.Type, { readonly _tag: "RequestedPreview" }> =>
+	event._tag === "RequestedPreview"
+
 
 describe("RoutineCard", () => {
 	it("opts into distinguishing otherwise identical dates across years", () => {
@@ -111,6 +115,110 @@ describe("RoutineCard", () => {
 				expect(s.model.editing).toBe(true)
 			}),
 		))
+
+	it("uses only the current required preview for both the display and Save", () =>
+		run(Effect.gen(function* () {
+			const props = { ...base, requirePreview: true }
+			const root = yield* TestHost.mount(RoutineCard, props)
+			root.send({ _tag: "ClickedEditSchedule" })
+			yield* TestHost.settle
+			root.send({ _tag: "SubmittedSchedule" })
+			yield* TestHost.settle
+			expect(root.emitted.some(({ _tag }) => _tag === "RequestedReschedule")).toBe(false)
+			const first = root.emitted.find(isPreviewRequest)
+			if (first?.request === undefined) throw new Error("Expected the initial preview request")
+
+			root.send({ _tag: "ChoseTimeZone", timeZone: "Europe/London" })
+			yield* TestHost.settle
+			const london = root.emitted.findLast(isPreviewRequest)
+			if (london?.request === undefined) throw new Error("Expected a new preview request for London")
+			expect(london.request).not.toBe(first.request)
+			root.setProps({ ...props, preview: { text: london.text, request: london.request, nextRuns: [], error: "London refused" } })
+			yield* TestHost.settle
+			root.setProps({ ...props, preview: { text: first.text, request: first.request, nextRuns: [], parsed: "Stale New York result" } })
+			yield* TestHost.settle
+			expect(root.text()).toContain("London refused")
+			expect(root.text()).not.toContain("Stale New York result")
+			root.send({ _tag: "SubmittedSchedule" })
+			yield* TestHost.settle
+			expect(root.emitted.some(({ _tag }) => _tag === "RequestedReschedule")).toBe(false)
+
+			root.send({ _tag: "UpdatedSchedule", text: "Every day at 8am" })
+			yield* TestHost.settle
+			const next = root.emitted.findLast(isPreviewRequest)
+			if (next?.request === undefined) throw new Error("Expected a new preview request for the edited text")
+			expect(root.text()).toContain("Checking schedule")
+			root.setProps({ ...props, preview: { text: next.text, request: next.request, nextRuns: [], parsed: "Current London result" } })
+			yield* TestHost.settle
+			root.setProps({ ...props, preview: { text: london.text, request: london.request, nextRuns: [], error: "Stale London refusal" } })
+			yield* TestHost.settle
+			expect(root.text()).toContain("Current London result")
+			expect(root.text()).not.toContain("Stale London refusal")
+			root.send({ _tag: "SubmittedSchedule" })
+			yield* TestHost.settle
+			expect(root.emitted.filter(({ _tag }) => _tag === "RequestedReschedule")).toEqual([
+				RoutineCardEvents.RequestedReschedule({ id: base.id, text: next.text, timeZone: "Europe/London" }),
+			])
+		})))
+
+	it("issues distinct previews for the same text and zone after a round trip and reopen", () =>
+		run(Effect.gen(function* () {
+			const props = { ...base, requirePreview: true }
+			const root = yield* TestHost.mount(RoutineCard, props)
+			root.send({ _tag: "ClickedEditSchedule" })
+			yield* TestHost.settle
+			root.send({ _tag: "ChoseTimeZone", timeZone: "Europe/London" })
+			yield* TestHost.settle
+			root.send({ _tag: "ChoseTimeZone", timeZone: base.timeZone })
+			yield* TestHost.settle
+			root.send({ _tag: "ClickedCancelEdit" })
+			yield* TestHost.settle
+			root.send({ _tag: "ClickedEditSchedule" })
+			yield* TestHost.settle
+			const previews = root.emitted.filter(isPreviewRequest)
+			expect(previews).toHaveLength(4)
+			expect(previews.every(({ request }) => typeof request === "string")).toBe(true)
+			expect(new Set(previews.map(({ request }) => request)).size).toBe(4)
+			const old = previews.at(-2)!
+			const latest = previews.at(-1)!
+			expect(old.text).toBe(latest.text)
+			expect(old.timeZone).toBe(latest.timeZone)
+			root.setProps({ ...props, preview: { text: latest.text, request: latest.request, nextRuns: [], parsed: "Reopened preview" } })
+			yield* TestHost.settle
+			root.setProps({ ...props, preview: { text: old.text, request: old.request, nextRuns: [], error: "Earlier visit's refusal" } })
+			yield* TestHost.settle
+			expect(root.text()).toContain("Reopened preview")
+			expect(root.text()).not.toContain("Earlier visit's refusal")
+			root.send({ _tag: "SubmittedSchedule" })
+			yield* TestHost.settle
+			expect(root.emitted.at(-1)).toEqual(
+				RoutineCardEvents.RequestedReschedule({ id: base.id, text: latest.text, timeZone: latest.timeZone }),
+			)
+		})))
+
+	it("requests a fresh response when restoring an unanswered schedule preview", () => {
+		const props = { ...base, requirePreview: true }
+		const original = Story.start(RoutineCard, props)
+		original.send({ _tag: "ClickedEditSchedule" })
+		const earlier = original.model.previewRequest
+		if (earlier === null) throw new Error("Expected an unanswered request")
+		original.emitted(RoutineCardEvents.RequestedPreview({ id: base.id, text: base.trigger.text, timeZone: base.timeZone, request: earlier }))
+
+		const save = RoutineCard.definition.restore
+		if (typeof save !== "function") throw new Error("Expected a history snapshot")
+		const snapshot = Schema.decodeUnknownSync(RoutineCard.model)(save(original.model, props))
+		expect(snapshot.editing).toBe(true)
+		expect(snapshot.draft).toBe(base.trigger.text)
+		expect(snapshot.previewRequest).toBeNull()
+		const restored = Story.start(RoutineCard, props).given(snapshot).send({ _tag: "RefreshPreview" })
+		const current = restored.model.previewRequest
+		if (current === null) throw new Error("Expected the restored request")
+		expect(current).not.toBe(earlier)
+		restored.emitted(RoutineCardEvents.RequestedPreview({ id: base.id, text: base.trigger.text, timeZone: base.timeZone, request: current }))
+		restored.send({ _tag: "ReceivedPreview", preview: { text: base.trigger.text, request: earlier, nextRuns: [] } })
+		restored.send({ _tag: "SubmittedSchedule" })
+		expect(restored.model.editing).toBe(true)
+	})
 
 	it("deletes only after the person confirms", () =>
 		scoped(
