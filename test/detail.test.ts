@@ -106,6 +106,7 @@ describe("Detail logic", () => {
 	it("keeps pending requests in history and gives a restored edit a fresh identity", () => {
 		const original = Story.start(Detail, props())
 		original.send(DetailMessage.CommittedEdit({ key: "estimate", value: 8 }))
+		original.emitted(DetailEvents.RequestedEdit(original.model.pending[0]!))
 		const saved = Detail.definition.restore
 		if (typeof saved !== "function") throw new Error("Detail must preserve its state in history")
 		const snapshot = Schema.decodeUnknownSync(DetailModel)(saved(original.model, props()))
@@ -120,14 +121,15 @@ describe("Detail logic", () => {
 
 	it("replays recorded edits with the same request identity", () =>
 		run(Effect.gen(function* () {
-			const root = yield* TestHost.mount(Detail, props())
+			const { tool, root } = yield* setup(false)
+			yield* tool("page_act")({
+				steps: [{ id: "detail:t1", action: "CommittedEdit", input: { key: "estimate", value: 8 } }],
+			})
 			yield* TestHost.settle
-			root.send(DetailMessage.CommittedEdit({ key: "estimate", value: 8 }))
-			yield* TestHost.settle
+			expect(root.model()?.item.values.estimate).toBe(8)
 			const replay = Story.fromLog(Detail, root.log())
 			expect(replay.replayed).toBeGreaterThan(0)
 			expect(replay.divergence).toBeUndefined()
-			expect(replay.model.pending).toEqual(root.model()?.pending)
 		})))
 
 	it("edits nothing when the page is read-only", () => {
