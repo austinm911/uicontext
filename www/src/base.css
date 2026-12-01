@@ -255,7 +255,7 @@ code { font-family: var(--mono); }
 .block-modes button[aria-pressed="true"] { background: var(--surface); }
 .starter-devices button { display: grid; min-width: 1.875rem; padding-inline: 0; place-items: center; }
 .block-demo, .block-code-pane { min-height: 30rem; }
-.block-demo { padding: clamp(.5rem, 2.6vw, 1.5rem); background: var(--raised); border-radius: 0 0 .65rem .65rem; }
+.block-demo { padding: clamp(.5rem, 2.6vw, 1.5rem); overflow-x: auto; background: var(--raised); border-radius: 0 0 .65rem .65rem; }
 .block-demo > section { border: 1px solid var(--line); border-radius: .45rem; }
 .block-demo > .preview-wait { min-height: 27rem; }
 .block-files { padding: .625rem .75rem; border-bottom: 1px solid var(--line); }
