@@ -338,3 +338,9 @@ it("round-trips inline and fenced code containing backticks", () => {
 	expect(fromMarkdown(toMarkdown([fenced]))[0]).toMatchObject({ type: "code", language: "ts", content: fenced.content })
 	expect(fromMarkdown("~~~ts\n~~~ code\n~~~~")[0]?.content).toEqual([{ text: "~~~ code" }])
 })
+
+it("returns the caret in the generated paragraph after deleting the only divider", () => {
+	const result = backspaceAtStart([{ id: "only", type: "divider", content: [] }], "only")
+	expect(result.blocks[0]?.type).toBe("paragraph")
+	expect(result.caret).toEqual({ block: result.blocks[0]?.id, offset: 0 })
+})

@@ -407,7 +407,10 @@ export const backspaceAtStart = (blocks: ReadonlyArray<Block>, id: string): Edit
 	if (!isTextBlock(block)) {
 		const previous = blocks[index - 1]
 		const rest = replaceAt(blocks, index, 1)
-		if (previous === undefined) return { blocks: ensureLine(rest), caret: { block: ensureLine(rest)[0]!.id, offset: 0 } }
+		if (previous === undefined) {
+			const blocks = ensureLine(rest)
+			return { blocks, caret: { block: blocks[0]!.id, offset: 0 } }
+		}
 		return { blocks: rest, caret: { block: previous.id, offset: isTextBlock(previous) ? contentLength(previous.content) : 0 } }
 	}
 	if (block.type !== "paragraph") {
