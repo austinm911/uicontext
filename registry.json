@@ -517,7 +517,7 @@
       "description": "A searchable, keyboard-operable option picker.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@effect/ui-kit@https://github.com/checkfu/uicontext/releases/download/effect-ui-kit-9d672ab-menu-escape.1/effect-ui-kit-9d672ab-menu-escape.1.tgz",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -1023,7 +1023,7 @@
       "description": "An interactive, virtualized record grid.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@effect/ui-kit@https://github.com/checkfu/uicontext/releases/download/effect-ui-kit-9d672ab-menu-escape.1/effect-ui-kit-9d672ab-menu-escape.1.tgz",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -1097,7 +1097,7 @@
       "description": "A grouped, selectable, virtualized record list.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@effect/ui-kit@https://github.com/checkfu/uicontext/releases/download/effect-ui-kit-9d672ab-menu-escape.1/effect-ui-kit-9d672ab-menu-escape.1.tgz",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -1166,7 +1166,7 @@
       "description": "A grouped record board with keyboard and pointer interaction.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@effect/ui-kit@https://github.com/checkfu/uicontext/releases/download/effect-ui-kit-9d672ab-menu-escape.1/effect-ui-kit-9d672ab-menu-escape.1.tgz",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -1371,7 +1371,7 @@
       "description": "A virtualized timeline for scheduled records.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@effect/ui-kit@https://github.com/checkfu/uicontext/releases/download/effect-ui-kit-9d672ab-menu-escape.1/effect-ui-kit-9d672ab-menu-escape.1.tgz",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -1420,7 +1420,7 @@
       "description": "A record detail surface with sections and actions.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@effect/ui-kit@https://github.com/checkfu/uicontext/releases/download/effect-ui-kit-9d672ab-menu-escape.1/effect-ui-kit-9d672ab-menu-escape.1.tgz",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -3677,7 +3677,7 @@
       "description": "An interactive canvas for connected automation steps.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@effect/ui-kit@https://github.com/checkfu/uicontext/releases/download/effect-ui-kit-9d672ab-menu-escape.1/effect-ui-kit-9d672ab-menu-escape.1.tgz",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -4174,7 +4174,7 @@
       "description": "Every UiContext component, theme, and helper.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@effect/ui-kit@https://github.com/checkfu/uicontext/releases/download/effect-ui-kit-9d672ab-menu-escape.1/effect-ui-kit-9d672ab-menu-escape.1.tgz",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],

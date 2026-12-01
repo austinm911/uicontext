@@ -29,7 +29,8 @@ type Smoke = { run: (options: { page: Page; baseURL: string }) => Promise<{ jour
 const form: Case = { name: "form-controls", items: ["form-controls"] }
 const cases: ReadonlyArray<Case> = values.template && values.items
 	? [{ name: "custom", template: resolve(values.template), items: values.items.split(",") }]
-	: [form, { name: "picker", items: ["picker"] }, { name: "editor", items: ["editor"] }, {
+	: [form, { name: "picker", items: ["picker"] }, { name: "editor", items: ["editor"] },
+		{ name: "menu-dialog", items: ["detail", "dialog"] }, {
 		name: "agent-table",
 		items: ["agent-tools", "agent-confirm", "table"],
 		platform: ["@w3c/webmcp-polyfill@0.2.0"],
