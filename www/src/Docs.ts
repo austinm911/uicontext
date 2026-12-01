@@ -12,9 +12,12 @@ export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: str
 		CopyButton(h, { key: value, props: { value, label: "Copy", accessibleName } }),
 	)
 
+export const aiInterfacesHref = "/docs/ai-interfaces"
+
 const docGroups = [
 	{ href: "/docs", label: "Introduction" },
 	{ href: "/docs/installation", label: "Installation" },
+	{ href: aiInterfacesHref, label: "AI interfaces" },
 	{ href: componentIndex, label: "Components" },
 ] as const
 
@@ -77,6 +80,7 @@ export function Intro<M>(h: Html.H<M>): View.Content<M> {
 			h.div.attr("class", "inline-links").children(
 				h.a.attrs({ href: "/docs/installation", class: "site-action site-action--primary" }).children("Installation", Icon(h, "arrow", 14)),
 				h.a.attrs({ href: componentIndex, class: "site-action site-action--secondary" }).children("Browse components"),
+				h.a.attrs({ href: aiInterfacesHref, class: "site-action site-action--secondary" }).children("Build AI interfaces"),
 			),
 		),
 	)
