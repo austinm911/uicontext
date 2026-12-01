@@ -9,6 +9,7 @@ import { GlyphView } from "../Glyph.ts"
 import { EmptyState } from "../Layout.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import {
 	BusyMark,
 	CellMarks,
@@ -167,6 +168,7 @@ type Entry =
 interface Layout {
 	readonly entries: ReadonlyArray<Entry>
 	readonly keys: ReadonlyArray<string>
+	readonly at: ReadonlyMap<string, number>
 	readonly byId: ReadonlyMap<string, Item>
 	/** the rows in display order, collapsed ones included */
 	readonly order: ReadonlyArray<Item>
@@ -233,6 +235,7 @@ const layoutOf = (props: ListProps, collapsed: ReadonlyArray<string>): Layout =>
 	const layout: Layout = {
 		entries,
 		keys: entries.map((e) => (e._tag === "Group" ? groupKey(e.group.value) : rowKey(e.item.id))),
+		at: new Map(entries.map((e, index) => [e._tag === "Group" ? groupKey(e.group.value) : e.item.id, index])),
 		byId: new Map(props.items.map((i) => [i.id, i])),
 		order,
 		columns,
@@ -241,6 +244,18 @@ const layoutOf = (props: ListProps, collapsed: ReadonlyArray<string>): Layout =>
 	}
 	layouts.set(props.items, { key: cacheKey, properties: props.properties, layout })
 	return layout
+}
+
+const effectiveFocus = (layout: Layout, focus: ListModel["focus"]): ListModel["focus"] => {
+	const index = focus === null ? undefined : layout.at.get(focus.item)
+	if (focus !== null && index !== undefined) {
+		const key = layout.entries[index]?._tag === "Row" && layout.cells.includes(focus.key) ? focus.key : TITLE
+		return key === focus.key ? focus : { item: focus.item, key }
+	}
+	const first = layout.entries[0]
+	return first === undefined
+		? null
+		: { item: first._tag === "Group" ? groupKey(first.group.value) : first.item.id, key: TITLE }
 }
 
 const propertyOf = (props: ListProps, key: string) => props.properties.find((p) => p.key === key)
@@ -754,13 +769,10 @@ export const List = Html.component({
 				model.focus?.item === item && model.focus.key === key ? $.model : $.evolve({ focus: { item, key } }),
 			ClickedCell: ({ item, key }) => (key === TITLE ? $.evolve({ focus: { item, key } }) : edit(item, key)),
 			PressedKey: ({ key, shift, alt, mod }) => {
-				const focus = model.focus ?? (layout.entries[0] === undefined ? null : { item: firstFocus(layout), key: TITLE })
+				const focus = effectiveFocus(layout, model.focus)
 				if (focus === null) return $.model
-				const index = layout.entries.findIndex((e) =>
-					e._tag === "Row" ? e.item.id === focus.item : groupKey(e.group.value) === focus.item,
-				)
-				const entry = layout.entries[index]
-				if (entry === undefined) return moveTo(0, TITLE, false)
+				const index = layout.at.get(focus.item)!
+				const entry = layout.entries[index]!
 				const col = Math.max(0, layout.cells.indexOf(focus.key))
 				const onGroup = entry._tag === "Group"
 				switch (key) {
@@ -926,10 +938,7 @@ export const List = Html.component({
 		const refused = refusals(model.pending, props.items, props.outcomes).filter(
 			(r) => !model.dismissed.includes(r.request),
 		)
-		const focusItem =
-			model.focus !== null && (layout.byId.has(model.focus.item) || model.focus.item.startsWith("g:"))
-				? model.focus
-				: { item: firstFocus(layout), key: TITLE }
+		const focusItem = effectiveFocus(layout, model.focus)
 		const editingProperty = model.editing === null ? undefined : propertyOf(props, model.editing.key)
 		const editingItem = model.editing === null ? undefined : layout.byId.get(model.editing.item)
 		const menuOpen = editingProperty !== undefined && editingItem !== undefined && menuKind(editingProperty)
@@ -1010,7 +1019,8 @@ export const List = Html.component({
 			)
 		}
 
-		return h.div.attrs(sx(styles.root)).children(
+		const root = h.div.attrs({ "data-uicontext-collection": "", ...sx(styles.root) }).onMount(RestoreCollectionFocus())
+		return root.children(
 			actionBar,
 			live,
 			Menu(h, {
@@ -1038,7 +1048,7 @@ export const List = Html.component({
 						const shown = shownEdit(model.pending, props.outcomes, item, key)
 						const value = shown._tag === "Pending" ? shown.value : (item.values[key] ?? null)
 						const locked = lockedReason(props, item, key)
-						const isFocus = focusItem.item === item.id && focusItem.key === key
+						const isFocus = focusItem?.item === item.id && focusItem.key === key
 						const editing = model.editing?.item === item.id && model.editing.key === key
 						const state = item.cells?.[key]
 						const display = h.span
@@ -1121,7 +1131,7 @@ export const List = Html.component({
 						const { item } = entry
 						const isSelected = selected.has(item.id)
 						const rowRefusals = refused.filter((r) => r.item === item.id)
-						const titleFocus = focusItem.item === item.id && focusItem.key === TITLE
+						const titleFocus = focusItem?.item === item.id && focusItem.key === TITLE
 						const starts = layout.columns.filter((c) => c.column.at === "start")
 						const ends = layout.columns.filter((c) => c.column.at !== "start")
 						const title = h.div
@@ -1203,7 +1213,7 @@ export const List = Html.component({
 
 					const groupView = (entry: Extract<Entry, { _tag: "Group" }>, element: ReturnType<typeof rowElement>) => {
 						const id = groupKey(entry.group.value)
-						const isFocus = focusItem.item === id
+						const isFocus = focusItem?.item === id
 						return element
 							.attrs({ role: "row", "aria-level": "1", "aria-expanded": String(!entry.collapsed) })
 							.children(
@@ -1345,8 +1355,3 @@ const HANDLED = new Set([
 	"a",
 	"Escape",
 ])
-
-const firstFocus = (layout: Layout) => {
-	const first = layout.entries[0]
-	return first === undefined ? "" : first._tag === "Row" ? first.item.id : groupKey(first.group.value)
-}
