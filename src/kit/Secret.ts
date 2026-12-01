@@ -432,9 +432,9 @@ const confirmRemove = <M>(
 // ---------------------------------------------------------------------------
 
 export const SecretFieldProps = Schema.Struct({
-	/** this field's id for agents, unique on the page: "secret-openai-key" */
+	/** The field's unique ID for agents, such as "secret-service-key". */
 	agentId: Schema.optional(Schema.String),
-	/** what the secret is: "OpenAI API key", "GITHUB_TOKEN" */
+	/** The secret's display name, such as "Service API key". */
 	label: Schema.String,
 	/** what it's for, or where it goes: "Used by sessions during setup only." */
 	description: Schema.optional(Schema.String),

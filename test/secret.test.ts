@@ -21,8 +21,8 @@ const TOKEN = "sk-test-0123456789abcdef"
 const saved = { at: "2026-11-03T15:00:00Z", by: "Ana", hint: "ends in cdef" }
 
 const field: SecretFieldProps = {
-	agentId: "openai",
-	label: "OpenAI API key",
+	agentId: "service-key",
+	label: "Service API key",
 	saved,
 	canRemove: true,
 	usedBy: "Used by 2 preflight scripts",
@@ -99,10 +99,10 @@ describe("K-SECRET", () => {
 	it("says when a secret was saved, never what it is", async () => {
 		expect(savedText(saved, "UTC", "en-US")).toBe("Saved Nov 3, 2026 by Ana · ends in cdef")
 		const html = await ssr(SecretField, field)
-		expect(textOf(html)).toContain("OpenAI API key")
+		expect(textOf(html)).toContain("Service API key")
 		expect(textOf(html)).toContain("Saved Nov 3, 2026 by Ana")
 		expect(textOf(html)).toContain("Used by 2 preflight scripts")
-		expect(html).toContain('aria-label="Replace OpenAI API key"')
+		expect(html).toContain('aria-label="Replace Service API key"')
 		expect(html).not.toContain("<input")
 	})
 
@@ -156,22 +156,22 @@ describe("K-SECRET", () => {
 		run(
 			Effect.gen(function* () {
 				const { snapshot, act, root } = yield* withAgent(Page, {}, { allow: ["SecretField.*"], confirm: true })
-				const before = yield* snapshot("openai")
+				const before = yield* snapshot("service-key")
 				expect(before.state).toMatchObject({ state: "saved", savedAt: saved.at, savedBy: "Ana" })
 				expect(JSON.stringify(before)).not.toContain("cdef")
 				expect(before.actions.map((a: { name: string }) => a.name)).toEqual(["ClickedReplace", "ConfirmedRemove"])
-				const typed = yield* act([{ id: "openai", action: "SubmittedSecret", input: { values: { value: TOKEN } } }])
+				const typed = yield* act([{ id: "service-key", action: "SubmittedSecret", input: { values: { value: TOKEN } } }])
 				expect(typed.results[0].error).toBeDefined()
-				const opened = yield* act([{ id: "openai", action: "ClickedReplace" }])
+				const opened = yield* act([{ id: "service-key", action: "ClickedReplace" }])
 				expect(opened.results[0].after).toMatchObject({ state: "entering" })
 				yield* TestHost.settle
 				expect(root.text()).toContain("Save securely")
 				const stale = yield* act([
-					{ id: "openai", action: "ConfirmedRemove", target: { label: "OpenAI API key", savedAt: "2020-01-01" } },
+					{ id: "service-key", action: "ConfirmedRemove", target: { label: "Service API key", savedAt: "2020-01-01" } },
 				])
 				expect(stale.results[0].error).toContain("changed since your snapshot")
 				const removed = yield* act([
-					{ id: "openai", action: "ConfirmedRemove", target: { label: "OpenAI API key", savedAt: saved.at } },
+					{ id: "service-key", action: "ConfirmedRemove", target: { label: "Service API key", savedAt: saved.at } },
 				])
 				expect(removed.results[0].after).toMatchObject({ savedAt: null })
 			}),
@@ -182,7 +182,7 @@ describe("K-SECRET", () => {
 			Effect.gen(function* () {
 				const { act } = yield* withAgent(Page, {}, { allow: ["SecretField.*"] })
 				const refused = yield* act([
-					{ id: "openai", action: "ConfirmedRemove", target: { label: "OpenAI API key", savedAt: saved.at } },
+					{ id: "service-key", action: "ConfirmedRemove", target: { label: "Service API key", savedAt: saved.at } },
 				])
 				expect(refused.results[0].error).toContain("needs a person to confirm")
 			}),

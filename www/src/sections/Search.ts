@@ -50,7 +50,7 @@ const corpus: ReadonlyArray<SearchResult> = [
 		id: "s1",
 		title: "#eng: sign-in incident follow-up",
 		href: "#s1",
-		source: "Slack",
+		source: "Messages",
 		snippet: "Ana: the sign-in fix needs a security review before Friday's release.",
 		meta: "Yesterday",
 	},
@@ -59,7 +59,7 @@ const corpus: ReadonlyArray<SearchResult> = [
 const sourceIds = new Map([
 	["Pages", "pages"],
 	["Issues", "issues"],
-	["Slack", "slack"],
+	["Messages", "messages"],
 ])
 
 const Message = UiSchema.TaggedEnum({
@@ -93,7 +93,7 @@ const matches = (query: string, sources: ReadonlyArray<string>) => {
 
 const citations = [
 	{ id: "p2", label: "1", title: "Security review process", source: "Pages", href: "#p2" },
-	{ id: "s1", label: "2", title: "#eng: sign-in incident follow-up", source: "Slack", href: "#s1" },
+	{ id: "s1", label: "2", title: "#eng: sign-in incident follow-up", source: "Messages", href: "#s1" },
 ]
 const fullAnswer =
 	"Sign-in changes need a **security review** before release [1]. The fix for the redirect loop is waiting on that review, which Ana asked for before Friday [2]."
@@ -147,7 +147,7 @@ export const SearchSection = Html.component({
 							sources: [
 								{ id: "pages", label: "Pages", count: count("pages") },
 								{ id: "issues", label: "Issues", count: count("issues") },
-								{ id: "slack", label: "Slack", count: count("slack") },
+								{ id: "messages", label: "Messages", count: count("messages") },
 							],
 							selected: model.sources,
 							answer: model.answer,

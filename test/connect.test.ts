@@ -17,7 +17,7 @@ import {
 } from "../src/kit/Connect.ts"
 import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
 
-const slack: ConnectorCardProps = {
+const chatConnector: ConnectorCardProps = {
 	id: "chat",
 	name: "Chat",
 	description: "Read and post messages in channels you choose.",
@@ -59,11 +59,11 @@ const Page = Html.component({
 	view: (h, model) =>
 		ConnectorCard(h, {
 			props: {
-				...slack,
+				...chatConnector,
 				status: model.connected ? "connected" : "disconnected",
 				appliesTo: {
 					legend: "Agents may use it in",
-					options: (slack.appliesTo?.options ?? []).map((o) => ({ ...o, checked: model.applies.includes(o.value) })),
+					options: (chatConnector.appliesTo?.options ?? []).map((o) => ({ ...o, checked: model.applies.includes(o.value) })),
 				},
 			},
 			onEmit: {
@@ -87,20 +87,20 @@ describe("K-CONNECT", () => {
 	it("says where a connector stands, with one next step", async () => {
 		expect(connectorStatusText({ status: "limited" })).toBe("Connected with limits")
 		expect(connectorStatusText({ status: "available" })).toBe("Not connected")
-		const html = await ssr(ConnectorCard, slack)
+		const html = await ssr(ConnectorCard, chatConnector)
 		const text = textOf(html)
 		expect(text).toContain("Connected")
 		expect(text).toContain("ana@example.com · Your own account · Used by 4 workflows")
 		expect(text).toContain("Read messages")
 		expect(text).toContain("Disconnect")
 		expect(html).toMatch(/<input [^>]*type="checkbox"[^>]*value="exec"[^>]*disabled/)
-		const expired = textOf(await ssr(ConnectorCard, { ...slack, status: "expired", detail: "Expired Nov 3" }))
+		const expired = textOf(await ssr(ConnectorCard, { ...chatConnector, status: "expired", detail: "Expired Nov 3" }))
 		expect(expired).toContain("Reconnect")
 		expect(expired).toContain("Expired Nov 3")
-		const locked = textOf(await ssr(ConnectorCard, { ...slack, status: "available", lockedReason: "Turned off by your admin" }))
+		const locked = textOf(await ssr(ConnectorCard, { ...chatConnector, status: "available", lockedReason: "Turned off by your admin" }))
 		expect(locked).toContain("Turned off by your admin")
 		expect(locked).not.toContain("Connect ")
-		const required = textOf(await ssr(ConnectorCard, { ...slack, requiredReason: "Required by your team" }))
+		const required = textOf(await ssr(ConnectorCard, { ...chatConnector, requiredReason: "Required by your team" }))
 		expect(required).toContain("Required by your team")
 		expect(required).not.toContain("Disconnect")
 	})
@@ -109,7 +109,7 @@ describe("K-CONNECT", () => {
 		Effect.runPromise(
 			Effect.scoped(
 				Effect.gen(function* () {
-					const s = yield* Story.make(ConnectorCard, slack)
+					const s = yield* Story.make(ConnectorCard, chatConnector)
 					s.send(ConnectorCardMessage.ClickedDisconnect()).resolve(HtmlCommand.Focus, { found: true })
 					expect(s.model.confirming).toBe(true)
 					s.send(ConnectorCardMessage.ClickedKeep()).resolve(HtmlCommand.Focus, { found: true })

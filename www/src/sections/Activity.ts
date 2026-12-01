@@ -25,7 +25,7 @@ const entries: ReadonlyArray<ActivityEntry> = [
 		id: "e3",
 		by: triage,
 		onBehalfOf: ada,
-		via: "Slack",
+		via: "team chat",
 		action: "added the label",
 		to: { label: "Bug" },
 		detail: "Similar to ENG-2 and ENG-9: both mention the export dropping rows.",

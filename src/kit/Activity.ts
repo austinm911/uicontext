@@ -9,12 +9,9 @@ import { sx } from "../Sx.ts"
 import { color, font, radius, space } from "../tokens.stylex.ts"
 import { Actor } from "./Attribution.ts"
 
-// K-ACTIVITY: an object's history, oldest first, newest at the bottom, as Linear and Notion show
-// it. Each entry names its actor, and for an agent, routine or integration also the person it
-// acted for and the way it came in ("Triage Intelligence for Ada via Linear"), so an agent never
-// reads as a person. A change shows its before and after. Entries by one actor a few minutes apart
-// share one line of names. An entry that can be restored (a page version, a field agent's
-// version) has a Restore button; restoring is consequential, so an agent names the entry.
+// The timeline shows an object's history oldest first by default and groups nearby entries by
+// actor. Entries can identify who an agent acted for, where a change came from, and its before and
+// after values. Restorable versions have a Restore button and require the agent to name the entry.
 
 /** One side of a change: its words and an optional glyph (a status ring, a person). */
 export const ActivityValue = Schema.Struct({ label: Schema.String, glyph: Schema.optional(Glyph) })
@@ -25,7 +22,7 @@ export const ActivityEntry = Schema.Struct({
 	by: Actor,
 	/** the person an agent, routine or integration acted for */
 	onBehalfOf: Schema.optional(Actor),
-	/** the way it came in: "Slack", "the API", "MCP" */
+	/** The source of the change, such as "team chat", "the API", or "MCP". */
 	via: Schema.optional(Schema.String),
 	/** what happened, after the names: "changed the status", "created the issue", "added a comment" */
 	action: Schema.String,

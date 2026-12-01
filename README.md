@@ -1,6 +1,6 @@
 # UiContext
 
-Editable components for Effect UI and StyleX. The shadcn CLI copies their source into your app. The catalog includes native controls, application layouts, record views, editors, and agent interfaces.
+Components for Effect UI and StyleX. Install an item to copy its editable source into your app. The catalog includes native controls, application layouts, record views, editors, and agent interfaces.
 
 ## Install
 
