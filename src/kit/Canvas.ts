@@ -145,6 +145,8 @@ const allowsRemoval = (step: CanvasStep) => step.kind !== "trigger" && step.canR
 const canRemove = (p: WorkflowCanvasProps, step: CanvasStep | undefined) =>
 	step !== undefined && allowsRemoval(step) && editable(p) && p.can.includes("remove")
 
+const blockedDrag: Html.DragSourceOptions = { data: {}, preventDefault: "always" }
+
 const rootOffset = (steps: ReadonlyArray<CanvasStep>) => (steps[0]?.kind === "trigger" ? 1 : 0)
 
 /** Why a move can't happen, or undefined. The trigger stays first. */
@@ -503,7 +505,7 @@ export const WorkflowCanvas = Html.component({
 			// Descendants such as images can start a native drag even on a non-draggable row.
 			const surface =
 				s.canMove === false
-					? h.div.on("dragstart", () => undefined, { data: {}, preventDefault: "always" })
+					? h.div.on("dragstart", () => undefined, blockedDrag)
 					: h.div
 			return surface
 				.attrs(
