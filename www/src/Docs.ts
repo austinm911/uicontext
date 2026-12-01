@@ -1,6 +1,8 @@
+import { Component } from "@effect/ui"
 import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import { CopyButton } from "../../src/CopyButton.ts"
+import { contractOf } from "./ComponentContracts.ts"
 import { categories, componentHref, componentIndex, components, installCommand, previewOf, sourceHref } from "./components.ts"
 import type { CatalogItem } from "./components.ts"
 import { Icon } from "./icons.ts"
@@ -123,10 +125,15 @@ export const installationLinks = [
 	["full-registry", "Full registry"],
 ] as const
 
+const ContractExample = Component.lazy("ContractExample", () =>
+	import("./ContractExample.ts").then(({ ContractExample }) => ContractExample),
+)
+
 export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem, appearance: "light" | "dark"): View.Content<M> {
 	const index = components.indexOf(item)
 	const neighbors = [components[index - 1], components[index + 1]]
 	const sample = Object.hasOwn(usage, item.slug) ? usage[item.slug] : undefined
+	const contract = contractOf(item.slug)
 	return h.article.attr("class", "doc-page component-document").children(
 		h.header.attr("class", "doc-heading").children(
 			h.nav.attrs({ "aria-label": "Breadcrumb", class: "breadcrumbs" }).children(
@@ -147,6 +154,14 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem, appearance
 			h.h2.children("Installation"),
 			CommandBlock(h, installCommand(item.slug), `Copy install command for ${item.title}`),
 		),
+		contract === undefined ? null : h.section.attr("id", "integration").children(
+			h.h2.children("Integration"),
+			contract.guidance.map((paragraph) => h.p.key(paragraph).children(paragraph)),
+			CommandBlock(h, "bun run test:consumer --case contracts --keep", "Copy the example verification command"),
+			h.p.children("Run this from the UiContext checkout. From the temporary app it prints, run ",
+				h.code.children("bunx vite"), " to open it."),
+			ContractExample(h, { key: item.slug, props: { slug: contract.slug } }),
+		),
 		sample === undefined ? null : h.section.attr("id", "usage").children(
 			h.h2.children("Usage"),
 			h.pre.attr("class", "code-sample").children(h.code.attr("translate", "no").children(sample)),
@@ -166,6 +181,7 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem, appearance
 export const componentLinks = (slug: string): ReadonlyArray<readonly [string, string]> => [
 	["preview", "Preview"],
 	["installation", "Installation"],
+	...(contractOf(slug) === undefined ? [] : [["integration", "Integration"]] as const),
 	...(Object.hasOwn(usage, slug) ? [["usage", "Usage"]] as const : []),
 	["source", "Source"],
 ]

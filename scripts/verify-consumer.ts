@@ -11,6 +11,7 @@ import { preview } from "vite"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const fixtures = join(root, "verification/registry-consumer")
 const { values } = parseArgs({ options: {
+	case: { type: "string" },
 	template: { type: "string" },
 	items: { type: "string" },
 	report: { type: "string" },
@@ -18,7 +19,8 @@ const { values } = parseArgs({ options: {
 	"negative-control": { type: "boolean" },
 } })
 assert(Boolean(values.template) === Boolean(values.items), "Use --template and --items together.")
-assert(!(values.template && values["negative-control"]), "The negative control uses the standard fixture.")
+assert(!(values.case && values.template), "Choose a built-in case or provide a template.")
+assert(!((values.template || values.case) && values["negative-control"]), "The negative control uses the standard form fixture.")
 
 type Case = { name: string; items: ReadonlyArray<string>; template?: string; platform?: ReadonlyArray<string> }
 type RegistryItem = { dependencies?: string[]; devDependencies?: string[]; files: Array<{ path: string; target: string }> }
@@ -27,15 +29,21 @@ type Journey = { name: string; passed: true }
 type Smoke = { run: (options: { page: Page; baseURL: string }) => Promise<{ journeys: Journey[] }> }
 
 const form: Case = { name: "form-controls", items: ["form-controls"] }
+const webMcp = ["@w3c/webmcp-polyfill@0.2.0"]
+const builtIn: ReadonlyArray<Case> = [
+	form,
+	{ name: "picker", items: ["picker"] },
+	{ name: "editor", items: ["editor"] },
+	{ name: "route-nav", items: ["route-nav"] },
+	{ name: "tabs", items: ["tabs"] },
+	{ name: "menu-dialog", items: ["detail", "dialog"] },
+	{ name: "agent-table", items: ["agent-tools", "agent-confirm", "table"], platform: webMcp },
+	{ name: "contracts", items: ["editor", "table", "agent-tools", "agent-confirm"], platform: webMcp },
+]
 const cases: ReadonlyArray<Case> = values.template && values.items
 	? [{ name: "custom", template: resolve(values.template), items: values.items.split(",") }]
-	: [form, { name: "picker", items: ["picker"] }, { name: "editor", items: ["editor"] },
-		{ name: "route-nav", items: ["route-nav"] }, { name: "tabs", items: ["tabs"] },
-		{ name: "menu-dialog", items: ["detail", "dialog"] }, {
-		name: "agent-table",
-		items: ["agent-tools", "agent-confirm", "table"],
-		platform: ["@w3c/webmcp-polyfill@0.2.0"],
-	}]
+	: values.case === undefined ? builtIn : builtIn.filter(({ name }) => name === values.case)
+assert(cases.length > 0, `Unknown consumer case "${values.case}". Choose ${builtIn.map(({ name }) => name).join(", ")}.`)
 
 const { NODE_PATH: _, ...env } = process.env
 const bun = process.execPath
