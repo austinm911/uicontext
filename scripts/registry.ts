@@ -2,6 +2,7 @@ import { parse } from "@babel/parser"
 import { traverseFast } from "@babel/types"
 import { readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { posix } from "node:path"
+import { blocks } from "./blocks.ts"
 import { catalog } from "./catalog.ts"
 import packageJson from "../package.json" with { type: "json" }
 
@@ -47,7 +48,7 @@ const publishedRoot = "~/src/ui/uicontext"
 const targetFor = (file: string) =>
 	`${publishedRoot}/${file.startsWith("src/") ? `components/${file.slice(4)}` : file.replace(/^registry\//u, "")}`
 
-const makeItem = (name: string, title: string, description: string, roots: readonly string[]) => {
+const makeItem = (name: string, title: string, description: string, roots: readonly string[], type = "registry:item") => {
 	const paths = new Set<string>()
 	const packages = new Set<string>()
 	const collect = (path: string) => {
@@ -77,7 +78,7 @@ const makeItem = (name: string, title: string, description: string, roots: reado
 	}
 	return {
 		name,
-		type: "registry:item",
+		type,
 		title,
 		description,
 		...(dependencies.length ? { dependencies } : {}),
@@ -89,11 +90,15 @@ const makeItem = (name: string, title: string, description: string, roots: reado
 const sourceFiles = readdirSync("src", { recursive: true, withFileTypes: true })
 	.filter((file) => file.isFile() && file.name.endsWith(".ts"))
 	.map((file) => posix.join(file.parentPath, file.name))
+	.filter((path) => !path.startsWith("src/blocks/"))
 	.sort()
 const items = Object.values(catalog).flatMap((group) =>
 	Object.entries(group).map(([name, [title, description, ...roots]]) => makeItem(name, title, description, roots)),
 )
 items.push(makeItem("all", "Full UI Kit", "Every UiContext component, theme, and helper.", ["registry/button.ts", ...sourceFiles]))
+items.push(...Object.entries(blocks).map(([name, { title, description, source }]) =>
+	makeItem(name, title, description, [source], "registry:block"),
+))
 const names = items.map((item) => item.name)
 if (new Set(names).size !== names.length) throw new Error("Registry item names must be unique.")
 

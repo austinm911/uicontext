@@ -4,6 +4,7 @@ import { Html } from "@effect/ui/html"
 import { Effect, Schema } from "effect"
 import { sx } from "../../src/Sx.ts"
 import { scheme } from "../../src/themes.stylex.ts"
+import { Blocks, StandaloneBlock, blockOf, blocksHref, defaultBlock } from "./Blocks.ts"
 import { Catalog } from "./Catalog.ts"
 import { componentIndex, componentOf } from "./components.ts"
 import { ComponentDocument, DocsLayout, Intro, Installation, componentLinks, installationLinks } from "./Docs.ts"
@@ -15,6 +16,9 @@ export const SiteRoute = Route.union({
 	Installation: Route.make("/docs/installation"),
 	Components: Route.make("/docs/components"),
 	Component: Route.make("/docs/components/:slug", { params: { slug: Schema.String } }),
+	Blocks: Route.make("/blocks"),
+	Block: Route.make("/blocks/:slug", { params: { slug: Schema.String } }),
+	BlockPreview: Route.make("/blocks/:slug/preview", { params: { slug: Schema.String } }),
 	NotFound: Route.make("/*"),
 })
 const Appearance = Schema.Literals(["light", "dark"])
@@ -30,6 +34,17 @@ const ApplyAppearance = Command.make("uicontext/ApplyAppearance", { args: { valu
 )
 
 const github = "https://github.com/checkfu/uicontext"
+
+const pageTitle = (route: typeof SiteRoute.Type) => {
+	switch (route._tag) {
+		case "Component": return componentOf(route.params.slug)?.title ?? "Page not found"
+		case "Block":
+		case "BlockPreview": return blockOf(route.params.slug)?.title ?? "Page not found"
+		case "Docs": return "Introduction"
+		case "NotFound": return "Page not found"
+		default: return route._tag
+	}
+}
 
 export const Site = Html.component({
 	name: "Site",
@@ -52,11 +67,12 @@ export const Site = Html.component({
 	head: ({ model: { route } }) => [
 		Head.title(route._tag === "Home"
 			? "UiContext — Components for Effect UI"
-			: `${route._tag === "Component" ? componentOf(route.params.slug)?.title ?? "Component" : route._tag === "Docs" ? "Introduction" : route._tag === "NotFound" ? "Page not found" : route._tag} · UiContext`),
+			: `${pageTitle(route)} · UiContext`),
 	],
 	view: (h, { route, appearance }): View.Content<typeof Message.Type> => {
 		const current = SiteRoute.printPath(route)
 		const item = route._tag === "Component" ? componentOf(route.params.slug) : undefined
+		const block = route._tag === "Block" || route._tag === "BlockPreview" ? blockOf(route.params.slug) : undefined
 		const content = (): View.Content<typeof Message.Type> => {
 			switch (route._tag) {
 				case "Home":
@@ -64,6 +80,12 @@ export const Site = Html.component({
 				case "Installation": return DocsLayout(h, current, [Installation(h)], installationLinks)
 				case "Components": return DocsLayout(h, current, [Catalog(h, { props: {} })])
 				case "Component": if (item !== undefined) return DocsLayout(h, current, [ComponentDocument(h, item, appearance)], componentLinks(item.slug))
+					break
+				case "Blocks": return Blocks(h, { key: defaultBlock, props: { slug: defaultBlock } })
+				case "Block": if (block !== undefined) return Blocks(h, { key: block.slug, props: { slug: block.slug } })
+					break
+				case "BlockPreview": if (block !== undefined) return StandaloneBlock(h, block.slug)
+					break
 			}
 			return h.div.attr("class", "not-found").children(h.h1.children("Page not found"), h.a.attr("href", componentIndex).children("Browse components"))
 		}
@@ -76,6 +98,7 @@ export const Site = Html.component({
 					h.nav.attrs({ "aria-label": "Main navigation", class: "site-nav" }).children(
 						h.a.attrs({ href: "/docs", "aria-current": route._tag === "Home" || route._tag === "Docs" || route._tag === "Installation" ? "page" : undefined }).children("Docs"),
 						h.a.attrs({ href: componentIndex, "aria-current": route._tag === "Components" || route._tag === "Component" ? "page" : undefined }).children("Components"),
+						h.a.attrs({ href: blocksHref, "aria-current": route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview" ? "page" : undefined }).children("Blocks"),
 					),
 					h.div.attr("class", "site-utilities").children(
 						h.a.attrs({ href: `${componentIndex}#component-search`, class: "site-icon-action", "aria-label": "Search components" }).children(Icon(h, "search", 17)),

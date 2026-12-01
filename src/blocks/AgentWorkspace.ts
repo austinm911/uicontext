@@ -1,0 +1,57 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Schema } from "effect"
+import { sx } from "../Sx.ts"
+import { Approval } from "../kit/Approval.ts"
+import { Composer } from "../kit/Composer.ts"
+import { ThreadMessage, ThreadView } from "../kit/Thread.ts"
+import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
+
+export const AgentWorkspaceEvents = UiSchema.TaggedEnum({
+	Sent: { text: Schema.String, queued: Schema.Boolean },
+	RequestedMessageAction: { message: Schema.String, action: Schema.String },
+	Answered: { id: Schema.String, digest: Schema.String, choice: Schema.String },
+})
+
+/** An agent conversation with a review pane. The app owns messages, sending, and approval outcomes. */
+export const AgentWorkspace = Html.component({
+	name: "AgentWorkspace",
+	props: Schema.Struct({
+		workspace: Schema.String,
+		title: Schema.String,
+		messages: Schema.Array(ThreadMessage),
+		me: Schema.String,
+		busy: Schema.optional(Schema.Boolean),
+		approval: Schema.optional(Approval.props),
+	}),
+	model: Schema.Struct({}),
+	message: AgentWorkspaceEvents,
+	events: AgentWorkspaceEvents,
+}).make({
+	init: () => ({}),
+	update: ($, event) => $.emit(event),
+	view: (h) => {
+		const { workspace: name, title, messages, me, busy, approval } = h.props
+		return WorkspaceFrame(h, name, title, h.div.attrs(approval === undefined ? {} : sx(workspace.columns, workspace.mainWide)).children(
+			h.div.attrs(sx(workspace.pane)).children(
+				messages.length === 0 ? h.p.attrs(sx(workspace.muted)).children("Start a conversation with your assistant.") :
+					ThreadView(h, {
+						props: { messages, me, label: "Conversation" },
+						onEmit: { RequestedAction: ({ message, action }) => AgentWorkspaceEvents.RequestedMessageAction({ message, action }) },
+					}),
+				Composer(h, {
+					props: { label: "Message the assistant", busy },
+					onEmit: { Sent: ({ text, queued }) => AgentWorkspaceEvents.Sent({ text, queued }), Attached: () => undefined },
+				}),
+			),
+			approval !== undefined && h.aside.attrs({ "aria-label": "Review action", ...sx(workspace.pane, workspace.secondary) }).children(
+				h.h3.attrs(sx(workspace.subtitle)).children("Review action"),
+				Approval(h, {
+					key: approval.id,
+					props: approval,
+					onEmit: { Chose: ({ choice }) => AgentWorkspaceEvents.Answered({ id: approval.id, digest: approval.digest, choice }) },
+				}),
+			),
+		))
+	},
+})
