@@ -103,11 +103,12 @@ export const diffWords = (before: string, after: string): ReadonlyArray<Change<s
 	return out
 }
 
-const splitLines = (text: string): ReadonlyArray<string> => (text === "" ? [] : text.replace(/\n$/u, "").split("\n"))
+const splitLines = (text: string): ReadonlyArray<string> => text.match(/[^\n]*\n|[^\n]+$/gu) ?? []
 
 export interface DiffLine {
 	readonly op: Op
 	readonly text: string
+	readonly terminator?: "" | "\n" | "\r\n"
 	/** 1-based, in the before text (absent for an added line) */
 	readonly before?: number
 	/** 1-based, in the after text (absent for a removed line) */
@@ -161,16 +162,18 @@ export const diffLines = (before: string, after: string): ReadonlyArray<DiffLine
 	let b = 0
 	let a = 0
 	for (const change of diff(splitLines(before), splitLines(after))) {
+		const terminator = change.value.endsWith("\r\n") ? "\r\n" : change.value.endsWith("\n") ? "\n" : ""
+		const text = change.value.slice(0, change.value.length - terminator.length)
 		if (change.op === "equal") {
 			b += 1
 			a += 1
-			lines.push({ op: "equal", text: change.value, before: b, after: a })
+			lines.push({ op: "equal", text, terminator, before: b, after: a })
 		} else if (change.op === "delete") {
 			b += 1
-			lines.push({ op: "delete", text: change.value, before: b })
+			lines.push({ op: "delete", text, terminator, before: b })
 		} else {
 			a += 1
-			lines.push({ op: "insert", text: change.value, after: a })
+			lines.push({ op: "insert", text, terminator, after: a })
 		}
 	}
 	pairWords(lines)
@@ -236,15 +239,16 @@ export const applyDecisions = (
 	for (const hunk of hunks(lines, context)) for (const line of hunk.lines) owner.set(line, hunk.key)
 	const out: Array<string> = []
 	for (const line of lines) {
+		const text = line.text + (line.terminator ?? "")
 		if (line.op === "equal") {
-			out.push(line.text)
+			out.push(text)
 			continue
 		}
 		const key = owner.get(line)
 		const take = (key === undefined ? undefined : decisions[key]) ?? undecided
-		if ((line.op === "insert") === (take === "accepted")) out.push(line.text)
+		if ((line.op === "insert") === (take === "accepted")) out.push(text)
 	}
-	return out.join("\n")
+	return out.join("")
 }
 
 // ---------------------------------------------------------------------------
@@ -383,8 +387,9 @@ export const InlineDiff = <M>(h: Html.H<M>, options: { readonly before: string; 
 
 const lineText = <M>(h: Html.H<M>, line: DiffLine) => {
 	const content = line.words === undefined ? [line.text === "" ? " " : line.text] : wordsView(h, line.words)
-	if (line.op === "insert") return h.ins.attrs(sx(styles.plain)).children(...content)
-	if (line.op === "delete") return h.del.attrs(sx(styles.plain)).children(...content)
+	const annotation = line.terminator === "" && h.small.children(" No newline at end of file")
+	if (line.op === "insert") return h.span.children(h.ins.attrs(sx(styles.plain)).children(...content), annotation)
+	if (line.op === "delete") return h.span.children(h.del.attrs(sx(styles.plain)).children(...content), annotation)
 	return h.span.children(...content)
 }
 
