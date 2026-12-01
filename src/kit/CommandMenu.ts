@@ -577,11 +577,13 @@ export const CommandMenu = Html.component({
 									.on(
 										"keydown",
 										({ key, composing }) =>
-											!composing && (key === "ArrowDown" || key === "ArrowUp" || key === "Enter" || key === "Backspace")
+											!composing && (
+												key === "ArrowDown" || key === "ArrowUp" || key === "Enter" ||
+												(key === "Backspace" && model.query === "" && model.page.length > 0)
+											)
 												? CommandMenuMessage.PressedKey({ key })
 												: undefined,
-										// Backspace keeps deleting text: only the empty-query case pops a page, and then
-										// there is nothing to delete
+										// Only Backspace used to leave a page cancels native deletion.
 										{ preventDefault: true },
 									),
 							),
