@@ -323,5 +323,5 @@ code { font-family: var(--mono); }
 
 .contract-example { min-width: 0; }
 .contract-example summary { width: fit-content; font-weight: 600; cursor: pointer; }
-.contract-example .code-sample { margin-block: .65rem; }
+.contract-example .code-sample { max-block-size: 32rem; margin-block: .65rem; tab-size: 2; }
 .contract-example > a { font-size: .875rem; }

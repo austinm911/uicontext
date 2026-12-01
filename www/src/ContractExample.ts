@@ -22,7 +22,8 @@ export const ContractExample = Html.component({
 		const file = contracts[slug].file
 		return h.details.attr("class", "contract-example").children(
 			h.summary.children("View the executable example"),
-			h.pre.attr("class", "code-sample").children(h.code.attr("translate", "no").children(source[slug].trimEnd())),
+			h.pre.attrs({ class: "code-sample", tabindex: "0", "aria-label": "Example source" })
+				.children(h.code.attr("translate", "no").children(source[slug].trimEnd())),
 			h.a.attr("href", sourceHref(`${sourcesPath}/src/${file}`)).children(file + " on GitHub"),
 		)
 	},
