@@ -80,11 +80,12 @@ const styles = stylex.create({
 
 type Author = typeof ThreadAuthor.Type
 
-const row = <M>(
+const row = <M, R = never>(
 	h: Html.H<M>,
 	m: ThreadMessage,
 	me: string | undefined,
 	tools: View.Input<M>,
+	body?: View.Input<M, R>,
 ) =>
 	h.li
 		.key(m.id)
@@ -103,7 +104,7 @@ const row = <M>(
 							m.edited === true && h.span.attrs(sx(styles.meta)).children("edited"),
 							tools,
 						),
-					h.div.attrs(sx(m.author.id === me && styles.mine)).children(Prose(h, m.text)),
+					h.div.attrs(sx(m.author.id === me && styles.mine)).children(body ?? Prose(h, m.text)),
 				),
 		)
 
@@ -113,6 +114,22 @@ const pendingHead = <M>(h: Html.H<M>, author: Author) => [
 		.attrs(sx(styles.head, styles.body))
 		.children(h.span.attrs(sx(styles.name, author.agent === true && styles.agentName)).children(author.name)),
 ]
+
+const threadList = <M, R = never, P = never>(
+	h: Html.H<M>,
+	label: string | undefined,
+	rows: View.Children<M, R>,
+	pendingAuthor: Author | undefined,
+	pending: View.Input<M, P>,
+) =>
+	h.ol.attrs({ "aria-label": label ?? "Messages", ...sx(styles.thread) }).children(
+		rows,
+		pendingAuthor !== undefined &&
+			h.li.key("pending").attrs(sx(styles.message)).children(
+				...pendingHead(h, pendingAuthor),
+				h.div.attrs(sx(styles.body)).children(pending),
+			),
+	)
 
 /** A read-only thread. Messages' `actions` are ignored here; use `ThreadView` for them. */
 export const Thread = <M, P extends View.Children<M> = []>(
@@ -125,20 +142,13 @@ export const Thread = <M, P extends View.Children<M> = []>(
 		readonly pending?: { readonly author: ThreadMessage["author"]; readonly children: P }
 		readonly label?: string
 	},
-) =>
-	h.ol
-		.attrs({ "aria-label": options.label ?? "Messages", ...sx(styles.thread) })
-		.children(
-			...options.messages.map((m) => row(h, m, options.me, false)),
-			options.pending !== undefined &&
-				h.li
-					.key("pending")
-					.attrs(sx(styles.message))
-					.children(
-						...pendingHead(h, options.pending.author),
-						h.div.attrs(sx(styles.body)).children(options.pending.children),
-					),
-		)
+) => threadList(
+	h,
+	options.label,
+	options.messages.map((m) => row(h, m, options.me, false)),
+	options.pending?.author,
+	options.pending?.children,
+)
 
 // --- ThreadView: a thread with per-message actions -------------------------------------------------
 
@@ -223,48 +233,92 @@ const ThreadViewAgent = Agent.contract({
 	},
 })
 
-/** A thread whose messages have actions. */
-export const ThreadView = Html.component({
-	name: "ThreadView",
+const threadDefinition = {
 	props: ThreadViewProps,
 	model: ThreadViewModel,
 	message: ThreadViewMessage,
 	events: ThreadViewEvents,
-	slots: ["pending"],
-}).make({
+}
+
+const ThreadActionsDefinition = Html.component({ name: "ThreadActions", ...threadDefinition })
+const threadBehavior = {
 	init: () => ({}),
-	subscriptions: ($) => [ThreadViewAgent($)],
-	update: {
+	subscriptions: ThreadActionsDefinition.subscriptions(($) => [ThreadViewAgent($)]),
+	update: ThreadActionsDefinition.update({
 		ClickedMessageAction: ($, { message, action }) =>
 			actionOf($.props, message, action) === undefined
 				? $.model
 				: $.emit(ThreadViewEvents.RequestedAction({ message, action })),
+	}),
+}
+
+type ActionButton<M> = Html.Element<M, never, Html.Events, HTMLButtonElement, "button">
+
+const messageTools = <M>(
+	h: Html.H<M>,
+	m: ThreadMessage,
+	bind: (button: ActionButton<M>, action: string) => ActionButton<M>,
+) => {
+	const actions = m.actions ?? []
+	return actions.length > 0 && h.span
+		.attrs({ role: "group", "aria-label": `Actions for ${m.author.name}'s message`, ...sx(styles.tools) })
+		.children(...actions.map((a) => bind(
+			h.button.key(a.id).attrs({ type: "button", ...sx(styles.tool, a.tone === "danger" && styles.danger) }),
+			a.id,
+		).children(a.label)))
+}
+
+/** A thread whose messages have actions. */
+export const ThreadView = Html.component({
+	name: "ThreadView",
+	...threadDefinition,
+	slots: ["pending"],
+}).make({
+	...threadBehavior,
+	view: (h) => threadList(
+		h,
+		h.props.label,
+		h.props.messages.map((m) => row(h, m, h.props.me, messageTools(h, m, (button, action) =>
+			button.on("click", ThreadViewMessage.ClickedMessageAction({ message: m.id, action })),
+		))),
+		h.props.pendingAuthor,
+		h.slots.pending,
+	),
+})
+
+const ThreadActions = ThreadActionsDefinition.make({
+	...threadBehavior,
+	parts: (p) => ({
+		action: p.part("button", (button, message: string, action: string) =>
+			button.on("click", ThreadViewMessage.ClickedMessageAction({ message, action })),
+		),
+	}),
+})
+
+/**
+ * A thread with caller-rendered bodies. Look up each body by `message.id` and key any child
+ * components with that ID. Return `undefined` from `renderBody` to use the message's Prose.
+ * The caller owns the rendered content and its events. Thread owns the message actions.
+ */
+export const ThreadViewWithBodies = <M, R = never, P = never>(
+	h: Html.H<M>,
+	options: View.Child.Options<ThreadViewProps, typeof ThreadViewEvents.Type, NoInfer<M>> & {
+		readonly renderBody: (message: ThreadMessage) => View.Input<NoInfer<M>, R>
+		readonly slots?: { readonly pending?: View.Input<NoInfer<M>, P> }
 	},
-	view: (h) => {
-		const props = h.props
-		return h.ol.attrs({ "aria-label": props.label ?? "Messages", ...sx(styles.thread) }).children(
-			...props.messages.map((m) =>
-				row(
-					h,
-					m,
-					props.me,
-					(m.actions ?? []).length > 0 &&
-						h.span.attrs({ role: "group", "aria-label": `Actions for ${m.author.name}'s message`, ...sx(styles.tools) }).children(
-							...(m.actions ?? []).map((a) =>
-								h.button
-									.key(a.id)
-									.attrs({ type: "button", ...sx(styles.tool, a.tone === "danger" && styles.danger) })
-									.on("click", ThreadViewMessage.ClickedMessageAction({ message: m.id, action: a.id }))
-									.children(a.label),
-							),
-						),
-				),
-			),
-			props.pendingAuthor !== undefined &&
-				h.li
-					.key("pending")
-					.attrs(sx(styles.message))
-					.children(...pendingHead(h, props.pendingAuthor), h.div.attrs(sx(styles.body)).children(h.slots.pending)),
-		)
-	},
+) => ThreadActions(h, {
+	key: options.key,
+	props: options.props,
+	onEmit: options.onEmit,
+	onFailure: options.onFailure,
+	view: (parts) => threadList(
+		h,
+		options.props.label,
+		options.props.messages.map((m) => row(
+			h, m, options.props.me, messageTools(h, m, (button, action) => parts.action(button, m.id, action)),
+			options.renderBody(m),
+		)),
+		options.props.pendingAuthor,
+		options.slots?.pending,
+	),
 })
