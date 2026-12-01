@@ -754,6 +754,16 @@ export const inlineShortcut = (blocks: ReadonlyArray<Block>, caret: Point): Edit
 
 const escapeMarkdown = (text: string) => text.replaceAll(/([\\`*_[\]~<>#|])/gu, String.raw`\$1`)
 
+const codeFence = (text: string, minimum: number) =>
+	"`".repeat((text.match(/`+/gu) ?? []).reduce((length, run) => Math.max(length, run.length + 1), minimum))
+
+const inlineCode = (text: string) => {
+	const fence = codeFence(text, 1)
+	const padded = text.startsWith("`") || text.endsWith("`") ||
+		(text.startsWith(" ") && text.endsWith(" ") && /[^ ]/u.test(text))
+	return padded ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`
+}
+
 const inlineMarkdown = (content: ReadonlyArray<Inline>) =>
 	content
 		.map((inline) => {
@@ -763,7 +773,7 @@ const inlineMarkdown = (content: ReadonlyArray<Inline>) =>
 			}
 			const marks = inline.marks ?? []
 			let text = marks.includes("code")
-				? `\`${inline.text.replaceAll("`", "'")}\``
+				? inlineCode(inline.text)
 				: escapeMarkdown(inline.text).replaceAll("\n", "\\\n")
 			if (marks.includes("strike")) text = `~~${text}~~`
 			if (marks.includes("italic")) text = `_${text}_`
@@ -811,7 +821,7 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 				break
 			case "code": {
 				const value = plainText(block.content)
-				const fence = value.includes("```") ? "````" : "```"
+				const fence = codeFence(value, 3)
 				lines.push(`${fence}${block.language ?? ""}\n${value}\n${fence}`)
 				break
 			}
@@ -852,11 +862,20 @@ export const parseInline = (source: string, marks: ReadonlyArray<Mark> = []): Re
 			i += 2
 			continue
 		}
-		const code = /^`([^`]+)`/u.exec(rest)
-		if (code !== null) {
+		if (ch === "`") {
+			const opening = /^`+/u.exec(rest)![0]
+			const body = rest.slice(opening.length)
+			const closing = Array.from(body.matchAll(/`+/gu)).find((run) => run[0].length === opening.length)
+			if (closing === undefined) {
+				text += opening
+				i += opening.length
+				continue
+			}
 			flush()
-			out.push({ text: code[1]!, marks: [...marks, "code"] })
-			i += code[0].length
+			const value = body.slice(0, closing.index).replace(/\r\n|[\r\n]/gu, " ")
+			const trim = value.startsWith(" ") && value.endsWith(" ") && /[^ ]/u.test(value)
+			out.push({ text: trim ? value.slice(1, -1) : value, marks: [...marks, "code"] })
+			i += opening.length + closing.index + closing[0].length
 			continue
 		}
 		const link = /^\[((?:\\.|[^\]\\])*)\]\(([^)\s]+)\)/u.exec(rest)
@@ -902,7 +921,10 @@ export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): Reado
 			flush()
 			const body: Array<string> = []
 			i += 1
-			while (i < lines.length && !lines[i]!.trim().startsWith(fence[1]!)) {
+			const opening = fence[1]!
+			while (i < lines.length) {
+				const closing = /^\s*(`+|~+)\s*$/u.exec(lines[i]!)?.[1]
+				if (closing !== undefined && closing[0] === opening[0] && closing.length >= opening.length) break
 				body.push(lines[i]!)
 				i += 1
 			}
