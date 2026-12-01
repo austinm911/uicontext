@@ -1,0 +1,15 @@
+{
+  "name": "uicontext-consumer-test",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.2",
+  "devDependencies": {
+    "@stylexjs/unplugin": "0.19.2",
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
+  },
+  "overrides": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+    "effect": "4.1.7"
+  }
+}

@@ -72,6 +72,10 @@ bun run build
 
 Run `bun run test:browser` with Playwright Chromium installed. Set `CHROME_PATH` to use an existing headless Chrome binary.
 
+Run `bun run test:consumer` to install representative built registry items into fresh temporary apps, typecheck and build them, and exercise them in Chromium. `--negative-control` checks that the smoke catches missing source and CSS. Use `--keep` to retain a fixture for debugging or `--report <path>` for a JSON report.
+
+To check your own fixture, pass `--template <directory> --items <comma-separated item names>`. The fixture should include a Vite app, a registry configuration, a strict TypeScript config, and a `smoke.mjs` that exports `async run({ page, baseURL })`. Throw on failure and return `{ journeys: [{ name, passed: true }] }` on success.
+
 Edit the corresponding source under `src/` and refresh the catalog with `bun run registry:generate` when an item or its source dependencies change. The build generates the registry under `www/public/r/` and includes it in the website at `www/dist/r/`. To try a built item from a separate app, pass its absolute JSON path to `shadcn add`.
 
 Edit theme values in [tokens/source.ts](tokens/source.ts) and run `bun run tokens` to regenerate the StyleX files and the design-token exports in `tokens/dist/`.

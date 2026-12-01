@@ -13,6 +13,7 @@
     "registry:generate": "bun scripts/registry.ts",
     "test": "vitest run",
     "test:browser": "vitest run -c vitest.browser.config.ts",
+    "test:consumer": "bun scripts/verify-consumer.ts",
     "tokens": "bun tokens/generate.ts",
     "typecheck": "tsc --noEmit"
   },
