@@ -113,7 +113,7 @@ const StepInput = Schema.Struct({
 	id: Schema.String,
 	action: Schema.String,
 	input: Schema.optional(Schema.Unknown),
-	target: Schema.optional(Schema.Unknown),
+	target: Schema.optional(Schema.Json),
 })
 const ActInput = Schema.Struct({ steps: Schema.Array(StepInput).check(Schema.isMinLength(1), Schema.isMaxLength(10)) })
 const SnapshotInput = Schema.Struct({ cursor: Schema.optional(Schema.Int) })

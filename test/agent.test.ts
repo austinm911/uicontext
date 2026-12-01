@@ -39,7 +39,7 @@ const PanelAgent = Agent.contract({
 		ClickedClear: {
 			description: "Remove every item",
 			consequential: true,
-			target: (model) => ({ items: model.items }),
+			target: (model) => ({ items: model.items, scope: { kind: "panel", order: ["first", "last"] } }),
 		},
 		ClickedHidden: { description: "Never available", enabled: () => false },
 	},
@@ -143,7 +143,7 @@ describe("the agent layer", () => {
 							actions: [
 								{ name: "ClickedToggle" },
 								{ name: "ChoseSize" },
-								{ name: "ClickedClear", consequential: true, target: { items: 3 } },
+								{ name: "ClickedClear", consequential: true, target: { scope: { order: ["first", "last"], kind: "panel" }, items: 3 } },
 							],
 						},
 					],
@@ -250,7 +250,7 @@ describe("the agent layer", () => {
 			Effect.gen(function* () {
 				const { tool, root } = yield* setup()
 				const result = yield* tool("page_act")({
-					steps: [{ id: "panel:a", action: "ClickedClear", target: { items: 3 } }],
+					steps: [{ id: "panel:a", action: "ClickedClear", target: { scope: { order: ["first", "last"], kind: "panel" }, items: 3 } }],
 				})
 				expect(result.results[0].error).toContain("needs a person to confirm")
 				yield* TestHost.settle
@@ -263,11 +263,11 @@ describe("the agent layer", () => {
 			Effect.gen(function* () {
 				const { tool, root } = yield* setup("allow-all")
 				const stale = yield* tool("page_act")({
-					steps: [{ id: "panel:a", action: "ClickedClear", target: { items: 5 } }],
+					steps: [{ id: "panel:a", action: "ClickedClear", target: { items: 3, scope: { kind: "panel", order: ["last", "first"] } } }],
 				})
 				expect(stale.results[0].error).toContain("changed since your snapshot")
 				const done = yield* tool("page_act")({
-					steps: [{ id: "panel:a", action: "ClickedClear", target: { items: 3 } }],
+					steps: [{ id: "panel:a", action: "ClickedClear", target: { scope: { order: ["first", "last"], kind: "panel" }, items: 3 } }],
 				})
 				expect(done.results[0].after).toEqual({ on: false, size: "md", items: 0 })
 				yield* TestHost.settle
