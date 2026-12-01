@@ -328,3 +328,13 @@ describe("K-EDITOR's block model", () => {
 		expect(revision([p("a", "x")])).not.toBe(revision([p("a", "y")]))
 	})
 })
+
+it("round-trips inline and fenced code containing backticks", () => {
+	for (const text of ["`a`", " a ", "  ", "a``b"]) {
+		const original = { id: "code", type: "paragraph", content: [{ text, marks: ["code"] }] } as const
+		expect(fromMarkdown(toMarkdown([original]))[0]?.content).toEqual(original.content)
+	}
+	const fenced = { id: "block", type: "code", language: "ts", content: [{ text: "`````\nhello\n`````` text" }] } as const
+	expect(fromMarkdown(toMarkdown([fenced]))[0]).toMatchObject({ type: "code", language: "ts", content: fenced.content })
+	expect(fromMarkdown("~~~ts\n~~~ code\n~~~~")[0]?.content).toEqual([{ text: "~~~ code" }])
+})
