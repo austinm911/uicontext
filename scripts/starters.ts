@@ -14,6 +14,16 @@ export const starters = {
 		description: "Manage contacts and companies with an editable grid, saved views, and record details.",
 		entry: "Tables",
 	},
+	"coding-agent-workspace": {
+		title: "Coding agent workspace",
+		description: "Assign work in sessions, review changed files, inspect test failures, and approve a revision.",
+		entry: "CodingWorkspace",
+	},
+	"personal-assistant": {
+		title: "Personal assistant",
+		description: "Read a morning brief, ask about your day, organize tasks, and review proposed actions.",
+		entry: "PersonalAssistant",
+	},
 } as const
 
 export const starterSource = (file: string) => `src/blocks/starters/${file}.ts`
