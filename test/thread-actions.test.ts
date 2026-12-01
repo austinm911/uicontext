@@ -11,6 +11,7 @@ import {
 	type ThreadViewProps,
 } from "../src/kit/Thread.ts"
 import { agentPage, renderHtml, run } from "./kitHarness.ts"
+import { ThreadBodyHost } from "./thread-body.fixture.ts"
 
 // K-THREAD with per-message actions (ThreadView): buttons per message, a request per click, and an
 // agent action that names the message it applies to.
@@ -128,4 +129,53 @@ describe("K-THREAD actions' agent contract", () => {
 				expect(page.root.text()).not.toContain("Book the train.")
 			}),
 		))
+})
+
+describe("K-THREAD custom body", () => {
+	it("renders independent bodies for exact message IDs in a single ordered list", async () => {
+		const base = { appearance: "light", loaded: true }
+		const html = await renderHtml(ThreadBodyHost, { ...base, bodyMessageIds: ["brief-B", "brief-D"] })
+		expect(html.match(/<ol[ >]/gu)).toHaveLength(1)
+		expect(html).toMatch(/Plain reply A[\s\S]*Delivered brief B[\s\S]*Plain reply C[\s\S]*Delivered brief D[\s\S]*Pending reply E/u)
+		expect(html).not.toContain("Original brief B snapshot")
+		expect(html).not.toContain("Original brief D snapshot")
+		const fallback = await renderHtml(ThreadBodyHost, { ...base, bodyMessageIds: ["brief", "brief-D"] })
+		expect(fallback).toContain("Original brief B snapshot")
+		expect(fallback).not.toContain("Morning Brief B")
+		expect(fallback).toContain("Delivered brief D")
+	})
+
+	it("keeps the Thread agent ID, snapshot text, and action target with a custom body", () =>
+		run(Effect.gen(function* () {
+			const page = yield* agentPage(
+				ThreadBodyHost,
+				{ appearance: "light", loaded: true, bodyMessageIds: ["brief-B", "brief-D"] },
+				["Thread.*"],
+			)
+			const snapshot = yield* page.snapshot()
+			expect(snapshot.components).toHaveLength(1)
+			expect(snapshot.components[0]).toMatchObject({
+				id: "conversation",
+				state: {
+					messages: 4,
+					latest: [
+						{ id: "A" },
+						{ id: "brief-B", text: "Original brief B snapshot", actions: ["delete"] },
+						{ id: "C" },
+						{ id: "brief-D", text: "Original brief D snapshot", actions: ["delete"] },
+					],
+				},
+			})
+			const deleted = yield* page.act({
+				id: "conversation",
+				action: "ClickedMessageAction",
+				input: { message: "brief-B", action: "delete" },
+				target: { id: "brief-B", author: "Duet", text: "Original brief B snapshot" },
+			})
+			expect(deleted.results[0].after).toMatchObject({ messages: 3, latest: [{ id: "A" }, { id: "C" }, { id: "brief-D" }] })
+			yield* TestHost.settle
+			expect(page.root.text()).not.toContain("Delivered brief B")
+			expect(page.root.text()).toContain("Delivered brief D")
+			expect(page.root.text()).toContain("Pending reply E")
+		})))
 })
