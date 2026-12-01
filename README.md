@@ -74,6 +74,12 @@ To apply responses that can arrive out of order, provide `sync: { revision: 0 }`
 
 Increment `sync.revision` and clear the acknowledgement for restores, component edits without a token, and remounts. Keep the revision in the parent across remounts and advance it before creating the new editor. A revision change also lets the parent restore the same block values. [Editor reducer example](www/src/sections/Editor.ts)
 
+### Save memory corrections and confirm resets
+
+Pass `correctionOutcome: null` to keep the `MemoryViewer` editor open while the app saves. Put the displayed record's opaque revision in `entries[].revision`. The viewer captures it when the editor opens and returns it as `RequestedCorrect.baseRevision` beside a unique `request`. Use the base revision in the app's write. Return `{ request, refused: null }` when the saved entry is ready to display, or `{ request, refused: "…" }` to keep the draft and show the refusal.
+
+When reset affects more than the loaded rows, pass `resetScope: { count }`, `resetScope: { description }`, or both. Use the authoritative number of remembered entries affected or a description of what the last confirmation removes. The agent confirms the same scope. [Memory viewer example](www/src/sections/Memory.ts)
+
 ### Agent IDs across surfaces
 
 `ArtifactCard` defaults its `agentId` to `artifact:${id}`. `ArtifactViewer` defaults to `artifact-viewer:${id}`. When two instances share an agent registry and can mount at the same time, including during navigation, give each instance a stable, distinct `agentId`. For example, two cards for the same file can use `artifact:task:${id}` and `artifact:make:${id}`. Keep `id` as the artifact's identifier in your app.
