@@ -22,6 +22,8 @@ At Examples `beab070bd6b78ac537b614e24e1418d62bb05958`, all nine production web 
 
 Notion’s saved-view picker is a candidate for the upstream Tabs pattern. Qualify it against the original grid element, keyboard focus, saved-view creation and filtering, and the separate Add view controls before publishing a shared Tabs API.
 
+Signed Notion at `3a3e2668` qualified Search from UiContext `2c53abe4` in both themes. A real access revocation cleared the withdrawn option without losing input focus, and native Cmd-click opened an authorized result in a separate tab while the original dialog stayed open. Plain click and Enter continued to open authorized results.
+
 ## Checkfu
 
 The dashboard installs the compact dashboard registry source at UiContext `4d31733655306170694a7524b7566782a8272c10`. The app owns branding, routes, and services. [Checkfu’s source pin](https://github.com/checkfu/checkfu/blob/fb5449b7b5f07fa649325d9590894fa8aa538a8c/packages/ui/src/ui/uicontext/README.md)
