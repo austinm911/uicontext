@@ -101,6 +101,19 @@ const run = <A, E>(effect: Effect.Effect<A, E, TestHost.TestHost | Scope.Scope>)
 	Effect.runPromise(effect.pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
 describe("the agent layer", () => {
+	it("does not enter tools whose signal is already aborted", () =>
+		run(
+			Effect.gen(function* () {
+				const { tools, activity } = yield* setup()
+				const signal = AbortSignal.abort()
+				for (const tool of tools) {
+					const result = yield* Effect.promise(() => tool.execute({}, signal))
+					expect(result).toEqual({ error: "The tool was cancelled." })
+				}
+				expect(activity).toEqual([])
+			}),
+		))
+
 	it("registers three page tools with honest annotations", () =>
 		run(
 			Effect.gen(function* () {

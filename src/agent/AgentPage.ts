@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Schema } from "effect"
+import { Cause, Context, Effect, Exit, Layer, Schema } from "effect"
 import { type AgentEntry, AgentError, AgentRegistry, type Json, jsonSchemaOf as json, makeRegistry } from "./Agent.ts"
 import * as WebMcp from "./WebMcp.ts"
 
@@ -192,8 +192,15 @@ export const makeTools = (options: {
 		outcome,
 	})
 
-	const run = (effect: Effect.Effect<Json, AgentError>): Promise<Json> =>
-		Effect.runPromise(effect.pipe(Effect.catch((error) => Effect.succeed({ error: error.message }))))
+	const run = async (signal: AbortSignal, effect: Effect.Effect<Json, AgentError>): Promise<Json> => {
+		if (signal.aborted) return { error: "The tool was cancelled." }
+		const exit = await Effect.runPromiseExit(
+			effect.pipe(Effect.catch((error) => Effect.succeed({ error: error.message }))),
+			{ signal },
+		)
+		if (Exit.isSuccess(exit)) return exit.value
+		return { error: Cause.hasInterruptsOnly(exit.cause) ? "The tool was cancelled." : "The tool failed." }
+	}
 
 	const decode = <A, I>(schema: Schema.Codec<A, I>, input: unknown) =>
 		Schema.decodeUnknownEffect(schema)(input).pipe(
@@ -208,8 +215,9 @@ export const makeTools = (options: {
 				"Lists the components on this page: each one's id, label, current state, and the actions you may take (none for one you may only read). Read it before acting. Long pages are split; pass the returned cursor to continue.",
 			inputSchema: json(SnapshotInput),
 			annotations: { readOnlyHint: true, untrustedContentHint: true },
-			execute: (input) =>
+			execute: (input, signal) =>
 				run(
+					signal,
 					Effect.gen(function* () {
 						const { cursor } = yield* decode(SnapshotInput, input)
 						const { items, next } = page(
@@ -227,8 +235,9 @@ export const makeTools = (options: {
 				"Lists the choices inside one component, such as a picker's options, by its id from page_snapshot. Pass the returned cursor to continue.",
 			inputSchema: json(QueryInput),
 			annotations: { readOnlyHint: true, untrustedContentHint: true },
-			execute: (input) =>
+			execute: (input, signal) =>
 				run(
+					signal,
 					Effect.gen(function* () {
 						const { id, cursor } = yield* decode(QueryInput, input)
 						const entry = registry.get(id)
@@ -250,8 +259,9 @@ export const makeTools = (options: {
 				'Performs actions on components, in order, as a person would: each step names a component id and one of its actions from page_snapshot, with input. For a consequential action, also pass the target page_snapshot showed; for target "per input", the state of the thing your input names. A person may be asked to confirm. Returns each step\'s state before and after.',
 			inputSchema: json(ActInput),
 			annotations: { consequentialHint: true },
-			execute: (input) =>
+			execute: (input, signal) =>
 				run(
+					signal,
 					Effect.gen(function* () {
 						const { steps } = yield* decode(ActInput, input)
 						const results: Array<Json> = []
@@ -276,8 +286,9 @@ export const makeTools = (options: {
 			description: task.description,
 			inputSchema: json(task.input),
 			annotations: task.consequential === true ? { consequentialHint: true } : {},
-			execute: (input) =>
+			execute: (input, signal) =>
 				run(
+					signal,
 					runStep({ id: task.target.id, action: task.target.action, input }, true).pipe(
 						Effect.map(({ after }) => ({ after })),
 					),
