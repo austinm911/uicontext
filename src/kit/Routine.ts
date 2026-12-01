@@ -1,13 +1,14 @@
-import { UiSchema, type View } from "@effect/ui"
+import { type Component, Subscription, UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Redacted, Schema } from "effect"
+import { Redacted, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
 import { color, font, radius, space } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
+import { makeRequestNonce } from "./RequestNonce.ts"
 import { Empty, Skeleton } from "./States.ts"
 import { ConfirmDialog, formatDateTime, NoticeView, StatusBadge } from "./Status.ts"
 
@@ -43,8 +44,10 @@ export const RoutineResult = Schema.Struct({
 
 /** The app's reading of a schedule the person is typing, for the editor's preview. */
 export const SchedulePreview = Schema.Struct({
-	/** the text this preview is for; a preview for older text is ignored */
+	/** The exact text from RequestedPreview. */
 	text: Schema.String,
+	/** Echo RequestedPreview.request when requirePreview is enabled. */
+	request: Schema.optional(Schema.String),
 	parsed: Schema.optional(Schema.String),
 	/** the next few runs, ISO 8601 */
 	nextRuns: Schema.Array(Schema.String),
@@ -90,12 +93,18 @@ export const RoutineCardProps = Schema.Struct({
 	/** the last refusal, in words */
 	refusal: Schema.optional(Schema.NullOr(Schema.String)),
 	preview: Schema.optional(SchedulePreview),
+	/** Require a successful preview tied to the current request before Save. */
+	requirePreview: Schema.optional(Schema.Boolean),
 	/** this card's id for agents; defaults to routine:<id> */
 	agentId: Schema.optional(Schema.String),
 })
 export type RoutineCardProps = typeof RoutineCardProps.Type
 
 const RoutineCardModel = Schema.Struct({
+	nonce: Schema.String,
+	seq: Schema.Number,
+	previewRequest: Schema.NullOr(Schema.String),
+	previewResult: Schema.NullOr(SchedulePreview),
 	editing: Schema.Boolean,
 	draft: Schema.String,
 	zone: Schema.String,
@@ -112,6 +121,8 @@ const RoutineCardMessage = UiSchema.TaggedEnum({
 	ClickedEditSchedule: {},
 	UpdatedSchedule: { text: Schema.String },
 	ChoseTimeZone: { timeZone: Schema.String },
+	RefreshPreview: {},
+	ReceivedPreview: { preview: SchedulePreview },
 	SubmittedSchedule: {},
 	ClickedCancelEdit: {},
 	ClickedDelete: {},
@@ -126,7 +137,7 @@ export const RoutineCardEvents = UiSchema.TaggedEnum({
 	RequestedApprove: { id: Schema.String },
 	RequestedDecline: { id: Schema.String },
 	/** the person is typing a schedule: answer with `preview` */
-	RequestedPreview: { id: Schema.String, text: Schema.String, timeZone: Schema.String },
+	RequestedPreview: { id: Schema.String, text: Schema.String, timeZone: Schema.String, request: Schema.optionalKey(Schema.String) },
 	RequestedReschedule: { id: Schema.String, text: Schema.String, timeZone: Schema.String },
 	RequestedDelete: { id: Schema.String },
 })
@@ -141,12 +152,47 @@ const canAnswer = (p: RoutineCardProps, action: "approve" | "decline") => can(p,
 const canReschedule = (p: RoutineCardProps) =>
 	can(p, "reschedule") && p.trigger.kind === "schedule" && p.state !== "ended"
 
-/** A preview counts only for the text it was made for. */
-const previewFor = (props: RoutineCardProps, draft: string) =>
-	props.preview !== undefined && props.preview.text === draft ? props.preview : undefined
+const clearPreview = { previewRequest: null, previewResult: null }
 
-const canSubmit = (model: RoutineCardModel, props: RoutineCardProps) =>
-	model.editing && canReschedule(props) && model.draft.trim() !== "" && previewFor(props, model.draft)?.error === undefined
+// Keep the accepted result when the app publishes an older reply.
+const previewFor = (props: RoutineCardProps, model: RoutineCardModel) =>
+	props.requirePreview === true
+		? (model.previewResult ?? undefined)
+		: props.preview?.text === model.draft
+			? props.preview
+			: undefined
+
+const canSubmit = (model: RoutineCardModel, props: RoutineCardProps) => {
+	const preview = previewFor(props, model)
+	return (
+		model.editing &&
+		canReschedule(props) &&
+		model.draft.trim() !== "" &&
+		(props.requirePreview !== true || preview !== undefined) &&
+		preview?.error === undefined
+	)
+}
+
+const matchesPreviewRequest = (model: RoutineCardModel, preview: SchedulePreview) =>
+	model.editing && model.previewRequest !== null && model.previewResult === null &&
+		preview.request === model.previewRequest && preview.text === model.draft
+
+const needsPreviewRequest = (model: RoutineCardModel, props: RoutineCardProps) =>
+	props.requirePreview === true && model.editing && model.previewRequest === null &&
+	model.draft.trim() !== "" && canReschedule(props)
+
+const editSchedule = ($: Component.Update<
+	RoutineCardModel, typeof RoutineCardMessage.Type, typeof RoutineCardEvents.Type, RoutineCardProps
+>, draft: string, zone: string) => {
+	const edit = { editing: true, draft, zone, ...clearPreview }
+	const event = { id: $.props.id, text: draft, timeZone: zone }
+	if ($.props.requirePreview !== true) return $.evolve(edit).emit(RoutineCardEvents.RequestedPreview(event))
+	if (draft.trim() === "" || !canReschedule($.props)) return $.evolve(edit)
+	const request = `${$.model.nonce}.${$.model.seq}`
+	return $.evolve({ ...edit, previewRequest: request, seq: $.model.seq + 1 }).emit(
+		RoutineCardEvents.RequestedPreview({ ...event, request }),
+	)
+}
 
 const zonesOf = (props: RoutineCardProps): ReadonlyArray<string> => {
 	const zones =
@@ -174,7 +220,7 @@ const RoutineCardAgent = Agent.contract({
 			refusal: Schema.NullOr(Schema.String),
 		}),
 		from: (model, props) => {
-			const preview = previewFor(props, model.draft)
+			const preview = previewFor(props, model)
 			return {
 				title: props.title,
 				state: props.state,
@@ -320,9 +366,32 @@ export const RoutineCard = Html.component({
 	model: RoutineCardModel,
 	message: RoutineCardMessage,
 	events: RoutineCardEvents,
+	restore: (model) => ({
+		...model,
+		nonce: makeRequestNonce(),
+		// The app may have cancelled an unanswered preview when its route unmounted.
+		previewRequest: model.previewResult === null ? null : model.previewRequest,
+	}),
 }).make({
-	init: ({ props }) => ({ editing: false, draft: "", zone: props.timeZone, confirming: false }),
-	subscriptions: ($) => [RoutineCardAgent($)],
+	init: ({ props }) => ({
+		nonce: makeRequestNonce(),
+		seq: 0,
+		...clearPreview,
+		editing: false,
+		draft: "",
+		zone: props.timeZone,
+		confirming: false,
+	}),
+	subscriptions: ($) => {
+		const preview = $.props.requirePreview === true ? $.props.preview : undefined
+		return [
+			RoutineCardAgent($),
+			needsPreviewRequest($.model, $.props) &&
+				Subscription.make("routine-preview-request", $.model.nonce, () => Stream.make(RoutineCardMessage.RefreshPreview())),
+			preview?.request !== undefined && matchesPreviewRequest($.model, preview) &&
+				Subscription.make("routine-preview-result", preview.request, () => Stream.make(RoutineCardMessage.ReceivedPreview({ preview }))),
+		]
+	},
 	update: {
 		ClickedPause: ($) => (canPause($.props) ? $.emit(RoutineCardEvents.RequestedPause({ id: $.props.id })) : $.model),
 		ClickedResume: ($) =>
@@ -336,25 +405,21 @@ export const RoutineCard = Html.component({
 			if (!canReschedule($.props)) return $.model
 			// after a refusal, reopen on what the person typed; otherwise on the current schedule
 			const draft = ($.props.refusal ?? null) !== null && $.model.draft !== "" ? $.model.draft : $.props.trigger.text
-			return $.evolve({ editing: true, draft, zone: $.props.timeZone }).emit(
-				RoutineCardEvents.RequestedPreview({ id: $.props.id, text: draft, timeZone: $.props.timeZone }),
-			)
+			return editSchedule($, draft, $.props.timeZone)
 		},
 		UpdatedSchedule: ($, { text }) =>
-			$.model.editing
-				? $.evolve({ draft: text }).emit(
-						RoutineCardEvents.RequestedPreview({ id: $.props.id, text, timeZone: $.model.zone }),
-					)
-				: $.model,
+			$.model.editing ? editSchedule($, text, $.model.zone) : $.model,
 		ChoseTimeZone: ($, { timeZone }) =>
-			$.model.editing
-				? $.evolve({ zone: timeZone }).emit(
-						RoutineCardEvents.RequestedPreview({ id: $.props.id, text: $.model.draft, timeZone }),
-					)
+			$.model.editing ? editSchedule($, $.model.draft, timeZone) : $.model,
+		RefreshPreview: ($) =>
+			needsPreviewRequest($.model, $.props) ? editSchedule($, $.model.draft, $.model.zone) : $.model,
+		ReceivedPreview: ($, { preview }) =>
+			$.props.requirePreview === true && matchesPreviewRequest($.model, preview)
+				? $.evolve({ previewResult: preview })
 				: $.model,
 		SubmittedSchedule: ($) =>
 			canSubmit($.model, $.props)
-				? $.evolve({ editing: false }).emit(
+				? $.evolve({ editing: false, ...clearPreview }).emit(
 						RoutineCardEvents.RequestedReschedule({
 							id: $.props.id,
 							text: $.model.draft.trim(),
@@ -362,7 +427,7 @@ export const RoutineCard = Html.component({
 						}),
 					)
 				: $.model,
-		ClickedCancelEdit: ($) => $.evolve({ editing: false, draft: "" }),
+		ClickedCancelEdit: ($) => $.evolve({ editing: false, draft: "", ...clearPreview }),
 		ClickedDelete: ($) => (can($.props, "delete") ? $.evolve({ confirming: true }) : $.model),
 		ClickedCancelDelete: ($) => $.evolve({ confirming: false }),
 		ConfirmedDelete: ($) =>
@@ -377,7 +442,7 @@ export const RoutineCard = Html.component({
 		const titleId = `routine-${p.id}-title`
 		const pending = p.pending ?? null
 		const busy = (action: RoutineAction, label: string, busyLabel: string) => (pending === action ? busyLabel : label)
-		const preview = previewFor(p, model.draft)
+		const preview = previewFor(p, model)
 		const deleteLabel = p.labels?.delete ?? "Delete"
 		return h.article
 			.attrs({
@@ -495,6 +560,8 @@ export const RoutineCard = Html.component({
 							h.div
 								.attrs({ role: "status", "aria-live": "polite" })
 								.children(
+									p.requirePreview === true && preview === undefined && model.draft.trim() !== "" && canReschedule(p) &&
+										h.p.attrs(sx(styles.hint)).children("Checking schedule…"),
 									preview?.error !== undefined && h.p.attrs(sx(styles.previewError)).children(preview.error),
 									preview !== undefined &&
 										preview.error === undefined &&

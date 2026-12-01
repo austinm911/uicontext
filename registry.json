@@ -3981,6 +3981,11 @@
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
           "path": "src/kit/Routine.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Routine.ts"

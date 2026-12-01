@@ -94,6 +94,10 @@ This covers Effect UI’s serialized message log. The app also controls URL hist
 
 `ArtifactCard` defaults its `agentId` to `artifact:${id}`. `ArtifactViewer` defaults to `artifact-viewer:${id}`. When two instances share an agent registry and can mount at the same time, including during navigation, give each instance a stable, distinct `agentId`. For example, two cards for the same file can use `artifact:task:${id}` and `artifact:make:${id}`. Keep `id` as the artifact's identifier in your app.
 
+### Schedule previews
+
+Set `RoutineCard.requirePreview` to `true` when the app checks a schedule before saving it. In the `RequestedPreview` handler, use the supplied `text` and `timeZone` to calculate the preview. Pass the original `text` and `request` back in `preview` along with `nextRuns` and any `parsed` description or `error`. Publish one outcome per request and keep it available until the card receives it. Save stays disabled until the current request succeeds. Late replies for earlier requests leave the accepted preview in place.
+
 ### Agent action inputs
 
 Call `page_snapshot` for component IDs and actions, then call `page_query` with `id` and `action` to inspect that action’s input schema before using `page_act`.
