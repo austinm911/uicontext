@@ -12,6 +12,7 @@ import {
 	timeText,
 } from "../src/kit/Activity.ts"
 import type { Actor } from "../src/kit/Attribution.ts"
+import { agentPage, run } from "./kitHarness.ts"
 
 // K-ACTIVITY: grouping, wording, relative times, restore, and the server-rendered feed.
 
@@ -71,4 +72,27 @@ describe("Activity", () => {
 		expect(html).not.toContain("step 9<")
 		expect(html).toContain('aria-label="Activity"')
 	})
+
+	it("renders each newest-first revision with its actor, value, and provenance", async () => {
+		const newest = [
+			{ id: "new", by: ada, action: "changed Status", to: { label: "Done" }, via: "Grid", at: "2026-11-29T10:03:00Z" },
+			{ id: "prior", by: ada, action: "changed Priority", to: { label: "High" }, via: "Grid", at: "2026-11-29T10:02:00Z" },
+			{ id: "old", by: ada, action: "created the record", at: "2026-11-29T10:00:00Z" },
+		]
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Activity, {
+			label: "Revision history", entries: newest, shown: 2, order: "newest-first", presentation: "compact",
+		}))
+		expect(html.match(/<li\b/gu)).toHaveLength(2)
+		expect(html.match(/>Ada<\/span>/gu)).toHaveLength(2)
+		expect(html.match(/via Grid/gu)).toHaveLength(2)
+		expect(html).toMatch(/changed Status[\s\S]*Done[\s\S]*changed Priority[\s\S]*High[\s\S]*<\/ol>[\s\S]*Show 1 earlier/u)
+		expect(html).not.toContain("created the record")
+	})
+
+	it("reports the newest fifteen entries in the supplied order to the agent", () => run(Effect.gen(function* () {
+		const newest = Array.from({ length: 24 }, (_, i) => ({ id: `e${i}`, by: ada, action: `revision ${i}`, at: "2026-11-29T10:00:00Z" }))
+		const page = yield* agentPage(Activity, { label: "Revisions", entries: newest, order: "newest-first", presentation: "compact" }, ["Activity.*"])
+		const snapshot = yield* page.snapshot()
+		expect(snapshot.components[0].state.latest.map((entry: { id: string }) => entry.id)).toEqual(newest.slice(0, 15).map(({ id }) => id))
+	})))
 })
