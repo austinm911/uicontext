@@ -188,7 +188,18 @@ const inputSchemaOf = (message: MessageSchema<unknown>, tag: string): Json => {
 	return jsonSchemaOf(Schema.Struct(fields))
 }
 
-const same = (a: Json | undefined, b: Json | undefined) => JSON.stringify(a) === JSON.stringify(b)
+const same = (a: Json | undefined, b: Json | undefined): boolean => {
+	if (a === b) return true
+	if (a == null || b == null || typeof a !== "object" || typeof b !== "object") return false
+	if (Array.isArray(a) || Array.isArray(b)) {
+		return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((value, i) => same(value, b[i]))
+	}
+	const right = b as { readonly [key: string]: Json }
+	const entries = Object.entries(a)
+	return entries.length === Object.keys(right).length && entries.every(([key, value]) =>
+		Object.hasOwn(right, key) && same(value, right[key]),
+	)
+}
 
 /**
  * Declares a component's agent contract. Put the result in the component's `subscriptions`:
