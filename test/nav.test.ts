@@ -134,7 +134,7 @@ describe("K-NAV", () => {
 			}),
 		))
 
-	it("opens an item's actions with Shift+F10, skips disabled ones, and reports the one chosen", () =>
+	it("opens an item's actions with Shift+F10, says why a disabled one can't run, and reports the one chosen", () =>
 		run(
 			Effect.gen(function* () {
 				const root = yield* TestHost.mount(Host, { current: "inbox" })
@@ -142,15 +142,45 @@ describe("K-NAV", () => {
 				Locator.fire(row(root, "Engineering"), "keydown", key("F10", true))
 				yield* TestHost.settle
 				const items = root.all(Locator.attr("role", "menuitem"))
-				expect(items.map((n) => Locator.textOf(n))).toEqual(["Settings", "Leave team", "Archive"])
+				const label = (n: (typeof items)[number]) =>
+					n.attrs?.["aria-labelledby"] === undefined
+						? Locator.textOf(n)
+						: Locator.textOf(root.get(Locator.attr("id", n.attrs["aria-labelledby"])))
+				expect(items.map(label)).toEqual(["Settings", "Leave team", "Archive"])
 				expect(items[2]!.attrs).toMatchObject({ "aria-disabled": "true" })
-				Locator.fire(items[0]!, "keydown", key("ArrowDown"))
-				Locator.fire(items[0]!, "keydown", key("ArrowDown"))
-				yield* TestHost.settle
-				// wraps over the disabled action, back to the first
-				expect(Locator.textOf(root.all(Locator.attr("role", "menuitem")).find((n) => n.attrs?.tabindex === "0")!)).toBe(
-					"Settings",
+				// the reason is visible text (not a hover-only title), and the item's description
+				expect(items[2]!.attrs?.["title"]).toBeUndefined()
+				expect(Locator.textOf(root.get(Locator.attr("id", items[2]!.attrs?.["aria-describedby"] ?? "")))).toBe(
+					"Only admins can.",
 				)
+				const highlighted = () =>
+					label(root.all(Locator.attr("role", "menuitem")).find((n) => n.attrs?.tabindex === "0")!)
+				const press = (k: string) =>
+					Locator.fire(
+						root.all(Locator.attr("role", "menuitem")).find((n) => n.attrs?.tabindex === "0") ??
+							root.get(Locator.attr("role", "menu")),
+						"keydown",
+						key(k),
+					)
+				// (the menu starts on its first action once its popup shows, which needs a browser: see
+				// nav.browser.ts; here the first ArrowDown puts it there)
+				press("ArrowDown")
+				yield* TestHost.settle
+				expect(highlighted()).toBe("Settings")
+				press("ArrowDown")
+				yield* TestHost.settle
+				press("ArrowDown")
+				yield* TestHost.settle
+				// the disabled action can be reached, so its reason is read out
+				expect(highlighted()).toBe("Archive")
+				press("ArrowDown")
+				yield* TestHost.settle
+				// and wraps back to the first
+				expect(highlighted()).toBe("Settings")
+				// typeahead
+				press("l")
+				yield* TestHost.settle
+				expect(highlighted()).toBe("Leave team")
 				Locator.fire(root.get(Locator.text("Archive")), "click", {})
 				yield* TestHost.settle
 				expect(heard(root)).not.toContain("action:eng:archive")

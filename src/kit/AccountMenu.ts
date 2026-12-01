@@ -1,15 +1,15 @@
-import { Component, Mount, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Menu, type MenuItem } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Avatar, Glyph, GlyphView } from "../Glyph.ts"
-import { Anchor } from "../Popover.ts"
 import { sx } from "../Sx.ts"
 import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 
 // K-SHELL's account menu: the sidebar's first row. A button with the workspace (its mark and name) or
-// the signed-in person opens a menu (the APG menu button, on a native popover): who is signed in, the
+// the signed-in person opens a menu (the kit's `Menu`, in the top layer): who is signed in, the
 // workspaces to switch between when there are several, the app's own items (Settings, Members), and
 // Sign out last. Items with an `href` are real links. The app owns every change: the menu asks
 // (`RequestedItem`, `RequestedWorkspace`, `RequestedSignOut`).
@@ -47,14 +47,13 @@ export const AccountMenuProps = Schema.Struct({
 })
 export type AccountMenuProps = typeof AccountMenuProps.Type
 
-const AccountMenuModel = Schema.Struct({ open: Schema.Boolean, active: Schema.NullOr(Schema.String) })
+const AccountMenuModel = Schema.Struct({ open: Schema.Boolean })
 type AccountMenuModel = typeof AccountMenuModel.Type
 
 export const AccountMenuMessage = UiSchema.TaggedEnum({
-	ToggledMenu: { open: Schema.Boolean },
-	PressedButtonKey: { key: Schema.String },
-	PressedMenuKey: { key: Schema.String },
-	HoveredEntry: { id: Schema.String },
+	RequestedOpenMenu: {},
+	RequestedCloseMenu: {},
+	PickedMenuEntry: { value: Schema.String },
 	ClickedItem: { id: Schema.String },
 	ClickedWorkspace: { id: Schema.String },
 	ClickedSignOut: {},
@@ -69,28 +68,24 @@ export const AccountMenuEvents = UiSchema.TaggedEnum({
 const SIGN_OUT = ":sign-out"
 const WORKSPACE = "ws:"
 
-/** The menu's entries in order, as ids: workspaces (prefixed), items, then sign out. */
-const entriesOf = (props: AccountMenuProps): ReadonlyArray<string> => [
-	...((props.workspaces ?? []).length > 0 ? workspacesOf(props).map((w) => WORKSPACE + w.id) : []),
-	...(props.items ?? []).map((i) => i.id),
-	...(props.signOut === false ? [] : [SIGN_OUT]),
-]
-
 /** The current workspace first, then the others. */
 const workspacesOf = (props: AccountMenuProps) => {
 	const others = (props.workspaces ?? []).filter((w) => w.id !== props.workspace?.id)
 	return props.workspace === undefined ? others : [props.workspace, ...others]
 }
 
-const Entry = Html.ref("AccountMenu.entry", "button")
-const LinkEntry = Html.ref("AccountMenu.link", "a")
-const Trigger = Html.ref("AccountMenu.trigger", "button")
-const silent = () => Component.noop
-
-const focusEntry = (props: AccountMenuProps, id: string) => {
-	const item = (props.items ?? []).find((i) => i.id === id)
-	return item?.href !== undefined ? HtmlCommand.focus(LinkEntry.at(id), silent) : HtmlCommand.focus(Entry.at(id), silent)
-}
+/** The menu's entries in drawing order, for the arrow keys and typeahead: workspaces, items, then sign out. */
+const entriesOf = (props: AccountMenuProps): ReadonlyArray<MenuItem> => [
+	...((props.workspaces ?? []).length > 0
+		? workspacesOf(props).map((w) => ({
+				value: WORKSPACE + w.id,
+				label: w.name,
+				checked: w.id === props.workspace?.id,
+			}))
+		: []),
+	...(props.items ?? []).map((i) => ({ value: i.id, label: i.label })),
+	...(props.signOut === false ? [] : [{ value: SIGN_OUT, label: "Sign out" }]),
+]
 
 const AccountMenuAgent = Agent.contract({
 	component: "AccountMenu",
@@ -172,6 +167,15 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		fontWeight: 600,
 	},
+	// the browser's popover box, reset: the popup inside carries the look
+	positioner: {
+		margin: 0,
+		padding: 0,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		overflow: "visible",
+		outline: { default: "none", ":focus": "2px solid transparent" },
+	},
 	menu: {
 		// opens with a short fade and lift from the trigger
 		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
@@ -189,11 +193,7 @@ const styles = stylex.create({
 		backgroundColor: color.overlay,
 		color: color.fg,
 		boxShadow: shadow.lg,
-		inset: "auto",
-		top: "anchor(bottom)",
-		left: "anchor(left)",
-		marginTop: space.xs,
-		positionTryFallbacks: "flip-block, flip-inline",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	who: { display: "flex", flexDirection: "column", gap: 2, paddingInline: space.md, paddingBlock: space.sm },
 	whoName: { fontSize: font.base, fontWeight: 500, color: color.fg },
@@ -216,7 +216,7 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: "transparent",
+		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.base,
@@ -225,7 +225,6 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
-	entryActive: { backgroundColor: color.hover },
 	entryLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	check: { color: color.fg },
 	shortcut: { color: color.faint, fontSize: font.xs, letterSpacing: "0.02em" },
@@ -238,197 +237,154 @@ export const AccountMenu = Html.component({
 	message: AccountMenuMessage,
 	events: AccountMenuEvents,
 }).make({
-	init: () => ({ open: false, active: null }),
+	init: () => ({ open: false }),
 	subscriptions: ($) => [AccountMenuAgent($)],
 	update: {
-		ToggledMenu: ($, { open }) => {
-			if (!open) return $.model.open ? $.evolve({ open: false, active: null }) : $.model
-			if ($.model.open) return $.model
-			const first = entriesOf($.props)[0] ?? null
-			const opened = $.evolve({ open: true, active: $.model.active ?? first })
-			const target = $.model.active ?? first
-			return target === null ? opened : opened.run(focusEntry($.props, target))
-		},
-		PressedButtonKey: ($, { key }) => {
-			const entries = entriesOf($.props)
-			const target = key === "ArrowUp" ? entries.at(-1) : entries[0]
-			if (target === undefined) return $.model
-			return $.evolve({ open: true, active: target }).run(focusEntry($.props, target))
-		},
-		PressedMenuKey: ($, { key }) => {
-			const entries = entriesOf($.props)
-			const index = entries.indexOf($.model.active ?? "")
-			const go = (id: string | undefined) =>
-				id === undefined ? $.model : $.evolve({ active: id }).run(focusEntry($.props, id))
-			switch (key) {
-				case "ArrowDown":
-					return go(entries[(index + 1) % entries.length])
-				case "ArrowUp":
-					return go(entries[(index - 1 + entries.length) % entries.length])
-				case "Home":
-					return go(entries[0])
-				case "End":
-					return go(entries.at(-1))
-				case "Escape":
-					return $.evolve({ open: false, active: null }).run(HtmlCommand.focus(Trigger, silent))
-				case "Tab":
-					return $.evolve({ open: false, active: null })
-				default:
-					return $.model
+		RequestedOpenMenu: ($) => ($.model.open ? $.model : $.evolve({ open: true })),
+		RequestedCloseMenu: ($) => ($.model.open ? $.evolve({ open: false }) : $.model),
+		PickedMenuEntry: ($, { value }) => {
+			if (value === SIGN_OUT) return $.props.signOut === false ? $.model : $.evolve({ open: false }).emit(AccountMenuEvents.RequestedSignOut())
+			if (value.startsWith(WORKSPACE)) {
+				const id = value.slice(WORKSPACE.length)
+				return ($.props.workspaces ?? []).some((w) => w.id === id)
+					? $.evolve({ open: false }).emit(AccountMenuEvents.RequestedWorkspace({ id }))
+					: $.model
 			}
-		},
-		HoveredEntry: ($, { id }) => ($.model.active === id ? $.model : $.evolve({ active: id })),
-		ClickedItem: ($, { id }) => {
-			const item = ($.props.items ?? []).find((i) => i.id === id)
-			if (item === undefined) return $.model
-			const closed = $.evolve({ open: false, active: null })
 			// a link navigates on its own; the app still hears which item it was
-			return closed.emit(AccountMenuEvents.RequestedItem({ id }))
+			return ($.props.items ?? []).some((i) => i.id === value)
+				? $.evolve({ open: false }).emit(AccountMenuEvents.RequestedItem({ id: value }))
+				: $.model
 		},
+		ClickedItem: ($, { id }) =>
+			($.props.items ?? []).some((i) => i.id === id)
+				? $.evolve({ open: false }).emit(AccountMenuEvents.RequestedItem({ id }))
+				: $.model,
 		ClickedWorkspace: ($, { id }) =>
 			($.props.workspaces ?? []).some((w) => w.id === id)
-				? $.evolve({ open: false, active: null }).emit(AccountMenuEvents.RequestedWorkspace({ id }))
+				? $.evolve({ open: false }).emit(AccountMenuEvents.RequestedWorkspace({ id }))
 				: $.model,
 		ClickedSignOut: ($) =>
-			$.props.signOut === false
-				? $.model
-				: $.evolve({ open: false, active: null }).emit(AccountMenuEvents.RequestedSignOut()),
+			$.props.signOut === false ? $.model : $.evolve({ open: false }).emit(AccountMenuEvents.RequestedSignOut()),
 	},
 	view: (h, model) => {
 		const props = h.props
-		const menuId = h.id("menu")
 		const markOf = (w: AccountWorkspace) => w.mark ?? w.name.slice(0, 1).toUpperCase()
-		const onMenuKey = ({ key }: { readonly key: string }) =>
-			["ArrowDown", "ArrowUp", "Home", "End", "Escape", "Tab"].includes(key)
-				? AccountMenuMessage.PressedMenuKey({ key })
-				: undefined
-		const entryAttrs = (id: string) => ({
-			role: "menuitem",
-			tabindex: model.active === id ? "0" : "-1",
-			...sx(styles.entry, model.active === id && styles.entryActive),
-		})
 		const workspaces = (props.workspaces ?? []).length > 0 ? workspacesOf(props) : []
 		const items = props.items ?? []
-		return h.div.children(
-			h.button
-				.ref(Trigger)
-				.attrs({
-					type: "button",
-					"aria-haspopup": "menu",
-					"aria-expanded": String(model.open),
-					"aria-controls": menuId,
-					"aria-label": `${props.workspace?.name ?? props.person.name}, account menu`,
-					popovertarget: menuId,
-					...sx(styles.trigger, model.open && styles.triggerOpen),
-				})
-				.on(
-					"keydown",
-					({ key }) =>
-						key === "ArrowDown" || key === "ArrowUp" ? AccountMenuMessage.PressedButtonKey({ key }) : undefined,
-					{ preventDefault: true },
-				)
-				.children(
-					props.workspace === undefined
-						? Avatar(h, { id: props.person.id, name: props.person.name }, 20)
-						: h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(markOf(props.workspace)),
-					h.span.attrs(sx(styles.name)).children(props.workspace?.name ?? props.person.name),
-					h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron) }).children("⌄"),
-				),
-			h.div
-				.attrs({ id: menuId, role: "menu", "aria-label": "Account", ...sx(styles.menu) })
-				.popover("auto", model.open)
-				.on("toggle", ({ open }) => AccountMenuMessage.ToggledMenu({ open }))
-				.onMount(Anchor({ id: menuId }).pipe(Mount.map(() => Component.noop)))
-				.children(
-					...(model.open
-						? [
-								h.div
-									.key("who")
-									.attrs({ role: "presentation", ...sx(styles.who) })
-									.children(
-										h.span.attrs(sx(styles.whoName)).children(props.person.name),
-										props.person.email !== undefined &&
-											h.span.attrs(sx(styles.whoEmail)).children(props.person.email),
-									),
-								workspaces.length > 0 &&
-									h.div
-										.key("workspaces")
-										.attrs({ role: "group", "aria-label": "Workspaces" })
-										.children(
-											h.div.attrs({ role: "separator", ...sx(styles.separator) }),
-											h.div.attrs({ "aria-hidden": "true", ...sx(styles.groupLabel) }).children("Workspaces"),
-											...workspaces.map((w) => {
-												const id = WORKSPACE + w.id
-												const current = w.id === props.workspace?.id
-												return h.button
-													.key(id)
-													.ref(Entry.at(id))
-													.attrs({
-														type: "button",
-														...entryAttrs(id),
-														role: "menuitemradio",
-														"aria-checked": String(current),
-													})
-													.on("click", AccountMenuMessage.ClickedWorkspace({ id: w.id }))
-													.on("pointermove", AccountMenuMessage.HoveredEntry({ id }))
-													.on("keydown", onMenuKey, { preventDefault: true })
+		return Menu(h, {
+			props: {
+				open: model.open,
+				items: entriesOf(props),
+				// not modal: the rest of the page stays usable, and a press outside closes it
+				modal: false,
+				side: "bottom",
+				align: "start",
+				sideOffset: 4,
+			},
+			onEmit: {
+				RequestedOpen: () => AccountMenuMessage.RequestedOpenMenu(),
+				RequestedClose: () => AccountMenuMessage.RequestedCloseMenu(),
+				Picked: ({ value }) => AccountMenuMessage.PickedMenuEntry({ value }),
+				Highlighted: () => undefined,
+				RequestedQuery: () => undefined,
+				Settled: () => undefined,
+			},
+			view: (menu) =>
+				h.div.children(
+					menu
+						.trigger({ element: h.button })
+						.attrs({
+							"aria-label": `${props.workspace?.name ?? props.person.name}, account menu`,
+							...sx(styles.trigger, model.open && styles.triggerOpen),
+						})
+						.children(
+							props.workspace === undefined
+								? Avatar(h, { id: props.person.id, name: props.person.name }, 20)
+								: h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(markOf(props.workspace)),
+							h.span.attrs(sx(styles.name)).children(props.workspace?.name ?? props.person.name),
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron) }).children("⌄"),
+						),
+					menu
+						.positioner(h.div)
+						.attrs(sx(styles.positioner))
+						.children(
+							menu
+								.popup(h.div)
+								.attrs(sx(styles.menu))
+								.children(
+									...(menu.mounted
+										? [
+												h.div
+													.key("who")
+													.attrs({ role: "presentation", ...sx(styles.who) })
 													.children(
-														h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(markOf(w)),
-														h.span.attrs(sx(styles.entryLabel)).children(w.name),
-														current && h.span.attrs({ "aria-hidden": "true", ...sx(styles.check) }).children("✓"),
-													)
-											}),
-										),
-								items.length > 0 &&
-									h.div
-										.key("items")
-										.attrs({ role: "group" })
-										.children(
-											h.div.attrs({ role: "separator", ...sx(styles.separator) }),
-											...items.map((item) => {
-												const content = [
-													item.glyph !== undefined && GlyphView(h, item.glyph),
-													h.span.attrs(sx(styles.entryLabel)).children(item.label),
-													item.shortcut !== undefined &&
-														h.kbd.attrs(sx(styles.shortcut)).children(item.shortcut),
-												]
-												return item.href !== undefined
-													? h.a
-															.key(item.id)
-															.ref(LinkEntry.at(item.id))
-															.attrs({ href: item.href, ...entryAttrs(item.id) })
-															.on("click", AccountMenuMessage.ClickedItem({ id: item.id }))
-															.on("pointermove", AccountMenuMessage.HoveredEntry({ id: item.id }))
-															// Enter follows the link, as a link does
-															.on("keydown", onMenuKey, { preventDefault: true })
-															.children(...content)
-													: h.button
-															.key(item.id)
-															.ref(Entry.at(item.id))
-															.attrs({ type: "button", ...entryAttrs(item.id) })
-															.on("click", AccountMenuMessage.ClickedItem({ id: item.id }))
-															.on("pointermove", AccountMenuMessage.HoveredEntry({ id: item.id }))
-															.on("keydown", onMenuKey, { preventDefault: true })
-															.children(...content)
-											}),
-										),
-								props.signOut !== false &&
-									h.div
-										.key("out")
-										.attrs({ role: "group" })
-										.children(
-											h.div.attrs({ role: "separator", ...sx(styles.separator) }),
-											h.button
-												.ref(Entry.at(SIGN_OUT))
-												.attrs({ type: "button", ...entryAttrs(SIGN_OUT) })
-												.on("click", AccountMenuMessage.ClickedSignOut())
-												.on("pointermove", AccountMenuMessage.HoveredEntry({ id: SIGN_OUT }))
-												.on("keydown", onMenuKey, { preventDefault: true })
-												.children(h.span.attrs(sx(styles.entryLabel)).children("Sign out")),
-										),
-							]
-						: []),
+														h.span.attrs(sx(styles.whoName)).children(props.person.name),
+														props.person.email !== undefined &&
+															h.span.attrs(sx(styles.whoEmail)).children(props.person.email),
+													),
+												workspaces.length > 0 &&
+													menu
+														.radioGroup(h.div.key("workspaces"))
+														.attrs({ "aria-label": "Workspaces" })
+														.children(
+															menu.separator(h.div).attrs(sx(styles.separator)),
+															h.div.attrs({ "aria-hidden": "true", ...sx(styles.groupLabel) }).children("Workspaces"),
+															...workspaces.map((w) => {
+																const value = WORKSPACE + w.id
+																return menu
+																	.radioItem({ element: h.div, value, closeOnClick: true })
+																	.attrs(sx(styles.entry))
+																	.children(
+																		h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(markOf(w)),
+																		h.span.attrs(sx(styles.entryLabel)).children(w.name),
+																		menu
+																			.radioItemIndicator({ element: h.span, value })
+																			?.attrs(sx(styles.check))
+																			.children("✓"),
+																	)
+															}),
+														),
+												items.length > 0 &&
+													h.div
+														.key("items")
+														.attrs({ role: "group" })
+														.children(
+															menu.separator(h.div).attrs(sx(styles.separator)),
+															...items.map((item) => {
+																const content = [
+																	item.glyph !== undefined && GlyphView(h, item.glyph),
+																	h.span.attrs(sx(styles.entryLabel)).children(item.label),
+																	item.shortcut !== undefined &&
+																		h.kbd.attrs(sx(styles.shortcut)).children(item.shortcut),
+																]
+																return item.href !== undefined
+																	? // Enter follows the link, as a link does
+																		menu
+																			.linkItem({ element: h.a, value: item.id, closeOnClick: true })
+																			.attrs({ href: item.href, ...sx(styles.entry) })
+																			.children(...content)
+																	: menu
+																			.item({ element: h.div, value: item.id })
+																			.attrs(sx(styles.entry))
+																			.children(...content)
+															}),
+														),
+												props.signOut !== false &&
+													h.div
+														.key("out")
+														.attrs({ role: "group" })
+														.children(
+															menu.separator(h.div).attrs(sx(styles.separator)),
+															menu
+																.item({ element: h.div, value: SIGN_OUT })
+																.attrs(sx(styles.entry))
+																.children(h.span.attrs(sx(styles.entryLabel)).children("Sign out")),
+														),
+											]
+										: []),
+								),
+						),
 				),
-		)
+		})
 	},
 })

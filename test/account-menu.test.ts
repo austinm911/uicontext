@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest"
 import { AccountMenu, type AccountMenuProps } from "../src/kit/AccountMenu.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
-// K-SHELL's account menu: a menu button over a native popover, keys as the APG menu button, the app's
+// K-SHELL's account menu: a menu button over the kit's menu popup, keys as the APG menu button, the app's
 // items and workspaces as requests, and sign-out kept from agents.
 
 const HostMessage = UiSchema.TaggedEnum({ Heard: { event: Schema.String } })
@@ -63,7 +63,11 @@ describe("K-SHELL account menu", () => {
 		expect(html).toMatch(/<button [^>]*aria-haspopup="menu"/u)
 		expect(html).toContain('aria-expanded="false"')
 		expect(html).toContain('aria-label="Acme, account menu"')
-		expect(html).toMatch(/role="menu"[^>]*popover="auto"|popover="auto"[^>]*role="menu"/u)
+		// the menu sits in a popover (the kit's positioner), named by the button that opens it
+		expect(html).toMatch(/popover="manual"[^>]*>\s*<div [^>]*role="menu"/u)
+		const triggerId = /<button id="([^"]+)"[^>]*aria-haspopup="menu"/u.exec(html)?.[1]
+		expect(triggerId).toBeDefined()
+		expect(html).toContain(`aria-labelledby="${triggerId}"`)
 		// the person, without a workspace
 		expect(await ssr(Host, { plain: true })).toContain('aria-label="Ana Lima, account menu"')
 	})

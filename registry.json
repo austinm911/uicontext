@@ -705,6 +705,7 @@
       "description": "An account switcher and action menu.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://github.com/checkfu/uicontext/releases/download/effect-ui-kit-9d672ab-menu-escape.1/effect-ui-kit-9d672ab-menu-escape.1.tgz",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -718,11 +719,6 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/Popover.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Popover.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -820,6 +816,7 @@
       "description": "A keyboard-operable workspace navigation tree.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://github.com/checkfu/uicontext/releases/download/effect-ui-kit-9d672ab-menu-escape.1/effect-ui-kit-9d672ab-menu-escape.1.tgz",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -833,11 +830,6 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/Popover.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Popover.ts"
         },
         {
           "path": "src/Sx.ts",
