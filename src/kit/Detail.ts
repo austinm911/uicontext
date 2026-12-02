@@ -49,6 +49,9 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 // space); a toggle for a checkbox; nothing for a rollup or a formula, which say why they're
 // read-only and show their error state.
 //
+// With `position`, the header steps to the previous and next record of the list it was opened
+// from: its arrow buttons, or j and k anywhere outside a text field, each emit `RequestedOpen`.
+//
 // Edits follow the kit's protocol: the new value shows at once, a refusal puts the old one back,
 // says why under the field and posts a Toast through the nearest ToastProvider.
 
@@ -89,6 +92,18 @@ export const DetailProps = Schema.Struct({
 	panelLabel: Schema.optional(Schema.String),
 	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
+	/**
+	 * where the record sits in the list it was opened from, with its neighbours' ids: the header
+	 * shows "3 of 40" and steps to them, by its buttons or j and k
+	 */
+	position: Schema.optional(
+		Schema.Struct({
+			index: Schema.Number,
+			count: Schema.Number,
+			previous: Schema.NullOr(Schema.String),
+			next: Schema.NullOr(Schema.String),
+		}),
+	),
 })
 export type DetailProps = typeof DetailProps.Type
 
@@ -120,6 +135,8 @@ export const DetailMessage = UiSchema.TaggedEnum({
 	ClickedDismissRefusal: { request: Schema.String },
 	ClickedAction: { action: Schema.String },
 	ClickedBannerAction: {},
+	ClickedStep: { by: Schema.Literals([1, -1]) },
+	PressedKey: { key: Schema.String },
 	RefusedEdits: { requests: Schema.Array(Schema.String) },
 })
 export type DetailMessage = typeof DetailMessage.Type
@@ -129,6 +146,8 @@ export const DetailEvents = UiSchema.TaggedEnum({
 	RequestedEdit: RecordViewEvents.RequestedEdit,
 	/** a header or banner action, on this record: `items` is `[record.id]` */
 	RequestedAction: RecordViewEvents.RequestedAction,
+	/** the previous or next record, from `position`: open it */
+	RequestedOpen: RecordViewEvents.RequestedOpen,
 })
 export type DetailEvents = typeof DetailEvents.Type
 
@@ -232,6 +251,14 @@ const DetailAgent = Agent.contract({
 		},
 	},
 	actions: {
+		ClickedStep: {
+			description: "Open the previous (by -1) or next (by 1) record of the list this one was opened from",
+			enabled: (_model, props) => props.position !== undefined,
+			check: (_model, props, message: { readonly by: 1 | -1 }) =>
+				((message.by === 1 ? props.position?.next : props.position?.previous) ?? null) === null
+					? message.by === 1 ? "This is the last record." : "This is the first record."
+					: undefined,
+		},
 		CommittedEdit: {
 			description:
 				"Set one field (or title). value: an option value, a list of them (multi-select, relation), text, a number (number, rating), an ISO date, true/false, a list of file URLs, or null to clear. Rollups and formulas are computed and can't be set",
@@ -280,6 +307,26 @@ const styles = stylex.create({
 	trail: { display: "flex", alignItems: "center", gap: space.sm, color: color.faint, fontSize: font.sm },
 	trailSep: { color: color.faint },
 	headerRow: { display: "flex", alignItems: "flex-start", gap: space.md },
+	stepper: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0, marginTop: space.xs },
+	stepCount: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", paddingInline: space.xs },
+	stepButton: {
+		display: "grid",
+		placeItems: "center",
+		width: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: 28, "@media (pointer: coarse)": 40 },
+		padding: 0,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", ":hover:not(:disabled)": color.hover },
+		color: { default: color.muted, ":disabled": color.faint },
+		fontSize: font.sm,
+		cursor: { default: "pointer", ":disabled": "default" },
+		opacity: { default: 1, ":disabled": 0.5 },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	activity: { display: { default: "flex", ":empty": "none" }, flexDirection: "column", gap: space.md },
 	title: {
 		flexGrow: 1,
 		minWidth: 0,
@@ -526,7 +573,7 @@ export const Detail = Html.component({
 	model: DetailModel,
 	message: DetailMessage,
 	events: DetailEvents,
-	slots: ["body", "footer"],
+	slots: ["body", "activity", "footer"],
 	reads: { toast: { owner: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), editing: null, draft: "", query: "" }),
 }).make({
@@ -637,6 +684,16 @@ export const Detail = Html.component({
 				(props.actions ?? []).some((a) => a.id === action)
 					? $.emit(DetailEvents.RequestedAction({ action, items: [props.record.id] }))
 					: $.model,
+			ClickedStep: ({ by }) => {
+				const to = by === 1 ? props.position?.next : props.position?.previous
+				return to === null || to === undefined ? $.model : $.emit(DetailEvents.RequestedOpen({ item: to }))
+			},
+			PressedKey: ({ key }) => {
+				const to = key === "j" ? props.position?.next : key === "k" ? props.position?.previous : undefined
+				return model.editing !== null || to === null || to === undefined
+					? $.model
+					: $.emit(DetailEvents.RequestedOpen({ item: to }))
+			},
 			ClickedBannerAction: () =>
 				props.banner?.action === undefined
 					? $.model
@@ -731,7 +788,45 @@ export const Detail = Html.component({
 				...style,
 			})
 
-		return h.div.attrs(sx(styles.root)).children(
+		const position = props.position
+		const stepper =
+			position !== undefined &&
+			h.div.attrs({ role: "group", "aria-label": "Records", ...sx(styles.stepper) }).children(
+				h.span
+					.attrs({ "aria-live": "polite", ...sx(styles.stepCount) })
+					.children(`${position.index + 1} of ${position.count}`),
+				h.button
+					.attrs({
+						type: "button",
+						"aria-label": "Previous record",
+						"aria-keyshortcuts": "K",
+						title: "Previous (K)",
+						disabled: position.previous === null ? "" : undefined,
+						...sx(styles.stepButton),
+					})
+					.on("click", DetailMessage.ClickedStep({ by: -1 }))
+					.children(h.span.attrs({ "aria-hidden": "true" }).children("↑")),
+				h.button
+					.attrs({
+						type: "button",
+						"aria-label": "Next record",
+						"aria-keyshortcuts": "J",
+						title: "Next (J)",
+						disabled: position.next === null ? "" : undefined,
+						...sx(styles.stepButton),
+					})
+					.on("click", DetailMessage.ClickedStep({ by: 1 }))
+					.children(h.span.attrs({ "aria-hidden": "true" }).children("↓")),
+			)
+
+		return h.div
+			.attrs(sx(styles.root))
+			.on("keydown", ({ key, editable, ctrl, meta, alt, shift }) =>
+				position !== undefined && !editable && !ctrl && !meta && !alt && !shift && (key === "j" || key === "k")
+					? DetailMessage.PressedKey({ key })
+					: undefined,
+			)
+			.children(
 			h.div
 				.attrs({ "aria-live": "polite", ...sx(styles.live) })
 				.children(
@@ -755,6 +850,7 @@ export const Detail = Html.component({
 				h.div.attrs(sx(styles.headerRow)).children(
 					title,
 					item.busy !== undefined && BusyMark(h, item.busy),
+					stepper,
 					(props.actions ?? []).length > 0 &&
 						h.div.attrs(sx(styles.actions)).children(
 							...(props.actions ?? []).map((a) =>
@@ -799,6 +895,7 @@ export const Detail = Html.component({
 								.children(props.banner.action.label),
 					),
 				h.slots.body,
+				h.div.attrs(sx(styles.activity)).children(h.slots.activity),
 				h.slots.footer,
 			),
 			Menu(h, {

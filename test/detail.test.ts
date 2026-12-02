@@ -387,3 +387,17 @@ describe("Detail on the server", () => {
 		expect(html).toContain('aria-disabled="true"')
 	})
 })
+
+describe("Detail stepping", () => {
+	it("opens the previous and next record from its position, by button or j and k", () => {
+		const s = Story.start(Detail, props({ position: { index: 1, count: 3, previous: "a", next: "c" } }))
+		s.send(DetailMessage.ClickedStep({ by: 1 }))
+		s.emitted(DetailEvents.RequestedOpen({ item: "c" }))
+		s.send(DetailMessage.PressedKey({ key: "k" }))
+		s.emitted(DetailEvents.RequestedOpen({ item: "a" }))
+		const last = Story.start(Detail, props({ position: { index: 2, count: 3, previous: "b", next: null } }))
+		last.send(DetailMessage.ClickedStep({ by: 1 }))
+		last.send(DetailMessage.PressedKey({ key: "j" }))
+		expect(last.current.emitted).toEqual([])
+	})
+})
