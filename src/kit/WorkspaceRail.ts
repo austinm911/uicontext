@@ -1,0 +1,265 @@
+import type { View } from "@effect/ui"
+import type { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { sx } from "../Sx.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+
+// K-WORKSPACE-RAIL: the narrow strip at the far edge of a chat app: the workspaces you belong to, then
+// the app's top places (Home, DMs, Activity), each an icon with its name on hover. Only direct
+// attention earns a number (mentions, DMs); anything else unread is a dot. On a phone the same
+// places become a tab bar along the bottom (`TabBar`). Both are links, so the app's routes own
+// where they go.
+//
+//   WorkspaceRail(h, { label: "Northwind Labs", workspaces, places, current: "home",
+//     footer: Avatar(h, { id: me.id, name: me.name }, 28) })
+//   TabBar(h, { label: "Northwind Labs", places, current: "home" })
+
+export type RailIcon = "home" | "dms" | "activity" | "files" | "saved" | "more" | "you" | "search" | "plus"
+
+const icons: Record<RailIcon, string> = {
+	home: "M3.5 10.5 12 4l8.5 6.5M5.5 9v10.5h5v-5h3v5h5V9",
+	dms: "M4 5.5h16v10H9.5L5 19.5v-4H4z",
+	activity: "M18 15.5V11a6 6 0 1 0-12 0v4.5L4.5 17.5h15zM10 20.5a2 2 0 0 0 4 0",
+	files: "M6.5 3.5h7l4 4v13h-11zM13.5 3.5v4h4",
+	saved: "M7 3.5h10v17l-5-3.5-5 3.5z",
+	more: "M6 12h.01M12 12h.01M18 12h.01",
+	you: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7.5 8.5a7.5 7.5 0 0 1 15 0",
+	search: "m20 20-4.2-4.2M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z",
+	plus: "M12 5v14M5 12h14",
+}
+
+export const RailIconView = <M>(h: Html.H<M>, name: RailIcon, size = 20) =>
+	h.svg.attrs({
+		width: String(size), height: String(size), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+		"stroke-width": name === "more" ? "3" : "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true",
+	}).children(h.path.attrs({ d: icons[name] }))
+
+/** A place in the app: Home, DMs, Activity. */
+export interface RailPlace {
+	readonly id: string
+	readonly label: string
+	/** a printed route */
+	readonly href: string
+	readonly icon: RailIcon
+	/** direct attention (mentions, DMs): a number on the icon */
+	readonly count?: number | undefined
+	/** something unread that isn't aimed at the reader: a dot */
+	readonly unread?: boolean | undefined
+}
+
+/** A workspace the reader belongs to. */
+export interface RailWorkspace {
+	readonly id: string
+	readonly name: string
+	readonly href: string
+	/** one or two letters for its tile */
+	readonly mark: string
+	readonly count?: number | undefined
+	readonly unread?: boolean | undefined
+}
+
+const countText = (n: number) => (n > 99 ? "99+" : String(n))
+const spoken = (label: string, place: { readonly count?: number | undefined; readonly unread?: boolean | undefined }) =>
+	(place.count ?? 0) > 0 ? `${label}, ${place.count} new` : place.unread === true ? `${label}, unread` : label
+
+const styles = stylex.create({
+	rail: {
+		boxSizing: "border-box",
+		display: "flex",
+		flexDirection: "column",
+		alignItems: "center",
+		gap: space.md,
+		inlineSize: 64,
+		blockSize: "100%",
+		flexShrink: 0,
+		paddingBlock: space.md,
+		backgroundColor: color.raised,
+		borderInlineEndWidth: 1,
+		borderInlineEndStyle: "solid",
+		borderInlineEndColor: color.line,
+	},
+	group: { display: "flex", flexDirection: "column", alignItems: "center", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
+	divider: { inlineSize: 28, blockSize: 1, flexShrink: 0, backgroundColor: color.line },
+	footer: { display: "flex", flexDirection: "column", alignItems: "center", gap: space.sm, marginBlockStart: "auto" },
+	place: {
+		position: "relative",
+		display: "flex",
+		flexDirection: "column",
+		alignItems: "center",
+		gap: 2,
+		inlineSize: 52,
+		paddingBlock: space.xs,
+		borderRadius: radius.md,
+		color: { default: color.muted, ":hover": color.fg },
+		fontSize: 10,
+		fontWeight: 500,
+		textDecoration: "none",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		transform: { default: "none", ":active": "scale(0.96)" },
+		transitionProperty: "color, transform",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+	placeIcon: {
+		position: "relative",
+		display: "grid",
+		placeItems: "center",
+		inlineSize: 36,
+		blockSize: 36,
+		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", [stylex.when.ancestor(":hover")]: color.hover },
+		transitionProperty: "background-color",
+		transitionDuration: motion.fast,
+	},
+	placeCurrent: { color: color.fg },
+	placeIconCurrent: { backgroundColor: { default: color.selected, [stylex.when.ancestor(":hover")]: color.selected } },
+	workspace: {
+		position: "relative",
+		display: "grid",
+		placeItems: "center",
+		inlineSize: 36,
+		blockSize: 36,
+		borderRadius: radius.md,
+		backgroundColor: color.panel,
+		color: color.fg,
+		boxShadow: `inset 0 0 0 1px ${color.lineStrong}`,
+		fontSize: font.sm,
+		fontWeight: 700,
+		textDecoration: "none",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+		transform: { default: "none", ":active": "scale(0.96)" },
+		transitionProperty: "transform, box-shadow",
+		transitionDuration: motion.fast,
+	},
+	workspaceCurrent: { backgroundColor: color.accent, color: color.accentFg, boxShadow: `0 0 0 2px ${color.raised}, 0 0 0 4px ${color.fg}` },
+	badge: {
+		position: "absolute",
+		insetBlockStart: -4,
+		insetInlineEnd: -6,
+		boxSizing: "border-box",
+		minInlineSize: 18,
+		blockSize: 18,
+		paddingInline: 5,
+		borderRadius: radius.full,
+		backgroundColor: color.danger,
+		color: color.panel,
+		boxShadow: `0 0 0 2px ${color.raised}`,
+		fontSize: 10,
+		fontWeight: 700,
+		lineHeight: "18px",
+		textAlign: "center",
+		fontVariantNumeric: "tabular-nums",
+	},
+	dot: {
+		position: "absolute",
+		insetBlockStart: 0,
+		insetInlineEnd: 0,
+		inlineSize: 8,
+		blockSize: 8,
+		borderRadius: radius.full,
+		backgroundColor: color.fg,
+		boxShadow: `0 0 0 2px ${color.raised}`,
+	},
+	// the phone's tab bar: the same places in a row, over the safe area
+	bar: {
+		boxSizing: "border-box",
+		display: "grid",
+		gridAutoFlow: "column",
+		gridAutoColumns: "1fr",
+		flexShrink: 0,
+		paddingBlockStart: space.xs,
+		paddingBlockEnd: `max(${space.xs}, env(safe-area-inset-bottom))`,
+		borderTopWidth: 1,
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
+	},
+	tab: {
+		position: "relative",
+		display: "flex",
+		flexDirection: "column",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: 2,
+		minBlockSize: 48,
+		color: color.muted,
+		fontSize: font.xs,
+		fontWeight: 500,
+		textDecoration: "none",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+		WebkitTapHighlightColor: "transparent",
+		transform: { default: "none", ":active": "scale(0.96)" },
+		transitionProperty: "transform",
+		transitionDuration: motion.fast,
+	},
+	tabCurrent: { color: color.fg, fontWeight: 600 },
+	tabIcon: { position: "relative", display: "grid", placeItems: "center" },
+})
+
+const Marker = <M>(h: Html.H<M>, place: { readonly count?: number | undefined; readonly unread?: boolean | undefined }) =>
+	(place.count ?? 0) > 0
+		? h.span.attrs({ "aria-hidden": "true", ...sx(styles.badge) }).children(countText(place.count!))
+		: place.unread === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) })
+
+export interface WorkspaceRailOptions<M> {
+	/** the rail's accessible name */
+	readonly label: string
+	readonly workspaces?: ReadonlyArray<RailWorkspace>
+	/** the workspace you're in */
+	readonly workspace?: string | undefined
+	readonly places: ReadonlyArray<RailPlace>
+	/** the place you're in */
+	readonly current?: string | undefined
+	/** under the places: the reader's avatar, a create button */
+	readonly footer?: View.Input<M>
+}
+
+/** The far-edge rail: workspaces, then the app's places, each with its count or dot. */
+export const WorkspaceRail = <M>(h: Html.H<M>, options: WorkspaceRailOptions<M>) =>
+	h.nav.attrs({ "aria-label": options.label, ...sx(styles.rail) }).children(
+		(options.workspaces ?? []).length > 0 && [
+			h.ul.key("workspaces").attrs({ "aria-label": "Workspaces", ...sx(styles.group) }).children(
+				...(options.workspaces ?? []).map((w) => h.li.key(w.id).children(
+					h.a.attrs({
+						href: w.href,
+						"aria-label": spoken(w.name, w),
+						"aria-current": w.id === options.workspace ? "true" : undefined,
+						title: w.name,
+						...sx(styles.workspace, w.id === options.workspace && styles.workspaceCurrent),
+					}).children(w.mark.slice(0, 2), w.id === options.workspace ? null : Marker(h, w)),
+				)),
+			),
+			h.span.key("divider").attrs({ "aria-hidden": "true", ...sx(styles.divider) }),
+		],
+		h.ul.key("places").attrs(sx(styles.group)).children(
+			...options.places.map((p) => h.li.key(p.id).children(
+				h.a.attrs({
+					href: p.href,
+					"aria-label": spoken(p.label, p),
+					"aria-current": p.id === options.current ? "page" : undefined,
+					...sx(styles.place, p.id === options.current && styles.placeCurrent),
+				}).children(
+					h.span.attrs(sx(styles.placeIcon, p.id === options.current && styles.placeIconCurrent)).children(RailIconView(h, p.icon), Marker(h, p)),
+					h.span.attrs({ "aria-hidden": "true" }).children(p.label),
+				),
+			)),
+		),
+		options.footer !== undefined && h.div.key("footer").attrs(sx(styles.footer)).children(options.footer),
+	)
+
+/** The phone's tab bar: the same places along the bottom, over the home indicator. */
+export const TabBar = <M>(h: Html.H<M>, options: { readonly label: string; readonly places: ReadonlyArray<RailPlace>; readonly current?: string | undefined }) =>
+	h.nav.attrs({ "aria-label": options.label, ...sx(styles.bar) }).children(
+		...options.places.map((p) => h.a.key(p.id).attrs({
+			href: p.href,
+			"aria-label": spoken(p.label, p),
+			"aria-current": p.id === options.current ? "page" : undefined,
+			...sx(styles.tab, p.id === options.current && styles.tabCurrent),
+		}).children(
+			h.span.attrs(sx(styles.tabIcon)).children(RailIconView(h, p.icon, 22), Marker(h, p)),
+			h.span.attrs({ "aria-hidden": "true" }).children(p.label),
+		)),
+	)
