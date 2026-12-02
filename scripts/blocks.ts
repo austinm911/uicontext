@@ -11,6 +11,12 @@ export const blocks = {
 		source: "src/blocks/AutomationRuns.ts",
 		uses: ["runs", "steps", "form-controls"],
 	},
+	dashboard: {
+		title: "Dashboard",
+		description: "Key numbers, recurring revenue, customers by plan and support load, scoped by one range control.",
+		source: "src/blocks/Dashboard.ts",
+		uses: ["stat", "area-chart", "pie-chart", "bar-chart", "segmented-control"],
+	},
 	"agent-workspace": {
 		title: "Agent workspace",
 		description: "Send instructions and review an agent’s proposed action in the same workspace.",
