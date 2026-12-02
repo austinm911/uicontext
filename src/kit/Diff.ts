@@ -265,7 +265,7 @@ const styles = stylex.create({
 		borderRadius: radius.lg,
 		backgroundColor: color.panel,
 		boxShadow: shadow.sm,
-		overflow: "hidden",
+		overflow: "clip",
 		fontSize: font.sm,
 	},
 	head: {

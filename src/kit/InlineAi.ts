@@ -214,7 +214,7 @@ const styles = stylex.create({
 		borderColor: color.line,
 		backgroundColor: color.overlay,
 		boxShadow: shadow.lg,
-		overflow: "hidden",
+		overflow: "clip",
 		fontSize: font.base,
 		color: color.fg,
 	},

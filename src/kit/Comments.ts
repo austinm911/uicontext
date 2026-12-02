@@ -247,7 +247,7 @@ const styles = stylex.create({
 		borderColor: color.line,
 		backgroundColor: color.panel,
 		boxShadow: shadow.sm,
-		overflow: "hidden",
+		overflow: "clip",
 	},
 	resolvedBar: {
 		display: "flex",

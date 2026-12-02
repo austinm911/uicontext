@@ -564,7 +564,7 @@ const styles = stylex.create({
 		borderColor: color.line,
 		borderRadius: radius.xl,
 		boxShadow: shadow.md,
-		overflow: "hidden",
+		overflow: "clip",
 		animationName: rise,
 		animationDuration: motion.slow,
 		animationTimingFunction: motion.ease,

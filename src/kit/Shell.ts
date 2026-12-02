@@ -473,7 +473,7 @@ const editorStyles = stylex.create({
 		flexDirection: "column",
 		minWidth: 0,
 		minHeight: 0,
-		overflow: "hidden",
+		overflow: "clip",
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",

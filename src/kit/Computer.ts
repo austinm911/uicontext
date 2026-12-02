@@ -239,7 +239,7 @@ const styles = stylex.create({
 	window: {
 		display: "flex",
 		flexDirection: "column",
-		overflow: "hidden",
+		overflow: "clip",
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
