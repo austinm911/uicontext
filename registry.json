@@ -8311,6 +8311,11 @@
           "target": "~/src/ui/uicontext/components/Sheet.ts"
         },
         {
+          "path": "src/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Switch.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
