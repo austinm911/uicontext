@@ -409,8 +409,9 @@ const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: ReadonlyMap<st
 				note: event.testNote ?? (isTrigger ? "Finds recent records to use as sample data for later steps." : "Runs with the sample data shown in the fields."),
 				...(step.test?.stale === true ? { stale: true } : {}),
 				...(step.test?.error === undefined ? {} : { error: step.test.error }),
-				...(isTrigger && step.test !== null && event.samples !== undefined
-					? { samples: { value: step.sample, options: event.samples.map((r) => ({ id: r.id, label: r.label, detail: r.detail })) } }
+				// a trigger finds records to choose from; until its first test there are none to show
+				...(isTrigger && event.samples !== undefined
+					? { samples: { value: step.sample, options: step.test === null ? [] : event.samples.map((r) => ({ id: r.id, label: r.label, detail: r.detail })) } }
 					: {}),
 				...(!isTrigger && step.test?.status === "succeeded"
 					? {

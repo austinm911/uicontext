@@ -255,7 +255,8 @@ export const outputOf = (step: Step): Readonly<Record<string, string>> => {
 	if (event === undefined) return {}
 	const sample = event.samples?.find((r) => r.id === step.sample)
 	const base = Object.fromEntries(event.outputs.map((o) => [o.path, o.sample]))
-	return { ...base, ...(sample?.values ?? {}), ...(step.test?.status === "succeeded" ? step.test.output : {}) }
+	// the record the person chose wins over whatever the last test happened to find
+	return { ...base, ...(step.test?.status === "succeeded" ? step.test.output : {}), ...(sample?.values ?? {}) }
 }
 
 const TOKEN = /\{\{([^{}.]+)\.([^{}]+)\}\}/gu

@@ -117,3 +117,18 @@ Builder template that puts them together. Tried in Chrome through Playwright at 
 - The page bar's `sm` buttons are 32px on touch: Button belongs to the primitives family.
 - Canvas zoom is three steps, not free zoom or a minimap.
 - Loops run their body once against the sample, not once per item.
+
+## End-to-end journey (`journey.mjs`, 1440, keyboard and clicks)
+
+New workflow → trigger by typing "form response", Enter → choose the form → Find records → choose
+Tomas Reyes as the sample → + after step 1, "filter", Enter → insert Company size, "is more than",
+type 10 → + after step 2, "split into paths" → Path A: Work email exists → + in Path A, "add row" →
+Connect Sheets inline → choose the sheet → type "Lead: " and insert Full name → Test step → + in the
+fallback, "send channel" → channel, message with Company → Test step → bar says "5 steps, all set
+up" → rename to "Route new leads" → Publish and turn on (v1, On) → Test workflow → the run opens,
+Succeeded, each step's input and output.
+
+| Found | Fix |
+| --- | --- |
+| A trigger's test button said "Test step" before its first test, and its records only appeared after | the sample list is passed from the start, empty until tested, so the button reads "Find records" (`WorkflowPage.ts` `setupOf`) |
+| The chosen sample record was ignored: data pills and runs used whatever the last test found | the chosen record wins over the test's output (`domain/Workflow.ts` `outputOf`) |
