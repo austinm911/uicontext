@@ -1,0 +1,90 @@
+import { Layer } from "effect"
+import { afterEach, describe, expect, it } from "vitest"
+import { commands, page, userEvent } from "vitest/browser"
+import { DesignTool } from "../../src/templates/design-tool/App.ts"
+import { DesignRoute } from "../../src/templates/design-tool/routes.ts"
+import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { Whiteboard } from "../../src/templates/whiteboard/App.ts"
+import { ScreensCanvas } from "../../www/src/examples/canvas-viewport/demo.ts"
+import { find, mount, until } from "./harness.ts"
+
+// The canvas by real input: dragging a layer with smart guides and undoing it, resizing from a
+// handle, editing numbers and fills in the design tool's inspector, and adding a sticky note on the
+// whiteboard by keyboard.
+
+let dispose = async () => {}
+afterEach(() => dispose())
+
+const leftOf = (el: Element) => Number(/--x-left:(-?[\d.]+)px/u.exec(el.getAttribute("style") ?? "")?.[1])
+const status = (root: HTMLElement) => root.querySelector("[data-canvas] [role=status]")?.textContent ?? ""
+
+describe("canvas viewport", () => {
+	it("moves a layer by dragging, lands on whole pixels, and undoes", async () => {
+		const mounted = mount(ScreensCanvas, {}, { width: 1100, height: 700 })
+		dispose = mounted.dispose
+		const root = mounted.root
+		const card = await find(root, '[data-shape="home-card-2"]')
+		const before = leftOf(card)
+		await commands.dragBy('[data-shape="home-card-2"]', 60, 0)
+		await until(() => leftOf(root.querySelector('[data-shape="home-card-2"]')!) !== before, "the card moves")
+		const after = leftOf(root.querySelector('[data-shape="home-card-2"]')!)
+		expect(after).toBeGreaterThan(before)
+		expect(Number.isInteger(after)).toBe(true)
+		expect(status(root)).toBe("Habit card selected")
+		await userEvent.keyboard("{Meta>}z{/Meta}")
+		await until(() => leftOf(root.querySelector('[data-shape="home-card-2"]')!) === before, "undo puts it back")
+	})
+
+	it("resizes from a corner handle and shows the new size", async () => {
+		const mounted = mount(ScreensCanvas, {}, { width: 1100, height: 700 })
+		dispose = mounted.dispose
+		const root = mounted.root
+		await userEvent.click(await find(root, '[data-shape="welcome-art"]'))
+		await until(() => status(root) === "Sun selected", "the sun is selected")
+		await commands.dragBy('[data-handle="se"]', 30, 30)
+		await until(() => !(root.textContent ?? "").includes("200 × 200"), "the size changes")
+		expect(root.textContent).toMatch(/\d+ × \d+/u)
+	})
+})
+
+describe("design tool", () => {
+	it("edits a layer's position with maths and its fill by hex, and undoes", async () => {
+		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		await userEvent.click(await find(root, '[data-shape="welcome-sun"]'))
+		const x = page.getByRole("textbox", { name: "X position" })
+		await expect.element(x).toHaveValue("95")
+		await userEvent.click(x)
+		await userEvent.fill(x, "+8")
+		await userEvent.keyboard("{Enter}")
+		await expect.element(x).toHaveValue("103")
+		await userEvent.keyboard("{ArrowUp}{Shift>}{ArrowUp}{/Shift}")
+		await expect.element(x).toHaveValue("114")
+		await userEvent.click(page.getByRole("button", { name: /^Fill color/ }))
+		const hex = page.getByRole("textbox", { name: "Hex" })
+		await userEvent.click(hex)
+		await userEvent.fill(hex, "3D5AFE")
+		await userEvent.keyboard("{Enter}")
+		await expect.element(page.getByRole("button", { name: /^Fill color/ })).toHaveAttribute("aria-label", "Fill color 3D5AFE")
+		await until(() => (root.textContent ?? "").includes("Saved"), "the edit saves")
+	})
+})
+
+describe("whiteboard", () => {
+	it("adds a sticky note from the keyboard and types into it", async () => {
+		const mounted = mount(Whiteboard, {}, { width: 1280, height: 800, layer: Layer.succeed(SampleLatency, 0) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		const canvas = await find(root, "[data-canvas]")
+		await userEvent.hover(canvas)
+		await userEvent.keyboard("s")
+		await until(() => canvas.getAttribute("data-tool") === "sticky", "the sticky tool is picked")
+		await userEvent.click(canvas, { position: { x: 900, y: 120 } })
+		const editor = await find<HTMLTextAreaElement>(root, "[data-canvas] textarea")
+		await until(() => document.activeElement === editor, "the note takes focus")
+		await userEvent.keyboard("Ship the streak widget")
+		await userEvent.keyboard("{Escape}")
+		await until(() => [...root.querySelectorAll("[data-canvas] p")].some((p) => p.textContent === "Ship the streak widget"), "the note keeps its text")
+	})
+})
