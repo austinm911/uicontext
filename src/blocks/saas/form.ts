@@ -16,6 +16,12 @@ export const emailProblem = (value: string): string | undefined =>
 export const requiredProblem = (value: string, sentence: string): string | undefined =>
 	value.trim() === "" ? sentence : undefined
 
+/** "$1,234.50", or "$12" when `whole` and the amount has no cents. Amounts are in major units. */
+export const formatMoney = (amount: number, currency: string, options: { readonly whole?: boolean; readonly locale?: string } = {}) => {
+	const cents = !(options.whole === true && Number.isInteger(amount))
+	return new Intl.NumberFormat(options.locale, { style: "currency", currency, minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 }).format(amount)
+}
+
 /** A FormField's `error`, only when there is one (the field takes no `undefined`). */
 export const errorOf = (problem: string | undefined): { readonly error?: string } => (problem === undefined ? {} : { error: problem })
 

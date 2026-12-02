@@ -151,4 +151,28 @@ export const blocks = {
 		files: [],
 		uses: ["popover", "button"],
 	},
+	pricing: {
+		title: "Pricing",
+		description: "Three plans with a monthly or yearly switch, a feature comparison and common questions.",
+		category: "billing",
+		source: "src/blocks/saas/Pricing.ts",
+		files: [],
+		uses: ["segmented-control", "badge", "button"],
+	},
+	checkout: {
+		title: "Checkout",
+		description: "Plan, seats, promo code, tax and total beside billing details, ready for your payment provider’s card fields.",
+		category: "billing",
+		source: "src/blocks/saas/Checkout.ts",
+		files: [],
+		uses: ["form-controls", "segmented-control", "button"],
+	},
+	billing: {
+		title: "Billing page",
+		description: "Current plan, usage meters, payment method, invoices to download, and a cancel flow that says what happens.",
+		category: "billing",
+		source: "src/blocks/saas/Billing.ts",
+		files: [],
+		uses: ["settings", "usage", "dialog", "radio-group", "badge"],
+	},
 } as const

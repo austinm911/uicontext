@@ -94,7 +94,7 @@ export const WelcomeChecklistPreview = Html.component({
 	message: ChecklistMessage,
 }).make({
 	init: () => ({
-		done: previewState("") === "done" ? startingSteps.map((s) => s.id) : startingSteps.filter((s) => s.done).map((s) => s.id),
+		done: startingSteps.filter((s) => s.done).map((s) => s.id),
 		hidden: false,
 	}),
 	update: {
@@ -111,7 +111,7 @@ export const WelcomeChecklistPreview = Html.component({
 					props: {
 						name: worstCase ? "Maximiliana" : "Ada",
 						workspace: worstCase ? "Consolidated Logistics Holdings — North American Freight Operations" : "Larkspur Studio",
-						steps: startingSteps.map((s) => ({ ...s, done: model.done.includes(s.id) })),
+						steps: startingSteps.map((s) => ({ ...s, done: previewState("") === "done" || model.done.includes(s.id) })),
 						help: [
 							{ id: "guide", title: "Read the guide", description: "Ten minutes from blank to your first project.", href: "#guide", icon: "file" },
 							{ id: "templates", title: "Browse templates", description: "Client portals, sprint boards and content calendars.", href: "#templates", icon: "folder" },

@@ -26,6 +26,9 @@ const previews = {
 	"workspace-setup": Component.lazy("WorkspaceSetupPreview", () => import("./block-previews/saas/Onboarding.ts").then((m) => m.WorkspaceSetupPreview)),
 	"welcome-checklist": Component.lazy("WelcomeChecklistPreview", () => import("./block-previews/saas/Onboarding.ts").then((m) => m.WelcomeChecklistPreview)),
 	"tour-hint": Component.lazy("TourHintPreview", () => import("./block-previews/saas/Onboarding.ts").then((m) => m.TourHintPreview)),
+	pricing: Component.lazy("PricingPreview", () => import("./block-previews/saas/Billing.ts").then((m) => m.PricingPreview)),
+	checkout: Component.lazy("CheckoutPreview", () => import("./block-previews/saas/Billing.ts").then((m) => m.CheckoutPreview)),
+	billing: Component.lazy("BillingPreview", () => import("./block-previews/saas/Billing.ts").then((m) => m.BillingPreview)),
 } as const satisfies Record<BlockSlug, unknown>
 
 export const preloadBlockDemo = (slug: BlockSlug): Promise<void> => previews[slug].preload()

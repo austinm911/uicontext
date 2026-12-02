@@ -111,7 +111,7 @@ export const TwoFactorSetupPreview = Html.component({
 	model: Schema.Struct({ outcome: Schema.NullOr(Outcome), code: Schema.String, codes: Schema.Boolean }),
 	message: SetupMessage,
 }).make({
-	init: () => ({ outcome: null, code: "", codes: previewState("") === "codes" }),
+	init: () => ({ outcome: null, code: "", codes: false }),
 	update: {
 		RequestedVerify: ($, { code }) => $.evolve({ outcome: pending("verify"), code }).run(settle("verify")),
 		RequestedFinish: ($) => $.evolve({ outcome: pending("finish") }).run(settle("finish")),
@@ -124,7 +124,7 @@ export const TwoFactorSetupPreview = Html.component({
 		outcome?._tag === "Accepted" && outcome.request === "finish"
 			? AuthFrame(h, { brand, children: [AuthHeader(h, { icon: "shield", title: "Two-step verification is on", lede: "Next time you sign in, have your phone ready." })] })
 			: TwoFactorSetup(h, {
-					props: { brand, qrCode: sampleQr, secret: "JBSWY3DPEHPK3PXPKL4Q", links: { cancel: "#settings" }, outcome, ...(codes ? { recoveryCodes } : {}) },
+					props: { brand, qrCode: sampleQr, secret: "JBSWY3DPEHPK3PXPKL4Q", links: { cancel: "#settings" }, outcome, ...(codes || previewState("") === "codes" ? { recoveryCodes } : {}) },
 					onEmit: {
 						RequestedVerify: ({ code }) => SetupMessage.RequestedVerify({ code }),
 						RequestedFinish: () => SetupMessage.RequestedFinish(),
