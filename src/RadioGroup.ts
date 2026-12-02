@@ -81,8 +81,8 @@ const styles = stylex.create({
 		scale: { default: 1, ":is([data-starting-style])": 0.4, ":is([data-ending-style])": 0.4 },
 		opacity: { default: 1, ":is([data-starting-style])": 0, ":is([data-ending-style])": 0 },
 		transitionProperty: "scale, opacity",
-		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
+		transitionDuration: motion.base,
+		transitionTimingFunction: motion.easeOut,
 	},
 })
 

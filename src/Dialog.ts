@@ -27,8 +27,8 @@ const styles = stylex.create({
 		backgroundColor: "rgb(0 0 0 / 0.4)",
 		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
 		transitionProperty: "opacity",
-		transitionDuration: motion.base,
-		transitionTimingFunction: motion.ease,
+		transitionDuration: { default: motion.enter, ":is([data-ending-style])": motion.exit },
+		transitionTimingFunction: motion.easeOut,
 	},
 	// centers the window; presses beside it fall through to the backdrop. On a phone the window sits
 	// at the bottom, full width, where a thumb reaches its actions.
@@ -56,13 +56,19 @@ const styles = stylex.create({
 		fontSize: font.base,
 		pointerEvents: "auto",
 		outline: "none",
-		// enter and exit: the window stays shown until these finish; on a phone it rises from the edge
+		// enter and exit: the window stays shown until these finish. It grows in place, centered, and
+		// leaves faster than it came; on a phone it rises from the edge like a sheet.
 		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
-		scale: { default: 1, ":is([data-starting-style], [data-ending-style])": { default: 0.97, "@media (max-width: 640px)": 1 } },
-		translate: { default: "0 0", ":is([data-starting-style], [data-ending-style])": { default: "0 0", "@media (max-width: 640px)": "0 24px" } },
-		transitionProperty: "opacity, scale, translate",
-		transitionDuration: motion.base,
-		transitionTimingFunction: motion.ease,
+		transform: {
+			default: "none",
+			":is([data-starting-style], [data-ending-style])": {
+				default: `scale(${motion.pop})`,
+				"@media (max-width: 640px)": `translateY(calc(${motion.shift} * 6))`,
+			},
+		},
+		transitionProperty: "opacity, transform",
+		transitionDuration: { default: motion.enter, ":is([data-ending-style])": motion.exit },
+		transitionTimingFunction: { default: motion.easeOut, "@media (max-width: 640px)": motion.easeDrawer },
 	},
 	sm: { width: { default: "min(92vw, 400px)", "@media (max-width: 640px)": "100%" } },
 	md: { width: { default: "min(92vw, 560px)", "@media (max-width: 640px)": "100%" } },
@@ -71,6 +77,7 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.lg, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg },
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
 	body: { paddingInline: space.xxl, paddingBlock: space.xl },
+	instant: { transitionProperty: "none" },
 	footer: {
 		display: "flex",
 		flexWrap: "wrap",
@@ -106,6 +113,11 @@ export interface DialogOptions<M, C extends View.Children<M>> {
 	readonly children: C
 	/** StyleX styles applied after the dialog's own. */
 	readonly style?: Style
+	/**
+	 * Opens and closes at once, without fading or growing: for a dialog people open many times a day
+	 * from the keyboard, such as a command menu.
+	 */
+	readonly instant?: boolean
 }
 
 /**
@@ -162,14 +174,14 @@ export const Dialog = <M, C extends View.Children<M>>(h: Html.H<M>, options: Dia
 					role: options.alert === true ? "alertdialog" : undefined,
 				})
 				.children(
-					dialog.backdrop(h.div)?.attrs(sx(styles.backdrop)),
+					dialog.backdrop(h.div)?.attrs(sx(styles.backdrop, options.instant === true && styles.instant)),
 					dialog
 						.viewport(h.div)
 						.attrs(sx(styles.viewport))
 						.children(
 							dialog
 								.popup(h.div)
-								.attrs(sx(styles.dialog, styles[options.size ?? "md"], options.style))
+								.attrs(sx(styles.dialog, styles[options.size ?? "md"], options.instant === true && styles.instant, options.style))
 								.children(options.children),
 						),
 				),

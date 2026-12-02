@@ -102,17 +102,18 @@ const styles = stylex.create({
 		pointerEvents: "auto",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
-		// slides up and fades in; leaves the same way
+		// rises and fades in, and leaves the same way, faster: transitions, so a toast that arrives while
+		// another is still moving picks up from where it is
 		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
 		translate: {
 			default: "0 0",
-			":is([data-starting-style])": "0 12px",
-			":is([data-ending-style])": "0 6px",
+			":is([data-starting-style])": `0 calc(${motion.shift} * 3)`,
+			":is([data-ending-style])": `0 calc(${motion.shift} * 1.5)`,
 		},
-		scale: { default: 1, ":is([data-ending-style])": 0.98 },
+		scale: { default: 1, ":is([data-ending-style])": motion.pop },
 		transitionProperty: { default: "opacity, translate, scale, transform", ":is([data-swiping])": "none" },
-		transitionDuration: motion.slow,
-		transitionTimingFunction: motion.ease,
+		transitionDuration: { default: motion.drawer, ":is([data-ending-style])": motion.slow },
+		transitionTimingFunction: motion.easeOut,
 		// a sideways swipe moves it, and fades it as it goes
 		transform: "translateX(var(--toast-swipe, 0px))",
 		touchAction: "pan-y",
@@ -156,6 +157,8 @@ const SwipeToDismiss = Mount.makeStream("Toast.SwipeToDismiss", {}, (text: HTMLE
 				let dx = 0
 				const set = (x: number) => node.style.setProperty("--toast-swipe", `${x}px`)
 				const down = (event: PointerEvent) => {
+					// a second finger mid-swipe doesn't restart it
+					if (start !== null) return
 					if (event.button !== 0 || (event.target instanceof Element && event.target.closest("button, a, input") !== null)) return
 					start = { x: event.clientX, y: event.clientY, t: event.timeStamp, id: event.pointerId }
 					dx = 0
@@ -181,7 +184,8 @@ const SwipeToDismiss = Mount.makeStream("Toast.SwipeToDismiss", {}, (text: HTMLE
 					const speed = Math.abs(dx) / Math.max(1, event.timeStamp - start.t)
 					start = null
 					delete node.dataset["swiping"]
-					if (Math.abs(dx) >= SWIPE_DISMISS || (Math.abs(dx) > 16 && speed > 0.5)) {
+					// far enough, or a quick flick: speed is in pixels per millisecond
+					if (Math.abs(dx) >= SWIPE_DISMISS || (Math.abs(dx) > 8 && speed > 0.11)) {
 						set(Math.sign(dx) * (node.offsetWidth + 32))
 						node.querySelector<HTMLButtonElement>("[data-toast-close]")?.click()
 					} else {

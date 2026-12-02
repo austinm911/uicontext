@@ -23,8 +23,9 @@ import { GlyphView } from "../Glyph.ts"
 import { EmptyState } from "../Layout.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
+import { motionStyles } from "../Motion.ts"
 import { showToast, ToastProvider } from "../Toast.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { filterItems } from "./Filter.ts"
 import { Peek } from "./Peek.ts"
@@ -876,7 +877,6 @@ const TableAgent = Agent.contract({
 
 // --- styles ----------------------------------------------------------------------------------------------
 
-const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
 
 const styles = stylex.create({
 	root: {
@@ -1109,7 +1109,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		fontWeight: 500,
 	},
-	chevron: { width: 12, color: color.faint, fontSize: font.xs, transitionProperty: "rotate", transitionDuration: motion.fast },
+	chevron: { width: 12, color: color.faint, fontSize: font.xs },
 	chevronClosed: { rotate: "-90deg" },
 	groupCount: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
 	groupAdd: {
@@ -1328,10 +1328,6 @@ const styles = stylex.create({
 	},
 	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: { default: "none", ":focus": "2px solid transparent" } },
 	menu: {
-		// opens with a short fade and lift from the trigger
-		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "160ms",
-		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
 		width: 240,
 		overflow: "hidden",
 		borderRadius: radius.lg,
@@ -1368,8 +1364,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		cursor: "default",
 		outline: { default: "none", ":focus": "2px solid transparent" },
-		transitionProperty: "background-color",
-		transitionDuration: motion.fast,
+		// no fade: the highlight keeps up with the arrow keys
 		backgroundColor: {
 			default: "transparent",
 			":is([data-highlighted])": color.hover,
@@ -2962,7 +2957,7 @@ export const Table = Html.component({
 										.children(
 											menu
 												.popup(h.div)
-												.attrs(sx(styles.menu))
+												.attrs(sx(motionStyles.popup, styles.menu))
 												.children(
 													targetCount > 1 &&
 														h.div

@@ -6,7 +6,8 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Glyph, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
-import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { motionStyles } from "./Motion.ts"
+import { color, font, radius, shadow, space } from "./tokens.stylex.ts"
 
 export const PickerOption = Schema.Struct({ value: Schema.String, label: Schema.String, glyph: Glyph })
 export type PickerOption = typeof PickerOption.Type
@@ -60,7 +61,6 @@ const PickerAgent = Agent.contract({
 	},
 })
 
-const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
 
 const styles = stylex.create({
 	trigger: {
@@ -78,19 +78,13 @@ const styles = stylex.create({
 		fontSize: font.base,
 		textAlign: "start",
 		cursor: "default",
-		transitionProperty: "background-color",
-		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
+		// no fade: the highlight keeps up with the arrow keys
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	compact: { height: { default: 28, "@media (pointer: coarse)": 40 }, width: "auto", paddingInline: space.sm },
 	label: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	disabled: { opacity: 0.5, cursor: "not-allowed", backgroundColor: { default: "transparent", ":hover": "transparent" } },
 	content: {
-		// opens with a short fade and lift from the trigger
-		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "160ms",
-		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
 		width: 240,
 		margin: 0,
 		padding: 0,
@@ -102,7 +96,6 @@ const styles = stylex.create({
 		backgroundColor: color.overlay,
 		color: color.fg,
 		boxShadow: shadow.lg,
-		transformOrigin: "var(--transform-origin, top left)",
 	},
 	input: {
 		boxSizing: "border-box",
@@ -229,7 +222,7 @@ export const Picker = Html.component({
 						.children(
 							menu
 								.popup(h.div)
-								.attrs(sx(styles.content))
+								.attrs(sx(motionStyles.popup, styles.content))
 								.children(
 									menu.input(h.input).attrs({
 										placeholder: readOnly === true ? `Find a ${name.toLowerCase()}…` : `Change ${name.toLowerCase()}…`,

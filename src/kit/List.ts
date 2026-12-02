@@ -20,6 +20,7 @@ import {
 import { GlyphView } from "../Glyph.ts"
 import { EmptyState } from "../Layout.ts"
 import { sx } from "../Sx.ts"
+import { motionStyles } from "../Motion.ts"
 import { ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
@@ -470,7 +471,6 @@ const ListAgent = Agent.contract({
 
 // --- the component -----------------------------------------------------------------------------------------
 
-const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
 
 const NARROW = "@media (max-width: 640px)"
 
@@ -525,9 +525,7 @@ const styles = stylex.create({
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		backgroundColor: { default: "transparent", ":hover": color.hover },
-		transitionProperty: "background-color",
-		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
+		// no fade: the highlight keeps up with the arrow keys
 	},
 	rowSelected: { backgroundColor: { default: color.selected, ":hover": color.selected } },
 	rowPeeked: { boxShadow: `inset 2px 0 0 ${color.accent}` },
@@ -560,8 +558,6 @@ const styles = stylex.create({
 		width: 12,
 		color: color.faint,
 		fontSize: font.xs,
-		transitionProperty: "rotate",
-		transitionDuration: { default: motion.fast, "@media (prefers-reduced-motion: reduce)": "0s" },
 	},
 	chevronClosed: { rotate: "-90deg" },
 	count: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
@@ -746,10 +742,6 @@ const styles = stylex.create({
 	},
 	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: { default: "none", ":focus": "2px solid transparent" } },
 	menu: {
-		// opens with a short fade and lift from the trigger
-		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "160ms",
-		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
 		width: 248,
 		overflow: "hidden",
 		borderRadius: radius.lg,
@@ -1693,7 +1685,7 @@ export const List = Html.component({
 											.children(
 												menu
 													.popup(h.div)
-													.attrs(sx(styles.menu))
+													.attrs(sx(motionStyles.popup, styles.menu))
 													.children(
 														menu.input(h.input).attrs({
 															placeholder:
