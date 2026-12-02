@@ -77,7 +77,14 @@ const initialsOf = (name: string) =>
 /** An agent's avatar. Decorative: the agent's name always sits beside it. */
 export const AgentAvatar = <M>(
 	h: Html.H<M>,
-	agent: { readonly id: string; readonly name: string; readonly picture?: AgentPicture | undefined },
+	agent: {
+		/** the agent's id: it picks the initial's color */
+		readonly id: string
+		/** the agent's name: its first letter shows without a picture */
+		readonly name: string
+		/** an image or an emoji; a colored initial when left out */
+		readonly picture?: AgentPicture | undefined
+	},
 	size: "sm" | "md" | "lg" = "md",
 ) => {
 	let hash = 0
@@ -103,10 +110,13 @@ export const AgentAvatar = <M>(
 // ---------------------------------------------------------------------------
 
 export const AgentCardProps = Schema.Struct({
+	/** identifies the agent in the events the card sends */
 	id: Schema.String,
+	/** the agent's name, as the card's heading */
 	name: Schema.String,
 	/** one line: what it does */
 	description: Schema.optional(Schema.String),
+	/** an image or an emoji; a colored initial when left out */
 	picture: Schema.optional(AgentPicture),
 	/** "Active", "Draft", "Paused", "Working", "Needs you" */
 	status: Schema.optional(Schema.Struct({ tone: Tone, label: Schema.String })),
@@ -139,7 +149,9 @@ const AgentCardMessage = UiSchema.TaggedEnum({
 })
 
 export const AgentCardEvents = UiSchema.TaggedEnum({
+	/** the person starred the agent as primary (`on`) or took the star back */
 	RequestedPrimary: { id: Schema.String, on: Schema.Boolean },
+	/** the person asked for access to the agent */
 	RequestedAccess: { id: Schema.String },
 })
 
@@ -406,11 +418,15 @@ export const AgentEditorPending = Schema.Literals([
 ])
 
 export const AgentEditorProps = Schema.Struct({
+	/** identifies the agent in the events the editor sends */
 	id: Schema.String,
+	/** the agent's name, as the first field */
 	name: Schema.String,
 	/** leave out to hide the field */
 	description: Schema.optional(Schema.String),
+	/** an image or an emoji; a colored initial when left out */
 	picture: Schema.optional(AgentPicture),
+	/** what the agent is told to do: the text, its label and hint, and tokens to insert */
 	instructions: Schema.Struct({
 		value: Schema.String,
 		/** "Instructions", "Directive" */
@@ -421,6 +437,7 @@ export const AgentEditorProps = Schema.Struct({
 		/** what "Insert" offers at the caret: { insert: "{Company}", label: "Company" } */
 		tokens: Schema.optional(Schema.Array(Schema.Struct({ insert: Schema.String, label: Schema.String }))),
 	}),
+	/** the model it runs on, picked from `options`; leave out to hide the field */
 	model: Schema.optional(
 		Schema.Struct({
 			value: Schema.String,
@@ -429,7 +446,9 @@ export const AgentEditorProps = Schema.Struct({
 			options: Schema.Array(AgentOption),
 		}),
 	),
+	/** more settings, each one of a few options: "Reply in" with Thread or Channel */
 	choices: Schema.optional(Schema.Array(AgentChoice)),
+	/** the tools it may use, each switched on or off */
 	tools: Schema.optional(
 		Schema.Struct({
 			label: Schema.optional(Schema.String),
@@ -437,6 +456,7 @@ export const AgentEditorProps = Schema.Struct({
 			items: Schema.Array(AgentTool),
 		}),
 	),
+	/** the pages, files and sources it reads from */
 	knowledge: Schema.optional(
 		Schema.Struct({
 			label: Schema.optional(Schema.String),
@@ -446,6 +466,7 @@ export const AgentEditorProps = Schema.Struct({
 			addLabel: Schema.optional(Schema.String),
 		}),
 	),
+	/** draft, published, changed or locked, with a label and a note */
 	version: Schema.optional(AgentVersion),
 	/** what this person may do; anything absent is hidden or read-only */
 	can: Schema.Array(AgentEditorAction),
@@ -520,15 +541,21 @@ export const AgentEditorEvents = UiSchema.TaggedEnum({
 		description: Schema.optional(Schema.String),
 		instructions: Schema.optional(Schema.String),
 	},
+	/** the person picked another model */
 	RequestedModel: { id: Schema.String, model: Schema.String },
+	/** the person switched a tool on or off */
 	RequestedTool: { id: Schema.String, tool: Schema.String, on: Schema.Boolean },
+	/** the person picked an option for one of `choices` */
 	RequestedChoice: { id: Schema.String, choice: Schema.String, value: Schema.String },
 	/** open the app's own picker for a page, file or source */
 	RequestedAddKnowledge: { id: Schema.String },
+	/** the person removed a source from knowledge */
 	RequestedRemoveKnowledge: { id: Schema.String, source: Schema.String },
+	/** the person published the draft */
 	RequestedPublish: { id: Schema.String },
 	/** the live version is locked: open a draft of it */
 	RequestedEdit: { id: Schema.String },
+	/** the person confirmed deleting the agent */
 	RequestedDelete: { id: Schema.String },
 })
 

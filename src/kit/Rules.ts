@@ -59,11 +59,15 @@ export const ToolRulesProps = Schema.Struct({
 	agentId: Schema.optional(Schema.String),
 	/** "Tools", "GitHub server" */
 	label: Schema.String,
+	/** a line under the heading: what these rules control */
 	description: Schema.optional(Schema.String),
+	/** the modes a tool can be in; Ask first, Allow and Block by default */
 	modes: Schema.optional(Schema.Array(RuleMode)),
+	/** each tool, with its mode or the mode it inherits */
 	rules: Schema.Array(ToolRule),
 	/** what the viewer may do: "edit" changes modes */
 	can: Can(["edit"]),
+	/** why the viewer can't edit, shown instead of the controls */
 	readOnlyReason: Schema.optional(Schema.String),
 	/** what still asks no matter what: "Sending money always asks." */
 	note: Schema.optional(Schema.String),
@@ -81,6 +85,7 @@ export const ToolRulesMessage = UiSchema.TaggedEnum({
 })
 
 export const ToolRulesEvents = UiSchema.TaggedEnum({
+	/** the person picked a mode for a tool */
 	RequestedMode: { id: Schema.String, mode: Schema.String },
 	/** stop setting a mode here and inherit */
 	RequestedReset: { id: Schema.String },
@@ -514,10 +519,13 @@ export const RuleCase = Schema.Struct({
 export type RuleCase = typeof RuleCase.Type
 
 export const PlainRulesProps = Schema.Struct({
+	/** the id agents see this by; `plain-rules:<label>` when left out */
 	agentId: Schema.optional(Schema.String),
 	/** "Permission rules" */
 	label: Schema.String,
+	/** a line under the heading: what these rules control */
 	description: Schema.optional(Schema.String),
+	/** the lists of rules in plain words, such as Allow, Ask first and Never */
 	lists: Schema.Array(RuleList),
 	/** longest rule, in characters; 1,000 by default */
 	maxLength: Schema.optional(Schema.Number),
@@ -527,6 +535,7 @@ export const PlainRulesProps = Schema.Struct({
 	recent: Schema.optional(Schema.Array(RuleCase)),
 	/** what the viewer may do: "edit" adds and removes rules */
 	can: Can(["edit"]),
+	/** why the viewer can't edit, shown instead of the controls */
 	readOnlyReason: Schema.optional(Schema.String),
 	/**
 	 * the app's answers to requests, one per request; the request id is the list's id for
@@ -536,6 +545,7 @@ export const PlainRulesProps = Schema.Struct({
 	outcomes: Schema.optional(Schema.Array(Outcome)),
 	/** for the dates rules were added */
 	locale: Schema.optional(Schema.String),
+	/** the time zone for the dates rules were added; the reader's own when left out */
 	timeZone: Schema.optional(Schema.String),
 })
 export type PlainRulesProps = typeof PlainRulesProps.Type
@@ -558,7 +568,9 @@ export const PlainRulesMessage = UiSchema.TaggedEnum({
 })
 
 export const PlainRulesEvents = UiSchema.TaggedEnum({
+	/** the person wrote a new rule into a list */
 	RequestedAdd: { list: Schema.String, text: Schema.String },
+	/** the person removed a rule */
 	RequestedRemove: { list: Schema.String, id: Schema.String },
 })
 

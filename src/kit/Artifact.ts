@@ -39,23 +39,31 @@ export type ArtifactAction = typeof ArtifactAction.Type
 
 export const ArtifactOrigin = Schema.Struct({ label: Schema.String, href: Schema.optional(Schema.String) })
 
-const kindLabels: ReadonlyMap<string, string> = new Map([
-	["document", "Doc"],
-	["deck", "Deck"],
-	["spreadsheet", "Sheet"],
-	["model", "Model"],
-	["chart", "Chart"],
-	["dashboard", "Dash"],
-	["image", "Image"],
-	["video", "Video"],
-	["page", "Page"],
-	["report", "Report"],
-	["pull-request", "PR"],
-	["code", "Code"],
-	["file", "File"],
-	["app", "App"],
+// Each kind's mark, drawn on a 16-pixel grid with a 1.5 stroke: a page, a slide, a grid, bars
+const PAGE = "M4 1.75h5.5l2.75 2.75v9.75H4z M9.5 1.75V4.5h2.75"
+const kindPaths: ReadonlyMap<string, string> = new Map([
+	["document", `${PAGE} M6 8h4 M6 10.5h4`],
+	["page", `${PAGE} M6 8h4 M6 10.5h2.5`],
+	["report", `${PAGE} M6.25 12V10 M8 12V8 M9.75 12V9`],
+	["file", PAGE],
+	["deck", "M2 2.75h12v8.5H2z M8 11.25v2.5 M5.5 13.75h5"],
+	["spreadsheet", "M2.25 2.75h11.5v10.5H2.25z M2.25 6.25h11.5 M2.25 9.75h11.5 M6.25 2.75v10.5"],
+	["model", "M8 1.75l5.5 3v6.5l-5.5 3-5.5-3v-6.5z M2.5 4.75l5.5 3 5.5-3 M8 7.75v6.5"],
+	["chart", "M2.5 13.25h11 M4.75 10.75V8 M8 10.75V4.5 M11.25 10.75V6.5"],
+	["dashboard", "M2.5 2.5h4.5v6H2.5z M9 2.5h4.5v3.5H9z M9 8h4.5v5.5H9z M2.5 10.5h4.5v3H2.5z"],
+	["image", "M2.25 2.75h11.5v10.5H2.25z M10.75 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0z M2.5 11.5l3.5-3.75 3 3 1.75-1.5 2.75 2.25"],
+	["video", "M2.25 3.25h11.5v9.5H2.25z M6.75 6v4l3.5-2z"],
+	["pull-request", "M6 4a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z M6 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z M13 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z M4.5 5.5v5 M11.5 10.5v-4a2 2 0 0 0-2-2H8 M9.5 3 8 4.5 9.5 6"],
+	["code", "M5.5 4.5 2 8l3.5 3.5 M10.5 4.5 14 8l-3.5 3.5"],
+	["app", "M2.5 2.5h11v11h-11z M2.5 5.5h11"],
 ])
-const kindLabel = (kind: string) => kindLabels.get(kind) ?? `${kind.slice(0, 1).toUpperCase()}${kind.slice(1, 5)}`
+const kindPath = (kind: string) => kindPaths.get(kind) ?? PAGE
+const kindMark = <M>(h: Html.H<M>, kind: string, size: number) =>
+	h.svg
+		.attrs({ viewBox: "0 0 16 16", width: String(size), height: String(size), fill: "none", "aria-hidden": "true" })
+		.children(
+			h.path.attrs({ d: kindPath(kind), stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+		)
 
 const statusText: Record<ArtifactStatus, string> = {
 	generating: "Generating…",
@@ -104,7 +112,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		fontWeight: 500,
 	},
-	iconSmall: { width: 28, height: 28, fontSize: "10px" },
+	iconSmall: { width: 28, height: 28 },
 	preview: {
 		position: "relative",
 		aspectRatio: "16 / 10",
@@ -118,7 +126,7 @@ const styles = stylex.create({
 		justifyContent: "center",
 	},
 	image: { width: "100%", height: "100%", objectFit: "cover", display: "block" },
-	placeholderKind: { fontSize: font.lg, fontWeight: 600, color: color.faint },
+	placeholderKind: { display: "flex", color: color.faint },
 	shimmer: {
 		position: "absolute",
 		inset: 0,
@@ -286,13 +294,17 @@ const gone = (s: ArtifactStatus) => s === "deleted" || s === "unavailable"
 // ---------------------------------------------------------------------------
 
 export const ArtifactCardProps = Schema.Struct({
+	/** the id agents see this card by; `artifact:<id>` when left out */
 	agentId: Schema.optional(Schema.String),
+	/** identifies the artifact in the events it sends */
 	id: Schema.String,
 	/** document, deck, spreadsheet, chart, dashboard, image, video, page, report, pull-request, code, file, or the app's word */
 	kind: Schema.String,
+	/** the artifact's name: "Q3 planning deck" */
 	title: Schema.String,
 	/** where it opens: a real link. Without one, opening asks the app (`Opened`). */
 	href: Schema.optional(Schema.String),
+	/** generating, ready, draft, failed, blocked, deleted or unavailable; "ready" by default */
 	status: Schema.optional(ArtifactStatus),
 	/** "Version 3 · edited 2 minutes ago", "12 slides" */
 	detail: Schema.optional(Schema.String),
@@ -306,8 +318,11 @@ export const ArtifactCardProps = Schema.Struct({
 	attribution: Schema.optional(AttributionData),
 	/** where it was made: a thread, a task, a run */
 	origin: Schema.optional(ArtifactOrigin),
+	/** what the menu offers: Download, Share, Delete */
 	actions: Schema.optional(Schema.Array(ArtifactAction)),
+	/** a card, a tile with a preview, or a compact row; "card" by default */
 	layout: Schema.optional(Schema.Literals(["card", "tile", "row"])),
+	/** marks the artifact as pinned */
 	pinned: Schema.optional(Schema.Boolean),
 })
 export type ArtifactCardProps = typeof ArtifactCardProps.Type
@@ -322,7 +337,9 @@ export const ArtifactCardMessage = UiSchema.TaggedEnum({
 })
 
 export const ArtifactEvents = UiSchema.TaggedEnum({
+	/** the person opened an artifact that has no `href` */
 	Opened: { id: Schema.String },
+	/** the person picked one of `actions` */
 	RequestedAction: { id: Schema.String, action: Schema.String },
 })
 
@@ -402,7 +419,7 @@ const actionMenu = <M>(
 }
 
 const kindIcon = <M>(h: Html.H<M>, kind: string, small = false) =>
-	h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon, small && styles.iconSmall) }).children(kindLabel(kind))
+	h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon, small && styles.iconSmall) }).children(kindMark(h, kind, small ? 14 : 18))
 
 export const ArtifactCard = Html.component({
 	name: "ArtifactCard",
@@ -480,7 +497,7 @@ export const ArtifactCard = Html.component({
 					.children(
 						p.preview !== undefined && status !== "blocked"
 							? h.img.attrs({ src: p.preview.src, alt: p.preview.alt, loading: "lazy", ...sx(styles.image) })
-							: h.span.attrs({ "aria-hidden": "true", ...sx(styles.placeholderKind) }).children(kindLabel(p.kind)),
+							: h.span.attrs({ "aria-hidden": "true", ...sx(styles.placeholderKind) }).children(kindMark(h, p.kind, 32)),
 						status === "generating" && h.span.attrs({ "aria-hidden": "true", ...sx(styles.shimmer) }),
 					),
 				menu !== false && h.div.attrs(sx(styles.tileActions)).children(...menu),
@@ -518,15 +535,25 @@ export const ArtifactNotice = Schema.Struct({
 })
 
 export const ArtifactViewerProps = Schema.Struct({
+	/** the id agents see this viewer by; derived from `id` when left out */
 	agentId: Schema.optional(Schema.String),
+	/** identifies the artifact in the events it sends */
 	id: Schema.String,
+	/** document, deck, spreadsheet, image, page, code, or the app's word */
 	kind: Schema.String,
+	/** the artifact's name, as the viewer's heading */
 	title: Schema.String,
+	/** generating, ready, draft, failed, blocked, deleted or unavailable; "ready" by default */
 	status: Schema.optional(ArtifactStatus),
+	/** a line under the title: "Version 3 · edited 2 minutes ago" */
 	detail: Schema.optional(Schema.String),
+	/** earlier versions to switch between, newest first */
 	versions: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String }))),
+	/** the id of the version shown */
 	version: Schema.optional(Schema.String),
+	/** what the toolbar offers: Download, Share, Delete */
 	actions: Schema.optional(Schema.Array(ArtifactAction)),
+	/** a banner above the content, with its own actions: "Someone else edited this" */
 	notice: Schema.optional(ArtifactNotice),
 	/** what to show; leave out and fill the `body` slot instead (an editor, a table) */
 	content: Schema.optional(ArtifactContent),
@@ -534,6 +561,7 @@ export const ArtifactViewerProps = Schema.Struct({
 	pendingEdits: Schema.optional(Schema.Number),
 	/** who made it, for whom, and how */
 	attribution: Schema.optional(AttributionData),
+	/** where it was made: a thread, a task, a run */
 	origin: Schema.optional(ArtifactOrigin),
 })
 export type ArtifactViewerProps = typeof ArtifactViewerProps.Type
@@ -548,7 +576,9 @@ export const ArtifactViewerMessage = UiSchema.TaggedEnum({
 })
 
 export const ArtifactViewerEvents = UiSchema.TaggedEnum({
+	/** the person picked an action, a notice's action, Save or Discard */
 	RequestedAction: { id: Schema.String, action: Schema.String },
+	/** the person picked another version from `versions` */
 	ChoseVersion: { id: Schema.String, version: Schema.String },
 })
 

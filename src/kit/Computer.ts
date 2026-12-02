@@ -72,21 +72,27 @@ export const ComputerAction = Schema.Struct({
 export type ComputerAction = typeof ComputerAction.Type
 
 export const ComputerViewProps = Schema.Struct({
+	/** identifies the computer in the events the view sends */
 	id: Schema.String,
 	/** what it is, for the label and the image's alt: "Research bot's screen", "Browser" */
 	label: Schema.String,
+	/** what to show: a live image or stream, a recording, or an interactive frame; null before there's a screen */
 	source: Schema.optional(Schema.NullOr(ComputerSource)),
+	/** the machine's lifecycle: unassigned, booting, live, idle, asleep, maintenance, offline or ended */
 	state: ComputerState,
 	/** the product's words for the state, and why: "Updating", "Asleep: idle for 10 minutes" */
 	stateLabel: Schema.optional(Schema.String),
+	/** why it's in this state, shown under the screen: "Lost connection 2 minutes ago" */
 	reason: Schema.optional(Schema.String),
 	/** who is on screen and for whom: "Research bot is working for Ada" */
 	activity: Schema.optional(Schema.String),
 	/** the page the browser is on, shown in an address bar */
 	url: Schema.optional(Schema.String),
+	/** who drives: the agent, the person, the agent offering control, or nobody */
 	control: ComputerControl,
 	/** why the agent asks: "Sign in to your bank; I'll wait." */
 	controlNote: Schema.optional(Schema.String),
+	/** recording what the person shows: off, recording or processing, and when it stops */
 	recording: Schema.optional(
 		Schema.Struct({
 			state: Schema.Literals(["off", "recording", "processing"]),
@@ -96,11 +102,15 @@ export const ComputerViewProps = Schema.Struct({
 			note: Schema.optional(Schema.String),
 		}),
 	),
+	/** the machine's own actions: Update, Restart browser, Reset computer */
 	actions: Schema.optional(Schema.Array(ComputerAction)),
+	/** what this person may do: take or return control, and record */
 	can: Schema.Array(Schema.Literals(["take", "return", "record"])),
 	/** the person's time zone, for times shown */
 	timeZone: Schema.String,
+	/** formats times shown; the reader's own when left out */
 	locale: Schema.optional(Schema.String),
+	/** the screen's shape; "16/10" by default */
 	aspect: Schema.optional(Schema.Literals(["16/9", "16/10", "4/3"])),
 	/** opens the live view on its own (a larger window) */
 	href: Schema.optional(Schema.String),
@@ -131,11 +141,15 @@ const ComputerViewMessage = UiSchema.TaggedEnum({
 })
 
 export const ComputerViewEvents = UiSchema.TaggedEnum({
+	/** the person asked to take control, after confirming when the agent is working */
 	RequestedTakeControl: { id: Schema.String },
 	/** "I'm done" */
 	RequestedReturnControl: { id: Schema.String },
+	/** the person started recording what they show the agent */
 	RequestedStartRecording: { id: Schema.String },
+	/** the person stopped the recording */
 	RequestedStopRecording: { id: Schema.String },
+	/** the person picked one of `actions`, after confirming a destructive one */
 	RequestedAction: { id: Schema.String, action: Schema.String },
 })
 

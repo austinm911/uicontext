@@ -1,10 +1,12 @@
-import { UiSchema } from "@effect/ui"
+import { Command, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
+import { AgentRegistry } from "../../../src/agent/Agent.ts"
+import { Button } from "../../../src/Button.ts"
 import { AgentCard, AgentEditor } from "../../../src/kit/AgentEditor.ts"
 import { sx } from "../../../src/Sx.ts"
-import { space } from "../../../src/tokens.stylex.ts"
+import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 
 // K-AGENT: agents as cards in a gallery, and one agent's settings. The section owns the values, as an
@@ -25,10 +27,70 @@ const Message = UiSchema.TaggedEnum({
 	RemovedSource: { source: Schema.String },
 	Published: {},
 	Deleted: {},
+	ClickedReadAsAgent: {},
+	CompletedReadAsAgent: { seen: Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String, actions: Schema.Array(Schema.Struct({ name: Schema.String, description: Schema.String })) })) },
+	ClickedActAsAgent: {},
+	CompletedActAsAgent: { outcome: Schema.String },
 })
+
+const Seen = Schema.Struct({
+	id: Schema.String,
+	label: Schema.String,
+	actions: Schema.Array(Schema.Struct({ name: Schema.String, description: Schema.String })),
+})
+
+const CARDS = "gallery-agent-card-"
+
+// What a browser agent reads from the page's tools: the cards' ids, labels and the actions open now
+const ReadAsAgent = Command.make("AgentSection.ReadAsAgent", {}, () =>
+	Effect.gen(function* () {
+		const registry = yield* AgentRegistry
+		const seen = registry
+			.list()
+			.filter((entry) => entry.id.startsWith(CARDS))
+			.map((entry) => ({
+				id: entry.id,
+				label: entry.label(),
+				actions: entry.actions().map((a) => ({ name: a.name, description: a.description })),
+			}))
+		return Message.CompletedReadAsAgent({ seen })
+	}),
+)
+
+// One step an agent takes through the same contract: ask for access to Month-end close
+const ActAsAgent = Command.make("AgentSection.ActAsAgent", {}, () =>
+	Effect.gen(function* () {
+		const registry = yield* AgentRegistry
+		const entry = registry.get(`${CARDS}finance`)
+		if (entry === undefined) return Message.CompletedActAsAgent({ outcome: "The card isn't on the page." })
+		return yield* entry.act("ClickedRequestAccess", {}, undefined).pipe(
+			Effect.match({
+				onSuccess: () => Message.CompletedActAsAgent({ outcome: "The agent asked for access to Month-end close." }),
+				onFailure: (error) => Message.CompletedActAsAgent({ outcome: error.message }),
+			}),
+		)
+	}),
+)
 
 const styles = stylex.create({
 	cards: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))", gap: space.md },
+	agent: {
+		display: "flex",
+		flexDirection: "column",
+		gap: space.md,
+		padding: space.lg,
+		borderRadius: radius.lg,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+	},
+	agentHead: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+	agentTitle: { margin: 0, marginInlineEnd: "auto", fontSize: font.base, fontWeight: 600, color: color.fg },
+	muted: { margin: 0, fontSize: font.sm, color: color.muted },
+	seen: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
+	entry: { display: "flex", flexDirection: "column", gap: space.xxs, fontSize: font.sm, color: color.fg },
+	id: { fontFamily: font.mono, fontSize: font.xs, color: color.muted },
+	action: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "baseline", color: color.muted },
+	code: { fontFamily: font.mono, fontSize: font.xs, color: color.fg },
 })
 
 const sources = [
@@ -53,6 +115,8 @@ export const AgentSection = Html.component({
 		knowledge: Schema.Array(Schema.String),
 		changed: Schema.Boolean,
 		deleted: Schema.Boolean,
+		seen: Schema.NullOr(Schema.Array(Seen)),
+		agentNote: Schema.NullOr(Schema.String),
 	}),
 	message: Message,
 }).make({
@@ -70,6 +134,8 @@ export const AgentSection = Html.component({
 		knowledge: ["playbook", "accounts"],
 		changed: true,
 		deleted: false,
+		seen: null,
+		agentNote: null,
 	}),
 	update: {
 		Starred: ($, { id, on }) => $.evolve({ primary: on ? id : "" }),
@@ -94,6 +160,10 @@ export const AgentSection = Html.component({
 		RemovedSource: ($, { source }) => $.evolve({ knowledge: (k) => k.filter((x) => x !== source), changed: true }),
 		Published: ($) => $.evolve({ changed: false }),
 		Deleted: ($) => $.evolve({ deleted: true }),
+		ClickedReadAsAgent: ($) => $.run(ReadAsAgent.make()),
+		CompletedReadAsAgent: ($, { seen }) => $.evolve({ seen }),
+		ClickedActAsAgent: ($) => $.run(ActAsAgent.make()),
+		CompletedActAsAgent: ($, { outcome }) => $.evolve({ agentNote: outcome }).run(ReadAsAgent.make()),
 	},
 	view: (h, model) =>
 		Section(h, {
@@ -157,7 +227,36 @@ export const AgentSection = Html.component({
 							},
 						}),
 					),
-				!model.deleted &&
+				h.props.example !== "agent-editor" &&
+					h.section.attrs({ "aria-label": "What an agent sees", ...sx(styles.agent) }).children(
+						h.div.attrs(sx(styles.agentHead)).children(
+							h.h3.attrs(sx(styles.agentTitle)).children("What an agent sees"),
+							Button(h, { size: "sm" }).on("click", Message.ClickedReadAsAgent()).children("Read the page"),
+							Button(h, { size: "sm" })
+								.disabled(model.asked)
+								.on("click", Message.ClickedActAsAgent())
+								.children("Ask for access as an agent"),
+						),
+						model.seen === null
+							? h.p.attrs(sx(styles.muted)).children(
+								"Each card publishes its state and the actions open right now. Read the page to see them as a browser agent does.",
+							)
+							: h.ul.attrs(sx(styles.seen)).children(
+								model.seen.map((entry) =>
+									h.li.key(entry.id).attrs(sx(styles.entry)).children(
+										h.span.children(h.strong.children(entry.label), " ", h.span.attrs(sx(styles.id)).children(entry.id)),
+										entry.actions.length === 0
+											? h.span.attrs(sx(styles.action)).children("Nothing to do here right now")
+											: entry.actions.map((a) =>
+												h.span.key(a.name).attrs(sx(styles.action)).children(h.code.attrs(sx(styles.code)).children(a.name), a.description),
+											),
+									),
+								),
+							),
+						model.agentNote !== null && h.p.attrs({ role: "status", ...sx(styles.muted) }).children(model.agentNote),
+					),
+				h.props.example === "agent-editor" &&
+					!model.deleted &&
 					AgentEditor(h, {
 						props: {
 							id: "research",

@@ -55,9 +55,13 @@ export type InlineAiPreset = typeof InlineAiPreset.Type
 export const KeepOption = Schema.Struct({ id: Schema.String, label: Schema.String })
 
 export const InlineAiProps = Schema.Struct({
+	/** the id agents see this by; `inline-ai:<id>` when left out */
 	agentId: Schema.optional(Schema.String),
+	/** identifies the run in the events it sends */
 	id: Schema.String,
+	/** a prompt and answer under a selection, or a table cell that generates its value; "block" by default */
 	variant: Schema.optional(Schema.Literals(["block", "cell"])),
+	/** where the run stands: idle, waiting, streaming, proposed, succeeded, kept, discarded, failed or refused */
 	status: InlineAiStatus,
 	/** the answer so far, as Markdown */
 	result: Schema.String,
@@ -69,6 +73,7 @@ export const InlineAiProps = Schema.Struct({
 	presets: Schema.optional(Schema.Array(InlineAiPreset)),
 	/** how to keep it; the first is the main one (default: "Keep") */
 	keepOptions: Schema.optional(Schema.Array(KeepOption)),
+	/** hint text in the empty prompt; "Ask AI to edit or write…" when left out */
 	placeholder: Schema.optional(Schema.String),
 	/** for failed and refused: what went wrong and what to do, as a sentence */
 	notice: Schema.optional(Schema.String),
@@ -76,7 +81,9 @@ export const InlineAiProps = Schema.Struct({
 	usage: Schema.optional(Schema.String),
 	/** when it was generated, as an ISO timestamp: "Generated Nov 29, 10:00 AM" */
 	generatedAt: Schema.optional(Schema.String),
+	/** formats `generatedAt`; the reader's own when left out */
 	locale: Schema.optional(Schema.String),
+	/** the time zone for `generatedAt`; the reader's own when left out */
 	timeZone: Schema.optional(Schema.String),
 	/** who made it, for whom, and how */
 	attribution: Schema.optional(AttributionData),
@@ -117,10 +124,13 @@ export type InlineAiMessage = typeof InlineAiMessage.Type
 export const InlineAiEvents = UiSchema.TaggedEnum({
 	/** a new run; on a proposal, the prompt refines it */
 	RequestedGenerate: { id: Schema.String, prompt: Schema.String, preset: Schema.NullOr(Schema.String) },
+	/** the person kept the answer, with one of `keepOptions` */
 	RequestedKeep: { id: Schema.String, option: Schema.String },
 	/** a new run with the same prompt */
 	RequestedRetry: { id: Schema.String, prompt: Schema.String },
+	/** the person discarded the answer */
 	RequestedDiscard: { id: Schema.String },
+	/** the person stopped the run */
 	RequestedStop: { id: Schema.String },
 })
 

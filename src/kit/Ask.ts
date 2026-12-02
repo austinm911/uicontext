@@ -19,7 +19,10 @@ const AskMessage = UiSchema.TaggedEnum({
 	SubmittedText: {},
 })
 
-export const AskEvents = UiSchema.TaggedEnum({ Answered: { value: Schema.String } })
+export const AskEvents = UiSchema.TaggedEnum({
+	/** the person answered: an option's value, or what they typed */
+	Answered: { value: Schema.String },
+})
 
 const styles = stylex.create({
 	card: {
@@ -81,7 +84,9 @@ const AskAgent = Agent.contract({
 export const Ask = Html.component({
 	name: "Ask",
 	props: Schema.Struct({
+		/** identifies the question, for agents and for the answer */
 		id: Schema.String,
+		/** what the agent needs to know, as a question */
 		question: Schema.String,
 		/** choices to pick from; without them, the person types an answer */
 		options: Schema.optional(Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String }))),

@@ -91,9 +91,13 @@ const termStyles = stylex.create({
 export const Terminal = <M>(
 	h: Html.H<M>,
 	options: {
+		/** the log's accessible name: "Terminal" */
 		readonly label: string
+		/** the commands and their output, oldest first */
 		readonly entries: ReadonlyArray<TerminalEntry>
+		/** "loading" shows a placeholder; "ready" by default */
 		readonly status?: "loading" | "ready"
+		/** what shows before anything has run; "Nothing has run yet" when left out */
 		readonly empty?: { readonly title: string; readonly hint?: string }
 		/** lines are still arriving */
 		readonly streaming?: boolean
@@ -170,14 +174,19 @@ export const FileNode: Schema.Codec<FileNode> = Schema.Struct({
 })
 
 export const FileTreeProps = Schema.Struct({
+	/** identifies the tree for agents */
 	id: Schema.String,
+	/** the tree's accessible name: "Files" */
 	label: Schema.String,
+	/** the files and folders at the top level, each folder with its children */
 	nodes: Schema.Array(FileNode),
+	/** "loading" shows a placeholder; "ready" by default */
 	status: Schema.optional(Schema.Literals(["loading", "ready"])),
 	/** the open file */
 	selected: Schema.optional(Schema.NullOr(Schema.String)),
 	/** folders open at first; default the top level */
 	defaultOpen: Schema.optional(Schema.Array(Schema.String)),
+	/** the id agents see this tree by; `files:<id>` when left out */
 	agentId: Schema.optional(Schema.String),
 })
 export type FileTreeProps = typeof FileTreeProps.Type
@@ -191,6 +200,7 @@ const FileTreeMessage = UiSchema.TaggedEnum({
 })
 
 export const FileTreeEvents = UiSchema.TaggedEnum({
+	/** the person picked a file to open */
 	RequestedOpenFile: { path: Schema.String },
 })
 
@@ -367,8 +377,11 @@ export const FileTree = Html.component({
 // ---------------------------------------------------------------------------
 
 export const FileEditorProps = Schema.Struct({
+	/** identifies the editor in the events it sends */
 	id: Schema.String,
+	/** the file's path, shown as the editor's heading */
 	path: Schema.String,
+	/** the file's saved text; the person's edits stay a draft until Save */
 	value: Schema.String,
 	/** "TypeScript", shown in the status bar */
 	language: Schema.optional(Schema.String),
@@ -376,9 +389,11 @@ export const FileEditorProps = Schema.Struct({
 	readOnly: Schema.optional(Schema.String),
 	/** "Save", "Save draft"; leave `can` without "save" to hide it */
 	saveLabel: Schema.optional(Schema.String),
+	/** "save" when this person may save; read-only without it */
 	can: Schema.Array(Schema.Literals(["save"])),
 	/** the app's answer to the request in flight; its request is the action's id */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
+	/** the id agents see this editor by; `file:<id>` when left out */
 	agentId: Schema.optional(Schema.String),
 })
 export type FileEditorProps = typeof FileEditorProps.Type
@@ -402,6 +417,7 @@ const FileEditorMessage = UiSchema.TaggedEnum({
 })
 
 export const FileEditorEvents = UiSchema.TaggedEnum({
+	/** the person saved their draft */
 	RequestedSave: { id: Schema.String, path: Schema.String, value: Schema.String },
 })
 
@@ -706,9 +722,13 @@ const switchStyles = stylex.create({
 export const PaneSwitcher = <M>(
 	h: Html.H<M>,
 	options: {
+		/** the group's accessible name: "Workspace panes" */
 		readonly label: string
+		/** the panes to pick from, each with an optional badge: "3" */
 		readonly panes: ReadonlyArray<{ readonly id: string; readonly label: string; readonly badge?: string }>
+		/** the id of the pane showing */
 		readonly selected: string
+		/** the message for picking a pane */
 		readonly onSelect: (id: string) => M
 	},
 ) =>

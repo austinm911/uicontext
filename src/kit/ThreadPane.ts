@@ -27,7 +27,10 @@ const ThreadPaneMessage = UiSchema.TaggedEnum({
 	PressedEscape: {},
 })
 
-export const ThreadPaneEvents = UiSchema.TaggedEnum({ RequestedClose: {} })
+export const ThreadPaneEvents = UiSchema.TaggedEnum({
+	/** the person closed the pane: its close button, Escape, or the sheet's backdrop */
+	RequestedClose: {},
+})
 
 /** Reports whether the element the pane sits in is narrower than the breakpoint, as it changes. */
 const WatchWidth = Mount.makeStream("ThreadPane.WatchWidth", { args: { breakpoint: Schema.Number } },
@@ -116,6 +119,7 @@ const CloseIcon = <M>(h: Html.H<M>) =>
 export const ThreadPane = Html.component({
 	name: "ThreadPane",
 	props: Schema.Struct({
+		/** whether the pane shows */
 		open: Schema.Boolean,
 		/** the pane's heading: "Thread" */
 		title: Schema.String,

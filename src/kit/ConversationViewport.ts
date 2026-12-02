@@ -115,7 +115,12 @@ const ObserveViewport = Mount.makeStream("ConversationViewport.Observe", { args:
  */
 export const ConversationViewport = Html.component({
 	name: "ConversationViewport",
-	props: Schema.Struct({ label: Schema.String, maxHeight: Schema.optional(Schema.Number) }),
+	props: Schema.Struct({
+		/** the region's accessible name: "Conversation with the agent" */
+		label: Schema.String,
+		/** the tallest the viewport grows, in CSS pixels; without it, a constrained parent sizes it */
+		maxHeight: Schema.optional(Schema.Number),
+	}),
 	model: Schema.Struct({ following: Schema.Boolean, jump: Schema.Number }),
 	message: Message,
 	slots: ["content"],

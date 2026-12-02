@@ -136,6 +136,7 @@ export const Reasoning = <M>(h: Html.H<M>, options: ReasoningOptions) => {
 }
 
 export interface StreamOptions<M> {
+	/** waiting for the first words, streaming, or ended: succeeded, stopped or failed */
 	readonly status: StreamStatus
 	/** everything received so far */
 	readonly text: string

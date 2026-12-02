@@ -67,13 +67,19 @@ export const InboxView = Schema.Literals(["all", "unread", "snoozed"])
 export type InboxView = typeof InboxView.Type
 
 export const InboxProps = Schema.Struct({
+	/** the list's accessible name: "Inbox" */
 	label: Schema.String,
+	/** the id agents see this inbox by; `inbox:<label>` when left out */
 	agentId: Schema.optional(Schema.String),
+	/** what's waiting, newest first: approvals, questions, reviews and mentions */
 	items: Schema.Array(InboxItem),
 	/** the open item, highlighted */
 	current: Schema.optional(Schema.NullOr(Schema.String)),
+	/** when a row can be snoozed until: "Tomorrow" with its ISO time; no Snooze without them */
 	snoozeChoices: Schema.optional(Schema.Array(SnoozeChoice)),
+	/** now, as an ISO timestamp, for relative times and snoozing; the reader's clock when left out */
 	now: Schema.optional(Schema.String),
+	/** shows placeholder rows */
 	loading: Schema.optional(Schema.Boolean),
 	/**
 	 * which row controls the app handles; both by default. A list whose rows have no read state you can
@@ -82,6 +88,7 @@ export const InboxProps = Schema.Struct({
 	tools: Schema.optional(Schema.Struct({ read: Schema.optional(Schema.Boolean), done: Schema.optional(Schema.Boolean) })),
 	/** what an empty inbox says: "You're all caught up" */
 	empty: Schema.optional(Schema.String),
+	/** formats times; the reader's own when left out */
 	locale: Schema.optional(Schema.String),
 	/** the time zone times are shown in; the reader's when left out */
 	timeZone: Schema.optional(Schema.String),
@@ -114,6 +121,7 @@ export type InboxMessage = typeof InboxMessage.Type
 export const InboxEvents = UiSchema.TaggedEnum({
 	/** the person opened it (by keyboard; a click follows the row's link) */
 	RequestedOpen: { item: Schema.String },
+	/** the person marked rows read, or unread */
 	RequestedRead: { items: Schema.Array(Schema.String), read: Schema.Boolean },
 	/** done: out of the inbox */
 	RequestedDone: { item: Schema.String },
@@ -339,20 +347,42 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		paddingInline: space.xs,
 		fontVariantNumeric: "tabular-nums",
+		// the row's tools take its place while they show
+		opacity: {
+			default: 1,
+			[stylex.when.ancestor(":hover")]: 0,
+			[stylex.when.ancestor(":focus-within")]: 0,
+		},
 	},
+	// over the time, not beside it: hidden tools would otherwise keep their width and squeeze the
+	// title to nothing on a narrow screen
 	tools: {
+		position: "absolute",
+		insetInlineEnd: 0,
+		top: "50%",
+		transform: "translateY(-50%)",
 		display: "flex",
 		gap: space.xxs,
+		padding: space.xxs,
+		borderRadius: radius.md,
+		backgroundColor: color.panel,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		opacity: {
 			default: 0,
 			":focus-within": 1,
 			[stylex.when.ancestor(":hover")]: 1,
 			[stylex.when.ancestor(":focus-within")]: 1,
 		},
+		pointerEvents: {
+			default: "none",
+			":focus-within": "auto",
+			[stylex.when.ancestor(":hover")]: "auto",
+			[stylex.when.ancestor(":focus-within")]: "auto",
+		},
 	},
 	tool: {
-		height: 28,
-		minWidth: 28,
+		height: 24,
+		minWidth: 24,
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.md,

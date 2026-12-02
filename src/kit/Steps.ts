@@ -116,7 +116,15 @@ const stepRings = {
 
 const stepRing = (status: RunStatus) => stepRings[status]
 
-export const Steps = <M>(h: Html.H<M>, options: { readonly steps: ReadonlyArray<Step>; readonly label?: string }) =>
+export const Steps = <M>(
+	h: Html.H<M>,
+	options: {
+		/** what the agent did, in order: each tool call, command or app action */
+		readonly steps: ReadonlyArray<Step>
+		/** the list's accessible name; "Steps" by default */
+		readonly label?: string
+	},
+) =>
 	h.ol
 		.attrs({ "aria-label": options.label ?? "Steps", ...sx(styles.timeline) })
 		.children(
@@ -151,7 +159,12 @@ export const Steps = <M>(h: Html.H<M>, options: { readonly steps: ReadonlyArray<
 
 export const Checklist = <M>(
 	h: Html.H<M>,
-	options: { readonly items: ReadonlyArray<ChecklistItem>; readonly label?: string },
+	options: {
+		/** the plan's items, in order, each not started, in progress or done */
+		readonly items: ReadonlyArray<ChecklistItem>
+		/** the list's accessible name; "Plan" by default */
+		readonly label?: string
+	},
 ) =>
 	h.ul.attrs({ "aria-label": options.label ?? "Plan", "aria-live": "polite", ...sx(styles.list) }).children(
 		...options.items.map((item) =>

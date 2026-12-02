@@ -1,5 +1,6 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Approval } from "../../../src/kit/Approval.ts"
 import { Ask } from "../../../src/kit/Ask.ts"
@@ -12,6 +13,9 @@ import type { Actor } from "../../../src/domain/Actor.ts"
 import { Outcome } from "../../../src/domain/Outcome.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
+
+// Each example sits in the middle of its stage, as the other previews do
+const stage = stylex.create({ centered: { width: "100%", marginInline: "auto" } })
 
 // The agent conversation kit together, in one story: Ada asks Scout to triage the bugs that came in
 // overnight. Scout thinks, searches, proposes moving three checkout bugs to Payments, asks for
@@ -152,7 +156,7 @@ export const ConversationSection = Html.component({
 				: example === "approval" ? "Focus the card and press Escape to deny or ⌘↵ to approve."
 				: example === "thread" ? "Hover or focus a message to see its actions. Messages from one person within five minutes share a header." : undefined,
 			children: [
-				h.div.attrs(sx(gallery.column)).children(
+				h.div.attrs(sx(gallery.column, stage.centered)).children(
 					example === "thread" && thread(true),
 					viewportExample && ConversationViewport(h, {
 						key: "viewport", props: { label: "Conversation history", maxHeight: 300 },

@@ -50,9 +50,13 @@ export const MemoryResetScope = Schema.Struct({
 export type MemoryResetScope = typeof MemoryResetScope.Type
 
 export const MemoryViewerProps = Schema.Struct({
+	/** identifies the memory in the events it sends */
 	id: Schema.String,
+	/** the list's heading: "What the agent remembers" */
 	label: Schema.String,
+	/** what the agent remembers, each with where it came from and when */
 	entries: Schema.Array(MemoryEntry),
+	/** "loading" shows a placeholder; "ready" by default */
 	status: Schema.optional(Schema.Literals(["loading", "ready"])),
 	/** the memory switch: on, off (entries kept), or locked by an admin with the reason */
 	memory: Schema.optional(
@@ -64,7 +68,9 @@ export const MemoryViewerProps = Schema.Struct({
 	),
 	/** a banner: memory paused elsewhere, changes apply to another product too */
 	notice: Schema.optional(Notice),
+	/** what shows when it remembers nothing */
 	empty: Schema.optional(Schema.Struct({ title: Schema.String, hint: Schema.optionalKey(Schema.String) })),
+	/** what this person may do: correct, forget, approve and reset */
 	can: Schema.Array(MemoryAction),
 	/** what reset removes: "Everything the agent remembers about you, here and in the app." */
 	resetText: Schema.optional(Schema.String),
@@ -75,10 +81,15 @@ export const MemoryViewerProps = Schema.Struct({
 	 * Accepted closes the editor, Refused keeps the draft and shows the reason.
 	 */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
+	/** the reader's time zone, for when each entry was learned */
 	timeZone: Schema.String,
+	/** formats times shown; the reader's own when left out */
 	locale: Schema.optional(Schema.String),
+	/** the request in flight, such as forgetting an entry: its buttons show busy */
 	pending: Schema.optional(Schema.NullOr(Schema.Struct({ action: Schema.String, entry: Schema.optional(Schema.String) }))),
+	/** why the last request was refused, as a sentence */
 	refusal: Schema.optional(Schema.NullOr(Schema.String)),
+	/** the id agents see this memory by; `memory:<id>` when left out */
 	agentId: Schema.optional(Schema.String),
 })
 export type MemoryViewerProps = typeof MemoryViewerProps.Type
@@ -125,6 +136,7 @@ const MemoryViewerMessage = UiSchema.TaggedEnum({
 })
 
 export const MemoryViewerEvents = UiSchema.TaggedEnum({
+	/** the person corrected an entry's text */
 	RequestedCorrect: {
 		id: Schema.String,
 		entry: Schema.String,
@@ -132,10 +144,15 @@ export const MemoryViewerEvents = UiSchema.TaggedEnum({
 		request: Schema.optionalKey(Schema.String),
 		baseRevision: Schema.optionalKey(Schema.String),
 	},
+	/** the person confirmed forgetting an entry */
 	RequestedForget: { id: Schema.String, entry: Schema.String },
+	/** the person kept an entry the agent proposed */
 	RequestedApprove: { id: Schema.String, entry: Schema.String },
+	/** the person turned down an entry the agent proposed */
 	RequestedReject: { id: Schema.String, entry: Schema.String },
+	/** the person switched memory on or off */
 	RequestedMemory: { id: Schema.String, on: Schema.Boolean },
+	/** the person confirmed, twice, forgetting everything */
 	RequestedReset: { id: Schema.String },
 })
 
