@@ -830,6 +830,657 @@
       ]
     },
     {
+      "name": "tag-input",
+      "type": "registry:item",
+      "title": "Tag Input",
+      "description": "Type, then Enter or a comma to add a tag; suggestions, checks for duplicates and emails, and pasting a list.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TagInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TagInput.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "number-input",
+      "type": "registry:item",
+      "title": "Number Input",
+      "description": "A number with − and + buttons, a range, the reader's currency, unit or percent format, and a label you drag to scrub.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/NumberInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/NumberInput.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "one-time-code",
+      "type": "registry:item",
+      "title": "One-Time Code",
+      "description": "Boxes for a verification code that take a pasted or autofilled code whole, with Backspace across boxes.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/OneTimeCode.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/OneTimeCode.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "avatar",
+      "type": "registry:item",
+      "title": "Avatar",
+      "description": "A person's picture or initials on their own color, an agent's mark, and a presence dot, in five sizes.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "avatar-group",
+      "type": "registry:item",
+      "title": "Avatar Group",
+      "description": "Overlapping faces with a +3 that opens everyone, for reviewers, editors and members.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "skeleton",
+      "type": "registry:item",
+      "title": "Skeleton",
+      "description": "Placeholder shapes that match the layout they stand in for, with one sweep of light that respects reduced motion.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Skeleton.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "slider",
+      "type": "registry:item",
+      "title": "Slider",
+      "description": "Pick a number or a range by dragging, with steps, marks, the keyboard and the value over the thumb.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Slider.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Slider.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "accordion",
+      "type": "registry:item",
+      "title": "Accordion",
+      "description": "Sections under headings that open and close, one at a time or several, and a single disclosure for extra options.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Accordion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Accordion.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "tooltip",
+      "type": "registry:item",
+      "title": "Tooltip",
+      "description": "A short hint on hover or focus: a shortcut or a cut-off name. The first waits; its neighbours show at once.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Tip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Tip.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "carousel",
+      "type": "registry:item",
+      "title": "Carousel",
+      "description": "A row of slides you swipe, scroll or step through, with arrows, dots, the arrow keys and several in view.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Carousel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Carousel.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "progress",
+      "type": "registry:item",
+      "title": "Progress",
+      "description": "How far a task has got, as a bar or a ring, with a label and its value, or a sweep while the amount is unknown.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Progress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Progress.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "form",
+      "type": "registry:item",
+      "title": "Form",
+      "description": "A form from one Effect Schema: errors in plain words on blur and submit, an error summary, async checks, server errors on their fields, and focus on the first field to fix.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/forms/Form.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/Form.ts"
+        },
+        {
+          "path": "src/forms/FormLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/FormLayout.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "form-layout",
+      "type": "registry:item",
+      "title": "Form Layout",
+      "description": "Labels with hints and required or optional marks, sections that sit beside or above their fields, two-column rows, and a save bar that guards unsaved changes.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/forms/Form.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/Form.ts"
+        },
+        {
+          "path": "src/forms/FormLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/FormLayout.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "repeating-fields",
+      "type": "registry:item",
+      "title": "Repeating Fields",
+      "description": "Rows of fields to add, remove and reorder by drag or keyboard, with a minimum and a maximum: invites, line items.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/forms/RepeatingFields.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/RepeatingFields.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "form-wizard",
+      "type": "registry:item",
+      "title": "Form Wizard",
+      "description": "A long form in steps: each step checks its own fields, optional steps can be skipped, a review at the end, and progress kept across reloads.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Stepper.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Stepper.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/forms/Draft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/Draft.ts"
+        },
+        {
+          "path": "src/forms/Wizard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/Wizard.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "date-field",
       "type": "registry:item",
       "title": "Date Field",
@@ -1860,6 +2511,115 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "pagination",
+      "type": "registry:item",
+      "title": "Pagination",
+      "description": "Move through a long list a page at a time: where you are, nearby pages, previous and next, and rows per page.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Pagination.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Pagination.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "stepper",
+      "type": "registry:item",
+      "title": "Stepper",
+      "description": "Where someone is in a wizard or a setup checklist, with complete, current, error and optional steps.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Stepper.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Stepper.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "resizable",
+      "type": "registry:item",
+      "title": "Resizable Panels",
+      "description": "Panels with handles you drag or move with the keys, limits, folding on double-click, and sizes kept between visits.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Resizable.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Resizable.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         }
       ]
     },
@@ -6337,6 +7097,21 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/kit/FileList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/FileList.ts"
@@ -9687,6 +10462,337 @@
       ]
     },
     {
+      "name": "dropzone",
+      "type": "registry:item",
+      "title": "Dropzone",
+      "description": "Drop, paste or choose files, checked against types, size and count, with the reason for each file turned away.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/kit/FileList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/upload/Dropzone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/Dropzone.ts"
+        },
+        {
+          "path": "src/upload/Receive.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/Receive.ts"
+        },
+        {
+          "path": "src/upload/parts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/parts.ts"
+        }
+      ]
+    },
+    {
+      "name": "upload-queue",
+      "type": "registry:item",
+      "title": "Upload Queue",
+      "description": "Files on their way: progress, time left, pause, cancel, retry and remove, with a transfer service that does the sending.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/kit/FileList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
+        },
+        {
+          "path": "src/kit/KeepFocus.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/KeepFocus.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/upload/Receive.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/Receive.ts"
+        },
+        {
+          "path": "src/upload/UploadQueue.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/UploadQueue.ts"
+        },
+        {
+          "path": "src/upload/Uploads.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/Uploads.ts"
+        },
+        {
+          "path": "src/upload/parts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/parts.ts"
+        }
+      ]
+    },
+    {
+      "name": "image-crop",
+      "type": "registry:item",
+      "title": "Image Crop",
+      "description": "Choose the part of a picture to keep: drag, pinch, scroll or arrow keys, in a fixed frame or a circle.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/upload/ImageCrop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/ImageCrop.ts"
+        },
+        {
+          "path": "src/upload/crop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/crop.ts"
+        }
+      ]
+    },
+    {
+      "name": "avatar-upload",
+      "type": "registry:item",
+      "title": "Avatar Upload",
+      "description": "A profile photo or a logo: upload, crop, change and remove, with initials when there's none.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/upload/AvatarUpload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/AvatarUpload.ts"
+        },
+        {
+          "path": "src/upload/ImageCrop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/ImageCrop.ts"
+        },
+        {
+          "path": "src/upload/Receive.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/Receive.ts"
+        },
+        {
+          "path": "src/upload/crop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/crop.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "file-field",
+      "type": "registry:item",
+      "title": "File Field",
+      "description": "A file input that fits a form: one file held in the field, or several listed under it.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/kit/FileList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
+        },
+        {
+          "path": "src/kit/KeepFocus.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/KeepFocus.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/upload/FileField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/FileField.ts"
+        },
+        {
+          "path": "src/upload/Receive.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/Receive.ts"
+        },
+        {
+          "path": "src/upload/parts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/parts.ts"
+        }
+      ]
+    },
+    {
       "name": "compact-dashboard",
       "type": "registry:item",
       "title": "Compact Dashboard",
@@ -9884,6 +10990,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -9921,9 +11032,19 @@
           "target": "~/src/ui/uicontext/tokens.stylex.ts"
         },
         {
+          "path": "src/Accordion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Accordion.ts"
+        },
+        {
           "path": "src/AppTheme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
         },
         {
           "path": "src/Badge.ts",
@@ -9939,6 +11060,11 @@
           "path": "src/Callout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Callout.ts"
+        },
+        {
+          "path": "src/Carousel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Carousel.ts"
         },
         {
           "path": "src/Checkbox.ts",
@@ -10016,9 +11142,24 @@
           "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
+          "path": "src/NumberInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/NumberInput.ts"
+        },
+        {
+          "path": "src/OneTimeCode.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/OneTimeCode.ts"
+        },
+        {
           "path": "src/PageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/PageHeader.ts"
+        },
+        {
+          "path": "src/Pagination.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Pagination.ts"
         },
         {
           "path": "src/Picker.ts",
@@ -10031,9 +11172,19 @@
           "target": "~/src/ui/uicontext/components/Popover.ts"
         },
         {
+          "path": "src/Progress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Progress.ts"
+        },
+        {
           "path": "src/RadioGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RadioGroup.ts"
+        },
+        {
+          "path": "src/Resizable.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Resizable.ts"
         },
         {
           "path": "src/SegmentedControl.ts",
@@ -10046,6 +11197,21 @@
           "target": "~/src/ui/uicontext/components/Sheet.ts"
         },
         {
+          "path": "src/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Skeleton.ts"
+        },
+        {
+          "path": "src/Slider.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Slider.ts"
+        },
+        {
+          "path": "src/Stepper.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Stepper.ts"
+        },
+        {
           "path": "src/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Switch.ts"
@@ -10054,6 +11220,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TagInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TagInput.ts"
         },
         {
           "path": "src/TimePicker.ts",
@@ -10409,6 +11580,36 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/forms/Draft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/Draft.ts"
+        },
+        {
+          "path": "src/forms/Form.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/Form.ts"
+        },
+        {
+          "path": "src/forms/FormLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/FormLayout.ts"
+        },
+        {
+          "path": "src/forms/RepeatingFields.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/RepeatingFields.ts"
+        },
+        {
+          "path": "src/forms/Wizard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/Wizard.ts"
         },
         {
           "path": "src/kit/AccountMenu.ts",
@@ -10929,6 +12130,51 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/upload/AvatarUpload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/AvatarUpload.ts"
+        },
+        {
+          "path": "src/upload/Dropzone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/Dropzone.ts"
+        },
+        {
+          "path": "src/upload/FileField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/FileField.ts"
+        },
+        {
+          "path": "src/upload/ImageCrop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/ImageCrop.ts"
+        },
+        {
+          "path": "src/upload/Receive.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/Receive.ts"
+        },
+        {
+          "path": "src/upload/UploadQueue.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/UploadQueue.ts"
+        },
+        {
+          "path": "src/upload/Uploads.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/Uploads.ts"
+        },
+        {
+          "path": "src/upload/crop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/crop.ts"
+        },
+        {
+          "path": "src/upload/parts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/parts.ts"
         },
         {
           "path": "src/variants.ts",
@@ -16401,6 +17647,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/kit/AgentList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/AgentList.ts"
@@ -17530,6 +18781,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
           "path": "src/kit/AgentCreate.ts",

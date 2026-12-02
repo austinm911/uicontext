@@ -1,5 +1,6 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { formatBytes } from "../domain/Upload.ts"
 import { type Style, sx } from "../Sx.ts"
 import { choice, color, font, motion, radius, space } from "../tokens.stylex.ts"
 
@@ -32,12 +33,15 @@ const kinds = {
 	md: { label: "MD", tone: "indigo" },
 	image: { label: "IMG", tone: "purple" },
 	text: { label: "TXT", tone: "gray" },
+	zip: { label: "ZIP", tone: "orange" },
+	video: { label: "VID", tone: "blue" },
+	audio: { label: "AUD", tone: "indigo" },
 	file: { label: "FILE", tone: "gray" },
 } as const
-type Kind = keyof typeof kinds
+export type FileKind = keyof typeof kinds
 
 /** A file's kind, from its extension. */
-export const fileKind = (name: string): Kind => {
+export const fileKind = (name: string): FileKind => {
 	const ext = /\.([a-z0-9]+)$/iu.exec(name)?.[1]?.toLowerCase() ?? ""
 	if (ext === "pdf") return "pdf"
 	if (["doc", "docx", "rtf", "odt"].includes(ext)) return "doc"
@@ -46,22 +50,14 @@ export const fileKind = (name: string): Kind => {
 	if (["md", "markdown"].includes(ext)) return "md"
 	if (["png", "jpg", "jpeg", "gif", "webp", "heic", "svg"].includes(ext)) return "image"
 	if (["txt", "log", "json"].includes(ext)) return "text"
+	if (["zip", "gz", "tgz", "rar", "7z"].includes(ext)) return "zip"
+	if (["mp4", "mov", "webm", "mkv", "avi", "m4v"].includes(ext)) return "video"
+	if (["mp3", "wav", "m4a", "aac", "flac", "ogg"].includes(ext)) return "audio"
 	return "file"
 }
 
 /** "96 KB", "1.2 MB", in the reader's locale. */
-export const formatFileSize = (bytes: number, locale?: string) => {
-	// the units files are labelled with everywhere people see them, rather than Intl's "kB"
-	const units = ["KB", "MB", "GB"] as const
-	if (bytes < 1000) return new Intl.NumberFormat(locale, { style: "unit", unit: "byte", unitDisplay: "long" }).format(Math.max(0, Math.round(bytes)))
-	let value = bytes / 1024
-	let unit = 0
-	while (value >= 1000 && unit < units.length - 1) {
-		value /= 1024
-		unit++
-	}
-	return `${new Intl.NumberFormat(locale, { maximumFractionDigits: value < 10 ? 1 : 0 }).format(value)} ${units[unit]}`
-}
+export const formatFileSize = formatBytes
 
 const styles = stylex.create({
 	card: {
@@ -76,8 +72,9 @@ const styles = stylex.create({
 	text: { display: "flex", flexDirection: "column", gap: 1, flexGrow: 1, minWidth: 0 },
 	// a name cut in the middle: the head shrinks with an ellipsis, the tail and extension stay
 	name: { display: "flex", minWidth: 0, fontSize: font.sm, fontWeight: 500, color: color.fg, whiteSpace: "nowrap" },
-	head: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
-	tail: { flexShrink: 0 },
+	// "pre" keeps a space where the name is split, so "Pasted image.png" doesn't read "Pastedimage.png"
+	head: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "pre" },
+	tail: { flexShrink: 0, whiteSpace: "pre" },
 	meta: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	download: {
 		display: "grid", placeItems: "center", flexShrink: 0,
@@ -105,18 +102,20 @@ const tones = stylex.create({
 	indigo: { color: choice.indigo, backgroundColor: `color-mix(in srgb, ${choice.indigo} 12%, transparent)` },
 	purple: { color: choice.purple, backgroundColor: `color-mix(in srgb, ${choice.purple} 12%, transparent)` },
 	gray: { color: choice.gray, backgroundColor: `color-mix(in srgb, ${choice.gray} 12%, transparent)` },
+	orange: { color: choice.orange, backgroundColor: `color-mix(in srgb, ${choice.orange} 12%, transparent)` },
 })
 
-const KindTile = <M>(h: Html.H<M>, name: string) => {
+/** A file's kind as a small colored tile ("PDF", "CSV", "IMG"). Decorative: the name says the rest. */
+export const KindTile = <M>(h: Html.H<M>, name: string, style?: Style) => {
 	const kind = kinds[fileKind(name)]
-	return h.span.attrs({ "aria-hidden": "true", ...sx(styles.kind, tones[kind.tone]) }).children(kind.label)
+	return h.span.attrs({ "aria-hidden": "true", ...sx(styles.kind, tones[kind.tone], style) }).children(kind.label)
 }
 
 /** A file name cut in the middle: the head can shrink, the last few letters and extension can't. */
-const Name = <M>(h: Html.H<M>, name: string) => {
+export const FileName = <M>(h: Html.H<M>, name: string, style?: Style) => {
 	const dot = name.lastIndexOf(".")
 	const keep = Math.min(name.length, (dot > 0 ? name.length - dot : 0) + 5)
-	return h.span.attrs({ title: name, ...sx(styles.name) }).children(
+	return h.span.attrs({ title: name, ...sx(styles.name, style) }).children(
 		h.span.attrs(sx(styles.head)).children(name.slice(0, name.length - keep)),
 		h.span.attrs(sx(styles.tail)).children(name.slice(name.length - keep)),
 	)
@@ -135,7 +134,7 @@ export const FileCard = <M>(h: Html.H<M>, options: { readonly file: FileItem; re
 	const meta = metaOf(file, options.locale)
 	return h.div.attrs(sx(styles.card, options.style)).children(
 		KindTile(h, file.name),
-		h.span.attrs(sx(styles.text)).children(Name(h, file.name), meta !== "" && h.span.attrs(sx(styles.meta)).children(meta)),
+		h.span.attrs(sx(styles.text)).children(FileName(h, file.name), meta !== "" && h.span.attrs(sx(styles.meta)).children(meta)),
 		file.href !== undefined && h.a.attrs({ href: file.href, download: file.name, "aria-label": `Download ${file.name}`, title: "Download", ...sx(styles.download) })
 			.children(DownloadIcon(h)),
 	)
@@ -153,7 +152,7 @@ export const FileList = <M>(h: Html.H<M>, options: {
 		? h.p.attrs(sx(styles.empty)).children(options.empty ?? "No files yet.")
 		: h.ul.attrs({ "aria-label": options.label, ...sx(styles.list) }).children(options.files.map((file) => {
 			const meta = [file.source, metaOf(file, options.locale)].filter((part) => part !== undefined && part !== "").join(" · ")
-			const body = [KindTile(h, file.name), h.span.attrs(sx(styles.text)).children(Name(h, file.name), meta !== "" && h.span.attrs(sx(styles.meta)).children(meta))]
+			const body = [KindTile(h, file.name), h.span.attrs(sx(styles.text)).children(FileName(h, file.name), meta !== "" && h.span.attrs(sx(styles.meta)).children(meta))]
 			return h.li.key(file.id).children(
 				file.href === undefined
 					? h.div.attrs(sx(styles.row)).children(...body)

@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { DateField } from "./DateField.ts"
 import { sx } from "./Sx.ts"
 import { color, font, motion, radius, space } from "./tokens.stylex.ts"
-import { anchorToField, calendarIconPath, chevronPath, focusById, fromCalendarDay, pickerStyles, sheetBackdrop, toCalendarDay, todayMark } from "./dates/CalendarParts.ts"
+import { anchorToField, calendarIconPath, chevronPath, focusById, focusInto, fromCalendarDay, pickerStyles, sheetBackdrop, toCalendarDay, todayMark } from "./dates/CalendarParts.ts"
 import {
 	addMonths,
 	boundsOf,
@@ -296,7 +296,7 @@ export const DateRangePicker = Html.component({
 			case "ToggledPopover":
 				if (message.open === m.open) return m
 				return message.open
-					? $.evolve({ open: true, draft: null, month: firstMonth(p.value), compare: p.compare === true })
+					? $.evolve({ open: true, draft: null, month: firstMonth(p.value), compare: p.compare === true }).run(focusInto(`${idOf(p)}-popover`))
 					: $.evolve({ open: false, draft: null })
 			case "PickedPreset": {
 				const preset = presetsOf(p).find((x) => x.id === message.preset)
@@ -337,7 +337,8 @@ export const DateRangePicker = Html.component({
 		const presets = presetsOf(p)
 		const matched = current === null ? undefined : presets.find((x) => x.range.start === current.start && x.range.end === current.end)
 		const applied = p.value === null ? undefined : presets.find((x) => x.range.start === p.value!.start && x.range.end === p.value!.end)
-		const month = model.month ?? startOfMonth(addMonths(clampDate(p.value?.end ?? p.today, min, max), -1))
+		// closed, the calendar already follows the value, so opening doesn't move it under the focus
+		const month = (model.open ? model.month : null) ?? startOfMonth(addMonths(clampDate(p.value?.end ?? p.today, min, max), -1))
 		const icon = (d: string, flip = false) =>
 			h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(flip && pickerStyles.flip) }).children(h.path.attrs({ d }))
 		const range = (r: DateRange) => formatRange(r, p.locale, { month: "short", day: "numeric", year: "numeric" })

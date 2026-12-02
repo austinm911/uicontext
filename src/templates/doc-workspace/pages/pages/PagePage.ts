@@ -126,7 +126,8 @@ export class EditPage extends Command.Service<EditPage>()("doc-workspace/EditPag
 		}))]),
 	],
 }) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id, patch }) => Effect.ignore(docs.editPage(id, patch))))
+	// a save outlives the page: leaving right after typing (the blur saves) mustn't cancel it
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id, patch }) => Effect.uninterruptible(Effect.ignore(docs.editPage(id, patch)))))
 }
 
 /** Puts the caret in the comments panel's box once it shows, so a new comment starts with typing. */

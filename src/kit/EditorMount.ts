@@ -560,6 +560,9 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	let args = first
 	let doc: ReadonlyArray<Block> = ensureLine(first.blocks)
 	let lastArgsJson = JSON.stringify(first.blocks)
+	// Without `sync`, the edits reported and not yet back as args, oldest first: on a busy page an
+	// echo can arrive after more typing, and drawing it would drop what was typed since.
+	const echoes: Array<string> = []
 	const session = first.sync === undefined ? "" : newBlockId()
 	let revision = first.sync?.revision
 	let sequence = 0
@@ -976,6 +979,10 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 
 	const emit = () => {
 		const change = revision === undefined ? undefined : { session, revision, sequence: ++sequence }
+		if (revision === undefined) {
+			echoes.push(JSON.stringify(doc))
+			if (echoes.length > 100) echoes.shift()
+		}
 		report({ _tag: "Edited", blocks: doc, selection, change })
 	}
 
@@ -2055,7 +2062,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	// ---- the component's args ----
 
 	const documentChange = (next: EditorArgs, json: string) => {
-		if (revision === undefined) return json === lastArgsJson ? undefined : "replace"
+		if (revision === undefined) return json === lastArgsJson ? undefined : echoes.includes(json) ? "echo" : "replace"
 		const state = next.sync
 		if (state === undefined) return undefined
 		const token = state.acknowledged
@@ -2081,8 +2088,12 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			}
 			return
 		}
-		if (change !== undefined) {
+		if (change === "echo") {
 			lastArgsJson = json
+			echoes.splice(0, echoes.indexOf(json) + 1)
+		} else if (change !== undefined) {
+			lastArgsJson = json
+			echoes.length = 0
 			if (revision !== undefined && incomingRevision !== undefined && change === "replace") revision = incomingRevision
 			const changed = json !== JSON.stringify(doc)
 			if (changed || discardComposition) {

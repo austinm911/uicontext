@@ -314,9 +314,9 @@ export const sheetBackdrop = pseudo.backdrop as unknown as Style
 export const todayMark = pseudo.today as unknown as Style
 
 /**
- * Anchors a popover to the field with `data-field-control` set to `field`, and moves focus into it
- * when it opens: to `[data-autofocus]`, else the calendar's focusable day. CSS anchor positioning
- * places it where supported; elsewhere it's measured below the field each time it opens.
+ * Anchors a popover to the field with `data-field-control` set to `field`. CSS anchor positioning
+ * places it where supported; elsewhere it's measured below the field each time it opens. Focus
+ * moves in with `focusInto`, once the open state has rendered.
  */
 export const AnchorToField = Mount.makeStream("DatePicker.AnchorToField", { args: { field: Schema.String } }, (node: HTMLElement, args) =>
 	Stream.callback<never>(() =>
@@ -338,11 +338,6 @@ export const AnchorToField = Mount.makeStream("DatePicker.AnchorToField", { args
 						node.style.setProperty("top", `${rect.bottom + 4}px`)
 						node.style.setProperty("left", `${rect.left}px`)
 					}
-					requestAnimationFrame(() => {
-						const target = node.querySelector<HTMLElement>("[data-autofocus]") ??
-							node.querySelector<HTMLElement>('[role="grid"] button[tabindex="0"]')
-						target?.focus({ preventScroll: true })
-					})
 				}
 				node.addEventListener("toggle", toggled)
 				return () => {
@@ -369,3 +364,17 @@ const FocusById = Command.make("DatePicker/FocusById", { args: { id: Schema.Stri
 	}),
 )
 export const focusById = (id: string) => FocusById.make({ id }).pipe(Command.asNoop)
+
+/**
+ * Moves focus into the popover with this id: to `[data-autofocus]`, else the calendar's focusable
+ * day. Run from the update that opens it, so it lands on the day that render drew, not one the
+ * render is about to replace.
+ */
+const FocusInto = Command.make("DatePicker/FocusInto", { args: { id: Schema.String } }, ({ id }) =>
+	Effect.sync(() => {
+		const node = document.getElementById(id)
+		const target = node?.querySelector<HTMLElement>("[data-autofocus]") ?? node?.querySelector<HTMLElement>('[role="grid"] button[tabindex="0"]')
+		target?.focus({ preventScroll: true })
+	}),
+)
+export const focusInto = (id: string) => FocusInto.make({ id }).pipe(Command.asNoop)
