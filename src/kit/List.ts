@@ -92,6 +92,8 @@ export const ListColumn = Schema.Struct({
 	at: Schema.optional(Schema.Literals(["start", "end"])),
 	/** only the value's glyph, as in a dense row */
 	compact: Schema.optional(Schema.Boolean),
+	/** the slot's width in pixels; a number, rollup or formula field fits its widest value by default */
+	width: Schema.optional(Schema.Number),
 })
 export type ListColumn = typeof ListColumn.Type
 
@@ -591,6 +593,8 @@ const styles = stylex.create({
 		minWidth: 0,
 	},
 	w28: { width: 28, flexShrink: 0 },
+	// a slot sized for its values: a CSS length, auto on a phone like the others
+	sized: (width: string) => ({ width: { default: width, [NARROW]: "auto" }, flexShrink: 0 }),
 	w48: { width: { default: 48, [NARROW]: "auto" }, flexShrink: 0 },
 	w72: { width: { default: 72, [NARROW]: "auto" }, flexShrink: 0 },
 	w96: { width: { default: 96, [NARROW]: "auto" } },
@@ -792,6 +796,40 @@ const styles = stylex.create({
 })
 
 const depthStyles = [null, styles.depth1, styles.depth2, styles.depth3]
+
+const MEASURED = new Set<PropertyKind>(["number", "rollup", "formula"])
+const measured = new WeakMap<ReadonlyArray<Item>, Map<string, number>>()
+
+/**
+ * The widest formatted value of a numeric field among `records`, in characters: "$12,400.00" is 10.
+ * Kept per records array, so scrolling a long list doesn't format it again.
+ */
+const widestValue = (records: ReadonlyArray<Item>, property: Property, locale: string | undefined) => {
+	let byField = measured.get(records)
+	if (byField === undefined) {
+		byField = new Map()
+		measured.set(records, byField)
+	}
+	const key = `${property.key}\u0000${locale ?? ""}\u0000${JSON.stringify(property.format ?? null)}`
+	const known = byField.get(key)
+	if (known !== undefined) return known
+	let widest = 0
+	for (const item of records) widest = Math.max(widest, formatValue(property, item.values[property.key] ?? null, locale).length)
+	byField.set(key, widest)
+	return widest
+}
+
+/**
+ * A numeric slot's width: the column's own `width`, or room for its widest value, between the kind's
+ * usual width and 200px. Digits are tabular, so a character is about `1ch`.
+ */
+const numericWidth = (column: ListColumn, property: Property, records: ReadonlyArray<Item>, locale: string | undefined) => {
+	if (column.width !== undefined) return styles.sized(`${Math.max(28, column.width)}px`)
+	if (column.compact === true || !MEASURED.has(property.kind)) return null
+	const chars = widestValue(records, property, locale)
+	const least = property.kind === "number" ? 48 : 96
+	return styles.sized(`clamp(${least}px, calc(${chars}ch + 16px), 200px)`)
+}
 
 /** A chip's width by its field's kind, so a list's columns line up from row to row. */
 const chipWidth = (kind: PropertyKind, compact: boolean) => {
@@ -1443,7 +1481,14 @@ export const List = Html.component({
 						return trailing
 							? h.div
 									.key(key)
-									.attrs(sx(styles.slot, editing && editor === "input" ? null : chipWidth(property.kind, compact)))
+									.attrs(
+										sx(
+											styles.slot,
+											editing && editor === "input"
+												? null
+												: (numericWidth(column, property, props.records, props.locale) ?? chipWidth(property.kind, compact)),
+										),
+									)
 									.children(cell)
 							: cell
 					}
