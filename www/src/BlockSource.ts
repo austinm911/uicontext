@@ -4,7 +4,13 @@ import { Effect, Schema } from "effect"
 import { CopyButton } from "../../src/CopyButton.ts"
 import { sourceHref } from "./components.ts"
 
-const sources = import.meta.glob<string>("../../src/blocks/**/*.ts", { query: "?raw", import: "default" })
+const sources = import.meta.glob<string>(["../../src/blocks/**/*.ts", "../../src/templates/**/*.ts"], { query: "?raw", import: "default" })
+
+/** The files of `src/templates/<dir>`, relative to it: "App.ts", "pages/IssuesPage.ts". */
+export const templateFiles = (dir: string): Array<string> => {
+	const prefix = `../../src/templates/${dir}/`
+	return Object.keys(sources).filter((path) => path.startsWith(prefix)).map((path) => path.slice(prefix.length))
+}
 const Message = UiSchema.TaggedEnum({ Loaded: { source: Schema.String }, Failed: {} })
 const LoadSource = Command.make("uicontext/LoadBlockSource", { args: { path: Schema.String } }, ({ path }) => {
 	const load = sources[`../../${path}`]

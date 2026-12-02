@@ -21,13 +21,16 @@ try {
 			const page = await browser.newPage({ viewport: { width: 1120, height: 850 }, colorScheme: appearance })
 			for (const slug of [...Object.keys(starters), ...Object.keys(blocks)]) {
 				await page.goto(`http://127.0.0.1:${address.port}/blocks/${slug}/preview`)
-				const demo = page.locator(".starter-viewport > :not(.preview-wait), .block-demo > :not(.preview-wait)").first()
-				await demo.waitFor()
+				const template = slug in starters
+				// a template is a whole app that fills its viewport; a block is a screen at its own height
+				const demo = template ? page.locator(".starter-viewport").first() : page.locator(".block-demo > :not(.preview-wait)").first()
+				await (template ? page.locator(".starter-viewport [data-shell-frame]").first() : demo).waitFor()
 				await demo.evaluate((element, size) => {
 					element.style.width = `${size.width}px`
-					element.style.minHeight = `${size.height}px`
-				}, { width, height })
-				if (slug === "issue-tracker") await demo.getByRole("button", { name: "Board", exact: true }).click()
+					element.style[size.template ? "height" : "minHeight"] = `${size.height}px`
+				}, { width, height, template })
+				// let the app's sample data arrive
+				if (template) await page.waitForTimeout(900)
 				await page.evaluate(() => document.fonts.ready)
 				const box = await demo.boundingBox()
 				if (box === null) throw new Error(`The ${slug} preview is hidden.`)

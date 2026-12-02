@@ -4,7 +4,7 @@ import { ToastProvider, type ToastItem } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { buttonStyle } from "./Button.ts"
-import { sx } from "./Sx.ts"
+import { type Style, sx } from "./Sx.ts"
 import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 
 // Toast: a short note that something happened ("Issue archived", "Couldn't save"), shown at the
@@ -155,6 +155,8 @@ export interface ToasterOptions<M, C extends View.Children<M>> {
 	readonly limit?: number
 	/** the stack's landmark name, "Notifications" by default */
 	readonly label?: string
+	/** styles for the element around the children: a flex column, when the body fills a frame */
+	readonly style?: Style
 }
 
 export const Toaster = <M, C extends View.Children<M>>(h: Html.H<M>, options: ToasterOptions<M, C>) =>
@@ -165,7 +167,7 @@ export const Toaster = <M, C extends View.Children<M>>(h: Html.H<M>, options: To
 		},
 		onEmit: { Dismissed: ({ id }) => options.onDismissed?.(id) },
 		view: (toastProvider) =>
-			h.div.children(
+			h.div.attrs(sx(options.style)).children(
 				options.children,
 				toastProvider
 					.viewport(h.div)

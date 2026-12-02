@@ -1,39 +1,145 @@
-export const starters = {
+// The app templates: each is a complete app under `src/templates/<dir>/`, installed as one registry
+// item with the shared template files. The catalog page shows these screens, where the backend
+// plugs in, and what to delete.
+
+export interface TemplateScreen {
+	/** the route's path, as the app prints it */
+	readonly path: string
+	readonly title: string
+	readonly description: string
+}
+
+export interface TemplateEntry {
+	readonly title: string
+	readonly description: string
+	/** the folder under src/templates */
+	readonly dir: string
+	/** the root component that brings its own in-memory Router */
+	readonly entry: string
+	readonly screens: ReadonlyArray<TemplateScreen>
+	/** the service interface every query and Command goes through, relative to the template's folder */
+	readonly backend: { readonly file: string; readonly service: string; readonly sample: string }
+	/** what to delete once your own data flows */
+	readonly remove: ReadonlyArray<string>
+}
+
+const entries = {
 	"issue-tracker": {
 		title: "Issue tracker",
-		description: "Triage issues in a grouped list, move work across a board, and edit the details.",
+		description: "Triage issues with the keyboard in saved views, move work across a board, and open any issue on its own page.",
+		dir: "issue-tracker",
 		entry: "IssueTracker",
+		screens: [
+			{ path: "/", title: "Issues", description: "The first saved view: issues grouped by status, with inline pickers and j/k triage." },
+			{ path: "/views/:view", title: "Saved view", description: "Any saved view as a list or a board, with its filter, sort, grouping and fields." },
+			{ path: "/issues/:id", title: "Issue", description: "One issue with every field editable in place and its description." },
+		],
+		backend: { file: "services/Issues.ts", service: "Issues", sample: "services/seed.ts" },
+		remove: ["services/seed.ts, and Issues.sample in services/Issues.ts", "The saved views you don’t want in services/seed.ts", "Board support: drop \"board\" from the layouts in pages/IssuesPage.ts"],
 	},
 	"doc-workspace": {
 		title: "Doc workspace",
 		description: "Write pages in a nested tree, move blocks by their handles, keep a database inside a page, and discuss the text in comments.",
+		dir: "doc-workspace",
 		entry: "DocWorkspace",
+		screens: [
+			{ path: "/", title: "Start page", description: "The workspace’s start page, the first thing people open." },
+			{ path: "/pages/:id", title: "Page", description: "Cover, title and properties, blocks with handles and slash commands, an inline database, comments on a range, and sharing." },
+			{ path: "/trash", title: "Trash", description: "Trashed pages with their subpages, to restore or delete for good." },
+		],
+		backend: { file: "services/Docs.ts", service: "Docs", sample: "services/seed.ts" },
+		remove: ["services/seed.ts, and Docs.sample in services/Docs.ts", "The trash, if pages delete at once: pages/trash/TrashPage.ts and the Trash route"],
 	},
 	"automation-builder": {
-		title: "Automation builder",
-		description: "Build a trigger-to-action workflow, map inputs, and inspect test runs.",
+		title: "Workflow builder",
+		description: "Build trigger-to-action workflows on a canvas, map fields with sample data, test a run, replay history, and let an assistant propose changes.",
+		dir: "automation-builder",
 		entry: "AutomationBuilder",
+		screens: [
+			{ path: "/", title: "Workflows", description: "Every workflow with its status and last run, and a button to start a new one." },
+			{ path: "/workflows/:id", title: "Editor", description: "The canvas with its trigger and steps, step setup with field mapping, and the docked assistant." },
+			{ path: "/workflows/:id/runs", title: "Run history", description: "Every run of the workflow, newest first." },
+			{ path: "/workflows/:id/runs/:run", title: "Run", description: "One run’s steps with their input and output, to replay or delete." },
+		],
+		backend: { file: "services/Workflows.ts", service: "Workflows", sample: "services/seed.ts" },
+		remove: ["services/seed.ts, and Workflows.sample in services/Workflows.ts", "The assistant, if your app has none: its panel in pages/workflows/WorkflowPage.ts"],
 	},
 	"tables": {
-		title: "Tables",
-		description: "Manage contacts and companies with an editable grid, saved views, and record details.",
+		title: "Database",
+		description: "Linked tables in a typed grid with every field kind, saved views as a table, board, list, calendar or form, and records on their own pages.",
+		dir: "tables",
 		entry: "Tables",
+		screens: [
+			{ path: "/", title: "Home", description: "The first table on its first saved view." },
+			{ path: "/tables/:table", title: "Table", description: "A typed grid over one table, with the field editor and the docked assistant." },
+			{ path: "/tables/:table/views/:view", title: "Saved view", description: "Any saved view: a table, board, list, calendar or intake form." },
+			{ path: "/tables/:table/records/:id", title: "Record", description: "One record editable in place, with its linked records as links." },
+		],
+		backend: { file: "services/Base.ts", service: "Base", sample: "services/seed.ts" },
+		remove: ["services/seed.ts, and Base.sample in services/Base.ts", "The assistant, if your app has none: the panel in App.ts and its queries"],
 	},
 	"coding-agent-workspace": {
-		title: "Coding agent workspace",
-		description: "Assign work in sessions, review changed files, inspect test failures, and approve a revision.",
-		entry: "CodingWorkspace",
+		title: "Coding agent",
+		description: "Run coding sessions with a plan, an editor, a terminal and a browser, approve what the agent asks, and review its pull request.",
+		dir: "coding-agent",
+		entry: "CodingAgent",
+		screens: [
+			{ path: "/", title: "Sessions", description: "Every session, grouped by what needs you, what’s working and what’s done." },
+			{ path: "/sessions/new", title: "New session", description: "Pick a repository and describe the task, or start from a suggestion." },
+			{ path: "/sessions/:id", title: "Session", description: "The timeline with its approval gate, plan and tool calls, beside resizable editor, changes, terminal, tests and browser panes." },
+			{ path: "/sessions/:id/pull-request", title: "Pull request", description: "The pull request card with every changed file’s diff, to approve the revision." },
+		],
+		backend: { file: "services/Sessions.ts", service: "Sessions", sample: "services/seed.ts" },
+		remove: ["services/seed.ts, and Sessions.sample in services/Sessions.ts, which simulates the agent’s work"],
 	},
 	"personal-assistant": {
 		title: "Personal assistant",
-		description: "Read a morning brief, ask about your day, organize tasks, and review proposed actions.",
+		description: "Read a morning brief, ask about your day, keep a task list, and answer the actions your assistant proposes.",
+		dir: "personal-assistant",
 		entry: "PersonalAssistant",
+		screens: [
+			{ path: "/", title: "Today", description: "A greeting, the morning brief, the first waiting approval and the day’s calendar." },
+			{ path: "/chat", title: "Chat", description: "Ask about your day; replies stream in, and Stop keeps what arrived." },
+			{ path: "/tasks", title: "Tasks", description: "Open and done tasks, checked off at once, and a dialog to add one." },
+			{ path: "/approvals", title: "Approvals", description: "Every action the assistant proposes, to approve or decline." },
+		],
+		backend: { file: "services/Assistant.ts", service: "Assistant", sample: "services/seed.ts" },
+		remove: ["services/seed.ts, and Assistant.sample in services/Assistant.ts"],
 	},
 	"team-assistant": {
 		title: "Team assistant",
-		description: "Channels and threads where a team mentions its agent, approves its changes, and tunes its settings.",
+		description: "Channels and threads where a team mentions its agent, watches it reply, approves its changes, and tunes its settings.",
+		dir: "team-assistant",
 		entry: "TeamAssistant",
+		screens: [
+			{ path: "/", title: "First channel", description: "Where people land: the first channel." },
+			{ path: "/channels/:channel", title: "Channel", description: "Messages with reactions; mention the agent and its reply streams in, with approvals in line." },
+			{ path: "/channels/:channel/threads/:thread", title: "Thread", description: "A thread beside its channel, or as a sheet on a phone." },
+			{ path: "/settings", title: "Agent settings", description: "The agent’s name, instructions and permissions." },
+		],
+		backend: { file: "services/Team.ts", service: "Team", sample: "services/seed.ts" },
+		remove: ["services/seed.ts, and Team.sample in services/Team.ts"],
 	},
-} as const
+	"bot-console": {
+		title: "Bot console",
+		description: "Run a team of bots: chat with steps and tool calls beside a live computer, and manage each bot’s skills, routines, memory and settings.",
+		dir: "bot-console",
+		entry: "BotConsole",
+		screens: [
+			{ path: "/", title: "Primary bot", description: "The starred bot’s chat, the one people reach first." },
+			{ path: "/bots/:bot", title: "Chat", description: "Replies with their steps and tool calls, streaming in beside the bot’s live computer." },
+			{ path: "/bots/:bot/skills", title: "Skills", description: "The bot’s skill library: create, edit, enable, and accept drafts." },
+			{ path: "/bots/:bot/routines", title: "Routines", description: "Scheduled work: pause, resume, run now, approve a run." },
+			{ path: "/bots/:bot/memory", title: "Memory", description: "What the bot remembers, to correct, forget or approve." },
+			{ path: "/bots/:bot/memory/import", title: "Import memories", description: "Paste or upload an export, review what was found, and import it." },
+			{ path: "/bots/:bot/settings", title: "Settings", description: "Name, model, instructions and permissions, and making the bot primary." },
+		],
+		backend: { file: "services/Bots.ts", service: "Bots", sample: "services/seed.ts" },
+		remove: ["services/seed.ts, and Bots.sample in services/Bots.ts", "domain/screen.ts, which draws the sample computer screen (real frames arrive as image URLs)", "sampleExport in domain/Bot.ts, the import screen’s example file"],
+	},
+} as const satisfies Record<string, TemplateEntry>
 
-export const starterSource = (file: string) => `src/blocks/starters/${file}.ts`
+export const starters: { readonly [K in keyof typeof entries]: TemplateEntry } = entries
+
+/** A file of a template, from its folder: `templateSource("issue-tracker", "App.ts")`. */
+export const templateSource = (dir: string, file: string) => `src/templates/${dir}/${file}`

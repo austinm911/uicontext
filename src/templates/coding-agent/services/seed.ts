@@ -1,0 +1,204 @@
+import type { TerminalEntry } from "../../../kit/Shell.ts"
+import { engineer, owner, type PlanItem, type Preview, type Session, type TestResult, type WorkspaceFile } from "../domain/Session.ts"
+
+// The sample sessions the in-memory runner starts with, and the work it pretends to do. Delete this
+// file once your runner reports real sessions.
+
+const deliverBefore = `export async function deliver(job: Reminder) {
+  const key = deliveryKey(job.deliveryId)
+  if (await receipts.has(key)) return
+
+  await mail.send(render(job))
+  await receipts.put(key)
+}
+`
+const deliverDraft = `export async function deliver(job: Reminder) {
+  const key = deliveryKey(job.id)
+  if (await receipts.has(key)) return
+
+  await mail.send(render(job), { key })
+  await receipts.put(key)
+}
+`
+const deliverFixed = `export async function deliver(job: Reminder) {
+  const key = deliveryKey(job.reminderId)
+  if (await receipts.has(key)) return
+
+  await mail.send(render(job), { key })
+  await receipts.put(key)
+}
+`
+const testBefore = `it("sends a scheduled reminder", async () => {
+  await deliver(reminder)
+  expect(mail.count()).toBe(1)
+})
+`
+const testAfter = `${testBefore}
+it("uses the same key on retry", async () => {
+  await deliver(reminder)
+  await deliver(retryOf(reminder))
+  expect(mail.count()).toBe(1)
+})
+`
+const keys = `/** The receipt key for one delivery of one reminder. */
+export const deliveryKey = (id: string) => \`reminder:\${id}\`
+`
+const readme = (name: string, line: string) => `# ${name}
+
+${line}
+
+\`\`\`sh
+bun install
+bun test
+\`\`\`
+`
+
+const reminderTests = (passing: boolean): ReadonlyArray<TestResult> => [
+	{ title: "Sends a scheduled reminder", passed: true, detail: "The first attempt writes a delivery receipt." },
+	{ title: "Uses the same key on retry", passed: passing, detail: passing
+		? "Both attempts share the reminder key. One message is sent."
+		: "Expected 1 message, received 2. A retry receives a new job ID." },
+	{ title: "Skips a reminder with a receipt", passed: true, detail: "An existing receipt prevents a second send." },
+]
+const reminderTerminal = (passing: boolean): TerminalEntry => ({
+	id: passing ? "retry" : "initial", cwd: "~/work/notifications", command: "bun test test/reminders.test.ts", exitCode: passing ? 0 : 1,
+	output: passing ? [{ text: "✓ Sends a scheduled reminder\n✓ Uses the same key on retry\n✓ Skips a reminder with a receipt\n3 passed · 0 failed" }]
+		: [{ text: "✓ Sends a scheduled reminder" }, { text: "✗ Uses the same key on retry\n  Expected: 1\n  Received: 2", error: true }, { text: "✓ Skips a reminder with a receipt\n2 passed · 1 failed" }],
+})
+
+/** The working copy after the agent's fix, for a request to fix the reminders session. */
+export const reminderFix = {
+	file: { path: "src/reminders/deliver.ts", before: deliverBefore, after: deliverFixed } satisfies WorkspaceFile,
+	tests: reminderTests(true),
+	terminal: reminderTerminal(true),
+}
+
+const page = (title: string, accent: string, rows: ReadonlyArray<string>) => {
+	const items = rows.map((row, i) => `<rect x="232" y="${150 + i * 58}" width="520" height="44" rx="8" fill="#fff" stroke="#e4e4e7"/><text x="252" y="${177 + i * 58}" font-size="14" fill="#18181b">${row}</text><rect x="660" y="${162 + i * 58}" width="72" height="20" rx="10" fill="${accent}" opacity=".16"/>`).join("")
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" font-family="Inter, system-ui, sans-serif"><rect width="800" height="500" fill="#fafafa"/><rect width="200" height="500" fill="#f4f4f5"/><rect x="24" y="28" width="24" height="24" rx="6" fill="${accent}"/><text x="58" y="45" font-size="14" font-weight="600" fill="#18181b">fieldwork</text>${["Inbox", "Reminders", "Search", "Settings"].map((label, i) => `<text x="28" y="${102 + i * 34}" font-size="13" fill="${i === 1 ? "#18181b" : "#71717a"}">${label}</text>`).join("")}<text x="232" y="74" font-size="22" font-weight="600" fill="#18181b">${title}</text><text x="232" y="104" font-size="13" fill="#71717a">Preview from the agent's dev server</text>${items}</svg>`
+	return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
+}
+
+export const previewFor = (repo: string, title: string): Preview => ({
+	url: `http://localhost:5173/${repo.split("/")[1] ?? ""}`,
+	title,
+	image: page(title, "#6366f1", ["Weekly digest · Mondays 9:00", "Invoice due · in 3 days", "Standup notes · daily 9:30", "Renewal · Jan 4"]),
+})
+
+const plan = (done: number, labels: ReadonlyArray<string>): ReadonlyArray<PlanItem> =>
+	labels.map((label, i) => ({ id: `plan-${i}`, label, status: i < done ? "done" : i === done ? "in-progress" : "not-started" }))
+
+export const seedSessions: ReadonlyArray<Session> = [
+	{
+		id: "reminders", title: "Fix duplicate reminders", repo: "fieldwork/notifications", branch: "fix/reminder-retries", base: "main", revision: 1,
+		state: "review", startedAt: "2026-11-30T12:58:00.000Z",
+		messages: [
+			{ id: "task", actor: owner, at: "2026-11-30T12:58:00.000Z", body: "Make sure a retry never sends the same reminder twice." },
+			{ id: "review", actor: engineer, at: "2026-11-30T13:12:00.000Z", body: "The send now carries a dedupe key. The retry test still fails because its job ID changes. The diff and test output are ready to review." },
+		],
+		plan: plan(4, ["Find where reminders are sent", "Add a delivery key to the send", "Cover retries with a test", "Run the reminder tests", "Open a pull request"]),
+		steps: [
+			{ id: "read", title: "Read src/reminders/deliver.ts", status: "succeeded", duration: "0.4s", result: "deliver() sends before it records a receipt." },
+			{ id: "edit", title: "Edited 2 files", status: "succeeded", duration: "3.1s", result: "src/reminders/deliver.ts\ntest/reminders.test.ts" },
+			{ id: "test", title: "Ran bun test test/reminders.test.ts", status: "failed", duration: "2.4s", result: "2 passed · 1 failed" },
+			{ id: "pr", title: "Opened draft pull request #482", status: "succeeded", duration: "1.2s" },
+		],
+		gate: { id: "gate-test", title: "Run the reminder tests", tool: "shell.run", command: "bun test test/reminders.test.ts", reason: "Runs the test suite in the session's sandbox.", state: "approved", answeredAt: "2026-11-30T13:08:00.000Z" },
+		files: [
+			{ path: "src/reminders/deliver.ts", before: deliverBefore, after: deliverDraft },
+			{ path: "src/reminders/keys.ts", before: keys, after: keys },
+			{ path: "test/reminders.test.ts", before: testBefore, after: testAfter },
+			{ path: "README.md", before: readme("notifications", "Schedules and delivers reminders."), after: readme("notifications", "Schedules and delivers reminders.") },
+		],
+		changed: ["src/reminders/deliver.ts", "test/reminders.test.ts"],
+		tests: reminderTests(false),
+		terminal: [reminderTerminal(false)],
+		pullRequest: { number: 482, title: "Fix duplicate reminders on retry", state: "draft", review: "none",
+			checks: [{ name: "Typecheck", status: "passed" }, { name: "Unit tests", status: "failed" }, { name: "Lint", status: "passed" }] },
+		preview: previewFor("fieldwork/notifications", "Reminders"),
+	},
+	{
+		id: "audit", title: "Export the audit log as CSV", repo: "fieldwork/workspace", branch: "feat/audit-export", base: "main", revision: 0,
+		state: "waiting", startedAt: "2026-11-30T13:36:00.000Z",
+		messages: [
+			{ id: "task", actor: owner, at: "2026-11-30T13:36:00.000Z", body: "Let admins download the audit log for a date range as a CSV file." },
+			{ id: "plan", actor: engineer, at: "2026-11-30T13:39:00.000Z", body: "I added the export route and a CSV writer. Before I run the migration that adds the export index, I need your approval." },
+		],
+		plan: plan(2, ["Add an export route", "Write rows as CSV", "Add an index for date ranges", "Run the tests", "Open a pull request"]),
+		steps: [
+			{ id: "read", title: "Searched for audit queries", status: "succeeded", duration: "0.6s", result: "src/audit/query.ts\nsrc/routes/admin.ts" },
+			{ id: "edit", title: "Edited 2 files", status: "succeeded", duration: "4.0s", result: "src/audit/export.ts\nsrc/routes/admin.ts" },
+			{ id: "migrate", title: "Run migration 0042_audit_export_index", status: "waiting", input: "bun run db:migrate" },
+		],
+		gate: { id: "gate-migrate", title: "Run a database migration", tool: "shell.run", command: "bun run db:migrate --to 0042_audit_export_index",
+			reason: "Adds an index to audit_events in the session's database copy.", state: "pending" },
+		files: [
+			{ path: "src/audit/export.ts", before: null, after: `import { toCsv } from "../csv.ts"
+import { auditEvents } from "./query.ts"
+
+/** Every audit event between two dates, as CSV rows. */
+export async function exportAudit(from: Date, to: Date) {
+  const rows = await auditEvents({ from, to })
+  return toCsv(["time", "actor", "action", "target"], rows.map((e) => [e.at, e.actor, e.verb, e.target]))
+}
+` },
+			{ path: "src/routes/admin.ts", before: `router.get("/admin/audit", listAudit)
+`, after: `router.get("/admin/audit", listAudit)
+router.get("/admin/audit.csv", requireAdmin, downloadAudit)
+` },
+			{ path: "src/audit/query.ts", before: `export const auditEvents = (range: Range) => db.select().from(events).where(within(range))
+`, after: `export const auditEvents = (range: Range) => db.select().from(events).where(within(range))
+` },
+			{ path: "README.md", before: readme("workspace", "The workspace app and its admin tools."), after: readme("workspace", "The workspace app and its admin tools.") },
+		],
+		changed: ["src/audit/export.ts", "src/routes/admin.ts"],
+		tests: [],
+		terminal: [{ id: "typecheck", cwd: "~/work/workspace", command: "bun run typecheck", exitCode: 0, output: [{ text: "No errors." }] }],
+		pullRequest: null,
+		preview: null,
+	},
+	{
+		id: "search", title: "Speed up workspace search", repo: "fieldwork/workspace", branch: "perf/search-index", base: "main", revision: 1,
+		state: "review", startedAt: "2026-11-30T11:40:00.000Z",
+		messages: [
+			{ id: "task", actor: owner, at: "2026-11-30T11:40:00.000Z", body: "Speed up title search without changing the matches people get." },
+			{ id: "review", actor: engineer, at: "2026-11-30T11:52:00.000Z", body: "Title search uses the workspace index now. The normalization test passes and the patch is ready for review." },
+		],
+		plan: plan(5, ["Profile title search", "Use the workspace index", "Keep matches identical", "Run the search tests", "Open a pull request"]),
+		steps: [
+			{ id: "profile", title: "Profiled search on 50k records", status: "succeeded", duration: "6.2s", result: "p95 412ms → filter over every record" },
+			{ id: "edit", title: "Edited src/search/index.ts", status: "succeeded", duration: "1.8s" },
+			{ id: "test", title: "Ran bun test test/search.test.ts", status: "succeeded", duration: "1.1s", result: "1 passed · 0 failed" },
+			{ id: "pr", title: "Opened pull request #479", status: "succeeded", duration: "0.9s" },
+		],
+		gate: null,
+		files: [
+			{ path: "src/search/index.ts", before: `export function searchTitles(records: Records, query: string) {
+  const matches = records.filter((row) => row.title.includes(query))
+  return matches.slice(0, 50)
+}
+`, after: `export function searchTitles(index: TitleIndex, query: string) {
+  const matches = index.lookup(normalizeQuery(query))
+  return matches.slice(0, 50)
+}
+` },
+			{ path: "test/search.test.ts", before: `it("matches normalized titles", () => {
+  expect(searchTitles(index, "Roadmap")).toHaveLength(3)
+})
+`, after: `it("matches normalized titles", () => {
+  expect(searchTitles(index, "Roadmap")).toHaveLength(3)
+})
+` },
+		],
+		changed: ["src/search/index.ts"],
+		tests: [{ title: "Matches normalized titles", passed: true, detail: "Mixed-case queries still find the same records." }],
+		terminal: [{ id: "search-tests", cwd: "~/work/workspace", command: "bun test test/search.test.ts", output: [{ text: "✓ Matches normalized titles\n1 passed · 0 failed" }], exitCode: 0 }],
+		pullRequest: { number: 479, title: "Use the workspace index for title search", state: "open", review: "requested",
+			checks: [{ name: "Typecheck", status: "passed" }, { name: "Unit tests", status: "passed" }, { name: "Lint", status: "passed" }] },
+		preview: previewFor("fieldwork/workspace", "Search"),
+	},
+]
+
+/** The plan a new session starts with. */
+export const newPlan = (): ReadonlyArray<PlanItem> =>
+	plan(0, ["Read the code involved", "Make the change", "Run the tests", "Open a pull request"])

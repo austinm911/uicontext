@@ -54,8 +54,8 @@ const blockPage = (slug: string): Page | undefined => {
 	const entry = blockEntry(slug)
 	if (entry === undefined) return undefined
 	return {
-		title: `${entry.title} — Effect UI ${entry.starter ? "app starter" : "block"}`,
-		description: `${entry.description} A working Effect UI and StyleX ${entry.starter ? "starter" : "screen"} with editable source and sample data.`,
+		title: `${entry.title} — Effect UI ${entry.starter ? "app template" : "block"}`,
+		description: `${entry.description} ${entry.starter ? "A complete Effect UI and StyleX app with routes, typed services, sample data and agent tools." : "A working Effect UI and StyleX screen with editable source and sample data."}`,
 		path: `/blocks/${slug}`,
 		crumbs: [blocksCrumb, { name: entry.title, path: `/blocks/${slug}` }],
 		kind: "block",
@@ -125,7 +125,7 @@ export const pageAt = (path: string): Page => {
 			}
 		case "blocks":
 			return {
-				title: "Effect UI blocks and app starters",
+				title: "Effect UI blocks and app templates",
 				description: "Working Effect UI app templates and screens: issue tracker, automation builder, tables, coding agent workspace and personal assistant.",
 				path: "/blocks",
 				crumbs: [blocksCrumb],
@@ -201,7 +201,7 @@ export const llmsTxt = () => {
 			...Object.entries(entries).map(([slug, [title, description]]) => link(title, `/docs/components/${slug}`, description)),
 			"",
 		]),
-		"## Blocks and app starters",
+		"## Blocks and app templates",
 		"",
 		...blockLinks,
 		"",

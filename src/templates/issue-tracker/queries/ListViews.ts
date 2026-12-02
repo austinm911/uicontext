@@ -1,0 +1,14 @@
+import { Query } from "@effect/ui"
+import { Schema } from "effect"
+import { SavedView } from "../../../domain/Record.ts"
+import { ViewsTag } from "../domain/Issue.ts"
+import { Issues } from "../services/Issues.ts"
+
+/** The workspace's saved views, in sidebar order. */
+export class ListViews extends Query.Service<ListViews>()("issue-tracker/ListViews", {
+	success: Schema.Array(SavedView),
+	staleTime: "30 seconds",
+	tags: [ViewsTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => () => issues.views))
+}

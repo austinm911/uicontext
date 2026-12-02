@@ -65,6 +65,7 @@ const builtIn: ReadonlyArray<Case> = [
 		overwrite: true,
 		lock: true,
 	},
+	{ name: "issue-tracker-template", items: ["issue-tracker"], platform: webMcp },
 ]
 // App setup installs these at the app's root; everything else installs under src/ui/uicontext.
 const appTargets = new Set(["~/vite.config.ts", "~/tsconfig.uicontext.json", "~/src/base.css", "~/scripts/uicontext-lock.ts"])

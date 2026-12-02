@@ -1,8 +1,24 @@
-import type { AllowList } from "../../src/agent/AgentPage.ts"
+import type { AllowList, TaskTool } from "../../src/agent/AgentPage.ts"
+import * as AutomationBuilderAgent from "../../src/templates/automation-builder/agent.ts"
+import * as BotConsoleAgent from "../../src/templates/bot-console/agent.ts"
+import * as CodingAgentAgent from "../../src/templates/coding-agent/agent.ts"
+import * as DocWorkspaceAgent from "../../src/templates/doc-workspace/agent.ts"
+import * as IssueTrackerAgent from "../../src/templates/issue-tracker/agent.ts"
+import * as PersonalAssistantAgent from "../../src/templates/personal-assistant/agent.ts"
+import * as TablesAgent from "../../src/templates/tables/agent.ts"
+import * as TeamAssistantAgent from "../../src/templates/team-assistant/agent.ts"
+
+// The app templates' own tools, so an agent can operate a template in its preview as it would the
+// installed app. Each template's agent.ts lists them.
+const templates = [IssueTrackerAgent, DocWorkspaceAgent, AutomationBuilderAgent, TablesAgent, CodingAgentAgent,
+	PersonalAssistantAgent, TeamAssistantAgent, BotConsoleAgent]
+
+export const tasks: ReadonlyArray<TaskTool> = templates.flatMap((template) => template.tasks)
 
 // These actions can change the gallery’s in-memory examples.
 export const allow: AllowList = {
-	actions: [
+	tasks: tasks.map((task) => task.name),
+	actions: [...new Set([...templates.flatMap((template) => template.allow.actions), 
 		"AccountMenu.*",
 		"Activity.*",
 		"AgentCard.*",
@@ -63,5 +79,5 @@ export const allow: AllowList = {
 		"Vault.*",
 		"ViewToolbar.*",
 		"WorkflowCanvas.*",
-	],
+	])],
 }
