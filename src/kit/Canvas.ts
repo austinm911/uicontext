@@ -430,6 +430,8 @@ const styles = stylex.create({
 		display: "flex",
 		flexDirection: "column",
 		gap: space.md,
+		// a size container takes no width from its content, so it fills the space it's given
+		inlineSize: "100%",
 		minWidth: 0,
 		color: color.fg,
 		fontSize: font.base,
