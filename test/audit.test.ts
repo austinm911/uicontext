@@ -128,7 +128,7 @@ describe("K-AUDIT", () => {
 		expect(text).toContain("Approved by Ben")
 		expect(text).toContain("Blocked Outside the allowed hosts")
 		expect(text).toContain("was $300")
-		expect(text).toContain("Load more")
+		expect(text).toContain("Load older entries")
 		expect(html).toContain('aria-label="End session: Scout, Nov 29, 4:02 PM"')
 		const empty = textOf(await ssr(AuditLog, { label: "Activity", entries: [], emptyTitle: "No admin actions yet" }))
 		expect(empty).toContain("No admin actions yet")

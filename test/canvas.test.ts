@@ -108,8 +108,8 @@ describe("WorkflowCanvas", () => {
 				expect(html).not.toContain('aria-label="Move 1. New form response"')
 				expect(html).toContain('aria-label="Add a step after 2. Create contact"')
 				expect(html).toContain('aria-label="Add a step after B"')
-				expect(html).toContain('aria-label="Remove 3. Send email"')
-				expect(html).not.toContain('aria-label="Remove 1. New form response"')
+				expect(html).toContain('aria-label="Actions for 3. Send email"')
+				expect(html).not.toContain('aria-label="Actions for 1. New form response"')
 				expect(html).not.toContain('aria-label="Add a step after 4. Split"')
 			}),
 		))
@@ -207,7 +207,7 @@ describe("WorkflowCanvas's agent contract", () => {
 
 				const lockedPage = yield* agentPage(Page, { locked: "all" }, ["WorkflowCanvas.*"])
 				const snap = yield* lockedPage.snapshot()
-				expect(snap.components[0].actions.map((action: { name: string }) => action.name).sort()).toEqual(["ClickedAdd", "ClickedStep"])
+				expect(snap.components[0].actions.map((action: { name: string }) => action.name).sort()).toEqual(["ClickedAdd", "ClickedAddPath", "ClickedNextProblem", "ClickedPath", "ClickedStep"])
 			}),
 		))
 })

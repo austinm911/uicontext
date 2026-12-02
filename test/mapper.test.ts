@@ -126,9 +126,10 @@ describe("StepConfigurator", () => {
 				expect(html).toContain("Chat · Not allowed by your workspace")
 				expect(html).toContain("1. Form › Email")
 				expect(html).toContain("grace@example.com")
-				expect(html).toContain("{{9.gone}}: no longer available")
+				expect(html).toContain("Missing data")
+				expect(html).toContain("Some of this data is no longer available")
 				expect(html).toContain("Uses 1 task.")
-				expect(html).toContain('<optgroup label="1. Form"')
+				expect(html).toContain('aria-label="Insert data into Email"')
 			}),
 		))
 })
