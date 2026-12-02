@@ -195,3 +195,15 @@ Tests: `test/browser/app-shell.browser.ts` (“moves focus to the button that br
 | Docs | Gallery only | `search/` folder: demo with recent searches kept by the app, and usage |
 
 Tests: `test/search.test.ts` (“lists recent searches in an empty field…”).
+
+## themes, app-setup, app-bootstrap (switching light and dark)
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Pin dark with `<html data-scheme="dark">` (base.css) in a `createApp` app | No effect: the app's root set `color-scheme: light dark` itself, and the nearest scheme wins. A person's pick couldn't stick without re-rendering the root | The root sets no scheme unless the theme pins one; `createAppTheme({ scheme: "system" })` leaves it out too. `src/app/createApp.ts`, `src/AppTheme.ts` |
+| Reload with a saved pick | Nothing restored it before paint | `schemeScript`: a one-line head script that applies the saved pick from localStorage before the first paint; ignores junk values |
+| Switch while controls have color transitions | Borders and fills would fade between schemes | `ChangeScheme` sets the pick, saves it, and holds transitions for two frames (`data-scheme-changing` in base.css) |
+| Pick System again | — | Removes the pin and the saved value |
+| Docs | usage showed only `createAppTheme` | Themes usage adds the appearance picker and `ChangeScheme`; App Setup usage says where `schemeScript` goes |
+
+Tests: `test/browser/scheme.browser.ts`, `test/app-theme.test.ts`. Migration noted in `docs/migration.md` (“Foundations pass”).

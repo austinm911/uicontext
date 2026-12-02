@@ -17,7 +17,6 @@ import {
 	SignOut,
 } from "../kit/Session.ts"
 import { type Style, sx } from "../Sx.ts"
-import { scheme } from "../themes.stylex.ts"
 import { color, font } from "../tokens.stylex.ts"
 import { AuthGate } from "./AuthGate.ts"
 import { ConnectionNotice, ConnectionStatus, connectionStatus, currentConnectionStatus } from "./Connection.ts"
@@ -161,12 +160,14 @@ export const createApp = <
 	const agent = options.agent
 	const offline = options.offline ?? "You're offline. Changes will be sent when you reconnect."
 	const theme = options.theme
+	// no scheme of its own unless the theme pins one: the page's shows, which follows the device or
+	// the person's pick on <html data-scheme> (ChangeScheme), with no flash
 	const rootAttrs =
 		theme === undefined
-			? sx(styles.root, scheme.system)
+			? sx(styles.root)
 			: "style" in theme && typeof theme.style === "string" && !Array.isArray(theme)
 				? themeAttrs(theme as AppTheme, sx(styles.root))
-				: sx(styles.root, scheme.system, ...(theme as ReadonlyArray<Style>))
+				: sx(styles.root, ...(theme as ReadonlyArray<Style>))
 
 	const draw = (h: Html.H<AppMessage>, context: Context<Route, Auth>) => {
 		const page = options.page(h, context)
