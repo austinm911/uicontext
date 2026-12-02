@@ -917,7 +917,8 @@ export const Nav = Html.component({
 							.on("click", NavMessage.ToggledItem({ id: item.id }), { preventDefault: true })
 							.children("›")
 					: h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevronSpace) }),
-				item.glyph !== undefined && GlyphView(h, item.glyph),
+						item.glyph !== undefined &&
+							GlyphView(h, item.glyph).attr("aria-hidden", item.glyph._tag === "Text" ? "true" : undefined),
 				h.span.attrs(sx(styles.label)).children(item.label),
 				item.attention === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
 				item.attention === true && h.span.attrs(sx(styles.sr)).children(", needs you"),
