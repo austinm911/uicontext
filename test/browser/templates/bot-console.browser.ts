@@ -35,8 +35,8 @@ describe("bot console template", () => {
 		const root = start()
 		await until(() => text(root).includes("Inbox at 3. Two need replies."), "the list shows status lines")
 		expect(root.querySelector('a[href="/agents/recruiting"]')?.textContent).toContain("Unread")
-		await until(() => text(root).includes("Morning check-in done"), "the Chief of Staff's conversation opens")
-		expect(text(root)).toContain("Morning briefing")
+		// the list's status line says "Morning check-in done" too, so wait on what only the conversation says
+		await until(() => text(root).includes("Morning briefing"), "the Chief of Staff's conversation opens")
 	})
 
 	it("sends the drafted reply from the Inbox's card", async () => {
@@ -61,7 +61,9 @@ describe("bot console template", () => {
 		const root = start(agent("chief"))
 		await send(root, "Send me the pipeline numbers every weekday at 9")
 		await until(() => text(root).includes("Weekdays at 9:00 AM"), "the routine shows in the panel")
-		await userEvent.click(await find(root, 'aside a[href*="/routines/routine-"]'))
+		// the element itself: a locator by its name also matches the list's row while its status line
+		// quotes the same words
+		;(await find<HTMLAnchorElement>(root, 'aside a[href*="/routines/routine-"]')).click()
 		const name = await find<HTMLInputElement>(root, 'input[id$="-name"]')
 		expect(name.value).toBe("Send me the pipeline numbers")
 		await userEvent.clear(name)

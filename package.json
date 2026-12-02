@@ -9,7 +9,7 @@
     "build": "bun run api:generate && bun run registry:build && vite build www",
     "dev": "bun run api:generate && vite www",
     "preview": "vite preview www",
-    "registry:build": "bun run registry:check && shadcn build --output www/public/r",
+    "registry:build": "bun run registry:generate && shadcn build --output www/public/r",
     "registry:check": "bun scripts/registry.ts --check",
     "registry:generate": "bun scripts/registry.ts",
     "api:generate": "bun scripts/api-reference.ts",
@@ -20,7 +20,7 @@
     "tokens": "bun tokens/generate.ts",
     "typecheck": "bun run api:generate && tsc --noEmit",
     "lint": "eslint .",
-    "verify": "bun run typecheck && bun run lint && bun run test && bun run test:browser && bun run registry:check && bun run test:consumer && bun run build && bun run test:previews"
+    "verify": "bun run typecheck && bun run lint && bun run test && bun run test:browser && bun run registry:generate && bun run test:consumer && bun run build && bun run test:previews"
   },
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",

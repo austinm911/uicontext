@@ -32,6 +32,31 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  registry:
+    name: Commit the registry
+    # registry.json is read straight from the repo by installs, so main keeps it current: written
+    # from the catalog after each merge, committed only when it changed
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run registry:generate
+      - name: Commit if it changed
+        run: |
+          git diff --quiet registry.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update the registry" registry.json
+          git push
+
   deploy:
     name: Deploy website
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
