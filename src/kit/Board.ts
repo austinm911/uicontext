@@ -1,19 +1,33 @@
 import { Component, Mount, UiSchema } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
-import { VirtualList, VirtualListScrollTo } from "@effect/ui-kit"
+import { Menu, VirtualList, VirtualListScrollTo } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { Outcome } from "../domain/Outcome.ts"
-import { Item, Property, Sort, Value } from "../domain/Record.ts"
+import {
+	FieldShortcut,
+	Item,
+	Property,
+	RecordViewEvents,
+	Value,
+	ViewInput,
+	viewOf,
+	visibleFields,
+} from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
+import { ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { filterItems } from "./Filter.ts"
+import { Peek } from "./Peek.ts"
 import {
 	BusyMark,
 	CellMarks,
+	choicesOf,
 	Edit,
+	editorOf,
 	formatValue,
 	type Group,
 	groupItems,
@@ -21,6 +35,7 @@ import {
 	invalidValue,
 	isEmpty,
 	ItemAction,
+	picksMany,
 	prunePending,
 	readValue,
 	refusals,
@@ -29,16 +44,40 @@ import {
 	sortItems,
 	ValueView,
 } from "./Property.ts"
+import {
+	collectionIntent,
+	collectionKeys,
+	recordName,
+	RefusalToasts,
+	refusalToasts,
+	shortcutTargets,
+	untoasted,
+	usableShortcuts,
+} from "./RecordKeys.ts"
+import { choiceItems, pickedValue } from "./Detail.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
-// K-BOARD: columns by one property, a card per item. Dragging a card to another column is an edit
-// of that property, sent as a request: the card lands in its new column at once, and a refusal
-// sends it back and says why. Everything a drag does has a key: arrows move between cards and
-// columns, Mod+Arrow moves the focused card to the next column, Alt+Arrow reorders it in its
-// column, Enter opens it, x or Space selects it. Each column scrolls on its own and renders only
-// the cards near its visible part.
+// K-BOARD: records in columns by one field (`view.groupBy`), a card per record. Dragging a card to
+// another column is an edit of that field, sent as a request: the card lands in its new column at
+// once, and a refusal sends it back, says why on the card and posts a Toast. Each column scrolls on
+// its own and renders only the cards near its visible part. `view.filter` and `view.sort` choose
+// and order the cards; `view.hidden` keeps fields off them.
+//
+// The keyboard does everything the pointer does:
+//
+//   j / ArrowDown, k / ArrowUp   next or previous card in the column (Shift+j/k extends the selection)
+//   ArrowLeft / ArrowRight       the nearest card in the next column with cards
+//   Home / End                   first or last card in the column
+//   x                            select or unselect the focused card; Mod+A selects every card
+//   Space                        peek at the focused card (j/k step through cards, Escape returns here)
+//   Enter                        open the card
+//   a shortcut key (s, p, a…)    that field's picker on the focused card; a pick applies to the
+//                                selection when the focused card is in it, one request per card
+//   Mod+ArrowLeft / Right        move the card to the next column
+//   Alt+ArrowUp / Down           reorder it in its column (with `reorderable`)
+//   Escape                       clear the selection
 
-/** A property shown on each card: after the title, or in the card's top corner (an avatar). */
+/** A field shown on each card: after the title, or in the card's top corner (an avatar). */
 export const BoardCardProperty = Schema.Struct({
 	key: Schema.String,
 	at: Schema.optional(Schema.Literals(["corner", "footer"])),
@@ -52,24 +91,28 @@ export const BoardProps = Schema.Struct({
 	label: Schema.String,
 	/** this board's id for agents, unique on the page; `board:<label>` by default */
 	agentId: Schema.optional(Schema.String),
-	items: Schema.Array(Item),
-	properties: Schema.Array(Property),
-	/** the property whose choices are the columns, in their order */
-	groupBy: Schema.String,
-	/** what each card shows besides its title; the other properties, in the footer, by default */
+	records: Schema.Array(Item),
+	fields: Schema.Array(Property),
+	/**
+	 * how the records show: `groupBy` is the field whose choices are the columns (the first select
+	 * field by default), `sort` the order within a column, `filter` which cards show, `hidden` the
+	 * fields kept off the cards
+	 */
+	view: Schema.optional(ViewInput),
+	/** what each card shows besides its title; the view's other visible fields, in the footer, by default */
 	card: Schema.optional(Schema.Array(BoardCardProperty)),
-	/** the order within a column; the items' own order when absent */
-	sort: Schema.optional(Schema.NullOr(Sort)),
 	/** cards can be put in order within a column (Alt+Arrow, or a drop between cards) */
 	reorderable: Schema.optional(Schema.Boolean),
-	/** show the column for items with no value ("No assignee") even when it has none; by default, when the property names its empty value */
+	/** show the column for records with no value ("No assignee") even when it has none; by default, when the field names its empty value */
 	showEmptyGroup: Schema.optional(Schema.Boolean),
 	/** columns to leave out, by value: "canceled" */
-	hidden: Schema.optional(Schema.Array(Schema.String)),
+	hiddenColumns: Schema.optional(Schema.Array(Schema.String)),
 	/** a "+" on each column header, emitting `RequestedCreate` with the column's value */
 	create: Schema.optional(Schema.String),
 	selectable: Schema.optional(Schema.Boolean),
 	actions: Schema.optional(Schema.Array(ItemAction)),
+	/** single keys that open a field's picker on the focused card: `{ key: "s", field: "status" }` */
+	shortcuts: Schema.optional(Schema.Array(FieldShortcut)),
 	/** why cards can't be moved here: "You can view this board, not edit it" */
 	readOnly: Schema.optional(Schema.String),
 	loading: Schema.optional(Schema.Boolean),
@@ -89,6 +132,8 @@ export const BoardModel = Schema.Struct({
 	anchor: Schema.NullOr(Schema.String),
 	pending: Schema.Array(Edit),
 	dismissed: Schema.Array(Schema.String),
+	/** refused requests already posted as toasts */
+	toasted: Schema.Array(Schema.String),
 	/** where cards moved here sit until the app's order shows them there */
 	placed: Schema.Array(Schema.Struct({ item: Schema.String, before: Schema.NullOr(Schema.String) })),
 	dragging: Schema.NullOr(Schema.String),
@@ -98,6 +143,11 @@ export const BoardModel = Schema.Struct({
 	said: Schema.String,
 	/** a card the keyboard moved: focus goes back to it if a refusal sends it to its old column */
 	following: Schema.NullOr(Schema.String),
+	/** the record in the peek, or null when it's closed */
+	peek: Schema.NullOr(Schema.String),
+	/** a shortcut's picker: the field, on the focused card */
+	picking: Schema.NullOr(Schema.Struct({ item: Schema.String, key: Schema.String })),
+	query: Schema.String,
 })
 export type BoardModel = typeof BoardModel.Type
 
@@ -105,6 +155,7 @@ export const BoardMessage = UiSchema.TaggedEnum({
 	FocusedCard: { item: Schema.String },
 	PressedKey: { key: Schema.String, shift: Schema.Boolean, alt: Schema.Boolean, mod: Schema.Boolean },
 	ClickedCard: { item: Schema.String, shift: Schema.Boolean, mod: Schema.Boolean },
+	ClickedPeek: { item: Schema.String },
 	ActivatedCard: { item: Schema.String },
 	MovedCard: { item: Schema.String, to: Schema.String, before: Schema.optional(Schema.NullOr(Schema.String)) },
 	CommittedEdit: { item: Schema.String, key: Schema.String, value: Value },
@@ -117,25 +168,24 @@ export const BoardMessage = UiSchema.TaggedEnum({
 	EndedDrag: {},
 	DraggedOver: { group: Schema.String, item: Schema.NullOr(Schema.String), below: Schema.Boolean },
 	DroppedCard: { item: Schema.String, group: Schema.String, on: Schema.NullOr(Schema.String), below: Schema.Boolean },
+	PickedShortcutMenuChoice: { value: Schema.String, checked: Schema.optional(Schema.Boolean) },
+	RequestedCloseShortcutMenu: {},
+	RequestedQueryShortcutMenu: { query: Schema.String },
+	ClosedPeek: {},
+	SteppedPeek: { by: Schema.Literals([1, -1]) },
+	OpenedPeekRecord: {},
+	RefusedEdits: { requests: Schema.Array(Schema.String) },
 	CompletedFocus: { found: Schema.Boolean, item: Schema.String, retry: Schema.Number },
 	CompletedWaitForPaint: { item: Schema.String, retry: Schema.Number },
 })
 export type BoardMessage = typeof BoardMessage.Type
 
-export const BoardEvents = UiSchema.TaggedEnum({
-	/** a card's new value for a property (the column's, on a move); answer through `outcomes` */
-	RequestedEdit: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
-	/** put `item` before `before` (or last when null) within its column */
-	RequestedReorder: { item: Schema.String, before: Schema.NullOr(Schema.String) },
-	RequestedOpen: { item: Schema.String },
-	RequestedAction: { action: Schema.String, items: Schema.Array(Schema.String) },
-	/** a new card in the column with this value ("" for the empty column) */
-	RequestedCreate: { group: Schema.String },
-	Selected: { items: Schema.Array(Schema.String) },
-})
+/** The record-view events: a board never asks for a new view, so it never emits `RequestedView`. */
+export const BoardEvents = UiSchema.TaggedEnum({ ...RecordViewEvents })
 export type BoardEvents = typeof BoardEvents.Type
 
 const DRAG_TYPE = "application/x-board-card"
+const NONE = ":none"
 
 // --- layout ----------------------------------------------------------------------------------------
 
@@ -149,58 +199,70 @@ interface Layout {
 	readonly byId: ReadonlyMap<string, Item>
 	/** item id to [column, row] */
 	readonly at: ReadonlyMap<string, readonly [number, number]>
+	/** every card, column by column: the order a peek steps through */
+	readonly order: ReadonlyArray<string>
 	readonly property: Property | undefined
+	/** the field the columns come from */
+	readonly groupBy: string
+	/** the records the view's filter lets through */
+	readonly count: number
 }
+
+/** The field the columns come from: the view's `groupBy`, or the first select field. */
+export const boardGroupBy = (props: Pick<BoardProps, "view" | "fields">): string =>
+	props.view?.groupBy ?? props.fields.find((f) => f.kind === "select")?.key ?? ""
 
 const shownValue = (model: BoardModel, props: BoardProps, item: Item, key: string): Value => {
 	const shown = shownEdit(model.pending, props.outcomes, item, key)
 	return shown._tag === "Pending" ? shown.value : readValue(item, key)
 }
 
-// Item identity owns the cache. Properties and outcomes are immutable inputs; the key covers grouping, ordering and tentative placement.
+// Record identity owns the cache. Fields and outcomes are immutable inputs; the key covers grouping, ordering and tentative placement.
 const layouts = new WeakMap<
 	ReadonlyArray<Item>,
 	{
 		readonly key: string
-		readonly properties: BoardProps["properties"]
+		readonly fields: BoardProps["fields"]
 		readonly outcomes: BoardProps["outcomes"]
 		readonly layout: Layout
 	}
 >()
 
 const layoutOf = (model: BoardModel, props: BoardProps): Layout => {
-	const property = props.properties.find((p) => p.key === props.groupBy)
-	const live = model.pending.filter((e) => e.key === props.groupBy)
+	const view = viewOf(props.view, "board")
+	const groupBy = boardGroupBy(props)
+	const property = props.fields.find((p) => p.key === groupBy)
+	const live = model.pending.filter((e) => e.key === groupBy)
 	const cacheKey = JSON.stringify([
-		props.sort,
-		props.groupBy,
-		props.hidden,
+		view.sort,
+		view.filter,
+		groupBy,
+		props.hiddenColumns,
 		props.showEmptyGroup,
 		live,
 		model.placed,
 		props.locale,
 	])
-	const cached = layouts.get(props.items)
-	if (cached !== undefined && cached.key === cacheKey && cached.properties === props.properties && cached.outcomes === props.outcomes) {
+	const cached = layouts.get(props.records)
+	if (cached !== undefined && cached.key === cacheKey && cached.fields === props.fields && cached.outcomes === props.outcomes) {
 		return cached.layout
 	}
+	const records = filterItems(props.records, view.filter, props.fields)
 	// a card asked to move sits in its new column until the app answers
 	const shown =
 		live.length === 0
-			? props.items
-			: props.items.map((item) => {
-					const value = shownValue(model, props, item, props.groupBy)
-					return sameValue(value, item.values[props.groupBy])
-						? item
-						: { ...item, values: { ...item.values, [props.groupBy]: value } }
+			? records
+			: records.map((item) => {
+					const value = shownValue(model, props, item, groupBy)
+					return sameValue(value, item.values[groupBy]) ? item : { ...item, values: { ...item.values, [groupBy]: value } }
 				})
-	const sorted = sortItems(shown, props.properties, props.sort, props.locale)
+	const sorted = sortItems(shown, props.fields, view.sort, props.locale)
 	const groups =
 		property === undefined
 			? []
 			: groupItems(sorted, property, { all: true, locale: props.locale }).filter(
 					(g) =>
-						!(props.hidden ?? []).includes(g.value) &&
+						!(props.hiddenColumns ?? []).includes(g.value) &&
 						(g.value !== "" || (props.showEmptyGroup ?? property.empty !== undefined) || g.items.length > 0),
 				)
 	const columns = groups.map((group) => {
@@ -216,22 +278,45 @@ const layoutOf = (model: BoardModel, props: BoardProps): Layout => {
 	})
 	const at = new Map<string, readonly [number, number]>()
 	columns.forEach((c, ci) => c.items.forEach((item, ri) => at.set(item.id, [ci, ri])))
-	const layout = { columns, byId: new Map(props.items.map((i) => [i.id, i])), at, property }
-	layouts.set(props.items, { key: cacheKey, properties: props.properties, outcomes: props.outcomes, layout })
+	const layout = {
+		columns,
+		byId: new Map(records.map((i) => [i.id, i])),
+		at,
+		order: columns.flatMap((c) => c.items.map((i) => i.id)),
+		property,
+		groupBy,
+		count: records.length,
+	}
+	layouts.set(props.records, { key: cacheKey, fields: props.fields, outcomes: props.outcomes, layout })
 	return layout
 }
 
-/** Why a card can't move here, or undefined when it can. */
+/** Why a card's field can't change here, or undefined when it can. */
 const lockedReason = (props: BoardProps, item: Item, key: string): string | undefined => {
 	if (props.readOnly !== undefined) return props.readOnly
-	const property = props.properties.find((p) => p.key === key)
-	if (property === undefined) return `There's no property ${key}.`
+	const property = props.fields.find((p) => p.key === key)
+	if (property === undefined) return `There's no field ${key}.`
 	return item.locked ?? property.readOnly ?? item.cells?.[key]?.locked
 }
 
 const visibleSelection = (model: BoardModel, layout: Layout) => model.selected.filter((id) => layout.byId.has(id))
 
-const titleOf = (item: Item) => (item.prefix === undefined ? item.title : `${item.prefix} ${item.title}`)
+/** The shortcuts this board answers: fields a person can change with a picker or a toggle. */
+const boardShortcuts = (props: BoardProps) =>
+	usableShortcuts(props.shortcuts, props.fields).filter((s) => {
+		const field = props.fields.find((f) => f.key === s.field)
+		return field !== undefined && (editorOf(field) === "menu" || editorOf(field) === "toggle")
+	})
+
+/**
+ * The choices a field's picker offers for the focused card's value. Clearing it ("No priority")
+ * comes last, and only for a field that names its empty value: a status always has one.
+ */
+const pickerItems = (field: Property, value: Value) => {
+	const items = choiceItems(field, value, NONE)
+	const choices = items.filter((i) => i.value !== NONE)
+	return field.empty === undefined ? choices : [...choices, ...items.filter((i) => i.value === NONE)]
+}
 
 // --- commands ----------------------------------------------------------------------------------------
 
@@ -277,6 +362,8 @@ const BoardAgent = Agent.contract({
 	snapshot: {
 		schema: Schema.Struct({
 			groupBy: Schema.String,
+			/** the records the view shows, after its filter */
+			records: Schema.Number,
 			columns: Schema.Array(
 				Schema.Struct({
 					value: Schema.String,
@@ -287,6 +374,7 @@ const BoardAgent = Agent.contract({
 				}),
 			),
 			selected: Schema.Array(Schema.String),
+			peek: Schema.NullOr(Schema.String),
 			refused: Schema.Array(Schema.Struct({ item: Schema.String, key: Schema.String, message: Schema.String })),
 			notice: Schema.NullOr(Schema.String),
 			readOnly: Schema.NullOr(Schema.String),
@@ -294,16 +382,18 @@ const BoardAgent = Agent.contract({
 		from: (model, props) => {
 			const layout = layoutOf(model, props)
 			return {
-				groupBy: props.groupBy,
+				groupBy: layout.groupBy,
+				records: layout.count,
 				columns: layout.columns.map(({ group, items }) => ({
 					value: group.value,
 					label: group.label,
 					count: items.length,
-					cards: items.slice(0, SNAPSHOT_CARDS).map((i) => ({ id: i.id, title: titleOf(i) })),
+					cards: items.slice(0, SNAPSHOT_CARDS).map((i) => ({ id: i.id, title: recordName(i) })),
 					more: Math.max(0, items.length - SNAPSHOT_CARDS),
 				})),
 				selected: visibleSelection(model, layout).slice(0, 50),
-				refused: refusals(model.pending, props.items, props.outcomes).map(({ item, key, message }) => ({
+				peek: model.peek,
+				refused: refusals(model.pending, props.records, props.outcomes).map(({ item, key, message }) => ({
 					item,
 					key,
 					message,
@@ -313,7 +403,7 @@ const BoardAgent = Agent.contract({
 			}
 		},
 	},
-	choices: (_model, props) => props.items.map((i) => ({ value: i.id, label: titleOf(i) })),
+	choices: (_model, props) => props.records.map((i) => ({ value: i.id, label: recordName(i) })),
 	actions: {
 		MovedCard: {
 			description:
@@ -324,9 +414,9 @@ const BoardAgent = Agent.contract({
 				props,
 				message: { readonly item: string; readonly to: string; readonly before?: string | null },
 			) => {
-				const item = props.items.find((i) => i.id === message.item)
+				const item = props.records.find((i) => i.id === message.item)
 				if (item === undefined) return `There's no card ${message.item}.`
-				const locked = lockedReason(props, item, props.groupBy)
+				const locked = lockedReason(props, item, boardGroupBy(props))
 				if (locked !== undefined) return locked
 				const columns = layoutOf(model, props).columns
 				if (!columns.some((c) => c.group.value === message.to)) {
@@ -338,35 +428,38 @@ const BoardAgent = Agent.contract({
 				shownEdit(
 					model.pending,
 					props.outcomes,
-					props.items.find((i) => i.id === message.item),
-					props.groupBy,
+					props.records.find((i) => i.id === message.item),
+					boardGroupBy(props),
 				)._tag !== "Pending",
 		},
 		CommittedEdit: {
-			description: "Set one property of one card, as on its page: value as the property's kind, or null to clear",
+			description: "Set one field of one card, as on its page: value as the field's kind, or null to clear",
 			enabled: (_model, props) => props.readOnly === undefined,
 			check: (_model, props, message: { readonly item: string; readonly key: string; readonly value: Value }) => {
-				const item = props.items.find((i) => i.id === message.item)
+				const item = props.records.find((i) => i.id === message.item)
 				if (item === undefined) return `There's no card ${message.item}.`
 				const locked = lockedReason(props, item, message.key)
 				if (locked !== undefined) return locked
-				return invalidValue(
-					props.properties.find((p) => p.key === message.key)!,
-					message.value,
-				)
+				return invalidValue(props.fields.find((p) => p.key === message.key)!, message.value)
 			},
 			settled: (model, props, message: { readonly item: string; readonly key: string }) =>
 				shownEdit(
 					model.pending,
 					props.outcomes,
-					props.items.find((i) => i.id === message.item),
+					props.records.find((i) => i.id === message.item),
 					message.key,
 				)._tag !== "Pending",
 		},
 		ActivatedCard: {
 			description: "Open a card",
 			check: (_model, props, message: { readonly item: string }) =>
-				props.items.some((i) => i.id === message.item) ? undefined : `There's no card ${message.item}.`,
+				props.records.some((i) => i.id === message.item) ? undefined : `There's no card ${message.item}.`,
+		},
+		ClickedPeek: {
+			description: "Peek at a card: its fields in a side sheet, without leaving the board",
+			check: (_model, props, message: { readonly item: string }) =>
+				props.records.some((i) => i.id === message.item) ? undefined : `There's no card ${message.item}.`,
+			settled: (model, _props, message: { readonly item: string }) => model.peek === message.item,
 		},
 		RequestedSelection: {
 			description: "Select cards by id, replacing the selection ([] clears it)",
@@ -394,6 +487,8 @@ const BoardAgent = Agent.contract({
 })
 
 // --- styles ----------------------------------------------------------------------------------------------
+
+const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
 
 const styles = stylex.create({
 	root: {
@@ -493,6 +588,7 @@ const styles = stylex.create({
 	list: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	slot: { position: "relative" },
 	card: {
+		position: "relative",
 		display: "flex",
 		flexDirection: "column",
 		gap: space.md,
@@ -507,10 +603,11 @@ const styles = stylex.create({
 		cursor: "default",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 1,
-		transitionProperty: "border-color, opacity, box-shadow",
+		transitionProperty: "border-color, opacity, box-shadow, background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
+	cardPeeked: { boxShadow: `0 0 0 2px ${color.focusRing}` },
 	cardSelected: {
 		borderColor: { default: color.fg, ":hover": color.fg },
 		boxShadow: `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)`,
@@ -520,7 +617,62 @@ const styles = stylex.create({
 	cardRefused: { borderColor: { default: color.danger, ":hover": color.danger } },
 	cardLocked: { cursor: "not-allowed" },
 	cardAttention: { backgroundColor: `color-mix(in srgb, ${color.warning} 4%, ${color.overlay})` },
-	top: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 18 },
+	top: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 18, paddingInlineEnd: 24 },
+	check: {
+		display: "inline-flex",
+		alignItems: "center",
+		justifyContent: "center",
+		width: 14,
+		height: 14,
+		flexShrink: 0,
+		borderRadius: radius.sm,
+		backgroundColor: color.fg,
+		color: color.app,
+		fontSize: 10,
+		fontWeight: 700,
+	},
+	peek: {
+		position: "absolute",
+		top: space.sm,
+		insetInlineEnd: space.sm,
+		display: "inline-flex",
+		alignItems: "center",
+		justifyContent: "center",
+		width: 24,
+		height: 24,
+		padding: 0,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.md,
+		backgroundColor: { default: color.overlay, ":hover": color.hover },
+		color: { default: color.muted, ":hover": color.fg },
+		fontSize: font.sm,
+		lineHeight: 1,
+		cursor: "pointer",
+		// shows on the card's hover or focus, always on a touch screen
+		opacity: {
+			default: 0,
+			":focus-visible": 1,
+			":is([data-card]:hover *)": 1,
+			":is([data-card]:focus-visible *)": 1,
+			"@media (hover: none)": 1,
+		},
+		transitionProperty: "opacity, background-color, color",
+		transitionDuration: { default: motion.fast, "@media (prefers-reduced-motion: reduce)": "0s" },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	anchor: {
+		position: "absolute",
+		insetInline: 0,
+		bottom: 0,
+		height: 1,
+		padding: 0,
+		borderWidth: 0,
+		opacity: 0,
+		pointerEvents: "none",
+		backgroundColor: "transparent",
+	},
 	prefix: { color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	corner: { marginInlineStart: "auto", display: "flex", alignItems: "center", gap: space.xs },
 	title: {
@@ -596,6 +748,63 @@ const styles = stylex.create({
 		textAlign: "center",
 	},
 	skeleton: { height: 72, borderRadius: radius.md, backgroundColor: color.hover, boxShadow: `inset 0 0 0 1px ${color.line}` },
+	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: { default: "none", ":focus": "2px solid transparent" } },
+	menu: {
+		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "140ms",
+		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+		width: 248,
+		overflow: "hidden",
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.overlay,
+		color: color.fg,
+		boxShadow: shadow.lg,
+	},
+	menuHead: {
+		display: "flex",
+		alignItems: "center",
+		justifyContent: "space-between",
+		gap: space.sm,
+		paddingInline: space.lg,
+		paddingTop: space.sm,
+		color: color.faint,
+		fontSize: font.xs,
+		fontWeight: 500,
+	},
+	menuInput: {
+		boxSizing: "border-box",
+		width: "100%",
+		height: 36,
+		paddingInline: space.lg,
+		borderWidth: 0,
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+		backgroundColor: "transparent",
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.base,
+		outline: { default: "none", ":focus": "2px solid transparent" },
+	},
+	menuList: { maxHeight: 280, overflowY: "auto", padding: space.xs },
+	menuItem: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.md,
+		height: 32,
+		paddingInline: space.md,
+		borderRadius: radius.sm,
+		fontSize: font.sm,
+		cursor: "default",
+		outline: { default: "none", ":focus": "2px solid transparent" },
+		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover },
+	},
+	menuItemText: { flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	menuCheck: { width: 14, color: color.muted, fontSize: font.sm },
+	menuEmpty: { padding: space.md, color: color.faint, fontSize: font.sm },
 	live: {
 		position: "absolute",
 		width: 1,
@@ -608,19 +817,7 @@ const styles = stylex.create({
 
 // --- the component ---------------------------------------------------------------------------------------
 
-const HANDLED = new Set([
-	"ArrowDown",
-	"ArrowUp",
-	"ArrowLeft",
-	"ArrowRight",
-	"Home",
-	"End",
-	"Enter",
-	" ",
-	"x",
-	"a",
-	"Escape",
-])
+const HANDLED = new Set(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End", "Enter", "Escape", "a", "A"])
 
 export const Board = Html.component({
 	name: "Board",
@@ -628,7 +825,16 @@ export const Board = Html.component({
 	model: BoardModel,
 	message: BoardMessage,
 	events: BoardEvents,
-	restore: (model) => ({ ...model, nonce: makeRequestNonce(), dragging: null, over: null, scroll: null }),
+	reads: { toast: { owner: ToastProvider, optional: true } },
+	restore: (model) => ({
+		...model,
+		nonce: makeRequestNonce(),
+		dragging: null,
+		over: null,
+		scroll: null,
+		picking: null,
+		query: "",
+	}),
 }).make({
 	init: () => ({
 		nonce: makeRequestNonce(),
@@ -638,39 +844,54 @@ export const Board = Html.component({
 		anchor: null,
 		pending: [],
 		dismissed: [],
+		toasted: [],
 		placed: [],
 		dragging: null,
 		over: null,
 		scroll: null,
 		said: "",
 		following: null,
+		peek: null,
+		picking: null,
+		query: "",
 	}),
-	subscriptions: ($) => [BoardAgent($)],
+	subscriptions: ($) => [
+		BoardAgent($),
+		RefusalToasts(untoasted($.model.pending, $.props.records, $.props.outcomes, $.model.toasted), (requests) =>
+			BoardMessage.RefusedEdits({ requests }),
+		),
+	],
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
 		const layout = layoutOf(model, props)
-		const pending = prunePending(model.pending, props.items, props.outcomes, model.dismissed)
+		const groupBy = layout.groupBy
+		const pending = prunePending(model.pending, props.records, props.outcomes, model.dismissed)
 		// a placement holds until the app's order shows the card there, or the card's move settles
 		const placed = model.placed.filter(({ item, before }) => {
 			const card = layout.byId.get(item)
 			if (card === undefined) return false
-			const column = props.items.filter(
-				(i) => groupValue(i.values[props.groupBy]) === groupValue(shownValue(model, props, card, props.groupBy)),
+			const column = props.records.filter(
+				(i) => groupValue(i.values[groupBy]) === groupValue(shownValue(model, props, card, groupBy)),
 			)
 			const at = column.findIndex((i) => i.id === item)
 			const next = column[at + 1]?.id ?? null
 			return next !== before
+		})
+		const columnOf = (itemId: string) => layout.columns[layout.at.get(itemId)?.[0] ?? 0]?.group.value ?? ""
+		const scrollTo = (itemId: string) => ({
+			group: columnOf(itemId),
+			to: { target: { _tag: "Key" as const, key: itemId }, align: "nearest" as const, id: model.seq },
 		})
 
 		/** asks to move a card to a column (and a place in it) */
 		const move = (itemId: string, to: string, before: string | null | undefined, follow = false) => {
 			const item = layout.byId.get(itemId)
 			const column = layout.columns.find((c) => c.group.value === to)
-			if (item === undefined || column === undefined || lockedReason(props, item, props.groupBy) !== undefined) {
+			if (item === undefined || column === undefined || lockedReason(props, item, groupBy) !== undefined) {
 				return $.evolve({ dragging: null, over: null })
 			}
-			const current = shownValue(model, props, item, props.groupBy)
+			const current = shownValue(model, props, item, groupBy)
 			const sameColumn = groupValue(current) === to
 			const target = before === undefined || props.reorderable !== true ? undefined : before
 			const placing = target === undefined || target === itemId ? [] : [{ item: itemId, before: target }]
@@ -683,7 +904,7 @@ export const Board = Html.component({
 				if (target === undefined) return $.evolve({ dragging: null, over: null })
 				const step = $.evolve({
 					...base,
-					said: `Moved ${titleOf(item)}.`,
+					said: `Moved ${recordName(item)}.`,
 					following: follow ? itemId : model.following,
 				}).emit(BoardEvents.RequestedReorder({ item: itemId, before: target }))
 				return follow ? step.run(focusCard(itemId)) : step
@@ -704,9 +925,9 @@ export const Board = Html.component({
 			let step = $.evolve({
 				...base,
 				seq: model.seq + 1,
-				pending: [...pending, { request, item: itemId, key: props.groupBy, value }],
-				said: `Moved ${titleOf(item)} to ${column.group.label}.`,
-			}).emit(BoardEvents.RequestedEdit({ request, item: itemId, key: props.groupBy, value }))
+				pending: [...pending, { request, item: itemId, key: groupBy, value }],
+				said: `Moved ${recordName(item)} to ${column.group.label}.`,
+			}).emit(BoardEvents.RequestedEdit({ request, item: itemId, key: groupBy, value }))
 			if (target !== undefined) step = step.emit(BoardEvents.RequestedReorder({ item: itemId, before: target }))
 			// the keyboard's focus goes with the card into its new column
 			return follow
@@ -718,6 +939,23 @@ export const Board = Html.component({
 						})
 						.run(focusCard(itemId))
 				: step
+		}
+
+		/** one request per card whose value changes; locked cards and invalid values are skipped */
+		const editMany = (targets: ReadonlyArray<string>, key: string, valueFor: (item: Item) => Value) => {
+			const field = props.fields.find((f) => f.key === key)
+			if (field === undefined) return { seq: model.seq, edits: [] as ReadonlyArray<Edit> }
+			let seq = model.seq
+			const edits: Array<Edit> = []
+			for (const id of targets) {
+				const item = layout.byId.get(id)
+				if (item === undefined || lockedReason(props, item, key) !== undefined) continue
+				const value = valueFor(item)
+				if (invalidValue(field, value) !== undefined || sameValue(shownValue(model, props, item, key), value)) continue
+				edits.push({ request: `${model.nonce}.${seq}`, item: id, key, value })
+				seq++
+			}
+			return { seq, edits }
 		}
 
 		const changeSelection = (selected: ReadonlyArray<string>, anchor: string | null) => {
@@ -736,14 +974,38 @@ export const Board = Html.component({
 						)
 					: changeSelection([...model.selected, itemId], itemId)
 
-		const focusOn = (item: Item) => {
-			const group = layout.columns[layout.at.get(item.id)?.[0] ?? 0]?.group.value ?? ""
-			return $.evolve({
-				focus: item.id,
-				following: null,
-				scroll: { group, to: { target: { _tag: "Key", key: item.id }, align: "nearest", id: model.seq } },
-				seq: model.seq + 1,
-			}).run(focusCard(item.id))
+		const focusOn = (item: Item) =>
+			$.evolve({ focus: item.id, following: null, scroll: scrollTo(item.id), seq: model.seq + 1 }).run(
+				focusCard(item.id),
+			)
+
+		/** applies a pick from a shortcut's picker to the focused card, or the selection it's in */
+		const applyPick = (value: string, checked: boolean | undefined) => {
+			const picking = model.picking
+			if (picking === null) return $.model
+			const field = props.fields.find((f) => f.key === picking.key)
+			if (field === undefined) return $.evolve({ picking: null, query: "" })
+			const targets = shortcutTargets(picking.item, visibleSelection(model, layout))
+			const many = picksMany(field)
+			const { seq, edits } = editMany(targets, field.key, (item) => {
+				if (!many) return pickedValue(field, value === NONE ? null : value)
+				const current = shownValue(model, props, item, field.key)
+				const list = Array.isArray(current) ? current : []
+				return checked === false ? list.filter((v) => v !== value) : [...list.filter((v) => v !== value), value]
+			})
+			const label = choicesOf(field).find((o) => o.value === value)?.label ?? field.empty ?? "none"
+			let step = $.evolve({
+				seq,
+				pending: [...pending, ...edits],
+				said:
+					edits.length === 0
+						? model.said
+						: `${field.label} ${many && checked === false ? "without" : "set to"} ${label} on ${edits.length === 1 ? "1 card" : `${edits.length} cards`}.`,
+				...(many ? {} : { picking: null, query: "", following: picking.item, focus: picking.item }),
+			})
+			for (const edit of edits) step = step.emit(BoardEvents.RequestedEdit(edit))
+			// a pick on the grouping field moves the cards: focus goes with the focused one
+			return many ? step : step.run(focusCard(picking.item))
 		}
 
 		return BoardMessage.match(message, {
@@ -751,33 +1013,60 @@ export const Board = Html.component({
 			// (the move's own, the list's when a card leaves it) keep it, so a refused card takes focus back
 			FocusedCard: ({ item }) =>
 				item === model.following &&
-				shownEdit(model.pending, props.outcomes, layout.byId.get(item), props.groupBy)._tag !== "Pending"
-					? $.evolve({
-							focus: item,
-							following: null,
-							scroll: {
-								group: layout.columns[layout.at.get(item)?.[0] ?? 0]?.group.value ?? "",
-								to: { target: { _tag: "Key", key: item }, align: "nearest", id: model.seq },
-							},
-							seq: model.seq + 1,
-						})
+				shownEdit(model.pending, props.outcomes, layout.byId.get(item), groupBy)._tag !== "Pending"
+					? $.evolve({ focus: item, following: null, scroll: scrollTo(item), seq: model.seq + 1 })
 					: model.focus === item
 						? $.model
 						: $.evolve({ focus: item }),
-			PressedKey: ({ key, alt, mod }) => {
+			PressedKey: ({ key, shift, alt, mod }) => {
 				const first = layout.columns.find((c) => c.items.length > 0)?.items[0]
 				const focusId = model.focus !== null && layout.at.has(model.focus) ? model.focus : first?.id
 				if (focusId === undefined) return $.model
 				const [ci, ri] = layout.at.get(focusId)!
 				const column = layout.columns[ci]!
 				const item = column.items[ri]!
-				if (mod && key === "a") {
+				if (mod && (key === "a" || key === "A")) {
 					return props.selectable === false
 						? $.model
 						: changeSelection(
-								props.items.map((i) => i.id),
+								[...layout.byId.keys()],
 								model.anchor,
 							)
+				}
+				const intent = collectionIntent({ key, shift, alt, mod }, boardShortcuts(props))
+				if (intent !== null) {
+					switch (intent._tag) {
+						case "Move": {
+							const next = column.items[ri + intent.by]
+							if (next === undefined) return $.model
+							if (!intent.extend || props.selectable === false) return focusOn(next)
+							// Shift+j/k: the card left and the one reached join the selection
+							const step = changeSelection([...model.selected, item.id, next.id], model.anchor ?? item.id)
+							return step
+								.evolve({ focus: next.id, following: null, scroll: scrollTo(next.id), seq: model.seq + 1 })
+								.run(focusCard(next.id))
+						}
+						case "Select":
+							return toggleOne(item.id)
+						case "Peek":
+							return $.evolve({ peek: item.id, focus: item.id, picking: null })
+						case "Shortcut": {
+							const field = props.fields.find((f) => f.key === intent.field)
+							if (field === undefined || lockedReason(props, item, field.key) !== undefined) return $.model
+							if (editorOf(field) === "toggle") {
+								const next = shownValue(model, props, item, field.key) !== true
+								const { seq, edits } = editMany(
+									shortcutTargets(item.id, visibleSelection(model, layout)),
+									field.key,
+									() => next,
+								)
+								let step = $.evolve({ seq, pending: [...pending, ...edits] })
+								for (const edit of edits) step = step.emit(BoardEvents.RequestedEdit(edit))
+								return step
+							}
+							return $.evolve({ picking: { item: item.id, key: field.key }, query: "", focus: item.id })
+						}
+					}
 				}
 				switch (key) {
 					case "ArrowDown":
@@ -813,9 +1102,6 @@ export const Board = Html.component({
 					}
 					case "Enter":
 						return $.emit(BoardEvents.RequestedOpen({ item: item.id }))
-					case " ":
-					case "x":
-						return toggleOne(item.id)
 					case "Escape":
 						return model.selected.length > 0 ? changeSelection([], null) : $.model
 					default:
@@ -826,20 +1112,19 @@ export const Board = Html.component({
 				shift || mod
 					? toggleOne(item)
 					: $.evolve({ focus: item, following: null }).emit(BoardEvents.RequestedOpen({ item })),
+			ClickedPeek: ({ item }) =>
+				layout.byId.has(item) ? $.evolve({ peek: item, focus: item, picking: null, query: "" }) : $.model,
 			ActivatedCard: ({ item }) => (layout.byId.has(item) ? $.emit(BoardEvents.RequestedOpen({ item })) : $.model),
 			MovedCard: ({ item, to, before }) => move(item, to, before),
 			CommittedEdit: ({ item: itemId, key, value }) => {
 				const item = layout.byId.get(itemId)
-				const property = props.properties.find((p) => p.key === key)
+				const property = props.fields.find((p) => p.key === key)
 				if (item === undefined || property === undefined || lockedReason(props, item, key) !== undefined) return $.model
-				if (key === props.groupBy) return move(itemId, groupValue(value), undefined)
-				if (invalidValue(property, value) !== undefined || sameValue(shownValue(model, props, item, key), value)) {
-					return $.model
-				}
-				const request = `${model.nonce}.${model.seq}`
-				return $.evolve({ seq: model.seq + 1, pending: [...pending, { request, item: itemId, key, value }] }).emit(
-					BoardEvents.RequestedEdit({ request, item: itemId, key, value }),
-				)
+				if (key === groupBy) return move(itemId, groupValue(value), undefined)
+				const { seq, edits } = editMany([itemId], key, () => value)
+				let step = $.evolve({ seq, pending: [...pending, ...edits] })
+				for (const edit of edits) step = step.emit(BoardEvents.RequestedEdit(edit))
+				return edits.length === 0 ? $.model : step
 			},
 			RequestedSelection: ({ items }) =>
 				props.selectable === false
@@ -882,6 +1167,35 @@ export const Board = Html.component({
 				const at = on === null ? others.length : others.findIndex((i) => i.id === on) + (below ? 1 : 0)
 				return move(item, group, props.reorderable === true ? (others[at]?.id ?? null) : undefined)
 			},
+			PickedShortcutMenuChoice: ({ value, checked }) => applyPick(value, checked),
+			RequestedCloseShortcutMenu: () =>
+				model.picking === null
+					? $.model
+					: $.evolve({ picking: null, query: "" }).run(focusCard(model.picking.item)),
+			RequestedQueryShortcutMenu: ({ query }) => $.evolve({ query }),
+			ClosedPeek: () =>
+				model.peek === null
+					? $.model
+					: $.evolve({ peek: null, focus: model.peek, following: null }).run(focusCard(model.peek)),
+			SteppedPeek: ({ by }) => {
+				if (model.peek === null) return $.model
+				const next = layout.order[layout.order.indexOf(model.peek) + by]
+				return next === undefined
+					? $.model
+					: $.evolve({ peek: next, focus: next, scroll: scrollTo(next), seq: model.seq + 1 })
+			},
+			OpenedPeekRecord: () =>
+				model.peek === null ? $.model : $.emit(BoardEvents.RequestedOpen({ item: model.peek })),
+			RefusedEdits: ({ requests }) => {
+				const base = $.evolve({
+					toasted: [...model.toasted, ...requests.filter((r) => !model.toasted.includes(r))].slice(-50),
+				})
+				const [first, ...rest] = refusalToasts(requests, model.pending, props.records, props.fields, props.outcomes)
+				if (first === undefined) return base
+				let step = base.send(ToastProvider, first)
+				for (const toast of rest) step = step.send(ToastProvider, toast)
+				return step
+			},
 			CompletedFocus: ({ found, item, retry }) =>
 				found || retry >= 3
 					? $.model
@@ -892,24 +1206,36 @@ export const Board = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const layout = layoutOf(model, props)
+		const groupBy = layout.groupBy
+		const view = viewOf(props.view, "board")
 		const selectable = props.selectable !== false
 		const selected = new Set(visibleSelection(model, layout))
-		const refused = refusals(model.pending, props.items, props.outcomes).filter(
+		const refused = refusals(model.pending, props.records, props.outcomes).filter(
 			(r) => !model.dismissed.includes(r.request),
 		)
 		const focusId =
 			model.focus !== null && layout.at.has(model.focus)
 				? model.focus
 				: layout.columns.find((c) => c.items.length > 0)?.items[0]?.id
+		const shown = visibleFields(props.fields, view)
 		const cardProperties = (
-			props.card ??
-			props.properties.filter((p) => p.key !== props.groupBy).map((p): BoardCardProperty => ({ key: p.key }))
+			props.card?.filter((c) => !view.hidden.includes(c.key)) ??
+			shown.filter((p) => p.key !== groupBy).map((p): BoardCardProperty => ({ key: p.key }))
 		).flatMap((c) => {
-			const property = props.properties.find((p) => p.key === c.key)
+			const property = props.fields.find((p) => p.key === c.key)
 			return property === undefined ? [] : [{ ...c, property }]
 		})
 		const draggable = props.readOnly === undefined && layout.property?.readOnly === undefined
 		const hintId = h.id("hint")
+		const pickerTriggerId = h.id("picker")
+		const pickingField = model.picking === null ? undefined : props.fields.find((f) => f.key === model.picking!.key)
+		const pickingItem = model.picking === null ? undefined : layout.byId.get(model.picking.item)
+		const menuOpen = pickingField !== undefined && pickingItem !== undefined
+		const pickingValue = menuOpen ? shownValue(model, props, pickingItem, pickingField.key) : null
+		const menuItems = menuOpen ? pickerItems(pickingField, pickingValue) : []
+		const pickingCount =
+			model.picking === null ? 0 : shortcutTargets(model.picking.item, [...selected]).length
+		const peeked = model.peek === null ? undefined : layout.byId.get(model.peek)
 
 		const actionBar =
 			selectable && selected.size > 0
@@ -944,199 +1270,6 @@ export const Board = Html.component({
 						.children(h.span.attrs({ role: "status", ...sx(styles.notice) }).children(props.notice))
 				: null
 
-		const cardView = (item: Item, column: Column) => {
-			const isFocus = item.id === focusId
-			const isSelected = selected.has(item.id)
-			const shown = shownEdit(model.pending, props.outcomes, item, props.groupBy)
-			const pendingAny = model.pending.some(
-				(e) => e.item === item.id && shownEdit(model.pending, props.outcomes, item, e.key)._tag === "Pending",
-			)
-			const cardRefusals = refused.filter((r) => r.item === item.id)
-			const locked = lockedReason(props, item, props.groupBy)
-			const valueOf = (key: string) => shownValue(model, props, item, key)
-			const corner = cardProperties.filter((c) => c.at === "corner")
-			const footer = cardProperties.filter((c) => c.at !== "corner" && !isEmpty(valueOf(c.key)))
-			const described = [
-				column.group.label,
-				...cardProperties.flatMap((c) => {
-					const text = formatValue(c.property, valueOf(c.key), props.locale)
-					return text === "" ? [] : [`${c.property.label}: ${text}`]
-				}),
-			].join(". ")
-			const card = h.div
-				.ref(Card.at(item.id))
-				.onMount(FollowFocus({ want: model.following === item.id }))
-				.attrs({
-					role: "article",
-					"aria-roledescription": "card",
-					"aria-label": titleOf(item),
-					"aria-description": described,
-					"aria-describedby": hintId,
-					"aria-selected": selectable ? String(isSelected) : undefined,
-					"aria-busy": pendingAny ? "true" : undefined,
-					"aria-disabled": locked === undefined ? undefined : "true",
-					tabindex: isFocus ? "0" : "-1",
-					title: locked !== undefined && locked !== props.readOnly ? locked : undefined,
-					...sx(
-						styles.card,
-						isSelected && styles.cardSelected,
-						item.attention === true && styles.cardAttention,
-						model.dragging === item.id && styles.cardDragging,
-						shown._tag === "Pending" && styles.cardPending,
-						cardRefusals.length > 0 && styles.cardRefused,
-						locked !== undefined && draggable && styles.cardLocked,
-					),
-				})
-				.on("focusin", BoardMessage.FocusedCard({ item: item.id }))
-				.on("click", ({ shift, ctrl, meta }) => BoardMessage.ClickedCard({ item: item.id, shift, mod: ctrl || meta }))
-				.children(
-					h.div.attrs(sx(styles.top)).children(
-						item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
-						item.busy !== undefined && BusyMark(h, item.busy),
-						corner.length > 0 &&
-							h.span.attrs(sx(styles.corner)).children(
-								...corner.map((c) =>
-									h.span.key(c.key).children(
-										ValueView(h, {
-											property: c.property,
-											value: valueOf(c.key),
-											compact: true,
-											locale: props.locale,
-										}),
-									),
-								),
-							),
-					),
-					item.href === undefined
-						? h.span.attrs(sx(styles.title)).children(item.title)
-						: h.a.attrs({ href: item.href, tabindex: "-1", ...sx(styles.title) }).children(item.title),
-					item.note !== undefined && h.span.attrs(sx(styles.note)).children(item.note),
-					footer.length > 0 &&
-						h.div.attrs(sx(styles.footer)).children(
-							...footer.map((c) =>
-								h.span
-									.key(c.key)
-									.attrs({
-										title: `${c.property.label}: ${formatValue(c.property, valueOf(c.key), props.locale)}`,
-										...sx(styles.chip, c.compact === true && styles.chipCompact),
-									})
-									.children(
-										ValueView(h, {
-											property: c.property,
-											value: valueOf(c.key),
-											compact: c.compact === true,
-											locale: props.locale,
-										}),
-										CellMarks(h, item.cells?.[c.key]),
-									),
-							),
-						),
-					...cardRefusals.map((r) =>
-						h.div
-							.key(r.request)
-							.attrs(sx(styles.refusal))
-							.children(
-								h.span.children(r.message),
-								h.button
-									.attrs({ type: "button", tabindex: "-1", "aria-label": "Dismiss", ...sx(styles.dismiss) })
-									.on("click", BoardMessage.ClickedDismissRefusal({ request: r.request }))
-									.children("×"),
-							),
-					),
-				)
-			return draggable && locked === undefined
-				? card
-						.draggable({ [DRAG_TYPE]: item.id })
-						.on("dragstart", BoardMessage.StartedDrag({ item: item.id }))
-						.on("dragend", BoardMessage.EndedDrag())
-				: card
-		}
-
-		const columnView = (column: Column) => {
-			const { group, items } = column
-			const headingId = h.id("column", group.value)
-			const over = model.dragging !== null && model.over?.group === group.value
-			const scrollTo = model.scroll?.group === group.value ? model.scroll.to : undefined
-			const sized = { keys: items.map((i) => i.id), itemSize: 96, initialCount: 24, overscan: 4 }
-			return h.section
-				.key(group.value || ":none")
-				.attrs({ "aria-labelledby": headingId, ...sx(styles.column, over && styles.columnOver) })
-				.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
-				.on("dragover", () => BoardMessage.DraggedOver({ group: group.value, item: null, below: true }))
-				.on("drop", ({ data }) =>
-					data[DRAG_TYPE] === undefined
-						? undefined
-						: BoardMessage.DroppedCard({
-								item: data[DRAG_TYPE],
-								group: group.value,
-								on: over && model.over?.before !== null && model.over?.before !== undefined ? model.over.before : null,
-								below: false,
-							}),
-				)
-				.children(
-					h.header.attrs(sx(styles.header)).children(
-						group.glyph !== undefined && GlyphView(h, group.glyph),
-						h.h3.attrs({ id: headingId, ...sx(styles.headerLabel) }).children(group.label),
-						h.span.attrs({ "aria-label": `${items.length} cards`, ...sx(styles.count) }).children(String(items.length)),
-						props.create !== undefined &&
-							props.readOnly === undefined &&
-							h.button
-								.attrs({
-									type: "button",
-									"aria-label": `${props.create} in ${group.label}`,
-									title: props.create,
-									...sx(styles.add),
-								})
-								.on("click", BoardMessage.ClickedCreate({ group: group.value }))
-								.children("+"),
-					),
-					items.length === 0
-						? h.div.attrs(sx(styles.empty)).children(draggable ? "Drop a card here" : "No cards")
-						: VirtualList(h, {
-								key: group.value || ":none",
-								props: scrollTo === undefined ? sized : { ...sized, scrollTo },
-								onEmit: { Scrolled: () => undefined },
-								view: (virtualList) =>
-									virtualList
-										.viewport(h.div)
-										.attrs(sx(styles.viewport))
-										.children(
-											virtualList
-												.list(h.div)
-												.attrs({ role: "list", "aria-labelledby": headingId, ...sx(styles.list) })
-												.children(
-													...virtualList.items.map((index) => {
-														const item = items[index]!
-														const showLine = over && model.over?.before === item.id
-														return virtualList
-															.item({ element: h.div.key(item.id), index })
-															.attrs({ role: "listitem", ...sx(styles.slot) })
-															.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
-															.on("dragover", ({ y, height }) =>
-																BoardMessage.DraggedOver({ group: group.value, item: item.id, below: y > height / 2 }),
-															)
-															.on("drop", ({ data, y, height }) =>
-																data[DRAG_TYPE] === undefined
-																	? undefined
-																	: BoardMessage.DroppedCard({
-																			item: data[DRAG_TYPE],
-																			group: group.value,
-																			on: item.id,
-																			below: y > height / 2,
-																		}),
-															)
-															.children(showLine && h.div.attrs(sx(styles.indicator)), cardView(item, column))
-													}),
-												),
-											over &&
-												props.reorderable === true &&
-												model.over?.before === null &&
-												h.div.attrs(sx(styles.indicator, styles.indicatorEnd)),
-										),
-							}),
-				)
-		}
-
 		if (props.loading === true) {
 			return h.div.attrs({ "aria-busy": "true", "aria-label": props.label, ...sx(styles.root) }).children(
 				h.div.attrs(sx(styles.board)).children(
@@ -1167,19 +1300,336 @@ export const Board = Html.component({
 				.attrs({ id: hintId, hidden: "" })
 				.children(
 					draggable
-						? "Arrows move between cards. Mod+Left or Right moves the card to the next column. Enter opens it."
-						: "Arrows move between cards. Enter opens one.",
+						? "j and k move between cards, x selects, Space peeks, Enter opens. Mod+Left or Right moves the card to the next column."
+						: "j and k move between cards, Space peeks, Enter opens.",
 				),
-			h.div
-				.attrs({ role: "group", "aria-label": props.label, "data-board": "", ...sx(styles.board) })
-				.on(
-					"keydown",
-					({ key, shift, alt, ctrl, meta, editable }) =>
-						!editable && HANDLED.has(key) ? BoardMessage.PressedKey({ key, shift, alt, mod: ctrl || meta }) : undefined,
-					{ preventDefault: true },
-				)
-				.on("dragend", BoardMessage.EndedDrag())
-				.children(...layout.columns.map(columnView)),
+			Menu(h, {
+				props: {
+					open: menuOpen,
+					triggerId: menuOpen ? pickerTriggerId : null,
+					items: menuItems,
+					query: model.query,
+					autoHighlight: "always",
+					side: "bottom",
+					align: "start",
+					sideOffset: 6,
+					finalFocus: false,
+				},
+				onEmit: {
+					RequestedOpen: () => undefined,
+					RequestedClose: () => BoardMessage.RequestedCloseShortcutMenu(),
+					RequestedQuery: ({ query }) => BoardMessage.RequestedQueryShortcutMenu({ query }),
+					Picked: ({ value, checked }) => BoardMessage.PickedShortcutMenuChoice({ value, checked }),
+					Highlighted: () => undefined,
+					Settled: () => undefined,
+				},
+				view: (menu) => {
+					const cardView = (item: Item, column: Column) => {
+						const isFocus = item.id === focusId
+						const isSelected = selected.has(item.id)
+						const moving = shownEdit(model.pending, props.outcomes, item, groupBy)
+						const pendingAny = model.pending.some(
+							(e) => e.item === item.id && shownEdit(model.pending, props.outcomes, item, e.key)._tag === "Pending",
+						)
+						const cardRefusals = refused.filter((r) => r.item === item.id)
+						const locked = lockedReason(props, item, groupBy)
+						const valueOf = (key: string) => shownValue(model, props, item, key)
+						const corner = cardProperties.filter((c) => c.at === "corner")
+						const footer = cardProperties.filter((c) => {
+							if (c.at === "corner") return false
+							const value = valueOf(c.key)
+							if (c.property.kind === "checkbox") return value === true
+							// an unrated card shows no empty stars
+							if (c.property.kind === "rating") return typeof value === "number" && value > 0
+							return !isEmpty(value) || c.property.error !== undefined
+						})
+						const described = [
+							column.group.label,
+							...cardProperties.flatMap((c) => {
+								const text = formatValue(c.property, valueOf(c.key), props.locale)
+								return text === "" ? [] : [`${c.property.label}: ${text}`]
+							}),
+						].join(". ")
+						const name = recordName(item)
+						const picking = menuOpen && model.picking?.item === item.id
+						const card = h.div
+							.ref(Card.at(item.id))
+							.onMount(FollowFocus({ want: model.following === item.id }))
+							.attrs({
+								role: "article",
+								"aria-roledescription": "card",
+								"aria-label": name,
+								"aria-description": described,
+								"aria-describedby": hintId,
+								"aria-selected": selectable ? String(isSelected) : undefined,
+								"aria-busy": pendingAny ? "true" : undefined,
+								"aria-disabled": locked === undefined ? undefined : "true",
+								"data-card": "",
+								tabindex: isFocus ? "0" : "-1",
+								title: locked !== undefined && locked !== props.readOnly ? locked : undefined,
+								...sx(
+									styles.card,
+									isSelected && styles.cardSelected,
+									item.attention === true && styles.cardAttention,
+									model.peek === item.id && styles.cardPeeked,
+									model.dragging === item.id && styles.cardDragging,
+									moving._tag === "Pending" && styles.cardPending,
+									cardRefusals.length > 0 && styles.cardRefused,
+									locked !== undefined && draggable && styles.cardLocked,
+								),
+							})
+							.on("focusin", BoardMessage.FocusedCard({ item: item.id }))
+							.on("click", ({ shift, ctrl, meta }) => BoardMessage.ClickedCard({ item: item.id, shift, mod: ctrl || meta }))
+							.children(
+								h.div.attrs(sx(styles.top)).children(
+									item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
+									item.busy !== undefined && BusyMark(h, item.busy),
+									corner.length > 0 &&
+										h.span.attrs(sx(styles.corner)).children(
+											...corner.map((c) =>
+												h.span.key(c.key).children(
+													ValueView(h, {
+														property: c.property,
+														value: valueOf(c.key),
+														compact: true,
+														locale: props.locale,
+													}),
+												),
+											),
+										),
+								),
+								item.href === undefined
+									? h.span.attrs(sx(styles.title)).children(item.title)
+									: h.a.attrs({ href: item.href, tabindex: "-1", ...sx(styles.title) }).children(item.title),
+								item.note !== undefined && h.span.attrs(sx(styles.note)).children(item.note),
+								footer.length > 0 &&
+									h.div.attrs(sx(styles.footer)).children(
+										...footer.map((c) =>
+											h.span
+												.key(c.key)
+												.attrs({
+													title: `${c.property.label}: ${formatValue(c.property, valueOf(c.key), props.locale)}`,
+													...sx(styles.chip, c.compact === true && styles.chipCompact),
+												})
+												.children(
+													c.property.kind === "checkbox"
+														? [h.span.attrs({ "aria-hidden": "true", ...sx(styles.check) }).children("✓"), c.property.label]
+														: ValueView(h, {
+																property: c.property,
+																value: valueOf(c.key),
+																compact: c.compact === true,
+																locale: props.locale,
+															}),
+													CellMarks(h, item.cells?.[c.key]),
+												),
+										),
+									),
+								...cardRefusals.map((r) =>
+									h.div
+										.key(r.request)
+										.attrs(sx(styles.refusal))
+										.children(
+											h.span.children(r.message),
+											h.button
+												.attrs({ type: "button", tabindex: "-1", "aria-label": "Dismiss", ...sx(styles.dismiss) })
+												.on("click", BoardMessage.ClickedDismissRefusal({ request: r.request }))
+												.children("×"),
+										),
+								),
+								h.button
+									.attrs({ type: "button", tabindex: "-1", "aria-label": `Peek at ${name}`, title: "Peek (Space)", ...sx(styles.peek) })
+									.on("click", BoardMessage.ClickedPeek({ item: item.id }))
+									.children("⤢"),
+								picking &&
+									menu
+										.trigger({ element: h.button.attr("id", pickerTriggerId) })
+										.attrs({
+											tabindex: "-1",
+											"aria-label": `${pickingField.label} of ${pickingCount > 1 ? `${pickingCount} cards` : name}`,
+											...sx(styles.anchor),
+										}),
+							)
+						return draggable && locked === undefined
+							? card
+									.draggable({ [DRAG_TYPE]: item.id })
+									.on("dragstart", BoardMessage.StartedDrag({ item: item.id }))
+									.on("dragend", BoardMessage.EndedDrag())
+							: card
+					}
+
+					const columnView = (column: Column) => {
+						const { group, items } = column
+						const headingId = h.id("column", group.value)
+						const over = model.dragging !== null && model.over?.group === group.value
+						const scrollTo = model.scroll?.group === group.value ? model.scroll.to : undefined
+						const sized = { keys: items.map((i) => i.id), itemSize: 96, initialCount: 24, overscan: 4 }
+						return h.section
+							.key(group.value || ":none")
+							.attrs({ "aria-labelledby": headingId, ...sx(styles.column, over && styles.columnOver) })
+							.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
+							.on("dragover", () => BoardMessage.DraggedOver({ group: group.value, item: null, below: true }))
+							.on("drop", ({ data }) =>
+								data[DRAG_TYPE] === undefined
+									? undefined
+									: BoardMessage.DroppedCard({
+											item: data[DRAG_TYPE],
+											group: group.value,
+											on:
+												over && model.over?.before !== null && model.over?.before !== undefined ? model.over.before : null,
+											below: false,
+										}),
+							)
+							.children(
+								h.header.attrs(sx(styles.header)).children(
+									group.glyph !== undefined && GlyphView(h, group.glyph),
+									h.h3.attrs({ id: headingId, ...sx(styles.headerLabel) }).children(group.label),
+									h.span
+										.attrs({ "aria-label": `${items.length} cards`, ...sx(styles.count) })
+										.children(String(items.length)),
+									props.create !== undefined &&
+										props.readOnly === undefined &&
+										h.button
+											.attrs({
+												type: "button",
+												"aria-label": `${props.create} in ${group.label}`,
+												title: props.create,
+												...sx(styles.add),
+											})
+											.on("click", BoardMessage.ClickedCreate({ group: group.value }))
+											.children("+"),
+								),
+								items.length === 0
+									? h.div.attrs(sx(styles.empty)).children(draggable ? "Drop a card here" : "No cards")
+									: VirtualList(h, {
+											key: group.value || ":none",
+											props: scrollTo === undefined ? sized : { ...sized, scrollTo },
+											onEmit: { Scrolled: () => undefined },
+											view: (virtualList) =>
+												virtualList
+													.viewport(h.div)
+													.attrs(sx(styles.viewport))
+													.children(
+														virtualList
+															.list(h.div)
+															.attrs({ role: "list", "aria-labelledby": headingId, ...sx(styles.list) })
+															.children(
+																...virtualList.items.map((index) => {
+																	const item = items[index]!
+																	const showLine = over && model.over?.before === item.id
+																	return virtualList
+																		.item({ element: h.div.key(item.id), index })
+																		.attrs({ role: "listitem", ...sx(styles.slot) })
+																		.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
+																		.on("dragover", ({ y, height }) =>
+																			BoardMessage.DraggedOver({ group: group.value, item: item.id, below: y > height / 2 }),
+																		)
+																		.on("drop", ({ data, y, height }) =>
+																			data[DRAG_TYPE] === undefined
+																				? undefined
+																				: BoardMessage.DroppedCard({
+																						item: data[DRAG_TYPE],
+																						group: group.value,
+																						on: item.id,
+																						below: y > height / 2,
+																					}),
+																		)
+																		.children(showLine && h.div.attrs(sx(styles.indicator)), cardView(item, column))
+																}),
+															),
+														over &&
+															props.reorderable === true &&
+															model.over?.before === null &&
+															h.div.attrs(sx(styles.indicator, styles.indicatorEnd)),
+													),
+										}),
+							)
+					}
+
+					return h.div.children(
+						h.div
+							.attrs({ role: "group", "aria-label": props.label, "data-board": "", ...sx(styles.board) })
+							.on(
+								"keydown",
+								({ key, shift, alt, ctrl, meta, editable }) =>
+									!editable && (HANDLED.has(key) || collectionKeys(boardShortcuts(props)).has(key))
+										? BoardMessage.PressedKey({ key, shift, alt, mod: ctrl || meta })
+										: undefined,
+								{ preventDefault: true },
+							)
+							.on("dragend", BoardMessage.EndedDrag())
+							.children(...layout.columns.map(columnView)),
+						menu
+							.positioner(h.div)
+							.attrs(sx(styles.positioner))
+							.children(
+								menu
+									.popup(h.div)
+									.attrs(sx(styles.menu))
+									.children(
+										menuOpen &&
+											h.div
+												.attrs(sx(styles.menuHead))
+												.children(
+													h.span.children(pickingField.label),
+													h.span.children(pickingCount > 1 ? `${pickingCount} cards` : (pickingItem.prefix ?? "")),
+												),
+										menu.input(h.input).attrs({
+											placeholder: pickingField === undefined ? "" : `Change ${pickingField.label.toLowerCase()}…`,
+											"aria-label": pickingField === undefined ? "Filter" : `Filter ${pickingField.label.toLowerCase()}`,
+											...sx(styles.menuInput),
+										}),
+										menu
+											.list(h.div)
+											.attrs(sx(styles.menuList))
+											.children(
+												...menuItems.map((mi) => {
+													const option = pickingField?.options?.find((o) => o.value === mi.value)
+													const body = [
+														option?.glyph !== undefined && GlyphView(h, option.glyph).attr("aria-hidden", "true"),
+														h.span.attrs(sx(styles.menuItemText)).children(mi.label),
+													]
+													return pickingField !== undefined && picksMany(pickingField)
+														? menu
+																.checkboxItem({ element: h.div, value: mi.value })
+																.attrs(sx(styles.menuItem))
+																.children(
+																	h.span
+																		.attrs(sx(styles.menuCheck))
+																		.children(
+																			menu
+																				.checkboxItemIndicator({ element: h.span, value: mi.value, keepMounted: false })
+																				?.children("✓"),
+																		),
+																	...body,
+																)
+														: menu
+																.item({ element: h.div, value: mi.value })
+																.attrs({ ...sx(styles.menuItem), "aria-current": mi.checked === true ? "true" : undefined })
+																.children(
+																	...body,
+																	mi.checked === true &&
+																		h.span.attrs({ ...sx(styles.menuCheck), "aria-hidden": "true" }).children("✓"),
+																)
+												}),
+												menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children("No matches"),
+											),
+									),
+							),
+					)
+				},
+			}),
+			Peek(h, {
+				record: peeked,
+				fields: visibleFields(props.fields, view),
+				shown: (record, key) => shownValue(model, props, record, key),
+				...(peeked === undefined
+					? {}
+					: { position: { index: layout.order.indexOf(peeked.id), count: layout.order.length } }),
+				locale: props.locale,
+				onClose: BoardMessage.ClosedPeek(),
+				onOpen: BoardMessage.OpenedPeekRecord(),
+				onStep: (by) => BoardMessage.SteppedPeek({ by }),
+			}),
 		)
 	},
 })

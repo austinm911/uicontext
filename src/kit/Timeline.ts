@@ -5,25 +5,35 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Outcome } from "../domain/Outcome.ts"
-import { Item, Property, Value } from "../domain/Record.ts"
+import { Item, Property, RecordViewEvents, Value, ViewInput, viewOf, visibleFields } from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
+import { ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import {
 	BusyMark,
 	Edit,
+	fieldLocked,
 	formatDate,
+	formatValue,
+	isEmpty,
 	optionOf,
 	prunePending,
 	readValue,
 	refusals,
 	sameValue,
 	shownEdit,
+	sortItems,
+	ValueView,
 } from "./Property.ts"
+import { filterItems } from "./Filter.ts"
+import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
-// K-TIMELINE: bars over time, one row per item, between two date properties (a project's start and
-// target, a cycle's dates). Dragging a bar moves it, dragging an edge changes one date; the bar
+// K-TIMELINE: bars over time, one row per record, between two date fields (`view.start` and
+// `view.end`: a project's start and target, a cycle's dates). `view.filter` and `view.sort` choose
+// and order the rows; a bar's label is the title and the fields in `bar`, as their glyphs. A
+// refused date also posts a Toast through the nearest ToastProvider. Dragging a bar moves it, dragging an edge changes one date; the bar
 // follows the pointer at once and, on release, each changed date is a request as anywhere else in
 // the kit, so a refusal puts the bar back with the reason. Every drag has a key: Left and Right move
 // the focused bar a day (Shift: a week), Alt with them changes its end, Up and Down move between
@@ -45,13 +55,17 @@ export type TimelineDependency = typeof TimelineDependency.Type
 export const TimelineProps = Schema.Struct({
 	label: Schema.String,
 	agentId: Schema.optional(Schema.String),
-	items: Schema.Array(Item),
-	properties: Schema.Array(Property),
-	/** the date properties a bar runs between */
-	start: Schema.String,
-	end: Schema.String,
-	/** a select or person property whose glyph colors the bar's start ("status") */
+	records: Schema.Array(Item),
+	fields: Schema.Array(Property),
+	/**
+	 * how the records show: `start` and `end` are the date fields a bar runs between (the first and
+	 * second date fields by default), with `filter`, `sort` and `hidden`
+	 */
+	view: Schema.optional(ViewInput),
+	/** a select or person field whose glyph marks the bar's start ("status") */
 	colorBy: Schema.optional(Schema.String),
+	/** fields shown on each bar after its title, compactly (an assignee's avatar, a rating) */
+	bar: Schema.optional(Schema.Array(Schema.String)),
 	/** the first and last day shown, as ISO dates */
 	from: Schema.String,
 	to: Schema.String,
@@ -80,6 +94,8 @@ export const TimelineModel = Schema.Struct({
 	focus: Schema.NullOr(Schema.String),
 	pending: Schema.Array(Edit),
 	dismissed: Schema.Array(Schema.String),
+	/** refused requests already posted as toasts */
+	toasted: Schema.Array(Schema.String),
 	drag: Schema.NullOr(Drag),
 })
 export type TimelineModel = typeof TimelineModel.Type
@@ -93,15 +109,13 @@ export const TimelineMessage = UiSchema.TaggedEnum({
 	MovedBar: { item: Schema.String, start: Schema.String, end: Schema.String },
 	ActivatedBar: { item: Schema.String },
 	ClickedDismiss: { request: Schema.String },
+	RefusedEdits: { requests: Schema.Array(Schema.String) },
 	CompletedFocus: { found: Schema.Boolean },
 })
 export type TimelineMessage = typeof TimelineMessage.Type
 
-export const TimelineEvents = UiSchema.TaggedEnum({
-	/** one date's new value (start or end); answer through `outcomes` with the same `request` */
-	RequestedEdit: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
-	RequestedOpen: { item: Schema.String },
-})
+/** The record-view events: a timeline asks for date edits (one per changed date) and to open a record. */
+export const TimelineEvents = UiSchema.TaggedEnum({ ...RecordViewEvents })
 export type TimelineEvents = typeof TimelineEvents.Type
 
 // --- days ----------------------------------------------------------------------------------------
@@ -114,14 +128,35 @@ const validDay = (value: Value) =>
 
 const widths = { day: 36, week: 14, month: 4 } as const
 
+/** The date fields a bar runs between: the view's `start` and `end`, else the first two date fields. */
+export const timelineDates = (props: Pick<TimelineProps, "view" | "fields">) => {
+	const dates = props.fields.filter((f) => f.kind === "date")
+	const start = props.view?.start ?? dates[0]?.key ?? ""
+	const end = props.view?.end ?? dates.find((f) => f.key !== start)?.key ?? start
+	return { start, end }
+}
+
+/** The rows the view's filter lets through, in its order. Cached per records array and view. */
+const rowsCache = new WeakMap<ReadonlyArray<Item>, { readonly key: string; readonly rows: ReadonlyArray<Item> }>()
+const rowsOf = (props: TimelineProps): ReadonlyArray<Item> => {
+	const view = viewOf(props.view, "timeline")
+	const key = JSON.stringify([view.filter, view.sort, props.locale])
+	const cached = rowsCache.get(props.records)
+	if (cached !== undefined && cached.key === key) return cached.rows
+	const rows = sortItems(filterItems(props.records, view.filter, props.fields), props.fields, view.sort, props.locale)
+	rowsCache.set(props.records, { key, rows })
+	return rows
+}
+
 /** A bar's days as shown: the app's, a pending request's, or the drag's preview. */
 const spanOf = (model: TimelineModel, props: TimelineProps, item: Item): { start: number; end: number } | null => {
 	const read = (key: string) => {
 		const shown = shownEdit(model.pending, props.outcomes, item, key)
 		return shown._tag === "Pending" ? shown.value : readValue(item, key)
 	}
-	const s = read(props.start)
-	const e = read(props.end)
+	const keys = timelineDates(props)
+	const s = read(keys.start)
+	const e = read(keys.end)
 	if (!validDay(s) && !validDay(e)) return null
 	let start = validDay(s) ? dayOf(String(s)) : dayOf(String(e))
 	let end = validDay(e) ? dayOf(String(e)) : start
@@ -134,15 +169,18 @@ const spanOf = (model: TimelineModel, props: TimelineProps, item: Item): { start
 	return { start, end }
 }
 
-const lockedReason = (props: TimelineProps, item: Item) =>
-	props.readOnly ??
-	item.locked ??
-	props.properties.find((p) => p.key === props.start)?.readOnly ??
-	props.properties.find((p) => p.key === props.end)?.readOnly
+const lockedReason = (props: TimelineProps, item: Item) => {
+	const keys = timelineDates(props)
+	const locked = (key: string) => {
+		const field = props.fields.find((p) => p.key === key)
+		return field === undefined ? undefined : fieldLocked(field)
+	}
+	return props.readOnly ?? item.locked ?? locked(keys.start) ?? locked(keys.end)
+}
 
 /** The dependencies as shown now (a drag's preview included), each with whether it's violated. */
 const dependencyLines = (model: TimelineModel, props: TimelineProps) => {
-	const byId = new Map(props.items.map((item, index) => [item.id, { item, index }]))
+	const byId = new Map(rowsOf(props).map((item, index) => [item.id, { item, index }]))
 	return (props.dependencies ?? []).flatMap((dependency) => {
 		const from = byId.get(dependency.from)
 		const to = byId.get(dependency.to)
@@ -186,6 +224,8 @@ const TimelineAgent = Agent.contract({
 	label: (_model: TimelineModel, props) => props.label,
 	snapshot: {
 		schema: Schema.Struct({
+			/** the rows the view's filter lets through */
+			records: Schema.Number,
 			from: Schema.String,
 			to: Schema.String,
 			rows: Schema.Array(
@@ -202,18 +242,19 @@ const TimelineAgent = Agent.contract({
 			readOnly: Schema.NullOr(Schema.String),
 		}),
 		from: (model, props) => ({
+			records: rowsOf(props).length,
 			from: props.from,
 			to: props.to,
-			rows: props.items.slice(0, 30).map((item) => {
+			rows: rowsOf(props).slice(0, 30).map((item) => {
 				const span = spanOf(model, props, item)
 				return {
 					id: item.id,
-					title: item.prefix === undefined ? item.title : `${item.prefix} ${item.title}`,
+					title: recordName(item),
 					start: span === null ? null : isoOf(span.start),
 					end: span === null ? null : isoOf(span.end),
 				}
 			}),
-			refused: refusals(model.pending, props.items, props.outcomes).map(({ item, message }) => ({ item, message })),
+			refused: refusals(model.pending, props.records, props.outcomes).map(({ item, message }) => ({ item, message })),
 			conflicts: dependencyLines(model, props)
 				.filter((line) => line.violated)
 				.slice(0, 10)
@@ -221,13 +262,13 @@ const TimelineAgent = Agent.contract({
 			readOnly: props.readOnly ?? null,
 		}),
 	},
-	choices: (_model, props) => props.items.map((i) => ({ value: i.id, label: i.title })),
+	choices: (_model, props) => rowsOf(props).map((i) => ({ value: i.id, label: recordName(i) })),
 	actions: {
 		MovedBar: {
 			description: "Set a bar's start and end, as ISO dates (YYYY-MM-DD); start on or before end",
 			enabled: (_model, props) => props.readOnly === undefined,
 			check: (_model, props, message: { readonly item: string; readonly start: string; readonly end: string }) => {
-				const item = props.items.find((i) => i.id === message.item)
+				const item = props.records.find((i) => i.id === message.item)
 				if (item === undefined) return `There's no row ${message.item}.`
 				const locked = lockedReason(props, item)
 				if (locked !== undefined) return locked
@@ -235,10 +276,11 @@ const TimelineAgent = Agent.contract({
 				return dayOf(message.start) > dayOf(message.end) ? "The start comes on or before the end." : undefined
 			},
 			settled: (model, props, message: { readonly item: string }) => {
-				const item = props.items.find((i) => i.id === message.item)
+				const item = props.records.find((i) => i.id === message.item)
+				const keys = timelineDates(props)
 				return (
-					shownEdit(model.pending, props.outcomes, item, props.start)._tag !== "Pending" &&
-					shownEdit(model.pending, props.outcomes, item, props.end)._tag !== "Pending"
+					shownEdit(model.pending, props.outcomes, item, keys.start)._tag !== "Pending" &&
+					shownEdit(model.pending, props.outcomes, item, keys.end)._tag !== "Pending"
 				)
 			},
 		},
@@ -379,7 +421,8 @@ const styles = stylex.create({
 	barDragging: { cursor: "grabbing", borderColor: color.lineStrong, boxShadow: shadow.md },
 	barPending: { opacity: 0.7 },
 	barRefused: { borderColor: color.danger },
-	barLabel: { overflow: "hidden", textOverflow: "ellipsis" },
+	barLabel: { overflow: "hidden", textOverflow: "ellipsis", flexShrink: 1, minWidth: 0 },
+	barMark: { display: "inline-flex", alignItems: "center", flexShrink: 0, fontWeight: 400, color: color.muted },
 	edge: {
 		position: "absolute",
 		top: 0,
@@ -470,25 +513,33 @@ export const Timeline = Html.component({
 	model: TimelineModel,
 	message: TimelineMessage,
 	events: TimelineEvents,
+	reads: { toast: { owner: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), drag: null }),
 }).make({
-	init: () => ({ nonce: makeRequestNonce(), seq: 0, focus: null, pending: [], dismissed: [], drag: null }),
-	subscriptions: ($) => [TimelineAgent($)],
+	init: () => ({ nonce: makeRequestNonce(), seq: 0, focus: null, pending: [], dismissed: [], toasted: [], drag: null }),
+	subscriptions: ($) => [
+		TimelineAgent($),
+		RefusalToasts(untoasted($.model.pending, $.props.records, $.props.outcomes, $.model.toasted), (requests) =>
+			TimelineMessage.RefusedEdits({ requests }),
+		),
+	],
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
-		const pending = prunePending(model.pending, props.items, props.outcomes, model.dismissed)
+		const pending = prunePending(model.pending, props.records, props.outcomes, model.dismissed)
 		const dayWidth = widths[props.scale ?? "week"]
+		const keys = timelineDates(props)
+		const rows = rowsOf(props)
 
 		/** asks for new dates, one request per date that changed */
 		const setDates = (itemId: string, start: number, end: number) => {
-			const item = props.items.find((i) => i.id === itemId)
+			const item = rows.find((i) => i.id === itemId)
 			if (item === undefined || lockedReason(props, item) !== undefined) return $.evolve({ drag: null })
 			let seq = model.seq
 			const next: Array<Edit> = []
 			for (const [key, day] of [
-				[props.start, start],
-				[props.end, end],
+				[keys.start, start],
+				[keys.end, end],
 			] as const) {
 				const shown = shownEdit(pending, props.outcomes, item, key)
 				const current = shown._tag === "Pending" ? shown.value : readValue(item, key)
@@ -512,15 +563,15 @@ export const Timeline = Html.component({
 			PressedKey: ({ key, shift, alt }) => {
 				const at = Math.max(
 					0,
-					props.items.findIndex((i) => i.id === model.focus),
+					rows.findIndex((i) => i.id === model.focus),
 				)
-				const item = props.items[at]
+				const item = rows[at]
 				if (item === undefined) return $.model
 				const span = spanOf(model, props, item)
 				switch (key) {
 					case "ArrowDown":
 					case "ArrowUp": {
-						const next = props.items[at + (key === "ArrowDown" ? 1 : -1)]
+						const next = rows[at + (key === "ArrowDown" ? 1 : -1)]
 						return next === undefined ? $.model : focusOn(next.id)
 					}
 					case "ArrowLeft":
@@ -537,7 +588,7 @@ export const Timeline = Html.component({
 				}
 			},
 			PressedBar: ({ item, mode, x }) => {
-				const row = props.items.find((i) => i.id === item)
+				const row = rows.find((i) => i.id === item)
 				return row === undefined || lockedReason(props, row) !== undefined
 					? $.evolve({ focus: item })
 					: $.evolve({ focus: item, drag: { item, mode, x, days: 0 } })
@@ -550,7 +601,7 @@ export const Timeline = Html.component({
 			ReleasedPointer: () => {
 				const drag = model.drag
 				if (drag === null) return $.model
-				const item = props.items.find((i) => i.id === drag.item)
+				const item = rows.find((i) => i.id === drag.item)
 				if (item === undefined || drag.days === 0) return $.evolve({ drag: null })
 				const span = spanOf(model, props, item)
 				return span === null ? $.evolve({ drag: null }) : setDates(item.id, span.start, span.end)
@@ -560,12 +611,22 @@ export const Timeline = Html.component({
 					? setDates(item, dayOf(start), dayOf(end))
 					: $.model,
 			ActivatedBar: ({ item }) =>
-				props.items.some((i) => i.id === item) ? $.emit(TimelineEvents.RequestedOpen({ item })) : $.model,
+				rows.some((i) => i.id === item) ? $.emit(TimelineEvents.RequestedOpen({ item })) : $.model,
 			ClickedDismiss: ({ request }) =>
 				$.evolve({
 					dismissed: [...model.dismissed.slice(-49), request],
 					pending: pending.filter((e) => e.request !== request),
 				}),
+			RefusedEdits: ({ requests }) => {
+				const base = $.evolve({
+					toasted: [...model.toasted, ...requests.filter((r) => !model.toasted.includes(r))].slice(-50),
+				})
+				const [first, ...rest] = refusalToasts(requests, model.pending, props.records, props.fields, props.outcomes)
+				if (first === undefined) return base
+				let step = base.send(ToastProvider, first)
+				for (const toast of rest) step = step.send(ToastProvider, toast)
+				return step
+			},
 			CompletedFocus: () => $.model,
 		})
 	},
@@ -578,12 +639,18 @@ export const Timeline = Html.component({
 		const days = last - first + 1
 		const width = days * dayWidth
 		const x = (day: number) => (day - first) * dayWidth
-		const refused = refusals(model.pending, props.items, props.outcomes).filter(
+		const rows = rowsOf(props)
+		const keys = timelineDates(props)
+		const view = viewOf(props.view, "timeline")
+		const barFields = (props.bar ?? []).flatMap((key) =>
+			visibleFields(props.fields, view).filter((f) => f.key === key),
+		)
+		const refused = refusals(model.pending, props.records, props.outcomes).filter(
 			(r) => !model.dismissed.includes(r.request),
 		)
-		const focusId = props.items.some((i) => i.id === model.focus) ? model.focus : (props.items[0]?.id ?? null)
+		const focusId = rows.some((i) => i.id === model.focus) ? model.focus : (rows[0]?.id ?? null)
 		const colorProperty =
-			props.colorBy === undefined ? undefined : props.properties.find((p) => p.key === props.colorBy)
+			props.colorBy === undefined ? undefined : props.fields.find((p) => p.key === props.colorBy)
 		const fmt = (day: number) => formatDate(isoOf(day), props.locale)
 
 		// the axis: a tick per day, Monday or month start, by scale
@@ -609,7 +676,7 @@ export const Timeline = Html.component({
 		// for each bar, what blocks it: read with its dates
 		const blockers = new Map<string, Array<string>>()
 		for (const line of lines) {
-			const from = props.items[line.fromRow]!
+			const from = rows[line.fromRow]!
 			const text = line.violated ? `${from.title}, which ends after this starts` : from.title
 			blockers.set(line.to, [...(blockers.get(line.to) ?? []), text])
 		}
@@ -618,8 +685,8 @@ export const Timeline = Html.component({
 		const rowCells = (item: Item) => {
 			const span = spanOf(model, props, item)
 			const locked = lockedReason(props, item)
-			const startShown = shownEdit(model.pending, props.outcomes, item, props.start)
-			const endShown = shownEdit(model.pending, props.outcomes, item, props.end)
+			const startShown = shownEdit(model.pending, props.outcomes, item, keys.start)
+			const endShown = shownEdit(model.pending, props.outcomes, item, keys.end)
 			const isPending = startShown._tag === "Pending" || endShown._tag === "Pending"
 			const isRefused = startShown._tag === "Refused" || endShown._tag === "Refused"
 			const dragging = model.drag?.item === item.id && model.drag.days !== 0
@@ -627,9 +694,15 @@ export const Timeline = Html.component({
 				colorProperty === undefined ? undefined : optionOf(colorProperty, String(item.values[colorProperty.key] ?? ""))
 			const name = `${item.prefix === undefined ? "" : `${item.prefix} `}${item.title}`
 			const blockedBy = blockers.get(item.id)
+			const marks = barFields.filter((f) => !isEmpty(item.values[f.key]) || f.error !== undefined)
+			const said = marks.flatMap((f) => {
+				const text = formatValue(f, item.values[f.key], props.locale)
+				return text === "" ? [] : [`${f.label}: ${text}`]
+			})
 			const dates =
 				(span === null ? "no dates" : `${fmt(span.start)} to ${fmt(span.end)}`) +
-				(blockedBy === undefined ? "" : `, blocked by ${blockedBy.join(" and ")}`)
+				(blockedBy === undefined ? "" : `, blocked by ${blockedBy.join(" and ")}`) +
+				(said.length === 0 ? "" : `. ${said.join(". ")}`)
 			const press = (mode: "move" | "start" | "end") => (p: { readonly x: number }) =>
 				TimelineMessage.PressedBar({ item: item.id, mode, x: p.x })
 			return [
@@ -698,6 +771,15 @@ export const Timeline = Html.component({
 											h.span
 												.attrs(sx(styles.barLabel))
 												.children(dragging && span !== null ? `${fmt(span.start)} to ${fmt(span.end)}` : item.title),
+											!dragging &&
+												marks.map((f) =>
+													h.span
+														.key(f.key)
+														.attrs({ "aria-hidden": "true", ...sx(styles.barMark) })
+														.children(
+															ValueView(h, { property: f, value: item.values[f.key], compact: true, locale: props.locale }),
+														),
+												),
 											locked === undefined &&
 												h.span
 													.attrs({ "aria-hidden": "true", ...sx(styles.edge, styles.edgeEnd) })
@@ -719,7 +801,7 @@ export const Timeline = Html.component({
 					.key(r.request)
 					.attrs(sx(styles.refusal))
 					.children(
-						h.span.children(`${props.items.find((i) => i.id === r.item)?.title ?? r.item}: ${r.message}`),
+						h.span.children(`${recordName(props.records.find((i) => i.id === r.item))}: ${r.message}`),
 						h.button
 							.attrs({ type: "button", "aria-label": "Dismiss", ...sx(styles.dismiss) })
 							.on("click", TimelineMessage.ClickedDismiss({ request: r.request }))
@@ -729,7 +811,7 @@ export const Timeline = Html.component({
 			VirtualList(h, {
 				key: "rows",
 				props: {
-					keys: props.items.map((i) => i.id),
+					keys: rows.map((i) => i.id),
 					itemSize: ROW,
 					measure: false,
 					initialCount: 40,
@@ -743,7 +825,7 @@ export const Timeline = Html.component({
 						.attrs({
 							role: "grid",
 							"aria-label": props.label,
-							"aria-rowcount": String(props.items.length + 1),
+							"aria-rowcount": String(rows.length + 1),
 							"aria-readonly": props.readOnly === undefined ? undefined : "true",
 							...sx(styles.scroller),
 						})
@@ -792,7 +874,7 @@ export const Timeline = Html.component({
 											.attrs({
 												"aria-hidden": "true",
 												width: String(width),
-												height: String(props.items.length * ROW),
+												height: String(rows.length * ROW),
 												...sx(styles.lines),
 											})
 											.children(
@@ -824,7 +906,7 @@ export const Timeline = Html.component({
 										.attrs({ role: "rowgroup" })
 										.children(
 											...virtualList.items.map((index) => {
-												const item = props.items[index]!
+												const item = rows[index]!
 												return virtualList
 													.item({ element: h.div.key(item.id), index })
 													.attrs({

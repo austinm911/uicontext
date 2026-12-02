@@ -46,15 +46,15 @@ const Host = Html.component({
 		return h.div.children(
 			h.div.attrs({ id: "grid" }).children(
 				Table(h, {
-					props: { label: "Records", items: [item], properties: [property], outcomes: model.outcomes, selectable: false },
+					props: { label: "Records", records: [item], fields: [property], outcomes: model.outcomes, selectable: false },
 					onEmit: {
 						RequestedEdit: (edit) => Message.Edited({ source: "grid", edit }),
 						RequestedOpen: () => undefined,
 						RequestedAction: () => undefined,
 						RequestedCreate: () => undefined,
-						RequestedSort: () => undefined,
+						RequestedView: () => undefined,
+						RequestedReorder: () => undefined,
 						RequestedCellAction: () => undefined,
-						ResizedColumn: () => undefined,
 						RequestedAddColumn: () => undefined,
 						RequestedColumnAction: () => undefined,
 						Selected: () => undefined,
@@ -63,7 +63,7 @@ const Host = Html.component({
 			),
 			h.div.attrs({ id: "panel" }).children(
 				Detail(h, {
-					props: { item: panelItem, properties: [property], outcomes: model.outcomes },
+					props: { record: panelItem, fields: [property], outcomes: model.outcomes },
 					onEmit: {
 						RequestedEdit: (edit) => Message.Edited({ source: "panel", edit }),
 						RequestedAction: () => undefined,

@@ -22,11 +22,11 @@ const items: ReadonlyArray<Item> = [
 	{ id: "r4", title: "No date", href: "/r/r4", values: {} },
 ]
 
-const gallery: GalleryProps = { label: "Projects", items, properties, cover: "cover" }
+const gallery: GalleryProps = { label: "Projects", records: items, fields: properties, view: { cover: "cover" } }
 const calendar: CalendarProps = {
 	label: "Tasks",
-	items,
-	properties,
+	records: items,
+	fields: properties,
 	month: "2026-12",
 	today: "2026-12-03",
 	locale: "en-US",
@@ -37,8 +37,8 @@ describe("K-GALLERY", () => {
 	it("renders independently focusable record actions and URL fields", async () => {
 		const html = await renderHtml(Gallery, {
 			...gallery,
-			items: items.map((item) => ({ ...item, values: { ...item.values, web: "https://example.test" } })),
-			properties: [{ key: "web", label: "Website", kind: "url" }],
+			records: items.map((item) => ({ ...item, values: { ...item.values, web: "https://example.test" } })),
+			fields: [{ key: "web", label: "Website", kind: "url" }],
 		})
 		expect(html).toMatch(/<a href="\/r\/r1"[^>]*>[^<]*<\/a>.*<a href="https:\/\/example.test"/u)
 		expect(html).toMatch(/<button type="button"[^>]*>[^<]*<\/button>.*<a href="https:\/\/example.test"/u)
@@ -69,9 +69,37 @@ describe("K-GALLERY", () => {
 		))
 
 	it("says when there's nothing, in the app's words", async () => {
-		const html = await renderHtml(Gallery, { ...gallery, items: [], empty: { title: "No projects", hint: "Add one." } })
+		const html = await renderHtml(Gallery, { ...gallery, records: [], empty: { title: "No projects", hint: "Add one." } })
 		expect(html).toContain("No projects")
 		expect(html).toContain("Add one.")
+	})
+})
+
+describe("K-CALENDAR reads its date field from the view", () => {
+	const two: ReadonlyArray<Property> = [...properties, { key: "start", label: "Start", kind: "date" }]
+	const both: ReadonlyArray<Item> = [
+		{ id: "a", title: "Kickoff", href: "/r/a", values: { due: "2026-12-20", start: "2026-12-02" } },
+		{ id: "b", title: "Review", href: "/r/b", values: { due: "2026-12-21", start: "2026-12-09" } },
+	]
+
+	it("places records on view.start, and on the first date field without one", async () => {
+		const byStart = await renderHtml(Calendar, { ...calendar, records: both, fields: two, view: { start: "start" } })
+		expect(byStart).toMatch(/datetime="2026-12-02".*Kickoff/su)
+		expect(byStart).toContain('aria-label="Tasks by Start"')
+		const byDue = await renderHtml(Calendar, { ...calendar, records: both, fields: two })
+		expect(byDue).toContain('aria-label="Tasks by Due"')
+		expect(byDue).toMatch(/datetime="2026-12-20".*Kickoff/su)
+	})
+
+	it("leaves out what the view's filter does", async () => {
+		const html = await renderHtml(Calendar, {
+			...calendar,
+			records: both,
+			fields: two,
+			view: { start: "start", filter: { conditions: [{ key: "title", op: "contains", value: "Rev" }], match: "all" } },
+		})
+		expect(html).toContain("Review")
+		expect(html).not.toContain("Kickoff")
 	})
 })
 
@@ -95,7 +123,9 @@ describe("K-CALENDAR", () => {
 		expect(html).toMatch(/<table [^>]*aria-labelledby=/u)
 		expect(html).toMatch(/<th scope="col" abbr="Sunday"[^>]*>Sun<\/th>/u)
 		expect(html).toMatch(/<time datetime="2026-12-03" aria-label="Thursday, December 3, 2026" aria-current="date"/u)
-		expect(html).toMatch(/<a href="\/r\/r1"[^>]*>Launch plan<\/a>/u)
+		expect(html).toMatch(/<a href="\/r\/r1"[^>]*aria-label="Launch plan"[^>]*>.*?Launch plan.*?<\/a>/u)
+		// a chip shows the view's first select field as its glyph, and every visible field in its title
+		expect(html).toMatch(/title="Launch plan\nStatus: To do\nCover: \/a.png"/u)
 		// a date with a time sits on its day; a record from the trailing week shows there
 		expect(html).toContain("Unnamed record")
 		expect(html).toContain("Retro")
@@ -119,7 +149,7 @@ describe("K-CALENDAR", () => {
 	})
 
 	it("says when there's no date field to place records on", async () => {
-		const html = await renderHtml(Calendar, { ...calendar, properties: properties.filter((p) => p.kind !== "date") })
+		const html = await renderHtml(Calendar, { ...calendar, fields: properties.filter((p) => p.kind !== "date") })
 		expect(html).toContain("No date field")
 	})
 
@@ -157,13 +187,27 @@ const Page = Html.component({
 		h.div.children(
 			Gallery(h, {
 				props: gallery,
-				onEmit: { RequestedOpen: ({ item }) => PageMessage.Opened({ item }) },
+				onEmit: {
+					RequestedOpen: ({ item }) => PageMessage.Opened({ item }),
+					RequestedEdit: () => undefined,
+					RequestedCreate: () => undefined,
+					RequestedAction: () => undefined,
+					RequestedReorder: () => undefined,
+					RequestedView: () => undefined,
+					Selected: () => undefined,
+				},
 			}),
 			Calendar(h, {
 				props: { ...calendar, month: model.month },
 				onEmit: {
 					RequestedOpen: ({ item }) => PageMessage.Opened({ item }),
 					RequestedMonth: ({ month }) => PageMessage.Moved({ month }),
+					RequestedEdit: () => undefined,
+					RequestedCreate: () => undefined,
+					RequestedAction: () => undefined,
+					RequestedReorder: () => undefined,
+					RequestedView: () => undefined,
+					Selected: () => undefined,
 				},
 			}),
 			h.output.children(`opened=${model.opened ?? "-"}`),
@@ -184,6 +228,7 @@ describe("K-GALLERY and K-CALENDAR's agent contracts", () => {
 					{
 						id: "calendar:Tasks",
 						state: {
+							records: 4,
 							month: "2026-12",
 							dateField: "Due",
 							shown: [

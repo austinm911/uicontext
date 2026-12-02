@@ -22,14 +22,13 @@ const item = (n: number, start: string | null, target: string | null, extra: Par
 
 const props = (extra: Partial<TimelineProps> = {}): TimelineProps => ({
 	label: "Projects",
-	items: [
+	records: [
 		item(1, "2026-12-01", "2026-12-10"),
 		item(2, "2026-12-05", "2026-12-20", { locked: "Only the owner can move this" }),
 		item(3, null, null),
 	],
-	properties,
-	start: "start",
-	end: "target",
+	fields: properties,
+	view: { start: "start", end: "target" },
 	from: "2026-11-30",
 	to: "2027-01-31",
 	scale: "week",
@@ -38,6 +37,61 @@ const props = (extra: Partial<TimelineProps> = {}): TimelineProps => ({
 
 const key = (k: string, extra: Partial<{ shift: boolean; alt: boolean }> = {}) =>
 	TimelineMessage.PressedKey({ key: k, shift: false, alt: false, ...extra })
+
+describe("Timeline reads its dates from the view", () => {
+	it("runs bars between view.start and view.end, whatever order the fields come in", async () => {
+		const swapped = props({
+			fields: [{ key: "target", label: "Target", kind: "date" }, ...properties.filter((p) => p.key !== "target")],
+		})
+		const s = Story.start(Timeline, swapped)
+		s.send(TimelineMessage.FocusedBar({ item: "p1" }))
+		s.send(key("ArrowRight", { alt: true }))
+		s.emitted(
+			TimelineEvents.RequestedEdit({ request: s.model.pending[0]!.request, item: "p1", key: "target", value: "2026-12-11" }),
+		)
+		// without a view, the first two date fields
+		const { view: _view, ...bare } = props()
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Timeline, bare))
+		expect(html).toContain('aria-label="Project 1: Dec 1 to Dec 10"')
+		// view.end on another field moves the bar's end
+		const late = props({
+			fields: [...properties, { key: "shipped", label: "Shipped", kind: "date" }],
+			records: [item(1, "2026-12-01", "2026-12-10", { values: { start: "2026-12-01", target: "2026-12-10", shipped: "2026-12-24" } })],
+			view: { start: "start", end: "shipped" },
+		})
+		const shipped = await Effect.runPromise(HtmlServer.renderToHtml(Timeline, late))
+		expect(shipped.html).toContain('aria-label="Project 1: Dec 1 to Dec 24"')
+	})
+
+	it("shows only the rows the view's filter lets through, in its order, and labels bars with their fields", async () => {
+		const owner: Property = {
+			key: "owner",
+			label: "Owner",
+			kind: "person",
+			options: [{ value: "ada", label: "Ada Lovelace", glyph: { _tag: "Person", id: "ada", name: "Ada Lovelace", agent: false } }],
+		}
+		const filtered = props({
+			fields: [...properties, owner],
+			records: [
+				item(1, "2026-12-01", "2026-12-10", { values: { start: "2026-12-01", target: "2026-12-10", owner: "ada" } }),
+				item(2, "2026-12-05", "2026-12-20"),
+				item(3, null, null),
+			],
+			view: {
+				start: "start",
+				end: "target",
+				filter: { conditions: [{ key: "start", op: "isNotEmpty", value: null }], match: "all" },
+				sort: [{ key: "start", direction: "desc" }],
+			},
+			bar: ["owner"],
+		})
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Timeline, filtered))
+		expect(html).toContain('aria-rowcount="3"')
+		expect(html).not.toContain("Project 3")
+		expect(html.indexOf("Project 2")).toBeLessThan(html.indexOf("Project 1"))
+		expect(html).toContain('aria-label="Project 1: Dec 1 to Dec 10. Owner: Ada Lovelace"')
+	})
+})
 
 describe("Timeline", () => {
 	it("moves a bar a week with Shift+Right: two date requests", () => {
@@ -118,7 +172,7 @@ describe("Timeline", () => {
 
 	it("links an undated row title and keeps grid keyboard navigation", async () => {
 		const entries = props({
-			items: [
+			records: [
 				item(1, "2026-12-01", "2026-12-10"),
 				item(3, null, null, { href: "/projects/p3" }),
 			],
@@ -135,7 +189,7 @@ describe("Timeline", () => {
 
 	it("renders only the first rows of a long timeline, counting every row for assistive tech", async () => {
 		const many = Array.from({ length: 2000 }, (_, i) => item(i + 1, "2026-12-01", "2026-12-10"))
-		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Timeline, props({ items: many })))
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Timeline, props({ records: many })))
 		expect(html).toContain('aria-rowcount="2001"')
 		expect(html).toContain('aria-label="Project 1: Dec 1 to Dec 10"')
 		expect(html).not.toContain("Project 1999")
@@ -146,7 +200,7 @@ describe("Timeline", () => {
 
 	it("draws dependencies, red when the second starts before the first ends, and says so on the bar", async () => {
 		const deps = props({
-			items: [
+			records: [
 				item(1, "2026-12-01", "2026-12-10"),
 				item(2, "2026-12-14", "2026-12-20"),
 				item(3, "2026-12-05", "2026-12-12"),
@@ -180,7 +234,7 @@ describe("Timeline", () => {
 					Timeline,
 					props({
 						agentId: "tl",
-						items: [item(1, "2026-12-01", "2026-12-10"), item(2, "2026-12-08", "2026-12-20")],
+						records: [item(1, "2026-12-01", "2026-12-10"), item(2, "2026-12-08", "2026-12-20")],
 						dependencies: [{ from: "p1", to: "p2" }],
 					}),
 					{ allow: ["Timeline.*"] },

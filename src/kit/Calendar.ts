@@ -3,27 +3,33 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
-import { Item, Property } from "../domain/Record.ts"
+import { Item, Property, RecordViewEvents, ViewInput, viewOf, visibleFields } from "../domain/Record.ts"
 import { sx } from "../Sx.ts"
 import { color, font, radius, space } from "../tokens.stylex.ts"
+import { filterItems } from "./Filter.ts"
+import { formatValue, isEmpty, sortItems, ValueView } from "./Property.ts"
 import { titleOf } from "./Gallery.ts"
 import { Empty } from "./States.ts"
 
-// K-CALENDAR: records on a month of days, by a date field (a database's calendar view). The month is
-// the app's (usually in the URL): Previous, Today and Next are real links the app prints, and each
-// record is a link to its page (a button that asks to open it when it has no href). A native table:
-// a caption-like heading, weekday column headers (Intl, in the locale's words), one row per week.
+// K-CALENDAR: records on a month of days, by a date field (`view.start`, a database's calendar
+// view). The month is the app's (usually in the URL): Previous, Today and Next are real links the
+// app prints, and each record is a link to its page (a button that asks to open it when it has no
+// href). A native table: a caption-like heading, weekday column headers (Intl, in the locale's
+// words), one row per week. `view.filter` and `view.sort` choose and order a day's records; each
+// chip shows the title and a few fields as their glyphs, and every visible field in its tooltip.
 // Agents see the month's records and can open one or ask for another month.
 
 export const CalendarProps = Schema.Struct({
 	/** what these records are: "Tasks" */
 	label: Schema.String,
-	items: Schema.Array(Item),
-	properties: Schema.Array(Property),
+	records: Schema.Array(Item),
+	fields: Schema.Array(Property),
+	/** how records show: `start` is the date field they sit on (the first date field by default), with `filter`, `sort` and `hidden` */
+	view: Schema.optional(ViewInput),
+	/** the fields a chip shows after its title, compactly; the first visible select field by default */
+	chip: Schema.optional(Schema.Array(Schema.String)),
 	/** the month shown, "2026-12" (see `monthOf`) */
 	month: Schema.String,
-	/** the date property records sit on; the first date property by default */
-	dateKey: Schema.optional(Schema.String),
 	/** the links to the months around this one, printed by the app (see `shiftMonth`) */
 	links: Schema.optional(Schema.Struct({ previous: Schema.String, next: Schema.String, today: Schema.String })),
 	/** today, "2026-12-03"; the device's date by default, read once the calendar is in the page */
@@ -48,9 +54,9 @@ export const CalendarMessage =UiSchema.TaggedEnum({
 	CompletedReadToday: { today: Schema.String },
 })
 
+/** The record-view events (a calendar only asks to open), and `RequestedMonth`. */
 export const CalendarEvents = UiSchema.TaggedEnum({
-	/** a record without an href was clicked, or an agent opened one */
-	RequestedOpen: { item: Schema.String },
+	...RecordViewEvents,
 	/** an agent asked for another month ("2027-01"); people follow the links */
 	RequestedMonth: { month: Schema.String },
 })
@@ -86,13 +92,28 @@ export const weeksOf = (month: string, weekStart = 0): ReadonlyArray<ReadonlyArr
 	return Array.from({ length: count / 7 }, (_, w) => all.slice(w * 7, w * 7 + 7))
 }
 
-const dateProperty = (props: CalendarProps) =>
-	props.properties.find((p) => (props.dateKey === undefined ? p.kind === "date" : p.key === props.dateKey))
+const dateProperty = (props: CalendarProps) => {
+	const start = props.view?.start
+	return props.fields.find((p) => (start === undefined ? p.kind === "date" : p.key === start))
+}
 
-/** Each record's day ("YYYY-MM-DD") on the date property; records without one are left out. */
+/** The records the view's filter lets through, in its order. */
+const shownRecords = (props: CalendarProps) => {
+	const view = viewOf(props.view, "calendar")
+	return sortItems(filterItems(props.records, view.filter, props.fields), props.fields, view.sort, props.locale)
+}
+
+/** The fields a chip shows after its title. */
+const chipFields = (props: CalendarProps, date: Property) => {
+	const visible = visibleFields(props.fields, viewOf(props.view, "calendar")).filter((f) => f.key !== date.key)
+	if (props.chip === undefined) return visible.filter((f) => f.kind === "select").slice(0, 1)
+	return props.chip.flatMap((key) => visible.filter((f) => f.key === key))
+}
+
+/** Each record's day ("YYYY-MM-DD") on the date field; records without one are left out. */
 const byDay = (props: CalendarProps, key: string) => {
 	const days = new Map<string, Array<Item>>()
-	for (const item of props.items) {
+	for (const item of shownRecords(props)) {
 		const v = item.values[key]
 		if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}/u.test(v)) continue
 		const day = v.slice(0, 10)
@@ -110,6 +131,8 @@ const CalendarAgent = Agent.contract({
 	label: (_model: CalendarModel, props) => props.label,
 	snapshot: {
 		schema: Schema.Struct({
+			/** the records the view's filter lets through, dated or not */
+			records: Schema.Number,
 			month: Schema.String,
 			dateField: Schema.NullOr(Schema.String),
 			shown: Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String, date: Schema.String })),
@@ -118,7 +141,8 @@ const CalendarAgent = Agent.contract({
 		}),
 		from: (_model, props) => {
 			const date = dateProperty(props)
-			if (date === undefined) return { month: props.month, dateField: null, shown: [], more: 0, undated: props.items.length }
+			const records = shownRecords(props).length
+			if (date === undefined) return { records, month: props.month, dateField: null, shown: [], more: 0, undated: records }
 			const days = byDay(props, date.key)
 			const inMonth = [...days.entries()]
 				.filter(([day]) => day.startsWith(props.month))
@@ -126,20 +150,21 @@ const CalendarAgent = Agent.contract({
 				.flatMap(([day, items]) => items.map((i) => ({ id: i.id, title: titleOf(i), date: day })))
 			const dated = [...days.values()].reduce((n, items) => n + items.length, 0)
 			return {
+				records,
 				month: props.month,
 				dateField: date.label,
 				shown: inMonth.slice(0, SNAPSHOT_RECORDS),
 				more: Math.max(0, inMonth.length - SNAPSHOT_RECORDS),
-				undated: props.items.length - dated,
+				undated: records - dated,
 			}
 		},
 	},
-	choices: (_model, props) => props.items.map((i) => ({ value: i.id, label: titleOf(i) })),
+	choices: (_model, props) => props.records.map((i) => ({ value: i.id, label: titleOf(i) })),
 	actions: {
 		ActivatedRecord: {
 			description: "Open a record by id",
 			check: (_model, props, m: { readonly item: string }) =>
-				props.items.some((i) => i.id === m.item) ? undefined : `There's no record ${m.item}.`,
+				props.records.some((i) => i.id === m.item) ? undefined : `There's no record ${m.item}.`,
 		},
 		ChoseMonth: {
 			description: 'Show another month, "YYYY-MM"',
@@ -211,12 +236,14 @@ const styles = stylex.create({
 	today: { backgroundColor: color.fg, color: color.accentFg, fontWeight: 600 },
 	chips: { display: "flex", flexDirection: "column", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	chip: {
-		display: "block",
+		display: "flex",
+		alignItems: "center",
+		gap: space.xs,
 		width: "100%",
 		boxSizing: "border-box",
 		height: 20,
 		lineHeight: "20px",
-		paddingInline: space.sm,
+		paddingInline: { default: space.sm, "@media (max-width: 560px)": space.xs },
 		paddingBlock: 0,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -229,10 +256,15 @@ const styles = stylex.create({
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
 		cursor: "pointer",
+		transitionProperty: "background-color",
+		transitionDuration: { default: "120ms", "@media (prefers-reduced-motion: reduce)": "0s" },
 		backgroundColor: { default: color.raised, ":hover": color.selected },
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
+	chipTitle: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	// on a phone a day is too narrow for glyphs: the title alone
+	chipMark: { display: { default: "inline-flex", "@media (max-width: 560px)": "none" }, flexShrink: 0, alignItems: "center" },
 })
 
 /** A month of days with each record on its date, and links to the months around it. */
@@ -247,7 +279,7 @@ export const Calendar = Html.component({
 	subscriptions: ($) => [CalendarAgent($)],
 	update: {
 		ActivatedRecord: ($, { item }) =>
-			$.props.items.some((i) => i.id === item) ? $.emit(CalendarEvents.RequestedOpen({ item })) : $.model,
+			$.props.records.some((i) => i.id === item) ? $.emit(CalendarEvents.RequestedOpen({ item })) : $.model,
 		ChoseMonth: ($, { month }) =>
 			MONTH.test(month) && month !== $.props.month ? $.emit(CalendarEvents.RequestedMonth({ month })) : $.model,
 		CompletedReadToday: ($, { today }) => $.evolve({ today }),
@@ -267,6 +299,28 @@ export const Calendar = Html.component({
 		const weekStart = Math.min(6, Math.max(0, Math.trunc(props.weekStart ?? 0)))
 		const weeks = weeksOf(month, weekStart)
 		const days = byDay(props, date.key)
+		const marks = chipFields(props, date)
+		const tipFields = visibleFields(props.fields, viewOf(props.view, "calendar")).filter((f) => f.key !== date.key)
+		// the fields' glyphs lead and the title takes the rest, so a narrow day still reads the title
+		const chipBody = (item: Item) => [
+			...marks
+				.filter((f) => !isEmpty(item.values[f.key]) || f.error !== undefined)
+				.map((f) =>
+					h.span
+						.key(f.key)
+						.attrs({ "aria-hidden": "true", ...sx(styles.chipMark) })
+						.children(ValueView(h, { property: f, value: item.values[f.key], compact: true, locale: props.locale })),
+				),
+			h.span.attrs(sx(styles.chipTitle)).children(item.title === "" ? "Unnamed record" : item.title),
+		]
+		const tip = (item: Item) =>
+			[
+				titleOf(item),
+				...tipFields.flatMap((f) => {
+					const text = formatValue(f, item.values[f.key], props.locale)
+					return text === "" ? [] : [`${f.label}: ${text}`]
+				}),
+			].join("\n")
 		const [y = 1970, m = 1] = month.split("-").map(Number)
 		const title = new Intl.DateTimeFormat(props.locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(
 			new Date(Date.UTC(y, m - 1, 1)),
@@ -324,10 +378,12 @@ export const Calendar = Html.component({
 														.children(
 															item.href === undefined
 																? h.button
-																		.attrs({ type: "button", ...sx(styles.chip) })
+																		.attrs({ type: "button", title: tip(item), "aria-label": titleOf(item), ...sx(styles.chip) })
 																		.on("click", CalendarMessage.ActivatedRecord({ item: item.id }))
-																		.children(titleOf(item))
-																: h.a.attrs({ href: item.href, ...sx(styles.chip) }).children(titleOf(item)),
+																		.children(...chipBody(item))
+																: h.a
+																		.attrs({ href: item.href, title: tip(item), "aria-label": titleOf(item), ...sx(styles.chip) })
+																		.children(...chipBody(item)),
 														),
 												),
 											),

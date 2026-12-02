@@ -43,14 +43,140 @@ const item: Item = {
 }
 
 const props = (extra: Partial<DetailProps> = {}): DetailProps => ({
-	item,
-	properties,
+	record: item,
+	fields: properties,
 	titleEditable: true,
 	actions: [
 		{ id: "archive", label: "Archive" },
 		{ id: "delete", label: "Delete", tone: "danger", consequential: true },
 	],
 	...extra,
+})
+
+const everyKind: ReadonlyArray<Property> = [
+	{ key: "website", label: "Website", kind: "url" },
+	{ key: "contact", label: "Contact", kind: "email" },
+	{ key: "phone", label: "Phone", kind: "phone" },
+	{ key: "impact", label: "Impact", kind: "rating", max: 5 },
+	{ key: "files", label: "Files", kind: "attachment" },
+	{
+		key: "customer",
+		label: "Customer",
+		kind: "relation",
+		relation: { target: "Companies", multiple: false },
+		options: [
+			{ value: "c1", label: "Northwind Foods" },
+			{ value: "c2", label: "Bluebird Freight" },
+		],
+	},
+	{
+		key: "blocks",
+		label: "Blocks",
+		kind: "relation",
+		relation: { target: "Issues" },
+		options: [
+			{ value: "t2", label: "T-2 Paging" },
+			{ value: "t3", label: "T-3 Writer" },
+		],
+	},
+	{ key: "open", label: "Open tasks", kind: "rollup", rollup: { relation: "blocks", field: "status", aggregate: "count" }, result: "number" },
+	{ key: "score", label: "Score", kind: "formula", formula: 'prop("Estimat") * 2', result: "number", error: "Unknown field Estimat" },
+]
+
+const kinds = (): DetailProps =>
+	props({
+		fields: [...properties, ...everyKind],
+		record: {
+			...item,
+			values: { ...item.values, website: null, impact: 2, files: [], customer: [], blocks: ["t2"], open: 1, score: null },
+		},
+	})
+
+describe("Detail edits every field kind", () => {
+	it("types a URL, an email, a phone number and file URLs in inputs of their type", () => {
+		const s = Story.start(Detail, kinds())
+		s.send(DetailMessage.ClickedProperty({ key: "website" }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(DetailMessage.UpdatedDraft({ text: "https://northwind.example" })).send(DetailMessage.SubmittedDraft())
+		s.emitted(
+			DetailEvents.RequestedEdit({ request: s.model.pending[0]!.request, item: "t1", key: "website", value: "https://northwind.example" }),
+		)
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(DetailMessage.ClickedProperty({ key: "files" }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(DetailMessage.UpdatedDraft({ text: "/f/spec.pdf /f/shot.png" })).send(DetailMessage.SubmittedDraft())
+		s.emitted(
+			DetailEvents.RequestedEdit({
+				request: s.model.pending.at(-1)!.request,
+				item: "t1",
+				key: "files",
+				value: ["/f/spec.pdf", "/f/shot.png"],
+			}),
+		)
+		s.resolve(HtmlCommand.Focus, { found: true })
+		// an email that isn't one is never asked for
+		s.send(DetailMessage.ClickedProperty({ key: "contact" }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(DetailMessage.UpdatedDraft({ text: "not an email" })).send(DetailMessage.SubmittedDraft())
+		expect(s.model.pending).toHaveLength(2)
+	})
+
+	it("picks a rating's stars and a relation's records from a menu", () => {
+		const s = Story.start(Detail, kinds())
+		s.send(DetailMessage.ClickedProperty({ key: "impact" }))
+		expect(s.model.editing).toBe("impact")
+		s.send(DetailMessage.PickedEditorOption({ value: "4" }))
+		s.emitted(DetailEvents.RequestedEdit({ request: s.model.pending[0]!.request, item: "t1", key: "impact", value: 4 }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		// a one-record relation is still a list, and closes on a pick
+		s.send(DetailMessage.ClickedProperty({ key: "customer" }))
+		s.send(DetailMessage.PickedEditorOption({ value: "c2" }))
+		s.emitted(DetailEvents.RequestedEdit({ request: s.model.pending.at(-1)!.request, item: "t1", key: "customer", value: ["c2"] }))
+		expect(s.model.editing).toBeNull()
+		s.resolve(HtmlCommand.Focus, { found: true })
+		// a many-record relation stays open between picks
+		s.send(DetailMessage.ClickedProperty({ key: "blocks" }))
+		s.send(DetailMessage.PickedEditorOption({ value: "t3", checked: true }))
+		s.emitted(
+			DetailEvents.RequestedEdit({ request: s.model.pending.at(-1)!.request, item: "t1", key: "blocks", value: ["t2", "t3"] }),
+		)
+		expect(s.model.editing).toBe("blocks")
+	})
+
+	it("never edits a rollup or a formula, and says why", () => {
+		const s = Story.start(Detail, kinds())
+		s.send(DetailMessage.ClickedProperty({ key: "open" }))
+		s.send(DetailMessage.ClickedProperty({ key: "score" }))
+		s.send(DetailMessage.CommittedEdit({ key: "open", value: 3 }))
+		expect(s.model.editing).toBeNull()
+		expect(s.model.pending).toEqual([])
+	})
+
+	it("shows every kind on the server: stars, files, records, the formula's error", async () => {
+		const KindsPage = Html.component({ name: "KindsPage", model: Schema.Struct({}), message: Schema.Never }).make({
+			init: () => ({}),
+			update: ($) => $.model,
+			view: (h) =>
+				Detail(h, {
+					props: {
+						...kinds(),
+						record: {
+							...kinds().record,
+							values: { ...kinds().record.values, files: ["/f/spec.pdf"], customer: ["c1"] },
+						},
+					},
+					slots: { body: h.p.children("Body"), footer: h.p.children("Footer") },
+					onEmit: { RequestedEdit: () => undefined, RequestedAction: () => undefined },
+				}),
+		})
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(KindsPage, {}))
+		expect(html).toContain('aria-label="2 of 5"')
+		expect(html).toContain("spec.pdf")
+		expect(html).toContain("Northwind Foods")
+		expect(html).toContain("#ERROR")
+		expect(html).toContain("Unknown field Estimat")
+		expect(html).toMatch(/aria-label="Open tasks: 1"[^>]*aria-disabled="true"|aria-disabled="true"[^>]*aria-label="Open tasks: 1"/u)
+	})
 })
 
 describe("Detail logic", () => {
@@ -146,7 +272,7 @@ describe("Detail logic", () => {
 
 const PageMessage = UiSchema.TaggedEnum({
 	RequestedEditDetail: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
-	RequestedActionDetail: { action: Schema.String, item: Schema.String },
+	RequestedActionDetail: { action: Schema.String, items: Schema.Array(Schema.String) },
 })
 
 const Page = Html.component({
@@ -161,12 +287,12 @@ const Page = Html.component({
 			$.props.refuse
 				? $.evolve({ outcomes: (o) => [...o, { _tag: "Refused" as const, request, reason: "Estimates go up to 8." }] })
 				: $.evolve({ item: (i) => ({ ...i, values: { ...i.values, [key]: value } }) }),
-		RequestedActionDetail: ($, { action, item: id }) => $.evolve({ ran: (r) => [...r, `${action}:${id}`] }),
+		RequestedActionDetail: ($, { action, items }) => $.evolve({ ran: (r) => [...r, `${action}:${items.join(",")}`] }),
 	},
 	view: (h, model) =>
 		h.div.children(
 			Detail(h, {
-				props: { ...props({ item: model.item, outcomes: model.outcomes }) },
+				props: { ...props({ record: model.item, outcomes: model.outcomes }) },
 				slots: { body: h.p.children("The body"), footer: h.p.children("The footer") },
 				onEmit: {
 					RequestedEdit: (e) => PageMessage.RequestedEditDetail(e),

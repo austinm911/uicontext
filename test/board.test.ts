@@ -43,9 +43,9 @@ const items = [
 
 const props = (extra: Partial<BoardProps> = {}): BoardProps => ({
 	label: "Tasks",
-	items,
-	properties,
-	groupBy: "status",
+	records: items,
+	fields: properties,
+	view: { groupBy: "status" },
 	reorderable: true,
 	actions: [{ id: "trash", label: "Trash", tone: "danger", consequential: true }],
 	...extra,
@@ -56,9 +56,9 @@ const key = (k: string, extra: Partial<{ shift: boolean; alt: boolean; mod: bool
 
 describe("Board logic", () => {
 	it("keeps selected records in a hidden column and drops removed records", () => {
-		const s = Story.start(Board, props({ hidden: ["done"] }))
+		const s = Story.start(Board, props({ hiddenColumns: ["done"] }))
 		s.send(BoardMessage.RequestedSelection({ items: ["i4", "i2"] })).emitted(BoardEvents.Selected({ items: ["i4", "i2"] }))
-		s.props(props({ hidden: ["done"], items: items.filter((item) => item.id !== "i2") }))
+		s.props(props({ hiddenColumns: ["done"], records: items.filter((item) => item.id !== "i2") }))
 		s.send(BoardMessage.ClickedAction({ action: "trash" })).emitted(BoardEvents.RequestedAction({ action: "trash", items: ["i4"] }))
 	})
 
@@ -176,8 +176,137 @@ describe("Board logic", () => {
 	it("shows the empty column only when the property names its empty value", () => {
 		const s = Story.start(Board, props())
 		expect(boardColumns(s.model, props()).map((c) => c.value)).toEqual(["todo", "doing", "done"])
-		const named = props({ properties: [{ ...properties[0]!, empty: "No status" }, properties[1]!] })
+		const named = props({ fields: [{ ...properties[0]!, empty: "No status" }, properties[1]!] })
 		expect(boardColumns(s.model, named).map((c) => c.value)).toEqual(["todo", "doing", "done", ""])
+	})
+})
+
+describe("Board triage keys", () => {
+	const triage = (extra: Partial<BoardProps> = {}) =>
+		props({ shortcuts: [{ key: "s", field: "status" }, { key: "e", field: "estimate" }], ...extra })
+
+	it("moves within a column with j and k, like the arrows", () => {
+		const s = Story.start(Board, triage())
+		s.send(BoardMessage.FocusedCard({ item: "i1" }))
+		s.send(key("j"))
+		expect(s.model.focus).toBe("i2")
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(key("j"))
+		expect(s.model.focus).toBe("i5")
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(key("k"))
+		expect(s.model.focus).toBe("i2")
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(key("j")).resolve(HtmlCommand.Focus, { found: true })
+		// the end of the column is the end: j doesn't wrap
+		s.send(key("j"))
+		expect(s.model.focus).toBe("i5")
+	})
+
+	it("selects with x, and Shift+j extends the selection", () => {
+		const s = Story.start(Board, triage())
+		s.send(BoardMessage.FocusedCard({ item: "i1" }))
+		s.send(key("x")).emitted(BoardEvents.Selected({ items: ["i1"] }))
+		s.send(key("j", { shift: true })).emitted(BoardEvents.Selected({ items: ["i1", "i2"] }))
+		expect(s.model.focus).toBe("i2")
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(key("x")).emitted(BoardEvents.Selected({ items: ["i1"] }))
+		s.send(key("Escape")).emitted(BoardEvents.Selected({ items: [] }))
+	})
+
+	it("opens a field's picker with its shortcut, and a pick applies to every selected card", () => {
+		const s = Story.start(Board, triage())
+		s.send(BoardMessage.FocusedCard({ item: "i1" }))
+		s.send(key("x")).emitted(BoardEvents.Selected({ items: ["i1"] }))
+		s.send(key("j", { shift: true })).emitted(BoardEvents.Selected({ items: ["i1", "i2"] }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(key("s"))
+		expect(s.model.picking).toEqual({ item: "i2", key: "status" })
+		s.send(BoardMessage.PickedShortcutMenuChoice({ value: "done" }))
+		const [a, b] = s.model.pending
+		s.emitted(
+			BoardEvents.RequestedEdit({ request: a!.request, item: "i1", key: "status", value: "done" }),
+			BoardEvents.RequestedEdit({ request: b!.request, item: "i2", key: "status", value: "done" }),
+		)
+		expect(a!.request).not.toBe(b!.request)
+		expect(s.model.picking).toBeNull()
+		s.resolve(HtmlCommand.Focus, { found: true })
+		// both cards sit in Done at once
+		expect(boardColumns(s.model, triage()).find((c) => c.value === "done")!.items).toEqual(["i1", "i2", "i4"])
+	})
+
+	it("applies a shortcut to the focused card alone when it isn't selected, and skips locked cards", () => {
+		const s = Story.start(Board, triage())
+		s.send(BoardMessage.RequestedSelection({ items: ["i2", "i5"] })).emitted(BoardEvents.Selected({ items: ["i2", "i5"] }))
+		s.send(BoardMessage.FocusedCard({ item: "i3" }))
+		s.send(key("s"))
+		s.send(BoardMessage.PickedShortcutMenuChoice({ value: "todo" }))
+		s.emitted(BoardEvents.RequestedEdit({ request: s.model.pending[0]!.request, item: "i3", key: "status", value: "todo" }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(BoardMessage.FocusedCard({ item: "i2" }))
+		s.send(key("s"))
+		s.send(BoardMessage.PickedShortcutMenuChoice({ value: "doing" }))
+		// i5 is locked: only i2 is asked for
+		s.emitted(
+			BoardEvents.RequestedEdit({ request: s.model.pending.at(-1)!.request, item: "i2", key: "status", value: "doing" }),
+		)
+		expect(s.model.pending).toHaveLength(2)
+		s.resolve(HtmlCommand.Focus, { found: true })
+	})
+
+	it("ignores a shortcut for a field typed in (a number) and closes the picker on its close request", () => {
+		const s = Story.start(Board, triage())
+		s.send(BoardMessage.FocusedCard({ item: "i1" }))
+		s.send(key("e"))
+		expect(s.model.picking).toBeNull()
+		s.send(key("s"))
+		expect(s.model.picking).not.toBeNull()
+		s.send(BoardMessage.RequestedCloseShortcutMenu())
+		expect(s.model.picking).toBeNull()
+		s.resolve(HtmlCommand.Focus, { found: true })
+	})
+
+	it("peeks with Space, steps inside, and gives focus back to the card it ends on", () => {
+		const s = Story.start(Board, triage())
+		s.send(BoardMessage.FocusedCard({ item: "i1" }))
+		s.send(key(" "))
+		expect(s.model.peek).toBe("i1")
+		expect(s.model.selected).toEqual([])
+		s.send(BoardMessage.SteppedPeek({ by: 1 }))
+		expect(s.model.peek).toBe("i2")
+		expect(s.model.focus).toBe("i2")
+		s.send(BoardMessage.OpenedPeekRecord()).emitted(BoardEvents.RequestedOpen({ item: "i2" }))
+		s.send(BoardMessage.ClosedPeek())
+		expect(s.model.peek).toBeNull()
+		expect(s.model.focus).toBe("i2")
+		s.resolve(HtmlCommand.Focus, { found: true })
+		// the hover action peeks without opening
+		s.send(BoardMessage.ClickedPeek({ item: "i4" }))
+		expect(s.model.peek).toBe("i4")
+	})
+
+	it("shows only what the view's filter lets through, in the view's order", () => {
+		const view = {
+			groupBy: "status",
+			filter: { conditions: [{ key: "estimate", op: "gt" as const, value: 1 }], match: "all" as const },
+			sort: [{ key: "estimate", direction: "desc" as const }],
+		}
+		const s = Story.start(Board, triage({ view }))
+		expect(boardColumns(s.model, triage({ view }))).toEqual([
+			{ value: "todo", items: ["i5", "i2"] },
+			{ value: "doing", items: ["i3"] },
+			{ value: "done", items: ["i4"] },
+		])
+	})
+
+	it("remembers the refusals it has posted as toasts", () => {
+		const s = Story.start(Board, triage())
+		s.send(BoardMessage.MovedCard({ item: "i3", to: "done" }))
+		const request = s.model.pending[0]!.request
+		s.emitted(BoardEvents.RequestedEdit({ request, item: "i3", key: "status", value: "done" }))
+		s.props(triage({ outcomes: [{ _tag: "Refused", request, reason: "Done needs a review first." }] }))
+		s.send(BoardMessage.RefusedEdits({ requests: [request] }))
+		expect(s.model.toasted).toEqual([request])
 	})
 })
 
@@ -207,13 +336,14 @@ const Page = Html.component({
 	},
 	view: (h, model) =>
 		Board(h, {
-			props: { ...props({ items: model.items, outcomes: model.outcomes }), agentId: "tasks" },
+			props: { ...props({ records: model.items, outcomes: model.outcomes }), agentId: "tasks" },
 			onEmit: {
 				RequestedEdit: (e) => PageMessage.RequestedEditBoard(e),
 				RequestedReorder: () => undefined,
 				RequestedOpen: () => undefined,
 				RequestedAction: () => undefined,
 				RequestedCreate: () => undefined,
+				RequestedView: () => undefined,
 				Selected: () => undefined,
 			},
 		}),
