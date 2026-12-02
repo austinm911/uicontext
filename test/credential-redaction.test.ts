@@ -50,7 +50,7 @@ it("keeps an invitation out of share logs while copying the invitation and ordin
 			objectName: "Plan",
 			roles: [],
 			entries: [],
-			canManage: true,
+			can: ["manage"],
 			link,
 			invite: { url: Redacted.make(invite) },
 		})

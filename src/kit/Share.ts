@@ -3,6 +3,8 @@ import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Redacted, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { Outcome, refusalOf } from "../domain/Outcome.ts"
+import { allows, Can } from "../domain/Permission.ts"
 import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { Dialog, DialogFooter } from "../Dialog.ts"
@@ -42,8 +44,6 @@ export const ShareEntry = Schema.Struct({
 	lockedReason: Schema.optional(Schema.String),
 	/** the person looking: shown as "(you)" */
 	you: Schema.optional(Schema.Boolean),
-	/** a change was sent and hasn't come back */
-	pending: Schema.optional(Schema.Boolean),
 })
 export type ShareEntry = typeof ShareEntry.Type
 
@@ -88,8 +88,8 @@ export const ShareProps = Schema.Struct({
 			role: Schema.optional(Schema.String),
 		}),
 	),
-	/** may the person change sharing; when false, everything is read-only with `readOnlyReason` */
-	canManage: Schema.Boolean,
+	/** what the person may do: "manage" changes sharing; without it everything is read-only with `readOnlyReason` */
+	can: Can(["manage"]),
 	readOnlyReason: Schema.optional(Schema.String),
 	/** at least one entry must keep this role: { role: "owner", message: "A workspace needs at least one owner." } */
 	keepOne: Schema.optional(Schema.Struct({ role: Schema.String, message: Schema.String })),
@@ -97,8 +97,13 @@ export const ShareProps = Schema.Struct({
 	note: Schema.optional(Schema.String),
 	/** a change is still being applied: "Applying to 12 subfolders…" */
 	applying: Schema.optional(Schema.String),
-	/** a failed change, from the app's rejection copy */
-	error: Schema.optional(Schema.String),
+	/**
+	 * the app's answers to requests, one per request. The request id is the entry's (or candidate's)
+	 * id for `RequestedAdd`, `RequestedRole` and `RequestedRemove`, "general" for `RequestedGeneral`
+	 * and "invite-link" for `RequestedInviteLink`. A pending entry is busy, a pending "invite-link"
+	 * says the link is being made, and the newest refusal shows its reason.
+	 */
+	outcomes: Schema.optional(Schema.Array(Outcome)),
 	/** a link to the object, to copy */
 	link: Schema.optional(Schema.String),
 	/**
@@ -111,8 +116,6 @@ export const ShareProps = Schema.Struct({
 			label: Schema.optional(Schema.String),
 			/** the link, once made */
 			url: Schema.optional(Schema.Redacted(Schema.String)),
-			/** the request is out */
-			pending: Schema.optional(Schema.Boolean),
 			/** what it grants and for how long: "Joins as Editor. Expires in 7 days." */
 			note: Schema.optional(Schema.String),
 		}),
@@ -122,6 +125,9 @@ export const ShareProps = Schema.Struct({
 	open: Schema.optional(Schema.Boolean),
 })
 export type ShareProps = typeof ShareProps.Type
+
+/** The request id of `RequestedInviteLink`. */
+export const INVITE_LINK = "invite-link"
 
 export const ShareModel = Schema.Struct({
 	removing: Schema.NullOr(Schema.String),
@@ -173,8 +179,15 @@ export const CopyLink = Command.make(
 		),
 )
 
+const canManage = (props: ShareProps) => allows(props.can, "manage")
+const isPending = (props: ShareProps, request: string) =>
+	props.outcomes?.some((o) => o._tag === "Pending" && o.request === request) === true
+/** The reason of the newest refusal, or null. */
+const refusalIn = (props: ShareProps) => refusalOf(props.outcomes?.findLast((o) => o._tag === "Refused"))
+const invitePending = (props: ShareProps) => isPending(props, INVITE_LINK)
+
 const mayInvite = (props: ShareProps) =>
-	props.canManage && props.invite !== undefined && props.invite.url === undefined && props.invite.pending !== true
+	canManage(props) && props.invite !== undefined && props.invite.url === undefined && !invitePending(props)
 
 const rank = (props: ShareProps, role: string) => props.roles.findIndex((r) => r.value === role)
 const roleLabel = (props: ShareProps, role: string) => props.roles.find((r) => r.value === role)?.label ?? role
@@ -202,10 +215,10 @@ const keepProblem = (props: ShareProps, entry: ShareEntry, newRole: string | nul
 }
 
 const changeable = (props: ShareProps, entry: ShareEntry | undefined) =>
-	props.canManage &&
+	canManage(props) &&
 	entry !== undefined &&
 	entry.lockedReason === undefined &&
-	entry.pending !== true &&
+	!isPending(props, entry.id) &&
 	(props.maxRole === undefined || rank(props, entry.role) <= rank(props, props.maxRole))
 
 const generalIndex = (props: ShareProps, value: string) =>
@@ -214,7 +227,7 @@ const widens = (props: ShareProps, value: string) =>
 	props.general !== undefined && generalIndex(props, value) > generalIndex(props, props.general.value)
 
 const addProblem = (props: ShareProps, id: string, role: string) => {
-	if (!props.canManage) {
+	if (!canManage(props)) {
 		return props.readOnlyReason ?? "You can't change sharing here."
 	}
 	if (candidateOf(props, id) === undefined) {
@@ -247,7 +260,7 @@ const removeProblem = (props: ShareProps, id: string) => {
 
 const generalProblem = (props: ShareProps, value: string) => {
 	const option = props.general?.options.find((o) => o.value === value)
-	if (!props.canManage || option === undefined) {
+	if (!canManage(props) || option === undefined) {
 		return `General access can't be set to ${value} here.`
 	}
 	return option.lockedReason
@@ -297,13 +310,13 @@ const ShareAgent = Agent.contract({
 			})),
 			general: props.general?.value ?? null,
 			generalOptions: props.general?.options.map((o) => o.value) ?? [],
-			readOnly: props.canManage ? null : (props.readOnlyReason ?? "Read-only"),
+			readOnly: canManage(props) ? null : (props.readOnlyReason ?? "Read-only"),
 			inviteLink:
 				props.invite === undefined
 					? null
 					: props.invite.url !== undefined
 						? ("ready" as const)
-						: props.invite.pending === true
+						: invitePending(props)
 							? ("pending" as const)
 							: ("none" as const),
 		}),
@@ -318,10 +331,10 @@ const ShareAgent = Agent.contract({
 				id: message.id,
 				role: entryOf(props, message.id)?.role ?? null,
 			}),
-			enabled: (_model, props) => visible(props) && props.canManage && (props.candidates ?? []).length > 0,
+			enabled: (_model, props) => visible(props) && canManage(props) && (props.candidates ?? []).length > 0,
 			check: (_model, props, message: { readonly id: string; readonly role: string }) =>
 				addProblem(props, message.id, message.role),
-			settled: (_model, props, message: { readonly id: string }) => entryOf(props, message.id) !== undefined || props.error !== undefined,
+			settled: (_model, props, message: { readonly id: string }) => entryOf(props, message.id) !== undefined || refusalIn(props) !== null,
 		},
 		ChangedRole: {
 			description: "Change an entry's role. Target: { id, role } as in the snapshot.",
@@ -334,7 +347,7 @@ const ShareAgent = Agent.contract({
 			check: (_model, props, message: { readonly id: string; readonly role: string }) =>
 				changeProblem(props, message.id, message.role),
 			settled: (_model, props, message: { readonly id: string; readonly role: string }) =>
-				entryOf(props, message.id)?.role === message.role || props.error !== undefined,
+				entryOf(props, message.id)?.role === message.role || refusalIn(props) !== null,
 		},
 		ConfirmedRemove: {
 			description: "Remove an entry's access. Target: { id, role } as in the snapshot.",
@@ -346,7 +359,7 @@ const ShareAgent = Agent.contract({
 			enabled: (_model, props) => visible(props) && props.entries.some((e) => changeable(props, e)),
 			check: (_model, props, message: { readonly id: string }) => removeProblem(props, message.id),
 			settled: (_model, props, message: { readonly id: string }) =>
-				entryOf(props, message.id) === undefined || props.error !== undefined,
+				entryOf(props, message.id) === undefined || refusalIn(props) !== null,
 		},
 		ClickedInviteLink: {
 			description:
@@ -354,16 +367,16 @@ const ShareAgent = Agent.contract({
 			consequential: true,
 			target: (_model, props) => ({ inviteLink: props.invite?.url === undefined ? "none" : "ready" }),
 			enabled: (_model, props) => visible(props) && mayInvite(props),
-			settled: (_model, props) => props.invite?.url !== undefined || props.error !== undefined,
+			settled: (_model, props) => props.invite?.url !== undefined || refusalIn(props) !== null,
 		},
 		ConfirmedGeneral: {
 			description: "Set general access (a value from generalOptions). Widening is consequential: target { general }.",
 			consequential: (_model, props, message: { readonly value: string }) => widens(props, message.value),
 			target: (_model, props) => ({ general: props.general?.value ?? null }),
-			enabled: (_model, props) => visible(props) && props.canManage && props.general !== undefined,
+			enabled: (_model, props) => visible(props) && canManage(props) && props.general !== undefined,
 			check: (_model, props, message: { readonly value: string }) => generalProblem(props, message.value),
 			settled: (_model, props, message: { readonly value: string }) =>
-				props.general?.value === message.value || props.error !== undefined,
+				props.general?.value === message.value || refusalIn(props) !== null,
 		},
 	},
 })
@@ -575,7 +588,7 @@ export const Share = Html.component({
 						.attrs({ "aria-hidden": "true", ...sx(styles.avatar) })
 						.children(kindMark[entry.kind as keyof typeof kindMark] ?? "•")
 		const addRow =
-			props.canManage &&
+			canManage(props) &&
 			candidates.length > 0 &&
 			h.form
 				.key(`add-${model.attempt}`)
@@ -612,7 +625,7 @@ export const Share = Html.component({
 				const canChange = changeable(props, entry)
 				const removing = model.removing === entry.id
 				const label = `${entry.name}${entry.you === true ? " (you)" : ""}`
-				return h.li.key(entry.id).attrs({ "aria-busy": entry.pending === true ? "true" : undefined, ...sx(styles.entry) }).children(
+				return h.li.key(entry.id).attrs({ "aria-busy": isPending(props, entry.id) ? "true" : undefined, ...sx(styles.entry) }).children(
 					h.div.attrs(sx(styles.entryRow)).children(
 						marker(entry),
 						h.div
@@ -672,7 +685,7 @@ export const Share = Html.component({
 			h.div.attrs(sx(styles.general)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.avatar) }).children(kindMark.link),
 				h.div.attrs(sx(styles.generalText)).children(
-					props.canManage
+					canManage(props)
 						? h.select
 								.key(`general-${model.attempt}`)
 								.ref(GeneralSelect)
@@ -733,13 +746,13 @@ export const Share = Html.component({
 		const invite = props.invite
 		const inviteBlock =
 			invite !== undefined &&
-			(props.canManage || invite.url !== undefined) &&
+			(canManage(props) || invite.url !== undefined) &&
 			h.div.attrs(sx(styles.invite)).children(
 				invite.url === undefined
 					? Button(h, { size: "sm" })
 							.disabled(!mayInvite(props))
 							.on("click", ShareMessage.ClickedInviteLink())
-							.children(invite.pending === true ? "Making a link…" : (invite.label ?? "Create invite link"))
+							.children(invitePending(props) ? "Making a link…" : (invite.label ?? "Create invite link"))
 					: h.div.attrs(sx(styles.inviteRow)).children(
 							h.input
 								.attrs({
@@ -754,7 +767,7 @@ export const Share = Html.component({
 								.on("click", ShareMessage.ClickedCopyInvite())
 								.children("Copy invite link"),
 						),
-				invite.pending === true && h.span.attrs({ role: "status", ...sx(styles.muted) }).children("Making a link…"),
+				invitePending(props) && h.span.attrs({ role: "status", ...sx(styles.muted) }).children("Making a link…"),
 				model.inviteCopied === true && h.span.attrs({ role: "status", ...sx(styles.copied) }).children("Invite link copied"),
 				model.inviteCopied === false &&
 					h.span.attrs({ role: "status", ...sx(styles.muted) }).children("Couldn't copy. Select the link and copy it."),
@@ -762,11 +775,11 @@ export const Share = Html.component({
 					h.p.attrs({ id: `${base}-invite-note`, ...sx(styles.muted) }).children(invite.note),
 			)
 		const content = [
-			!props.canManage &&
+			!canManage(props) &&
 				h.p.attrs({ role: "note", ...sx(styles.note) }).children(props.readOnlyReason ?? "You can see who has access, but not change it."),
 			addRow,
 			inviteBlock,
-			props.error !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(props.error),
+			refusalIn(props) !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusalIn(props)),
 			props.applying !== undefined && h.p.attrs({ role: "status", ...sx(styles.applying) }).children(props.applying),
 			h.p.attrs(sx(styles.heading)).children("People with access"),
 			entries,

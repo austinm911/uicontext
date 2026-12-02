@@ -3,6 +3,10 @@ import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { Actor } from "../domain/Actor.ts"
+import { Outcome, refusalOf } from "../domain/Outcome.ts"
+import { allows, Can } from "../domain/Permission.ts"
+import { formatTime } from "../domain/Time.ts"
 import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
@@ -47,7 +51,6 @@ export const ToolRule = Schema.Struct({
 	lockedReason: Schema.optional(Schema.String),
 	/** modes this row can't take: { block: "Required for sessions to start" } */
 	unavailable: Schema.optional(Schema.Record(Schema.String, Schema.String)),
-	pending: Schema.optional(Schema.Boolean),
 })
 export type ToolRule = typeof ToolRule.Type
 
@@ -59,11 +62,16 @@ export const ToolRulesProps = Schema.Struct({
 	description: Schema.optional(Schema.String),
 	modes: Schema.optional(Schema.Array(RuleMode)),
 	rules: Schema.Array(ToolRule),
-	canEdit: Schema.Boolean,
+	/** what the viewer may do: "edit" changes modes */
+	can: Can(["edit"]),
 	readOnlyReason: Schema.optional(Schema.String),
 	/** what still asks no matter what: "Sending money always asks." */
 	note: Schema.optional(Schema.String),
-	error: Schema.optional(Schema.String),
+	/**
+	 * the app's answers to requests, one per request; the request id is the rule's id
+	 * (`RequestedMode`, `RequestedReset`). A pending rule is busy; the newest refusal shows its reason.
+	 */
+	outcomes: Schema.optional(Schema.Array(Outcome)),
 })
 export type ToolRulesProps = typeof ToolRulesProps.Type
 
@@ -89,8 +97,14 @@ export const effectiveMode = (rule: ToolRule) =>
 			? { mode: null, from: null }
 			: { mode: rule.inherited.mode, from: rule.inherited.from }
 
+const canEdit = (props: { readonly can: ReadonlyArray<"edit"> }) => allows(props.can, "edit")
+const isPending = (outcomes: ReadonlyArray<Outcome> | undefined, request: string) =>
+	outcomes?.some((o) => o._tag === "Pending" && o.request === request) === true
+/** The reason of the newest refusal, or null. */
+const refusalIn = (outcomes: ReadonlyArray<Outcome> | undefined) => refusalOf(outcomes?.findLast((o) => o._tag === "Refused"))
+
 const rowEditable = (props: ToolRulesProps, rule: ToolRule | undefined) =>
-	props.canEdit && rule !== undefined && rule.lockedReason === undefined && rule.pending !== true
+	canEdit(props) && rule !== undefined && rule.lockedReason === undefined && !isPending(props.outcomes, rule.id)
 
 const modeProblem = (props: ToolRulesProps, id: string, mode: string) => {
 	const rule = ruleOf(props, id)
@@ -132,7 +146,7 @@ const ToolRulesAgent = Agent.contract({
 				const effective = effectiveMode(r)
 				return { id: r.id, name: r.name, mode: effective.mode, from: effective.from, locked: r.lockedReason ?? null }
 			}),
-			readOnly: props.canEdit ? null : (props.readOnlyReason ?? "Read-only"),
+			readOnly: canEdit(props) ? null : (props.readOnlyReason ?? "Read-only"),
 		}),
 	},
 	choices: (_model, props) => props.rules.map((r) => ({ value: r.id, label: r.name })),
@@ -148,7 +162,7 @@ const ToolRulesAgent = Agent.contract({
 			check: (_model, props, message: { readonly id: string; readonly mode: string }) =>
 				modeProblem(props, message.id, message.mode),
 			settled: (_model, props, message: { readonly id: string; readonly mode: string }) =>
-				ruleOf(props, message.id)?.mode === message.mode || props.error !== undefined,
+				ruleOf(props, message.id)?.mode === message.mode || refusalIn(props.outcomes) !== null,
 		},
 		ClickedReset: {
 			description: "Stop setting a tool's mode here, so it inherits. Target: { id, mode }.",
@@ -166,7 +180,7 @@ const ToolRulesAgent = Agent.contract({
 					: `${message.id} has nothing to reset.`
 			},
 			settled: (_model, props, message: { readonly id: string }) =>
-				ruleOf(props, message.id)?.mode === undefined || props.error !== undefined,
+				ruleOf(props, message.id)?.mode === undefined || refusalIn(props.outcomes) !== null,
 		},
 	},
 })
@@ -370,7 +384,7 @@ export const ToolRules = Html.component({
 		return h.section.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.root) }).children(
 			h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
 			props.description !== undefined && h.p.attrs(sx(styles.description)).children(props.description),
-			!props.canEdit &&
+			!canEdit(props) &&
 				h.p.attrs({ role: "note", ...sx(styles.note) }).children(props.readOnlyReason ?? "You can't change these rules."),
 			h.ul.attrs(sx(styles.table)).children(
 				...props.rules.map((rule) => {
@@ -385,7 +399,7 @@ export const ToolRules = Html.component({
 								: undefined
 					return h.li
 						.key(rule.id)
-						.attrs({ "aria-busy": rule.pending === true ? "true" : undefined, ...sx(styles.item) })
+						.attrs({ "aria-busy": isPending(props.outcomes, rule.id) ? "true" : undefined, ...sx(styles.item) })
 						.children(
 						h.fieldset.attrs(sx(styles.row)).children(
 							h.legend
@@ -453,7 +467,7 @@ export const ToolRules = Html.component({
 					)
 				}),
 			),
-			props.error !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(props.error),
+			refusalIn(props.outcomes) !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusalIn(props.outcomes)),
 			props.note !== undefined && h.p.attrs(sx(styles.note)).children(props.note),
 		)
 	},
@@ -466,11 +480,10 @@ export const ToolRules = Html.component({
 export const PlainRule = Schema.Struct({
 	id: Schema.String,
 	text: Schema.String,
-	/** "Ana", "Scout (from a held action)" */
-	addedBy: Schema.optional(Schema.String),
-	/** formatted by the app: "Nov 3" */
-	addedAt: Schema.optional(Schema.String),
-	pending: Schema.optional(Schema.Boolean),
+	/** who added it */
+	actor: Schema.optional(Actor),
+	/** when, as an ISO timestamp; shown as "Nov 3" in `locale` and `timeZone` */
+	at: Schema.optional(Schema.String),
 })
 export type PlainRule = typeof PlainRule.Type
 
@@ -491,8 +504,8 @@ export const RuleCase = Schema.Struct({
 	id: Schema.String,
 	/** what the agent tried: "Post to #general" */
 	text: Schema.String,
-	/** "Held for approval", "Stopped" */
-	outcome: Schema.String,
+	/** what happened to it: "Held for approval", "Stopped" */
+	result: Schema.String,
 	/** the list a rule written from it would go to */
 	list: Schema.String,
 	/** the sentence to start from, when it differs from `text` */
@@ -512,9 +525,18 @@ export const PlainRulesProps = Schema.Struct({
 	precedence: Schema.optional(Schema.String),
 	/** recent held or stopped actions, to write a rule from */
 	recent: Schema.optional(Schema.Array(RuleCase)),
-	canEdit: Schema.Boolean,
+	/** what the viewer may do: "edit" adds and removes rules */
+	can: Can(["edit"]),
 	readOnlyReason: Schema.optional(Schema.String),
-	error: Schema.optional(Schema.String),
+	/**
+	 * the app's answers to requests, one per request; the request id is the list's id for
+	 * `RequestedAdd` and the rule's id for `RequestedRemove`. A pending rule is busy; the newest
+	 * refusal shows its reason.
+	 */
+	outcomes: Schema.optional(Schema.Array(Outcome)),
+	/** for the dates rules were added */
+	locale: Schema.optional(Schema.String),
+	timeZone: Schema.optional(Schema.String),
 })
 export type PlainRulesProps = typeof PlainRulesProps.Type
 
@@ -550,7 +572,7 @@ export const ruleProblem = (props: PlainRulesProps, listId: string, text: string
 	if (list === undefined) {
 		return `There's no list ${listId}.`
 	}
-	if (!props.canEdit) {
+	if (!canEdit(props)) {
 		return props.readOnlyReason ?? "You can't change these rules."
 	}
 	const trimmed = text.trim()
@@ -570,7 +592,7 @@ export const ruleProblem = (props: PlainRulesProps, listId: string, text: string
 }
 
 const removable = (props: PlainRulesProps, listId: string, id: string) =>
-	props.canEdit && listOf(props, listId)?.rules.some((r) => r.id === id && r.pending !== true) === true
+	canEdit(props) && listOf(props, listId)?.rules.some((r) => r.id === id && !isPending(props.outcomes, r.id)) === true
 
 const RuleDraft = Html.ref("Rules.draft", "textarea")
 
@@ -603,7 +625,7 @@ const PlainRulesAgent = Agent.contract({
 			})),
 			precedence: props.precedence ?? null,
 			maxLength: maxLengthOf(props),
-			readOnly: props.canEdit ? null : (props.readOnlyReason ?? "Read-only"),
+			readOnly: canEdit(props) ? null : (props.readOnlyReason ?? "Read-only"),
 		}),
 	},
 	actions: {
@@ -614,12 +636,12 @@ const PlainRulesAgent = Agent.contract({
 				list: message.list,
 				count: listOf(props, message.list)?.rules.length ?? null,
 			}),
-			enabled: (_model, props) => props.canEdit && props.lists.some((l) => !full(l)),
+			enabled: (_model, props) => canEdit(props) && props.lists.some((l) => !full(l)),
 			check: (_model, props, message: { readonly list: string; readonly text: string }) =>
 				ruleProblem(props, message.list, message.text),
 			settled: (_model, props, message: { readonly list: string; readonly text: string }) =>
 				listOf(props, message.list)?.rules.some((r) => r.text.trim() === message.text.trim()) === true ||
-				props.error !== undefined,
+				refusalIn(props.outcomes) !== null,
 		},
 		ClickedRemove: {
 			description: "Remove a rule. Target: { list, id, text } as in the snapshot.",
@@ -629,11 +651,11 @@ const PlainRulesAgent = Agent.contract({
 				id: message.id,
 				text: listOf(props, message.list)?.rules.find((r) => r.id === message.id)?.text ?? null,
 			}),
-			enabled: (_model, props) => props.canEdit && props.lists.some((l) => l.rules.length > 0),
+			enabled: (_model, props) => canEdit(props) && props.lists.some((l) => l.rules.length > 0),
 			check: (_model, props, message: { readonly list: string; readonly id: string }) =>
 				removable(props, message.list, message.id) ? undefined : `There's no rule ${message.id} to remove in ${message.list}.`,
 			settled: (_model, props, message: { readonly list: string; readonly id: string }) =>
-				listOf(props, message.list)?.rules.some((r) => r.id === message.id) !== true || props.error !== undefined,
+				listOf(props, message.list)?.rules.some((r) => r.id === message.id) !== true || refusalIn(props.outcomes) !== null,
 		},
 	},
 })
@@ -651,7 +673,7 @@ export const PlainRules = Html.component({
 	update: {
 		ClickedAdd: ($, { list }) => {
 			const target = listOf($.props, list)
-			return $.props.canEdit && target !== undefined && !full(target)
+			return canEdit($.props) && target !== undefined && !full(target)
 				? $.evolve({ adding: list, draft: "", problem: null }).run(
 						HtmlCommand.focus(RuleDraft, () => PlainRulesMessage.CompletedFocus()),
 					)
@@ -660,7 +682,7 @@ export const PlainRules = Html.component({
 		ClickedCase: ($, { id }) => {
 			const found = $.props.recent?.find((c) => c.id === id)
 			const target = found === undefined ? undefined : listOf($.props, found.list)
-			return $.props.canEdit && found !== undefined && target !== undefined && !full(target)
+			return canEdit($.props) && found !== undefined && target !== undefined && !full(target)
 				? $.evolve({ adding: found.list, draft: found.suggestion ?? found.text, problem: null }).run(
 						HtmlCommand.focus(RuleDraft, () => PlainRulesMessage.CompletedFocus()),
 					)
@@ -690,9 +712,9 @@ export const PlainRules = Html.component({
 			h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
 			props.description !== undefined && h.p.attrs(sx(styles.description)).children(props.description),
 			props.precedence !== undefined && h.p.attrs({ role: "note", ...sx(styles.precedence) }).children(props.precedence),
-			!props.canEdit &&
+			!canEdit(props) &&
 				h.p.attrs({ role: "note", ...sx(styles.note) }).children(props.readOnlyReason ?? "You can't change these rules."),
-			props.error !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(props.error),
+			refusalIn(props.outcomes) !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusalIn(props.outcomes)),
 			h.div.attrs(sx(styles.lists)).children(
 				...props.lists.map((list) => {
 					const listId = `${base}-${list.id}`
@@ -719,23 +741,26 @@ export const PlainRules = Html.component({
 									...list.rules.map((rule) =>
 										h.li
 											.key(rule.id)
-											.attrs({ "aria-busy": rule.pending === true ? "true" : undefined, ...sx(styles.rule) })
+											.attrs({ "aria-busy": isPending(props.outcomes, rule.id) ? "true" : undefined, ...sx(styles.rule) })
 											.children(
 												h.div
 													.attrs(sx(styles.ruleText))
 													.children(
 														h.p.attrs(sx(styles.sentence)).children(rule.text),
-														(rule.addedBy !== undefined || rule.addedAt !== undefined) &&
+														(rule.actor !== undefined || rule.at !== undefined) &&
 															h.p
 																.attrs(sx(styles.byline))
 																.children(
-																	[rule.addedBy === undefined ? undefined : `Added by ${rule.addedBy}`, rule.addedAt]
+																	[
+																		rule.actor === undefined ? undefined : `Added by ${rule.actor.name}`,
+																		rule.at === undefined ? undefined : formatTime(rule.at, props, { month: "short", day: "numeric" }),
+																	]
 																		.filter((p) => p !== undefined)
 																		.join(" · "),
 																),
 													),
-												props.canEdit &&
-													rule.pending !== true &&
+												canEdit(props) &&
+													!isPending(props.outcomes, rule.id) &&
 													Button(h, { size: "sm", emphasis: "ghost" })
 														.attrs({ "aria-label": `Remove rule: ${rule.text.slice(0, 60)}` })
 														.on("click", PlainRulesMessage.ClickedRemove({ list: list.id, id: rule.id }))
@@ -777,7 +802,7 @@ export const PlainRules = Html.component({
 													.children(`${number(model.draft.trim().length)} / ${number(max)}`),
 											),
 									)
-							: props.canEdit &&
+							: canEdit(props) &&
 								h.div.children(
 									Button(h, { size: "sm" })
 										.disabled(isFull)
@@ -805,8 +830,8 @@ export const PlainRules = Html.component({
 								.children(
 									h.p
 										.attrs(sx(styles.caseText))
-										.children(c.text, h.span.attrs(sx(styles.outcome)).children(` · ${c.outcome}`)),
-									props.canEdit &&
+										.children(c.text, h.span.attrs(sx(styles.outcome)).children(` · ${c.result}`)),
+									canEdit(props) &&
 										target !== undefined &&
 										Button(h, { size: "sm", emphasis: "ghost", tone: "primary" })
 											.disabled(full(target))

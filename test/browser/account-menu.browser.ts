@@ -15,7 +15,7 @@ const Host = Html.component({ name: "Host", model: Schema.Struct({}), message: S
 		h.div.children(
 			AccountMenu(h, {
 				props: {
-					person: { id: "u1", name: "Ana Lima", email: "ana@example.com" },
+					person: { id: "u1", name: "Ana Lima", kind: "person", email: "ana@example.com" },
 					workspace: { id: "acme", name: "Acme" },
 					items: [{ id: "settings", label: "Settings", href: "#settings" }],
 				},

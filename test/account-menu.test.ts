@@ -12,7 +12,7 @@ import { run, ssr, withAgent } from "./kit-harness.ts"
 const HostMessage = UiSchema.TaggedEnum({ Heard: { event: Schema.String } })
 
 const base: AccountMenuProps = {
-	person: { id: "u1", name: "Ana Lima", email: "ana@example.com" },
+	person: { id: "u1", name: "Ana Lima", kind: "person", email: "ana@example.com" },
 	workspace: { id: "acme", name: "Acme" },
 	workspaces: [
 		{ id: "acme", name: "Acme" },

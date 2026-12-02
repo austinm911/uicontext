@@ -28,7 +28,7 @@ const setting: ScopeSettingProps = {
 	label: "How it takes part",
 	options,
 	levels: [org, team, channel],
-	canEdit: true,
+	can: ["edit"],
 }
 
 const PageMessage = UiSchema.TaggedEnum({ Set: { value: Schema.NullOr(Schema.String) } })

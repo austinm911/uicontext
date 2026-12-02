@@ -123,12 +123,12 @@ export const SearchSection = Html.component({
 			$.evolve({ answer: { status: "streaming", text: fullAnswer.slice(0, 60), citations: [] } }).run(Think.make({})),
 		CompletedAnswer: ($) =>
 			$.model.answer?.status === "streaming"
-				? $.evolve({ answer: { status: "done", text: fullAnswer, citations } })
+				? $.evolve({ answer: { status: "succeeded", text: fullAnswer, citations } })
 				: $.model,
 		ClickedStop: ($) =>
 			$.model.answer === null
 				? $.model
-				: $.evolve({ answer: { ...$.model.answer, status: "done", notice: "Stopped before the end." } }),
+				: $.evolve({ answer: { ...$.model.answer, status: "succeeded", notice: "Stopped before the end." } }),
 	},
 	view: (h, model) => {
 		const results = matches(model.query, model.sources)
@@ -151,7 +151,7 @@ export const SearchSection = Html.component({
 							],
 							selected: model.sources,
 							answer: model.answer,
-							canAsk: true,
+							can: ["ask"],
 							hint: "Search pages, issues and messages.",
 							placeholder: "Search the workspace…",
 							agentId: "gallery-search",

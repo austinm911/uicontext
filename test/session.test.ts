@@ -4,7 +4,7 @@ import { Effect, Layer, Option, Redacted, Schema, type Scope } from "effect"
 import { Html, HtmlServer } from "@effect/ui/html"
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { describe, expect, it } from "vitest"
-import { AuthScreen, arrivalOf, authWords } from "../src/kit/Session.ts"
+import { AuthScreen, arrivalOf, authWords, MeResult } from "../src/kit/Session.ts"
 import { run } from "./kit-harness.ts"
 
 // K-AUTH on packages/identity's routes: the words per arrival, an invitation read first, and what each
@@ -53,6 +53,14 @@ const settle = Effect.gen(function* () {
 })
 
 describe("K-AUTH", () => {
+	it("decodes the signed-in member from /api/auth/me as a person Actor", () => {
+		const me = Schema.decodeUnknownSync(MeResult)({
+			claimed: true,
+			member: { id: "u1", name: "Ana", email: "ana@example.com", role: "owner" },
+		})
+		expect(me.member).toEqual({ id: "u1", name: "Ana", kind: "person", email: "ana@example.com", role: "owner" })
+	})
+
 	it("says what each arrival is, in the app's words or the neutral ones", () => {
 		expect(authWords({ arrival: { _tag: "SignIn" }, claimed: true }).title).toBe("Log in")
 		expect(authWords({ arrival: { _tag: "SignIn" }, claimed: false }).lede).toContain("no owner yet")

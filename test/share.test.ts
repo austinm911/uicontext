@@ -38,7 +38,7 @@ const props: ShareProps = {
 	],
 	defaultRole: "view",
 	general,
-	canManage: true,
+	can: ["manage"],
 	keepOne: { role: "edit", message: "Someone must keep edit access." },
 	link: "https://example.com/p/q3",
 }
@@ -104,6 +104,21 @@ describe("K-SHARE", () => {
 			const html = await ssr(Share, { ...props, invite: { url: INVITE, note: "Expires in 7 days." } })
 			expect(html).toMatch(/<input [^>]*readonly[^>]*value="https:\/\/example.com\/join\/abc123"/)
 			expect(textOf(await ssr(Share, { ...props, invite: {} }))).toContain("Create invite link")
+			// outcomes: a pending invite link says it's being made, and the newest refusal shows its reason
+			const answered = textOf(
+				await ssr(Share, {
+					...props,
+					invite: {},
+					outcomes: [
+						{ _tag: "Refused", request: "gone", reason: "An older refusal" },
+						{ _tag: "Pending", request: "invite-link" },
+						{ _tag: "Refused", request: "link", reason: "Links are off for this page." },
+					],
+				}),
+			)
+			expect(answered).toContain("Making a link…")
+			expect(answered).toContain("Links are off for this page.")
+			expect(answered).not.toContain("An older refusal")
 		}))
 
 	it("lists who has access, where it comes from, and what's locked", async () => {
@@ -117,7 +132,7 @@ describe("K-SHARE", () => {
 		expect(html).not.toContain('aria-label="Role for Ana Lopez"')
 		expect(html).toMatch(/<option [^>]*value="full"[^>]*disabled/)
 		expect(html).toMatch(/<option [^>]*value="link"[^>]*disabled[^>]*>Anyone with the link \(Turned off by your admin\)/)
-		const readOnly = textOf(await ssr(Share, { ...props, canManage: false, readOnlyReason: "Only people with full access can share." }))
+		const readOnly = textOf(await ssr(Share, { ...props, can: [], readOnlyReason: "Only people with full access can share." }))
 		expect(readOnly).toContain("Only people with full access can share.")
 		expect(readOnly).not.toContain("Invite")
 	})

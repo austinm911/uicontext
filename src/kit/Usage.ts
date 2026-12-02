@@ -3,6 +3,8 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
+import { allows, Can } from "../domain/Permission.ts"
 import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
@@ -195,22 +197,27 @@ export const UsageLimitProps = Schema.Struct({
 	warnAt: Schema.optional(Schema.Number),
 	resets: Schema.optional(Schema.String),
 	atLimit: Schema.optional(Schema.String),
-	/** may this person set the limit */
-	canEdit: Schema.Boolean,
-	/** may the limit be removed (no limit) */
-	canClear: Schema.optional(Schema.Boolean),
+	/** what this person may do: "edit" sets the limit, "clear" removes it (no limit) */
+	can: Can(["edit", "clear"]),
 	/** bounds for a new limit, also given to the native input */
 	min: Schema.optional(Schema.Number),
 	max: Schema.optional(Schema.Number),
 	step: Schema.optional(Schema.Number),
 	/** said under the editor: "Changing a limit applies to the next run." */
 	note: Schema.optional(Schema.String),
-	/** a change was sent and its result hasn't come back */
-	pending: Schema.optional(Schema.Boolean),
+	/**
+	 * the app's answer to the last change: "limit" for `RequestedLimit`, "clear" for
+	 * `RequestedClearLimit`. Pending shows "Saving…"; a refusal shows its reason.
+	 */
+	outcome: Schema.optional(Outcome),
 	/** for people who can't edit: "Request more", and whether a request is already waiting */
 	request: Schema.optional(Schema.Struct({ label: Schema.String, sent: Schema.optional(Schema.Boolean) })),
 })
 export type UsageLimitProps = typeof UsageLimitProps.Type
+
+const canEdit = (props: UsageLimitProps) => allows(props.can, "edit")
+const canClear = (props: UsageLimitProps) => canEdit(props) && allows(props.can, "clear")
+const isPending = (props: UsageLimitProps) => pendingOf(props.outcome) !== null
 
 export const UsageLimitModel = Schema.Struct({
 	editing: Schema.Boolean,
@@ -284,7 +291,7 @@ const UsageLimitAgent = Agent.contract({
 			held: props.held ?? null,
 			resets: props.resets ?? null,
 			atLimit: props.atLimit ?? null,
-			pending: props.pending === true,
+			pending: isPending(props),
 		}),
 	},
 	actions: {
@@ -292,7 +299,7 @@ const UsageLimitAgent = Agent.contract({
 			description: "Set a new limit, in the meter's unit. Name the current limit as the target.",
 			consequential: true,
 			target: (_model, props) => ({ limit: props.limit }),
-			enabled: (_model, props) => props.canEdit && props.pending !== true,
+			enabled: (_model, props) => canEdit(props) && !isPending(props),
 			check: (_model, props, message: { readonly limit: number }) => limitProblem(props, message.limit),
 			settled: (_model, props, message: { readonly limit: number }) => props.limit === message.limit,
 		},
@@ -301,7 +308,7 @@ const UsageLimitAgent = Agent.contract({
 			consequential: true,
 			target: (_model, props) => ({ limit: props.limit }),
 			enabled: (_model, props) =>
-				props.canEdit && props.canClear === true && props.limit !== null && props.pending !== true,
+				canClear(props) && props.limit !== null && !isPending(props),
 			settled: (_model, props) => props.limit === null,
 		},
 		ClickedRequestMore: {
@@ -323,13 +330,13 @@ export const UsageLimit = Html.component({
 	subscriptions: ($) => [UsageLimitAgent($)],
 	update: {
 		ClickedEdit: ($) =>
-			$.props.canEdit
+			canEdit($.props)
 				? $.evolve({ editing: true, draft: $.props.limit === null ? "" : String($.props.limit), error: null })
 				: $.model,
 		ClickedCancel: ($) => $.evolve({ editing: false, draft: "", error: null }),
 		UpdatedDraft: ($, { value }) => $.evolve({ draft: value, error: null }),
 		SubmittedLimit: ($, { limit }) => {
-			if (!$.props.canEdit || $.props.pending === true) {
+			if (!canEdit($.props) || isPending($.props)) {
 				return $.model
 			}
 			const problem = limitProblem($.props, limit)
@@ -338,7 +345,7 @@ export const UsageLimit = Html.component({
 				: $.evolve({ editing: false, draft: "", error: null }).emit(UsageLimitEvents.RequestedLimit({ limit }))
 		},
 		ClickedClearLimit: ($) =>
-			$.props.canEdit && $.props.canClear === true && $.props.limit !== null && $.props.pending !== true
+			canClear($.props) && $.props.limit !== null && !isPending($.props)
 				? $.evolve({ editing: false, draft: "", error: null }).emit(UsageLimitEvents.RequestedClearLimit())
 				: $.model,
 		ClickedRequestMore: ($) =>
@@ -348,14 +355,15 @@ export const UsageLimit = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const pending = props.pending === true
+		const pending = isPending(props)
+		const refusal = refusalOf(props.outcome)
 		const draft = model.draft.trim() === "" ? Number.NaN : Number(model.draft)
 		const inputId = `${props.agentId ?? props.label}-limit`.replaceAll(/\s+/g, "-").toLowerCase()
 		const errorId = `${inputId}-error`
 		return h.div.attrs(sx(styles.root)).children(
 			// the props carry every meter option under the same names
 			UsageMeter(h, props),
-			props.canEdit && model.editing
+			canEdit(props) && model.editing
 				? h.form
 						.attrs(sx(styles.editor))
 						.on("submit", () => UsageLimitMessage.SubmittedLimit({ limit: draft }))
@@ -393,13 +401,12 @@ export const UsageLimit = Html.component({
 									.children(`${number(props.used)} ${props.unit} are already used, so the new limit applies at once.`),
 						)
 				: h.div.attrs(sx(styles.row)).children(
-						props.canEdit &&
+						canEdit(props) &&
 							Button(h, { size: "sm" })
 								.disabled(pending)
 								.on("click", UsageLimitMessage.ClickedEdit())
 								.children(props.limit === null ? "Set a limit" : "Change limit"),
-						props.canEdit &&
-							props.canClear === true &&
+						canClear(props) &&
 							props.limit !== null &&
 							Button(h, { size: "sm", emphasis: "ghost" })
 								.disabled(pending)
@@ -412,6 +419,7 @@ export const UsageLimit = Html.component({
 								.children(props.request.sent === true ? "Request sent" : props.request.label),
 						pending && h.span.attrs({ role: "status", ...sx(styles.note) }).children("Saving…"),
 					),
+			refusal !== null && h.p.attrs({ role: "alert", ...sx(field.error) }).children(refusal),
 			props.note !== undefined && h.p.attrs(sx(styles.note)).children(props.note),
 		)
 	},

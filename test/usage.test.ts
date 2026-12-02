@@ -46,8 +46,7 @@ const Page = Html.component({
 				unit: "tasks",
 				period: "this month",
 				atLimit: "New runs pause until the 1st.",
-				canEdit: h.props.canEdit,
-				canClear: true,
+				can: h.props.canEdit ? ["edit", "clear"] : [],
 				max: 500000,
 			}),
 			onEmit: {
@@ -63,8 +62,7 @@ const props = {
 	used: 40,
 	limit: 100,
 	unit: "USD",
-	canEdit: true,
-	canClear: true,
+	can: ["edit", "clear"] as const,
 	min: 10,
 	max: 1000,
 	step: 5,
@@ -107,6 +105,16 @@ describe("K-USAGE", () => {
 		expect(textOf(html)).toContain("A run that already started is allowed to finish.")
 	})
 
+	it("settles from the app's outcome: pending says Saving…, a refusal says why", async () => {
+		const pending = textOf(await ssr(UsageLimit, { ...props, outcome: { _tag: "Pending", request: "limit" } }))
+		expect(pending).toContain("Saving…")
+		const refused = textOf(
+			await ssr(UsageLimit, { ...props, outcome: { _tag: "Refused", request: "limit", reason: "Only owners raise limits." } }),
+		)
+		expect(refused).toContain("Only owners raise limits.")
+		expect(refused).not.toContain("Saving…")
+	})
+
 	it("checks a new limit against its bounds and step", () => {
 		expect(limitProblem(props, 50)).toBeUndefined()
 		expect(limitProblem(props, 5)).toBe("The limit can't be below 10.")
@@ -140,10 +148,10 @@ describe("K-USAGE", () => {
 			Effect.scoped(
 				Effect.gen(function* () {
 					// the end check fails on any event not acknowledged
-					const pending = yield* Story.make(UsageLimit, { ...props, pending: true })
+					const pending = yield* Story.make(UsageLimit, { ...props, outcome: { _tag: "Pending", request: "limit" } as const })
 					pending.send(UsageLimitMessage.SubmittedLimit({ limit: 200 }))
 					pending.send(UsageLimitMessage.ClickedClearLimit())
-					const viewer = yield* Story.make(UsageLimit, { ...props, canEdit: false })
+					const viewer = yield* Story.make(UsageLimit, { ...props, can: [] })
 					viewer.send(UsageLimitMessage.ClickedEdit())
 					expect(viewer.model.editing).toBe(false)
 					viewer.send(UsageLimitMessage.SubmittedLimit({ limit: 200 }))

@@ -83,8 +83,7 @@ export const UsageSection = Html.component({
 							unit: "USD",
 							period: "this month",
 							atLimit: "New sessions wait until the 1st. Work already running finishes.",
-							canEdit: true,
-							canClear: true,
+							can: ["edit", "clear"],
 							min: 100,
 							max: 50000,
 							step: 50,
@@ -106,7 +105,7 @@ export const UsageSection = Html.component({
 							unit: "credits",
 							period: "this week",
 							resets: "Resets Monday",
-							canEdit: false,
+							can: [],
 							request: { label: "Ask an admin for more", sent: model.requested },
 						},
 						onEmit: {

@@ -26,7 +26,7 @@ const chatConnector: ConnectorCardProps = {
 	owner: "Your own account",
 	usedBy: "Used by 4 workflows",
 	permissions: ["Read messages", "Post messages"],
-	canDisconnect: true,
+	can: ["connect", "disconnect"],
 	disconnectWarning: "4 workflows pause until it's connected again.",
 	appliesTo: {
 		legend: "Agents may use it in",

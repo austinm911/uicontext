@@ -4,6 +4,7 @@ import { Menu, type MenuItem } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { Actor } from "../domain/Actor.ts"
 import { Avatar, Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
@@ -35,7 +36,8 @@ export const AccountWorkspace = Schema.Struct({
 export type AccountWorkspace = typeof AccountWorkspace.Type
 
 export const AccountMenuProps = Schema.Struct({
-	person: Schema.Struct({ id: Schema.String, name: Schema.String, email: Schema.optional(Schema.String) }),
+	/** who is signed in: an Actor, with the email shown under their name */
+	person: Schema.Struct({ ...Actor.fields, email: Schema.optional(Schema.String) }),
 	/** the workspace shown on the button; without one, the button shows the person */
 	workspace: Schema.optional(AccountWorkspace),
 	/** others to switch to; listed with the current one when there are any */

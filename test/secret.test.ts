@@ -18,13 +18,13 @@ import {
 import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
 
 const TOKEN = "sk-test-0123456789abcdef"
-const saved = { at: "2026-11-03T15:00:00Z", by: "Ana", hint: "ends in cdef" }
+const saved = { at: "2026-11-03T15:00:00Z", actor: { id: "ana", name: "Ana", kind: "person" as const }, hint: "ends in cdef" }
 
 const field: SecretFieldProps = {
 	agentId: "service-key",
 	label: "Service API key",
 	saved,
-	canRemove: true,
+	can: ["edit", "remove"],
 	usedBy: "Used by 2 preflight scripts",
 	removeWarning: "Sessions that use it fail until it's replaced.",
 	timeZone: "UTC",
@@ -62,7 +62,7 @@ const items: VaultProps["items"] = [
 		kind: "Login",
 		detail: "mail.example.com · ana@example.com",
 		saved: { at: "2026-10-01T09:00:00Z" },
-		agentNote: { by: "Scout", text: "Used for the Monday report." },
+		agentNote: { actor: { id: "scout", name: "Scout", kind: "agent" }, body: "Used for the Monday report." },
 		inputs: [{ name: "password", label: "New password", autocomplete: "new-password" }],
 	},
 	{ id: "shared", name: "Team card", kind: "Card", saved, lockedReason: "Shared by Ben" },

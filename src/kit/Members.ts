@@ -3,6 +3,8 @@ import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Redacted, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { Member as DomainMember } from "../domain/Actor.ts"
+import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { buttonStyle } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { Avatar } from "../Glyph.ts"
@@ -15,14 +17,9 @@ import { Skeleton } from "./States.ts"
 // optional email and a role, that asks for a link. The app makes the link (each app has its own
 // endpoint) and passes it back to be shown once, with Copy. Every change is a request.
 
+/** A workspace member (the domain's Member: an Actor with an email and a role code; `roles` gives its label). */
 export const Member = Schema.Struct({
-	id: Schema.String,
-	name: Schema.String,
-	email: Schema.optional(Schema.String),
-	/** the app's role code; `roles` gives its label */
-	role: Schema.String,
-	/** an agent or a bot account */
-	agent: Schema.optional(Schema.Boolean),
+	...DomainMember.fields,
 	/** no longer here: dimmed, with this word ("Removed", "Deactivated") */
 	gone: Schema.optional(Schema.String),
 })
@@ -60,13 +57,18 @@ export const MembersProps = Schema.Struct({
 	),
 	/** the link the app made for the last invitation, shown once */
 	invitation: Schema.optional(Schema.NullOr(Schema.Redacted(Schema.String))),
-	/** an invitation is being made */
-	inviting: Schema.optional(Schema.Boolean),
-	/** why the last request was refused */
-	error: Schema.optional(Schema.NullOr(Schema.String)),
+	/**
+	 * the app's answer to the last request: its id is "invite" for `RequestedInvite`, and the person's
+	 * id for `RequestedRole` and `RequestedRemove`. Pending "invite" shows the link being made; a
+	 * refusal shows its reason.
+	 */
+	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	agentId: Schema.optional(Schema.String),
 })
 export type MembersProps = typeof MembersProps.Type
+
+/** An invitation link is being made. */
+const invitingOf = (props: MembersProps) => pendingOf(props.outcome) === "invite"
 
 const MembersModel = Schema.Struct({
 	email: Schema.String,
@@ -158,7 +160,7 @@ const MembersAgent = Agent.contract({
 			description: "Make an invitation link with the chosen email and role. Target: { email, role }",
 			consequential: true,
 			target: (model, props) => ({ email: model.email.trim(), role: inviteRoleOf(props, model) }),
-			enabled: (_m, p) => p.invite !== undefined && p.inviting !== true,
+			enabled: (_m, p) => p.invite !== undefined && !invitingOf(p),
 		},
 		ChangedRole: {
 			description: "Change a person's role, by id. Target: { person, role } as it is now",
@@ -170,7 +172,7 @@ const MembersAgent = Agent.contract({
 			enabled: (_m, p) => (p.editable ?? []).length > 0,
 			check: (_m, props, m: { readonly person: string; readonly role: string }) => roleProblem(props, m.person, m.role),
 			settled: (_m, props, m: { readonly person: string; readonly role: string }) =>
-				personOf(props, m.person)?.role === m.role || (props.error ?? null) !== null,
+				personOf(props, m.person)?.role === m.role || refusalOf(props.outcome) !== null,
 		},
 		ConfirmedRemove: {
 			description: "Remove a person, by id. Target: { person, name }",
@@ -265,7 +267,7 @@ export const Members = Html.component({
 		ChangedEmail: ($, { email }) => $.evolve({ email }),
 		ChoseInviteRole: ($, { role }) => ($.props.invite?.roles.includes(role) === true ? $.evolve({ role }) : $.model),
 		SubmittedInvite: ($) =>
-			$.props.invite === undefined || $.props.inviting === true
+			$.props.invite === undefined || invitingOf($.props)
 				? $.model
 				: $.evolve({ copied: null }).emit(
 						MembersEvents.RequestedInvite({ email: $.model.email.trim(), role: inviteRoleOf($.props, $.model) }),
@@ -308,7 +310,7 @@ export const Members = Html.component({
 								.key(p.id)
 								.attrs(sx(styles.person, p.gone !== undefined && styles.gone))
 								.children(
-									Avatar(h, { id: p.id, name: p.name, agent: p.agent === true }, 28),
+									Avatar(h, { id: p.id, name: p.name, agent: p.kind !== "person" }, 28),
 									h.div
 										.attrs(sx(styles.who))
 										.children(
@@ -393,8 +395,8 @@ export const Members = Html.component({
 								),
 						h.button
 							.attrs({ type: "submit", ...sx(...buttonStyle({ tone: "primary", emphasis: "solid" })) })
-							.disabled(props.inviting === true)
-							.children(props.inviting === true ? "Making the link…" : "Make invitation link"),
+							.disabled(invitingOf(props))
+							.children(invitingOf(props) ? "Making the link…" : "Make invitation link"),
 					),
 					props.invite.note !== undefined &&
 						h.p.attrs(sx(styles.note, styles.link)).children(props.invite.note),
@@ -411,7 +413,7 @@ export const Members = Html.component({
 						h.p.attrs({ role: "alert", ...sx(styles.error, styles.link) }).children("Couldn't copy. Select the link and copy it yourself."),
 				)
 		return h.div.attrs(sx(styles.root)).children(
-			(props.error ?? null) !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(props.error ?? ""),
+			refusalOf(props.outcome) !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusalOf(props.outcome) ?? ""),
 			list,
 			invite,
 		)

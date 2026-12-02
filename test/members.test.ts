@@ -19,9 +19,9 @@ const roles = [
 
 const base: MembersProps = {
 	people: [
-		{ id: "u1", name: "Ana Lima", email: "ana@example.com", role: "owner" },
-		{ id: "u2", name: "Bo Chen", email: "bo@example.com", role: "member" },
-		{ id: "u3", name: "Cy Park", role: "member", gone: "Removed" },
+		{ id: "u1", name: "Ana Lima", kind: "person", email: "ana@example.com", role: "owner" },
+		{ id: "u2", name: "Bo Chen", kind: "person", email: "bo@example.com", role: "member" },
+		{ id: "u3", name: "Cy Park", kind: "person", role: "member", gone: "Removed" },
 	],
 	roles,
 	me: "u1",

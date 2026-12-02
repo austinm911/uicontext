@@ -25,11 +25,11 @@ const MakeLink = Command.make("Gallery.makeInvitation", { args: { email: Schema.
 )
 
 const start: ReadonlyArray<Member> = [
-	{ id: "u1", name: "Ana Lima", email: "ana@acme.example", role: "owner" },
-	{ id: "u2", name: "Bo Chen", email: "bo@acme.example", role: "member" },
-	{ id: "u3", name: "Dee Okafor", email: "dee@acme.example", role: "admin" },
-	{ id: "a1", name: "Scout", role: "member", agent: true },
-	{ id: "u4", name: "Cy Park", email: "cy@acme.example", role: "member", gone: "Removed" },
+	{ id: "u1", name: "Ana Lima", kind: "person", email: "ana@acme.example", role: "owner" },
+	{ id: "u2", name: "Bo Chen", kind: "person", email: "bo@acme.example", role: "member" },
+	{ id: "u3", name: "Dee Okafor", kind: "person", email: "dee@acme.example", role: "admin" },
+	{ id: "a1", name: "Scout", kind: "agent", role: "member" },
+	{ id: "u4", name: "Cy Park", kind: "person", email: "cy@acme.example", role: "member", gone: "Removed" },
 ]
 
 export const MembersSection = Html.component({
@@ -41,6 +41,8 @@ export const MembersSection = Html.component({
 		invitation: Schema.NullOr(Schema.String),
 		inviting: Schema.Boolean,
 		error: Schema.NullOr(Schema.String),
+		/** the request the error answers: a person's id */
+		refusedFor: Schema.optional(Schema.NullOr(Schema.String)),
 	}),
 	message: Message,
 	restore: (model) => ({ ...model, invitation: null, inviting: false }),
@@ -52,7 +54,7 @@ export const MembersSection = Html.component({
 		CompletedInvite: ($, { link }) => $.evolve({ inviting: false, invitation: Redacted.value(link) }),
 		RequestedRole: ($, { person, role }) =>
 			role === "owner"
-				? $.evolve({ error: "There's one Owner; transfer ownership from the Owner's own settings." })
+				? $.evolve({ error: "There's one Owner; transfer ownership from the Owner's own settings.", refusedFor: person })
 				: $.evolve({ error: null, people: (all) => all.map((p) => (p.id === person ? { ...p, role } : p)) }),
 		RequestedRemove: ($, { person }) =>
 			$.evolve({ error: null, people: (all) => all.map((p) => (p.id === person ? { ...p, gone: "Removed" } : p)) }),
@@ -77,8 +79,11 @@ export const MembersSection = Html.component({
 						removeNote: "Remove them? Their pages stay; they lose access.",
 						invite: { roles: ["member", "admin"], note: "A link works once, for a week. Give an email to make it work only for that person." },
 						invitation: model.invitation === null ? null : Redacted.make(model.invitation),
-						inviting: model.inviting,
-						error: model.error,
+						outcome: model.inviting
+							? { _tag: "Pending", request: "invite" }
+							: model.error === null
+								? null
+								: { _tag: "Refused", request: model.refusedFor ?? "", reason: model.error },
 						agentId: "gallery-members",
 					},
 					onEmit: {

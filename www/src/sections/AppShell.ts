@@ -266,7 +266,7 @@ export const AppShellSection = Html.component({
 		const account = () =>
 			AccountMenu(h, {
 				props: {
-					person: { id: "u1", name: "Ana Lima", email: "ana@example.com" },
+					person: { id: "u1", name: "Ana Lima", kind: "person", email: "ana@example.com" },
 					workspace: { id: "acme", name: "Acme" },
 					workspaces: [
 						{ id: "acme", name: "Acme" },

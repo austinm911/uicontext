@@ -27,7 +27,7 @@ const base: ReadonlyArray<CatalogConnector> = [
 		status: "connected",
 		account: "ana@example.com",
 		usedBy: "Used by 4 workflows",
-		canDisconnect: true,
+		can: ["connect", "disconnect"],
 		disconnectWarning: "4 workflows pause until it's connected again.",
 	},
 	{
@@ -54,7 +54,7 @@ const base: ReadonlyArray<CatalogConnector> = [
 		status: "syncing",
 		account: "Shared by Ben",
 		detail: "Indexing 1,240 of 3,100 files",
-		canDisconnect: true,
+		can: ["connect", "disconnect"],
 	},
 	{
 		id: "crm",
@@ -123,7 +123,7 @@ export const ConnectSection = Html.component({
 									account: "ana@example.com",
 									usedBy: "Used by 2 workflows",
 									detail: "Expired Nov 27",
-									canDisconnect: true,
+									can: ["connect", "disconnect"],
 								},
 								{
 									id: "mine-calendar",
@@ -132,7 +132,7 @@ export const ConnectSection = Html.component({
 									account: "ana@example.com",
 									owner: "Shared with the team",
 									usedBy: "Used by 1 agent",
-									canDisconnect: true,
+									can: ["connect", "disconnect"],
 									disconnectWarning: "The scheduling agent stops booking meetings.",
 								},
 								{
@@ -164,7 +164,7 @@ export const ConnectSection = Html.component({
 							account: "Acme workspace",
 							owner: "Connected by Ana",
 							permissions: ["Read public channels", "Post in threads", "Add reactions"],
-							canDisconnect: true,
+							can: ["connect", "disconnect"],
 							disconnectWarning: "Replies in progress stop. Channel settings are kept for when it's connected again.",
 							appliesTo: {
 								legend: "Agents may use it in",
