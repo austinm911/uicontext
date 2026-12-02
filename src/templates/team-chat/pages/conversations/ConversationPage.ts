@@ -260,6 +260,12 @@ const PageAgent = Agent.contract({
 type Queries = { readonly detail: AsyncResult.AsyncResult<ConversationDetail, unknown> }
 type Step = { readonly model: ConversationPageModel; readonly props: ConversationPageProps; readonly queries: Queries }
 
+/** Where the "New" line goes in `detail` as loaded: after what the reader last read, if others wrote since; null if not. */
+const unreadLineOf = (detail: ConversationDetail, me: string) => {
+	const last = detail.messages.at(-1)
+	return last !== undefined && last.id !== detail.lastRead && last.actor.id !== me ? detail.lastRead : null
+}
+
 const routeTo = (route: TeamChatRoute) => Router.push(TeamChatRoute, route).pipe(Command.asNoop)
 const isDm = (c: Conversation | undefined) => c !== undefined && (c.kind === "dm" || c.kind === "group")
 const replierFor = (id: string) => ({ "dm-ben": { id: "ben", name: "Ben Okafor" }, "dm-mira": { id: "mira", name: "Mira Patel" }, "group-review": { id: "dana", name: "Dana Ruiz" } } as Record<string, { id: string; name: string } | undefined>)[id]
@@ -330,7 +336,7 @@ export const ConversationPageNoDeps = Html.component({
 			const read = unread ? [MarkRead.make({ conversation: detail.conversation.id, message: last.id })] : []
 			// the "New" line is where the reader was when they opened the conversation; it stays while they read
 			return $.model.unreadFrom === undefined
-				? $.evolve({ unreadFrom: unread ? detail.lastRead : null }).run(...read)
+				? $.evolve({ unreadFrom: unreadLineOf(detail, $.props.me.id) }).run(...read)
 				: read.length > 0 ? $.run(...read) : $.model
 		},
 		PressedEscape: ($) => $.evolve({ unreadFrom: null }),
@@ -428,6 +434,8 @@ export const ConversationPageNoDeps = Html.component({
 			}))
 		}
 		const detail = AsyncResult.getOrElse(result, () => undefined)
+		// drawn with the first messages, before the page keeps it: no render without it
+		const unreadFrom = model.unreadFrom !== undefined ? model.unreadFrom : detail === undefined ? null : unreadLineOf(detail, props.me.id)
 		const conversation = detail?.conversation ?? summary
 		const channelLike = conversation === undefined || conversation.kind === "public" || conversation.kind === "private"
 		const label = conversation === undefined ? props.id : channelLike ? `#${conversation.name}` : conversation.name
@@ -545,7 +553,7 @@ export const ConversationPageNoDeps = Html.component({
 								now: props.now,
 								typing,
 								can: ["react", "reply", "edit", "delete", "save"],
-								...(model.unreadFrom === undefined || model.unreadFrom === null || model.tab === "pins" ? {} : { lastRead: model.unreadFrom }),
+								...(unreadFrom === null || model.tab === "pins" ? {} : { lastRead: unreadFrom }),
 								...(model.editRequest === null ? {} : { editRequest: model.editRequest }),
 								...(channelLike && conversation !== undefined ? { start: `This is the very beginning of #${conversation.name}. ${conversation.topic ?? ""}`.trim() } : { start: `This is the beginning of your conversation with ${label}.` }),
 							},
