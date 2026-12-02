@@ -1,120 +1,137 @@
 import { Effect, Layer, Stream } from "effect"
 import { describe, expect, it } from "vitest"
-import { parseMemories } from "../../src/templates/bot-console/domain/Bot.ts"
-import { screenImage } from "../../src/templates/bot-console/domain/screen.ts"
-import { BotConsoleRoute, botHref } from "../../src/templates/bot-console/routes.ts"
-import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
+import { formatAge, formatStamp } from "../../src/domain/Time.ts"
+import { splitMentions } from "../../src/kit/Messaging.ts"
+import { possessive, scheduleFrom } from "../../src/templates/bot-console/domain/Agent.ts"
+import { BotConsoleRoute, panelOf, routineHref } from "../../src/templates/bot-console/routes.ts"
+import { Agents, routineName } from "../../src/templates/bot-console/services/Agents.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // The bot console's sample service: what a backend must do for the template to work, checked
-// against the in-memory implementation, plus the memory import parser and the routes.
+// against the in-memory implementation, plus the words and times its screens show.
 
-const run = <A, E>(effect: Effect.Effect<A, E, Bots>) =>
-	Effect.runPromise(effect.pipe(Effect.provide(Bots.sample), Effect.provide(Layer.succeed(SampleLatency, 0))))
+const run = <A, E>(effect: Effect.Effect<A, E, Agents>) =>
+	Effect.runPromise(effect.pipe(Effect.provide(Agents.sample), Effect.provide(Layer.succeed(SampleLatency, 0))))
 
-describe("bot console: sample Bots service", () => {
-	it("lists the bots with exactly one primary, and moves the star", () =>
+const settled = (agents: Agents["Service"], agent: string) =>
+	agents.session(agent).pipe(Stream.filter((s) => !s.running), Stream.runHead, Effect.map((head) => (head._tag === "Some" ? head.value : undefined)))
+
+describe("bot console: sample Agents service", () => {
+	it("lists eleven agents, newest first, with status lines", () =>
 		run(Effect.gen(function* () {
-			const bots = yield* Bots
-			const before = yield* bots.list
-			expect(before.map((b) => b.id)).toEqual(["scout", "ledger", "relay"])
-			expect(before.filter((b) => b.primary).map((b) => b.id)).toEqual(["scout"])
-			yield* bots.makePrimary("ledger")
-			expect((yield* bots.list).filter((b) => b.primary).map((b) => b.id)).toEqual(["ledger"])
-			expect((yield* Effect.flip(bots.makePrimary("nobody")))._tag).toBe("BotNotFound")
+			const agents = yield* Agents
+			const list = (yield* Stream.runHead(agents.agents)).pipe((head) => (head._tag === "Some" ? head.value : []))
+			expect(list).toHaveLength(11)
+			expect(list[0]?.id).toBe("chief")
+			expect(list.find((a) => a.id === "recruiting")?.unread).toBe(true)
 		})))
 
-	it("runs a reply: steps, then text, then done, in the live session", () =>
+	it("makes a routine when a message names a schedule", () =>
 		run(Effect.gen(function* () {
-			const bots = yield* Bots
-			yield* bots.send("relay", "What's in the inbox?")
-			const settled = yield* bots.session("relay").pipe(
-				Stream.filter((s) => !s.running),
-				Stream.runHead,
-			)
-			const session = settled._tag === "Some" ? settled.value : undefined
-			const reply = session?.entries.at(-1)
-			expect(session?.entries[0]).toMatchObject({ _tag: "Person", text: "What's in the inbox?" })
-			expect(reply?._tag).toBe("Reply")
-			if (reply?._tag !== "Reply") return
-			expect(reply.status).toBe("succeeded")
-			expect(reply.steps.map((s) => s.status)).toEqual(["succeeded", "succeeded"])
-			expect(reply.text).toContain("14 open tickets")
-			expect(session?.screen.url).toBe("https://support.example/inbox")
+			const agents = yield* Agents
+			yield* agents.send("chief", "Send me the pipeline numbers every weekday at 9", [])
+			const session = yield* settled(agents, "chief")
+			expect(session?.entries.some((e) => e._tag === "Event" && e.text === "Created routine" && e.subject === "Send me the pipeline numbers")).toBe(true)
+			const routines = (yield* Stream.runHead(agents.routines("chief"))).pipe((head) => (head._tag === "Some" ? head.value : []))
+			expect(routines.at(-1)).toMatchObject({ name: "Send me the pipeline numbers", schedules: ["Weekdays at 9:00 AM"], active: true })
 		})))
 
-	it("refuses a second message while a reply runs, and stops it", () =>
+	it("asks another agent when one is mentioned, and passes on its answer", () =>
 		run(Effect.gen(function* () {
-			const bots = yield* Bots
-			yield* bots.send("scout", "Brief me on Kestrel Labs").pipe(Effect.provideService(SampleLatency, 50))
-			const refused = yield* Effect.flip(bots.send("scout", "And Brightline?"))
-			expect(refused).toMatchObject({ _tag: "BotRefused" })
-			yield* bots.stop("scout")
-			const head = yield* Stream.runHead(bots.session("scout"))
-			const session = head._tag === "Some" ? head.value : undefined
-			expect(session?.running).toBe(false)
-			expect(session?.entries.at(-1)).toMatchObject({ _tag: "Reply", status: "stopped" })
+			const agents = yield* Agents
+			yield* agents.send("chief", "@Calendar when am I free?", ["calendar"])
+			const session = yield* settled(agents, "chief")
+			expect(session?.entries.some((e) => e._tag === "Event" && e.subject === "Calendar")).toBe(true)
+			expect(session?.entries.at(-1)).toMatchObject({ _tag: "Reply", text: expect.stringContaining("Calendar says") })
+			const other = yield* settled(agents, "calendar")
+			expect(other?.entries.some((e) => e._tag === "Event" && e.text === "Message from")).toBe(true)
 		})))
 
-	it("saves a profile and refuses an empty name; refuses purchases without a limit", () =>
+	it("waits for the person to sign in before it goes on", () =>
 		run(Effect.gen(function* () {
-			const bots = yield* Bots
-			const saved = yield* bots.saveProfile("relay", { name: " Relay 2 ", role: "Support", model: "balanced", instructions: "Be brief." })
-			expect(saved).toMatchObject({ name: "Relay 2", model: "balanced" })
-			expect((yield* Effect.flip(bots.saveProfile("relay", { name: "", role: "", model: "fast", instructions: "" })))._tag).toBe("BotRefused")
-			expect((yield* bots.setPermission("relay", "browse", true)).browse).toBe(true)
-			expect((yield* Effect.flip(bots.setPermission("relay", "purchases", true)))._tag).toBe("BotRefused")
+			const agents = yield* Agents
+			yield* agents.send("bills", "Pay this week's invoices", [])
+			const offered = yield* agents.session("bills").pipe(Stream.filter((s) => s.screen.control === "offered"), Stream.runHead)
+			expect(offered._tag).toBe("Some")
+			yield* agents.control("bills", "person")
+			yield* agents.control("bills", "agent")
+			const session = yield* settled(agents, "bills")
+			const card = session?.entries.find((e) => e._tag === "Action")
+			expect(card).toMatchObject({ title: "Pay 3 invoices due Friday", state: { _tag: "Pending" } })
+			yield* agents.answer("bills", card!.id, "pay")
+			expect((yield* Effect.flip(agents.answer("bills", card!.id, "pay")))._tag).toBe("AgentRefused")
 		})))
 
-	it("changes skills, routines and memory", () =>
+	it("answers what was asked: an errand ends in a card, a question in an answer, anything else in one question back", () =>
 		run(Effect.gen(function* () {
-			const bots = yield* Bots
-			yield* bots.changeSkill("scout", { _tag: "Accept", skill: "digest" })
-			expect((yield* bots.skills("scout")).find((s) => s.id === "digest")).toMatchObject({ draft: false, enabled: true })
-			yield* bots.changeSkill("scout", { _tag: "Save", skill: null, name: "Earnings calendar", description: "Upcoming results", body: "" })
-			expect((yield* bots.skills("scout")).map((s) => s.name)).toContain("Earnings calendar")
-			yield* bots.changeRoutine("ledger", "reminders", "resume")
-			expect((yield* bots.routines("ledger")).find((r) => r.id === "reminders")?.state).toBe("active")
-			yield* bots.changeRoutine("scout", "morning", "test")
-			expect((yield* bots.routines("scout")).find((r) => r.id === "morning")?.lastResults.length).toBe(4)
-			yield* bots.changeMemory("scout", { _tag: "Approve", entry: "k4" })
-			expect((yield* bots.memory("scout")).find((e) => e.id === "k4")?.state).toBe("remembered")
-			yield* bots.changeMemory("scout", { _tag: "Forget", entry: "k1" })
-			expect((yield* bots.memory("scout")).some((e) => e.id === "k1")).toBe(false)
+			const agents = yield* Agents
+			const last = (agent: string, tag: "Reply" | "Action") => settled(agents, agent).pipe(Effect.map((s) => [...(s?.entries ?? [])].reverse().find((e) => e._tag === tag)))
+
+			yield* agents.send("chief", "Book a table for 4 at 7 tonight near the office", [])
+			const table = yield* last("chief", "Action")
+			expect(table).toMatchObject({ _tag: "Action", title: "Book Osteria Nove · 7:00 PM · 4 people" })
+			expect(yield* last("chief", "Reply")).toMatchObject({ text: expect.stringContaining("table for 4 at 7:00 PM") })
+			yield* agents.answer("chief", table!.id, "book")
+			expect(yield* last("chief", "Reply")).toMatchObject({ text: expect.stringContaining("Booked.") })
+
+			yield* agents.send("calendar", "Am I free Thursday afternoon?", [])
+			expect(yield* last("calendar", "Reply")).toMatchObject({ text: expect.stringContaining("Thursday from 2:00 to 3:30 PM") })
+
+			yield* agents.send("chief", "When does my Lisbon flight leave?", [])
+			expect(yield* last("chief", "Reply")).toMatchObject({ text: expect.stringContaining("That's Travel's job") })
+
+			yield* agents.send("homes", "Sort out the parking permit", [])
+			expect(yield* last("homes", "Reply")).toMatchObject({ text: "Got it: you'd like me to sort out the parking permit. One question before I start: when do you need it by?" })
+
+			yield* agents.send("support", "Email Marcus that the login fix ships Wednesday", [])
+			expect(yield* last("support", "Action")).toMatchObject({ title: "Email Marcus", fields: [{ label: "To", value: "marcus@harborpine.example" }, expect.anything()] })
 		})))
 
-	it("imports only new memories", () =>
+	it("refuses a second message while one runs, a duplicate agent name, and a schedule without a time", () =>
 		run(Effect.gen(function* () {
-			const bots = yield* Bots
-			const added = yield* bots.importMemories("scout", ["Cite primary sources over news coverage.", "Prefers dark mode"])
-			expect(added).toBe(1)
-			expect((yield* bots.memory("scout")).at(-1)).toMatchObject({ text: "Prefers dark mode", group: "Imported", state: "remembered" })
+			const agents = yield* Agents
+			yield* agents.send("travel", "Watch Lisbon fares", []).pipe(Effect.provideService(SampleLatency, 30))
+			expect((yield* Effect.flip(agents.send("travel", "And Porto?", [])))._tag).toBe("AgentRefused")
+			yield* agents.stop("travel")
+			expect((yield* Effect.flip(agents.create({ name: " inbox ", persona: { shape: "circle", color: "blue" } })))).toMatchObject({ reason: "You already have an agent called inbox." })
+			expect((yield* Effect.flip(agents.saveRoutine("chief", "briefing", { name: "Briefing", instruction: "Brief me.", schedules: ["Fridays"] })))._tag).toBe("AgentRefused")
 		})))
 })
 
-describe("bot console: memory import parser", () => {
-	it("finds one memory per line, without markers, headings or repeats, and marks known ones", () => {
-		const found = parseMemories("# Export\nAbout me:\n- Likes tea\n* likes tea\n2. Works remotely\n\n[x] Cite primary sources", [{ text: "Cite primary sources" }])
-		expect(found.map((c) => [c.text, c.duplicate])).toEqual([["Likes tea", false], ["Works remotely", false], ["Cite primary sources", true]])
-	})
-})
+describe("bot console: words and times", () => {
+	const now = "2026-11-30T19:00:00.000Z"
+	const format = { timeZone: "America/New_York", locale: "en-US" }
 
-describe("bot console: routes and screen", () => {
-	it("prints and parses every screen", () => {
-		expect(BotConsoleRoute.print(BotConsoleRoute.Home())).toBe("/")
-		expect(botHref("Chat", "scout")).toBe("/bots/scout")
-		expect(botHref("MemoryImport", "scout")).toBe("/bots/scout/memory/import")
-		for (const path of ["/bots/scout/skills", "/bots/scout/routines", "/bots/scout/memory", "/bots/scout/settings"]) {
-			const parsed = BotConsoleRoute.parse(path)
-			expect(parsed._tag === "Some" && BotConsoleRoute.print(parsed.value)).toBe(path)
-		}
-		const unknown = BotConsoleRoute.parse("/nowhere")
-		expect(unknown._tag === "Some" && unknown.value._tag).toBe("NotFound")
+	it("says when an agent last spoke as a list of conversations does", () => {
+		expect(formatStamp("2026-11-30T13:41:00.000Z", now, format)).toBe("8:41 AM")
+		expect(formatStamp("2026-11-29T15:00:00.000Z", now, format)).toBe("Yesterday")
+		expect(formatStamp("2026-11-25T15:00:00.000Z", now, format)).toBe("Wednesday")
+		expect(formatStamp("2026-11-12T15:00:00.000Z", now, format)).toBe("Nov 12")
+		expect(formatStamp("2025-11-12T15:00:00.000Z", now, format)).toBe("Nov 12, 2025")
 	})
 
-	it("draws the computer's screen as an image", () => {
-		const src = screenImage({ state: "live", control: "agent", url: "https://example.com/a", page: { title: "A <title>", lines: ["one"], highlight: 0 } })
-		expect(src.startsWith("data:image/svg+xml")).toBe(true)
-		expect(decodeURIComponent(src)).toContain("A &lt;title&gt;")
+	it("says compact ages, then the date after four weeks", () => {
+		expect(formatAge(now, now)).toBe("now")
+		expect(formatAge("2026-11-30T18:40:00.000Z", now)).toBe("20m")
+		expect(formatAge("2026-11-29T19:00:00.000Z", now)).toBe("1d")
+		expect(formatAge("2026-11-16T19:00:00.000Z", now)).toBe("2w")
+		expect(formatAge("2026-10-01T19:00:00.000Z", now, format)).toBe("Oct 1")
+	})
+
+	it("reads schedules, names routines and picks out mentions", () => {
+		expect(scheduleFrom("brief me every morning")).toBe("Every day at 8:00 AM")
+		expect(scheduleFrom("every weekday at 6pm")).toBe("Weekdays at 6:00 PM")
+		expect(scheduleFrom("on Fridays at 4:30")).toBe("Every Friday at 4:30 PM")
+		expect(scheduleFrom("thanks")).toBeUndefined()
+		expect(routineName("Please check the inbox every evening at 6")).toBe("Check the inbox")
+		expect(splitMentions("Ask @Inbox Triage and @Inbox", ["Inbox", "Inbox Triage"]).filter((p) => p.mention).map((p) => p.text)).toEqual(["@Inbox Triage", "@Inbox"])
+		expect(possessive("Vendor Bills")).toBe("Vendor Bills'")
+		expect(possessive("Inbox")).toBe("Inbox's")
+	})
+
+	it("routes each panel", () => {
+		expect(routineHref("chief", "briefing")).toBe("/agents/chief/routines/briefing")
+		expect(panelOf(BotConsoleRoute.Routine({ params: { agent: "chief", routine: "briefing" } }))).toEqual({ _tag: "Routine", routine: "briefing" })
+		expect(panelOf(BotConsoleRoute.Agent({ params: { agent: "chief" } }))).toEqual({ _tag: "Overview" })
 	})
 })

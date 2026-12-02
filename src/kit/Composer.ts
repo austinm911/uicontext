@@ -374,6 +374,11 @@ const ComposerModel = Schema.Struct({
 type ComposerModel = typeof ComposerModel.Type
 
 const Draft = Html.ref("Composer.draft", "textarea")
+const FocusDraft = Mount.make("Composer.FocusDraft", { args: { focus: Schema.Boolean } }, (node: HTMLTextAreaElement, args) =>
+	Effect.sync(() => {
+		if (args.focus) node.focus({ preventScroll: true })
+	}).pipe(Effect.as(Component.noop)),
+)
 
 /** Anchors the typeahead to the field through the CSSOM (anchor names are per instance). */
 const AnchorTo = Mount.makeStream("Composer.AnchorTo", { args: { anchor: Schema.String } }, (node: HTMLElement, args) =>
@@ -557,6 +562,8 @@ export const Composer = Html.component({
 	props: Schema.Struct({
 		/** the id agents see this composer by; derived from `label` when left out */
 		agentId: Schema.optional(Schema.String),
+		/** puts the cursor in the field when it appears: a screen whose only job is to write */
+		autoFocus: Schema.optional(Schema.Boolean),
 		/** the field's accessible name: "Message the agent" */
 		label: Schema.String,
 		/** hint text in the empty field; "Write a message…" when left out */
@@ -807,6 +814,7 @@ export const Composer = Html.component({
 					),
 					h.textarea.key("draft")
 						.ref(Draft)
+						.onMount(FocusDraft({ focus: h.props.autoFocus === true }))
 						.attrs({
 							"aria-label": h.props.label,
 							placeholder: h.props.placeholder ?? (mentionables.length > 0 ? "Write a message… @ to mention" : "Write a message…"),
