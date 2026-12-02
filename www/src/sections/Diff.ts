@@ -79,12 +79,14 @@ export const DiffSection = Html.component({
 						onEmit: {
 							Decided: ({ hunk, decision }) => Message.Decided({ hunk, decision }),
 							DecidedAll: ({ decision }) => Message.DecidedAll({ decision }),
+							RequestedComment: () => undefined,
+							OpenedComment: () => undefined,
 						},
 					}),
 					Diff(h, {
 						key: "split",
 						props: { id: "gallery-diff-split", title: "src/checkout.ts", before, after, layout: "split", context: 1 },
-						onEmit: { Decided: () => undefined, DecidedAll: () => undefined },
+						onEmit: { Decided: () => undefined, DecidedAll: () => undefined, RequestedComment: () => undefined, OpenedComment: () => undefined },
 					}),
 					Diff(h, {
 						key: "text",
@@ -97,7 +99,7 @@ export const DiffSection = Html.component({
 							after:
 								'Only continue if the email subject contains "invoice" or "receipt".\nSend the attachment to the finance folder.',
 						},
-						onEmit: { Decided: () => undefined, DecidedAll: () => undefined },
+						onEmit: { Decided: () => undefined, DecidedAll: () => undefined, RequestedComment: () => undefined, OpenedComment: () => undefined },
 					}),
 					h.div
 						.attrs(sx(gallery.row))

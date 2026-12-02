@@ -87,6 +87,7 @@ export const AgentPullRequest = Html.component({
 				onEmit: {
 					RequestedRerun: ({ check }) => Message.RequestedRerun({ check }),
 					RequestedMerge: () => Message.RequestedMerge(),
+					RequestedReview: () => undefined,
 				},
 			}),
 		),

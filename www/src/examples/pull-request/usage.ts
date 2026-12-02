@@ -21,5 +21,5 @@ export const PullRequest = (h: Html.H<typeof Message.Type>, checks: ReadonlyArra
 			can: ["merge"],
 			outcome,
 		},
-		onEmit: { RequestedMerge: () => Message.RequestedMerge() },
+		onEmit: { RequestedMerge: () => Message.RequestedMerge(), RequestedReview: () => undefined, RequestedRerun: () => undefined },
 	})
