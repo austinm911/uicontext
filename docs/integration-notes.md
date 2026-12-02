@@ -28,7 +28,7 @@ Read claim and invitation routes with `arrivalOf`, which returns redacted codes.
 
 ## Agent ids
 
-When two instances of one component can mount at once in the same agent registry, give each a distinct `agentId`, for example `artifact:task:${id}` and `artifact:make:${id}`.
+When two instances of one component can mount at once in the same agent registry, give each a distinct `agentId`, for example `artifact:task:${id}` and `artifact:make:${id}`. If two clash anyway, both render and agents see the later one as `id#2`, with a console warning naming the id.
 
 ## Schedule previews
 

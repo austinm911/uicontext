@@ -204,3 +204,89 @@ describe("consequential by input", () => {
 			}),
 		))
 })
+
+// Two mounted components with one agent id: an app bug, but never a blank page.
+const PairMessage = UiSchema.TaggedEnum({ ClickedHideFirst: {} })
+const Pair = Html.component({
+	name: "Pair",
+	model: Schema.Struct({ first: Schema.Boolean }),
+	message: PairMessage,
+}).make({
+	init: () => ({ first: true }),
+	update: { ClickedHideFirst: ($) => $.evolve({ first: false }) },
+	view: (h, model) => h.div.children(model.first && Rows(h, { key: "one" }), Rows(h, { key: "two" })),
+})
+
+const entryOf = (id: string) =>
+	({
+		id,
+		component: "Rows",
+		label: () => id,
+		snapshot: () => null,
+		choices: () => undefined,
+		actions: () => [],
+		target: () => undefined,
+	}) as unknown as Agent.AgentEntry
+
+describe("duplicate agent ids", () => {
+	it("gives the later component the first free suffix and warns once per id", () => {
+		const warnings: Array<string> = []
+		const registry = Agent.makeRegistry({ warn: (m) => warnings.push(m) })
+		const off1 = registry.register(entryOf("rows"))
+		registry.register(entryOf("rows"))
+		const off3 = registry.register(entryOf("rows"))
+		expect(registry.list().map((e) => e.id)).toEqual(["rows", "rows#2", "rows#3"])
+		expect(warnings).toHaveLength(1)
+		expect(warnings[0]).toContain('"rows"')
+		expect(warnings[0]).toContain('"rows#2"')
+		// the survivors keep the ids agents already hold; freed ids are reused
+		off3()
+		off1()
+		expect(registry.list().map((e) => e.id)).toEqual(["rows#2"])
+		registry.register(entryOf("rows"))
+		registry.register(entryOf("rows"))
+		expect(registry.list().map((e) => e.id).sort()).toEqual(["rows", "rows#2", "rows#3"])
+		expect(registry.get("rows#3")?.component).toBe("Rows")
+	})
+
+	it("keeps both components rendered and reachable to agents", () =>
+		run(
+			Effect.gen(function* () {
+				const warnings: Array<string> = []
+				const registry = Agent.makeRegistry({ warn: (m) => warnings.push(m) })
+				const tools = makeTools({
+					registry,
+					allow: { actions: ["Rows.*"] },
+					policy: { decide: () => Effect.succeed("allow") },
+				})
+				const tool = (name: string) => (input: any) =>
+					Effect.promise(() =>
+						tools.find((t) => t.name === name)!.execute(input, new AbortController().signal),
+					) as Effect.Effect<any>
+				const root = yield* TestHost.mount(Pair, {}).pipe(Effect.provide(Layer.succeed(Agent.AgentRegistry, registry)))
+				yield* TestHost.settle
+				expect(root.text()).toBe("AlphaBetaAlphaBeta")
+				const { components } = yield* tool("page_snapshot")({})
+				expect(components.map((c: any) => c.id)).toEqual(["rows", "rows#2"])
+				expect(warnings).toHaveLength(2) // "rows" and "banner"
+				const result = yield* tool("page_act")({
+					steps: [
+						{
+							id: "rows#2",
+							action: "ClickedRowAction",
+							input: { id: "a", action: "delete" },
+							target: { id: "a", title: "Alpha" },
+						},
+					],
+				})
+				expect(result.results[0].error).toBeUndefined()
+				yield* TestHost.settle
+				expect(root.text()).toBe("AlphaBetaBeta")
+				root.send(PairMessage.ClickedHideFirst())
+				yield* TestHost.settle
+				expect(root.text()).toBe("Beta")
+				const after = yield* tool("page_snapshot")({})
+				expect(after.components.map((c: any) => c.id)).toEqual(["rows#2"])
+			}),
+		))
+})

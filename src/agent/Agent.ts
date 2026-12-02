@@ -1,6 +1,6 @@
 import { Subscription } from "@effect/ui"
 import type { Duration } from "effect"
-import { Cause, Context, Data, Effect, Schedule, Schema } from "effect"
+import { Context, Data, Effect, Schedule, Schema } from "effect"
 
 // The agent contract: what a component tells browser agents about itself, next to its definition.
 //
@@ -99,17 +99,38 @@ export const AgentRegistry: Context.Reference<AgentRegistryShape> = Context.Refe
 	},
 )
 
-/** A live registry. Two mounted components may not share an id. */
-export const makeRegistry = (): AgentRegistryShape => {
+/**
+ * A live registry. Ids should be unique on the page. When two mounted components declare the same
+ * one, the later gets the first free `id#2`, `id#3`, … in mount order, and the console names the id
+ * to change. Both stay on the page and reachable to agents: a clash is a bug in the app's ids, never
+ * a reason to blank a component or break hydration.
+ */
+export const makeRegistry = (
+	options: { readonly warn?: ((message: string) => void) | undefined } = {},
+): AgentRegistryShape => {
 	const entries = new Map<string, AgentEntry>()
+	const warned = new Set<string>()
+	const warn = options.warn ?? ((message: string) => console.warn(message))
+	const free = (id: string) => {
+		if (!entries.has(id)) return id
+		let n = 2
+		while (entries.has(`${id}#${n}`)) n += 1
+		return `${id}#${n}`
+	}
 	return {
 		register: (entry) => {
-			if (entries.has(entry.id)) {
-				throw new Error(`Two components declare the agent id "${entry.id}". Give each a unique id.`)
+			const id = free(entry.id)
+			if (id !== entry.id && !warned.has(entry.id)) {
+				warned.add(entry.id)
+				warn(
+					`Two components declare the agent id "${entry.id}" (${entries.get(entry.id)?.component} and ${entry.component}). ` +
+						`Agents see the later one as "${id}". Give each its own agentId.`,
+				)
 			}
-			entries.set(entry.id, entry)
+			const stored: AgentEntry = id === entry.id ? entry : { ...entry, id }
+			entries.set(id, stored)
 			return () => {
-				if (entries.get(entry.id) === entry) entries.delete(entry.id)
+				if (entries.get(id) === stored) entries.delete(id)
 			}
 		},
 		list: () => [...entries.values()],
@@ -383,10 +404,12 @@ export const contract =
 					prepare,
 					act: (action, input, target) => Effect.flatMap(prepare(action, input, target), (step) => step.run()),
 				}
+				// A registry that misbehaves must never take the component down: people still need the
+				// control, and a failed component also breaks hydration.
 				try {
 					return Context.get(context, AgentRegistry).register(entry)
 				} catch (error) {
-					controls.fail(Cause.die(error))
+					console.warn(`${spec.component} "${id}" isn't available to agents.`, error)
 					return () => {}
 				}
 			},
