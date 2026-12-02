@@ -24,6 +24,11 @@ import * as seed from "./seed.ts"
 // sections, notifications, status) in the browser's storage, so a reload keeps it. A post made while
 // the browser is offline fails, as it would against a server.
 
+/** Which sample the in-memory service starts from; tests provide `Layer.succeed(ChatFixture, "worst")`. */
+export const ChatFixture: Context.Reference<"sample" | "worst"> = Context.Reference<"sample" | "worst">("team-chat/ChatFixture", {
+	defaultValue: () => "sample",
+})
+
 export class Chat extends Context.Service<Chat, {
 	readonly workspace: Effect.Effect<Workspace>
 	/** the newest `limit` messages of a conversation */
@@ -60,15 +65,16 @@ export class Chat extends Context.Service<Chat, {
 	readonly answer: (answer: { readonly conversation: string; readonly to: string; readonly id: string; readonly at: string }) => Effect.Effect<boolean>
 }>()("team-chat/Chat") {
 	/**
-	 * Northwind Labs, in memory, with a short delay on every call. In development, `?fixture=worst` in
-	 * the URL loads the worst case instead: long names, 1,284 members, emoji-only messages and a
+	 * Northwind Labs, in memory, with a short delay on every call. `ChatFixture`, or in development
+	 * `?fixture=worst` in the URL of a page the browser renders, loads the worst case instead: long names, 1,284 members, emoji-only messages and a
 	 * 1,000-message channel, to check every screen holds up.
 	 */
-	static readonly sample = Layer.effect(Chat, Effect.sync(() => (wantsWorstCase() ? make(worstState(), false) : make(seedState(), true))))
+	static readonly sample = Layer.effect(Chat, Effect.map(Effect.service(ChatFixture), (fixture) =>
+		fixture === "worst" || wantsWorstCase() ? make(worstState(), false) : make(seedState(), true)))
 }
 
 const wantsWorstCase = () =>
-	import.meta.env?.DEV === true && typeof location !== "undefined" && new URLSearchParams(location.search).get("fixture") === "worst"
+	import.meta.env.DEV && typeof location !== "undefined" && new URLSearchParams(location.search).get("fixture") === "worst"
 
 /** The implementation the app runs. Swap in your backend's Layer here. */
 export const ChatLive = Chat.sample
