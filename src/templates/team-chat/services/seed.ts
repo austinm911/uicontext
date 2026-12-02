@@ -166,7 +166,7 @@ export const messages: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 		msg("eng-platform-3", ci, "2026-11-30T09:31:00.000Z", "", {
 			card: { title: "Deploy #482 to staging failed", tone: "danger",
 				fields: [{ label: "Step", value: "migrate" }, { label: "Error", value: "0042_add_invoice_index: lock timeout" }, { label: "Commit", value: "c41a9e0" }],
-				actions: [{ id: "view-logs", label: "View logs" }, { id: "retry-deploy", label: "Retry deploy", primary: true }] },
+				actions: [{ id: "retry-deploy", label: "Retry deploy", primary: true }] },
 		}),
 		msg("eng-platform-4", ci, "2026-11-30T12:10:00.000Z", "", {
 			card: { title: "Build #1284 passed", tone: "success", fields: [{ label: "Branch", value: "fix/0042-lock" }, { label: "Commit", value: "1d07b3f Split the invoice index" }, { label: "Took", value: "5m 48s" }] },
@@ -250,12 +250,12 @@ export const lastRead: Readonly<Record<string, string | null>> = {
 	"launch-q3": "launch-q3-2",
 	incidents: "incidents-1",
 	random: "random-1",
-	"customer-feedback": null,
+	"customer-feedback": "customer-feedback-1",
 	"dm-ben": "dm-ben-2",
-	"dm-mira": null,
+	"dm-mira": "dm-mira-2",
 	"group-review": null,
-	"dm-theo": null,
-	"app-ci": null,
+	"dm-theo": "dm-theo-1",
+	"app-ci": "app-ci-1",
 	"app-standup": null,
 }
 

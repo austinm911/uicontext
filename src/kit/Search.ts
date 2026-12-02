@@ -319,7 +319,7 @@ const styles = stylex.create({
 		borderColor: "transparent",
 	},
 	sourceCount: { color: color.faint, fontVariantNumeric: "tabular-nums" },
-	scopeToken: { fontFamily: font.mono, color: color.muted, marginInlineEnd: space.xs },
+	scopeToken: { fontFamily: font.mono, color: color.muted },
 	group: { paddingInline: space.md, paddingBlockStart: space.md, paddingBlockEnd: space.xs, fontSize: font.xs, fontWeight: 600, color: color.muted, listStyle: "none" },
 	answer: {
 		display: "flex",
@@ -634,10 +634,10 @@ export const Search = Html.component({
 																	: h.a
 																			.attrs({ href: r.href, tabindex: "-1", ...sx(styles.title) })
 																			.children(...marked(h, r.title, props.query)),
-																(r.source !== undefined || r.meta !== undefined) &&
+																((r.source !== undefined && props.grouped !== true) || r.meta !== undefined) &&
 																	h.span
 																		.attrs(sx(styles.meta))
-																		.children([r.source, r.meta].filter((x) => x !== undefined).join(" · ")),
+																		.children([props.grouped === true ? undefined : r.source, r.meta].filter((x) => x !== undefined).join(" · ")),
 															),
 														r.path !== undefined && h.span.attrs(sx(styles.path)).children(r.path),
 														r.snippet !== undefined &&
@@ -651,9 +651,9 @@ export const Search = Html.component({
 		const typing = scopeAtEnd(model.draft, scopes)
 		const scopeRow = scopes.length > 0 && (typing === undefined
 			? h.div.key("scopes").attrs({ role: "group", "aria-label": "Narrow the search", ...sx(styles.sources) }).children(
-				...scopes.map((scope) => h.button.key(scope.token).attrs({ type: "button", ...sx(styles.source) })
+				...scopes.map((scope) => h.button.key(scope.token).attrs({ type: "button", "aria-label": `Narrow by ${scope.label.toLowerCase()}`, title: scope.label, ...sx(styles.source) })
 					.on("click", SearchMessage.ClickedScope({ token: scope.token }))
-					.children(h.span.attrs(sx(styles.scopeToken)).children(scope.token), scope.label)),
+					.children(h.span.attrs(sx(styles.scopeToken)).children(scope.token))),
 			)
 			: h.div.key("values").attrs({ role: "group", "aria-label": `${typing.scope.label}: pick one`, ...sx(styles.sources) }).children(
 				...typing.scope.values

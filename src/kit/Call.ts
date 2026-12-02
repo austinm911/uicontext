@@ -183,7 +183,7 @@ const styles = stylex.create({
 	tiles: {
 		display: "grid",
 		gridTemplateColumns: { default: "repeat(auto-fit, minmax(180px, 1fr))", "@container (max-width: 420px)": "repeat(2, minmax(0, 1fr))" },
-		gridAutoRows: "minmax(120px, 1fr)",
+		alignContent: "center",
 		gap: space.md,
 		minBlockSize: 0,
 		overflowY: "auto",
@@ -201,6 +201,7 @@ const styles = stylex.create({
 		transitionProperty: "box-shadow",
 		transitionDuration: motion.base,
 	},
+	tileStage: { aspectRatio: "16 / 10" },
 	tileSpeaking: { boxShadow: `inset 0 0 0 3px ${color.success}` },
 	screen: { gridColumn: "1 / -1", gridRow: "span 2", backgroundColor: color.selected },
 	screenText: { fontSize: font.sm, color: color.muted },
@@ -223,6 +224,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 	},
 	stageControls: { display: "flex", justifyContent: "center", gap: space.md },
+	stageLeave: { marginInlineStart: 0 },
 	icon: { display: "block" },
 })
 
@@ -273,7 +275,7 @@ export const Call = Html.component({
 				...sx(styles.control, props.sharing && styles.controlOn) }).on("click", CallMessage.ClickedShare()).children(Icon(h, icons.share)),
 			h.button.key("layout").attrs({ type: "button", "aria-label": props.layout === "bar" ? "Open the call" : "Dock the call", title: props.layout === "bar" ? "Open" : "Dock",
 				...sx(styles.control) }).on("click", CallMessage.ClickedLayout()).children(Icon(h, props.layout === "bar" ? icons.expand : icons.collapse)),
-			h.button.key("leave").attrs({ type: "button", "aria-label": "Leave the call", title: "Leave", ...sx(styles.control, styles.leave) })
+			h.button.key("leave").attrs({ type: "button", "aria-label": "Leave the call", title: "Leave", ...sx(styles.control, styles.leave, props.layout === "stage" && styles.stageLeave) })
 				.on("click", CallMessage.ClickedLeave()).children(Icon(h, icons.leave)),
 		]
 		const announcement = speaking.length === 0 ? "" : `${speaking.map((p) => p.name).join(" and ")} speaking`
@@ -314,7 +316,7 @@ export const Call = Html.component({
 				),
 				...people.map((p) => h.li.key(p.id).attrs({
 					"aria-label": `${p.name}${p.muted === true ? ", muted" : ""}${p.speaking === true && p.muted !== true ? ", speaking" : ""}`,
-					...sx(styles.tile, p.speaking === true && p.muted !== true && styles.tileSpeaking),
+					...sx(styles.tile, styles.tileStage, p.speaking === true && p.muted !== true && styles.tileSpeaking),
 				}).children(
 					Avatar(h, { id: p.id, name: p.name, agent: p.agent === true }, 64),
 					h.span.attrs(sx(styles.tileName)).children(p.muted === true && Icon(h, icons.micOff, 12), p.name),

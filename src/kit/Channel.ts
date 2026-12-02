@@ -275,9 +275,9 @@ const styles = stylex.create({
 		display: "flex",
 		justifyContent: "center",
 		margin: 0,
+		// the pill straddles the day's hairline; its box holds the pill, so it stops sticking where its day ends
 		marginBlockStart: -12,
-		blockSize: 0,
-		overflow: "visible",
+		marginBlockEnd: -12,
 		pointerEvents: "none",
 		fontSize: font.xs,
 		fontWeight: 600,

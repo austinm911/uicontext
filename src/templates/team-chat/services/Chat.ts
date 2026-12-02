@@ -461,7 +461,7 @@ const make = (initial: State, persist: boolean) => {
 			const byFrom = (a: Actor) => from.length === 0 || from.some((f) => a.id === f || a.name.toLowerCase().includes(f))
 			const inConv = (c: Conversation) => where.length === 0 || where.some((w) => c.id === w || c.name.toLowerCase() === w)
 			const label = (c: Conversation) => (c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name)
-			const results: Array<SearchResult> = []
+			const results: Array<SearchResult & { readonly at: number }> = []
 			const files: Array<SearchResult> = []
 			const scoped = from.length > 0 || where.length > 0 || has.length > 0
 			for (const c of state.conversations) {
@@ -476,7 +476,7 @@ const make = (initial: State, persist: boolean) => {
 					if (has.includes("link") && firstLink(m.body) === undefined) continue
 					const href = parent === undefined ? `/c/${c.id}` : `/c/${c.id}/t/${parent}`
 					if (hit) {
-						results.push({ id: `message:${m.id}`, title: `${m.actor.name} in ${label(c)}`, snippet: m.body || m.card?.title || "", source: "Messages",
+						results.push({ at: Date.parse(m.at), id: `message:${m.id}`, title: `${m.actor.name} in ${label(c)}`, snippet: m.body || m.card?.title || "", source: "Messages",
 							meta: new Date(m.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }), href })
 					}
 					for (const f of m.attachments ?? []) {
@@ -495,7 +495,7 @@ const make = (initial: State, persist: boolean) => {
 					const dm = state.conversations.find((c) => c.kind === "dm" && c.members.includes(p.id) && c.members.includes(me.id) && p.id !== me.id)
 					return { id: `person:${p.id}`, title: p.name, snippet: p.title, source: "People", href: dm === undefined ? "/dms" : `/c/${dm.id}` }
 				})
-			const messages = results.sort((a, b) => (a.meta ?? "") < (b.meta ?? "") ? 1 : -1).slice(0, 30)
+			const messages = results.sort((a, b) => b.at - a.at).slice(0, 30).map(({ at: _, ...r }) => r)
 			const all = [...messages, ...files.slice(0, 10), ...channels, ...people]
 			return { results: all, total: results.length + files.length + channels.length + people.length }
 		})),

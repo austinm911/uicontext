@@ -1,4 +1,4 @@
-import { Mount, UiSchema } from "@effect/ui"
+import { Component, Mount, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
@@ -290,6 +290,13 @@ const RoveEmoji = Mount.makeStream("Emoji.Rove", { args: {} }, (node: HTMLElemen
 
 type InputBuilder<M> = Html.H<M>["input"]
 
+/** The search field takes focus as the picker opens, so typing finds an emoji at once. */
+const FocusSearch = Mount.make("Emoji.FocusSearch", { args: {} }, (node: HTMLInputElement) =>
+	Effect.sync(() => {
+		node.focus({ preventScroll: true })
+		return Component.noop
+	}))
+
 export interface EmojiPanelOptions<M> {
 	/** what's typed in the search field */
 	readonly query: string
@@ -318,9 +325,8 @@ export const EmojiPanel = <M>(h: Html.H<M>, options: EmojiPanelOptions<M>) => {
 			placeholder: "Search emoji",
 			autocomplete: "off",
 			spellcheck: "false",
-			autofocus: "",
 			...sx(styles.search),
-		}).value(options.query), shown[0]?.emoji),
+		}).value(options.query).onMount(FocusSearch({})), shown[0]?.emoji),
 		!searching && h.div.attrs({ role: "group", "aria-label": "Categories", ...sx(styles.tabs) }).children(
 			...EMOJI_CATEGORIES.map((c) => options.tab(h.button.key(c.id).attrs({
 				type: "button",
