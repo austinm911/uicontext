@@ -1,0 +1,140 @@
+import type { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { sx } from "../Sx.ts"
+import type { Style } from "../Sx.ts"
+import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import type { ChartFormat } from "./Data.ts"
+import { formatDelta, formatShort, formatValue } from "./Format.ts"
+import { Sparkline } from "./Sparkline.ts"
+
+// K-STAT: one number that matters, how it changed, against when, and where it's heading.
+//
+//   Stat(h, { label: "Monthly recurring revenue", value: 248_120, format: { style: "currency", currency: "USD" },
+//     change: { value: 0.084, period: "vs October" }, trend: [...] })
+//
+// The change's color says whether it's good, not which way it went: latency going down is green.
+// Its words say both for screen readers: "Up 8.4% vs October, an improvement".
+
+export interface StatChange {
+	/** the change: a fraction for `percent` (0.084 is 8.4%), or an amount in the stat's own format */
+	readonly value: number
+	/** what it's compared with: "vs October", "vs last week" */
+	readonly period: string
+	/** `percent` (the default) or `absolute`, in the stat's own format */
+	readonly as?: "percent" | "absolute" | undefined
+}
+
+export interface StatOptions {
+	readonly label: string
+	/** null: no value yet, shown as "—" */
+	readonly value: number | null
+	readonly format?: ChartFormat | undefined
+	readonly change?: StatChange | undefined
+	/** which way is good: up (revenue, the default), down (latency, churn) or neither */
+	readonly good?: "up" | "down" | "neither" | undefined
+	/** recent values, oldest first, drawn as a sparkline */
+	readonly trend?: ReadonlyArray<number | null> | undefined
+	/** a link to the full report: the label becomes it */
+	readonly href?: string | undefined
+	/** shows a placeholder in the value's place */
+	readonly loading?: boolean | undefined
+	readonly locale?: string | undefined
+	readonly style?: Style
+}
+
+const styles = stylex.create({
+	root: {
+		containerType: "inline-size",
+		inlineSize: "100%",
+		position: "relative",
+		display: "grid",
+		gap: space.sm,
+		minWidth: 0,
+		padding: space.xl,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.lg,
+		backgroundColor: color.panel,
+		color: color.fg,
+		fontFamily: font.sans,
+	},
+	label: { margin: 0, fontSize: font.sm, color: color.muted, fontWeight: 500, minWidth: 0, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" },
+	link: {
+		color: "inherit",
+		textDecoration: "none",
+		outline: "none",
+		// the whole card opens the report
+		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: radius.lg },
+		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: 2 },
+	},
+	row: { display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: space.lg, minWidth: 0 },
+	value: {
+		margin: 0,
+		fontSize: { default: font.xxl, "@container (max-width: 180px)": font.xl },
+		fontWeight: 600,
+		letterSpacing: "-0.02em",
+		lineHeight: 1.1,
+		whiteSpace: "nowrap",
+		minWidth: 0,
+		overflow: "hidden",
+		textOverflow: "ellipsis",
+	},
+	spark: { display: { default: "block", "@container (max-width: 200px)": "none" }, flexShrink: 0, marginBottom: space.xxs },
+	foot: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: space.xxs, margin: 0, fontSize: font.sm, minWidth: 0 },
+	change: { display: "inline-flex", alignItems: "center", gap: 2, fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	good: { color: color.success },
+	bad: { color: color.danger },
+	flat: { color: color.muted },
+	arrow: { inlineSize: 12, blockSize: 12, flexShrink: 0 },
+	period: { color: color.muted },
+	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
+	placeholder: {
+		display: "block",
+		inlineSize: "60%",
+		blockSize: 28,
+		borderRadius: radius.sm,
+		backgroundColor: color.hover,
+		transitionProperty: "opacity",
+		transitionDuration: motion.slow,
+	},
+})
+
+const arrowUp = "M6 10V2M2.5 5.5 6 2l3.5 3.5"
+const arrowDown = "M6 2v8M2.5 6.5 6 10l3.5-3.5"
+
+/** A key number in a card: its label, value, change against a period, and an optional trend. */
+export const Stat = <M>(h: Html.H<M>, options: StatOptions) => {
+	const locale = options.locale
+	const change = options.change
+	const good = options.good ?? "up"
+	const direction = change === undefined || change.value === 0 ? "flat" : change.value > 0 ? "up" : "down"
+	const tone = direction === "flat" || good === "neither" ? styles.flat : direction === good ? styles.good : styles.bad
+	const changeFormat: ChartFormat = change?.as === "absolute" ? (options.format ?? { style: "number" }) : { style: "percent" }
+	const changeText = change === undefined ? "" : formatDelta(change.value, changeFormat, locale)
+	const verdict = direction === "flat" || good === "neither" ? "" : direction === good ? ", an improvement" : ", a decline"
+	const spoken = change === undefined
+		? ""
+		: direction === "flat"
+			? `No change ${change.period}`
+			: `${direction === "up" ? "Up" : "Down"} ${formatShort(Math.abs(change.value), changeFormat, locale)} ${change.period}${verdict}`
+	const label = options.href === undefined ? options.label : h.a.attrs({ href: options.href, ...sx(styles.link) }).children(options.label)
+	return h.div.attrs(sx(styles.root, options.style)).children(
+		h.p.attrs(sx(styles.label)).children(label),
+		h.div.attrs(sx(styles.row)).children(
+			options.loading === true
+				? h.span.attrs({ role: "status", "aria-label": `Loading ${options.label}`, ...sx(styles.placeholder) })
+				: h.p.attrs({ title: formatValue(options.value, options.format, locale), ...sx(styles.value) }).children(formatShort(options.value, options.format, locale)),
+			options.trend !== undefined && options.trend.length > 1 && options.loading !== true &&
+				Sparkline(h, { values: options.trend, label: `${options.label} trend`, format: options.format, width: 80, height: 28, area: true, locale, style: styles.spark }),
+		),
+		change !== undefined && options.loading !== true && h.p.attrs(sx(styles.foot)).children(
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.change, tone) }).children(
+				direction !== "flat" && h.svg.attrs({ viewBox: "0 0 12 12", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(styles.arrow) }).children(h.path.attrs({ d: direction === "up" ? arrowUp : arrowDown })),
+				changeText,
+			),
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.period) }).children(change.period),
+			h.span.attrs(sx(styles.srOnly)).children(spoken),
+		),
+	)
+}
