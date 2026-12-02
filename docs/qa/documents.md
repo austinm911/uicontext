@@ -160,3 +160,26 @@ lists what blocks merging, and `RequestedMerge`/`RequestedRerun` answered throug
 Not fixed: after Re-run the button leaves the page, so focus falls back to the card.
 
 Tests: `test/pull-request.test.ts` (singular counts).
+
+## Comments (`src/kit/Comments.ts`)
+
+The saved work added reactions (through Reactions), edit and delete of one's own comments with a
+confirmation, refusals kept beside the box with Edit and Retry, folded long threads, and a
+read-only state.
+
+| Interaction | Result before | Fix |
+| --- | --- | --- |
+| Reply: type, `@mi`, Enter picks Mira Patel, ⌘↵ | posts at once (dimmed while pending), box empties, settles | — |
+| Post "the password is hunter2" (the pretend server refuses it) | "Not posted: Comments can't hold passwords…" with the text, Edit and Retry | — |
+| Reactions: click 👀 2 | 3, "including you", pressed | — |
+| A comment with no reactions | an invisible "Add a reaction" row left a 40px gap under every comment | the button sits with the comment's tools in its header |
+| Edit own comment, Escape | **focus fell to the page** | focus returns to Edit (`EditButton`); same for an unchanged save |
+| Delete, Escape on "Delete this comment?" | Escape did nothing; Keep left focus on the page | Escape cancels; focus returns to Delete (`DeleteButton`) |
+| Resolve the only open thread | **focus fell to the page**, and the empty state said "No comments yet" over a resolved thread | focus moves to "Show 2 resolved"; the empty state says "Every discussion is resolved" |
+| Show resolved, Reopen | reopens; focus on its Resolve button | — |
+| 390px, long thread | middle replies fold ("Show 7 more replies"); tools always shown without hover | — |
+
+Not fixed: the reaction picker opens without moving focus into it (Reactions, another family);
+Tab reaches the emoji.
+
+Tests: `test/comments.test.ts` (focus after resolve and after a called-off delete).

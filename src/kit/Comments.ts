@@ -481,7 +481,11 @@ const styles = stylex.create({
 	body: { minWidth: 0, overflowWrap: "anywhere" },
 	reactions: { paddingTop: space.xxs },
 	// the picker of a comment nobody reacted to yet waits for hover or focus, like the tools
-	reactionsIdle: { opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: 1, "@media (hover: none)": 1 } },
+	idleReact: {
+		marginInlineStart: "auto",
+		opacity: { default: 0, ":focus-within": 1, ":has([data-popup-open])": 1, [stylex.when.ancestor(":hover")]: 1, "@media (hover: none)": 1 },
+	},
+	idleReactAfterTools: { marginInlineStart: 0 },
 	fold: {
 		alignSelf: "flex-start",
 		marginInline: space.xl,
@@ -549,6 +553,11 @@ const excerpt = (text: string, max = 80) => {
 const Box = Html.ref("Comments.box", "textarea")
 const KeepButton = Html.ref("Comments.keep", "button")
 const EditBox = Html.ref("Comments.edit", "textarea")
+/** Where focus goes back to when an edit or a delete is called off: the button that started it. */
+const EditButton = Html.ref("Comments.editButton", "button")
+const DeleteButton = Html.ref("Comments.deleteButton", "button")
+/** "Show N resolved": where focus goes when the thread it was in is resolved and leaves the list. */
+const ResolvedToggle = Html.ref("Comments.resolvedToggle", "button")
 const silent = () => Component.noop
 
 export const Comments = Html.component({
@@ -698,10 +707,11 @@ export const Comments = Html.component({
 				const body = draft.trim()
 				const found = findComment(props, comment)
 				return body === "" || found === undefined || body === found.body
-					? $.evolve({ editing: null })
+					? $.evolve({ editing: null }).run(HtmlCommand.focus(EditButton.at(comment), silent))
 					: change(comment, body)
 			},
-			CanceledEdit: () => $.evolve({ editing: null }),
+			CanceledEdit: () =>
+				model.editing === null ? $.model : $.evolve({ editing: null }).run(HtmlCommand.focus(EditButton.at(model.editing.comment), silent)),
 			EditedComment: ({ comment, body }) =>
 				findComment(props, comment)?.mine === true && body.trim() !== "" ? change(comment, body.trim()) : $.model,
 			ClickedDelete: ({ comment }) =>
@@ -709,10 +719,14 @@ export const Comments = Html.component({
 					? $.evolve({ deleting: comment, editing: null }).run(HtmlCommand.focus(KeepButton, silent))
 					: $.model,
 			ConfirmedDelete: ({ comment }) => (findComment(props, comment)?.mine === true ? change(comment, null) : $.evolve({ deleting: null })),
-			CanceledDelete: () => $.evolve({ deleting: null }),
+			CanceledDelete: () =>
+				model.deleting === null ? $.model : $.evolve({ deleting: null }).run(HtmlCommand.focus(DeleteButton.at(model.deleting), silent)),
 			ClickedResolve: ({ thread, resolved }) =>
 				may(props, "resolve") && props.threads.some((t) => t.id === thread && (t.resolved === true) !== resolved)
-					? $.emit(CommentsEvents.RequestedResolve({ thread, resolved }))
+					// a resolved thread leaves the list: focus moves to the resolved threads' toggle
+					? resolved
+						? $.emit(CommentsEvents.RequestedResolve({ thread, resolved })).run(HtmlCommand.focus(ResolvedToggle, silent))
+						: $.emit(CommentsEvents.RequestedResolve({ thread, resolved }))
 					: $.model,
 			ClickedStop: ({ comment }) =>
 				findComment(props, comment)?.streaming === true ? $.emit(CommentsEvents.RequestedStop({ comment })) : $.model,
@@ -802,6 +816,19 @@ export const Comments = Html.component({
 			const deleting = model.deleting === comment.id
 			const reactions = comment.reactions ?? []
 			const pickerId = h.id("react", comment.id)
+			const reactionsView = Reactions(h, {
+				reactions,
+				can: may(props, "react") ? ["react"] : [],
+				onToggle: (emoji, on) => CommentsMessage.PickedReaction({ comment: comment.id, emoji, on }),
+				picker: {
+					id: pickerId,
+					open: model.picker === comment.id,
+					onToggle: (open) => CommentsMessage.ToggledPicker({ comment: comment.id, open }),
+				},
+			})
+			// with no reactions yet, "Add a reaction" sits with the comment's tools instead of holding an
+			// empty row under every comment
+			const idleReactions = reactions.length === 0 && may(props, "react") && !editing
 			return h.article
 				.key(comment.id)
 				.attrs({
@@ -834,14 +861,17 @@ export const Comments = Html.component({
 								!saving &&
 								h.span.attrs(sx(styles.tools)).children(
 									h.button
+										.ref(EditButton.at(comment.id))
 										.attrs({ type: "button", "aria-label": "Edit comment", ...sx(styles.tool) })
 										.on("click", CommentsMessage.ClickedEdit({ comment: comment.id }))
 										.children("Edit"),
 									h.button
+										.ref(DeleteButton.at(comment.id))
 										.attrs({ type: "button", "aria-label": "Delete comment", ...sx(styles.tool) })
 										.on("click", CommentsMessage.ClickedDelete({ comment: comment.id }))
 										.children("Delete"),
 								),
+							idleReactions && h.span.attrs(sx(styles.idleReact, comment.mine === true && !deleting && !saving && styles.idleReactAfterTools)).children(reactionsView),
 						),
 						editing
 							? h.form
@@ -885,6 +915,7 @@ export const Comments = Html.component({
 						deleting &&
 							h.div
 								.attrs({ role: "group", "aria-label": "Delete this comment?", ...sx(styles.confirm) })
+								.on("keydown", ({ key }) => (key === "Escape" ? CommentsMessage.CanceledDelete() : undefined))
 								.children(
 									h.span.attrs(sx(styles.confirmText)).children("Delete this comment? This can't be undone."),
 									h.button
@@ -913,22 +944,7 @@ export const Comments = Html.component({
 										.on("click", CommentsMessage.ClickedDismissChange({ request: changed.request }))
 										.children("Dismiss"),
 								),
-						(reactions.length > 0 || may(props, "react")) &&
-							!editing &&
-							h.div
-								.attrs(sx(styles.reactions, reactions.length === 0 && styles.reactionsIdle))
-								.children(
-									Reactions(h, {
-										reactions,
-										can: may(props, "react") ? ["react"] : [],
-										onToggle: (emoji, on) => CommentsMessage.PickedReaction({ comment: comment.id, emoji, on }),
-										picker: {
-											id: pickerId,
-											open: model.picker === comment.id,
-											onToggle: (open) => CommentsMessage.ToggledPicker({ comment: comment.id, open }),
-										},
-									}),
-								),
+						reactions.length > 0 && !editing && h.div.attrs(sx(styles.reactions)).children(reactionsView),
 						comment.streaming === true &&
 							h.button
 								.attrs({ type: "button", ...sx(styles.stop, ...buttonStyle({ size: "sm", emphasis: "outline" })) })
@@ -1139,20 +1155,23 @@ export const Comments = Html.component({
 				newPosting.length === 0 &&
 				props.empty !== "" &&
 				h.div.attrs(sx(styles.empty)).children(
-					h.p.attrs(sx(styles.emptyTitle)).children("No comments yet"),
+					h.p.attrs(sx(styles.emptyTitle)).children(resolved.length > 0 ? "Every discussion is resolved" : "No comments yet"),
 					h.p.attrs(sx(styles.note)).children(
 						props.empty !== undefined
 							? props.empty
 							: canPost && props.newThread !== false
-							? "Ask a question or leave feedback. Type @ to bring someone in."
+							? resolved.length > 0
+								? "Reopen one below, or start a new discussion."
+								: "Ask a question or leave feedback. Type @ to bring someone in."
 							: resolved.length > 0
-								? "Every discussion here is resolved."
+								? "Show them below to read them again."
 								: "Discussions on this will show here.",
 					),
 				),
 			...open.map(threadView),
 			resolved.length > 0 &&
 				h.button
+					.ref(ResolvedToggle)
 					.attrs({ type: "button", "aria-expanded": String(model.showResolved), ...sx(styles.toggle) })
 					.on("click", CommentsMessage.ToggledResolved())
 					.children(model.showResolved ? "Hide resolved" : `Show ${resolved.length} resolved`),

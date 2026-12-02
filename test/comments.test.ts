@@ -99,6 +99,8 @@ describe("Comments logic", () => {
 		expect(s.current.emitted).toEqual([])
 		s.send(CommentsMessage.CanceledDelete())
 		expect(s.model.deleting).toBeNull()
+		// focus goes back to the Delete button
+		s.resolve(HtmlCommand.Focus, { found: true })
 		s.send(CommentsMessage.ClickedDelete({ comment: "c2" }))
 		s.resolve(HtmlCommand.Focus, { found: true })
 		s.send(CommentsMessage.ConfirmedDelete({ comment: "c2" }))
@@ -150,6 +152,8 @@ describe("Comments logic", () => {
 		const s = Story.start(Comments, props())
 		s.send(CommentsMessage.ClickedResolve({ thread: "t1", resolved: true }))
 		s.emitted(CommentsEvents.RequestedResolve({ thread: "t1", resolved: true }))
+		// the thread leaves the list, so focus goes to the resolved threads' toggle
+		s.resolve(HtmlCommand.Focus, { found: true })
 		s.send(CommentsMessage.ClickedStop({ comment: "c3" }))
 		s.emitted(CommentsEvents.RequestedStop({ comment: "c3" }))
 		s.send(CommentsMessage.ClickedStop({ comment: "c1" }))
