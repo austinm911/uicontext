@@ -24,6 +24,7 @@ const Message = UiSchema.TaggedEnum({
 		refused: Schema.NullOr(Schema.String),
 	},
 	ChoseScale: { scale: Schema.Literals(["day", "week", "month"]) },
+	ChoseRange: { from: Schema.String, to: Schema.String },
 	ToggledMany: {},
 })
 
@@ -92,7 +93,7 @@ const more: ReadonlyArray<Item> = Array.from({ length: 500 }, (_, i) =>
 
 const styles = stylex.create({
 	frame: {
-		height: 360,
+		height: 404,
 		overflow: "hidden",
 		borderRadius: radius.lg,
 		borderWidth: 1,
@@ -109,10 +110,12 @@ export const TimelineSection = Html.component({
 		outcomes: Schema.Array(Outcome),
 		scale: Schema.Literals(["day", "week", "month"]),
 		many: Schema.Boolean,
+		from: Schema.String,
+		to: Schema.String,
 	}),
 	message: Message,
 }).make({
-	init: () => ({ items, outcomes: [], scale: "week", many: false }),
+	init: () => ({ items, outcomes: [], scale: "week", many: false, from: "2026-11-02", to: "2027-03-28" }),
 	update: {
 		RequestedEditTimeline: ($, { request, item, key, value }) =>
 			$.run(
@@ -135,6 +138,7 @@ export const TimelineSection = Html.component({
 					})
 				: $.evolve({ outcomes: (o) => [...o.slice(-20), { _tag: "Refused" as const, request, reason: refused }] }),
 		ChoseScale: ($, { scale }) => $.evolve({ scale }),
+		ChoseRange: ($, { from, to }) => $.evolve({ from, to }),
 		ToggledMany: ($) =>
 			$.evolve({
 				many: !$.model.many,
@@ -150,19 +154,6 @@ export const TimelineSection = Html.component({
 				Toaster(h, {
 					children: [
 						h.div.attrs(sx(gallery.row)).children(
-							h.label.attrs(sx(gallery.note)).children(
-								"Scale ",
-								h.select
-									.value(model.scale)
-									.on("change", ({ value }) =>
-										Message.ChoseScale({ scale: value === "day" ? "day" : value === "month" ? "month" : "week" }),
-									)
-									.children(
-										h.option.attrs({ value: "day" }).children("Days"),
-										h.option.attrs({ value: "week" }).children("Weeks"),
-										h.option.attrs({ value: "month" }).children("Months"),
-									),
-							),
 							h.label
 								.attrs(sx(gallery.note))
 								.children(
@@ -180,8 +171,8 @@ export const TimelineSection = Html.component({
 									view: { start: "start", end: "target" },
 									colorBy: "status",
 									bar: ["lead", "confidence"],
-									from: "2026-11-02",
-									to: "2027-03-28",
+									from: model.from,
+									to: model.to,
 									scale: model.scale,
 									today: "2026-11-29",
 									milestones: [
@@ -196,6 +187,8 @@ export const TimelineSection = Html.component({
 								},
 								onEmit: {
 									RequestedEdit: (e) => Message.RequestedEditTimeline(e),
+									RequestedRange: ({ from, to }) => Message.ChoseRange({ from, to }),
+									RequestedScale: ({ scale }) => Message.ChoseScale({ scale }),
 									RequestedOpen: () => undefined,
 									RequestedCreate: () => undefined,
 									RequestedAction: () => undefined,

@@ -112,6 +112,13 @@ export const BoardProps = Schema.Struct({
 	hiddenColumns: Schema.optional(Schema.Array(Schema.String)),
 	/** a "+" on each column header, emitting `RequestedCreate` with the column's value */
 	create: Schema.optional(Schema.String),
+	/**
+	 * the "+" opens a title field at the top of the column instead: Enter asks for a record with that
+	 * title (`RequestedCreate` with `group` and `title`) and leaves the field open for the next one
+	 */
+	quickAdd: Schema.optional(Schema.Boolean),
+	/** how many cards a column should hold, by its value: `{ doing: 3 }`. A column over its limit says so */
+	limits: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
 	/** show a checkbox on each record, and report the selection */
 	selectable: Schema.optional(Schema.Boolean),
 	/** actions offered on each record, such as archive or delete */
@@ -157,6 +164,11 @@ export const BoardModel = Schema.Struct({
 	/** a shortcut's picker: the field, on the focused card */
 	picking: Schema.NullOr(Schema.Struct({ item: Schema.String, key: Schema.String })),
 	query: Schema.String,
+	/** the columns folded to a narrow strip, by value */
+	collapsed: Schema.Array(Schema.String),
+	/** the column whose quick-add field is open, and what's typed in it */
+	adding: Schema.NullOr(Schema.String),
+	draft: Schema.String,
 })
 export type BoardModel = typeof BoardModel.Type
 
@@ -172,6 +184,11 @@ export const BoardMessage = UiSchema.TaggedEnum({
 	ClickedClearSelection: {},
 	ClickedAction: { action: Schema.String },
 	ClickedCreate: { group: Schema.String },
+	ToggledColumn: { group: Schema.String },
+	UpdatedQuickAdd: { text: Schema.String },
+	SubmittedQuickAdd: {},
+	PressedQuickAddKey: { key: Schema.String },
+	BlurredQuickAdd: {},
 	ClickedDismissRefusal: { request: Schema.String },
 	StartedDrag: { item: Schema.String },
 	EndedDrag: {},
@@ -330,6 +347,7 @@ const pickerItems = (field: Property, value: Value) => {
 // --- commands ----------------------------------------------------------------------------------------
 
 const Card = Html.ref("Board.card", "div")
+const QuickAdd = Html.ref("Board.quickAdd", "input")
 
 const follow = (node: HTMLElement, want: boolean) => {
 	if (!want) return
@@ -499,6 +517,9 @@ const BoardAgent = Agent.contract({
 
 const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
 
+/** a board about a phone wide: one column at a time, swiped between */
+const NARROW = "@container (max-width: 560px)"
+
 const styles = stylex.create({
 	// holds the board and its picker, and passes the board its height so the columns scroll inside it
 	menuHost: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0 },
@@ -507,6 +528,7 @@ const styles = stylex.create({
 		flexDirection: "column",
 		height: "100%",
 		minHeight: 0,
+		containerType: "inline-size",
 		color: color.fg,
 		fontSize: font.base,
 	},
@@ -529,17 +551,21 @@ const styles = stylex.create({
 	board: {
 		display: "flex",
 		alignItems: "stretch",
-		gap: space.lg,
+		gap: { default: space.lg, [NARROW]: space.md },
 		flexGrow: 1,
 		minHeight: 0,
 		overflowX: "auto",
-		padding: space.lg,
+		padding: { default: space.lg, [NARROW]: space.md },
+		// on a phone a column fills most of the width and a swipe settles on the next one
+		scrollSnapType: { default: "none", [NARROW]: "x mandatory" },
+		scrollPaddingInline: space.md,
 	},
 	column: {
 		display: "flex",
 		flexDirection: "column",
 		flexShrink: 0,
-		width: 300,
+		width: { default: 300, [NARROW]: "calc(100cqi - 56px)" },
+		scrollSnapAlign: "start",
 		minHeight: 0,
 		borderRadius: radius.lg,
 		backgroundColor: color.raised,
@@ -571,11 +597,76 @@ const styles = stylex.create({
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
 	},
-	count: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
+	count: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums", flexShrink: 0 },
+	countOver: {
+		paddingInline: space.xs,
+		borderRadius: radius.sm,
+		backgroundColor: `color-mix(in srgb, ${color.warning} 16%, transparent)`,
+		color: color.fg,
+		fontWeight: 500,
+	},
+	headerTools: { display: "flex", alignItems: "center", gap: space.xxs, marginInlineStart: "auto", flexShrink: 0 },
+	// the fold button shows on the header's hover or focus, always on a touch screen
+	fold: {
+		fontSize: font.sm,
+		opacity: {
+			default: 0,
+			":focus-visible": 1,
+			":is(header:hover *)": 1,
+			"@media (hover: none)": 1,
+		},
+	},
+	columnCollapsed: { width: 44, alignItems: "center" },
+	strip: {
+		display: "flex",
+		flexDirection: "column",
+		alignItems: "center",
+		gap: space.sm,
+		flexGrow: 1,
+		width: "100%",
+		paddingBlock: space.md,
+		borderWidth: 0,
+		borderRadius: radius.lg,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontWeight: 500,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	stripLabel: { writingMode: "vertical-rl", maxHeight: 240 },
+	quickAdd: { margin: 0, paddingInline: space.sm, paddingBottom: space.sm, flexShrink: 0 },
+	quickAddInput: {
+		boxSizing: "border-box",
+		width: "100%",
+		height: { default: 40, "@media (pointer: coarse)": 44 },
+		paddingInline: space.md,
+		borderRadius: radius.md,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.lineStrong,
+		backgroundColor: color.overlay,
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		boxShadow: shadow.sm,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	emptyAdd: {
+		display: "flex",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: space.xs,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: { default: color.faint, ":hover": color.fg },
+		fontFamily: "inherit",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
 	add: {
-		marginInlineStart: "auto",
-		width: 28,
-		height: 28,
+		width: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: 28, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.md,
@@ -649,10 +740,10 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		width: 24,
-		height: 24,
+		width: { default: 24, "@media (pointer: coarse)": 40 },
+		height: { default: 24, "@media (pointer: coarse)": 40 },
 		padding: 0,
-		borderWidth: 1,
+		borderWidth: { default: 1, "@media (pointer: coarse)": 0 },
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: radius.md,
@@ -845,6 +936,8 @@ export const Board = Html.component({
 		scroll: null,
 		picking: null,
 		query: "",
+		adding: null,
+		draft: "",
 	}),
 }).make({
 	init: () => ({
@@ -865,6 +958,9 @@ export const Board = Html.component({
 		peek: null,
 		picking: null,
 		query: "",
+		collapsed: [],
+		adding: null,
+		draft: "",
 	}),
 	subscriptions: ($) => [
 		BoardAgent($),
@@ -940,10 +1036,11 @@ export const Board = Html.component({
 				said: `Moved ${recordName(item)} to ${column.group.label}.`,
 			}).emit(BoardEvents.RequestedEdit({ request, item: itemId, key: groupBy, value }))
 			if (target !== undefined) step = step.emit(BoardEvents.RequestedReorder({ item: itemId, before: target }))
-			// the keyboard's focus goes with the card into its new column
+			// the keyboard's focus goes with the card into its new column, which opens if it was folded
 			return follow
 				? step
 						.evolve({
+							collapsed: model.collapsed.filter((g) => g !== to),
 							focus: itemId,
 							following: itemId,
 							scroll: { group: to, to: { target: { _tag: "Key", key: itemId }, align: "nearest", id: model.seq } },
@@ -1101,7 +1198,9 @@ export const Board = Html.component({
 						}
 						// the nearest column with cards, at about the same height
 						for (let c = ci + delta; c >= 0 && c < layout.columns.length; c += delta) {
-							const cards = layout.columns[c]!.items
+							const target = layout.columns[c]!
+							if (model.collapsed.includes(target.group.value)) continue
+							const cards = target.items
 							if (cards.length > 0) return focusOn(cards[Math.min(ri, cards.length - 1)]!)
 						}
 						return $.model
@@ -1151,10 +1250,37 @@ export const Board = Html.component({
 					? $.model
 					: $.emit(BoardEvents.RequestedAction({ action, items }))
 			},
-			ClickedCreate: ({ group }) =>
-				props.create === undefined || props.readOnly !== undefined
-					? $.model
-					: $.emit(BoardEvents.RequestedCreate({ group })),
+			ClickedCreate: ({ group }) => {
+				if (props.create === undefined || props.readOnly !== undefined) return $.model
+				if (props.quickAdd !== true) return $.emit(BoardEvents.RequestedCreate({ group }))
+				return $.evolve({
+					adding: group,
+					draft: model.adding === group ? model.draft : "",
+					collapsed: model.collapsed.filter((g) => g !== group),
+				}).run(HtmlCommand.focus(QuickAdd, () => Component.noop))
+			},
+			ToggledColumn: ({ group }) =>
+				$.evolve({
+					collapsed: model.collapsed.includes(group)
+						? model.collapsed.filter((g) => g !== group)
+						: [...model.collapsed, group],
+					adding: model.adding === group ? null : model.adding,
+				}),
+			UpdatedQuickAdd: ({ text }) => $.evolve({ draft: text }),
+			SubmittedQuickAdd: () => {
+				const title = model.draft.trim()
+				if (model.adding === null) return $.model
+				// an empty Enter is done adding; a title asks for its record and leaves the field for the next
+				if (title === "") return $.evolve({ adding: null, draft: "" })
+				return $.evolve({ draft: "", said: `Asked to add ${title}.` }).emit(
+					BoardEvents.RequestedCreate({ group: model.adding, title }),
+				)
+			},
+			PressedQuickAddKey: ({ key }) =>
+				key === "Escape" && model.adding !== null ? $.evolve({ adding: null, draft: "" }) : $.model,
+			// leaving the field keeps a typed title, so a click elsewhere loses nothing
+			BlurredQuickAdd: () =>
+				model.adding !== null && model.draft.trim() === "" ? $.evolve({ adding: null, draft: "" }) : $.model,
 			ClickedDismissRefusal: ({ request }) =>
 				$.evolve({
 					dismissed: [...model.dismissed.slice(-49), request],
@@ -1479,43 +1605,116 @@ export const Board = Html.component({
 						const over = model.dragging !== null && model.over?.group === group.value
 						const scrollTo = model.scroll?.group === group.value ? model.scroll.to : undefined
 						const sized = { keys: items.map((i) => i.id), itemSize: 96, initialCount: 24, overscan: 4 }
-						return h.section
-							.key(group.value || ":none")
+						const limit = props.limits?.[group.value]
+						const overLimit = limit !== undefined && items.length > limit
+						const countLabel =
+							limit === undefined
+								? `${items.length} ${items.length === 1 ? "card" : "cards"}`
+								: `${items.length} of ${limit} cards${overLimit ? ", over the limit" : ""}`
+						const canAdd = props.create !== undefined && props.readOnly === undefined
+						const collapsed = model.collapsed.includes(group.value)
+						const drop = () =>
+							h.section
+								.key(group.value || ":none")
+								.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
+								.on("dragover", () => BoardMessage.DraggedOver({ group: group.value, item: null, below: true }))
+								.on("drop", ({ data }) =>
+									data[DRAG_TYPE] === undefined
+										? undefined
+										: BoardMessage.DroppedCard({
+												item: data[DRAG_TYPE],
+												group: group.value,
+												on:
+													over && model.over?.before !== null && model.over?.before !== undefined ? model.over.before : null,
+												below: false,
+											}),
+								)
+						// a folded column is a narrow strip that still takes drops; pressing it opens the column
+						if (collapsed) {
+							return drop()
+								.attrs({ "aria-labelledby": headingId, ...sx(styles.column, styles.columnCollapsed, over && styles.columnOver) })
+								.children(
+									h.button
+										.attrs({
+											type: "button",
+											"aria-expanded": "false",
+											"aria-label": `Show ${group.label}, ${countLabel}`,
+											title: `Show ${group.label}`,
+											...sx(styles.strip),
+										})
+										.on("click", BoardMessage.ToggledColumn({ group: group.value }))
+										.children(
+											group.glyph !== undefined && GlyphView(h, group.glyph),
+											h.h3.attrs({ id: headingId, ...sx(styles.headerLabel, styles.stripLabel) }).children(group.label),
+											h.span.attrs({ "aria-hidden": "true", ...sx(styles.count, overLimit && styles.countOver) }).children(
+												limit === undefined ? String(items.length) : `${items.length}/${limit}`,
+											),
+										),
+								)
+						}
+						const composer =
+							model.adding === group.value &&
+							h.form
+								.attrs(sx(styles.quickAdd))
+								.on("submit", BoardMessage.SubmittedQuickAdd(), { preventDefault: true })
+								.children(
+									h.input
+										.ref(QuickAdd)
+										.attrs({
+											type: "text",
+											value: model.draft,
+											placeholder: "Title, then Enter",
+											"aria-label": `${props.create ?? "New"} in ${group.label}`,
+											enterkeyhint: "done",
+											...sx(styles.quickAddInput),
+										})
+										.on("input", ({ value }) => BoardMessage.UpdatedQuickAdd({ text: value }))
+										.on("keydown", ({ key }) => (key === "Escape" ? BoardMessage.PressedQuickAddKey({ key }) : undefined))
+										.on("blur", BoardMessage.BlurredQuickAdd()),
+								)
+						return drop()
 							.attrs({ "aria-labelledby": headingId, ...sx(styles.column, over && styles.columnOver) })
-							.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
-							.on("dragover", () => BoardMessage.DraggedOver({ group: group.value, item: null, below: true }))
-							.on("drop", ({ data }) =>
-								data[DRAG_TYPE] === undefined
-									? undefined
-									: BoardMessage.DroppedCard({
-											item: data[DRAG_TYPE],
-											group: group.value,
-											on:
-												over && model.over?.before !== null && model.over?.before !== undefined ? model.over.before : null,
-											below: false,
-										}),
-							)
 							.children(
 								h.header.attrs(sx(styles.header)).children(
 									group.glyph !== undefined && GlyphView(h, group.glyph),
 									h.h3.attrs({ id: headingId, ...sx(styles.headerLabel) }).children(group.label),
 									h.span
-										.attrs({ "aria-label": `${items.length} cards`, ...sx(styles.count) })
-										.children(String(items.length)),
-									props.create !== undefined &&
-										props.readOnly === undefined &&
+										.attrs({ "aria-label": countLabel, ...sx(styles.count, overLimit && styles.countOver) })
+										.children(limit === undefined ? String(items.length) : `${items.length} / ${limit}`),
+									h.span.attrs(sx(styles.headerTools)).children(
 										h.button
 											.attrs({
 												type: "button",
-												"aria-label": `${props.create} in ${group.label}`,
-												title: props.create,
-												...sx(styles.add),
+												"aria-expanded": "true",
+												"aria-label": `Hide ${group.label}`,
+												title: "Fold column",
+												...sx(styles.add, styles.fold),
 											})
-											.on("click", BoardMessage.ClickedCreate({ group: group.value }))
-											.children("+"),
+											.on("click", BoardMessage.ToggledColumn({ group: group.value }))
+											.children(h.span.attrs({ "aria-hidden": "true" }).children("⇤")),
+										canAdd &&
+											h.button
+												.attrs({
+													type: "button",
+													"aria-label": `${props.create} in ${group.label}`,
+													title: props.create,
+													...sx(styles.add),
+												})
+												.on("click", BoardMessage.ClickedCreate({ group: group.value }))
+												.children("+"),
+									),
 								),
+								composer,
 								items.length === 0
-									? h.div.attrs(sx(styles.empty)).children(draggable ? "Drop a card here" : "No cards")
+									? composer !== false
+										? null
+										: canAdd
+											? h.button
+													.attrs({ type: "button", ...sx(styles.empty, styles.emptyAdd) })
+													.on("click", BoardMessage.ClickedCreate({ group: group.value }))
+													.attrs({ "aria-label": `${props.create} in ${group.label}` })
+												.children(h.span.attrs({ "aria-hidden": "true" }).children("+"), props.create!)
+											: h.div.attrs(sx(styles.empty)).children(draggable ? "Drop a card here" : "No cards")
 									: VirtualList(h, {
 											key: group.value || ":none",
 											props: scrollTo === undefined ? sized : { ...sized, scrollTo },
