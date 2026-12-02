@@ -180,3 +180,18 @@ Tests: `test/browser/app-shell.browser.ts` (“moves focus to the button that br
 | ↓↓ Enter on Halcyon Health | Switched; trigger reads “Halcyon Health, account menu”; focus back on it | — |
 | 390px | Menu flips above the trigger and fits | Rows and trigger 40px on coarse pointers |
 | No workspace (a personal assistant) | Button shows the person; no Workspaces group | Example `person-only.ts` |
+
+## search
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Catalog promises “recent searches” | Not built: an empty field showed only a hint | `recent` prop: up to five, blanks and repeats dropped, listed as combobox options before anything is typed. ↓/↑ move, Enter or a click searches again (`ClickedRecent`). `src/kit/Search.ts` |
+| Type “sign”, ↓↓, ↑ | Active row follows; `aria-activedescendant` set | — |
+| Enter on a result | `RequestedOpen`; demo says “Opened “Onboarding emails go out twice”” | — |
+| “zzqq” | “No results for “zzqq”. Search only shows what you can open. Try other words, or every source.” | — |
+| Escape | Clears the field, focus stays | — |
+| Ask AI, then Stop | Busy while streaming; stopped answer keeps its text with “Stopped before the end.” | — |
+| Clear the field after searching | Recent list showed an empty row | Demo only records searches with words; the component drops blanks too |
+| Docs | Gallery only | `search/` folder: demo with recent searches kept by the app, and usage |
+
+Tests: `test/search.test.ts` (“lists recent searches in an empty field…”).

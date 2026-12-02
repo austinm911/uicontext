@@ -78,12 +78,25 @@ export const SearchProps = Schema.Struct({
 	placeholder: Schema.optional(Schema.String),
 	/** shown before anything is typed */
 	hint: Schema.optional(Schema.String),
+	/**
+	 * the person's recent searches, latest first: listed before anything is typed, and picking one
+	 * searches it again. The app keeps them, from `RequestedSearch`.
+	 */
+	recent: Schema.optional(Schema.Array(Schema.String)),
 	/** the locale counts and dates are written in, such as "en-US"; the browser's by default */
 	locale: Schema.optional(Schema.String),
 	/** this search's id for agents, unique on the page */
 	agentId: Schema.optional(Schema.String),
 })
 export type SearchProps = typeof SearchProps.Type
+
+/** The recent searches listed while the field is empty, as option ids. */
+const RECENT = "recent:"
+const RECENT_LIMIT = 5
+const recentOf = (props: SearchProps, draft: string) =>
+	draft.trim() === "" && props.query.trim() === ""
+		? [...new Set((props.recent ?? []).map((q) => q.trim()).filter((q) => q !== ""))].slice(0, RECENT_LIMIT)
+		: []
 
 const resultVisible = (props: SearchProps, id: string) =>
 	props.query.trim() !== "" && props.results.some((result) => result.id === id)
@@ -99,6 +112,7 @@ const SearchMessage = UiSchema.TaggedEnum({
 	ToggledSource: { id: Schema.String },
 	HoveredResult: { id: Schema.String },
 	OpenedResult: { id: Schema.String },
+	ClickedRecent: { query: Schema.String },
 	ClickedAsk: {},
 	ClickedStop: {},
 })
@@ -316,6 +330,20 @@ const styles = stylex.create({
 	},
 	mark: { backgroundColor: "transparent", color: color.fg, fontWeight: 600 },
 	hint: { margin: 0, color: color.faint },
+	recent: { display: "flex", flexDirection: "column", gap: space.xs },
+	recentTitle: { margin: 0, paddingInline: space.md, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	recentRow: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.md,
+		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
+		paddingInline: space.md,
+		borderRadius: radius.md,
+		cursor: "pointer",
+		fontSize: font.base,
+	},
+	recentIcon: { color: color.faint, fontSize: font.sm },
+	recentText: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 })
 
 // --- the component -----------------------------------------------------------------------------------
@@ -344,6 +372,26 @@ export const Search = Html.component({
 			return $.emit(SearchEvents.RequestedSearch({ query: $.model.draft, sources }))
 		},
 		PressedKey: ($, { key }) => {
+			const recent = recentOf($.props, $.model.draft)
+			if (recent.length > 0) {
+				// before anything is typed, the arrows move through recent searches and Enter runs one
+				const ids = recent.map((q) => RECENT + q)
+				const at = ids.indexOf($.model.active ?? "")
+				switch (key) {
+					case "ArrowDown":
+						return $.evolve({ active: ids[at + 1] ?? ids[0]! })
+					case "ArrowUp":
+						return $.evolve({ active: at <= 0 ? null : ids[at - 1]! })
+					case "Enter": {
+						const picked = at < 0 ? undefined : recent[at]
+						return picked === undefined
+							? $.model
+							: $.evolve({ draft: picked, active: null }).emit(SearchEvents.RequestedSearch({ query: picked, sources: $.props.selected ?? [] }))
+					}
+					default:
+						return $.model
+				}
+			}
 			const results = $.props.query.trim() === "" ? [] : $.props.results
 			const index = results.findIndex((r) => r.id === $.model.active)
 			const move = (to: SearchResult | undefined) =>
@@ -361,7 +409,12 @@ export const Search = Html.component({
 					return $.model
 			}
 		},
-		HoveredResult: ($, { id }) => resultVisible($.props, id) && $.model.active !== id ? $.evolve({ active: id }) : $.model,
+		HoveredResult: ($, { id }) =>
+			(resultVisible($.props, id) || recentOf($.props, $.model.draft).some((q) => RECENT + q === id)) && $.model.active !== id
+				? $.evolve({ active: id })
+				: $.model,
+		ClickedRecent: ($, { query }) =>
+			$.evolve({ draft: query, active: null }).emit(SearchEvents.RequestedSearch({ query, sources: $.props.selected ?? [] })),
 		OpenedResult: ($, { id }) =>
 			resultVisible($.props, id) ? $.evolve({ active: id }).emit(SearchEvents.RequestedOpen({ id })) : $.model,
 		ClickedAsk: ($) => $.emit(SearchEvents.RequestedAsk({ query: $.props.query })),
@@ -372,7 +425,11 @@ export const Search = Html.component({
 		const label = props.label ?? "Search"
 		const listId = h.id("results")
 		const optionId = (id: string) => h.id("result", id)
-		const activeId = model.active !== null && resultVisible(props, model.active) ? model.active : null
+		const recent = recentOf(props, model.draft)
+		const activeId =
+			model.active !== null && (resultVisible(props, model.active) || recent.some((q) => RECENT + q === model.active))
+				? model.active
+				: null
 		const selected = props.selected ?? []
 		const sources = props.sources ?? []
 		const answer = props.answer ?? null
@@ -438,9 +495,33 @@ export const Search = Html.component({
 							.children(`✦ Ask AI about “${props.query}”`),
 					)
 
+		const recentList = h.div.attrs(sx(styles.recent)).children(
+			h.p.attrs({ id: h.id("recent-label"), ...sx(styles.recentTitle) }).children("Recent searches"),
+			h.ul
+				.attrs({ id: listId, role: "listbox", "aria-labelledby": h.id("recent-label"), ...sx(styles.list) })
+				.children(
+					...recent.map((q) => {
+						const id = RECENT + q
+						return h.li
+							.key(id)
+							.attrs({
+								id: optionId(id),
+								role: "option",
+								"aria-selected": String(activeId === id),
+								...sx(styles.recentRow, activeId === id && styles.resultActive),
+							})
+							.on("pointermove", SearchMessage.HoveredResult({ id }))
+							.on("click", SearchMessage.ClickedRecent({ query: q }))
+							.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.recentIcon) }).children("↺"), h.span.attrs(sx(styles.recentText)).children(q))
+					}),
+				),
+		)
+
 		const body =
 			query === ""
-				? props.hint !== undefined && h.p.attrs(sx(styles.hint)).children(props.hint)
+				? recent.length > 0
+					? recentList
+					: props.hint !== undefined && h.p.attrs(sx(styles.hint)).children(props.hint)
 				: props.status === "loading" && props.results.length === 0
 					? Skeleton(h, { label: "Searching", shape: "rows", count: 4 })
 					: props.status === "ready" && props.results.length === 0
@@ -514,7 +595,7 @@ export const Search = Html.component({
 							autocomplete: "off",
 							"aria-label": label,
 							placeholder: props.placeholder ?? "Search…",
-							"aria-expanded": String(props.results.length > 0 && query !== ""),
+							"aria-expanded": String((props.results.length > 0 && query !== "") || recent.length > 0),
 							"aria-controls": listId,
 							"aria-autocomplete": "list",
 							"aria-activedescendant": activeId === null ? undefined : optionId(activeId),
