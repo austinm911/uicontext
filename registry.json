@@ -7227,6 +7227,11 @@
           "target": "~/src/ui/uicontext/components/kit/InlineDatabase.ts"
         },
         {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
           "path": "src/kit/PageTitle.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/PageTitle.ts"
