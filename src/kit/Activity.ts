@@ -336,7 +336,8 @@ const styles = stylex.create({
 		textDecoration: { default: "none", ":hover": "underline" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	restore: { minHeight: { default: null, "@media (pointer: coarse)": 40 } },
+	// a fingertip gets 40px to press without the entry's line growing to 40px
+	restore: { minHeight: { default: null, "@media (pointer: coarse)": 40 }, marginBlock: { default: null, "@media (pointer: coarse)": -9 } },
 })
 
 const MARKS = { person: "", agent: "✦", routine: "↻", integration: "⇄", system: "⚙" } as const
