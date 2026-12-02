@@ -51,11 +51,11 @@ export const DailyBriefing = Html.component({
 			const bad = draft.schedules.find((s) => !hasTime(s))
 			return bad !== undefined
 				? $.evolve({ outcome: refused("save", `“${bad}” needs a time, like “Every weekday at 9:00 AM”.`) })
-				: $.evolve({ outcome: pending("save") }).run(Save({ draft }))
+				: $.evolve({ outcome: pending("save") }).run(Save.make({ draft }))
 		},
 		CompletedSave: ($, { draft }) => $.evolve({ routine: draft, outcome: accepted("save") }),
 		RequestedActive: ($, { active }) => $.evolve({ active }),
-		RequestedTestRun: ($) => $.evolve({ outcome: pending("test") }).run(TestRun()),
+		RequestedTestRun: ($) => $.evolve({ outcome: pending("test") }).run(TestRun.make({})),
 		CompletedTestRun: ($, { at }) => $.evolve({ outcome: accepted("test"), now: at, runs: (runs) => [{ id: `r${runs.length}`, at, status: "succeeded" }, ...runs] }),
 		RequestedDelete: ($) => $.model,
 	},

@@ -28,8 +28,8 @@ export const ScreenPreview = Html.component({
 }).make({
 	init: () => ({ control: "offered" as const, busy: false }),
 	update: {
-		ClickedTakeOver: ($) => $.evolve({ busy: true }).run(HandOver({ control: "person" })),
-		ClickedHandBack: ($) => $.evolve({ busy: true }).run(HandOver({ control: "agent" })),
+		ClickedTakeOver: ($) => $.evolve({ busy: true }).run(HandOver.make({ control: "person" })),
+		ClickedHandBack: ($) => $.evolve({ busy: true }).run(HandOver.make({ control: "agent" })),
 		CompletedControl: ($, { control }) => $.evolve({ control, busy: false }),
 	},
 	view: (h, model) => h.div.attrs(sx(styles.panel)).children(ComputerPreview(h, {

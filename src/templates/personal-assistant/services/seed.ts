@@ -38,7 +38,7 @@ const mail = (open: Extract<Page, { _tag: "Mail" }>["open"], others: ReadonlyArr
 export const tabs = {
 	invoice: {
 		id: "invoice", title: "Invoice 4410 · Ledger", url: "https://ledger.harborpine.example/invoices/4410", mark: { letter: "L", tone: "indigo" },
-		page: { _tag: "Invoice", number: "4410", customer: "Alder Supply Co.", status: "Overdue · 18 days", issued: "Oct 15, 2026", due: "Nov 14, 2026",
+		page: { _tag: "Invoice", number: "4410", customer: "Alder Supply Co.", status: "Overdue · 18 days", tone: "overdue", issued: "Oct 15, 2026", due: "Nov 14, 2026",
 			lines: [{ label: "Packaging film, 40 rolls", amount: "$1,480.00" }, { label: "Delivery", amount: "$440.00" }], total: "$1,920.00" },
 	},
 	remittance: {
@@ -108,11 +108,11 @@ const invoiceIn = (text: string) => {
 const invoiceScript = (text: string): Script => {
 	const { number, customer } = invoiceIn(text)
 	const first = customer.split(" ")[0]!
-	const invoice: Tab = {
-		id: "invoice", title: `Invoice ${number} · Ledger`, url: `https://ledger.harborpine.example/invoices/${number}`, mark: { letter: "L", tone: "indigo" },
-		page: { _tag: "Invoice", number, customer, status: "Overdue · 50 days", tone: "overdue", issued: "Oct 3, 2026", due: "Oct 13, 2026",
-			lines: [{ label: "Produce boxes, 120", amount: "$2,016.00" }, { label: "Delivery", amount: "$124.00" }], total: "$2,140.00" },
+	const page: Extract<Page, { _tag: "Invoice" }> = {
+		_tag: "Invoice", number, customer, status: "Overdue · 50 days", tone: "overdue", issued: "Oct 3, 2026", due: "Oct 13, 2026",
+		lines: [{ label: "Produce boxes, 120", amount: "$2,016.00" }, { label: "Delivery", amount: "$124.00" }], total: "$2,140.00",
 	}
+	const invoice: Tab = { id: "invoice", title: `Invoice ${number} · Ledger`, url: `https://ledger.harborpine.example/invoices/${number}`, mark: { letter: "L", tone: "indigo" }, page }
 	const paid = /\bpaid\b/iu.test(text)
 	if (paid) {
 		return {
@@ -129,7 +129,7 @@ const invoiceScript = (text: string): Script => {
 			ask: { title: `Match the payment to invoice ${number}`, tool: "ledger.payments.match", approve: "Approve", fields: [{ label: "Invoice", value: `${number} · ${customer} · $2,140.00` }, { label: "Payment", value: "Nov 24 · $2,140.00" }] },
 			done: {
 				title: `Invoice ${number} is paid.`, lines: ["Matched to the Nov 24 payment.", "No reminder will go out."], reply: "",
-				tab: { ...invoice, page: { ...invoice.page, status: "Paid · Nov 24", tone: "paid", lines: [...invoice.page.lines, { label: `Paid Nov 24 · ${customer}`, amount: "−$2,140.00" }], total: "$0.00" } },
+				tab: { ...invoice, page: { ...page, status: "Paid · Nov 24", tone: "paid", lines: [...page.lines, { label: `Paid Nov 24 · ${customer}`, amount: "−$2,140.00" }], total: "$0.00" } },
 			},
 		}
 	}

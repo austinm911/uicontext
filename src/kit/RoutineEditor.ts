@@ -253,12 +253,12 @@ export const RoutineEditor = Html.component({
 			),
 			h.div.attrs(sx(styles.field)).children(
 				h.label.attrs({ for: id("name"), ...sx(styles.label) }).children("Name"),
-				h.input.attrs({ id: id("name"), type: "text", readonly: editable ? undefined : true, autocomplete: "off", ...sx(field.input, styles.input) })
+				h.input.attrs({ id: id("name"), type: "text", readonly: editable ? undefined : "", autocomplete: "off", ...sx(field.input, styles.input) })
 					.value(draft.name).on("input", ({ value }) => RoutineEditorMessage.UpdatedName({ value })),
 			),
 			h.div.attrs(sx(styles.field)).children(
 				h.label.attrs({ for: id("instruction"), ...sx(styles.label) }).children("Instruction"),
-				h.textarea.attrs({ id: id("instruction"), readonly: editable ? undefined : true, rows: 5, ...sx(field.input, styles.instruction) })
+				h.textarea.attrs({ id: id("instruction"), readonly: editable ? undefined : "", rows: "5", ...sx(field.input, styles.instruction) })
 					.value(draft.instruction).on("input", ({ value }) => RoutineEditorMessage.UpdatedInstruction({ value })),
 			),
 			h.div.attrs({ role: "group", "aria-labelledby": id("when"), ...sx(styles.field) }).children(
@@ -268,7 +268,7 @@ export const RoutineEditor = Html.component({
 						h.li.key(`s${index}`).attrs(sx(styles.schedule)).children(
 							Icon(h, clock),
 							h.input.ref(ScheduleInput.at(String(index))).attrs({
-								type: "text", readonly: editable ? undefined : true, placeholder: "Every weekday at 9:00 AM", autocomplete: "off",
+								type: "text", readonly: editable ? undefined : "", placeholder: "Every weekday at 9:00 AM", autocomplete: "off",
 								"aria-label": `Schedule ${index + 1}`, ...sx(field.bare, styles.scheduleInput),
 							}).value(schedule).on("input", ({ value }) => RoutineEditorMessage.UpdatedSchedule({ index, value })),
 							editable && draft.schedules.length > 1 && h.button.attrs({ type: "button", "aria-label": `Remove “${schedule || "empty schedule"}”`, title: "Remove", ...sx(styles.iconButton) })

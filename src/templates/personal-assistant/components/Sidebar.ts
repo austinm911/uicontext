@@ -117,7 +117,7 @@ export const Sidebar = <M>(h: Html.H<M>, options: SidebarOptions<M>) => {
 			}),
 		),
 		h.a.attrs({ href: newHref, ...sx(...buttonStyle({ size: "md" }), styles.newTask) }).children(TemplateIcon(h, "plus", 15), "New task"),
-		options.searchOpen && h.input.attrs({ type: "search", placeholder: "Search tasks", "aria-label": "Search tasks", autofocus: true, autocomplete: "off", ...sx(field.input, styles.search) })
+		options.searchOpen && h.input.attrs({ type: "search", placeholder: "Search tasks", "aria-label": "Search tasks", autofocus: "", autocomplete: "off", ...sx(field.input, styles.search) })
 			.value(options.query).on("input", ({ value }) => options.onQuery(value)),
 		h.div.attrs(sx(styles.scroll)).children(
 			overview !== undefined && assistants.length === 0

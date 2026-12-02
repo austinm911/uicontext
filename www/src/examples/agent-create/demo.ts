@@ -33,7 +33,7 @@ export const MakeAnAgent = Html.component({
 }).make({
 	init: () => ({ outcome: null, made: null }),
 	update: {
-		SubmittedAgent: ($, { name }) => $.evolve({ outcome: pending("create") }).run(Create({ name })),
+		SubmittedAgent: ($, { name }) => $.evolve({ outcome: pending("create") }).run(Create.make({ name })),
 		CompletedCreate: ($, { name, taken }) => taken
 			? $.evolve({ outcome: refused("create", `You already have an agent called ${name}.`) })
 			: $.evolve({ outcome: accepted("create"), made: name }),

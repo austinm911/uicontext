@@ -53,7 +53,7 @@ export const PluginsPage = Html.component({
 }).make({
 	init: () => ({ connected: ["mail", "calendar", "crm"], connecting: [] }),
 	update: {
-		RequestedConnectPlugin: ($, { plugin }) => $.evolve({ connecting: (all) => [...all, plugin] }).run(Connect({ plugin })),
+		RequestedConnectPlugin: ($, { plugin }) => $.evolve({ connecting: (all) => [...all, plugin] }).run(Connect.make({ plugin })),
 		CompletedConnect: ($, { plugin }) => $.evolve({ connecting: (all) => all.filter((p) => p !== plugin), connected: (all) => [...all, plugin] }),
 		RequestedDisconnectPlugin: ($, { plugin }) => $.evolve({ connected: (all) => all.filter((p) => p !== plugin) }),
 	},

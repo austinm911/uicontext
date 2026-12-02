@@ -105,7 +105,10 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 								)
 								: entry.status === "stopped" && h.p.attrs(sx(styles.stopped)).children("Stopped."),
 						entry.text !== "" && entry.status === "stopped" && h.p.attrs(sx(styles.stopped)).children("Stopped."),
-						entry.files.map((file) => FileCard(h, { file: { ...file, href: `data:text/plain,${encodeURIComponent(file.name)}` }, locale: "en-US" })
+						entry.files.map((file) => FileCard(h, {
+							file: { id: file.id, name: file.name, size: file.size, ...(file.detail === undefined ? {} : { detail: file.detail }), href: `data:text/plain,${encodeURIComponent(file.name)}` },
+							locale: "en-US",
+						})
 							.key(file.id)),
 					)),
 				}))

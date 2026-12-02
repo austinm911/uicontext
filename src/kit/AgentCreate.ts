@@ -73,7 +73,7 @@ const CreateAgent = Agent.contract({
 	label: () => "New agent",
 	snapshot: {
 		schema: Schema.Struct({ name: Schema.String, persona: Persona, suggestions: Schema.Array(Schema.String) }),
-		from: (model, props) => ({ name: model.name, persona: faceOf(model, props), suggestions: props.suggestions.map((s) => s.name) }),
+		from: (model: AgentCreateModel, props: AgentCreateProps) => ({ name: model.name, persona: faceOf(model, props), suggestions: props.suggestions.map((s) => s.name) }),
 	},
 	actions: {
 		RequestedCreate: { description: "Create an agent with a name, optionally a color and shape, and its job as its first message", consequential: true },
@@ -180,7 +180,7 @@ export const AgentCreate = Html.component({
 		// ids and radio groups are per pane, so two panes on a page stay apart
 		const uid = props.agentId ?? "agent-create"
 		return h.div.attrs(sx(styles.root)).children(
-			h.form.attrs({ novalidate: true, "aria-label": "New agent", ...sx(styles.form) }).on("submit", AgentCreateMessage.SubmittedForm(), { preventDefault: true }).children(
+			h.form.attrs({ novalidate: "", "aria-label": "New agent", ...sx(styles.form) }).on("submit", AgentCreateMessage.SubmittedForm(), { preventDefault: true }).children(
 				h.div.attrs(sx(styles.stage)).children(
 					PersonaAvatar(h, { persona: face, size: "xl", state: "idle", label: `${personaWords.color[face.color]} ${personaWords.shape[face.shape].toLowerCase()}`, style: styles.face }),
 				),
@@ -205,7 +205,7 @@ export const AgentCreate = Html.component({
 				),
 				h.div.attrs(sx(styles.name)).children(
 					h.label.attrs({ for: `${uid}-name`, ...sx(styles.label) }).children("Name"),
-					h.input.attrs({ id: `${uid}-name`, type: "text", autocomplete: "off", maxlength: 40, ...sx(field.input, styles.input) })
+					h.input.attrs({ id: `${uid}-name`, type: "text", autocomplete: "off", maxlength: "40", ...sx(field.input, styles.input) })
 						.value(model.name)
 						.on("input", ({ value }) => AgentCreateMessage.UpdatedName({ value })),
 				),

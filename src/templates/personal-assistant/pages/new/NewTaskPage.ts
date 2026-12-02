@@ -74,7 +74,7 @@ const NewTaskAgent = Agent.contract({
 	label: () => "New task",
 	snapshot: {
 		schema: Schema.Struct({ assistant: Schema.String, assistants: Schema.Array(Schema.String) }),
-		from: (model, props) => ({ assistant: chosen(model, props), assistants: props.assistants.map((a) => a.id) }),
+		from: (model: NewTaskPageModel, props: NewTaskPageProps) => ({ assistant: chosen(model, props), assistants: props.assistants.map((a) => a.id) }),
 	},
 	actions: { RequestedTask: { description: "Start a task: the assistant's id and the problem in plain words", consequential: true } },
 })
