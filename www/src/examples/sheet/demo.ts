@@ -19,6 +19,10 @@ const styles = stylex.create({
 
 const labels = ["Bug", "Feature", "Design", "Performance"]
 
+const anyOf = new Intl.ListFormat("en", { type: "disjunction" })
+const summary = ({ labels, assignee }: { readonly labels: ReadonlyArray<string>; readonly assignee: string }) =>
+	`Showing ${labels.length === 0 ? "every" : anyOf.format(labels)} issue${labels.length === 0 ? "" : "s"}${assignee === "" ? "" : ` for ${assignee}`}.`
+
 const Message = UiSchema.TaggedEnum({
 	RequestedOpen: {},
 	RequestedClose: {},
@@ -31,24 +35,21 @@ export const FilterSheet = Html.component({
 	name: "FilterSheet",
 	model: Schema.Struct({
 		open: Schema.Boolean,
+		// the draft in the sheet; Cancel throws it away, Apply keeps it
 		labels: Schema.Array(Schema.String),
 		assignee: Schema.String,
-		applied: Schema.String,
+		applied: Schema.Struct({ labels: Schema.Array(Schema.String), assignee: Schema.String }),
 	}),
 	message: Message,
 }).make({
-	init: () => ({ open: false, labels: ["Bug"], assignee: "", applied: "Showing every issue." }),
+	init: () => ({ open: false, labels: ["Bug"], assignee: "", applied: { labels: ["Bug"], assignee: "" } }),
 	update: {
-		RequestedOpen: ($) => $.evolve({ open: true }),
+		RequestedOpen: ($) => $.evolve({ open: true, labels: $.model.applied.labels, assignee: $.model.applied.assignee }),
 		RequestedClose: ($) => $.evolve({ open: false }),
 		ToggledLabel: ($, { label, checked }) =>
 			$.evolve({ labels: (list) => (checked ? [...list, label] : list.filter((l) => l !== label)) }),
 		ChangedAssignee: ($, { assignee }) => $.evolve({ assignee }),
-		ClickedApply: ($) =>
-			$.evolve({
-				open: false,
-				applied: `Showing ${$.model.labels.length === 0 ? "every label" : $.model.labels.join(", ")}${$.model.assignee.trim() === "" ? "" : ` for ${$.model.assignee.trim()}`}.`,
-			}),
+		ClickedApply: ($) => $.evolve({ open: false, applied: { labels: $.model.labels, assignee: $.model.assignee.trim() } }),
 	},
 	view: (h, model) =>
 		h.div.attrs(sx(styles.center)).children(
@@ -81,7 +82,7 @@ export const FilterSheet = Html.component({
 					Button(h, { tone: "primary" }).on("click", Message.ClickedApply()).children("Apply filters"),
 				],
 			}),
-			h.p.attrs({ role: "status", ...sx(styles.status) }).children(model.applied),
+			h.p.attrs({ role: "status", ...sx(styles.status) }).children(summary(model.applied)),
 		),
 })
 

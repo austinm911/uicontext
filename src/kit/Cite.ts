@@ -49,6 +49,7 @@ const KIND_MARK = new Map([
 
 const shownHover = ":hover:not([data-dismissed])"
 const shownFocus = ":focus-within:not([data-dismissed])"
+const nearEnd = ":is([data-end])"
 
 /**
  * Escape hides a chip's source card while the pointer or focus is still on it, as a hover card must
@@ -65,14 +66,28 @@ const DismissCard = Mount.makeStream("Cite.DismissCard", {}, (node: HTMLElement)
 					event.preventDefault()
 				}
 				const reset = () => node.removeAttribute("data-dismissed")
+				// a card that would run past the window, or past a container that clips it, lines up with
+				// the chip's end instead (on a phone the card is a strip along the bottom of the screen)
+				const place = () => {
+					let edge = window.innerWidth
+					for (let up = node.parentElement; up !== null; up = up.parentElement) {
+						if (getComputedStyle(up).overflowX !== "visible") edge = Math.min(edge, up.getBoundingClientRect().right)
+					}
+					const room = edge - node.getBoundingClientRect().left
+					node.toggleAttribute("data-end", window.innerWidth > 480 && room < 300 + 8)
+				}
 				const left = (event: FocusEvent) => {
 					if (!(event.relatedTarget instanceof Node && node.contains(event.relatedTarget))) reset()
 				}
 				document.addEventListener("keydown", keydown)
+				node.addEventListener("pointerenter", place)
+				node.addEventListener("focusin", place)
 				node.addEventListener("pointerleave", reset)
 				node.addEventListener("focusout", left)
 				return () => {
 					document.removeEventListener("keydown", keydown)
+					node.removeEventListener("pointerenter", place)
+					node.removeEventListener("focusin", place)
 					node.removeEventListener("pointerleave", reset)
 					node.removeEventListener("focusout", left)
 				}
@@ -124,8 +139,8 @@ const styles = stylex.create({
 		position: { default: "absolute", "@media (max-width: 480px)": "fixed" },
 		zIndex: 20,
 		bottom: { default: "calc(100% + 6px)", "@media (max-width: 480px)": space.sm },
-		insetInlineStart: { default: 0, "@media (max-width: 480px)": space.sm },
-		insetInlineEnd: { default: "auto", "@media (max-width: 480px)": space.sm },
+		insetInlineStart: { default: 0, [stylex.when.ancestor(nearEnd, citeHost)]: "auto", "@media (max-width: 480px)": space.sm },
+		insetInlineEnd: { default: "auto", [stylex.when.ancestor(nearEnd, citeHost)]: 0, "@media (max-width: 480px)": space.sm },
 		boxSizing: "border-box",
 		width: { default: "max-content", "@media (max-width: 480px)": "auto" },
 		maxWidth: { default: "min(300px, calc(100vw - 16px))", "@media (max-width: 480px)": "none" },
@@ -145,10 +160,20 @@ const styles = stylex.create({
 		textAlign: "start",
 		pointerEvents: "none",
 		// shown while its chip is hovered or focused, unless Escape dismissed it (`DismissCard`)
-		visibility: { default: "hidden", [stylex.when.ancestor(shownHover, citeHost)]: "visible", [stylex.when.ancestor(shownFocus, citeHost)]: "visible" },
-		opacity: { default: 0, [stylex.when.ancestor(shownHover, citeHost)]: 1, [stylex.when.ancestor(shownFocus, citeHost)]: 1 },
-		translate: { default: "0 2px", [stylex.when.ancestor(shownHover, citeHost)]: "0 0", [stylex.when.ancestor(shownFocus, citeHost)]: "0 0" },
-		transitionProperty: "opacity, translate, visibility",
+		// hidden, it takes no room, so a card near the edge never makes its container scroll sideways
+		display: { default: "none", [stylex.when.ancestor(shownHover, citeHost)]: "block", [stylex.when.ancestor(shownFocus, citeHost)]: "block" },
+		opacity: {
+			default: 0,
+			[stylex.when.ancestor(shownHover, citeHost)]: { default: 1, "@starting-style": 0 },
+			[stylex.when.ancestor(shownFocus, citeHost)]: { default: 1, "@starting-style": 0 },
+		},
+		translate: {
+			default: "0 2px",
+			[stylex.when.ancestor(shownHover, citeHost)]: { default: "0 0", "@starting-style": "0 2px" },
+			[stylex.when.ancestor(shownFocus, citeHost)]: { default: "0 0", "@starting-style": "0 2px" },
+		},
+		transitionProperty: "opacity, translate, display",
+		transitionBehavior: "allow-discrete",
 		transitionDuration: motion.fast,
 		transitionDelay: { default: "0s", [stylex.when.ancestor(":hover", citeHost)]: "120ms" },
 	},

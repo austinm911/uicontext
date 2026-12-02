@@ -91,3 +91,23 @@ it("leaves a modified result link to the browser and opens once for a plain clic
 		await dispose()
 	}
 })
+
+const sources = [{ id: "pages", label: "Pages", count: 1284 }, { id: "issues", label: "Issues", count: 0 }]
+
+it("shows source counts only for a query, written with separators", async () => {
+	const before = mount(Search, { query: "", status: "idle", results: [], sources })
+	try {
+		const pages = await find<HTMLButtonElement>(before.root, "[aria-label='Filter by source'] button:nth-child(2)")
+		expect(pages.textContent).toBe("Pages")
+	} finally {
+		await before.dispose()
+	}
+	const after = mount(Search, { query: "launch", status: "ready", results: [], sources })
+	try {
+		const pages = await find<HTMLButtonElement>(after.root, "[aria-label='Filter by source'] button:nth-child(2)")
+		expect(pages.textContent).toBe("Pages1,284")
+		await until(() => after.root.textContent?.includes("Try other words.") === true, "with no source filtered, the hint doesn't offer every source")
+	} finally {
+		await after.dispose()
+	}
+})

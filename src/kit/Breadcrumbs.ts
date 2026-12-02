@@ -56,6 +56,8 @@ const styles = stylex.create({
 	// whole (a factor under 1 left alone shrinks only part of the way), and the cap sits on the step
 	// inside, since a max-width on the item would hold it at the cap in a narrow row
 	itemLast: { flexShrink: 1, minWidth: 0 },
+	// the folded steps are one fixed button: as wide as it is, with no room to spare after it
+	itemFolded: { flexShrink: 0, minWidth: "auto" },
 	step: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -111,7 +113,7 @@ export const Breadcrumbs = Html.component({
 					const isLast = step !== null && step.id === last?.id && index === shown.length - 1
 					const sep = index > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }).children("/")
 					if (step === null) {
-						return h.li.key("folded").attrs(sx(styles.item)).children(
+						return h.li.key("folded").attrs(sx(styles.item, styles.itemFolded)).children(
 							sep,
 							Menu(h, {
 								props: {

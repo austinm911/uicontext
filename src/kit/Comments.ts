@@ -345,6 +345,8 @@ const styles = stylex.create({
 	},
 	tool: {
 		height: { default: 24, "@media (pointer: coarse)": 40 },
+		// a fingertip gets 40px to press without the head growing to 40px tall
+		marginBlock: { default: 0, "@media (pointer: coarse)": -9 },
 		minWidth: { default: 0, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
@@ -486,9 +488,10 @@ const styles = stylex.create({
 	// the picker of a comment nobody reacted to yet waits for hover or focus, like the tools
 	idleReact: {
 		marginInlineStart: "auto",
+		marginBlock: { default: 0, "@media (pointer: coarse)": -9 },
 		opacity: { default: 0, ":focus-within": 1, ":has([data-popup-open])": 1, [stylex.when.ancestor(":hover")]: 1, "@media (hover: none)": 1 },
 	},
-	idleReactAfterTools: { marginInlineStart: 0 },
+	toolsAfterReact: { marginInlineStart: 0 },
 	fold: {
 		alignSelf: "flex-start",
 		marginInline: space.xl,
@@ -858,11 +861,13 @@ export const Comments = Html.component({
 							saving
 								? h.span.attrs(sx(styles.meta)).children(changed.body === null ? "Deleting…" : "Saving…")
 								: comment.edited === true && h.span.attrs(sx(styles.meta)).children("(edited)"),
+							// the picker and the tools stay together, so a narrow head wraps them as one group
+							idleReactions && h.span.attrs(sx(styles.idleReact)).children(reactionsView),
 							comment.mine === true &&
 								!editing &&
 								!deleting &&
 								!saving &&
-								h.span.attrs(sx(styles.tools)).children(
+								h.span.attrs(sx(styles.tools, idleReactions && styles.toolsAfterReact)).children(
 									h.button
 										.ref(EditButton.at(comment.id))
 										.attrs({ type: "button", "aria-label": "Edit comment", ...sx(styles.tool) })
@@ -874,7 +879,6 @@ export const Comments = Html.component({
 										.on("click", CommentsMessage.ClickedDelete({ comment: comment.id }))
 										.children("Delete"),
 								),
-							idleReactions && h.span.attrs(sx(styles.idleReact, comment.mine === true && !deleting && !saving && styles.idleReactAfterTools)).children(reactionsView),
 						),
 						editing
 							? h.form
