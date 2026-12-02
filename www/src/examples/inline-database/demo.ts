@@ -54,21 +54,25 @@ const Message = UiSchema.TaggedEnum({
 
 export const HiringTracker = Html.component({
 	name: "HiringTracker",
-	model: Schema.Struct({ title: Schema.String, view: Schema.String, records: Schema.Array(Item) }),
+	model: Schema.Struct({ title: Schema.String, view: Schema.String, records: Schema.Array(Item), added: Schema.NullOr(Schema.String) }),
 	message: Message,
 }).make({
-	init: () => ({ title: "Hiring tracker", view: "all", records: seed }),
+	init: () => ({ title: "Hiring tracker", view: "all", records: seed, added: null }),
 	update: {
 		PickedView: ($, { view }) => $.evolve({ view }),
 		RenamedDatabase: ($, { title }) => $.evolve({ title }),
 		AddedCandidate: ($) =>
-			$.evolve({ records: (r) => [...r, { id: `c${r.length + 1}`, title: "New candidate", values: { stage: "screen" } }] }),
+			$.evolve({
+				records: (r) => [...r, { id: `c${r.length + 1}`, title: "New candidate", values: { stage: "screen" } }],
+				// the new row's first cell takes focus, so typing names the candidate
+				added: `c${$.model.records.length + 1}`,
+			}),
 		EditedCandidate: ($, { item, key, value }) =>
 			$.evolve({
 				records: (r) => r.map((i) => (i.id !== item ? i : key === "title" ? { ...i, title: String(value) } : { ...i, values: { ...i.values, [key]: value } })),
 			}),
 	},
-	view: (h, { title, view, records }) => {
+	view: (h, { title, view, records, added }) => {
 		const body = (
 			view === "stage"
 				? h.div.attrs(sx(styles.board)).children(
@@ -89,7 +93,7 @@ export const HiringTracker = Html.component({
 				: h.div.attrs(sx(styles.grid)).style({ "--rows": `${(records.length + 1) * 37 + 46}px` }).children(
 					Table(h, {
 						key: "table",
-						props: { label: title, records, fields, title: { label: "Candidate", width: 220 }, selectable: false, rowHeight: 37 },
+						props: { label: title, records, fields, title: { label: "Candidate", width: 220, editable: true }, selectable: false, rowHeight: 37, ...(added === null ? {} : { focusRecord: added }) },
 						onEmit: {
 							RequestedEdit: ({ item, key, value }) => Message.EditedCandidate({ item, key, value }),
 							RequestedCreate: () => Message.AddedCandidate(),
