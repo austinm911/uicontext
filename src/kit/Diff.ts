@@ -1391,8 +1391,8 @@ const fileStyles = stylex.create({
 		minWidth: 0,
 	},
 	bar: {
-		gridColumnStart: 1,
-		gridColumnEnd: -1,
+		gridColumnStart: "1",
+		gridColumnEnd: "-1",
 		display: "flex",
 		alignItems: "center",
 		flexWrap: "wrap",

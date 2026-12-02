@@ -5,7 +5,7 @@ import { Effect, Schema, Stream } from "effect"
 import { sx } from "../Sx.ts"
 import { Prose } from "./Prose.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
-import { citeHost } from "./cite.stylex.ts"
+import { citeHost, citeTouch } from "./cite.stylex.ts"
 
 // K-CITE: links a claim or a number to where it came from: a page, a message, a file, a row, a web
 // page. A chip is a real link when the source has a URL, a button when the app opens it itself
@@ -111,9 +111,8 @@ const styles = stylex.create({
 		// a fingertip needs more than an 18px chip: the hit area grows, the chip doesn't
 		"::before": {
 			content: "''",
-			display: { default: "none", "@media (pointer: coarse)": "block" },
 			position: "absolute",
-			inset: -11,
+			inset: citeTouch.hitInset,
 		},
 	},
 	number: { minWidth: 18, justifyContent: "center", paddingInline: space.xxs },

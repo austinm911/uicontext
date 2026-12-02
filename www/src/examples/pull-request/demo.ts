@@ -18,7 +18,7 @@ const Message = UiSchema.TaggedEnum({
 	CompletedMerge: {},
 })
 
-const Rerun = Command.make("Example.Rerun", { check: Schema.String }, ({ check }) =>
+const Rerun = Command.make("Example.Rerun", { args: { check: Schema.String } }, ({ check }) =>
 	Effect.sleep("1500 millis").pipe(Effect.as(Message.CompletedRerun({ check }))))
 const Merge = Command.make("Example.Merge", {}, () => Effect.sleep("1200 millis").pipe(Effect.as(Message.CompletedMerge())))
 

@@ -1,3 +1,4 @@
+import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../Sx.ts"
@@ -684,7 +685,7 @@ export const BlocksView = <M>(
 	const blocks = options.blocks
 	// a toggle is a disclosure with the blocks nested under it inside, so a reader opens and closes it
 	// (by pointer, keyboard or screen reader) with nothing to run
-	const toggle = (block: Block, index: number, inside: ReadonlyArray<unknown>) =>
+	const toggle = (block: Block, index: number, inside: ReadonlyArray<View.Content<M>>) =>
 		h.details
 			.key(block.id)
 			.attrs({ open: block.collapsed === true ? undefined : "", ...sx(blockStyles.toggleGroup) })
@@ -697,12 +698,12 @@ export const BlocksView = <M>(
 							.children(h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.toggleButton, blockStyles.toggleArrow) }).children("▶")),
 						contentView(h, block),
 					),
-				...(inside as ReadonlyArray<never>),
+				...inside,
 			)
 	// a run of bulleted or numbered blocks is one list, its deeper items included: they keep their
 	// indent and markers from the block styles, so the list adds no space and no marker of its own
-	const place = (from: number, to: number): Array<unknown> => {
-		const out: Array<unknown> = []
+	const place = (from: number, to: number): Array<View.Content<M>> => {
+		const out: Array<View.Content<M>> = []
 		for (let index = from; index < to; ) {
 			const block = blocks[index]!
 			if (block.type === "toggle") {
@@ -725,7 +726,7 @@ export const BlocksView = <M>(
 		}
 		return out
 	}
-	const children = place(0, blocks.length) as ReadonlyArray<never>
+	const children = place(0, blocks.length)
 	return h.div
 		.attrs({
 			role: options.label === undefined ? undefined : "group",

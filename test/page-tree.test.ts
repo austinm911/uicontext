@@ -16,7 +16,7 @@ const pages: ReadonlyArray<TreePage> = [
 	{ id: "notes", title: "Notes", section: "private" },
 ]
 
-const story = <A>(f: (s: Story.Story<typeof PageTree>) => A) =>
+const story = <A>(f: (s: Story.Steps<typeof PageTree>) => A) =>
 	Effect.runPromise(Effect.scoped(Effect.map(Story.make(PageTree, { label: "Pages", pages, current: "spec" }), f)))
 
 describe("PageTree", () => {

@@ -207,7 +207,7 @@ const PullRequestCardAgent = Agent.contract({
 			blockers: Schema.Array(Schema.String),
 			failedChecks: Schema.Array(Schema.String),
 		}),
-		from: (_m: null, p: PullRequestCardProps) => ({
+		from: (_m: PullRequestCardModel, p: PullRequestCardProps) => ({
 			title: p.title,
 			state: p.state,
 			reason: p.reason ?? null,
