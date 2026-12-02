@@ -21,6 +21,11 @@ export default [
 			"@stylexjs/valid-shorthands": "error",
 			"@stylexjs/no-unused": "error",
 			"@stylexjs/enforce-extension": "error",
+			// StyleX types grid placement as strings; `gridColumn: 2` compiles, then fails the typecheck
+			"no-restricted-syntax": ["error", {
+				selector: "Property[key.name=/^grid(Column|Row|Area)(Start|End)?$/] > :matches(Literal[raw=/^\\d/], UnaryExpression[operator='-'])",
+				message: "Write grid placement as a string, such as \"2\" or \"-1\".",
+			}],
 		},
 	},
 	{
