@@ -35,6 +35,13 @@ const previews = {
 	"team-settings": Component.lazy("TeamSettingsPreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.TeamSettingsPreview)),
 	"api-keys": Component.lazy("ApiKeysPreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.ApiKeysPreview)),
 	"danger-zone": Component.lazy("DangerZonePreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.DangerZonePreview)),
+	"notification-center": Component.lazy("NotificationCenterPreview", () => import("./block-previews/saas/States.ts").then((m) => m.NotificationCenterPreview)),
+	"not-found": Component.lazy("NotFoundPreview", () => import("./block-previews/saas/States.ts").then((m) => m.NotFoundPreview)),
+	"server-error": Component.lazy("ServerErrorPreview", () => import("./block-previews/saas/States.ts").then((m) => m.ServerErrorPreview)),
+	"maintenance": Component.lazy("MaintenancePreview", () => import("./block-previews/saas/States.ts").then((m) => m.MaintenancePreview)),
+	"offline": Component.lazy("OfflinePreview", () => import("./block-previews/saas/States.ts").then((m) => m.OfflinePreview)),
+	"no-access": Component.lazy("NoAccessPreview", () => import("./block-previews/saas/States.ts").then((m) => m.NoAccessPreview)),
+	"empty-states": Component.lazy("EmptyStatesPreview", () => import("./block-previews/saas/States.ts").then((m) => m.EmptyStatesPreview)),
 } as const satisfies Record<BlockSlug, unknown>
 
 export const preloadBlockDemo = (slug: BlockSlug): Promise<void> => previews[slug].preload()
