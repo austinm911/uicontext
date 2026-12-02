@@ -49,6 +49,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"segmented-control": ["Segmented Control", "A compact row of exclusive choices with a sliding indicator.", "src/SegmentedControl.ts"],
 		kbd: ["Kbd", "Keyboard keys and shortcuts such as ⌘K.", "src/Kbd.ts"],
 		badge: ["Badge", "A short label in neutral or toned soft, outline and solid styles.", "src/Badge.ts"],
+		"tag-input": ["Tag Input", "Type, then Enter or a comma to add a tag; suggestions, checks for duplicates and emails, and pasting a list.", "src/TagInput.ts"],
 		"number-input": ["Number Input", "A number with − and + buttons, a range, the reader's currency, unit or percent format, and a label you drag to scrub.", "src/NumberInput.ts"],
 		"one-time-code": ["One-Time Code", "Boxes for a verification code that take a pasted or autofilled code whole, with Backspace across boxes.", "src/OneTimeCode.ts"],
 		avatar: ["Avatar", "A person's picture or initials on their own color, an agent's mark, and a presence dot, in five sizes.", "src/Avatar.ts"],
