@@ -257,3 +257,12 @@ Tests: `test/browser/scheme.browser.ts`, `test/app-theme.test.ts`. Migration not
 | Compact table | No accessible name | `label` on `DataTable` (`aria-label`). `src/compact-dashboard/collection.ts` |
 | Filter by Failed, Reset | One row, then all three; Reset is disabled while showing All | — |
 | Docs | Gallery only | Folders: a workflow header with breadcrumb, status, facts and actions; an environment header; a production runs dashboard; a small app frame |
+
+## Not fixed
+
+- **Sign-in form validation** (seen through App Bootstrap): an empty or malformed email gets the browser's bubble, not an inline error. The form belongs to the Sign-in item.
+- **Kbd's `mac` default** is true, so other platforms see ⌘ unless the caller passes `isMac()`. Changing the default changes every caller's server output; left for a decision.
+- **Popover on phones** stays anchored (at most 92vw wide) rather than becoming a sheet; Dialog and Command Menu adapt.
+- **Overlays on route change**: Dialog, Sheet and Popover are controlled, so the app closes them when its route changes (clear the open flag in `ChangedRoute`, or in `restore` for Back).
+- **Sidebar indentation** stops growing after level 5; deeper pages read by `aria-level`.
+- Per the owner's load rules, typecheck, the full browser suite, registry generation, consumer, build and previews were left to CI. Lint and the unit and browser test files for each touched component pass locally.
