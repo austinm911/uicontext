@@ -242,7 +242,7 @@ export const ResizableParts = Html.component({
 			sizes,
 			vertical,
 			dragging: model.dragging,
-			root: p.part((b) => {
+			root: p.part("div", (b) => {
 				const root = b.attrs({ role: "group", "aria-label": p.props.label, "data-orientation": vertical ? "vertical" : "horizontal" })
 				return p.props.storageKey === undefined ? root : root.onMount(RestoreSizes({ key: p.props.storageKey, count: panels.length }))
 			}),
@@ -253,7 +253,7 @@ export const ResizableParts = Html.component({
 					// a folded panel leaves the tab order and the accessibility tree
 					inert: (sizes[index] ?? 0) === 0 ? "" : undefined,
 				})),
-			handle: p.part((b, index: number) => {
+			handle: p.part("div", (b, index: number) => {
 				const panel = panels[index]
 				const size = sizes[index] ?? 0
 				return b
@@ -293,7 +293,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
 		// the line is a hairline; what you grab is wider, and wider still for a finger
-		"::after": { content: '""', position: "absolute", insetBlock: 0, insetInline: { default: -4, "@media (pointer: coarse)": -10 }, zIndex: 1 },
+		"::after": { content: '""', position: "absolute", insetBlock: 0, insetInline: -8, zIndex: 1 },
 		// a grip shows where to hold, brighter while it's held or focused
 		"::before": {
 			content: '""',
@@ -312,7 +312,7 @@ const styles = stylex.create({
 		inlineSize: "auto",
 		blockSize: 1,
 		cursor: "row-resize",
-		"::after": { content: '""', position: "absolute", insetInline: 0, insetBlock: { default: -4, "@media (pointer: coarse)": -10 }, zIndex: 1 },
+		"::after": { content: '""', position: "absolute", insetInline: 0, insetBlock: -8, zIndex: 1 },
 		"::before": {
 			content: '""',
 			position: "absolute",

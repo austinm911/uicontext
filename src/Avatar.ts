@@ -171,23 +171,19 @@ const groupStyles = stylex.create({
 		flexShrink: 0,
 		borderRadius: radius.full,
 		boxShadow: "0 0 0 2px var(--avatar-ring, light-dark(#ffffff, #111113))",
-		marginInlineStart: { default: "calc(var(--avatar-overlap) * -1)", ":first-child": 0 },
 	},
-	overlapXs: { "--avatar-overlap": "5px" },
-	overlapSm: { "--avatar-overlap": "6px" },
-	overlapMd: { "--avatar-overlap": "8px" },
-	overlapLg: { "--avatar-overlap": "10px" },
-	overlapXl: { "--avatar-overlap": "14px" },
+	overlapXs: { marginInlineStart: { default: -5, ":first-child": 0 } },
+	overlapSm: { marginInlineStart: { default: -6, ":first-child": 0 } },
+	overlapMd: { marginInlineStart: { default: -8, ":first-child": 0 } },
+	overlapLg: { marginInlineStart: { default: -10, ":first-child": 0 } },
+	overlapXl: { marginInlineStart: { default: -14, ":first-child": 0 } },
 	more: {
 		boxSizing: "border-box",
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,
-		minInlineSize: "var(--avatar-box)",
-		blockSize: "var(--avatar-box)",
 		paddingInline: space.xs,
-		marginInlineStart: "calc(var(--avatar-overlap) * -1)",
 		borderWidth: 0,
 		borderRadius: radius.full,
 		backgroundColor: { default: color.selected, ":hover": color.lineStrong },
@@ -205,15 +201,15 @@ const groupStyles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 		// a finger gets a bigger target than the face it sits beside
-		"::after": { content: '""', position: "absolute", inset: { default: 0, "@media (pointer: coarse)": -8 } },
+		"::after": { content: '""', position: "absolute", inset: -6 },
 		position: "relative",
 	},
 	moreStatic: { cursor: "default", backgroundColor: color.selected },
-	boxXs: { "--avatar-box": "20px", fontSize: 9 },
-	boxSm: { "--avatar-box": "24px", fontSize: 10 },
-	boxMd: { "--avatar-box": "32px", fontSize: font.xs },
-	boxLg: { "--avatar-box": "40px", fontSize: font.sm },
-	boxXl: { "--avatar-box": "64px", fontSize: font.lg },
+	boxXs: { minInlineSize: 20, blockSize: 20, fontSize: 9 },
+	boxSm: { minInlineSize: 24, blockSize: 24, fontSize: 10 },
+	boxMd: { minInlineSize: 32, blockSize: 32, fontSize: font.xs },
+	boxLg: { minInlineSize: 40, blockSize: 40, fontSize: font.sm },
+	boxXl: { minInlineSize: 64, blockSize: 64, fontSize: font.lg },
 	list: { margin: 0, padding: space.xs, listStyle: "none", minInlineSize: 220, maxBlockSize: 320, overflowY: "auto" },
 	heading: { margin: 0, paddingInline: space.md, paddingBlock: space.sm, fontSize: font.xs, fontWeight: 600, color: color.muted },
 	row: { display: "flex", alignItems: "center", gap: space.md, minBlockSize: { default: 32, "@media (pointer: coarse)": 40 }, paddingInline: space.md, borderRadius: radius.sm },
@@ -266,21 +262,21 @@ export const AvatarGroup = Html.component({
 		const hidden = people.length - shown.length
 		const popover = h.id("more")
 		const named = `${label}: ${formatCount(people.length, "person", "people")}`
-		return h.div.attrs({ role: "group", "aria-label": named, ...sx(groupStyles.group, overlap[size]) }).children(
+		return h.div.attrs({ role: "group", "aria-label": named, ...sx(groupStyles.group) }).children(
 			shown.map((person) =>
 				// no presence dots in the stack: the next face would cover them; the list says who's here
-				h.span.key(person.id).attrs(sx(groupStyles.item)).children(Avatar(h, { ...withoutPresence(person), key: person.id, size })),
+				h.span.key(person.id).attrs(sx(groupStyles.item, overlap[size])).children(Avatar(h, { ...withoutPresence(person), key: person.id, size })),
 			),
 			folded
 				? noList === true
-					? h.span.attrs({ role: "img", "aria-label": `${formatNumber(hidden)} more`, ...sx(groupStyles.more, groupStyles.moreStatic, box[size]) }).children(moreText(hidden))
+					? h.span.attrs({ role: "img", "aria-label": `${formatNumber(hidden)} more`, ...sx(groupStyles.more, groupStyles.moreStatic, box[size], overlap[size]) }).children(moreText(hidden))
 					: h.button
 							.attrs({
 								type: "button",
 								popovertarget: popover,
 								"aria-expanded": open ? "true" : "false",
 								"aria-label": `Show all ${formatCount(people.length, "person", "people")}`,
-								...sx(groupStyles.more, box[size]),
+								...sx(groupStyles.more, box[size], overlap[size]),
 							})
 							.children(moreText(hidden))
 				: null,

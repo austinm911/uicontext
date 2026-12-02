@@ -33,7 +33,6 @@ const styles = stylex.create({
 		borderBlockEndStyle: "solid",
 		borderBlockEndColor: { default: color.line, ":last-child": "transparent" },
 	},
-	itemFlush: { borderBlockEndColor: color.line },
 	heading: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
 	trigger: {
 		display: "flex",
@@ -70,7 +69,7 @@ const styles = stylex.create({
 	panel: {
 		// clipped while it moves, with room for a focus ring on the content's edge
 		overflow: "clip",
-		overflowClipMargin: 4,
+		overflowClipMargin: "4px",
 		blockSize: { default: "var(--collapsible-panel-height)", ":is([data-starting-style], [data-ending-style])": 0 },
 		transitionProperty: "height",
 		transitionDuration: motion.move,

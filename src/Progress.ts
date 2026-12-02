@@ -39,7 +39,7 @@ const styles = stylex.create({
 		position: "absolute",
 		insetBlock: 0,
 		borderRadius: "inherit",
-		backgroundColor: "var(--progress-tone)",
+		backgroundColor: color.accent,
 		// the fill eases to each new value; it's a change of state, not motion to follow
 		transitionProperty: "width",
 		transitionDuration: motion.slow,
@@ -55,11 +55,16 @@ const styles = stylex.create({
 		animationTimingFunction: { default: motion.easeInOut, "@media (prefers-reduced-motion: reduce)": "ease-in-out" },
 		animationIterationCount: "infinite",
 	},
-	accent: { "--progress-tone": color.accent },
-	success: { "--progress-tone": color.success },
-	warning: { "--progress-tone": color.warning },
-	danger: { "--progress-tone": color.danger },
-	info: { "--progress-tone": color.info },
+	accent: { backgroundColor: color.accent },
+	success: { backgroundColor: color.success },
+	warning: { backgroundColor: color.warning },
+	danger: { backgroundColor: color.danger },
+	info: { backgroundColor: color.info },
+	strokeAccent: { stroke: color.accent },
+	strokeSuccess: { stroke: color.success },
+	strokeWarning: { stroke: color.warning },
+	strokeDanger: { stroke: color.danger },
+	strokeInfo: { stroke: color.info },
 	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	// the ring
 	ring: { display: "inline-flex", alignItems: "center", gap: space.md, minInlineSize: 0, color: color.fg },
@@ -67,7 +72,7 @@ const styles = stylex.create({
 	svg: { display: "block", transform: "rotate(-90deg)" },
 	ringTrack: { stroke: color.selected },
 	ringFill: {
-		stroke: "var(--progress-tone)",
+		stroke: color.accent,
 		transitionProperty: "stroke-dashoffset",
 		transitionDuration: motion.slow,
 		transitionTimingFunction: motion.easeOut,
@@ -133,16 +138,18 @@ export const Progress = <M>(h: Html.H<M>, options: ProgressOptions) =>
 		view: (progress) => {
 			const showValue = options.showValue !== false && progress.status !== "indeterminate"
 			const label = progress.label(h.span).attrs(sx(options.hideLabel === true ? styles.hidden : styles.label)).children(options.label)
-			return progress.root(h.div).attrs(sx(styles.root, styles[options.tone ?? "accent"], options.style)).children(
+			return progress.root(h.div).attrs(sx(styles.root, options.style)).children(
 				options.hideLabel === true && !showValue
 					? label
 					: h.div.attrs(sx(styles.head)).children(label, showValue ? progress.value(h.span).attrs(sx(styles.value)) : null),
 				progress.track(h.div).attrs(sx(styles.track, options.size !== undefined && options.size !== "md" && styles[options.size])).children(
-					progress.indicator(h.div).attrs(sx(styles.indicator, progress.status === "indeterminate" && styles.indeterminate)),
+					progress.indicator(h.div).attrs(sx(styles.indicator, styles[options.tone ?? "accent"], progress.status === "indeterminate" && styles.indeterminate)),
 				),
 			)
 		},
 	})
+
+const strokes = { accent: styles.strokeAccent, success: styles.strokeSuccess, warning: styles.strokeWarning, danger: styles.strokeDanger, info: styles.strokeInfo } as const
 
 const RINGS = {
 	sm: { box: 20, stroke: 2.5 },
@@ -175,9 +182,10 @@ export const ProgressCircle = <M>(h: Html.H<M>, options: ProgressCircleOptions) 
 			...(options.valueText === undefined ? {} : { valueText: options.valueText }),
 		},
 		view: (progress) => {
-			const unknown = progress.percentage === null
+			const percentage = progress.percentage
+			const unknown = percentage === null
 			// an unknown amount shows a quarter of the ring, spinning
-			const shown = unknown ? 0.25 : progress.percentage / 100
+			const shown = percentage === null ? 0.25 : percentage / 100
 			const inside = size !== "sm" && !unknown && options.showValue !== false
 			const showLabel = options.showLabel !== false
 			const circle = (fill: boolean) =>
@@ -192,9 +200,9 @@ export const ProgressCircle = <M>(h: Html.H<M>, options: ProgressCircleOptions) 
 					// a sliver at 0% would read as started; nothing is drawn instead
 					"stroke-dashoffset": fill ? String(length * (1 - shown)) : undefined,
 					opacity: fill && shown === 0 ? "0" : undefined,
-					...sx(fill ? styles.ringFill : styles.ringTrack),
+					...sx(fill ? [styles.ringFill, strokes[options.tone ?? "accent"]] : styles.ringTrack),
 				})
-			return progress.root(h.div).attrs(sx(styles.ring, styles[options.tone ?? "accent"], options.style)).children(
+			return progress.root(h.div).attrs(sx(styles.ring, options.style)).children(
 				h.span.attrs(sx(styles.ringBox)).children(
 					h.svg
 						.attrs({ width: String(box), height: String(box), viewBox: `0 0 ${box} ${box}`, "aria-hidden": "true", ...sx(styles.svg) })

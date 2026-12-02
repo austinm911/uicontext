@@ -74,7 +74,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":has(input:focus-visible)": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 		// a bigger target than the thumb you see
-		"::before": { content: '""', position: "absolute", inset: { default: -8, "@media (pointer: coarse)": -12 }, borderRadius: radius.full },
+		"::before": { content: '""', position: "absolute", inset: -10, borderRadius: radius.full },
 	},
 	// the value over the thumb: shown while it's held, focused from the keyboard, or hovered
 	bubble: {

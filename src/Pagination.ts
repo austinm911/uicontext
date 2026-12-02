@@ -36,7 +36,6 @@ const styles = stylex.create({
 		color: color.muted,
 	},
 	range: { flexShrink: 0, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	rangeStrong: { color: color.fg, fontWeight: 500 },
 	end: { display: "flex", alignItems: "center", gap: space.lg, minInlineSize: 0, marginInlineStart: "auto" },
 	size: {
 		display: { default: "flex", "@container (max-width: 520px)": "none" },
@@ -89,7 +88,6 @@ const styles = stylex.create({
 	step: { paddingInline: space.sm },
 	stepLabel: { display: { default: "inline", "@container (max-width: 600px)": "none" } },
 	gap: { display: "inline-flex", alignItems: "center", justifyContent: "center", minInlineSize: 24, color: color.faint, userSelect: "none" },
-	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 /**

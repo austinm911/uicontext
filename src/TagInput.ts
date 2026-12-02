@@ -125,7 +125,6 @@ const styles = stylex.create({
 	createValue: { color: color.fg, fontWeight: 500 },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
-	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
