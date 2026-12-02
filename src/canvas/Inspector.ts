@@ -43,7 +43,7 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { ":hover:not(:disabled)": color.hover } },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover:not(:disabled)": color.hover } },
 		color: { default: color.muted, ":disabled": color.faint },
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		opacity: { default: 1, ":disabled": 0.5 },
@@ -74,7 +74,7 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: 4,
-		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { ":hover": color.hover } },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.faint,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -121,7 +121,7 @@ const styles = stylex.create({
 		paddingInline: space.xs,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: color.raised, "@media (hover: hover) and (pointer: fine)": { ":hover": color.hover } },
+		backgroundColor: { default: color.raised, "@media (hover: hover) and (pointer: fine)": { default: color.raised, ":hover": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
@@ -160,7 +160,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	effectRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", alignItems: "center", gap: space.xs },
-	effectFields: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: space.xs, gridColumnStart: 1, gridColumnEnd: -1 },
+	effectFields: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: space.xs, gridColumnStart: "1", gridColumnEnd: "-1" },
 })
 
 const dyn = stylex.create({

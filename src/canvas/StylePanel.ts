@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { type Style, sx } from "../Sx.ts"
 import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
-import { type CanvasChange, indexScene, isConnector, patch, type Shape } from "./Scene.ts"
+import { type CanvasChange, indexScene, isConnector, patch, type Shape, type ShapePatch } from "./Scene.ts"
 import type { DrawStyle } from "./Viewport.ts"
 
 // StylePanel: the whiteboard's quick style controls. Color, fill, dash, size, connector route and
@@ -71,7 +71,7 @@ export type StylePick =
 /** What a pick changes on the selected shapes: each takes the parts of the style that apply to it. */
 export const styleChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<string>, style: DrawStyle, pick: StylePick): ReadonlyArray<CanvasChange> => {
 	const index = indexScene(shapes)
-	const patches = ids.flatMap((id) => {
+	const patches = ids.flatMap((id): ReadonlyArray<{ readonly id: string; readonly patch: ShapePatch }> => {
 		const s = index.byId.get(id)
 		if (s === undefined || s.locked === true) return []
 		const stroke = [{ id: `${s.id}-s`, color: style.stroke }]
@@ -117,7 +117,7 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { ":hover": color.hover } },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},

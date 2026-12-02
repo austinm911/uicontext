@@ -8,5 +8,8 @@ const Message = UiSchema.TaggedEnum({ RequestedFill: { color: Schema.String, liv
 export const Fill = (h: Html.H<typeof Message.Type>, color: string) =>
 	ColorPicker(h, {
 		props: { value: color },
-		onEmit: { RequestedColor: ({ color: next, live }) => Message.RequestedFill({ color: next, live }) },
+		onEmit: {
+			RequestedColor: ({ color: next, live }) => Message.RequestedFill({ color: next, live }),
+			RequestedToken: ({ color: next }) => Message.RequestedFill({ color: next, live: false }),
+		},
 	})

@@ -189,7 +189,7 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { ":hover": color.hover } },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -248,7 +248,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { ":hover": color.hover } },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
@@ -320,7 +320,7 @@ export const ColorPicker = Html.component({
 				return next === null || next === p.value ? step : step.emit(ColorPickerEvents.RequestedColor({ color: next, live: false }))
 			}
 			case "ClickedEyedropper":
-				return m.picking ? m : $.evolve({ picking: true }).run(PickColor({}))
+				return m.picking ? m : $.evolve({ picking: true }).run(PickColor.make({}))
 			case "SucceededPickColor": {
 				const rgb = parseHex(message.color)
 				if (rgb === null) return $.evolve({ picking: false })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { fitBounds, gridSpacing, panBy, stepZoom, toScreen, toWorld, zoomAt, zoomLabel } from "../src/canvas/Camera.ts"
 import { parseHex, rgbToHsl, rgbToHsv, hslToRgb, hsvToRgb, toHex } from "../src/canvas/Color.ts"
-import { commit, emptyHistory, redo, undo } from "../src/canvas/History.ts"
+import { commit, type Edit, emptyHistory, redo, undo } from "../src/canvas/History.ts"
 import { alignChanges, applyChanges, distributeChanges, indexScene, moveChanges, resizeBox, runCommand, type Shape } from "../src/canvas/Scene.ts"
 import { measureBetween, snapMove } from "../src/canvas/Snap.ts"
 
@@ -130,7 +130,7 @@ describe("snapping", () => {
 
 describe("history", () => {
 	it("undoes and redoes, merging a burst", () => {
-		let state = { shapes: [rect("a", 0, 0)], selection: ["a"], history: emptyHistory }
+		let state: Edit = { shapes: [rect("a", 0, 0)], selection: ["a"], history: emptyHistory }
 		state = commit(state, [moveChanges(state.shapes, ["a"], 1, 0)], { group: "nudge" })
 		state = commit(state, [moveChanges(state.shapes, ["a"], 1, 0)], { group: "nudge" })
 		expect(state.shapes[0]!.x).toBe(2)

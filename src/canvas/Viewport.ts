@@ -1,4 +1,4 @@
-import { Component, Mount, Subscription, UiSchema } from "@effect/ui"
+import { Component, Mount, Subscription, UiSchema, type View } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
@@ -240,7 +240,7 @@ export const CanvasViewportEvents = UiSchema.TaggedEnum({
 	MovedCamera: { camera: Camera },
 })
 type CanvasViewportEvents = typeof CanvasViewportEvents.Type
-type Event = CanvasViewportEvents
+type ViewportEvent = CanvasViewportEvents
 
 // --- the pointer, wheel and keys, in a mount -------------------------------------------------------
 
@@ -547,7 +547,7 @@ const newShape = (props: CanvasViewportProps, kind: ShapeKind, id: string, b: Bo
 	}
 }
 
-type Result = { readonly model: CanvasViewportModel; readonly events: ReadonlyArray<Event>; readonly focusDraft?: boolean; readonly fadeTrail?: boolean }
+type Result = { readonly model: CanvasViewportModel; readonly events: ReadonlyArray<ViewportEvent>; readonly focusDraft?: boolean; readonly fadeTrail?: boolean }
 
 const settleCamera = (model: CanvasViewportModel, camera: Camera): Result => ({ model: { ...model, camera, pendingReveal: null }, events: [] })
 
@@ -557,8 +557,8 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 	const index = indexScene(props.shapes)
 	const mode = props.mode ?? "design"
 	const edit = canEdit(props)
-	const select = (ids: ReadonlyArray<string>): Event => CanvasViewportEvents.RequestedSelect({ ids })
-	const change = (changes: ReadonlyArray<CanvasChange>, group?: string): Event =>
+	const select = (ids: ReadonlyArray<string>): ViewportEvent => CanvasViewportEvents.RequestedSelect({ ids })
+	const change = (changes: ReadonlyArray<CanvasChange>, group?: string): ViewportEvent =>
 		CanvasViewportEvents.RequestedChange(group === undefined ? { changes } : { changes, group })
 	const idAt = (n: number) => `${props.idPrefix ?? "shape"}-${m.nonce.slice(0, 6)}-${m.counter + n}`
 	const world = (x: number, y: number) => toWorld(m.camera, { x, y })
@@ -641,7 +641,7 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 			const finished = m.editing !== null && message.target !== m.editing ? finishDraft() : null
 			const pre = finished === null ? base : { ...base, editing: null, draft: "" }
 			const preEvents = finished?.events ?? []
-			const out = (model: CanvasViewportModel, events: ReadonlyArray<Event> = []): Result => ({ model, events: [...preEvents, ...events] })
+			const out = (model: CanvasViewportModel, events: ReadonlyArray<ViewportEvent> = []): Result => ({ model, events: [...preEvents, ...events] })
 			if (message.button === 1 || m.space || props.tool === "hand") return out({ ...pre, gesture: { _tag: "Panning", last: { x: message.x, y: message.y } } })
 			const tool = props.tool
 			if (tool === "comment") {
@@ -815,7 +815,7 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 		case "ReleasedPointer": {
 			const g = m.gesture
 			const done = { ...m, gesture: idle }
-			const nextTool = (tool: CanvasTool): ReadonlyArray<Event> => stickyTools.has(tool) ? [] : [CanvasViewportEvents.RequestedTool({ tool: "select" })]
+			const nextTool = (tool: CanvasTool): ReadonlyArray<ViewportEvent> => stickyTools.has(tool) ? [] : [CanvasViewportEvents.RequestedTool({ tool: "select" })]
 			switch (g._tag) {
 				case "Idle":
 					return none
@@ -1202,7 +1202,7 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { ":hover": color.hover } },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.muted,
 		fontSize: font.base,
 		cursor: "pointer",
@@ -1230,7 +1230,7 @@ const dyn = stylex.create({
 	transform: (transform: string) => ({ transform }),
 	place: (left: string, top: string, width: string, height: string) => ({ left, top, width, height }),
 	turn: (rotate: string) => ({ rotate }),
-	look: (backgroundImage: string, outlineWidth: string, outlineStyle: string, outlineColor: string, outlineOffset: string, boxShadow: string, borderRadius: string, opacity: string, filter: string) =>
+	look: (backgroundImage: string, outlineWidth: string, outlineStyle: "solid" | "dashed" | "dotted" | "none", outlineColor: string, outlineOffset: string, boxShadow: string, borderRadius: string, opacity: string, filter: string) =>
 		({ backgroundImage, outlineWidth, outlineStyle, outlineColor, outlineOffset, boxShadow, borderRadius, opacity, filter }),
 	type: (fontFamily: string, fontSize: string, fontWeight: string, lineHeight: string, letterSpacing: string, textAlign: "left" | "center" | "right", color: string) =>
 		({ fontFamily, fontSize, fontWeight, lineHeight, letterSpacing, textAlign, color }),
@@ -1253,7 +1253,7 @@ const backgroundOf = (shape: Shape) => {
 const strokeOf = (shape: Shape) => {
 	const stroke = visiblePaints(shape.strokes)[0]
 	const width = shape.strokeWidth ?? 1
-	if (stroke === undefined || width <= 0) return { width: "0px", style: "none", color: "transparent", offset: "0px" }
+	if (stroke === undefined || width <= 0) return { width: "0px", style: "none" as const, color: "transparent", offset: "0px" }
 	return { width: `${width}px`, style: shape.dash ?? "solid", color: toCss(stroke.color, stroke.opacity ?? 1), offset: `${-width}px` }
 }
 
@@ -1306,7 +1306,7 @@ const connectorPath = (a: Point, b: Point, route: Shape["route"]) => {
 type H = Html.H<CanvasViewportMessage>
 
 /** One shape and what's inside it, placed relative to its parent at `ox`, `oy`. */
-const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number, preview: ReadonlyMap<string, Shape>, editing: string | null): unknown => {
+const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number, preview: ReadonlyMap<string, Shape>, editing: string | null): View.Content<CanvasViewportMessage> | null => {
 	const s = preview.get(shape.id) ?? shape
 	if (s.hidden === true) return null
 	const kids = index.children.get(s.id) ?? []
@@ -1376,10 +1376,12 @@ const cornersOnScreen = (camera: Camera, b: Box, rotation: number): ReadonlyArra
 
 const polygon = (points: ReadonlyArray<Point>) => points.map((p) => `${round(p.x, 1)},${round(p.y, 1)}`).join(" ")
 
+// a curved arrow for the rotate zones; StyleX types list cursor keywords only, so the url passes as one
+const rotateCursor = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M7 15a6 6 0 1 0 2-8.5L7 8' fill='none' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M7 15a6 6 0 1 0 2-8.5L7 8' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M6 4v4h4' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E\") 12 12, crosshair" as "alias"
 const handleStyles = stylex.create({
 	n: { cursor: "ns-resize" }, s: { cursor: "ns-resize" }, e: { cursor: "ew-resize" }, w: { cursor: "ew-resize" },
 	ne: { cursor: "nesw-resize" }, sw: { cursor: "nesw-resize" }, nw: { cursor: "nwse-resize" }, se: { cursor: "nwse-resize" },
-	rotate: { cursor: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M7 15a6 6 0 1 0 2-8.5L7 8' fill='none' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M7 15a6 6 0 1 0 2-8.5L7 8' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M6 4v4h4' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E\") 12 12, crosshair" },
+	rotate: { cursor: rotateCursor },
 	link: { cursor: "crosshair" },
 })
 
@@ -1795,7 +1797,7 @@ export const CanvasViewport = Html.component({
 								{ _tag: "Item", value: "2", label: "200%" },
 							],
 						},
-						onEmit: { Picked: ({ value }) => CanvasViewportMessage.PickedZoom({ value }) },
+						onEmit: (event) => (event._tag === "Picked" ? CanvasViewportMessage.PickedZoom({ value: event.value }) : undefined),
 					}),
 					h.button.attrs({ type: "button", "aria-label": "Zoom in", title: "Zoom in", ...sx(styles.zoomButton) }).on("click", CanvasViewportMessage.ClickedZoomIn()).children("+"),
 				),
