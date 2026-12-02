@@ -1,5 +1,7 @@
+import { Component, Mount } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { Effect, Schema, Stream } from "effect"
 import { type Style, sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 
@@ -29,9 +31,22 @@ export interface RouteNavOptions {
 }
 
 const styles = stylex.create({
-	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xxs, minWidth: 0 },
+	// one row; on a narrow screen it scrolls sideways rather than wrapping, and the current page
+	// scrolls into view
+	row: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.xxs,
+		minWidth: 0,
+		overflowX: "auto",
+		scrollbarWidth: "none",
+		"::-webkit-scrollbar": { display: "none" },
+		// room for the focus ring, which the scrolling box would clip
+		padding: 3,
+		margin: -3,
+	},
 	link: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: 32, paddingInline: space.md, whiteSpace: "nowrap",
+		display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, minHeight: { default: 32, "@media (pointer: coarse)": 40 }, paddingInline: space.md, whiteSpace: "nowrap",
 		borderRadius: radius.md, fontSize: font.sm, fontWeight: 500, textDecoration: "none",
 		color: { default: color.muted, ":hover": color.fg }, backgroundColor: { default: "transparent", ":hover": color.hover },
 		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
@@ -40,13 +55,33 @@ const styles = stylex.create({
 	current: { color: color.fg, backgroundColor: { default: color.selected, ":hover": color.selected } },
 })
 
+/** Scrolls the current page's link into view when the row is narrower than its links. */
+const reveal = (node: HTMLElement) => {
+	const link = node.querySelector<HTMLElement>('[aria-current="page"]')
+	if (link === null || node.scrollWidth <= node.clientWidth) return
+	const left = link.offsetLeft - node.offsetLeft
+	if (left < node.scrollLeft || left + link.offsetWidth > node.scrollLeft + node.clientWidth) {
+		node.scrollLeft = Math.max(0, left - (node.clientWidth - link.offsetWidth) / 2)
+	}
+}
+
+const RevealCurrent = Mount.make(
+	"RouteNav.RevealCurrent",
+	{ args: { current: Schema.NullOr(Schema.String) } },
+	(node: HTMLElement, _args, changes) =>
+		Effect.sync(() => reveal(node)).pipe(
+			Effect.andThen(Stream.runForEach(changes, () => Effect.sync(() => requestAnimationFrame(() => reveal(node))))),
+			Effect.as(Component.noop),
+		),
+)
+
 /** Render app-printed route links in order. Compose actions beside the landmark. */
 export const RouteNav = <M>(
 	h: Html.H<M>,
 	{ label, items, current, style, linkStyle, currentStyle, glyphStyle }: RouteNavOptions,
 ) => {
 	const selected = items.findIndex(({ id }) => id === current)
-	return h.nav.attrs({ "aria-label": label, ...sx(styles.row, style) }).children(items.map((item, index) => {
+	return h.nav.attrs({ "aria-label": label, ...sx(styles.row, style) }).onMount(RevealCurrent({ current: current ?? null })).children(items.map((item, index) => {
 		const isCurrent = index === selected
 		return h.a
 			.key(item.id)

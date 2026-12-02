@@ -218,3 +218,42 @@ Tests: `test/browser/scheme.browser.ts`, `test/app-theme.test.ts`. Migration not
 | Empty → Run now | Empty state names the next action | — |
 | Docs | Gallery only | `states/` folder: one panel cycling loading, empty, failed and no access, with working actions |
 | App Bootstrap sign-in: submit empty, then a bad email | The browser's own bubble, no inline error | Not fixed here: the sign-in form belongs to the Sign-in item (another family) |
+
+## button, button-family
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Tone grid at 390px | The 5-column grid ran off the stage | A row per emphasis that wraps under its label. `button-family/demo.ts` |
+| Buttons on touch | 28–32px | 40px on coarse pointers (44px for `lg`), both Button and the registry button |
+| Loading example | Disabled, `aria-busy`, says “Publishing…” | — |
+
+## badge, kbd, callout (Alert), glyph, status
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Docs | Gallery only, no Usage | Folders with usage and examples: badge tones, counts (99+ with an `aria-label`), dots; a shortcut list with sequences and chords, Mac and other platforms; information and a failure; issue glyphs; run statuses and notices |
+| Kbd on Windows | `mac` is true by default, so other platforms see ⌘ | Not changed (it would change every caller's output); the platforms example shows passing `mac` from `isMac()` |
+| Notices | Danger is an alert, the rest polite | — |
+
+## breadcrumbs
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Five visible steps at 390px | Ran off the right edge: every step kept at least 64px | Steps shrink to `min(64px, 12vw)` on narrow screens. `src/kit/Breadcrumbs.ts` |
+| Steps on touch | 26px | 36px on coarse pointers |
+
+## route-nav (Route Tabs)
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Five links in 18rem | Wrapped to two rows | One row that scrolls; the current page scrolls into view on mount and when it changes (`RevealCurrent`). `src/kit/RouteNav.ts` |
+| Links on touch | 32px | 40px on coarse pointers |
+
+## page-header, compact-page-header, compact-dashboard, layout
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Long title in a 26rem column | Wraps in balanced lines; actions move under it | — |
+| Compact table | No accessible name | `label` on `DataTable` (`aria-label`). `src/compact-dashboard/collection.ts` |
+| Filter by Failed, Reset | One row, then all three; Reset is disabled while showing All | — |
+| Docs | Gallery only | Folders: a workflow header with breadcrumb, status, facts and actions; an environment header; a production runs dashboard; a small app frame |
