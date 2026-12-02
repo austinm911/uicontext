@@ -103,7 +103,8 @@ export const ChannelProps = Schema.Struct({
 	quickReactions: Schema.optional(Schema.Array(Schema.String)),
 	/**
 	 * Opens one of the reader's own messages for editing, as Up in an empty composer does: a new
-	 * `request` opens `message`. A remount with the same request opens it again, so clear it after.
+	 * `request` opens `message`, or opens it once it's stored if it's still sending. A remount with
+	 * the same request opens it again, so clear it after.
 	 */
 	editRequest: Schema.optional(Schema.Struct({ message: Schema.String, request: Schema.String })),
 	/** shown at the very top once there's nothing older: "This is the start of #general." */
@@ -901,9 +902,11 @@ const ChannelActions = Html.component({
 	init: () => ({ ...closed, editing: null, returnTo: null }),
 	subscriptions: ($) => {
 		const request = $.props.editRequest
+		// a request for a message still sending waits until it's stored and can be edited
+		const target = request === undefined ? undefined : find($.props, request.message)
 		return [
 			ChannelAgent($),
-			request !== undefined &&
+			request !== undefined && target !== undefined && canEdit($.props, target) &&
 				Subscription.make("channel-edit-request", request.request, () => Stream.make(ChannelMessages.ReceivedEditRequest({ message: request.message }))),
 		]
 	},
@@ -916,7 +919,7 @@ const ChannelActions = Html.component({
 		},
 		ReceivedEditRequest: ($, { message }) => {
 			const found = find($.props, message)
-			return found === undefined || !canEdit($.props, found)
+			return found === undefined || !canEdit($.props, found) || $.model.editing?.message === message
 				? $.model
 				: $.evolve({ ...closed, editing: { message, draft: found.body }, returnTo: message }).run(HtmlCommand.focus(EditBox, silent))
 		},

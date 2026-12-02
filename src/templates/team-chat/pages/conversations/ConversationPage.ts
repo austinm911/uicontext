@@ -290,7 +290,8 @@ const post = ($: Step, text: string, options: { readonly parent: string | null; 
 			posts: [...$.model.posts, { conversation: detail.conversation.id, parent: options.parent, broadcast: options.broadcast, message, failed: null }],
 		},
 		commands: [
-			PostMessage.make({ conversation: detail.conversation.id, id, body, at: $.props.now, ...(options.parent === null ? {} : { parent: options.parent, broadcast: options.broadcast }), ...(files.length === 0 ? {} : { files }) }),
+			// the stored list has the message by the time the pending copy goes, so it never blinks out
+			PostMessage.make({ conversation: detail.conversation.id, id, body, at: $.props.now, ...(options.parent === null ? {} : { parent: options.parent, broadcast: options.broadcast }), ...(files.length === 0 ? {} : { files }) }).pipe(Command.afterRefetch("3 seconds")),
 			...(who === undefined ? [] : [AwaitAnswer.make({ conversation: detail.conversation.id, to: body, id: `${detail.conversation.id}-${detail.next}-${$.model.sent + 1}`, at: $.props.now, who })]),
 		],
 	}
@@ -364,12 +365,14 @@ export const ConversationPageNoDeps = Html.component({
 				.run(PostMessage.make({
 					conversation: failed.conversation, id: message, body: failed.message.body, at: failed.message.at,
 					...(failed.parent === null ? {} : { parent: failed.parent, broadcast: failed.broadcast }),
-				}))
+				}).pipe(Command.afterRefetch("3 seconds")))
 		},
 		DraftedComposer: ($, { text }) => $.run(SaveDraft.make({ conversation: $.props.id, text })),
 		RequestedEditLastComposer: ($) => {
 			if (!AsyncResult.isSuccess($.queries.detail)) return $.model
-			const last = [...$.queries.detail.value.messages].reverse().find((m) => m.actor.id === $.props.me.id && m.deleted !== true && m.card === undefined)
+			// a message still sending counts: the Channel opens it once it's stored
+			const sending = $.model.posts.filter((p) => p.conversation === $.props.id && p.parent === null && p.failed === null).map((p) => p.message)
+			const last = [...$.queries.detail.value.messages, ...sending].reverse().find((m) => m.actor.id === $.props.me.id && m.deleted !== true && m.card === undefined)
 			return last === undefined ? $.model : $.evolve({ editRequest: { message: last.id, request: `${last.id}:${$.model.sent}` }, sent: (n) => n + 1 })
 		},
 		RequestedEditChannel: ($, { message, body }) =>
