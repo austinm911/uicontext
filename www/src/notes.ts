@@ -361,6 +361,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"conversation-viewport": [
 		"The conversation is a named region that takes keyboard focus, so the arrow keys and Page Up and Page Down scroll it.",
 		"Scrolling up stops following new messages; Jump to latest scrolls to the end and moves focus back to the conversation.",
+		"If the app already owns the scroll region, mount `AttachConversationViewport` on that same named, focusable element. Keep the growing content in its first child and use the mount's `canJump` state to render the Jump to latest button.",
 	],
 	stream: [
 		"Screen readers hear the end state, not every word: the footer is a status that says Writing, then done, stopped (and by whom) or failed (and why).",
