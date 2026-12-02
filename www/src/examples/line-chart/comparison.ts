@@ -16,4 +16,4 @@ export const RevenueComparison = <M>(h: Html.H<M>) =>
 		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
 	})
 
-export const example = { title: "Against last year", description: "A dashed, gray comparison series, with a marker on every month.", stage: "fill" }
+export const example = { title: "Against last year", description: "A dashed, gray comparison series, with a marker on every month." }

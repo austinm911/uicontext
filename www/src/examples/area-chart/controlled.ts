@@ -62,4 +62,4 @@ export const ControlledRevenue = Html.component({
 		),
 })
 
-export const example = { title: "Controlled", description: "The page owns the hidden series and hears hover and clicks.", stage: "fill" }
+export const example = { title: "Controlled", description: "The page owns the hidden series and hears hover and clicks." }

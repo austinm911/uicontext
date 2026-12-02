@@ -14,4 +14,4 @@ export const TicketsByDay = <M>(h: Html.H<M>) =>
 		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
 	})
 
-export const example = { title: "Tickets by status", stage: "fill" }
+export const example = { title: "Tickets by status" }

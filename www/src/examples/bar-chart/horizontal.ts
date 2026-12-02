@@ -18,4 +18,4 @@ export const UsagePerSeat = <M>(h: Html.H<M>) =>
 		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
 	})
 
-export const example = { title: "Sideways", description: "Ranked bars with long names and values at the tips. Up and Down step through them.", stage: "fill" }
+export const example = { title: "Sideways", description: "Ranked bars with long names and values at the tips. Up and Down step through them." }

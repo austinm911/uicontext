@@ -19,4 +19,4 @@ export const HostMetrics = <M>(h: Html.H<M>) =>
 		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
 	})
 
-export const example = { title: "10,000 points", description: "Two lines of 10,000 readings each. Hover and arrow keys still read every point.", stage: "fill" }
+export const example = { title: "10,000 points", description: "Two lines of 10,000 readings each. Hover and arrow keys still read every point." }

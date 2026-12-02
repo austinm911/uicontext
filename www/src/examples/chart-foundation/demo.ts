@@ -62,4 +62,4 @@ export const ChartStates = Html.component({
 	},
 })
 
-export const example = { title: "States", stage: "fill" }
+export const example = { title: "States" }

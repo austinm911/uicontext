@@ -20,4 +20,4 @@ export const RevenueAndCustomers = <M>(h: Html.H<M>) =>
 		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
 	})
 
-export const example = { title: "Revenue and customers", stage: "fill" }
+export const example = { title: "Revenue and customers" }

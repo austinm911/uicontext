@@ -19,4 +19,4 @@ export const SeatChanges = <M>(h: Html.H<M>) =>
 		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
 	})
 
-export const example = { title: "Below zero", description: "Negative values stack down from zero, rounded at their own end.", stage: "fill" }
+export const example = { title: "Below zero", description: "Negative values stack down from zero, rounded at their own end." }

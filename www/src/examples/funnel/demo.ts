@@ -11,4 +11,4 @@ const styles = stylex.create({ frame: { inlineSize: "100%" } })
 export const TrialFunnel = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(Funnel(h, { label: "Trial to paid, last 30 days", steps: trialFunnel }))
 
-export const example = { title: "Trial to paid", stage: "fill" }
+export const example = { title: "Trial to paid" }

@@ -29,4 +29,4 @@ export const KpiRow = <M>(h: Html.H<M>) =>
 		Stat(h, { label: "Open tickets", value: open.reduce<number>((sum, v) => sum + (v ?? 0), 0), change: { value: 14, period: "vs last week", as: "absolute" }, good: "down" }),
 	)
 
-export const example = { title: "Key numbers", stage: "fill" }
+export const example = { title: "Key numbers" }

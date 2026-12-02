@@ -10,4 +10,4 @@ export const DeployCalendar = <M>(h: Html.H<M>) =>
 		onEmit: { Highlighted: () => undefined, Selected: () => undefined, RequestedRetry: () => undefined },
 	})
 
-export const example = { title: "Deploys", stage: "fill" }
+export const example = { title: "Deploys" }

@@ -16,4 +16,4 @@ export const DeploysPerDay = <M>(h: Html.H<M>) =>
 		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
 	})
 
-export const example = { title: "Stacked", description: "Ninety bars, stacked, with a total in the tooltip. Labels thin out to fit.", stage: "fill" }
+export const example = { title: "Stacked", description: "Ninety bars, stacked, with a total in the tooltip. Labels thin out to fit." }

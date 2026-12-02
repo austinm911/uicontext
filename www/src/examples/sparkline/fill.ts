@@ -14,4 +14,4 @@ export const WideSparkline = <M>(h: Html.H<M>) =>
 		Sparkline(h, { values: p50, label: "p50 latency, last 24 hours", format: { style: "unit", unit: "millisecond" }, width: "fill", height: 48, area: true }),
 	)
 
-export const example = { title: "Fill the width", description: "Stretches with its container and keeps a crisp line.", stage: "fill" }
+export const example = { title: "Fill the width", description: "Stretches with its container and keeps a crisp line." }

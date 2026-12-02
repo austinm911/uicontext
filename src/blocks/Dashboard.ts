@@ -74,7 +74,6 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		minWidth: 0,
 		padding: { default: space.lg, "@container (min-width: 720px)": space.xxl },
-		backgroundColor: color.app,
 		color: color.fg,
 		fontFamily: font.sans,
 	},

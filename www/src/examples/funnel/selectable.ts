@@ -31,4 +31,4 @@ export const SelectableFunnel = Html.component({
 		),
 })
 
-export const example = { title: "Pick a step", description: "Steps as buttons, to filter a report.", stage: "fill" }
+export const example = { title: "Pick a step", description: "Steps as buttons, to filter a report." }

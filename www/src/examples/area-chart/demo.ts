@@ -17,4 +17,4 @@ export const RevenueArea = <M>(h: Html.H<M>) =>
 		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
 	})
 
-export const example = { title: "Recurring revenue", stage: "fill" }
+export const example = { title: "Recurring revenue" }

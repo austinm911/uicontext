@@ -17,4 +17,4 @@ export const RevenueForecast = <M>(h: Html.H<M>) =>
 		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
 	})
 
-export const example = { title: "Forecast", description: "A dashed series picks up where the actuals end. The curve is smoothed without overshooting any point.", stage: "fill" }
+export const example = { title: "Forecast", description: "A dashed series picks up where the actuals end. The curve is smoothed without overshooting any point." }

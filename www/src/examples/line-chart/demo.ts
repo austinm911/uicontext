@@ -23,4 +23,4 @@ export const LatencyChart = <M>(h: Html.H<M>) =>
 		}),
 	)
 
-export const example = { title: "Latency", stage: "fill" }
+export const example = { title: "Latency" }

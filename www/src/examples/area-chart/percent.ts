@@ -17,4 +17,4 @@ export const SignupMix = <M>(h: Html.H<M>) =>
 		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
 	})
 
-export const example = { title: "Share of 100%", description: "Stacked as percentages, smoothed. Hide a plan and the rest fill the whole again.", stage: "fill" }
+export const example = { title: "Share of 100%", description: "Stacked as percentages, smoothed. Hide a plan and the rest fill the whole again." }
