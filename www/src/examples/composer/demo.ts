@@ -79,7 +79,7 @@ export const AskAgent = Html.component({
 					Sent: ({ text, files, request }) =>
 						Message.SentMessage({ text, files: (files ?? []).map(({ id, name, size, type }) => ({ id, name, size, type })), request }),
 					Attached: () => undefined,
-					RequestedStop: () => Message.RequestedStopScout(),
+					RequestedStop: () => Message.RequestedStopScout(), RequestedEditLast: () => undefined, Drafted: () => undefined,
 				},
 			}),
 		),

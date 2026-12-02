@@ -44,6 +44,8 @@ const ComposerHost = Html.component({
 					Sent: ({ text, mentions }) => ComposerMessage.Sent({ text, mentions: (mentions ?? []).map((a) => a.id) }),
 					Attached: () => undefined,
 					RequestedStop: () => ComposerMessage.Stopped(),
+					RequestedEditLast: () => undefined,
+					Drafted: () => undefined,
 				},
 			}),
 			h.output.attrs({ "data-mentions": model.mentions, "data-stops": String(model.stops) }).children(model.sent),

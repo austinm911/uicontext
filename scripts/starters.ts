@@ -121,6 +121,23 @@ const entries = {
 		backend: { file: "services/Team.ts", service: "Team", sample: "services/seed.ts" },
 		remove: ["services/seed.ts, and Team.sample in services/Team.ts"],
 	},
+	"team-chat": {
+		title: "Team chat",
+		description: "Channels, DMs, threads, calls and apps for a team that keeps chat open all day: quick to switch, quiet unless it's you, and nothing lost.",
+		dir: "team-chat",
+		entry: "TeamChat",
+		screens: [
+			{ path: "/", title: "Home", description: "The conversation list on a phone; the last conversation on a wide screen." },
+			{ path: "/c/:id", title: "Conversation", description: "A channel or DM: opens at the New line, with reactions, threads, files, pins and calls." },
+			{ path: "/c/:id/t/:thread", title: "Thread", description: "A thread beside its conversation, or its own screen on a phone." },
+			{ path: "/activity", title: "Activity", description: "Mentions, thread replies and reactions, with filters and mark read." },
+			{ path: "/search", title: "Search", description: "Messages, files, channels and people, narrowed with from:, in: and has:." },
+			{ path: "/dms", title: "DMs", description: "Direct and group messages." },
+			{ path: "/you", title: "You", description: "Your status, availability and paused notifications." },
+		],
+		backend: { file: "services/Chat.ts", service: "Chat", sample: "services/seed.ts" },
+		remove: ["services/seed.ts, and Chat.sample in services/Chat.ts", "replyFor in services/seed.ts and the AwaitAnswer command, which stand in for real people"],
+	},
 	"bot-console": {
 		title: "Bot console",
 		description: "A messaging app where every contact is an agent with a job: status lines, a live screen to take over, routines, and cards that wait for your OK.",

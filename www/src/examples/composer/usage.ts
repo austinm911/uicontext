@@ -14,5 +14,7 @@ export const MessageBox = (h: Html.H<typeof Message.Type>, outcome: Outcome | nu
 			Sent: ({ text, request }) => Message.SentMessage({ text, request }),
 			Attached: () => undefined,
 			RequestedStop: () => undefined,
+			RequestedEditLast: () => undefined,
+			Drafted: () => undefined,
 		},
 	})

@@ -115,6 +115,15 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"thread-pane": ["Thread Pane", "Opens a reply thread beside a channel, or as a sheet on a phone.", "src/kit/ThreadPane.ts"],
 		reactions: ["Reactions", "Emoji reactions under a message, with a picker to add one.", "src/kit/Reactions.ts"],
 		messaging: ["Messaging", "Chat bubbles, time dividers and quiet event lines for a conversation with an agent.", "src/kit/Messaging.ts"],
+		"emoji-picker": ["Emoji Picker", "Find an emoji by name or browse by category, for reactions, statuses and messages.", "src/kit/Emoji.ts"],
+	},
+	"Team Chat": {
+		"workspace-rail": ["Workspace Rail", "The narrow strip of workspaces and places at a chat app's edge, and the same places as a phone's tab bar.", "src/kit/WorkspaceRail.ts"],
+		"channel-sidebar": ["Channel Sidebar", "Channels and DMs in sections you fold and reorder, with unread, mention, muted and presence states.", "src/kit/ChannelSidebar.ts"],
+		"channel-header": ["Channel Header", "A conversation's name, topic, members, call button, notification settings and tabs.", "src/kit/ChannelHeader.ts"],
+		"activity-inbox": ["Activity Inbox", "Mentions, thread replies and reactions aimed at you, with filters and mark read.", "src/kit/ActivityInbox.ts"],
+		presence: ["Status and Presence", "Set a status that clears itself, go away, pause notifications, and a person's card with their local time.", "src/kit/Presence.ts"],
+		call: ["Call", "A quick call as a bar that docks under the sidebar, or a stage with a tile per person.", "src/kit/Call.ts"],
 	},
 	Agents: {
 		"agent-tools": ["Agent Tools", "Lets agents in the browser read the page and act through the same controls people use.", "src/agent/AgentApp.ts", "src/agent/AgentPage.ts"],

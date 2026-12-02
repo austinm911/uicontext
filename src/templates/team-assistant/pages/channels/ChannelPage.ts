@@ -307,7 +307,7 @@ export const ChannelPageNoDeps = Html.component({
 			RequestedOpenThread: ({ message }: { readonly message: string }) => ChannelPageMessage.RequestedOpenThreadChannel({ message }),
 			RequestedDismiss: ({ message }: { readonly message: string }) => ChannelPageMessage.RequestedDismissChannel({ message }),
 			RequestedAction: () => undefined,
-			RequestedEdit: () => undefined,
+			RequestedEdit: () => undefined, RequestedSave: () => undefined, RequestedDelete: () => undefined, RequestedRetry: () => undefined, RequestedMarkUnread: () => undefined,
 		}
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, {
@@ -339,7 +339,7 @@ export const ChannelPageNoDeps = Html.component({
 								onEmit: {
 									Sent: ({ text, mentions }) => ChannelPageMessage.SentComposer({ text, mentions: mentions ?? [] }),
 									Attached: () => undefined,
-									RequestedStop: () => ChannelPageMessage.RequestedStopComposer(),
+									RequestedStop: () => ChannelPageMessage.RequestedStopComposer(), RequestedEditLast: () => undefined, Drafted: () => undefined,
 								},
 							}),
 						),
@@ -359,7 +359,7 @@ export const ChannelPageNoDeps = Html.component({
 							composer: thread !== null && Composer(h, {
 								key: `reply:${thread}`,
 								props: { label: "Reply in thread", agentId: `team-assistant-reply:${thread}`, placeholder: "Reply…", mentionables: members, hints: false },
-								onEmit: { Sent: ({ text }) => ChannelPageMessage.SentReplyComposer({ text }), Attached: () => undefined, RequestedStop: () => undefined },
+								onEmit: { Sent: ({ text }) => ChannelPageMessage.SentReplyComposer({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
 							}),
 						},
 					}),

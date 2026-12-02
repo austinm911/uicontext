@@ -36,13 +36,15 @@ export const RefusedComposer = Html.component({
 					Sent: ({ request }) => Message.SentToArchived({ request }),
 					Attached: () => undefined,
 					RequestedStop: () => undefined,
+					RequestedEditLast: () => undefined,
+					Drafted: () => undefined,
 				},
 			}),
 			// a limit known in advance disables sending and says why
 			Composer(h, {
 				key: "limit",
 				props: { agentId: "composer:limit", label: "Message Scout", placeholder: "Ask Scout…", disabledReason: "You've used this week's 500 agent messages. They reset on Monday." },
-				onEmit: { Sent: () => undefined, Attached: () => undefined, RequestedStop: () => undefined },
+				onEmit: { Sent: () => undefined, Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
 			}),
 		),
 })

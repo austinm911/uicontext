@@ -20,6 +20,11 @@ import { Empty, Skeleton } from "./States.ts"
 // The app owns the query's results and the answer: typing reports `RequestedSearch` (the app
 // debounces and cancels as its Query does), the answer is asked for with `RequestedAsk`. Arrow keys
 // move through the results from the field, Enter opens one.
+//
+// Scopes narrow a search with tokens in the query, as chat search does: `from:@maya`, `in:#design`,
+// `has:file`. Their buttons put the token in the field and offer its values as the person types;
+// `parseSearchQuery` reads them back out for the backend. Results that come grouped by source (in
+// the order the app sends them) get a heading per group.
 
 export const SearchResult = Schema.Struct({
 	id: Schema.String,
@@ -55,6 +60,42 @@ export const SearchAnswer = Schema.Struct({
 })
 export type SearchAnswer = typeof SearchAnswer.Type
 
+/** A token that narrows a search, with the values it offers: `from:` and the people. */
+export const SearchScope = Schema.Struct({
+	/** typed in the query: "from:", "in:", "has:" */
+	token: Schema.String,
+	/** the button's words: "From", "In", "Has file" */
+	label: Schema.String,
+	values: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
+})
+export type SearchScope = typeof SearchScope.Type
+
+/**
+ * A query split into its words and its scope tokens: "launch from:@maya has:file" is
+ * `{ text: "launch", scopes: { "from:": ["@maya"], "has:": ["file"] } }`.
+ */
+export const parseSearchQuery = (query: string) => {
+	const scopes: Record<string, Array<string>> = {}
+	const words: Array<string> = []
+	for (const word of query.trim().split(/\s+/u)) {
+		const match = /^([a-z]+:)(.+)$/u.exec(word)
+		if (match === null) {
+			if (word !== "") words.push(word)
+			continue
+		}
+		;(scopes[match[1]!] ??= []).push(match[2]!)
+	}
+	return { text: words.join(" "), scopes }
+}
+
+/** The scope token being typed at the end of the draft, and what's typed after it. */
+const scopeAtEnd = (draft: string, scopes: ReadonlyArray<SearchScope>) => {
+	const last = /(?:^|\s)([a-z]+:)(\S*)$/u.exec(draft)
+	if (last === null) return undefined
+	const scope = scopes.find((s) => s.token === last[1])
+	return scope === undefined ? undefined : { scope, typed: last[2]!.toLowerCase() }
+}
+
 export const SearchProps = Schema.Struct({
 	/** the query the results are for */
 	query: Schema.String,
@@ -87,6 +128,10 @@ export const SearchProps = Schema.Struct({
 	locale: Schema.optional(Schema.String),
 	/** this search's id for agents, unique on the page */
 	agentId: Schema.optional(Schema.String),
+	/** tokens that narrow the search: from:, in:, has: */
+	scopes: Schema.optional(Schema.Array(SearchScope)),
+	/** give each run of results from one source a heading (send them sorted by source) */
+	grouped: Schema.optional(Schema.Boolean),
 })
 export type SearchProps = typeof SearchProps.Type
 
@@ -115,6 +160,8 @@ const SearchMessage = UiSchema.TaggedEnum({
 	ClickedRecent: { query: Schema.String },
 	ClickedAsk: {},
 	ClickedStop: {},
+	ClickedScope: { token: Schema.String },
+	ClickedScopeValue: { value: Schema.String },
 })
 
 export const SearchEvents = UiSchema.TaggedEnum({
@@ -132,6 +179,7 @@ export const SearchEvents = UiSchema.TaggedEnum({
 const ALL = "all"
 
 const Result = Html.ref("Search.result", "li")
+const Field = Html.ref("Search.field", "input")
 const silent = () => Component.noop
 
 /** Text with each word of the query marked, as people scan for it. */
@@ -271,6 +319,8 @@ const styles = stylex.create({
 		borderColor: "transparent",
 	},
 	sourceCount: { color: color.faint, fontVariantNumeric: "tabular-nums" },
+	scopeToken: { fontFamily: font.mono, color: color.muted },
+	group: { paddingInline: space.md, paddingBlockStart: space.md, paddingBlockEnd: space.xs, fontSize: font.xs, fontWeight: 600, color: color.muted, listStyle: "none" },
 	answer: {
 		display: "flex",
 		flexDirection: "column",
@@ -420,6 +470,16 @@ export const Search = Html.component({
 		OpenedResult: ($, { id }) =>
 			resultVisible($.props, id) ? $.evolve({ active: id }).emit(SearchEvents.RequestedOpen({ id })) : $.model,
 		ClickedAsk: ($) => $.emit(SearchEvents.RequestedAsk({ query: $.props.query })),
+		ClickedScope: ($, { token }) => {
+			const draft = $.model.draft.trimEnd()
+			return $.evolve({ draft: `${draft}${draft === "" ? "" : " "}${token}`, active: null }).run(HtmlCommand.focus(Field, silent))
+		},
+		ClickedScopeValue: ($, { value }) => {
+			const query = `${$.model.draft.replace(/([a-z]+:)\S*$/u, `$1${value}`)} `
+			return $.evolve({ draft: query, active: null })
+				.emit(SearchEvents.RequestedSearch({ query: query.trim(), sources: $.props.selected ?? [] }))
+				.run(HtmlCommand.focus(Field, silent))
+		},
 		ClickedStop: ($) => $.emit(SearchEvents.RequestedStop()),
 	},
 	view: (h, model) => {
@@ -541,9 +601,12 @@ export const Search = Html.component({
 									...sx(styles.list, props.status === "loading" && styles.busy),
 								})
 								.children(
-									...props.results.map((r) => {
+									...props.results.flatMap((r, index) => {
 										const active = activeId === r.id
-										return h.li
+										const heading = props.grouped === true && r.source !== undefined && r.source !== props.results[index - 1]?.source
+											? [h.li.key(`group:${r.source}`).attrs({ role: "presentation", ...sx(styles.group) }).children(r.source)]
+											: []
+										return [...heading, h.li
 											.key(r.id)
 											.ref(Result.at(r.id))
 											.attrs({
@@ -571,25 +634,42 @@ export const Search = Html.component({
 																	: h.a
 																			.attrs({ href: r.href, tabindex: "-1", ...sx(styles.title) })
 																			.children(...marked(h, r.title, props.query)),
-																(r.source !== undefined || r.meta !== undefined) &&
+																((r.source !== undefined && props.grouped !== true) || r.meta !== undefined) &&
 																	h.span
 																		.attrs(sx(styles.meta))
-																		.children([r.source, r.meta].filter((x) => x !== undefined).join(" · ")),
+																		.children([props.grouped === true ? undefined : r.source, r.meta].filter((x) => x !== undefined).join(" · ")),
 															),
 														r.path !== undefined && h.span.attrs(sx(styles.path)).children(r.path),
 														r.snippet !== undefined &&
 															h.p.attrs(sx(styles.snippet)).children(...marked(h, r.snippet, props.query)),
 													),
-											)
+											)]
 									}),
 								)
 
+		const scopes = props.scopes ?? []
+		const typing = scopeAtEnd(model.draft, scopes)
+		const scopeRow = scopes.length > 0 && (typing === undefined
+			? h.div.key("scopes").attrs({ role: "group", "aria-label": "Narrow the search", ...sx(styles.sources) }).children(
+				...scopes.map((scope) => h.button.key(scope.token).attrs({ type: "button", "aria-label": `Narrow by ${scope.label.toLowerCase()}`, title: scope.label, ...sx(styles.source) })
+					.on("click", SearchMessage.ClickedScope({ token: scope.token }))
+					.children(h.span.attrs(sx(styles.scopeToken)).children(scope.token))),
+			)
+			: h.div.key("values").attrs({ role: "group", "aria-label": `${typing.scope.label}: pick one`, ...sx(styles.sources) }).children(
+				...typing.scope.values
+					.filter((v) => typing.typed === "" || v.value.toLowerCase().includes(typing.typed) || v.label.toLowerCase().includes(typing.typed))
+					.slice(0, 8)
+					.map((v) => h.button.key(v.value).attrs({ type: "button", ...sx(styles.source) })
+						.on("click", SearchMessage.ClickedScopeValue({ value: v.value }))
+						.children(v.label)),
+			))
 		return h.div.attrs(sx(styles.root)).children(
 			h.form
 				.attrs({ role: "search", "aria-label": label, ...sx(styles.form) })
 				.on("submit", SearchMessage.SubmittedQuery({ query: model.draft }), { preventDefault: true })
 				.children(
 					h.input
+						.ref(Field)
 						.attrs({
 							type: "search",
 							name: "q",
@@ -614,6 +694,7 @@ export const Search = Html.component({
 							{ preventDefault: true },
 						),
 				),
+			scopeRow,
 			sources.length > 0 &&
 				h.div
 					.attrs({ role: "group", "aria-label": "Filter by source", ...sx(styles.sources) })

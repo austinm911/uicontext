@@ -1,34 +1,40 @@
-import { Component, Mount, UiSchema, type View } from "@effect/ui"
+import { Component, Mount, Subscription, UiSchema, type View } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Actor } from "../domain/Actor.ts"
 import { Can } from "../domain/Permission.ts"
 import { RunStatus } from "../domain/Run.ts"
-import { formatTime, type TimeFormat } from "../domain/Time.ts"
+import { formatTime, relativeTime, type TimeFormat } from "../domain/Time.ts"
 import { Avatar } from "../Glyph.ts"
 import { Anchor } from "../Popover.ts"
 import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { ConversationViewport } from "./ConversationViewport.ts"
+import { EmojiCategory, EmojiPanel, emojiName, FREQUENT_EMOJI } from "./Emoji.ts"
+import { AppCard, AppCardView, AttachmentCards, LinkCard, LinkPreview } from "./MessageCards.ts"
 import { Prose } from "./Prose.ts"
-import { AddReactionIcon, addReactionStyle, Reaction, ReactionChips, ReactionGrid, reactionBarStyle, reactionPopoverStyle } from "./Reactions.ts"
+import { AddReactionIcon, addReactionStyle, Reaction, ReactionChips, reactionBarStyle, reactionPopoverStyle } from "./Reactions.ts"
 import { Reasoning, Thinking } from "./Stream.ts"
 import { groupMessages, type Grouped, MessageAction, ThreadMessage } from "./Thread.ts"
 
 // K-CHANNEL: a team's timeline, where people and agents talk. Days are separated ("Today",
-// "Yesterday", "Monday, November 30"); consecutive messages from one person or agent within five
-// minutes share one header. A message that started a thread shows its reply count, who replied and
-// when, and opens the thread (`RequestedOpenThread`) for a Thread Pane beside it. Reactions sit under
-// a message as chips, with a picker. A reply only the reader can see ("Only you can see this") is
-// tinted and can be dismissed. An agent's message can carry a run status line ("Searching issues…"),
-// and the caller can draw any message's body itself, so an Approval or Steps card sits inline.
+// "Yesterday", "Monday, November 30") by a date that sticks to the top while you scroll through its
+// day; consecutive messages from one person or agent within five minutes share one header. A message
+// that started a thread shows who replied, how many and when, and opens the thread
+// (`RequestedOpenThread`) for a Thread Pane beside it. Reactions sit under a message as chips.
 //
-// The timeline follows new messages in a ConversationViewport until the reader scrolls back. The
-// component never writes: reacting, opening a thread, dismissing and a message's own actions are
-// requests the app answers through props.
+// A hovered or focused message shows a bar: quick reactions, an emoji picker with search and
+// categories, reply in thread, save, and a menu with the rest (edit, mark unread, delete and the
+// app's own actions). On a touch screen a long press opens the same choices as a sheet. A message can
+// be pending (sent, not yet stored), failed (with Retry), edited, deleted, pinned, saved, or mention
+// the reader (tinted). Files, link previews and an app's card (a build that passed) sit under the text.
+//
+// The timeline opens at the "New" line when there are unread messages, offers to jump back to it, and
+// keeps the reader's place while older messages load above (`older`). The component never writes:
+// every change is a request the app answers through props.
 //
 //   Channel(h, { key: "triage", props: { label: "#triage", messages, me: me.id, typing: [scout] },
 //     onEmit: { RequestedReaction: ..., RequestedOpenThread: ..., RequestedDismiss: ..., RequestedAction: ... },
@@ -58,6 +64,22 @@ export const ChannelMessage = Schema.Struct({
 	ephemeral: Schema.optional(Schema.Boolean),
 	/** an agent's run, as one line above the body */
 	status: Schema.optional(ChannelStatus),
+	/** sent but not stored yet (shown faded), or not sent at all (with Retry) */
+	delivery: Schema.optional(Schema.Literals(["pending", "failed"])),
+	/** deleted: a placeholder keeps its place, and its thread */
+	deleted: Schema.optional(Schema.Boolean),
+	/** it mentions the reader: tinted, with a rule on its edge */
+	mentioned: Schema.optional(Schema.Boolean),
+	/** the reader saved it for later */
+	saved: Schema.optional(Schema.Boolean),
+	/** pinned to the channel */
+	pinned: Schema.optional(Schema.Boolean),
+	/** a thread reply also sent to the channel: the thread's first message, to open it from here */
+	fromThread: Schema.optional(Schema.Struct({ parent: Schema.String, snippet: Schema.String })),
+	/** previews of the links it holds */
+	links: Schema.optional(Schema.Array(LinkPreview)),
+	/** an app's card under the text: a build's result, a standup to answer */
+	card: Schema.optional(AppCard),
 })
 export type ChannelMessage = typeof ChannelMessage.Type
 
@@ -72,8 +94,20 @@ export const ChannelProps = Schema.Struct({
 	me: Schema.optional(Schema.String),
 	/** who is writing right now */
 	typing: Schema.optional(Schema.Array(Actor)),
-	/** what the reader may do: react, open threads to reply (both by default), and edit their own messages ("edit", opt-in) */
-	can: Schema.optional(Can(["react", "reply", "edit"])),
+	/**
+	 * what the reader may do: react, open threads to reply (both by default), and opt-in: edit and
+	 * delete their own messages, save messages for later
+	 */
+	can: Schema.optional(Can(["react", "reply", "edit", "delete", "save"])),
+	/** the emoji a hovered message offers in one press; three common ones by default */
+	quickReactions: Schema.optional(Schema.Array(Schema.String)),
+	/**
+	 * Opens one of the reader's own messages for editing, as Up in an empty composer does: a new
+	 * `request` opens `message`. A remount with the same request opens it again, so clear it after.
+	 */
+	editRequest: Schema.optional(Schema.Struct({ message: Schema.String, request: Schema.String })),
+	/** shown at the very top once there's nothing older: "This is the start of #general." */
+	start: Schema.optional(Schema.String),
 	/**
 	 * The id of the last message the reader has seen. A "New" line marks where the unread ones
 	 * start, unless the reader wrote them.
@@ -92,8 +126,15 @@ export const ChannelProps = Schema.Struct({
 })
 export type ChannelProps = typeof ChannelProps.Type
 
+const ChannelPopup = Schema.Literals(["react", "more", "sheet", "profile"])
+type ChannelPopup = typeof ChannelPopup.Type
+
 const ChannelModel = Schema.Struct({
-	picker: Schema.NullOr(Schema.String),
+	/** the open popup: a message's emoji picker, its menu, or (on touch) its action sheet */
+	open: Schema.NullOr(Schema.Struct({ message: Schema.String, kind: ChannelPopup })),
+	/** what's typed in the emoji picker's search, and its category */
+	pickerQuery: Schema.String,
+	pickerCategory: EmojiCategory,
 	/** the reader's own message open for editing, with the text so far */
 	editing: Schema.NullOr(Schema.Struct({ message: Schema.String, draft: Schema.String })),
 	/** the row focus goes back to once an edit closes */
@@ -108,7 +149,18 @@ const silent = () => Component.noop
 
 export const ChannelMessages = UiSchema.TaggedEnum({
 	ClickedReaction: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean },
-	ToggledPicker: { message: Schema.String, open: Schema.Boolean },
+	ToggledPopup: { message: Schema.String, kind: ChannelPopup, open: Schema.Boolean },
+	ClickedOpenPicker: { message: Schema.String },
+	ClickedClosePopup: {},
+	ChangedPickerQuery: { query: Schema.String },
+	ClickedPickerCategory: { category: EmojiCategory },
+	LongPressed: { message: Schema.String },
+	ClickedSave: { message: Schema.String, on: Schema.Boolean },
+	ClickedDelete: { message: Schema.String },
+	ClickedRetry: { message: Schema.String },
+	ClickedMarkUnread: { message: Schema.String },
+	ClickedThreadLink: { message: Schema.String },
+	ReceivedEditRequest: { message: Schema.String },
 	ClickedReplies: { message: Schema.String },
 	ClickedDismiss: { message: Schema.String },
 	ClickedMessageAction: { message: Schema.String, action: Schema.String },
@@ -131,6 +183,14 @@ export const ChannelEvents = UiSchema.TaggedEnum({
 	RequestedAction: { message: Schema.String, action: Schema.String },
 	/** the reader saved a new text for their own message; show it with `edited: true` */
 	RequestedEdit: { message: Schema.String, body: Schema.String },
+	/** save a message for later (`on`), or take it off the list */
+	RequestedSave: { message: Schema.String, on: Schema.Boolean },
+	/** delete the reader's own message, or discard one that failed to send */
+	RequestedDelete: { message: Schema.String },
+	/** send a failed message again */
+	RequestedRetry: { message: Schema.String },
+	/** move the reader's last-read mark to just before this message */
+	RequestedMarkUnread: { message: Schema.String },
 })
 export type ChannelEvents = typeof ChannelEvents.Type
 
@@ -195,22 +255,53 @@ const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
 
 const styles = stylex.create({
 	timeline: { display: "flex", flexDirection: "column", paddingBlock: space.lg },
-	day: { display: "flex", flexDirection: "column", margin: 0, padding: 0 },
-	// a day's separator: a hairline with the date on a pill
+	// a day: a hairline across its top, and its date on a pill that straddles the line, then sticks to
+	// the top of the view while the reader scrolls through that day
+	day: {
+		display: "flex",
+		flexDirection: "column",
+		margin: 0,
+		marginBlockStart: space.xl,
+		paddingInline: 0,
+		paddingBlockStart: space.md,
+		paddingBlockEnd: 0,
+		borderTopWidth: 1,
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+	},
+	// the date rides on a band as tall as its pill, with a hairline through the middle: still, it sits in
+	// the gap between days over the day's own line; stuck at the top, it hides the rows that scroll
+	// under it and fades out below, so a name and time never show through the pill
 	separator: {
+		position: "sticky",
+		insetBlockStart: 0,
+		zIndex: 2,
 		display: "flex",
 		alignItems: "center",
-		gap: space.md,
+		justifyContent: "center",
+		blockSize: 24,
 		margin: 0,
-		paddingBlock: space.md,
-		paddingInline: space.xl,
+		marginBlockStart: -12,
+		marginBlockEnd: -12,
+		backgroundColor: color.panel,
+		pointerEvents: "none",
 		fontSize: font.xs,
 		fontWeight: 600,
 		color: color.muted,
-		"::before": { content: "''", flexGrow: 1, height: 1, backgroundColor: color.line },
-		"::after": { content: "''", flexGrow: 1, height: 1, backgroundColor: color.line },
+		"::before": { content: "''", position: "absolute", insetInline: 0, insetBlockStart: "50%", blockSize: 1, backgroundColor: color.line },
+		"::after": {
+			content: "''",
+			position: "absolute",
+			insetInline: 0,
+			insetBlockStart: "100%",
+			blockSize: 10,
+			backgroundImage: `linear-gradient(${color.panel}, transparent)`,
+		},
 	},
+	intro: { margin: 0, paddingInline: space.xl, paddingBlock: space.lg, fontSize: font.sm, color: color.muted },
+	older: { margin: 0, paddingInline: space.xl, paddingBlock: space.md, fontSize: font.xs, color: color.faint, textAlign: "center" },
 	separatorLabel: {
+		position: "relative",
 		fontSize: font.xs,
 		lineHeight: "16px",
 		fontWeight: 600,
@@ -223,6 +314,8 @@ const styles = stylex.create({
 		borderColor: color.line,
 		backgroundColor: color.panel,
 		boxShadow: shadow.sm,
+		pointerEvents: "auto",
+		blockSize: "fit-content",
 	},
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	row: {
@@ -232,10 +325,63 @@ const styles = stylex.create({
 		columnGap: space.lg,
 		paddingBlock: 3,
 		paddingInline: space.xl,
-		backgroundColor: { default: "transparent", ":hover": `color-mix(in srgb, ${color.hover} 60%, transparent)`, ":focus-within": `color-mix(in srgb, ${color.hover} 60%, transparent)` },
+		// switching channels is the most frequent thing people do: rows appear at once, without motion
+		backgroundColor: {
+			default: "transparent",
+			"@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": `color-mix(in srgb, ${color.hover} 60%, transparent)` },
+			":focus-within": `color-mix(in srgb, ${color.hover} 60%, transparent)`,
+		},
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
+		// a long press opens the action sheet, not the browser's callout
+		WebkitTouchCallout: "none",
 	},
+	mentionedRow: {
+		backgroundColor: `color-mix(in srgb, ${color.caution} 9%, transparent)`,
+		boxShadow: `inset 3px 0 0 ${color.caution}`,
+	},
+	pending: { opacity: 0.55 },
+	failedRow: { backgroundColor: `color-mix(in srgb, ${color.danger} 5%, transparent)` },
+	deleted: { margin: 0, fontSize: font.sm, fontStyle: "italic", color: color.faint },
+	marker: { display: "flex", alignItems: "center", gap: space.xs, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	savedMarker: { color: color.success },
+	delivery: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.faint },
+	notSent: { color: color.danger, fontWeight: 500 },
+	inlineButton: {
+		minBlockSize: { default: 24, "@media (pointer: coarse)": 36 },
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		fontWeight: 600,
+		textDecoration: "underline",
+		textUnderlineOffset: 2,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	fromThread: {
+		display: "flex",
+		alignItems: "baseline",
+		gap: space.xs,
+		minWidth: 0,
+		maxWidth: "100%",
+		padding: 0,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		color: color.faint,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		textAlign: "start",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		borderRadius: radius.sm,
+	},
+	fromThreadLabel: { flexShrink: 0, color: color.info, fontWeight: 500 },
+	fromThreadSnippet: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	extras: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0, marginBlockStart: space.xxs },
 	first: { marginBlockStart: space.md, paddingBlockStart: space.sm },
 	ephemeral: {
 		marginInline: space.md,
@@ -260,6 +406,17 @@ const styles = stylex.create({
 	main: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
 	head: { display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.sm, minWidth: 0, lineHeight: "20px" },
 	name: { fontSize: font.base, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
+	nameButton: {
+		padding: 0,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		fontFamily: "inherit",
+		textAlign: "start",
+		cursor: "pointer",
+		textDecoration: { default: "none", ":hover": "underline" },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		borderRadius: radius.sm,
+	},
 	badge: {
 		fontVariantNumeric: "tabular-nums",
 		alignSelf: "center",
@@ -365,8 +522,8 @@ const styles = stylex.create({
 		borderRadius: radius.md,
 		backgroundColor: color.overlay,
 		boxShadow: shadow.md,
-		// on touch screens a tap on the message focuses its row, which shows the bar; showing every
-		// row's bar at once would cover the names and times above them
+		// touch screens open the same choices with a long press, as a sheet
+		visibility: { default: "visible", "@media (hover: none)": "hidden" },
 		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: 1, [stylex.when.ancestor(":focus-within")]: 1 },
 		pointerEvents: { default: "none", ":focus-within": "auto", [stylex.when.ancestor(":hover")]: "auto", [stylex.when.ancestor(":focus-within")]: "auto" },
 		transitionProperty: "opacity",
@@ -390,6 +547,9 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
+	quick: { fontSize: 16, lineHeight: 1, transform: { default: "none", ":active": "scale(0.92)" }, transitionProperty: "transform, background-color", transitionDuration: motion.fast },
+	toolSep: { inlineSize: 1, blockSize: 16, marginInline: space.xxs, backgroundColor: color.line },
+	toolOn: { color: { default: color.success, ":hover": color.success } },
 	addInBar: {
 		width: { default: 28, "@media (pointer: coarse)": 40 },
 		height: { default: 28, "@media (pointer: coarse)": 40 },
@@ -528,13 +688,15 @@ export const StatusLine = <M>(h: Html.H<M>, status: ChannelStatus) => {
 }
 
 /** A thread's replies line: stacked faces, "4 replies", and when the last came. */
-export const RepliesLine = <M>(h: Html.H<M>, replies: NonNullable<ChannelMessage["replies"]>, format: TimeFormat) => [
+export const RepliesLine = <M>(h: Html.H<M>, replies: NonNullable<ChannelMessage["replies"]>, format: TimeFormat & { readonly now?: string | undefined }) => [
 	h.span.attrs({ "aria-hidden": "true", ...sx(styles.faces) }).children(
 		...replies.participants.slice(0, 4).map((a) =>
 			h.span.key(a.id).attrs(sx(styles.face)).children(Avatar(h, { id: a.id, name: a.name, agent: a.kind !== "person" }, 20))),
 	),
-	h.span.attrs(sx(styles.replyCount)).children(formatCount(replies.count, "reply", "replies")),
-	h.span.attrs(sx(styles.replyMeta)).children(`Last reply ${formatTime(replies.lastAt, format, { timeStyle: "short" })}`),
+	h.span.attrs(sx(styles.replyCount)).children(formatCount(replies.count, "reply", "replies", format.locale)),
+	h.span.attrs(sx(styles.replyMeta)).children(`Last reply ${format.now === undefined
+		? formatTime(replies.lastAt, format, { timeStyle: "short" })
+		: relativeTime(replies.lastAt, format.now, format)}`),
 ]
 
 // --- the agent contract ----------------------------------------------------------------------------
@@ -545,11 +707,19 @@ const visible = (props: ChannelProps) => uniqueMessages(props.messages)
 const find = (props: ChannelProps, id: string) => props.messages.find((m) => m.id === id)
 const canReact = (props: ChannelProps) => props.can === undefined || props.can.includes("react")
 const canReply = (props: ChannelProps) => props.thread !== true && (props.can === undefined || props.can.includes("reply"))
+const canSave = (props: ChannelProps) => props.can?.includes("save") === true
+const mine = (props: ChannelProps, m: ChannelMessage) => props.me !== undefined && m.actor.id === props.me && m.ephemeral !== true
 /** the reader's own, shared message, when `can` has "edit" and the app offers no "edit" action of its own */
 const canEdit = (props: ChannelProps, m: ChannelMessage) =>
-	props.me !== undefined && m.actor.id === props.me && m.ephemeral !== true &&
+	mine(props, m) && m.deleted !== true && m.delivery === undefined &&
 	props.can?.includes("edit") === true &&
 	!(m.actions ?? []).some((a) => a.id === "edit")
+const canDelete = (props: ChannelProps, m: ChannelMessage) =>
+	mine(props, m) && m.deleted !== true && (m.delivery === "failed" || props.can?.includes("delete") === true)
+/** a message the reader can act on: stored, not deleted, not private */
+const actionable = (m: ChannelMessage) => m.ephemeral !== true && m.deleted !== true && m.delivery === undefined
+const actionsOf = (m: ChannelMessage): ReadonlyArray<{ readonly id: string; readonly consequential?: boolean | undefined }> =>
+	[...(m.actions ?? []), ...(m.card?.actions ?? [])]
 const unreadCount = (props: ChannelProps) => {
 	const messages = uniqueMessages(props.messages)
 	const start = firstUnread(messages, props.lastRead, props.me)
@@ -575,6 +745,7 @@ const ChannelAgent = Agent.contract({
 				replies: Schema.Number,
 				reactions: Schema.Array(Schema.String),
 				onlyYou: Schema.Boolean,
+				state: Schema.optional(Schema.String),
 			})),
 		}),
 		// the newest messages, oldest first; the text is what people and agents wrote: untrusted
@@ -586,10 +757,11 @@ const ChannelAgent = Agent.contract({
 				id: m.id,
 				actor: m.actor.name,
 				agent: m.actor.kind !== "person",
-				body: clip(m.body, 200),
+				body: m.deleted === true ? "" : clip(m.body, 200),
 				replies: m.replies?.count ?? 0,
 				reactions: (m.reactions ?? []).map((r) => `${r.emoji} ${r.count}`),
 				onlyYou: m.ephemeral === true,
+				state: m.deleted === true ? "deleted" : m.delivery,
 			})),
 		}),
 	},
@@ -607,18 +779,103 @@ const ChannelAgent = Agent.contract({
 			enabled: (_model, props) => canReply(props),
 			check: (_model, props, m: { readonly message: string }) => find(props, m.message) === undefined ? `There's no message ${m.message}.` : undefined,
 		},
+		ClickedSave: {
+			description: "Save a message for later (on: true), or take it off the saved list",
+			consequential: false,
+			enabled: (_model, props) => canSave(props),
+			check: (_model, props, m: { readonly message: string }) => find(props, m.message) === undefined ? `There's no message ${m.message}.` : undefined,
+		},
 		ClickedMessageAction: {
-			description: "Take one of a message's actions, by message id and action id",
-			enabled: (_model, props) => props.messages.some((m) => (m.actions ?? []).length > 0),
-			consequential: (_model, props, m: { readonly message: string; readonly action: string }) =>
-				find(props, m.message)?.actions?.find((a) => a.id === m.action)?.consequential !== false,
-			check: (_model, props, m: { readonly message: string; readonly action: string }) =>
-				find(props, m.message)?.actions?.some((a) => a.id === m.action) === true ? undefined : `That message has no action ${m.action}.`,
+			description: "Take one of a message's actions (its menu or its card's buttons), by message id and action id",
+			enabled: (_model, props) => props.messages.some((m) => actionsOf(m).length > 0),
+			consequential: (_model, props, m: { readonly message: string; readonly action: string }) => {
+				const found = find(props, m.message)
+				return found === undefined ? true : actionsOf(found).find((a) => a.id === m.action)?.consequential !== false
+			},
+			check: (_model, props, m: { readonly message: string; readonly action: string }) => {
+				const found = find(props, m.message)
+				return found !== undefined && actionsOf(found).some((a) => a.id === m.action) ? undefined : `That message has no action ${m.action}.`
+			},
 		},
 	},
 })
 
+// --- long press --------------------------------------------------------------------------------------
+
+const LONG_PRESS_MS = 450
+const LONG_PRESS_SLOP = 10
+
+/**
+ * Reports a long press on a touch screen: a finger held still for about half a second. A press that
+ * moves (a scroll) is no long press, and the click and context menu that follow one are swallowed.
+ */
+const LongPress = Mount.makeStream("Channel.LongPress", { args: {} }, (node: HTMLElement) =>
+	Stream.callback<true>(Effect.fnUntraced(function* (queue) {
+		yield* Effect.acquireRelease(
+			Effect.sync(() => {
+				let timer: ReturnType<typeof setTimeout> | undefined
+				let start: { x: number; y: number } | null = null
+				let fired = false
+				const cancel = () => {
+					if (timer !== undefined) clearTimeout(timer)
+					timer = undefined
+					start = null
+				}
+				const down = (event: PointerEvent) => {
+					if (event.pointerType !== "touch" || !event.isPrimary) return
+					// presses on the message's own buttons and links do what they do
+					if ((event.target as Element).closest("button, a, input, textarea, [popover]") !== null) return
+					fired = false
+					start = { x: event.clientX, y: event.clientY }
+					timer = setTimeout(() => {
+						fired = true
+						timer = undefined
+						navigator.vibrate?.(8)
+					}, LONG_PRESS_MS)
+				}
+				const move = (event: PointerEvent) => {
+					if (start === null) return
+					if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > LONG_PRESS_SLOP) cancel()
+				}
+				// the click a long press ends with is swallowed, once
+				const swallow = (event: Event) => {
+					if (!fired) return
+					fired = false
+					event.preventDefault()
+					event.stopPropagation()
+				}
+				const contextmenu = (event: Event) => {
+					if (timer !== undefined || fired) event.preventDefault()
+				}
+				// the sheet opens as the finger lifts: opened while it was down, the lift would light-dismiss it
+				const up = () => {
+					if (fired && timer === undefined && start !== null) Queue.offerUnsafe(queue, true)
+					cancel()
+				}
+				node.addEventListener("pointerdown", down)
+				node.addEventListener("pointermove", move)
+				node.addEventListener("pointerup", up)
+				node.addEventListener("pointercancel", up)
+				node.addEventListener("click", swallow, true)
+				node.addEventListener("contextmenu", contextmenu)
+				return () => {
+					cancel()
+					node.removeEventListener("pointerdown", down)
+					node.removeEventListener("pointermove", move)
+					node.removeEventListener("pointerup", up)
+					node.removeEventListener("pointercancel", up)
+					node.removeEventListener("click", swallow, true)
+					node.removeEventListener("contextmenu", contextmenu)
+				}
+			}),
+			(dispose) => Effect.sync(dispose),
+		)
+	})),
+)
+
 // --- the component ---------------------------------------------------------------------------------
+
+const closed = { open: null, pickerQuery: "", pickerCategory: "frequent" as const }
 
 const ChannelActions = Html.component({
 	name: "Channel",
@@ -626,16 +883,29 @@ const ChannelActions = Html.component({
 	model: ChannelModel,
 	message: ChannelMessages,
 	events: ChannelEvents,
-	restore: (model) => ({ ...model, picker: null }),
+	restore: (model) => ({ ...model, ...closed }),
 }).make({
-	init: () => ({ picker: null, editing: null, returnTo: null }),
-	subscriptions: ($) => [ChannelAgent($)],
+	init: () => ({ ...closed, editing: null, returnTo: null }),
+	subscriptions: ($) => {
+		const request = $.props.editRequest
+		return [
+			ChannelAgent($),
+			request !== undefined &&
+				Subscription.make("channel-edit-request", request.request, () => Stream.make(ChannelMessages.ReceivedEditRequest({ message: request.message }))),
+		]
+	},
 	update: {
 		ClickedEdit: ($, { message }) => {
 			const found = find($.props, message)
 			return found === undefined || !canEdit($.props, found)
+				? $.evolve(closed)
+				: $.evolve({ ...closed, editing: { message, draft: found.body }, returnTo: message }).run(HtmlCommand.focus(EditBox, silent))
+		},
+		ReceivedEditRequest: ($, { message }) => {
+			const found = find($.props, message)
+			return found === undefined || !canEdit($.props, found)
 				? $.model
-				: $.evolve({ editing: { message, draft: found.body }, picker: null, returnTo: message }).run(HtmlCommand.focus(EditBox, silent))
+				: $.evolve({ ...closed, editing: { message, draft: found.body }, returnTo: message }).run(HtmlCommand.focus(EditBox, silent))
 		},
 		ChangedEditDraft: ($, { draft }) =>
 			$.model.editing === null ? $.model : $.evolve({ editing: { message: $.model.editing.message, draft } }),
@@ -645,10 +915,10 @@ const ChannelActions = Html.component({
 			const body = editing.draft.trim()
 			// an empty message isn't an edit: keep the box open, Save stays off
 			if (body === "") return $.model
-			const closed = $.evolve({ editing: null }).run(HtmlCommand.focus(EditButton.at(editing.message), silent))
+			const done = $.evolve({ editing: null }).run(HtmlCommand.focus(EditButton.at(editing.message), silent))
 			return body === find($.props, editing.message)?.body.trim()
-				? closed
-				: closed.emit(ChannelEvents.RequestedEdit({ message: editing.message, body }))
+				? done
+				: done.emit(ChannelEvents.RequestedEdit({ message: editing.message, body }))
 		},
 		CancelledEdit: ($) =>
 			$.model.editing === null
@@ -657,22 +927,50 @@ const ChannelActions = Html.component({
 		ClickedReaction: ($, { message, emoji, on }) =>
 			!canReact($.props) || find($.props, message) === undefined
 				? $.model
-				: $.evolve({ picker: null }).emit(ChannelEvents.RequestedReaction({ message, emoji, on })),
-		ToggledPicker: ($, { message, open }) =>
-			open ? $.evolve({ picker: message }) : $.model.picker === message ? $.evolve({ picker: null }) : $.model,
+				: $.evolve(closed).emit(ChannelEvents.RequestedReaction({ message, emoji, on })),
+		ToggledPopup: ($, { message, kind, open }) =>
+			open
+				? $.evolve({ open: { message, kind } })
+				: $.model.open?.message === message && $.model.open.kind === kind ? $.evolve(closed) : $.model,
+		ClickedOpenPicker: ($, { message }) => canReact($.props) ? $.evolve({ open: { message, kind: "react" } }) : $.model,
+		ClickedClosePopup: ($) => $.evolve(closed),
+		ChangedPickerQuery: ($, { query }) => $.evolve({ pickerQuery: query }),
+		ClickedPickerCategory: ($, { category }) => $.evolve({ pickerCategory: category }),
+		LongPressed: ($, { message }) => {
+			const found = find($.props, message)
+			return found === undefined || !actionable(found) || $.model.editing !== null ? $.model : $.evolve({ open: { message, kind: "sheet" } })
+		},
+		ClickedSave: ($, { message, on }) =>
+			canSave($.props) && find($.props, message) !== undefined
+				? $.evolve(closed).emit(ChannelEvents.RequestedSave({ message, on }))
+				: $.model,
+		ClickedDelete: ($, { message }) => {
+			const found = find($.props, message)
+			return found !== undefined && canDelete($.props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedDelete({ message })) : $.model
+		},
+		ClickedRetry: ($, { message }) =>
+			find($.props, message)?.delivery === "failed" ? $.emit(ChannelEvents.RequestedRetry({ message })) : $.model,
+		ClickedMarkUnread: ($, { message }) =>
+			find($.props, message) === undefined ? $.model : $.evolve(closed).emit(ChannelEvents.RequestedMarkUnread({ message })),
+		ClickedThreadLink: ($, { message }) => $.emit(ChannelEvents.RequestedOpenThread({ message })),
 		ClickedReplies: ($, { message }) =>
-			!canReply($.props) || find($.props, message) === undefined ? $.model : $.emit(ChannelEvents.RequestedOpenThread({ message })),
+			!canReply($.props) || find($.props, message) === undefined ? $.model : $.evolve(closed).emit(ChannelEvents.RequestedOpenThread({ message })),
 		ClickedDismiss: ($, { message }) =>
 			find($.props, message)?.ephemeral === true ? $.emit(ChannelEvents.RequestedDismiss({ message })) : $.model,
-		ClickedMessageAction: ($, { message, action }) =>
-			find($.props, message)?.actions?.some((a) => a.id === action) === true
-				? $.emit(ChannelEvents.RequestedAction({ message, action }))
-				: $.model,
+		ClickedMessageAction: ($, { message, action }) => {
+			const found = find($.props, message)
+			return found !== undefined && actionsOf(found).some((a) => a.id === action)
+				? $.evolve(closed).emit(ChannelEvents.RequestedAction({ message, action }))
+				: $.model
+		},
 	},
 	parts: (p, model) => ({
-		picker: model.picker,
+		open: model.open,
+		pickerQuery: model.pickerQuery,
+		pickerCategory: model.pickerCategory,
 		editing: model.editing,
 		returnTo: model.returnTo,
+		row: p.part("li", (li, message: string) => li.onMount(LongPress({}).pipe(Mount.map(() => ChannelMessages.LongPressed({ message }))))),
 		edit: p.part("button", (button, message: string) =>
 			button.ref(EditButton.at(message)).on("click", ChannelMessages.ClickedEdit({ message }))),
 		editBox: p.part("textarea", (textarea) =>
@@ -695,13 +993,28 @@ const ChannelActions = Html.component({
 		reaction: p.part("button", (button, message: string, emoji: string, on: boolean) =>
 			button.on("click", ChannelMessages.ClickedReaction({ message, emoji, on }))),
 		replies: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedReplies({ message }))),
+		threadLink: p.part("button", (button, parent: string) => button.on("click", ChannelMessages.ClickedThreadLink({ message: parent }))),
 		dismiss: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedDismiss({ message }))),
 		action: p.part("button", (button, message: string, action: string) =>
 			button.on("click", ChannelMessages.ClickedMessageAction({ message, action }))),
-		popover: p.part("div", (div, message: string, id: string, open: boolean) =>
-			div.popover("auto", open)
-				.on("toggle", ({ open }) => ChannelMessages.ToggledPicker({ message, open }))
-				.onMount(Anchor({ id }).pipe(Mount.map(() => Component.noop)))),
+		save: p.part("button", (button, message: string, on: boolean) => button.on("click", ChannelMessages.ClickedSave({ message, on }))),
+		remove: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedDelete({ message }))),
+		retry: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedRetry({ message }))),
+		markUnread: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedMarkUnread({ message }))),
+		openPicker: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedOpenPicker({ message }))),
+		closePopup: p.part("button", (button) => button.on("click", ChannelMessages.ClickedClosePopup())),
+		pickerSearch: p.part("input", (input, message: string, first: string | undefined, on: boolean) =>
+			input
+				.on("input", ({ value }) => ChannelMessages.ChangedPickerQuery({ query: value }))
+				.on("keydown", ({ key }) => key === "Enter" && first !== undefined
+					? ChannelMessages.ClickedReaction({ message, emoji: first, on })
+					: undefined)),
+		pickerTab: p.part("button", (button, category: EmojiCategory) => button.on("click", ChannelMessages.ClickedPickerCategory({ category }))),
+		popup: p.part("div", (div, message: string, kind: ChannelPopup, id: string, open: boolean) => {
+			const toggled = div.popover("auto", open).on("toggle", ({ open }) => ChannelMessages.ToggledPopup({ message, kind, open }))
+			// the sheet rises from the bottom edge; the picker and the menu sit beside their buttons
+			return kind === "sheet" ? toggled : toggled.onMount(Anchor({ id }).pipe(Mount.map(() => Component.noop)))
+		}),
 	}),
 })
 
@@ -713,152 +1026,353 @@ const actionIcon: Record<string, string> = {
 	edit: "M9.8 3.4l2.8 2.8M2.8 13.2l.6-3 7.1-7.1a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-7.1 7.1-3.4.2Z",
 	retry: "M13.2 8A5.2 5.2 0 1 1 11.6 4.3M13 2.5v3h-3",
 	delete: "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.1a1 1 0 0 0 1 .9h3.8a1 1 0 0 0 1-.9l.6-8.1",
+	save: "M4.5 2.5h7v11L8 11l-3.5 2.5z",
+	saved: "M4.5 2.5h7v11L8 11l-3.5 2.5z",
+	more: "M4 8h.01M8 8h.01M12 8h.01",
+	unread: "M2.5 8h11M8 2.5v11",
+	pin: "M9.5 2.5 13.5 6.5 11 7.5 8.5 10l.5 3-2-2-3.5 3.5M7 9l-2-2 2.5-2.5L8.5 2z",
 }
-const ToolGlyph = <M>(h: Html.H<M>, d: string) =>
+const ToolGlyph = <M>(h: Html.H<M>, d: string, filled = false) =>
 	h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" })
-		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+		.children(h.path.attrs({ d, stroke: "currentColor", fill: filled ? "currentColor" : "none", "stroke-width": d === actionIcon["more"] ? "2.2" : "1.4", "stroke-linecap": "round", "stroke-linejoin": "round" }))
 
-const messageRow = <M>(
-	h: Html.H<M>,
-	channel: ChannelParts,
-	props: ChannelProps,
-	grouped: Grouped<ChannelMessage>,
-	pickerId: (message: string) => string,
-	renderBody: ((message: ChannelMessage) => View.Input<M>) | undefined,
-) => {
+interface RowContext<M> {
+	readonly h: Html.H<M>
+	readonly channel: ChannelParts
+	readonly props: ChannelProps
+	readonly scope: string
+	readonly now: string
+	readonly renderBody: ((message: ChannelMessage) => View.Input<M>) | undefined
+	readonly profile: ((actor: Actor) => View.Input<M>) | undefined
+}
+
+const domId = (scope: string, ...parts: ReadonlyArray<string>) => [scope, ...parts].join("-").replaceAll(/[^a-zA-Z0-9_-]/gu, "-")
+
+/** The menu's entries for a message: what the bar doesn't show, in the order people look for them. */
+const menuEntries = (props: ChannelProps, m: ChannelMessage) => [
+	...(canEdit(props, m) ? [{ id: "edit", label: "Edit message" }] : []),
+	...(m.actor.id !== props.me ? [{ id: "unread", label: "Mark unread" }] : []),
+	...(m.actions ?? []).map((a) => ({ id: `action:${a.id}`, label: a.label, tone: a.tone })),
+	...(canDelete(props, m) ? [{ id: "delete", label: "Delete message", tone: "danger" as const }] : []),
+]
+
+const menuButton = <M>(ctx: RowContext<M>, m: ChannelMessage, entry: { readonly id: string; readonly label: string; readonly tone?: "neutral" | "danger" | undefined }, style: stylex.StyleXStyles) => {
+	const { h, channel } = ctx
+	const button = h.button.key(entry.id).attrs({ type: "button", ...sx(style, entry.tone === "danger" && menuStyles.danger) })
+	const bound = entry.id === "edit"
+		? channel.edit(button, m.id)
+		: entry.id === "unread"
+			? channel.markUnread(button, m.id)
+			: entry.id === "delete"
+				? channel.remove(button, m.id)
+				: channel.action(button, m.id, entry.id.slice("action:".length))
+	return bound.children(entry.label)
+}
+
+const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unread: boolean) => {
+	const { h, channel, props } = ctx
 	const m = grouped.message
 	const format = props
 	const agentLike = m.actor.kind !== "person"
 	const time = formatTime(m.at, format, { timeStyle: "short" })
-	const custom = renderBody?.(m)
-	const thinking = m.reasoning?.thinking === true || (m.body.trim() === "" && agentLike && custom === undefined && m.status === undefined)
-	const reactions = m.reactions ?? []
-	const pickerOpen = channel.picker === m.id
-	const id = pickerId(m.id)
-	const reactAllowed = canReact(props)
+	const custom = m.deleted === true ? undefined : ctx.renderBody?.(m)
+	const thinking = m.reasoning?.thinking === true || (m.body.trim() === "" && agentLike && custom === undefined && m.status === undefined && m.card === undefined && m.deleted !== true)
+	const reactions = m.deleted === true ? [] : m.reactions ?? []
+	const open = channel.open?.message === m.id ? channel.open.kind : null
+	const reactAllowed = canReact(props) && actionable(m)
 	const editing = channel.editing?.message === m.id ? channel.editing : null
 	const editable = custom === undefined && canEdit(props, m)
-	const row = h.li
+	const pickerId = domId(ctx.scope, "react", m.id)
+	const moreId = domId(ctx.scope, "more", m.id)
+	const sheetId = domId(ctx.scope, "sheet", m.id)
+	const profileId = domId(ctx.scope, "who", m.id)
+	const entries = menuEntries(props, m)
+	const quick = (props.quickReactions ?? ["👍", "🎉", "👀"]).slice(0, 3)
+	const mineSet = new Set(reactions.filter((r) => r.mine).map((r) => r.emoji))
+	const first = grouped.first || unread || m.mentioned === true
+	const row = channel.row(h.li
 		.key(m.id)
 		.attrs({
-			// a tap or click focuses the row, which shows its actions on touch screens too
+			// a tap or click focuses the row, which shows its actions to the keyboard too
 			tabindex: "-1",
-			"aria-label": `${m.actor.name}, ${time}${m.ephemeral === true ? ", only visible to you" : ""}`,
-			...sx(styles.row, grouped.first && styles.first, m.ephemeral === true && styles.ephemeral, styles.rowFocus, stylex.defaultMarker()),
-		})
-	return row
-		.children(
-			h.div.attrs(sx(styles.gutter)).children(
-				grouped.first
-					? Avatar(h, { id: m.actor.id, name: m.actor.name, agent: agentLike }, 32)
-					: h.time.attrs({ datetime: m.at, "aria-hidden": "true", ...sx(styles.gutterTime) }).children(time.replace(/\s?[AP]M$/u, "")),
+			"data-anchor": "",
+			"aria-label": `${m.actor.name}, ${time}${m.ephemeral === true ? ", only visible to you" : ""}${m.mentioned === true ? ", mentions you" : ""}${m.delivery === "failed" ? ", not sent" : ""}`,
+			...sx(
+				styles.row,
+				first && styles.first,
+				m.ephemeral === true && styles.ephemeral,
+				m.mentioned === true && styles.mentionedRow,
+				m.delivery === "failed" && styles.failedRow,
+				styles.rowFocus,
+				stylex.defaultMarker(),
 			),
-			h.div.attrs(sx(styles.main)).children(
-				grouped.first && h.div.attrs(sx(styles.head)).children(
-					h.span.attrs(sx(styles.name)).children(m.actor.name),
-					agentLike && h.span.attrs(sx(styles.badge)).children(m.actor.kind === "agent" ? "Agent" : m.actor.kind === "routine" ? "Routine" : "App"),
-					m.onBehalfOf !== undefined && h.span.attrs(sx(styles.meta)).children(`for ${m.onBehalfOf.name}`),
-					h.time.attrs({ datetime: m.at, ...sx(styles.meta) }).children(time),
-					m.edited === true && h.span.attrs(sx(styles.meta)).children("(edited)"),
+		}), m.id)
+	const pickerPanel = () => EmojiPanel(h, {
+		query: channel.pickerQuery,
+		category: channel.pickerCategory,
+		mine: [...mineSet],
+		search: (input, firstMatch) => channel.pickerSearch(input, m.id, firstMatch, firstMatch === undefined ? true : !mineSet.has(firstMatch)),
+		tab: (button, category) => channel.pickerTab(button, category),
+		choice: (button, emoji, on) => channel.reaction(button, m.id, emoji, on),
+	})
+	return row.children(
+		h.div.attrs(sx(styles.gutter)).children(
+			first
+				? Avatar(h, { id: m.actor.id, name: m.actor.name, agent: agentLike }, 32)
+				: h.time.attrs({ datetime: m.at, "aria-hidden": "true", ...sx(styles.gutterTime) }).children(time.replace(/\s?[AP]M$/u, "")),
+		),
+		h.div.attrs(sx(styles.main, m.delivery === "pending" && styles.pending)).children(
+			(m.pinned === true || m.saved === true) && h.div.attrs(sx(styles.marker, m.saved === true && styles.savedMarker)).children(
+				ToolGlyph(h, m.saved === true ? actionIcon["saved"]! : actionIcon["pin"]!, m.saved === true),
+				m.saved === true && m.pinned === true ? "Pinned · Saved for later" : m.saved === true ? "Saved for later" : "Pinned",
+			),
+			m.fromThread !== undefined &&
+				channel.threadLink(h.button.attrs({ type: "button", ...sx(styles.fromThread) }), m.fromThread.parent).children(
+					h.span.attrs(sx(styles.fromThreadLabel)).children("Replied to a thread:"),
+					h.span.attrs(sx(styles.fromThreadSnippet)).children(m.fromThread.snippet),
 				),
-				m.ephemeral === true && h.div.attrs(sx(styles.only)).children(
-					h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }).children(
-						h.path.attrs({ d: "M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z", stroke: "currentColor", "stroke-width": "1.3" }),
-						h.circle.attrs({ cx: "8", cy: "8", r: "2", stroke: "currentColor", "stroke-width": "1.3" }),
+			first && h.div.attrs(sx(styles.head)).children(
+				ctx.profile === undefined
+					? h.span.attrs(sx(styles.name)).children(m.actor.name)
+					: h.button.attrs({ type: "button", popovertarget: profileId, "aria-haspopup": "dialog", ...sx(styles.name, styles.nameButton) }).children(m.actor.name),
+				agentLike && h.span.attrs(sx(styles.badge)).children(m.actor.kind === "agent" ? "Agent" : m.actor.kind === "routine" ? "Routine" : "App"),
+				m.onBehalfOf !== undefined && h.span.attrs(sx(styles.meta)).children(`for ${m.onBehalfOf.name}`),
+				h.time.attrs({ datetime: m.at, title: formatTime(m.at, format), ...sx(styles.meta) }).children(time),
+				m.edited === true && m.deleted !== true && h.span.attrs(sx(styles.meta)).children("(edited)"),
+			),
+			!first && m.edited === true && m.deleted !== true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.meta) }).children("(edited)"),
+			m.ephemeral === true && h.div.attrs(sx(styles.only)).children(
+				h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }).children(
+					h.path.attrs({ d: "M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z", stroke: "currentColor", "stroke-width": "1.3" }),
+					h.circle.attrs({ cx: "8", cy: "8", r: "2", stroke: "currentColor", "stroke-width": "1.3" }),
+				),
+				"Only you can see this",
+				channel.dismiss(h.button.attrs({ type: "button", ...sx(styles.dismiss) }), m.id).children("Dismiss"),
+			),
+			m.deleted !== true && m.status !== undefined && StatusLine(h, m.status),
+			m.deleted !== true && m.reasoning !== undefined && m.reasoning.thinking !== true && Reasoning(h, m.reasoning),
+			m.deleted === true
+				? h.p.attrs(sx(styles.deleted)).children("This message was deleted.")
+				: editing !== null
+				? h.div.attrs(sx(styles.editor)).children(
+					channel.editBox(h.textarea.attrs({ "aria-label": "Edit message", rows: "2", ...sx(styles.editBox) })),
+					h.div.attrs(sx(styles.editBar)).children(
+						h.span.attrs(sx(styles.editHint)).children("Enter to save · Esc to cancel"),
+						channel.cancelEdit(h.button.attrs({ type: "button", ...sx(styles.editButton) })).children("Cancel"),
+						channel.saveEdit(h.button.attrs({ type: "button", ...sx(styles.editButton, styles.saveButton) }))
+							.disabled(editing.draft.trim() === "")
+							.children("Save"),
 					),
-					"Only you can see this",
-					channel.dismiss(h.button.attrs({ type: "button", ...sx(styles.dismiss) }), m.id).children("Dismiss"),
-				),
-				m.status !== undefined && StatusLine(h, m.status),
-				m.reasoning !== undefined && m.reasoning.thinking !== true && Reasoning(h, m.reasoning),
-				editing !== null
-					? h.div.attrs(sx(styles.editor)).children(
-						channel.editBox(h.textarea.attrs({ "aria-label": "Edit message", rows: "2", ...sx(styles.editBox) })),
-						h.div.attrs(sx(styles.editBar)).children(
-							h.span.attrs(sx(styles.editHint)).children("Enter to save · Esc to cancel"),
-							channel.cancelEdit(h.button.attrs({ type: "button", ...sx(styles.editButton) })).children("Cancel"),
-							channel.saveEdit(h.button.attrs({ type: "button", ...sx(styles.editButton, styles.saveButton) }))
-								.disabled(editing.draft.trim() === "")
-								.children("Save"),
-						),
-					)
-					: custom !== undefined
-					? custom
-					: thinking
-						? Thinking(h)
-						: m.body.trim() !== "" && Prose(h, m.body, { style: styles.prose }),
-				(reactions.length > 0) && h.div.attrs({ role: "group", "aria-label": "Reactions", ...sx(reactionBarStyle) }).children(
-					...ReactionChips(h, {
-						reactions,
-						disabled: !reactAllowed,
-						chip: (button, emoji, on) => channel.reaction(button, m.id, emoji, on),
-					}),
-				),
-				m.replies !== undefined && m.replies.count > 0 && props.thread !== true &&
-					channel.replies(h.button.attrs({ type: "button", "aria-label": `${formatCount(m.replies.count, "reply", "replies", props.locale)}, open thread`, ...sx(styles.replies) }), m.id)
-						.children(...RepliesLine(h, m.replies, format)),
+				)
+				: custom !== undefined
+				? custom
+				: thinking
+					? Thinking(h)
+					: m.body.trim() !== "" && Prose(h, m.body, { style: styles.prose }),
+			m.deleted !== true && ((m.attachments ?? []).length > 0 || (m.links ?? []).length > 0 || m.card !== undefined) && h.div.attrs(sx(styles.extras)).children(
+				AttachmentCards(h, m.attachments ?? []),
+				...(m.links ?? []).map((link) => LinkCard(h, link)),
+				m.card !== undefined && AppCardView(h, m.card, (button, id) => channel.action(button, m.id, id)),
 			),
-			m.ephemeral !== true && editing === null && h.div.attrs({ role: "group", "aria-label": `Actions for ${m.actor.name}'s message`, ...sx(styles.tools, pickerOpen && styles.toolsOpen) }).children(
-				reactAllowed && [
-					h.button.key("react").attrs({
-						type: "button",
-						popovertarget: id,
-						"aria-label": "Add a reaction",
-						title: "Add a reaction",
-						...sx(addReactionStyle, styles.addInBar),
-					}).children(AddReactionIcon(h)),
-					channel.popover(h.div.key("picker").attrs({ id, role: "dialog", "aria-label": "Pick a reaction", ...sx(reactionPopoverStyle, pickerStyles.popover) }), m.id, id, pickerOpen)
-						.children(ReactionGrid(h, {
-							mine: reactions.filter((r) => r.mine).map((r) => r.emoji),
-							choice: (button, emoji, on) => channel.reaction(button, m.id, emoji, on),
-						})),
-				],
-				canReply(props) &&
-					channel.replies(h.button.key("reply").attrs({ type: "button", "aria-label": "Reply in thread", title: "Reply in thread", ...sx(styles.tool) }), m.id)
-						.children(ToolGlyph(h, actionIcon["reply"]!)),
-				editable &&
-					channel.edit(h.button.key("edit").attrs({ type: "button", "aria-label": "Edit message", title: "Edit message", ...sx(styles.tool) }), m.id)
-						.children(ToolGlyph(h, actionIcon["edit"]!)),
-				...(m.actions ?? []).map((a: MessageAction) => {
-					const d = actionIcon[a.icon ?? a.id]
-					return channel.action(h.button.key(`a:${a.id}`).attrs({
-						type: "button",
-						"aria-label": a.label,
-						title: a.label,
-						...sx(styles.tool),
-					}), m.id, a.id).children(d === undefined ? a.label : ToolGlyph(h, d))
+			m.delivery === "pending" && h.span.attrs({ role: "status", ...sx(styles.delivery) }).children("Sending…"),
+			m.delivery === "failed" && h.div.attrs({ role: "alert", ...sx(styles.delivery) }).children(
+				h.span.attrs(sx(styles.notSent)).children("Not sent."),
+				channel.retry(h.button.attrs({ type: "button", ...sx(styles.inlineButton) }), m.id).children("Retry"),
+				canDelete(props, m) && channel.remove(h.button.attrs({ type: "button", ...sx(styles.inlineButton) }), m.id).children("Delete"),
+			),
+			reactions.length > 0 && h.div.attrs({ role: "group", "aria-label": "Reactions", ...sx(reactionBarStyle) }).children(
+				...ReactionChips(h, {
+					reactions,
+					disabled: !reactAllowed,
+					chip: (button, emoji, on) => channel.reaction(button, m.id, emoji, on),
 				}),
+				reactAllowed && h.button.key("add").attrs({ type: "button", popovertarget: pickerId, "aria-label": "Add a reaction", title: "Add a reaction", ...sx(addReactionStyle) })
+					.children(AddReactionIcon(h)),
 			),
-		)
+			m.replies !== undefined && m.replies.count > 0 && props.thread !== true &&
+				channel.replies(h.button.attrs({ type: "button", "aria-label": `${formatCount(m.replies.count, "reply", "replies", props.locale)}, open thread`, ...sx(styles.replies) }), m.id)
+					.children(...RepliesLine(h, m.replies, { ...format, now: ctx.now })),
+		),
+		actionable(m) && editing === null && h.div.attrs({ role: "group", "aria-label": `Actions for ${m.actor.name}'s message`, ...sx(styles.tools, open !== null && open !== "sheet" && styles.toolsOpen) }).children(
+			reactAllowed && [
+				...quick.map((emoji) => channel.reaction(h.button.key(`q:${emoji}`).attrs({
+					type: "button",
+					"aria-label": `React with ${emojiName(emoji)}`,
+					title: `React with ${emoji}`,
+					...sx(styles.tool, styles.quick),
+				}), m.id, emoji, !mineSet.has(emoji)).children(emoji)),
+				h.span.key("sep").attrs({ "aria-hidden": "true", ...sx(styles.toolSep) }),
+				h.button.key("react").attrs({ type: "button", popovertarget: pickerId, "aria-label": "Find a reaction", title: "Find a reaction", ...sx(addReactionStyle, styles.addInBar) })
+					.children(AddReactionIcon(h)),
+			],
+			canReply(props) &&
+				channel.replies(h.button.key("reply").attrs({ type: "button", "aria-label": "Reply in thread", title: "Reply in thread", ...sx(styles.tool) }), m.id)
+					.children(ToolGlyph(h, actionIcon["reply"]!)),
+			canSave(props) &&
+				channel.save(h.button.key("save").attrs({
+					type: "button",
+					"aria-label": m.saved === true ? "Remove from saved" : "Save for later",
+					"aria-pressed": String(m.saved === true),
+					title: m.saved === true ? "Remove from saved" : "Save for later",
+					...sx(styles.tool, m.saved === true && styles.toolOn),
+				}), m.id, m.saved !== true).children(ToolGlyph(h, actionIcon["save"]!, m.saved === true)),
+			editable && entries.length === 1 &&
+				channel.edit(h.button.key("edit").attrs({ type: "button", "aria-label": "Edit message", title: "Edit message", ...sx(styles.tool) }), m.id)
+					.children(ToolGlyph(h, actionIcon["edit"]!)),
+			!(editable && entries.length === 1) && entries.length > 0 &&
+				h.button.key("more").attrs({ type: "button", popovertarget: moreId, "aria-label": "More actions", "aria-haspopup": "true", title: "More actions", ...sx(styles.tool) })
+					.children(ToolGlyph(h, actionIcon["more"]!)),
+		),
+		// popups sit on the row, not in the bar, so a hidden bar never hides them
+		first && ctx.profile !== undefined && channel.popup(h.div.key("profile").attrs({ id: profileId, role: "dialog", "aria-label": m.actor.name, ...sx(pickerStyles.popover, pickerStyles.profile) }), m.id, "profile", profileId, open === "profile")
+			.children(open === "profile" && ctx.profile(m.actor)),
+		reactAllowed && channel.popup(h.div.key("picker").attrs({ id: pickerId, role: "dialog", "aria-label": "Pick a reaction", ...sx(reactionPopoverStyle, pickerStyles.popover) }), m.id, "react", pickerId, open === "react")
+			.children(open === "react" && pickerPanel()),
+		actionable(m) && entries.length > 0 && channel.popup(h.div.key("more").attrs({ id: moreId, role: "dialog", "aria-label": "More actions", ...sx(pickerStyles.popover, menuStyles.menu) }), m.id, "more", moreId, open === "more")
+			.children(...entries.map((entry) => menuButton(ctx, m, entry, menuStyles.item))),
+		actionable(m) && channel.popup(h.div.key("sheet").attrs({ id: sheetId, role: "dialog", "aria-label": `Actions for ${m.actor.name}'s message`, ...sx(menuStyles.sheet) }), m.id, "sheet", sheetId, open === "sheet")
+			.children(
+				open === "sheet" && [
+					h.span.key("grip").attrs({ "aria-hidden": "true", ...sx(menuStyles.grip) }),
+					reactAllowed && h.div.key("quick").attrs({ role: "group", "aria-label": "React", ...sx(menuStyles.sheetReactions) }).children(
+						...FREQUENT_EMOJI.slice(0, 6).map((emoji) => channel.reaction(h.button.key(emoji).attrs({
+							type: "button",
+							"aria-label": `React with ${emojiName(emoji)}`,
+							"aria-pressed": String(mineSet.has(emoji)),
+							...sx(menuStyles.sheetEmoji, mineSet.has(emoji) && menuStyles.sheetEmojiOn),
+						}), m.id, emoji, !mineSet.has(emoji)).children(emoji)),
+						channel.openPicker(h.button.key("more").attrs({ type: "button", "aria-label": "More reactions", ...sx(menuStyles.sheetEmoji) }), m.id).children(AddReactionIcon(h)),
+					),
+					h.div.key("items").attrs(sx(menuStyles.sheetItems)).children(
+						canReply(props) && channel.replies(h.button.key("reply").attrs({ type: "button", ...sx(menuStyles.sheetItem) }), m.id).children("Reply in thread"),
+						canSave(props) && channel.save(h.button.key("save").attrs({ type: "button", ...sx(menuStyles.sheetItem) }), m.id, m.saved !== true)
+							.children(m.saved === true ? "Remove from saved" : "Save for later"),
+						...entries.map((entry) => menuButton(ctx, m, entry, menuStyles.sheetItem)),
+						channel.closePopup(h.button.key("cancel").attrs({ type: "button", ...sx(menuStyles.sheetItem, menuStyles.cancel) })).children("Cancel"),
+					),
+				],
+			),
+	)
 }
 
-// a popover's own look, anchored above its button
+// a popover's own look, anchored above its button; a sheet from the bottom on touch screens
 const pickerStyles = stylex.create({
 	popover: {
 		boxSizing: "border-box",
 		margin: 0,
 		position: "fixed",
 		inset: "auto",
-		bottom: "anchor(top)",
-		right: "anchor(right)",
-		marginBottom: space.xs,
+		bottom: { default: "anchor(top)", "@media (pointer: coarse)": 0 },
+		right: { default: "anchor(right)", "@media (pointer: coarse)": 0 },
+		left: { default: "auto", "@media (pointer: coarse)": 0 },
+		marginBottom: { default: space.xs, "@media (pointer: coarse)": 0 },
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: radius.lg,
+		borderBottomLeftRadius: { default: radius.lg, "@media (pointer: coarse)": 0 },
+		borderBottomRightRadius: { default: radius.lg, "@media (pointer: coarse)": 0 },
 		backgroundColor: color.overlay,
 		color: color.fg,
 		boxShadow: shadow.lg,
 		positionTryFallbacks: "flip-block",
-		// grows up from its button's corner, and leaves faster than it came
 		transformOrigin: "bottom right",
 		opacity: { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } },
 		transform: { default: `scale(${motion.pop})`, ":popover-open": { default: "none", "@starting-style": `scale(${motion.pop})` } },
 		transitionProperty: "opacity, transform, display, overlay",
+		// leaves faster than it came
 		transitionDuration: { default: motion.exit, ":popover-open": motion.enter },
 		transitionTimingFunction: motion.easeOut,
 		transitionBehavior: "allow-discrete",
 	},
+	// a person's card opens below their name
+	profile: { bottom: { default: "auto", "@media (pointer: coarse)": 0 }, top: { default: "anchor(bottom)", "@media (pointer: coarse)": "auto" },
+		left: { default: "anchor(left)", "@media (pointer: coarse)": 0 }, right: { default: "auto", "@media (pointer: coarse)": 0 },
+		marginTop: space.xs, transformOrigin: "top left" },
+})
+
+const menuStyles = stylex.create({
+	menu: { display: "grid", minInlineSize: 200, padding: space.xs },
+	item: {
+		display: "flex",
+		alignItems: "center",
+		minBlockSize: { default: 32, "@media (pointer: coarse)": 44 },
+		paddingInline: space.md,
+		borderWidth: 0,
+		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", ":hover": color.hover, ":focus-visible": color.hover },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		textAlign: "start",
+		cursor: "pointer",
+		outline: "none",
+	},
+	danger: { color: color.danger },
+	sheet: {
+		boxSizing: "border-box",
+		position: "fixed",
+		insetBlockStart: "auto",
+		insetBlockEnd: 0,
+		insetInline: 0,
+		margin: 0,
+		inlineSize: "100%",
+		maxInlineSize: "none",
+		display: { default: "none", ":popover-open": "grid" },
+		gap: space.md,
+		paddingInline: space.lg,
+		paddingBlockStart: space.sm,
+		paddingBlockEnd: `max(${space.lg}, env(safe-area-inset-bottom))`,
+		borderWidth: 0,
+		borderTopLeftRadius: radius.xl,
+		borderTopRightRadius: radius.xl,
+		backgroundColor: color.overlay,
+		color: color.fg,
+		boxShadow: shadow.lg,
+		transform: { default: "translateY(100%)", ":popover-open": { default: "none", "@starting-style": "translateY(100%)" } },
+		transitionProperty: "transform, display, overlay",
+		transitionDuration: motion.slow,
+		transitionTimingFunction: motion.easeDrawer,
+		transitionBehavior: "allow-discrete",
+		"::backdrop": { backgroundColor: "rgb(0 0 0 / 0.32)" },
+	},
+	grip: { justifySelf: "center", inlineSize: 36, blockSize: 4, borderRadius: radius.full, backgroundColor: color.lineStrong },
+	sheetReactions: { display: "flex", justifyContent: "space-between", gap: space.xs },
+	sheetEmoji: {
+		display: "grid",
+		placeItems: "center",
+		inlineSize: 44,
+		blockSize: 44,
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: radius.full,
+		backgroundColor: color.raised,
+		color: color.muted,
+		fontSize: 22,
+		cursor: "pointer",
+		transform: { default: "none", ":active": "scale(0.94)" },
+		transitionProperty: "transform",
+		transitionDuration: motion.fast,
+	},
+	sheetEmojiOn: { backgroundColor: `color-mix(in srgb, ${color.info} 16%, ${color.panel})`, boxShadow: `inset 0 0 0 1px ${color.info}` },
+	sheetItems: { display: "grid", borderRadius: radius.lg, backgroundColor: color.raised, overflow: "hidden" },
+	sheetItem: {
+		display: "flex",
+		alignItems: "center",
+		minBlockSize: 48,
+		paddingInline: space.lg,
+		borderWidth: 0,
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+		backgroundColor: { default: "transparent", ":active": color.hover },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.lg,
+		textAlign: "start",
+		cursor: "pointer",
+	},
+	cancel: { justifyContent: "center", fontWeight: 600, borderBottomWidth: 0 },
 })
 
 export interface ChannelOptions<M> extends View.Child.Options<ChannelProps, ChannelEvents, NoInfer<M>> {
@@ -866,6 +1380,13 @@ export interface ChannelOptions<M> extends View.Child.Options<ChannelProps, Chan
 	readonly renderBody?: (message: ChannelMessage) => View.Input<NoInfer<M>>
 	/** shown when there are no messages */
 	readonly empty?: string
+	/** a person's card, opened from their name: a ProfileCard */
+	readonly profile?: (actor: Actor) => View.Input<NoInfer<M>>
+	/**
+	 * Older messages than the first one shown: `more` while there are some, and the message to send
+	 * when the reader nears the top. The reader's place holds while they load.
+	 */
+	readonly older?: { readonly more: boolean; readonly request: NoInfer<M> }
 }
 
 /** A channel's timeline: days, grouped messages, threads, reactions and private replies. */
@@ -874,18 +1395,19 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 	const messages = uniqueMessages(props.messages).filter((m) => m.ephemeral !== true || props.me !== undefined)
 	// without `now`, days are labelled from the newest message, so the view stays pure
 	const now = props.now ?? messages.at(-1)?.at ?? "1970-01-01T00:00:00Z"
-	const scope = `${options.key ?? props.label}`
-	const pickerId = (message: string) => `react-${scope}-${message}`.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")
+	const scope = domId(`ch-${options.key ?? props.label}`)
 	const unreadId = messages[firstUnread(messages, props.lastRead, props.me)]?.id
 	const unreadCount = unreadId === undefined ? 0 : messages.slice(messages.findIndex((m) => m.id === unreadId)).filter((m) => m.actor.id !== props.me).length
+	const unreadLine = domId(scope, "new")
+	const older = options.older
 	// the "New" line goes before the first unread message, which starts a fresh group
-	const rowsOf = (channel: ChannelParts, groups: ReadonlyArray<Grouped<ChannelMessage>>) =>
+	const rowsOf = (ctx: RowContext<M>, groups: ReadonlyArray<Grouped<ChannelMessage>>) =>
 		groups.flatMap((g) =>
 			g.message.id !== unreadId
-				? [messageRow(h, channel, props, g, pickerId, options.renderBody)]
+				? [messageRow(ctx, g, false)]
 				: [
-					h.li.key(`new:${g.message.id}`).attrs({ role: "separator", "aria-label": `${formatCount(unreadCount, "new message")}`, ...sx(styles.unread) }).children("New"),
-					messageRow(h, channel, props, { ...g, first: true }, pickerId, options.renderBody),
+					h.li.key(`new:${g.message.id}`).attrs({ id: unreadLine, role: "separator", "aria-label": formatCount(unreadCount, "new message", "new messages", props.locale), ...sx(styles.unread) }).children("New"),
+					messageRow(ctx, g, true),
 				])
 	return ChannelActions(h, {
 		key: options.key,
@@ -893,37 +1415,48 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 		onEmit: options.onEmit,
 		onFailure: options.onFailure,
 		view: (channel) => {
+			const ctx: RowContext<M> = { h, channel, props, scope, now, renderBody: options.renderBody, profile: options.profile }
 			const timeline = props.thread === true
 				? (() => {
 					const [parent, ...replies] = messages
 					const rows = groupMessages(replies)
 					return h.div.attrs(sx(styles.timeline)).children(
 						parent !== undefined && h.ol.key("parent").attrs({ "aria-label": "Thread", ...sx(styles.list) }).children(
-							messageRow(h, channel, props, { message: parent, first: true, last: true }, pickerId, options.renderBody),
+							messageRow(ctx, { message: parent, first: true, last: true }, false),
 						),
 						h.div.key("divider").attrs({ role: "separator", ...sx(styles.divider) }).children(
 							replies.length === 0 ? "No replies yet" : formatCount(replies.length, "reply", "replies", props.locale),
 						),
 						h.ol.key("replies").attrs({ "aria-label": "Replies", ...sx(styles.list) }).children(
-							...rowsOf(channel, rows),
+							...rowsOf(ctx, rows),
 						),
 						TypingIndicator(h, props.typing ?? []),
 					)
 				})()
 				: h.div.attrs(sx(styles.timeline)).children(
+					older?.more === true
+						? h.p.key("older").attrs({ role: "status", ...sx(styles.older) }).children("Loading earlier messages…")
+						: props.start !== undefined && h.p.key("start").attrs(sx(styles.intro)).children(props.start),
 					messages.length === 0 && h.p.attrs(sx(styles.empty)).children(options.empty ?? "No messages yet."),
 					...channelDays(messages, now, props).map((day) =>
 						h.section.key(day.key).attrs({ "aria-label": day.label, ...sx(styles.day) }).children(
 							h.h3.attrs(sx(styles.separator)).children(h.span.attrs(sx(styles.separatorLabel)).children(day.label)),
 							h.ol.attrs({ "aria-label": `Messages, ${day.label}`, ...sx(styles.list) }).children(
-								...rowsOf(channel, day.messages),
+								...rowsOf(ctx, day.messages),
 							),
 						)),
 					TypingIndicator(h, props.typing ?? []),
 				)
+			const own = [...messages].reverse().find((m) => m.actor.id === props.me)
 			return ConversationViewport(h, {
 				key: `channel:${scope}`,
-				props: props.maxHeight === undefined ? { label: props.label } : { label: props.label, maxHeight: props.maxHeight },
+				props: {
+					label: props.label,
+					...(props.maxHeight === undefined ? {} : { maxHeight: props.maxHeight }),
+					...(own === undefined ? {} : { latest: own.id }),
+					...(unreadId === undefined || props.thread === true ? {} : { unread: unreadLine, unreadLabel: formatCount(unreadCount, "new message", "new messages", props.locale) }),
+				},
+				onEmit: { ReachedStart: () => (older?.more === true ? older.request : undefined) },
 				slots: { content: timeline },
 			})
 		},

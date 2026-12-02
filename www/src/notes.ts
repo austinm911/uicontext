@@ -389,7 +389,8 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	],
 	channel: [
 		"Each day is a named region with an ordered list of messages; each message names its author and time, and says when only you can see it.",
-		"Message actions show on hover and on keyboard focus, and always on touch screens. Each is a named button: add a reaction, reply in thread, and the app's own.",
+		"Message actions show on hover and on keyboard focus: quick reactions, find a reaction, reply in thread, save, and a menu with the rest. On a touch screen a long press opens them as a sheet.",
+		"A message that mentions you, didn't send or was deleted says so in its name; a failed send's Retry is a button. The New line says how many messages are new, and a button jumps back to it.",
 		"Who's typing is announced. Agents read the newest messages and can react, open a thread or take a message's action, naming the message.",
 	],
 	"thread-pane": [
@@ -399,6 +400,34 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	reactions: [
 		"Each reaction is a toggle button (`aria-pressed`) that says the emoji, the count and who reacted, including you.",
 		"Add a reaction opens a grid of emoji buttons in a popover that closes with Escape; emoji you've already used are marked pressed.",
+	],
+	"emoji-picker": [
+		"The search field takes focus as the picker opens; Down moves into the grid, the arrows move by row and column, and Enter in the field picks the first match.",
+		"Each emoji is a button named for it (`tada`), pressed when it's already yours. Categories are toggle buttons.",
+	],
+	"workspace-rail": [
+		"The rail and the tab bar are navigation landmarks of links; the current place has `aria-current`.",
+		"A count or a dot is read with the place's name: “DMs, 3 new”, “Activity, unread”.",
+	],
+	"channel-sidebar": [
+		"Each section's heading is a button that folds it (`aria-expanded`); Unreads is a toggle button.",
+		"Rows are links that say what they are and what they want: “channel design-crit, 1 mention, muted”. Alt+Up and Alt+Down move between conversations from anywhere; Alt+Shift with the arrows moves a focused row.",
+	],
+	"channel-header": [
+		"The name is a heading; the members, call and options are named buttons, and the call button says when a call is going on.",
+		"Messages, Files and Pins are tabs; notifications are a radio group in the options menu, and Mute a checkbox item.",
+	],
+	"activity-inbox": [
+		"Filters are toggle buttons with their unread counts. Each row is a link that says who did what where, with its time and Mark read.",
+		"Mark all read applies to what the filter shows; the empty state says what lands here.",
+	],
+	presence: [
+		"The status form names its field and its Clear after select; suggestions are buttons. Away is a toggle button, and paused notifications are announced with when they resume.",
+		"A profile card names the person and reads their presence, status and local time as text; Message is a link and Call a button.",
+	],
+	call: [
+		"The call is a region named for where it is. Mute, camera and share are toggle buttons; Leave and Open are named buttons.",
+		"Who's speaking is announced politely; each person's tile or face says when they're muted or speaking.",
 	],
 	"agent-tools": [
 		"Agents in the browser get three tools: `page_snapshot` lists what's on the page and the actions they may take, `page_query` lists a component's choices, and `page_act` acts as a person would.",

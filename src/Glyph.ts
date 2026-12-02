@@ -26,6 +26,12 @@ const styles = stylex.create({
 	},
 	agentMark: { display: "block", flexShrink: 0 },
 	image: { display: "block", width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" },
+	face: { position: "relative", display: "inline-grid", flexShrink: 0 },
+	presence: { position: "absolute", insetInlineEnd: -2, insetBlockEnd: -2, width: 8, height: 8, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.overlay}` },
+	active: { backgroundColor: color.success },
+	away: { backgroundColor: color.overlay, boxShadow: `inset 0 0 0 1.5px ${color.faint}, 0 0 0 2px ${color.overlay}` },
+	dnd: { backgroundColor: color.danger },
+	offline: { backgroundColor: color.overlay, boxShadow: `inset 0 0 0 1.5px ${color.lineStrong}, 0 0 0 2px ${color.overlay}` },
 	swatch: { flexShrink: 0, width: 8, height: 8, margin: 3, borderRadius: radius.full },
 	text: { flexShrink: 0, width: 14, textAlign: "center", fontSize: font.sm, color: color.faint },
 	mark: {
@@ -57,11 +63,17 @@ export const Glyph = Schema.Union([
 	/** a level from 0 to 3, as signal bars; `alert` replaces them with a filled warning square */
 	Schema.TaggedStruct("Bars", { level: Schema.Int, alert: Schema.optional(Schema.Boolean), label: Schema.String }),
 	/** a person or an agent */
-	Schema.TaggedStruct("Person", { id: Schema.String, name: Schema.String, agent: Schema.Boolean }),
+	Schema.TaggedStruct("Person", {
+		id: Schema.String,
+		name: Schema.String,
+		agent: Schema.Boolean,
+		/** whether they're here: a dot on the face */
+		presence: Schema.optional(Schema.Literals(["active", "away", "dnd", "offline"])),
+	}),
 	/** a colored dot, as a label's */
 	Schema.TaggedStruct("Swatch", { color: Schema.String }),
-	/** one character, as an icon */
-	Schema.TaggedStruct("Text", { text: Schema.String }),
+	/** one character, as an icon; `icon: "lock"` draws a padlock instead, as a private channel's */
+	Schema.TaggedStruct("Text", { text: Schema.String, icon: Schema.optional(Schema.Literal("lock")) }),
 ])
 export type Glyph = typeof Glyph.Type
 
@@ -222,10 +234,15 @@ export const GlyphView = <M>(h: Html.H<M>, glyph: Glyph, size = 16) =>
 		: glyph._tag === "Bars"
 			? Bars(h, glyph)
 			: glyph._tag === "Person"
-				? Avatar(h, glyph, size)
+				? glyph.presence === undefined
+					? Avatar(h, glyph, size)
+					: h.span.attrs(sx(styles.face)).children(Avatar(h, glyph, size), h.span.attrs({ "aria-hidden": "true", ...sx(styles.presence, styles[glyph.presence]) }))
 				: glyph._tag === "Swatch"
 					? h.span.attrs({ class: sx(styles.swatch).class, style: `background:${glyph.color}` })
-					: h.span.attrs(sx(styles.text)).children(glyph.text)
+					: glyph.icon === "lock"
+						? h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.text) })
+							.children(h.path.attrs({ d: "M5 7V5a3 3 0 0 1 6 0v2M4 7h8v6H4z", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round" }))
+						: h.span.attrs(sx(styles.text)).children(glyph.text)
 
 /** An app's mark: one letter on the accent. */
 export const Mark = <M>(h: Html.H<M>, letter: string, size = 18) =>
