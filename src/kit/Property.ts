@@ -1,3 +1,4 @@
+import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
@@ -47,12 +48,19 @@ export type ItemAction = typeof ItemAction.Type
 export const sameValue = (a: Value | undefined, b: Value | undefined): boolean => {
 	const x = a ?? null
 	const y = b ?? null
-	if (Array.isArray(x) && Array.isArray(y)) return x.length === y.length && x.every((v, i) => v === y[i])
+	if (isList(x) && isList(y)) return x.length === y.length && x.every((v, i) => v === y[i])
 	return x === y
 }
 
 export const isEmpty = (value: Value | undefined) =>
 	value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0)
+
+/** Whether a value is a list (a multi-select's, a relation's, files'). A guard, because `Array.isArray` narrows a readonly list to `any[]`. */
+export const isList = (value: Value | undefined): value is ReadonlyArray<string> => Array.isArray(value)
+
+/** A value as a list of strings: a list as it is, nothing for empty, else the one value. */
+export const listOf = (value: Value | undefined): ReadonlyArray<string> =>
+	isList(value) ? value : value === null || value === undefined ? [] : [String(value)]
 
 /** The key of an item's title, as a column, a sort key and an edit's key. */
 export const TITLE = "title"
@@ -189,9 +197,9 @@ export const formatValue = (property: Property, value: Value | undefined, locale
 			return optionOf(property, String(value))?.label ?? String(value)
 		case "multiSelect":
 		case "relation":
-			return (Array.isArray(value) ? value : [String(value)]).map((v) => optionOf(property, v)?.label ?? v).join(", ")
+			return listOf(value).map((v) => optionOf(property, v)?.label ?? v).join(", ")
 		case "attachment":
-			return (Array.isArray(value) ? value : [String(value)]).map(fileName).join(", ")
+			return listOf(value).map(fileName).join(", ")
 		case "checkbox":
 			return value === true ? "Yes" : "No"
 		case "number":
@@ -220,14 +228,14 @@ export const invalidValue = (property: Property, value: Value): string | undefin
 				? undefined
 				: `${String(value)} isn't a choice for ${property.label}.`
 		case "multiSelect":
-			return Array.isArray(value) && value.every(known) ? undefined : `${property.label} takes a list of its choices.`
+			return isList(value) && value.every(known) ? undefined : `${property.label} takes a list of its choices.`
 		case "relation":
-			if (!Array.isArray(value) || !value.every(known)) return `${property.label} takes a list of record ids it can link.`
+			if (!isList(value) || !value.every(known)) return `${property.label} takes a list of record ids it can link.`
 			return property.relation?.multiple === false && value.length > 1
 				? `${property.label} links one record.`
 				: undefined
 		case "attachment":
-			return Array.isArray(value) && value.every((v) => v.trim() !== "")
+			return isList(value) && value.every((v) => v.trim() !== "")
 				? undefined
 				: `${property.label} takes a list of file URLs.`
 		case "checkbox":
@@ -275,7 +283,7 @@ export const parseInput = (property: Property, text: string): Value => {
 export const inputText = (value: Value | undefined) =>
 	value === null || value === undefined || typeof value === "boolean"
 		? ""
-		: Array.isArray(value)
+		: isList(value)
 			? value.join(" ")
 			: String(value)
 
@@ -347,7 +355,7 @@ export const fieldLocked = (property: Property): string | undefined =>
 
 const rank = (property: Property, value: Value | undefined): number => {
 	if (property.options === undefined || isEmpty(value)) return Number.MAX_SAFE_INTEGER
-	const first = Array.isArray(value) ? value[0] : value
+	const first = isList(value) ? value[0] : value
 	const index = property.options.findIndex((o) => o.value === first)
 	return index < 0 ? Number.MAX_SAFE_INTEGER - 1 : index
 }
@@ -371,10 +379,10 @@ export const compareValues = (
 			// linked records by their titles, then by how many
 			return (
 				collator.compare(formatValue(property, a), formatValue(property, b)) ||
-				(Array.isArray(a) ? a.length : 1) - (Array.isArray(b) ? b.length : 1)
+				(isList(a) ? a.length : 1) - (isList(b) ? b.length : 1)
 			)
 		case "attachment":
-			return (Array.isArray(a) ? a.length : 1) - (Array.isArray(b) ? b.length : 1)
+			return (isList(a) ? a.length : 1) - (isList(b) ? b.length : 1)
 		case "number":
 		case "rating":
 			return Number(a) - Number(b)
@@ -426,7 +434,7 @@ export interface Group {
 
 /** The group an item falls in: a multi-select groups by its first choice. */
 export const groupValue = (value: Value | undefined): string =>
-	isEmpty(value) ? "" : Array.isArray(value) ? (value[0] ?? "") : String(value)
+	isEmpty(value) ? "" : isList(value) ? (value[0] ?? "") : String(value)
 
 /**
  * Items in groups by one property. Choices come in their own order and every choice gets a group,
@@ -689,7 +697,7 @@ export const ValueView = <M>(
 		/** an empty value shows its words ("No assignee"), as a property panel does */
 		readonly labelEmpty?: boolean
 	},
-) => {
+): View.Content<M, never> => {
 	const { property, value, compact, locale } = options
 	if (isComputedKind(property.kind) && property.error !== undefined) {
 		return h.span
@@ -777,7 +785,7 @@ export const ValueView = <M>(
 				.children(String(value))
 		case "relation":
 			return h.span.attrs(sx(styles.chips)).children(
-				...(Array.isArray(value) ? value : [String(value)]).map((id) =>
+				...listOf(value).map((id) =>
 					h.span
 						.key(id)
 						.attrs({ title: optionOf(property, id)?.label ?? id, ...sx(styles.chip, styles.record) })
@@ -788,7 +796,7 @@ export const ValueView = <M>(
 				),
 			)
 		case "attachment": {
-			const files = Array.isArray(value) ? value : [String(value)]
+			const files = listOf(value)
 			return h.span.attrs(sx(styles.chips)).children(
 				...files.slice(0, compact === true ? 1 : 3).map((url) =>
 					h.a
