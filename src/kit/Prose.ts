@@ -3,7 +3,7 @@ import type { Html } from "@effect/ui/html"
 import { Markdown, MarkdownParser } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Option } from "effect"
-import { sx } from "../Sx.ts"
+import { type Style, sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 
 // Prose: Markdown from people and agents, rendered as elements (never as HTML). Text the parser
@@ -80,6 +80,8 @@ export interface ProseOptions<M> {
 	readonly views?: Partial<Markdown.Views<M>>
 	/** what text the parser doesn't accept shows as, in place of the text itself */
 	readonly plain?: (text: string) => View.Content<M> | string
+	/** styles laid over Prose's own, such as a larger reading size in a conversation */
+	readonly style?: Style
 }
 
 /** Prose's own views, which `options.views` are merged over. */
@@ -111,10 +113,10 @@ export const Prose = <M>(h: Html.H<M>, text: string, options: ProseOptions<M> = 
 	const document = parse(text)
 	if (document === null) {
 		return h.div
-			.attrs(sx(styles.prose, styles.plain))
+			.attrs(sx(styles.prose, styles.plain, options.style))
 			.children(options.plain === undefined ? text : options.plain(text))
 	}
 	return h.div
-		.attrs(sx(styles.prose, styles.flow))
+		.attrs(sx(styles.prose, styles.flow, options.style))
 		.children(...Markdown.viewBlocks(h, document, { views: { ...proseViews<M>(), ...options.views } }))
 }

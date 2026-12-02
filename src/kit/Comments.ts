@@ -12,6 +12,7 @@ import { Message } from "../domain/Message.ts"
 import { isSettledOutcome, Outcome, outcomeFor, refusalOf } from "../domain/Outcome.ts"
 import { timeText } from "./Activity.ts"
 import { Prose } from "./Prose.ts"
+import { insertMention, mentionMatches, mentionQuery, mentionsIn } from "./Mention.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
 // K-COMMENTS: threaded comments on an object. Each thread is a discussion (a page's inline
@@ -119,36 +120,7 @@ export type CommentsEvents = typeof CommentsEvents.Type
 
 // --- mentions ------------------------------------------------------------------------------------
 
-const MENTION_BEFORE_CARET = /(?:^|\s)@([\p{L}\p{N}_.-]*)$/u
-
-/** The "@query" just before the caret (the end of the draft when there's no caret), or null. */
-export const mentionQuery = (draft: string, caret?: number | null): string | null =>
-	MENTION_BEFORE_CARET.exec(draft.slice(0, caret ?? draft.length))?.[1] ?? null
-
-export const mentionMatches = (actors: ReadonlyArray<Actor>, query: string) => {
-	const q = query.toLowerCase()
-	return actors
-		.filter(
-			(a) =>
-				a.name
-					.toLowerCase()
-					.split(/\s+/u)
-					.some((part) => part.startsWith(q)) || a.name.toLowerCase().startsWith(q),
-		)
-		.slice(0, 6)
-}
-
-/** The actors a body mentions by "@Name". */
-export const mentionsIn = (body: string, actors: ReadonlyArray<Actor>) =>
-	actors.filter((a) => body.includes(`@${a.name}`))
-
-/** The draft with the "@query" before the caret replaced by the actor's name, and the caret after it. */
-export const insertMention = (draft: string, caret: number | null | undefined, actor: Actor) => {
-	const at = Math.min(caret ?? draft.length, draft.length)
-	const before = draft.slice(0, at).replace(/@([\p{L}\p{N}_.-]*)$/u, `@${actor.name} `)
-	const after = draft.slice(at)
-	return { text: before + (after.startsWith(" ") ? after.slice(1) : after), caret: before.length }
-}
+export { insertMention, mentionMatches, mentionQuery, mentionsIn }
 
 const findComment = (props: CommentsProps, id: string) =>
 	props.threads.flatMap((t) => t.comments).find((c) => c.id === id)
