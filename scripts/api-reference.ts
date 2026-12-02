@@ -313,6 +313,8 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 	const ast = parse(source, { sourceType: "module", plugins: ["typescript"], attachComment: true })
 	const declarations = new Map<string, T.Expression>()
 	const interfaces = new Map<string, T.TSInterfaceDeclaration>()
+	const exportedInterfaces = new Set(ast.program.body.flatMap((statement) =>
+		statement.type === "ExportNamedDeclaration" && statement.declaration?.type === "TSInterfaceDeclaration" ? [statement.declaration.id.name] : []))
 	const aliases = new Map<string, T.TSType>()
 	traverseFast(ast.program, (node) => {
 		if (node.type === "VariableDeclarator" && node.id.type === "Identifier" && node.init != null) declarations.set(node.id.name, node.init)
@@ -444,7 +446,18 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 		if (annotation.type === "TSTypeReference" && annotation.typeName.type === "Identifier") {
 			const declaration = interfaces.get(annotation.typeName.name)
 			if (declaration !== undefined) documentedInterfaces.add(annotation.typeName.name)
-			if (declaration !== undefined) return interfaceRows(declaration.body, source, contextOf(declaration.typeParameters))
+			if (declaration !== undefined) {
+				const rows = interfaceRows(declaration.body, source, contextOf(declaration.typeParameters))
+				// `options: PageHeaderOptions<A, B, D>`: the interface's own parameters read as what the
+				// function passes for them
+				const own = declaration.typeParameters?.params ?? []
+				const args = annotation.typeParameters?.params ?? []
+				const shown = own.flatMap((param, i) => (args[i] === undefined ? [] : [[param.name, typeText(args[i], source, context)] as const]))
+				return shown.length === 0 ? rows : rows.map((row) => ({
+					...row,
+					type: shown.reduce((type, [name, text]) => type.replace(new RegExp(`(?<![\\w.])${name}(?![\\w.])`, "gu"), text), row.type),
+				}))
+			}
 			const alias = aliases.get(annotation.typeName.name)
 			return alias === undefined ? [] : typeRows(alias, fileContext)
 		}
@@ -466,7 +479,8 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 		}
 	}
 	for (const [name, declaration] of interfaces) {
-		if (!name.endsWith("Options") || documentedInterfaces.has(name)) continue
+		// a private options interface isn't part of the item's API
+		if (!name.endsWith("Options") || documentedInterfaces.has(name) || !exportedInterfaces.has(name)) continue
 		const component = name.slice(0, -"Options".length)
 		if (component === "" || entries.some((e) => e.name === component)) continue
 		const rows = interfaceRows(declaration.body, source, contextOf(declaration.typeParameters))
