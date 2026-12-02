@@ -517,11 +517,18 @@ const styles = stylex.create({
 	},
 })
 
-const rowStyles = stylex.create({
-	// reveals the row's comment button while the pointer is over it
-	row: { "--diff-add-opacity": { default: "0", ":hover": "1", ":focus-within": "1" } },
+// a row's comment button shows while the pointer is over the row or focus is in it
+const addVisible = stylex.create({
+	on: {
+		opacity: {
+			default: 0,
+			":focus-visible": 1,
+			[stylex.when.ancestor(":hover")]: 1,
+			[stylex.when.ancestor(":focus-within")]: 1,
+			[coarse]: 0.7,
+		},
+	},
 })
-const addVisible = stylex.create({ on: { opacity: { default: "var(--diff-add-opacity)", ":focus-visible": 1, [coarse]: 0.7 } } })
 
 const wordsView = <M>(h: Html.H<M>, changes: ReadonlyArray<Change<string>>) =>
 	changes.map((c) =>
@@ -1046,7 +1053,7 @@ export const Diff = Html.component({
 				.on(
 					"keydown",
 					({ key }) => (key === "ArrowDown" || key === "ArrowUp" || key === "Home" || key === "End" ? DiffMessage.PressedCommentKey({ key, ...ref }) : undefined),
-					{ preventDefault: ({ key }: { readonly key: string }) => key === "ArrowDown" || key === "ArrowUp" || key === "Home" || key === "End" },
+					{ preventDefault: true },
 				)
 				.children("+")
 			return current ? button.ref(CommentCursor) : button
@@ -1082,7 +1089,7 @@ export const Diff = Html.component({
 			const ref = unifiedRef(line)
 			return h.tr
 				.key(key)
-				.attrs(sx(rowStyles.row, line.op === "insert" && styles.added, line.op === "delete" && styles.removed, dim && styles.dim))
+				.attrs(sx(line.op === "insert" && styles.added, line.op === "delete" && styles.removed, dim && styles.dim, stylex.defaultMarker()))
 				.children(
 					code && h.td.attrs(sx(styles.num)).children(line.before === undefined ? "" : String(line.before)),
 					code && h.td.attrs(sx(styles.num)).children(line.after === undefined ? "" : String(line.after)),
@@ -1206,7 +1213,7 @@ export const Diff = Html.component({
 						return [
 							h.tr
 								.key(row.key)
-								.attrs(sx(rowStyles.row, row.dim && styles.dim))
+								.attrs(sx(row.dim && styles.dim, stylex.defaultMarker()))
 								.children(...splitSide(row.left, "before"), ...splitSide(row.right, "after")),
 							threadRow(keys, row.key, cols),
 						]
@@ -1666,6 +1673,8 @@ export const ChangedFiles = Html.component({
 													: null,
 										},
 										onEmit: {
+											Decided: () => undefined,
+											DecidedAll: () => undefined,
 											RequestedComment: ({ side, line }) => ChangedFilesMessage.RequestedCommentFile({ path: file.path, side, line }),
 											OpenedComment: ({ comment }) => ChangedFilesMessage.OpenedCommentFile({ path: file.path, comment }),
 										},

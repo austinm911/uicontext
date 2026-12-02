@@ -481,7 +481,7 @@ export const PullRequestCard = Html.component({
 				),
 			summary !== undefined &&
 				// open by default while something failed: that's what the reader came for
-				h.details.attrs({ open: summary.tone === "danger" ? true : undefined, ...sx(styles.checks) }).children(
+				h.details.attrs({ open: summary.tone === "danger" ? "" : undefined, ...sx(styles.checks) }).children(
 					h.summary.attrs(sx(styles.summary)).children(StatusBadge(h, { tone: summary.tone, label: summary.text }), "Checks"),
 					h.ul.attrs(sx(styles.checkList)).children(
 						...checks.map((c) =>

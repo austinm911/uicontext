@@ -619,9 +619,9 @@ export const PageTree = Html.component({
 	model: PageTreeModel,
 	message: PageTreeMessage,
 	events: PageTreeEvents,
+	restore: (model) => ({ ...model, drop: null, dragging: null, renaming: null }),
 }).make({
 	init: () => ({ expanded: [], shut: [], closed: [], focus: null, renaming: null, drop: null, typed: "", following: null, dragging: null }),
-	restore: (model) => ({ ...model, drop: null, dragging: null, renaming: null }),
 	subscriptions: ($) => [PageTreeAgent($)],
 	update: ($, message) => {
 		const props = $.props

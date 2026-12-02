@@ -451,9 +451,9 @@ export const PageTitle = Html.component({
 	model: PageTitleModel,
 	message: PageTitleMessage,
 	events: PageTitleEvents,
+	restore: (model) => ({ ...model, picker: null, reposition: null }),
 }).make({
 	init: () => ({ picker: null, iconQuery: "", coverLink: "", coverLinkRefused: false, reposition: null }),
-	restore: (model) => ({ ...model, picker: null, reposition: null }),
 	update: {
 		UpdatedTitle: ($, { value }) =>
 			may($.props) ? $.emit(PageTitleEvents.RequestedTitle({ id: $.props.id, title: value.replaceAll(/\n/gu, " ") })) : $.model,
@@ -780,7 +780,7 @@ export const PageTitle = Html.component({
 							}),
 						),
 						h.form
-							.attrs({ novalidate: true, ...sx(styles.linkForm) })
+							.attrs({ novalidate: "", ...sx(styles.linkForm) })
 							.on("submit", PageTitleMessage.SubmittedCoverLink())
 							.children(
 								h.input

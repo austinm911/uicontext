@@ -114,7 +114,7 @@ export const Timeline = <M>(h: Html.H<M>, o: TimelineOptions<M>) => {
 						attribution: "Opened by Rune for Maya Chen",
 						can: pr.state === "draft" ? ["review"] : [], reviewLabel: "Mark ready for review", outcome: o.reviewOutcome,
 					},
-					onEmit: { RequestedReview: () => o.requestedReview() },
+					onEmit: { RequestedReview: () => o.requestedReview(), RequestedMerge: () => undefined, RequestedRerun: () => undefined },
 				}),
 			),
 		),

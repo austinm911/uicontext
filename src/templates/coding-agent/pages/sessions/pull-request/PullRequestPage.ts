@@ -111,7 +111,7 @@ export const PullRequestPageNoDeps = Html.component({
 						owner: { label: "Session", href: sessionHref(session.id) },
 						can: pr.state === "draft" ? ["review"] : [], reviewLabel: "Mark ready for review", outcome: model.outcome,
 					},
-					onEmit: { RequestedReview: () => PullRequestPageMessage.RequestedReviewPullRequest() },
+					onEmit: { RequestedReview: () => PullRequestPageMessage.RequestedReviewPullRequest(), RequestedMerge: () => undefined, RequestedRerun: () => undefined },
 				}),
 				h.h2.attrs(sx(styles.label)).children(`Files changed · ${changed.length}`),
 				h.div.attrs(sx(styles.files)).children(changed.map((file) => Diff(h, {

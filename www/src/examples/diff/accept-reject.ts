@@ -44,6 +44,8 @@ export const ProposedEdit = Html.component({
 				onEmit: {
 					Decided: ({ hunk, decision }) => Message.Decided({ hunk, decision }),
 					DecidedAll: ({ decision }) => Message.DecidedAll({ decision }),
+					RequestedComment: () => undefined,
+					OpenedComment: () => undefined,
 				},
 			}),
 		),

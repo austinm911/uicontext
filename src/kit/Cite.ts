@@ -74,7 +74,8 @@ const styles = stylex.create({
 		position: "relative",
 		// a fingertip needs more than an 18px chip: the hit area grows, the chip doesn't
 		"::before": {
-			content: { default: "none", "@media (pointer: coarse)": "''" },
+			content: "''",
+			display: { default: "none", "@media (pointer: coarse)": "block" },
 			position: "absolute",
 			inset: -11,
 		},

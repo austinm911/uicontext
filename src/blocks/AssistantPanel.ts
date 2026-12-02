@@ -384,7 +384,7 @@ export const AssistantPanel = Html.component({
 									kind: change.change.kind ?? "text",
 									context: 1,
 									stale: status !== "proposed",
-								}, onEmit: { Decided: () => undefined, DecidedAll: () => undefined } })
+								}, onEmit: { Decided: () => undefined, DecidedAll: () => undefined, RequestedComment: () => undefined, OpenedComment: () => undefined } })
 							: allowed
 								// the chip's ✕ turns the suggestion down, as Dismiss would; ? shows the reason
 								? Suggest(h, { key: change.id, props: {
