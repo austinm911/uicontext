@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { OptionTone } from "../domain/Record.ts"
 
 // The block model behind K-EDITOR: a page is a flat list of blocks, each with an id, a type, inline
 // content and an indent (nesting is the indent, as in an outline). Everything here is plain data and
@@ -24,6 +25,8 @@ export const BlockType = Schema.Literals([
 	"divider",
 	/** an object the app links in: a page, file, issue or view; shown as a card */
 	"embed",
+	/** a view of a collection of records, which the app draws (`embed` names the collection) */
+	"database",
 ])
 export type BlockType = typeof BlockType.Type
 
@@ -36,6 +39,8 @@ export const MentionRef = Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	href: Schema.optional(Schema.String),
+	/** a page's icon (an emoji), shown before its title */
+	icon: Schema.optional(Schema.String),
 })
 export type MentionRef = typeof MentionRef.Type
 
@@ -69,10 +74,16 @@ export const Block = Schema.Struct({
 	collapsed: Schema.optional(Schema.Boolean),
 	/** code */
 	language: Schema.optional(Schema.String),
-	/** embed */
+	/** embed; a database block's collection */
 	embed: Schema.optional(Embed),
+	/** a color the person gave the block: its text, or a callout's background */
+	color: Schema.optional(OptionTone),
 })
 export type Block = typeof Block.Type
+
+/** The colors a block can take: the choice palette records use. */
+export const BlockColor = OptionTone
+export type BlockColor = typeof OptionTone.Type
 
 export const Point = Schema.Struct({ block: Schema.String, offset: Schema.Number })
 export type Point = typeof Point.Type
@@ -101,9 +112,16 @@ export const run = (text: string, marks: ReadonlyArray<Mark> = [], href?: string
 }
 
 /** A mention, with a link only when it has one. */
-export const mentionRef = (kind: string, id: string, label: string, href?: string | null): MentionRef => {
+export const mentionRef = (
+	kind: string,
+	id: string,
+	label: string,
+	href?: string | null,
+	icon?: string | null,
+): MentionRef => {
 	const ref: Draft<MentionRef> = { kind, id, label }
 	if (href !== undefined && href !== null) ref.href = href
+	if (icon !== undefined && icon !== null && icon !== "") ref.icon = icon
 	return ref
 }
 
@@ -113,6 +131,7 @@ export interface BlockExtra {
 	readonly collapsed?: boolean | undefined
 	readonly language?: string | undefined
 	readonly embed?: Embed | undefined
+	readonly color?: BlockColor | undefined
 }
 
 /** A block, with the optional fields only when they mean something. */
@@ -123,6 +142,7 @@ export const makeBlock = (id: string, type: BlockType, content: ReadonlyArray<In
 	if (extra.collapsed !== undefined) block.collapsed = extra.collapsed
 	if (extra.language !== undefined) block.language = extra.language
 	if (extra.embed !== undefined) block.embed = extra.embed
+	if (extra.color !== undefined) block.color = extra.color
 	return block
 }
 
@@ -224,7 +244,8 @@ const hasMark = (inline: Inline, mark: Mark) => (inline.marks ?? []).includes(ma
 // Blocks
 // ---------------------------------------------------------------------------
 
-export const isTextBlock = (block: Block) => block.type !== "divider" && block.type !== "embed"
+export const isTextBlock = (block: Block) =>
+	block.type !== "divider" && block.type !== "embed" && block.type !== "database"
 export const isListLike = (type: BlockType) =>
 	type === "bulleted" || type === "numbered" || type === "todo" || type === "toggle"
 export const indentOf = (block: Block) => block.indent ?? 0
@@ -481,22 +502,33 @@ export const setType = (
 	const block = blocks[index]
 	if (block === undefined) return blocks
 	const content =
-		type === "divider" || type === "embed" ? [] : type === "code" ? [{ text: plainText(block.content) }] : block.content
+		type === "divider" || type === "embed" || type === "database"
+			? []
+			: type === "code"
+				? [{ text: plainText(block.content) }]
+				: block.content
 	const next = makeBlock(block.id, type, content, {
 		indent: block.indent,
 		checked: type === "todo" ? (extra.checked ?? false) : undefined,
 		language: type === "code" ? extra.language : undefined,
-		embed: type === "embed" ? extra.embed : undefined,
+		embed: type === "embed" || type === "database" ? extra.embed : undefined,
+		color: block.color,
 	})
 	return replaceAt(blocks, index, 1, next)
 }
 
-/** Changes one block's fields: checked, collapsed, language. */
+/** Changes one block's fields: checked, collapsed, language, color (undefined takes the color off). */
 export const updateBlock = (
 	blocks: ReadonlyArray<Block>,
 	id: string,
-	change: Partial<Pick<Block, "checked" | "collapsed" | "language">>,
-): ReadonlyArray<Block> => blocks.map((b) => (b.id === id ? { ...b, ...change } : b))
+	change: Partial<Pick<Block, "checked" | "collapsed" | "language" | "color">>,
+): ReadonlyArray<Block> =>
+	blocks.map((b) => {
+		if (b.id !== id) return b
+		const next: Draft<Block> = { ...b, ...change }
+		if ("color" in change && change.color === undefined) delete next.color
+		return next
+	})
 
 /** Whether every character in a range has a mark (so the toolbar shows it pressed). */
 export const rangeHasMark = (blocks: ReadonlyArray<Block>, range: Range, mark: Mark) => {
@@ -832,6 +864,7 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 				lines.push("---")
 				break
 			case "embed":
+			case "database":
 				lines.push(
 					block.embed === undefined
 						? ""
@@ -1161,4 +1194,164 @@ export const revision = (blocks: ReadonlyArray<Block>) => {
 	let hash = 5381
 	for (let i = 0; i < text.length; i += 1) hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0
 	return (hash >>> 0).toString(36)
+}
+
+// ---------------------------------------------------------------------------
+// Whole blocks: what a block's handle and block selection do. A block takes the blocks nested
+// under it (the ones after it, indented deeper) wherever it goes.
+// ---------------------------------------------------------------------------
+
+/** The index just past `index`'s block and the blocks nested under it. */
+export const subtreeEnd = (blocks: ReadonlyArray<Block>, index: number) => {
+	const block = blocks[index]
+	if (block === undefined) return index
+	const base = indentOf(block)
+	let end = index + 1
+	while (end < blocks.length && indentOf(blocks[end]!) > base) end += 1
+	return end
+}
+
+/**
+ * The span the chosen blocks cover, nested blocks included: from the first chosen block to the end
+ * of the last one's children. Null when none of them is in the document.
+ */
+export const spanOf = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>) => {
+	const indexes = ids.map((id) => indexOf(blocks, id)).filter((i) => i >= 0)
+	if (indexes.length === 0) return null
+	const start = Math.min(...indexes)
+	const end = Math.max(...indexes.map((i) => subtreeEnd(blocks, i)))
+	return { start, end }
+}
+
+/** The ids of the chosen blocks with everything nested under them, in document order. */
+export const withChildren = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>): ReadonlyArray<string> => {
+	const span = spanOf(blocks, ids)
+	return span === null ? [] : blocks.slice(span.start, span.end).map((b) => b.id)
+}
+
+const setIndent = (block: Block, indent: number): Block => {
+	const value = Math.max(0, Math.min(MAX_INDENT, indent))
+	if (value === indentOf(block)) return block
+	const { indent: _, ...rest } = block
+	return value === 0 ? rest : { ...block, indent: value }
+}
+
+/** Puts `group` at `at` in `rest`, shifting its indents so its first block nests at most one level under the block above. */
+const placeGroup = (rest: ReadonlyArray<Block>, group: ReadonlyArray<Block>, at: number): ReadonlyArray<Block> => {
+	const first = group[0]
+	if (first === undefined) return rest
+	const above = rest[at - 1]
+	const most = above === undefined ? 0 : indentOf(above) + 1
+	const shift = Math.min(0, most - indentOf(first))
+	const placed = shift === 0 ? group : group.map((b) => setIndent(b, indentOf(b) + shift))
+	return [...rest.slice(0, at), ...placed, ...rest.slice(at)]
+}
+
+/**
+ * Alt+Shift+Up and Down: moves the chosen blocks (with their children) past the block above or below
+ * at the same level. At the top or the bottom it leaves the document as it was.
+ */
+export const moveBlocks = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>, delta: -1 | 1): ReadonlyArray<Block> => {
+	const span = spanOf(blocks, ids)
+	if (span === null) return blocks
+	const group = blocks.slice(span.start, span.end)
+	const level = indentOf(group[0]!)
+	if (delta < 0) {
+		if (span.start === 0) return blocks
+		// the start of the unit above: its block at this level or shallower
+		let at = span.start - 1
+		while (at > 0 && indentOf(blocks[at]!) > level) at -= 1
+		const rest = [...blocks.slice(0, span.start), ...blocks.slice(span.end)]
+		return placeGroup(rest, group, at)
+	}
+	if (span.end >= blocks.length) return blocks
+	const rest = [...blocks.slice(0, span.start), ...blocks.slice(span.end)]
+	// past the next block and everything nested under it
+	const at = subtreeEnd(rest, span.start)
+	return placeGroup(rest, group, at)
+}
+
+/**
+ * A drop: moves the chosen blocks (with their children) before the block `before`, or to the end
+ * with null. A drop inside what moves changes nothing.
+ */
+export const moveBlocksTo = (
+	blocks: ReadonlyArray<Block>,
+	ids: ReadonlyArray<string>,
+	before: string | null,
+): ReadonlyArray<Block> => {
+	const span = spanOf(blocks, ids)
+	if (span === null) return blocks
+	const target = before === null ? blocks.length : indexOf(blocks, before)
+	if (target < 0 || (target > span.start && target < span.end) || target === span.start || target === span.end) {
+		return blocks
+	}
+	const group = blocks.slice(span.start, span.end)
+	const rest = [...blocks.slice(0, span.start), ...blocks.slice(span.end)]
+	const at = before === null ? rest.length : indexOf(rest, before)
+	return placeGroup(rest, group, at)
+}
+
+/** Copies the chosen blocks (with their children) just after them, with new ids. */
+export const duplicateBlocks = (
+	blocks: ReadonlyArray<Block>,
+	ids: ReadonlyArray<string>,
+	makeId: MakeId = newBlockId,
+): { readonly blocks: ReadonlyArray<Block>; readonly ids: ReadonlyArray<string> } => {
+	const span = spanOf(blocks, ids)
+	if (span === null) return { blocks, ids: [] }
+	const copies = blocks.slice(span.start, span.end).map((b) => ({ ...b, id: makeId() }))
+	return {
+		blocks: [...blocks.slice(0, span.end), ...copies, ...blocks.slice(span.end)],
+		ids: copies.map((b) => b.id),
+	}
+}
+
+/** Deletes the chosen blocks and what's nested under them; the document keeps one line. */
+export const deleteBlocks = (
+	blocks: ReadonlyArray<Block>,
+	ids: ReadonlyArray<string>,
+	makeId: MakeId = newBlockId,
+): ReadonlyArray<Block> => {
+	const gone = new Set(withChildren(blocks, ids))
+	return ensureLine(
+		blocks.filter((b) => !gone.has(b.id)),
+		makeId,
+	)
+}
+
+/** Turns the chosen blocks into a type: text blocks only; a divider, card or database stays. */
+export const setTypes = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>, type: BlockType) =>
+	ids.reduce((acc, id) => {
+		const block = acc.find((b) => b.id === id)
+		return block !== undefined && isTextBlock(block) ? setType(acc, id, type) : acc
+	}, blocks)
+
+/** Colors the chosen blocks, or takes their color off with undefined. */
+export const colorBlocks = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>, color: BlockColor | undefined) =>
+	ids.reduce((acc, id) => updateBlock(acc, id, { color }), blocks)
+
+/**
+ * Puts a database block for a collection at `at`: in place of an empty line, or just after it. The
+ * caret goes to the line after the database.
+ */
+export const insertDatabase = (
+	blocks: ReadonlyArray<Block>,
+	at: string,
+	collection: Embed,
+	makeId: MakeId = newBlockId,
+): Edit => {
+	const index = indexOf(blocks, at)
+	const block = blocks[index]
+	const database = makeBlock(makeId(), "database", [], { embed: collection, indent: block?.indent })
+	const after = paragraph(makeId())
+	if (block === undefined) return { blocks: [...blocks, database, after], caret: { block: after.id, offset: 0 } }
+	const empty = isTextBlock(block) && contentLength(block.content) === 0
+	const next = blocks[index + 1]
+	const tail = next !== undefined && isTextBlock(next) && contentLength(next.content) === 0 ? [] : [after]
+	const caret = tail.length === 0 ? next!.id : after.id
+	return {
+		blocks: [...blocks.slice(0, empty ? index : index + 1), database, ...tail, ...blocks.slice(index + 1)],
+		caret: { block: caret, offset: 0 },
+	}
 }
