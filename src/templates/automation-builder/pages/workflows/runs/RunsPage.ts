@@ -7,28 +7,37 @@ import * as Agent from "../../../../../agent/Agent.ts"
 import { Button } from "../../../../../Button.ts"
 import { RunDetail, RunHistory } from "../../../../../kit/Runs.ts"
 import { Empty, Skeleton } from "../../../../../kit/States.ts"
+import { NoticeView } from "../../../../../kit/Status.ts"
+import { Switch } from "../../../../../Switch.ts"
 import { sx } from "../../../../../Sx.ts"
 import { color, font, space } from "../../../../../tokens.stylex.ts"
 import { frame, PageBar, TemplateIcon } from "../../../../shared/Frame.ts"
 import { WorkflowHeader } from "../../../components/WorkflowHeader.ts"
-import { RunsTag } from "../../../domain/Workflow.ts"
+import { ConnectionsTag, findStep, RunsTag, WorkflowsTag } from "../../../domain/Workflow.ts"
 import { GetRun } from "../../../queries/GetRun.ts"
 import { GetWorkflow } from "../../../queries/GetWorkflow.ts"
 import { ListRuns } from "../../../queries/ListRuns.ts"
-import { runRoute, WorkflowRoute, workflowHref } from "../../../routes.ts"
+import { runRoute, stepRoute, WorkflowRoute, workflowHref } from "../../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../../services/Workflows.ts"
 
-// `/workflows/:id/runs` and `/workflows/:id/runs/:run`: a workflow's runs, newest first, with the
-// selected run's steps and outputs beside them. Replay runs one again with the current steps, from
-// the step that failed or from the start; the new run opens.
+// `/workflows/:id/runs` and `/workflows/:id/runs/:run`: a workflow's runs, newest first, filtered by
+// outcome, with the selected run's steps, inputs and outputs beside them. Replay runs one again with
+// the current steps, from the step that failed, from the start or from any step; the new run opens.
+// A failed step offers its fix: reconnect the account, or open the step in the editor. The switch
+// beside the tabs emails the builder when a run fails.
 
 export const RunsPageMessage = UiSchema.TaggedEnum({
 	OpenedRun: { id: Schema.String },
 	RequestedReplay: { ids: Schema.Array(Schema.String), from: Schema.Literals(["failed", "start"]) },
+	RequestedReplayFromStep: { run: Schema.String, step: Schema.String },
+	RequestedFix: { run: Schema.String, step: Schema.String },
 	RequestedDeleteRuns: { ids: Schema.Array(Schema.String) },
 	ClickedTestWorkflow: {},
+	ToggledAlerts: { on: Schema.Boolean },
 	SucceededReplayRuns: { run: Schema.NullOr(Schema.String) },
 	SucceededDeleteRuns: {},
+	SucceededReconnect: {},
+	SucceededSetAlerts: {},
 })
 
 export class ReplayRuns extends Command.Service<ReplayRuns>()("automation-builder/ReplayRuns", {
@@ -47,6 +56,33 @@ export class RunWorkflowTest extends Command.Service<RunWorkflowTest>()("automat
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, at }) =>
 		workflows.test(id, at).pipe(Effect.orDie, Effect.map((run) => RunsPageMessage.SucceededReplayRuns({ run: run.id })))))
+}
+
+export class ReplayFromStep extends Command.Service<ReplayFromStep>()("automation-builder/ReplayFromStep", {
+	args: { id: Schema.String, run: Schema.String, step: Schema.String, at: Schema.String },
+	success: RunsPageMessage,
+	invalidates: () => [RunsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, run, step, at }) =>
+		workflows.replayFromStep(id, run, step, at).pipe(Effect.orDie, Effect.map((replayed) => RunsPageMessage.SucceededReplayRuns({ run: replayed.id })))))
+}
+
+export class Reconnect extends Command.Service<Reconnect>()("automation-builder/Reconnect", {
+	args: { app: Schema.String, account: Schema.String },
+	success: RunsPageMessage,
+	invalidates: () => [ConnectionsTag, WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ app, account }) =>
+		Effect.as(workflows.connect(app, account), RunsPageMessage.SucceededReconnect())))
+}
+
+export class SetAlerts extends Command.Service<SetAlerts>()("automation-builder/SetAlerts", {
+	args: { id: Schema.String, on: Schema.Boolean },
+	success: RunsPageMessage,
+	invalidates: () => [WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, on }) =>
+		workflows.update(id, { alerts: on }).pipe(Effect.orDie, Effect.as(RunsPageMessage.SucceededSetAlerts()))))
 }
 
 export class DeleteRuns extends Command.Service<DeleteRuns>()("automation-builder/DeleteRuns", {
@@ -72,7 +108,7 @@ const styles = stylex.create({
 
 const RunsPageProps = Schema.Struct({ id: Schema.String, run: Schema.NullOr(Schema.String), now: Schema.String })
 type RunsPageProps = typeof RunsPageProps.Type
-const RunsPageModel = Schema.Struct({ busy: Schema.Boolean })
+const RunsPageModel = Schema.Struct({ busy: Schema.Boolean, reconnected: Schema.Boolean })
 
 const RunsPageAgent = Agent.contract({
 	component: "RunsPage",
@@ -86,7 +122,10 @@ const RunsPageAgent = Agent.contract({
 	actions: {
 		OpenedRun: { description: "Open a run by its id to see its steps" },
 		RequestedReplay: { description: "Run these again with the current steps, from the failed step or from the start" },
+		RequestedReplayFromStep: { description: "Run a run again from one of its steps, by run and step id" },
+		RequestedFix: { description: "Open the fix for a failed step: reconnect its account, or open it in the editor" },
 		ClickedTestWorkflow: { description: "Run the workflow as a test" },
+		ToggledAlerts: { description: "Email the builder when a run fails, or stop" },
 	},
 })
 
@@ -105,19 +144,34 @@ export const RunsPageNoDeps = Html.component({
 			return run === undefined ? undefined : { id: props.id, run }
 		} },
 	},
-	restore: () => ({ busy: false }),
+	restore: () => ({ busy: false, reconnected: false }),
 }).make({
-	init: () => ({ busy: false }),
+	init: () => ({ busy: false, reconnected: false }),
 	subscriptions: ($) => [RunsPageAgent($)],
 	update: {
 		OpenedRun: ($, { id }) => $.run(open($.props.id, id)),
 		RequestedReplay: ($, { ids, from }) => $.evolve({ busy: true }).run(ReplayRuns.make({ id: $.props.id, runs: ids, from, at: $.props.now }).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedReplayFromStep: ($, { run, step }) =>
+			$.evolve({ busy: true }).run(ReplayFromStep.make({ id: $.props.id, run, step, at: $.props.now }).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedFix: ($, { run, step }) => {
+			// an expired account is fixed here; anything else is fixed in the step's setup
+			const record = AsyncResult.isSuccess($.queries.run) ? $.queries.run.value : null
+			const workflowSteps = AsyncResult.isSuccess($.queries.workflow) ? $.queries.workflow.value.steps : []
+			const found = findStep(workflowSteps, step)
+			const failed = record?.run.id === run ? record.steps.find((s) => s.id === step) : undefined
+			return found !== undefined && found.account !== null && failed?.fix?.label.startsWith("Reconnect") === true
+				? $.evolve({ reconnected: false }).run(Reconnect.make({ app: found.app, account: found.account }).pipe(Command.afterRefetch("3 seconds")))
+				: $.run(Router.push(WorkflowRoute, stepRoute($.props.id, step)).pipe(Command.asNoop))
+		},
+		SucceededReconnect: ($) => $.evolve({ reconnected: true }),
+		ToggledAlerts: ($, { on }) => $.run(SetAlerts.make({ id: $.props.id, on }).pipe(Command.afterRefetch("3 seconds"))),
+		SucceededSetAlerts: ($) => $.model,
 		RequestedDeleteRuns: ($, { ids }) => $.run(DeleteRuns.make({ id: $.props.id, runs: ids }).pipe(Command.afterRefetch("3 seconds"))),
 		ClickedTestWorkflow: ($) => ($.model.busy ? $.model : $.evolve({ busy: true }).run(RunWorkflowTest.make({ id: $.props.id, at: $.props.now }).pipe(Command.afterRefetch("3 seconds")))),
 		SucceededReplayRuns: ($, { run }) => (run === null ? $.evolve({ busy: false }) : $.evolve({ busy: false }).run(open($.props.id, run))),
 		SucceededDeleteRuns: ($) => ($.props.run !== null ? $.run(Router.push(WorkflowRoute, WorkflowRoute.Runs({ params: { id: $.props.id } })).pipe(Command.asNoop)) : $.model),
 	},
-	view: (h, { busy }) => {
+	view: (h, { busy, reconnected }) => {
 		const home = WorkflowRoute.print(WorkflowRoute.Workflows())
 		const workflow = h.queries.workflow
 		const runs = AsyncResult.getOrElse(h.queries.runs, () => [])
@@ -140,21 +194,32 @@ export const RunsPageNoDeps = Html.component({
 			!AsyncResult.isSuccess(workflow)
 				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading runs", shape: "rows", count: 5 }))
 				: [
-					WorkflowHeader(h, { id: h.props.id, title, description: workflow.value.description, status: workflow.value.status, tab: "runs", runs: runs.length }),
+					WorkflowHeader(h, {
+						id: h.props.id, title, description: workflow.value.description, status: workflow.value.status, tab: "runs", runs: runs.length,
+						live: workflow.value.live, changed: workflow.value.changed,
+						aside: [Switch(h, { checked: workflow.value.alerts, size: "sm", label: "Email me when a run fails", onToggle: (on) => RunsPageMessage.ToggledAlerts({ on }) })],
+					}),
+					reconnected && h.div.attrs({ role: "status" }).children(NoticeView(h, { tone: "success", text: "Reconnected. Replay the run to try the step again." })),
 					h.div.attrs(sx(styles.split)).children(
 						h.div.attrs(sx(styles.list)).children(runs.length === 0 && AsyncResult.isSuccess(h.queries.runs)
 							? Empty(h, { title: "No runs yet", hint: "Test the workflow to see each step’s output here.",
 								actions: [Button(h, { size: "sm" }).on("click", RunsPageMessage.ClickedTestWorkflow()).children("Test workflow")] })
-							: RunHistory(h, { props: { label: "Runs", agentId: `runs:${h.props.id}`, runs, selected: selectedId,
-								status: AsyncResult.isSuccess(h.queries.runs) ? "ready" : "loading", timeZone: "UTC", hideColumns: ["cost"] }, onEmit: {
+							: RunHistory(h, { props: { label: "Runs", agentId: `runs:${h.props.id}`, runs, selected: selectedId, selectable: true,
+								status: AsyncResult.isSuccess(h.queries.runs) ? "ready" : "loading", timeZone: "UTC" }, onEmit: {
 								RequestedOpen: ({ id }) => RunsPageMessage.OpenedRun({ id }),
 								RequestedReplay: ({ ids, from }) => RunsPageMessage.RequestedReplay({ ids, from }),
 								RequestedDelete: ({ ids }) => RunsPageMessage.RequestedDeleteRuns({ ids }),
 								RequestedStop: () => undefined,
+								RequestedMore: () => undefined,
 							} })),
 						h.aside.attrs({ "aria-label": "Run detail", ...sx(styles.detail) }).children(
 							AsyncResult.isSuccess(selected) && selected.value !== null
-								? RunDetail(h, { key: selected.value.run.id, props: { run: selected.value.run, steps: selected.value.steps, timeZone: "UTC" } })
+								? RunDetail(h, { key: selected.value.run.id, props: { run: selected.value.run, steps: selected.value.steps, timeZone: "UTC" }, onEmit: {
+									RequestedReplay: ({ ids, from }) => RunsPageMessage.RequestedReplay({ ids, from }),
+									RequestedReplayFromStep: ({ id, step }) => RunsPageMessage.RequestedReplayFromStep({ run: id, step }),
+									RequestedFix: ({ id, step }) => RunsPageMessage.RequestedFix({ run: id, step }),
+									RequestedStop: () => undefined,
+								} })
 								: AsyncResult.isSuccess(selected) || runs.length === 0
 									? h.p.attrs(sx(styles.none)).children(h.props.run === null ? "Pick a run to see its steps." : "This run isn’t in the history any more.")
 									: Skeleton(h, { label: "Loading run", shape: "text", count: 5 }),
@@ -166,5 +231,6 @@ export const RunsPageNoDeps = Html.component({
 })
 
 export const RunsPage = RunsPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetWorkflow.layer, ListRuns.layer, GetRun.layer, ReplayRuns.layer, RunWorkflowTest.layer, DeleteRuns.layer).pipe(Layer.provide(WorkflowsLive)),
+	Layer.mergeAll(GetWorkflow.layer, ListRuns.layer, GetRun.layer, ReplayRuns.layer, ReplayFromStep.layer, Reconnect.layer, SetAlerts.layer, RunWorkflowTest.layer, DeleteRuns.layer)
+		.pipe(Layer.provide(WorkflowsLive)),
 ))

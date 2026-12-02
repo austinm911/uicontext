@@ -7,24 +7,32 @@ import { frame } from "../../shared/Frame.ts"
 import { statusLabel, type WorkflowStatus } from "../domain/Workflow.ts"
 import { runsHref, workflowHref } from "../routes.ts"
 
-// A workflow's heading, shared by its editor and its run history: the name, what it does, its
-// status, and the two tabs between them.
+// A workflow's heading, shared by its editor and its run history: the name (a button that opens
+// its details), what it does, its status and live version, its own controls, and the two tabs.
 
 const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
-	head: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", gap: space.md,
+	head: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", columnGap: space.md, rowGap: space.sm,
 		paddingTop: space.lg, paddingInline: { default: space.xl, [narrow]: space.lg },
 		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
-	text: { display: "grid", gap: space.xs, minWidth: 0, paddingBottom: space.sm },
-	titleRow: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
+	text: { display: "grid", gap: space.xs, minWidth: 0, flexBasis: "18rem", flexGrow: 1, paddingBottom: space.sm },
+	titleRow: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, minWidth: 0 },
+	titleButton: { padding: 0, margin: 0, borderWidth: 0, backgroundColor: "transparent", color: "inherit", font: "inherit", textAlign: "start", cursor: "pointer",
+		borderRadius: radius.sm, textDecoration: { default: "none", ":hover": "underline" }, textDecorationColor: color.lineStrong, textUnderlineOffset: 4,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2, overflowWrap: "anywhere" },
+	right: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", columnGap: space.lg, rowGap: space.xs },
+	aside: { display: "flex", alignItems: "center", gap: space.sm, paddingBottom: space.sm },
 	tabs: { display: "flex", gap: space.lg, alignSelf: "end" },
-	tab: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingBlock: space.sm, color: { default: color.muted, ":hover": color.fg },
+	tab: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingBlock: space.sm, minHeight: { default: null, "@media (pointer: coarse)": 40 },
+		color: { default: color.muted, ":hover": color.fg },
 		fontSize: font.sm, fontWeight: 500, textDecoration: "none", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent",
 		marginBottom: -1, transitionProperty: "color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderTopLeftRadius: radius.sm, borderTopRightRadius: radius.sm },
 	current: { color: color.fg, borderBottomColor: color.fg },
 	count: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	on: { color: color.success },
+	changed: { color: color.warning },
+	empty: { color: color.faint, fontStyle: "italic" },
 })
 
 export const WorkflowHeader = <M, const A extends View.Input<M, unknown> = never>(h: Html.H<M>, options: {
@@ -33,21 +41,35 @@ export const WorkflowHeader = <M, const A extends View.Input<M, unknown> = never
 	readonly description: string
 	readonly status: WorkflowStatus
 	readonly tab: "editor" | "runs"
+	/** the live version's number, or null before the first publish */
+	readonly live?: number | null | undefined
+	/** the draft has changes that aren't live */
+	readonly changed?: boolean | undefined
+	/** the name was pressed: open the workflow's details */
+	readonly onEdit?: M | undefined
 	readonly runs?: number | undefined
 	readonly aside?: A
 }) => h.div.attrs(sx(styles.head)).children(
 	h.div.attrs(sx(styles.text)).children(
 		h.div.attrs(sx(styles.titleRow)).children(
-			h.h1.attrs(sx(frame.title)).children(options.title),
+			h.h1.attrs(sx(frame.title)).children(
+				options.onEdit === undefined
+					? options.title
+					: h.button.attrs({ type: "button", "aria-label": `${options.title}, edit name and description`, ...sx(styles.titleButton) }).on("click", options.onEdit).children(options.title),
+			),
 			h.span.attrs(sx(frame.pill, options.status === "on" && styles.on)).children(statusLabel[options.status]),
+			options.live != null && h.span.attrs(sx(frame.pill)).children(`v${options.live}`),
+			options.changed === true && options.live != null && h.span.attrs(sx(frame.pill, styles.changed)).children("Unpublished changes"),
 		),
-		h.p.attrs(sx(frame.hint)).children(options.description),
+		h.p.attrs(sx(frame.hint, options.description === "" && styles.empty)).children(options.description === "" ? "No description yet" : options.description),
 	),
-	h.nav.attrs({ "aria-label": "Workflow", ...sx(styles.tabs) }).children(
-		h.a.attrs({ href: workflowHref(options.id), "aria-current": options.tab === "editor" ? "page" : undefined, ...sx(styles.tab, options.tab === "editor" && styles.current) })
-			.children("Editor"),
-		h.a.attrs({ href: runsHref(options.id), "aria-current": options.tab === "runs" ? "page" : undefined, ...sx(styles.tab, options.tab === "runs" && styles.current) })
-			.children("Run history", options.runs !== undefined && h.span.attrs(sx(styles.count)).children(String(options.runs))),
-		options.aside,
+	h.div.attrs(sx(styles.right)).children(
+		options.aside !== undefined && h.div.attrs(sx(styles.aside)).children(options.aside),
+		h.nav.attrs({ "aria-label": "Workflow", ...sx(styles.tabs) }).children(
+			h.a.attrs({ href: workflowHref(options.id), "aria-current": options.tab === "editor" ? "page" : undefined, ...sx(styles.tab, options.tab === "editor" && styles.current) })
+				.children("Editor"),
+			h.a.attrs({ href: runsHref(options.id), "aria-current": options.tab === "runs" ? "page" : undefined, ...sx(styles.tab, options.tab === "runs" && styles.current) })
+				.children("Run history", options.runs !== undefined && h.span.attrs(sx(styles.count)).children(String(options.runs))),
+		),
 	),
 )

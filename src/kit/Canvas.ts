@@ -1,10 +1,11 @@
 import { Component, Mount, UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import { SortableList } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
+import { Menu, type MenuEntry } from "../Menu.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Tone } from "../variants.ts"
@@ -17,13 +18,15 @@ import { Skeleton } from "./States.ts"
 import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
 
 // K-CANVAS: a workflow as a column of steps under its trigger, with paths that branch into side-by-side
-// columns. The layout is CSS flex and the connectors are borders, so there are no absolute positions
-// and no inline styles. Each step is a real button that selects it. Each sequence of steps is an
-// `@effect/ui-kit` SortableList: drag a step by its handle, or activate the handle and move it with
-// the arrow keys (announced). "+" between steps asks to add one there.
+// columns (stacked in a narrow pane) and loops that run their steps for each item. The layout is CSS
+// flex and the connectors are borders, so there are no absolute positions and no inline styles. Each
+// step is a real button that selects it; the up and down arrows move between steps. Each sequence of
+// steps is an `@effect/ui-kit` SortableList: drag a step by its handle, or activate the handle and
+// move it with the arrow keys (announced). "+" between steps asks to add one there, and each step's
+// menu duplicates, turns off, moves or deletes it. A bar above counts the steps that need setup and
+// opens the next one; zoom and folded paths keep a large workflow readable.
 //
-// The app owns the workflow: selecting, adding, moving and removing are events; the steps come back
-// through props.
+// The app owns the workflow: every change is an event; the steps come back through props.
 
 /**
  * Whether a step is set up to run. Setup is a step's configuration, not an execution, so it has its
@@ -37,13 +40,29 @@ export type CanvasStepSetup = typeof CanvasStepSetup.Type
 export const CanvasStepStatus = Schema.Literals([...CanvasStepSetup.literals, ...RunStatus.literals])
 export type CanvasStepStatus = typeof CanvasStepStatus.Type
 
-/** What can be done to one step; absent allows both. */
-export const CanvasStepAction = Schema.Literals(["move", "remove"])
+/** What can be done to one step; absent allows all. */
+export const CanvasStepAction = Schema.Literals(["move", "remove", "duplicate", "disable"])
 export type CanvasStepAction = typeof CanvasStepAction.Type
+
+/** What a step is: the trigger, an app's action or search, or one of the product's own tools. */
+export const CanvasStepKind = Schema.Literals([
+	"trigger",
+	"action",
+	"search",
+	"filter",
+	"paths",
+	"loop",
+	"delay",
+	"formatter",
+	"code",
+	"approval",
+	"ai",
+])
+export type CanvasStepKind = typeof CanvasStepKind.Type
 
 export interface CanvasStep {
 	readonly id: string
-	readonly kind: "trigger" | "action" | "filter" | "paths" | "delay" | "ai" | "code"
+	readonly kind: CanvasStepKind
 	/** "1", "3A.1"; shown before the title */
 	readonly number?: string | undefined
 	/** what it does: "New form response" */
@@ -56,24 +75,30 @@ export interface CanvasStep {
 	readonly statusText?: string | undefined
 	/**
 	 * What may be done to this step: leave "move" out to keep it in place (siblings may still move
-	 * across its position), "remove" out to prevent removing it directly. Absent allows both.
+	 * across its position), "remove" out to prevent removing it directly. Absent allows all.
 	 */
 	readonly can?: ReadonlyArray<CanvasStepAction> | undefined
 	/** a mark that it changed: { tone: "info", label: "Edited by the assistant" } */
 	readonly badge?: { readonly tone: Tone; readonly label: string } | undefined
-	/** a paths step's branches */
+	/** turned off: runs pass over it */
+	readonly disabled?: boolean | undefined
+	/** a paths step's branches, or a loop's one body */
 	readonly paths?: ReadonlyArray<CanvasPath> | undefined
 }
 export interface CanvasPath {
 	readonly id: string
 	/** "Path A: Big company" */
 	readonly label: string
+	/** when it runs, in plain words: "Company size is more than 200" */
+	readonly condition?: string | undefined
+	/** whether its conditions are set up */
+	readonly status?: CanvasStepSetup | undefined
 	readonly steps: ReadonlyArray<CanvasStep>
 }
 
 export const CanvasStep: Schema.Codec<CanvasStep> = Schema.Struct({
 	id: Schema.String,
-	kind: Schema.Literals(["trigger", "action", "filter", "paths", "delay", "ai", "code"]),
+	kind: CanvasStepKind,
 	number: Schema.optional(Schema.String),
 	title: Schema.String,
 	app: Schema.optional(Schema.String),
@@ -82,11 +107,14 @@ export const CanvasStep: Schema.Codec<CanvasStep> = Schema.Struct({
 	statusText: Schema.optional(Schema.String),
 	can: Schema.optional(Can(CanvasStepAction.literals)),
 	badge: Schema.optional(Schema.Struct({ tone: Tone, label: Schema.String })),
+	disabled: Schema.optional(Schema.Boolean),
 	paths: Schema.optional(Schema.Array(Schema.suspend((): Schema.Codec<CanvasPath> => CanvasPath))),
 })
 export const CanvasPath: Schema.Codec<CanvasPath> = Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
+	condition: Schema.optional(Schema.String),
+	status: Schema.optional(CanvasStepSetup),
 	steps: Schema.Array(Schema.suspend((): Schema.Codec<CanvasStep> => CanvasStep)),
 })
 
@@ -102,10 +130,10 @@ export const WorkflowCanvasProps = Schema.Struct({
 	steps: Schema.Array(CanvasStep),
 	/** `loading` shows placeholder steps while the workflow loads */
 	status: Schema.optional(Schema.Literals(["loading", "ready"])),
-	/** the id of the step whose setup is open */
+	/** the id of the step or path whose setup is open */
 	selected: Schema.optional(Schema.NullOr(Schema.String)),
-	/** what the viewer may do to the steps: add, move or remove them */
-	can: Schema.Array(Schema.Literals(["add", "move", "remove"])),
+	/** what the viewer may do to the steps: add, move, remove, duplicate or turn them off */
+	can: Schema.Array(Schema.Literals(["add", "move", "remove", "duplicate", "disable"])),
 	/** at most this many steps in all */
 	maxSteps: Schema.optional(Schema.Number),
 	/** why it can't be changed, with an action that opens it for editing: "Edit workflow" */
@@ -117,29 +145,55 @@ export const WorkflowCanvasProps = Schema.Struct({
 })
 export type WorkflowCanvasProps = typeof WorkflowCanvasProps.Type
 
-// `tip` is the step whose move handle shows its tooltip
-const WorkflowCanvasModel = Schema.Struct({ confirming: Schema.NullOr(Schema.String), tip: Schema.NullOr(Schema.String) })
+const Zoom = Schema.Literals(["50", "75", "100"])
+type Zoom = typeof Zoom.Type
+const zooms = Zoom.literals
+// `tip` is the step whose move handle shows its tooltip; `collapsed` lists the steps whose paths are folded
+const WorkflowCanvasModel = Schema.Struct({
+	confirming: Schema.NullOr(Schema.String),
+	tip: Schema.NullOr(Schema.String),
+	zoom: Zoom,
+	collapsed: Schema.Array(Schema.String),
+})
 type WorkflowCanvasModel = typeof WorkflowCanvasModel.Type
 
 const WorkflowCanvasMessage = UiSchema.TaggedEnum({
 	ClickedStep: { step: Schema.String },
+	PressedStepKey: { step: Schema.String, key: Schema.String },
+	ClickedPath: { path: Schema.String },
 	ClickedAdd: { path: Schema.String, index: Schema.Number },
+	ClickedAddPath: { step: Schema.String },
 	MovedStep: { path: Schema.String, from: Schema.Number, to: Schema.Number },
+	PickedStepMenu: { step: Schema.String, value: Schema.String },
+	ClickedDuplicate: { step: Schema.String },
+	ClickedDisable: { step: Schema.String, disabled: Schema.Boolean },
 	ClickedRemove: { step: Schema.String },
 	ConfirmedRemove: {},
 	ClickedCancelRemove: {},
 	ClickedEdit: {},
+	ClickedNextProblem: {},
+	ClickedZoom: { zoom: Zoom },
+	ClickedCollapse: { step: Schema.String, collapsed: Schema.Boolean },
 	RequestedOpenHandleTip: { step: Schema.String },
 	RequestedCloseHandleTip: { step: Schema.String },
 })
+type WorkflowCanvasMessage = typeof WorkflowCanvasMessage.Type
 
 export const WorkflowCanvasEvents = UiSchema.TaggedEnum({
 	/** a step was clicked: open its setup */
 	RequestedSelect: { step: Schema.String },
+	/** a path's label was clicked: open its conditions */
+	RequestedSelectPath: { path: Schema.String },
 	/** add a step in `path` (`"root"` for the main column) at `index` */
 	RequestedAdd: { path: Schema.String, index: Schema.Number },
+	/** add another path to a paths step */
+	RequestedAddPath: { step: Schema.String },
 	/** move the step at `from` in `path` to `to` (in `"root"`, indices count the trigger) */
 	RequestedMove: { path: Schema.String, from: Schema.Number, to: Schema.Number },
+	/** copy a step, with its setup, right after it */
+	RequestedDuplicate: { step: Schema.String },
+	/** turn a step off (runs pass over it) or back on */
+	RequestedDisable: { step: Schema.String, disabled: Schema.Boolean },
 	/** remove a step, after the person confirmed */
 	RequestedRemove: { step: Schema.String },
 	/** the workflow is read-only: open it for editing */
@@ -153,6 +207,17 @@ const allPaths = (steps: ReadonlyArray<CanvasStep>): ReadonlyArray<CanvasPath> =
 const sequence = (p: WorkflowCanvasProps, path: string) =>
 	path === ROOT ? p.steps : allPaths(p.steps).find((x) => x.id === path)?.steps
 const stepOf = (p: WorkflowCanvasProps, id: string) => allSteps(p.steps).find((s) => s.id === id)
+const pathOf = (p: WorkflowCanvasProps, id: string) => allPaths(p.steps).find((x) => x.id === id)
+/** The sequence a step is in, and where. */
+const placeOf = (p: WorkflowCanvasProps, id: string): { readonly path: string; readonly index: number } | undefined => {
+	const root = p.steps.findIndex((s) => s.id === id)
+	if (root !== -1) return { path: ROOT, index: root }
+	for (const path of allPaths(p.steps)) {
+		const index = path.steps.findIndex((s) => s.id === id)
+		if (index !== -1) return { path: path.id, index }
+	}
+	return undefined
+}
 
 const stepAllows = (step: CanvasStep | undefined, action: CanvasStepAction) =>
 	step?.can === undefined || step.can.includes(action)
@@ -165,6 +230,23 @@ const hasMoveSource = (steps: ReadonlyArray<CanvasStep>) =>
 const allowsRemoval = (step: CanvasStep) => step.kind !== "trigger" && stepAllows(step, "remove")
 const canRemove = (p: WorkflowCanvasProps, step: CanvasStep | undefined) =>
 	step !== undefined && allowsRemoval(step) && editable(p) && p.can.includes("remove")
+const canDuplicate = (p: WorkflowCanvasProps, step: CanvasStep | undefined) =>
+	step !== undefined && step.kind !== "trigger" && stepAllows(step, "duplicate") && canAdd(p) && p.can.includes("duplicate")
+const canDisable = (p: WorkflowCanvasProps, step: CanvasStep | undefined) =>
+	step !== undefined && step.kind !== "trigger" && stepAllows(step, "disable") && editable(p) && p.can.includes("disable")
+
+const needsSetup = (s: CanvasStep) => s.disabled !== true && (s.status === "attention" || s.status === "error")
+/** Steps and paths that need setup, in reading order. */
+const problems = (steps: ReadonlyArray<CanvasStep>): ReadonlyArray<string> =>
+	steps.flatMap((s) => [
+		...(needsSetup(s) ? [s.id] : []),
+		...(s.disabled === true
+			? []
+			: (s.paths ?? []).flatMap((p) => [...(p.status === "attention" || p.status === "error" ? [p.id] : []), ...problems(p.steps)])),
+	])
+/** Every step a person can reach, in reading order: the steps inside folded paths are left out. */
+const visibleSteps = (steps: ReadonlyArray<CanvasStep>, collapsed: ReadonlyArray<string>): ReadonlyArray<CanvasStep> =>
+	steps.flatMap((s) => [s, ...(collapsed.includes(s.id) ? [] : (s.paths ?? []).flatMap((p) => visibleSteps(p.steps, collapsed)))])
 
 const blockedDrag: Html.DragSourceOptions = { data: {}, preventDefault: "always" }
 
@@ -188,14 +270,18 @@ const addProblem = (p: WorkflowCanvasProps, path: string, index: number) => {
 	return index < first || index > steps.length ? `Add at a position from ${first} to ${steps.length}.` : undefined
 }
 
-const kindWords: Record<CanvasStep["kind"], string> = {
+const kindWords: Record<CanvasStepKind, string> = {
 	trigger: "Trigger",
 	action: "Action",
+	search: "Search",
 	filter: "Filter",
 	paths: "Paths",
+	loop: "Loop",
 	delay: "Delay",
-	ai: "AI",
+	formatter: "Formatter",
 	code: "Code",
+	approval: "Approval",
+	ai: "AI",
 }
 const statusTone: Record<CanvasStepStatus, Tone> = {
 	ready: "success",
@@ -226,11 +312,14 @@ const statusWords: Record<CanvasStepStatus, string> = {
 
 const outline = (steps: ReadonlyArray<CanvasStep>, depth: number): ReadonlyArray<string> =>
 	steps.flatMap((s) => [
-		`${"  ".repeat(depth)}${s.number ?? ""} ${kindWords[s.kind]}: ${s.title}${s.app === undefined ? "" : ` (${s.app})`}${s.status === undefined ? "" : ` [${s.status}]`} #${s.id}`.trim(),
-		...(s.paths ?? []).flatMap((p) => [`${"  ".repeat(depth + 1)}${p.label} #${p.id}`, ...outline(p.steps, depth + 2)]),
+		`${"  ".repeat(depth)}${s.number ?? ""} ${kindWords[s.kind]}: ${s.title}${s.app === undefined ? "" : ` (${s.app})`}${s.status === undefined ? "" : ` [${s.status}]`}${s.disabled === true ? " [off]" : ""} #${s.id}`.trim(),
+		...(s.paths ?? []).flatMap((p) => [
+			`${"  ".repeat(depth + 1)}${p.label}${p.condition === undefined ? "" : `: ${p.condition}`}${p.status === undefined ? "" : ` [${p.status}]`} #${p.id}`,
+			...outline(p.steps, depth + 2),
+		]),
 	])
 
-/** Agents read the outline, select, add, move and remove steps; removing needs a person's confirmation. */
+/** Agents read the outline, select, add, move, copy, turn off and remove steps; removing needs a person's confirmation. */
 const WorkflowCanvasAgent = Agent.contract({
 	component: "WorkflowCanvas",
 	message: WorkflowCanvasMessage,
@@ -240,6 +329,7 @@ const WorkflowCanvasAgent = Agent.contract({
 		schema: Schema.Struct({
 			outline: Schema.Array(Schema.String),
 			more: Schema.Number,
+			needsSetup: Schema.Array(Schema.String),
 			selected: Schema.NullOr(Schema.String),
 			readOnly: Schema.NullOr(Schema.String),
 			outcome: Schema.NullOr(Outcome),
@@ -247,27 +337,41 @@ const WorkflowCanvasAgent = Agent.contract({
 		from: (_m: WorkflowCanvasModel, p: WorkflowCanvasProps) => {
 			const lines = outline(p.steps, 0)
 			return {
-				outline: lines.slice(0, 30),
-				more: Math.max(0, lines.length - 30),
+				outline: lines.slice(0, 40),
+				more: Math.max(0, lines.length - 40),
+				needsSetup: problems(p.steps),
 				selected: p.selected ?? null,
 				readOnly: p.readOnly?.notice.text ?? null,
 				outcome: p.outcome ?? null,
 			}
 		},
 	},
-	choices: (_m: WorkflowCanvasModel, p: WorkflowCanvasProps) =>
-		allSteps(p.steps).map((s) => ({ value: s.id, label: `${s.number ?? ""} ${s.title}`.trim() })),
+	choices: (_m: WorkflowCanvasModel, p: WorkflowCanvasProps) => [
+		...allSteps(p.steps).map((s) => ({ value: s.id, label: `${s.number ?? ""} ${s.title}`.trim() })),
+		...allPaths(p.steps).map((x) => ({ value: x.id, label: `Path: ${x.label}` })),
+	],
 	actions: {
 		ClickedStep: {
 			description: "Select a step by id to open its setup",
 			check: (_m, p, message: { readonly step: string }) =>
 				stepOf(p, message.step) === undefined ? `${message.step} isn't a step here.` : undefined,
 		},
+		ClickedPath: {
+			description: "Open a path's conditions by path id",
+			check: (_m, p, message: { readonly path: string }) => (pathOf(p, message.path) === undefined ? `${message.path} isn't a path here.` : undefined),
+		},
+		ClickedNextProblem: { description: "Open the next step that needs setup", enabled: (_m, p) => problems(p.steps).length > 0 },
 		ClickedAdd: {
 			description: 'Add a step in a sequence ("root" or a path id) at an index',
 			enabled: (_m, p) => canAdd(p),
 			check: (_m, p, message: { readonly path: string; readonly index: number }) =>
 				addProblem(p, message.path, message.index),
+		},
+		ClickedAddPath: {
+			description: "Add another path to a paths step",
+			enabled: (_m, p) => canAdd(p) && allSteps(p.steps).some((s) => s.kind === "paths"),
+			check: (_m, p, message: { readonly step: string }) =>
+				stepOf(p, message.step)?.kind === "paths" ? undefined : `${message.step} isn't a paths step.`,
 		},
 		MovedStep: {
 			description: 'Move a step within its sequence ("root" or a path id), from one index to another',
@@ -275,6 +379,18 @@ const WorkflowCanvasAgent = Agent.contract({
 				canMove(p) && (hasMoveSource(p.steps.slice(rootOffset(p.steps))) || allPaths(p.steps).some((path) => hasMoveSource(path.steps))),
 			check: (_m, p, message: { readonly path: string; readonly from: number; readonly to: number }) =>
 				moveProblem(p, message.path, message.from, message.to),
+		},
+		ClickedDuplicate: {
+			description: "Copy a step, with its setup, right after it",
+			enabled: (_m, p) => canAdd(p) && p.can.includes("duplicate") && allSteps(p.steps).some((s) => canDuplicate(p, s)),
+			check: (_m, p, message: { readonly step: string }) =>
+				canDuplicate(p, stepOf(p, message.step)) ? undefined : `${message.step} can't be duplicated.`,
+		},
+		ClickedDisable: {
+			description: "Turn a step off (runs pass over it) or back on",
+			enabled: (_m, p) => editable(p) && p.can.includes("disable") && allSteps(p.steps).some((s) => canDisable(p, s)),
+			check: (_m, p, message: { readonly step: string }) =>
+				canDisable(p, stepOf(p, message.step)) ? undefined : `${message.step} can't be turned off.`,
 		},
 		ClickedRemove: {
 			description: "Ask to remove a step by id (opens the confirmation)",
@@ -303,21 +419,66 @@ const CenterBoard = Mount.make("WorkflowCanvas.CenterBoard", {}, (node: HTMLElem
 	}).pipe(Effect.as(Component.noop)),
 )
 
+const StepRef = Html.ref("WorkflowCanvas.step", "button")
+const silent = () => Component.noop
+
+const coarse = "@media (pointer: coarse)"
+// a pane this narrow stacks paths under each other instead of side by side
+const stacked = "@container canvas (max-width: 520px)"
 const styles = stylex.create({
-	wrap: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0, color: color.fg, fontSize: font.base },
+	wrap: {
+		display: "flex",
+		flexDirection: "column",
+		gap: space.md,
+		minWidth: 0,
+		color: color.fg,
+		fontSize: font.base,
+		containerType: "inline-size",
+		containerName: "canvas",
+	},
+	// the bar above the board: what needs setup, and zoom
+	bar: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, minHeight: 32 },
+	barText: { flexGrow: 1, minWidth: 0, fontSize: font.sm, color: color.muted },
+	barWarn: { color: color.fg },
+	zoom: {
+		display: "inline-flex",
+		alignItems: "center",
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.md,
+		backgroundColor: color.panel,
+		overflow: "hidden",
+	},
+	zoomButton: {
+		minWidth: { default: 28, [coarse]: 40 },
+		height: { default: 28, [coarse]: 40 },
+		paddingInline: space.sm,
+		borderWidth: 0,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: { default: color.fg, ":disabled": color.faint },
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontVariantNumeric: "tabular-nums",
+		cursor: { default: "pointer", ":disabled": "default" },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
 	// the board: a dotted surface that scrolls both ways when a workflow is wider than the pane
 	board: {
 		overflow: "auto",
-		paddingBlock: space.xxl,
-		paddingInline: space.xl,
+		paddingBlock: { default: space.xxl, [stacked]: space.xl },
+		paddingInline: { default: space.xl, [stacked]: space.md },
 		borderRadius: radius.lg,
 		backgroundColor: color.app,
 		backgroundImage: `radial-gradient(${color.line} 1px, transparent 1px)`,
 		backgroundSize: "16px 16px",
 	},
-	column: { display: "flex", flexDirection: "column", alignItems: "center", minWidth: "max-content" },
-	list: { display: "flex", flexDirection: "column", alignItems: "center", margin: 0, padding: 0, listStyle: "none" },
-	item: { display: "flex", flexDirection: "column", alignItems: "center" },
+	zoom75: { zoom: 0.75 },
+	zoom50: { zoom: 0.5 },
+	column: { display: "flex", flexDirection: "column", alignItems: "center", minWidth: { default: "max-content", [stacked]: 0 } },
+	list: { display: "flex", flexDirection: "column", alignItems: "center", alignSelf: { default: "auto", [stacked]: "stretch" }, margin: 0, padding: 0, listStyle: "none" },
+	item: { display: "flex", flexDirection: "column", alignItems: "center", alignSelf: { default: "auto", [stacked]: "stretch" } },
 	moving: { opacity: 0.55 },
 	// where a dragged step would land
 	dropBefore: { boxShadow: `0 -3px 0 ${color.accent}` },
@@ -326,20 +487,21 @@ const styles = stylex.create({
 		position: "relative",
 		boxSizing: "border-box",
 		display: "grid",
-		gridTemplateColumns: "auto 1fr auto",
+		gridTemplateColumns: "auto minmax(0, 1fr) auto",
 		alignItems: "center",
 		columnGap: space.md,
-		width: 300,
+		width: { default: 300, [stacked]: "100%" },
+		maxWidth: { default: null, [stacked]: 360 },
 		minHeight: 60,
 		paddingBlock: space.lg,
-		paddingInline: space.lg,
+		paddingInline: { default: space.lg, [stacked]: space.md },
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":hover": color.lineStrong },
 		backgroundColor: color.overlay,
 		boxShadow: { default: shadow.sm, ":hover": shadow.md },
-		transitionProperty: "border-color, box-shadow",
+		transitionProperty: "border-color, box-shadow, opacity",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
@@ -347,10 +509,12 @@ const styles = stylex.create({
 		borderColor: { default: color.fg, ":hover": color.fg },
 		boxShadow: { default: `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent), ${shadow.md}`, ":hover": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent), ${shadow.md}` },
 	},
-	// status reads from the badge in the card; the card itself stays neutral
-	cardAttention: {},
-	cardError: {},
-	// the step's button covers the card, so the whole card selects it; the handle and remove sit above
+	// a step that needs setup gets a warm edge, so problems show at a glance even zoomed out
+	cardAttention: { borderInlineStartWidth: 3, borderInlineStartColor: { default: color.warning, ":hover": color.warning } },
+	cardError: { borderInlineStartWidth: 3, borderInlineStartColor: { default: color.danger, ":hover": color.danger } },
+	cardOff: { borderStyle: "dashed", backgroundColor: color.panel, boxShadow: "none" },
+	dim: { opacity: 0.55 },
+	// the step's button covers the card, so the whole card selects it; the handle and menu sit above
 	select: {
 		display: "flex",
 		flexDirection: "column",
@@ -368,17 +532,17 @@ const styles = stylex.create({
 		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: radius.lg },
 		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: 2 },
 	},
-	kind: { fontSize: font.xs, color: color.muted, fontWeight: 500 },
+	kind: { fontSize: font.xs, color: color.muted, fontWeight: 500, overflowWrap: "anywhere" },
 	title: { fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, marginTop: space.xxs },
 	statusText: { fontSize: font.xs, color: color.muted },
 	tools: { position: "relative", display: "flex", alignItems: "center", gap: space.xxs },
 	handle: {
-		display: "inline-flex",
+		display: { default: "inline-flex", [stacked]: "none" },
 		alignItems: "center",
 		justifyContent: "center",
-		width: 28,
-		height: 28,
+		width: { default: 28, [coarse]: 40 },
+		height: { default: 28, [coarse]: 40 },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.md,
@@ -398,10 +562,11 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		width: 1,
-		height: 40,
+		height: { default: 40, [coarse]: 48 },
 		backgroundColor: color.lineStrong,
 	},
-	connectorEnd: { height: 18 },
+	connectorEnd: { height: { default: 18, [coarse]: 28 } },
+	connectorOff: { backgroundImage: `linear-gradient(${color.lineStrong} 50%, transparent 50%)`, backgroundSize: "1px 6px", backgroundColor: "transparent" },
 	add: {
 		position: "absolute",
 		display: "inline-flex",
@@ -417,25 +582,40 @@ const styles = stylex.create({
 		backgroundColor: { default: color.overlay, ":hover": color.accent },
 		color: { default: color.muted, ":hover": color.accentFg },
 		boxShadow: shadow.sm,
-		transitionProperty: "background-color, color",
+		transitionProperty: "background-color, color, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
+		transform: { default: "scale(1)", ":hover": "scale(1.12)" },
 		fontSize: font.base,
 		lineHeight: 1,
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		opacity: { default: 1, ":disabled": 0.5 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
+		// a touch target of 40px around the 22px circle
+		"::before": { content: '""', position: "absolute", inset: { default: -4, [coarse]: -9 } },
 	},
-	// paths: side by side under a bar that joins them
-	branches: { display: "flex", alignItems: "flex-start" },
+	// paths: side by side under a bar that joins them, or stacked in a narrow pane
+	branches: {
+		display: "flex",
+		flexDirection: { default: "row", [stacked]: "column" },
+		alignItems: { default: "flex-start", [stacked]: "stretch" },
+		alignSelf: { default: "auto", [stacked]: "stretch" },
+		gap: { default: 0, [stacked]: space.md },
+	},
 	branch: {
 		position: "relative",
 		display: "flex",
 		flexDirection: "column",
 		alignItems: "center",
-		paddingInline: space.lg,
-		paddingTop: 18,
+		paddingInline: { default: space.lg, [stacked]: space.sm },
+		paddingTop: { default: 18, [stacked]: space.sm },
+		paddingBottom: { default: 0, [stacked]: space.sm },
+		borderRadius: { default: 0, [stacked]: radius.lg },
+		borderInlineStartWidth: { default: 0, [stacked]: 2 },
+		borderInlineStartStyle: "solid",
+		borderInlineStartColor: color.lineStrong,
+		backgroundColor: { default: "transparent", [stacked]: `color-mix(in srgb, ${color.app} 60%, transparent)` },
 		"::before": {
 			content: '""',
 			position: "absolute",
@@ -443,6 +623,7 @@ const styles = stylex.create({
 			insetInline: 0,
 			height: 1,
 			backgroundColor: color.lineStrong,
+			display: { default: "block", [stacked]: "none" },
 		},
 		"::after": {
 			content: '""',
@@ -452,6 +633,7 @@ const styles = stylex.create({
 			width: 1,
 			height: 18,
 			backgroundColor: color.lineStrong,
+			display: { default: "block", [stacked]: "none" },
 		},
 	},
 	// the bar starts and ends at the outer branches' centers
@@ -459,22 +641,73 @@ const styles = stylex.create({
 	branchLast: { "::before": { insetInlineEnd: "50%" } },
 	branchOnly: { "::before": { display: "none" } },
 	pathLabel: {
+		display: "inline-flex",
+		flexDirection: "column",
+		alignItems: "center",
+		gap: 1,
+		maxWidth: { default: 260, [stacked]: "100%" },
 		marginBottom: space.sm,
+		paddingBlock: space.xxs,
 		paddingInline: space.md,
+		minHeight: { default: 22, [coarse]: 40 },
+		justifyContent: "center",
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: { default: color.line, ":hover": color.lineStrong },
+		backgroundColor: color.overlay,
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		fontWeight: 500,
+		textAlign: "center",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+	},
+	pathLabelSelected: { borderColor: { default: color.fg, ":hover": color.fg } },
+	pathLabelAttention: { borderColor: { default: color.warning, ":hover": color.warning } },
+	pathCondition: { fontWeight: 400, color: color.muted, overflowWrap: "anywhere" },
+	emptyPath: { margin: 0, marginBottom: space.sm, fontSize: font.xs, color: color.faint },
+	addPath: {
+		alignSelf: { default: "flex-start", [stacked]: "center" },
+		marginTop: { default: 18, [stacked]: 0 },
+		marginInline: space.sm,
+		height: { default: 26, [coarse]: 40 },
+		paddingInline: space.md,
+		borderRadius: radius.full,
+		borderWidth: 1,
+		borderStyle: "dashed",
+		borderColor: color.lineStrong,
+		backgroundColor: { default: color.overlay, ":hover": color.hover },
+		color: color.muted,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		fontWeight: 500,
+		whiteSpace: "nowrap",
+		cursor: { default: "pointer", ":disabled": "not-allowed" },
+		opacity: { default: 1, ":disabled": 0.5 },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	folded: {
 		display: "inline-flex",
 		alignItems: "center",
-		height: 20,
+		gap: space.xs,
+		height: { default: 26, [coarse]: 40 },
+		paddingInline: space.md,
 		borderRadius: radius.full,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		backgroundColor: color.overlay,
+		backgroundColor: { default: color.overlay, ":hover": color.hover },
+		color: color.muted,
+		fontFamily: "inherit",
 		fontSize: font.xs,
 		fontWeight: 500,
-		color: color.muted,
-		whiteSpace: "nowrap",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	emptyPath: { margin: 0, marginBottom: space.sm, fontSize: font.xs, color: color.faint },
+	loopMark: { fontSize: font.xs, color: color.muted, marginBottom: space.xs },
 	sr: {
 		position: "absolute",
 		width: 1,
@@ -488,11 +721,14 @@ const styles = stylex.create({
 	grow: { flexGrow: 1, minWidth: 0 },
 })
 
+const zoomStyle = { "50": styles.zoom50, "75": styles.zoom75, "100": undefined } as const
+const zoomLabel = (z: Zoom) => `${z}%`
+
 /**
  * A workflow on a board. Put it beside the step setup (K-MAPPER) and open the selected step there.
  *
- *   WorkflowCanvas(h, { props: { id, label: "Lead to CRM", steps, selected, can: ["add", "move", "remove"] },
- *     onEmit: { RequestedSelect: ..., RequestedAdd: ..., RequestedMove: ..., RequestedRemove: ..., RequestedEdit: ... } })
+ *   WorkflowCanvas(h, { props: { id, label: "Lead to CRM", steps, selected, can: ["add", "move", "remove", "duplicate", "disable"] },
+ *     onEmit: { RequestedSelect: ..., RequestedAdd: ..., RequestedMove: ..., RequestedRemove: ..., ... } })
  */
 export const WorkflowCanvas = Html.component({
 	name: "WorkflowCanvas",
@@ -502,30 +738,105 @@ export const WorkflowCanvas = Html.component({
 	events: WorkflowCanvasEvents,
 	restore: (model) => ({ ...model, tip: null }),
 }).make({
-	init: () => ({ confirming: null, tip: null }),
+	init: () => ({ confirming: null, tip: null, zoom: "100", collapsed: [] }),
 	subscriptions: ($) => [WorkflowCanvasAgent($)],
-	update: {
-		ClickedStep: ($, { step }) =>
-			stepOf($.props, step) === undefined ? $.model : $.emit(WorkflowCanvasEvents.RequestedSelect({ step })),
-		ClickedAdd: ($, { path, index }) =>
-			canAdd($.props) && addProblem($.props, path, index) === undefined
-				? $.emit(WorkflowCanvasEvents.RequestedAdd({ path, index }))
-				: $.model,
-		MovedStep: ($, { path, from, to }) =>
-			canMove($.props) && moveProblem($.props, path, from, to) === undefined
-				? $.emit(WorkflowCanvasEvents.RequestedMove({ path, from, to }))
-				: $.model,
-		ClickedRemove: ($, { step }) => (canRemove($.props, stepOf($.props, step)) ? $.evolve({ confirming: step }) : $.model),
-		ConfirmedRemove: ($) => {
-			const step = $.model.confirming
-			return step !== null && canRemove($.props, stepOf($.props, step))
-				? $.evolve({ confirming: null }).emit(WorkflowCanvasEvents.RequestedRemove({ step }))
-				: $.evolve({ confirming: null })
-		},
-		ClickedCancelRemove: ($) => $.evolve({ confirming: null }),
-		ClickedEdit: ($) => ($.props.readOnly === undefined ? $.model : $.emit(WorkflowCanvasEvents.RequestedEdit())),
-		RequestedOpenHandleTip: ($, { step }) => $.evolve({ tip: step }),
-		RequestedCloseHandleTip: ($, { step }) => ($.model.tip === step ? $.evolve({ tip: null }) : $.model),
+	update: ($, message: WorkflowCanvasMessage) => {
+		const p = $.props
+		const m = $.model
+		const duplicate = (step: string) => (canDuplicate(p, stepOf(p, step)) ? $.emit(WorkflowCanvasEvents.RequestedDuplicate({ step })) : m)
+		const disable = (step: string, disabled: boolean) =>
+			canDisable(p, stepOf(p, step)) ? $.emit(WorkflowCanvasEvents.RequestedDisable({ step, disabled })) : m
+		const nudge = (step: string, by: number) => {
+			const place = placeOf(p, step)
+			if (place === undefined) return m
+			const to = place.index + by
+			return canMove(p) && moveProblem(p, place.path, place.index, to) === undefined
+				? $.emit(WorkflowCanvasEvents.RequestedMove({ path: place.path, from: place.index, to }))
+				: m
+		}
+		switch (message._tag) {
+			case "ClickedStep":
+				return stepOf(p, message.step) === undefined ? m : $.emit(WorkflowCanvasEvents.RequestedSelect({ step: message.step }))
+			case "PressedStepKey": {
+				const order = visibleSteps(p.steps, m.collapsed)
+				const at = order.findIndex((s) => s.id === message.step)
+				if (at === -1) return m
+				const next =
+					message.key === "ArrowDown" ? order[at + 1] : message.key === "ArrowUp" ? order[at - 1] : message.key === "Home" ? order[0] : order.at(-1)
+				return next === undefined ? m : $.run(HtmlCommand.focus(StepRef.at(next.id), silent))
+			}
+			case "ClickedPath":
+				return pathOf(p, message.path) === undefined ? m : $.emit(WorkflowCanvasEvents.RequestedSelectPath({ path: message.path }))
+			case "ClickedAdd":
+				return canAdd(p) && addProblem(p, message.path, message.index) === undefined
+					? $.emit(WorkflowCanvasEvents.RequestedAdd({ path: message.path, index: message.index }))
+					: m
+			case "ClickedAddPath":
+				return canAdd(p) && stepOf(p, message.step)?.kind === "paths" ? $.emit(WorkflowCanvasEvents.RequestedAddPath({ step: message.step })) : m
+			case "MovedStep":
+				return canMove(p) && moveProblem(p, message.path, message.from, message.to) === undefined
+					? $.emit(WorkflowCanvasEvents.RequestedMove({ path: message.path, from: message.from, to: message.to }))
+					: m
+			case "PickedStepMenu":
+				switch (message.value) {
+					case "duplicate":
+						return duplicate(message.step)
+					case "off":
+						return disable(message.step, true)
+					case "on":
+						return disable(message.step, false)
+					case "up":
+						return nudge(message.step, -1)
+					case "down":
+						return nudge(message.step, 1)
+					case "remove":
+						return canRemove(p, stepOf(p, message.step)) ? $.evolve({ confirming: message.step }) : m
+					default:
+						return m
+				}
+			case "ClickedDuplicate":
+				return duplicate(message.step)
+			case "ClickedDisable":
+				return disable(message.step, message.disabled)
+			case "ClickedRemove":
+				return canRemove(p, stepOf(p, message.step)) ? $.evolve({ confirming: message.step }) : m
+			case "ConfirmedRemove": {
+				const step = m.confirming
+				return step !== null && canRemove(p, stepOf(p, step))
+					? $.evolve({ confirming: null }).emit(WorkflowCanvasEvents.RequestedRemove({ step }))
+					: $.evolve({ confirming: null })
+			}
+			case "ClickedCancelRemove":
+				return $.evolve({ confirming: null })
+			case "ClickedEdit":
+				return p.readOnly === undefined ? m : $.emit(WorkflowCanvasEvents.RequestedEdit())
+			case "ClickedNextProblem": {
+				const all = problems(p.steps)
+				if (all.length === 0) return m
+				// the one after the open step, so pressing again walks through them all
+				const at = p.selected == null ? -1 : all.indexOf(p.selected)
+				const next = all[(at + 1) % all.length]!
+				// a problem inside a folded path unfolds it
+				const inside = (id: string) => {
+					const paths = stepOf(p, id)?.paths ?? []
+					return paths.some((x) => x.id === next) || allSteps(paths.flatMap((x) => x.steps)).some((s) => s.id === next) || allPaths(paths.flatMap((x) => x.steps)).some((x) => x.id === next)
+				}
+				const step = $.evolve({ collapsed: m.collapsed.filter((id) => !inside(id)) })
+				return pathOf(p, next) !== undefined
+					? step.emit(WorkflowCanvasEvents.RequestedSelectPath({ path: next }))
+					: step.emit(WorkflowCanvasEvents.RequestedSelect({ step: next })).run(HtmlCommand.focus(StepRef.at(next), silent))
+			}
+			case "ClickedZoom":
+				return $.evolve({ zoom: message.zoom })
+			case "ClickedCollapse":
+				return $.evolve({
+					collapsed: message.collapsed ? [...m.collapsed.filter((id) => id !== message.step), message.step] : m.collapsed.filter((id) => id !== message.step),
+				})
+			case "RequestedOpenHandleTip":
+				return $.evolve({ tip: message.step })
+			case "RequestedCloseHandleTip":
+				return m.tip === message.step ? $.evolve({ tip: null }) : m
+		}
 	},
 	view: (h, model) => {
 		const p = h.props
@@ -535,9 +846,13 @@ export const WorkflowCanvas = Html.component({
 		const confirming = model.confirming === null ? undefined : stepOf(p, model.confirming)
 		const confirmationAllowed = canRemove(p, confirming)
 		const name = (s: CanvasStep) => `${s.number === undefined ? "" : `${s.number}. `}${s.title}`
+		const total = allSteps(p.steps).length
+		const toFix = problems(p.steps)
+		const zoomAt = zooms.indexOf(model.zoom)
+		type Content = View.Content<WorkflowCanvasMessage>
 
-		const addButton = (path: string, index: number, after: string, end: boolean, plain = false) =>
-			h.div.attrs(sx(styles.connector, end && styles.connectorEnd)).children(
+		const addButton = (path: string, index: number, after: string, end: boolean, plain = false, off = false) =>
+			h.div.attrs(sx(styles.connector, end && styles.connectorEnd, off && styles.connectorOff)).children(
 				!plain && p.can.includes("add") &&
 					p.readOnly === undefined &&
 					h.button
@@ -552,25 +867,48 @@ export const WorkflowCanvas = Html.component({
 						.children(h.span.attrs({ "aria-hidden": "true" }).children("+")),
 			)
 
-		const card = (s: CanvasStep, handle: View.Content<typeof WorkflowCanvasMessage.Type> | false) => {
-			const label = `${kindWords[s.kind]} ${name(s)}${s.status === undefined ? "" : `, ${statusWords[s.status]}`}`
+		const menuOf = (s: CanvasStep, place: { readonly index: number; readonly length: number; readonly first: number }): ReadonlyArray<MenuEntry> => {
+			const entries: Array<MenuEntry> = []
+			if (p.can.includes("duplicate") && s.kind !== "trigger" && stepAllows(s, "duplicate")) {
+				entries.push({ _tag: "Item", value: "duplicate", label: "Duplicate", disabled: !canDuplicate(p, s) })
+			}
+			if (p.can.includes("disable") && s.kind !== "trigger" && stepAllows(s, "disable")) {
+				entries.push({ _tag: "Item", value: s.disabled === true ? "on" : "off", label: s.disabled === true ? "Turn on" : "Turn off", disabled: !canDisable(p, s) })
+			}
+			if (p.can.includes("move") && s.kind !== "trigger" && stepAllows(s, "move")) {
+				entries.push(
+					{ _tag: "Item", value: "up", label: "Move up", disabled: !canMove(p) || place.index <= place.first },
+					{ _tag: "Item", value: "down", label: "Move down", disabled: !canMove(p) || place.index >= place.length - 1 },
+				)
+			}
+			if (allowsRemoval(s) && p.can.includes("remove")) {
+				if (entries.length > 0) entries.push({ _tag: "Separator" })
+				entries.push({ _tag: "Item", value: "remove", label: "Delete", tone: "danger", disabled: !canRemove(p, s) })
+			}
+			return entries
+		}
+
+		const card = (s: CanvasStep, handle: Content | false, place: { readonly index: number; readonly length: number; readonly first: number }) => {
+			const label = `${kindWords[s.kind]} ${name(s)}${s.disabled === true ? ", turned off" : ""}${s.status === undefined ? "" : `, ${statusWords[s.status]}`}${s.statusText === undefined ? "" : `: ${s.statusText}`}`
 			// Descendants such as images can start a native drag even on a non-draggable row.
-			const surface =
-				!stepAllows(s, "move")
-					? h.div.on("dragstart", () => undefined, blockedDrag)
-					: h.div
+			const surface = !stepAllows(s, "move") ? h.div.on("dragstart", () => undefined, blockedDrag) : h.div
+			const entries = p.readOnly === undefined ? menuOf(s, place) : []
 			return surface
 				.attrs(
 					sx(
 						styles.card,
-						s.status === "attention" && styles.cardAttention,
-						(s.status === "error" || s.status === "failed" || s.status === "refused") && styles.cardError,
+						needsSetup(s) && (s.status === "error" ? styles.cardError : styles.cardAttention),
+						(s.status === "failed" || s.status === "refused") && styles.cardError,
+						s.disabled === true && styles.cardOff,
 						p.selected === s.id && styles.cardSelected,
 					),
 				)
 				.children(
-					AgentAvatar(h, { id: s.app ?? s.kind, name: s.app ?? kindWords[s.kind], picture: s.picture }, "md"),
+					h.span.attrs(sx(s.disabled === true && styles.dim)).children(
+						AgentAvatar(h, { id: s.app ?? s.kind, name: s.app ?? kindWords[s.kind], picture: s.picture }, "md"),
+					),
 					h.button
+						.ref(StepRef.at(s.id))
 						.attrs({
 							type: "button",
 							"aria-label": label,
@@ -578,67 +916,131 @@ export const WorkflowCanvas = Html.component({
 							...sx(styles.select),
 						})
 						.on("click", WorkflowCanvasMessage.ClickedStep({ step: s.id }))
+						.on(
+							"keydown",
+							({ key }) =>
+								key === "ArrowDown" || key === "ArrowUp" || key === "Home" || key === "End"
+									? WorkflowCanvasMessage.PressedStepKey({ step: s.id, key })
+									: undefined,
+							{ preventDefault: true },
+						)
 						.children(
 							h.span
-								.attrs(sx(styles.kind))
+								.attrs(sx(styles.kind, s.disabled === true && styles.dim))
 								.children(`${s.number === undefined ? "" : `${s.number}. `}${kindWords[s.kind]}${s.app === undefined || s.app === kindWords[s.kind] ? "" : ` · ${s.app}`}`),
-							h.span.attrs(sx(styles.title)).children(s.title),
-							(s.status !== undefined || s.badge !== undefined) &&
+							h.span.attrs(sx(styles.title, s.disabled === true && styles.dim)).children(s.title),
+							(s.status !== undefined || s.badge !== undefined || s.disabled === true) &&
 								h.span
 									.attrs(sx(styles.meta))
 									.children(
-										s.status !== undefined &&
+										s.disabled === true && StatusBadge(h, { tone: "neutral", label: "Off" }),
+										s.disabled !== true &&
+											s.status !== undefined &&
 											s.status !== "ready" &&
 											StatusBadge(h, { tone: statusTone[s.status], label: statusWords[s.status] }),
-										s.statusText !== undefined && h.span.attrs(sx(styles.statusText)).children(s.statusText),
+										s.disabled !== true && s.statusText !== undefined && h.span.attrs(sx(styles.statusText)).children(s.statusText),
 										s.badge !== undefined && StatusBadge(h, s.badge),
 									),
 						),
 					h.span.attrs(sx(styles.tools)).children(
 						handle,
-						allowsRemoval(s) &&
-							p.can.includes("remove") &&
-							p.readOnly === undefined &&
-							h.button
-								.attrs({ type: "button", "aria-label": `Remove ${name(s)}`, title: "Remove", ...sx(styles.handle) })
-								.disabled(!canRemove(p, s))
-								.on("click", WorkflowCanvasMessage.ClickedRemove({ step: s.id }))
-								.children(h.span.attrs({ "aria-hidden": "true" }).children("×")),
+						entries.length > 0 &&
+							Menu(h, {
+								key: `menu-${s.id}`,
+								props: { label: `Actions for ${name(s)}`, entries, iconOnly: true, emphasis: "ghost", size: "xs", align: "end" },
+								onEmit: {
+									Picked: ({ value }) => WorkflowCanvasMessage.PickedStepMenu({ step: s.id, value }),
+									Toggled: () => undefined,
+									PickedRadio: () => undefined,
+								},
+							}),
 					),
 				)
 		}
 
 		// One sequence: the steps after `offset` are sortable; each is followed by its connector and "+".
-		const seq = (path: string, steps: ReadonlyArray<CanvasStep>, offset: number): View.Content<typeof WorkflowCanvasMessage.Type> => {
+		const seq = (path: string, steps: ReadonlyArray<CanvasStep>, offset: number): Content => {
 			const sortableSteps = steps.slice(offset)
-			const branches = (s: CanvasStep) =>
-				(s.paths ?? []).length > 0 &&
-				h.div.attrs(sx(styles.branches)).children(
-					...(s.paths ?? []).map((branch, i, all) =>
-						h.div
-							.key(branch.id)
-							.attrs(
-								sx(
-									styles.branch,
-									all.length === 1 && styles.branchOnly,
-									all.length > 1 && i === 0 && styles.branchFirst,
-									all.length > 1 && i === all.length - 1 && styles.branchLast,
-								),
-							)
+			const branches = (s: CanvasStep): Content | false => {
+				const paths = s.paths ?? []
+				if (paths.length === 0) return false
+				const count = allSteps(paths.flatMap((x) => x.steps)).length
+				if (model.collapsed.includes(s.id)) {
+					return h.div.attrs(sx(styles.item)).children(
+						h.button
+							.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.folded) })
+							.on("click", WorkflowCanvasMessage.ClickedCollapse({ step: s.id, collapsed: false }))
 							.children(
-								h.span.attrs(sx(styles.pathLabel)).children(branch.label),
-								branch.steps.length === 0 && h.p.attrs(sx(styles.emptyPath)).children("No steps yet"),
-								branch.steps.length === 0 && addButton(branch.id, 0, branch.label, true),
-								branch.steps.length > 0 && seq(branch.id, branch.steps, 0),
+								s.kind === "loop"
+									? `Show the loop’s ${count} ${count === 1 ? "step" : "steps"}`
+									: `Show ${paths.length} paths, ${count} ${count === 1 ? "step" : "steps"}`,
 							),
+					)
+				}
+				const canFold = count > 0
+				return h.div.attrs(sx(styles.item)).children(
+					canFold &&
+						h.button
+							.attrs({ type: "button", "aria-expanded": "true", ...sx(styles.folded) })
+							.on("click", WorkflowCanvasMessage.ClickedCollapse({ step: s.id, collapsed: true }))
+							.children(s.kind === "loop" ? "Hide the loop’s steps" : "Hide paths"),
+					canFold && h.div.attrs(sx(styles.connector, styles.connectorEnd)),
+					h.div.attrs(sx(styles.branches)).children(
+						...paths.map((branch, i, all) =>
+							h.div
+								.key(branch.id)
+								.attrs(
+									sx(
+										styles.branch,
+										all.length === 1 && styles.branchOnly,
+										all.length > 1 && i === 0 && styles.branchFirst,
+										all.length > 1 && i === all.length - 1 && !(s.kind === "paths" && p.can.includes("add") && p.readOnly === undefined) && styles.branchLast,
+									),
+								)
+								.children(
+									s.kind === "loop"
+										? h.span.attrs(sx(styles.loopMark)).children(`↻ ${branch.label}`)
+										: h.button
+												.attrs({
+													type: "button",
+													"aria-pressed": p.selected === branch.id ? "true" : "false",
+													"aria-label": `${branch.label}${branch.condition === undefined ? "" : `: ${branch.condition}`}${branch.status === "attention" || branch.status === "error" ? ", needs setup" : ""}. Open its conditions`,
+													...sx(
+														styles.pathLabel,
+														(branch.status === "attention" || branch.status === "error") && styles.pathLabelAttention,
+														p.selected === branch.id && styles.pathLabelSelected,
+													),
+												})
+												.on("click", WorkflowCanvasMessage.ClickedPath({ path: branch.id }))
+												.children(
+													h.span.children(branch.label),
+													branch.condition !== undefined && h.span.attrs(sx(styles.pathCondition)).children(branch.condition),
+												),
+									branch.steps.length === 0 && h.p.attrs(sx(styles.emptyPath)).children("No steps yet"),
+									branch.steps.length === 0 && addButton(branch.id, 0, branch.label, true),
+									branch.steps.length > 0 && seq(branch.id, branch.steps, 0),
+								),
+						),
+						s.kind === "paths" &&
+							p.can.includes("add") &&
+							p.readOnly === undefined &&
+							h.button
+								.key("add-path")
+								.attrs({ type: "button", "aria-label": `Add a path to ${name(s)}`, ...sx(styles.addPath) })
+								.disabled(!adding)
+								.on("click", WorkflowCanvasMessage.ClickedAddPath({ step: s.id }))
+								.children("+ Path"),
 					),
 				)
+			}
+			const after = (s: CanvasStep, index: number, last: boolean) =>
+				addButton(path, index, name(s), last && (s.paths ?? []).length === 0, (s.paths ?? []).length > 0, s.disabled === true)
 			return h.div.attrs(sx(styles.column)).children(
 				...steps.slice(0, offset).map((s, i) =>
 					h.div
 						.key(s.id)
 						.attrs(sx(styles.item))
-						.children(card(s, false), addButton(path, i + 1, name(s), false, (s.paths ?? []).length > 0), branches(s)),
+						.children(card(s, false, { index: i, length: steps.length, first: offset }), after(s, i + 1, sortableSteps.length === 0), branches(s)),
 				),
 				sortableSteps.length > 0 &&
 					SortableList(h, {
@@ -649,7 +1051,7 @@ export const WorkflowCanvas = Html.component({
 							const moving = sortable.moving
 							const announce = sortable.announcement
 							const announced = announce === undefined ? undefined : sortableSteps.find((s) => s.id === announce.id)
-							return h.div.children(
+							return h.div.attrs(sx(styles.item)).children(
 								sortable.list(h.ol.attrs({ "aria-label": path === ROOT ? `Steps of ${p.label}` : "Steps" })).attrs(sx(styles.list)).children(
 									...sortableSteps.map((s, i) => {
 										const item = sortable.item({ element: h.li, id: s.id })
@@ -676,25 +1078,26 @@ export const WorkflowCanvas = Html.component({
 															onRequestedOpen: WorkflowCanvasMessage.RequestedOpenHandleTip({ step: s.id }),
 															onRequestedClose: WorkflowCanvasMessage.RequestedCloseHandleTip({ step: s.id }),
 															trigger: (tooltip) =>
-														tooltip.trigger(sortable
-															.handle({ element: h.button, id: s.id }))
-															.attrs({
-																"aria-label": `Move ${name(s)}`,
-																...sx(styles.handle, moving?.id === s.id && styles.handleMoving),
-															})
-															.children(
-																h.svg
-																	.attrs({ width: "10", height: "14", viewBox: "0 0 10 14", "aria-hidden": "true" })
+																tooltip.trigger(sortable
+																	.handle({ element: h.button, id: s.id }))
+																	.attrs({
+																		"aria-label": `Move ${name(s)}`,
+																		...sx(styles.handle, moving?.id === s.id && styles.handleMoving),
+																	})
 																	.children(
-																		...[2, 7, 12].flatMap((y) => [
-																			h.circle.attrs({ cx: "3", cy: String(y), r: "1.2", fill: "currentColor" }),
-																			h.circle.attrs({ cx: "7", cy: String(y), r: "1.2", fill: "currentColor" }),
-																		]),
+																		h.svg
+																			.attrs({ width: "10", height: "14", viewBox: "0 0 10 14", "aria-hidden": "true" })
+																			.children(
+																				...[2, 7, 12].flatMap((y) => [
+																					h.circle.attrs({ cx: "3", cy: String(y), r: "1.2", fill: "currentColor" }),
+																					h.circle.attrs({ cx: "7", cy: String(y), r: "1.2", fill: "currentColor" }),
+																				]),
+																			),
 																	),
-															),
 														}),
+													{ index: offset + i, length: steps.length, first: offset },
 												),
-												addButton(path, offset + i + 1, name(s), i === sortableSteps.length - 1 && (s.paths ?? []).length === 0, (s.paths ?? []).length > 0),
+												after(s, offset + i + 1, i === sortableSteps.length - 1),
 												branches(s),
 											)
 									}),
@@ -725,26 +1128,54 @@ export const WorkflowCanvas = Html.component({
 				),
 			refusalOf(p.outcome) !== null && h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
 			full(p) && p.readOnly === undefined && h.div.key("full").children(NoticeView(h, { tone: "neutral", text: fullText ?? "" })),
+			p.steps.length > 0 &&
+				h.div.key("bar").attrs(sx(styles.bar)).children(
+					h.p.attrs({ role: "status", ...sx(styles.barText, toFix.length > 0 && styles.barWarn) }).children(
+						toFix.length === 0
+							? `${total} ${total === 1 ? "step" : "steps"}, all set up`
+							: `${total} ${total === 1 ? "step" : "steps"} · ${toFix.length} ${toFix.length === 1 ? "needs" : "need"} setup`,
+					),
+					toFix.length > 0 &&
+						Button(h, { size: "sm" }).on("click", WorkflowCanvasMessage.ClickedNextProblem()).children(toFix.length === 1 ? "Open it" : "Open next"),
+					h.div.attrs({ role: "group", "aria-label": "Zoom", ...sx(styles.zoom) }).children(
+						h.button
+							.attrs({ type: "button", "aria-label": "Zoom out", ...sx(styles.zoomButton) })
+							.disabled(zoomAt <= 0)
+							.on("click", WorkflowCanvasMessage.ClickedZoom({ zoom: zooms[Math.max(0, zoomAt - 1)]! }))
+							.children("−"),
+						h.button
+							.attrs({ type: "button", "aria-label": `Zoom ${zoomLabel(model.zoom)}, reset to 100%`, ...sx(styles.zoomButton) })
+							.on("click", WorkflowCanvasMessage.ClickedZoom({ zoom: "100" }))
+							.children(zoomLabel(model.zoom)),
+						h.button
+							.attrs({ type: "button", "aria-label": "Zoom in", ...sx(styles.zoomButton) })
+							.disabled(zoomAt >= zooms.length - 1)
+							.on("click", WorkflowCanvasMessage.ClickedZoom({ zoom: zooms[Math.min(zooms.length - 1, zoomAt + 1)]! }))
+							.children("+"),
+					),
+				),
 			h.div.key("board").attrs(sx(styles.board)).onMount(CenterBoard({})).children(
-				p.steps.length === 0
-					? h.div.attrs(sx(styles.column)).children(
-							Button(h, { tone: "primary" })
-								.disabled(!adding)
-								.on("click", WorkflowCanvasMessage.ClickedAdd({ path: ROOT, index: 0 }))
-								.children("Choose a trigger"),
-						)
-					: seq(ROOT, p.steps, rootOffset(p.steps)),
+				h.div.attrs(sx(zoomStyle[model.zoom])).children(
+					p.steps.length === 0
+						? h.div.attrs(sx(styles.column)).children(
+								Button(h, { tone: "primary" })
+									.disabled(!adding)
+									.on("click", WorkflowCanvasMessage.ClickedAdd({ path: ROOT, index: 0 }))
+									.children("Choose a trigger"),
+							)
+						: seq(ROOT, p.steps, rootOffset(p.steps)),
+				),
 			),
 			ConfirmDialog(h, {
 				open: confirming !== undefined,
-				title: `Remove ${confirming === undefined ? "this step" : `“${name(confirming)}”`}?`,
+				title: `Delete ${confirming === undefined ? "this step" : `“${name(confirming)}”`}?`,
 				description:
 					confirming !== undefined && !stepAllows(confirming, "remove")
-						? "This step can no longer be removed."
+						? "This step can no longer be deleted."
 						: (confirming?.paths ?? []).length > 0
-							? "Its paths and every step in them are removed too. Steps after it move up."
-							: "Its setup is lost. Steps after it move up, and fields mapped from it need new values.",
-				confirmLabel: "Remove",
+							? `Its ${confirming?.kind === "loop" ? "loop" : "paths"} and every step in ${confirming?.kind === "loop" ? "it" : "them"} go too. Steps after it move up.`
+							: "Its setup is lost. Steps after it move up, and fields that use its data need new values.",
+				confirmLabel: "Delete",
 				confirmDisabled: !confirmationAllowed,
 				onCancel: WorkflowCanvasMessage.ClickedCancelRemove(),
 				onConfirm: WorkflowCanvasMessage.ConfirmedRemove(),

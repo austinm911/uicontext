@@ -1,0 +1,395 @@
+import { Schema } from "effect"
+import type { CanvasStepKind } from "../../../kit/Canvas.ts"
+import type { MapperDataType, MapperOperator } from "../../../kit/Mapper.ts"
+import type { StepPickerApp } from "../../../kit/StepPicker.ts"
+
+// The catalog: every app and built-in tool a step can use, what each event asks for, what it
+// returns, and the sample records a trigger finds. It's configuration the app owns; add your
+// integrations here and the step picker, the field mapping and the sample runner all offer them.
+
+export interface FieldSpec {
+	readonly id: string
+	readonly label: string
+	readonly kind: "text" | "long" | "select" | "boolean" | "conditions"
+	readonly required?: boolean
+	readonly type?: MapperDataType
+	readonly hint?: string
+	readonly placeholder?: string
+	/** a fixed list; `fromAccount` lists choices that load from the connected account */
+	readonly options?: ReadonlyArray<{ readonly value: string; readonly label: string }>
+	readonly fromAccount?: boolean
+	readonly mappable?: boolean
+}
+export interface OutputSpec {
+	readonly path: string
+	readonly label: string
+	readonly type: MapperDataType
+	readonly sample: string
+}
+export interface SampleRecord {
+	readonly id: string
+	readonly label: string
+	readonly detail: string
+	readonly values: Readonly<Record<string, string>>
+}
+export interface EventSpec {
+	readonly id: string
+	readonly label: string
+	readonly kind: "trigger" | "action" | "search"
+	readonly description: string
+	readonly fields: ReadonlyArray<FieldSpec>
+	readonly outputs: ReadonlyArray<OutputSpec>
+	/** what a trigger's test finds */
+	readonly samples?: ReadonlyArray<SampleRecord>
+	/** what testing this step does: "Sends a real message to the channel." */
+	readonly testNote?: string
+}
+export interface AppSpec {
+	readonly id: string
+	readonly name: string
+	readonly category: string
+	readonly description: string
+	/** a tool the product provides, with the kind of step it makes */
+	readonly builtIn?: CanvasStepKind
+	/** it signs in to an outside account */
+	readonly auth: boolean
+	/** why the workspace doesn't allow it */
+	readonly disabled?: string
+	readonly emoji?: string
+	readonly events: ReadonlyArray<EventSpec>
+}
+
+export const operators: ReadonlyArray<MapperOperator> = [
+	{ value: "equals", label: "is" },
+	{ value: "not-equals", label: "is not" },
+	{ value: "contains", label: "contains" },
+	{ value: "gt", label: "is more than" },
+	{ value: "lt", label: "is less than" },
+	{ value: "exists", label: "exists", unary: true },
+	{ value: "missing", label: "doesn’t exist", unary: true },
+]
+export const operatorLabel = (op: string) => operators.find((o) => o.value === op)?.label ?? op
+
+const formOutputs: ReadonlyArray<OutputSpec> = [
+	{ path: "name", label: "Full name", type: "text", sample: "Iris Morrow" },
+	{ path: "email", label: "Email", type: "email", sample: "iris@morrow.example" },
+	{ path: "work_email", label: "Work email", type: "email", sample: "iris@halcyonhealth.example" },
+	{ path: "company", label: "Company", type: "text", sample: "Halcyon Health" },
+	{ path: "company_size", label: "Company size", type: "number", sample: "240" },
+	{ path: "message", label: "Message", type: "text", sample: "We’d like a demo for our care coordination team." },
+	{ path: "submitted_at", label: "Submitted at", type: "date", sample: "2026-11-30T13:40:00Z" },
+]
+
+export const apps: ReadonlyArray<AppSpec> = [
+	{
+		id: "filter", name: "Filter", category: "Built-in tools", builtIn: "filter", auth: false, emoji: "⏚",
+		description: "Only continue when conditions are true.",
+		events: [{
+			id: "only-if", label: "Only continue if…", kind: "action", description: "Stops the run here unless the conditions are true.",
+			fields: [{ id: "conditions", label: "Conditions", kind: "conditions", required: true }], outputs: [],
+		}],
+	},
+	{
+		id: "paths", name: "Paths", category: "Built-in tools", builtIn: "paths", auth: false, emoji: "⑂",
+		description: "Split into paths, each with its own conditions.",
+		events: [{ id: "split", label: "Split into paths", kind: "action", description: "Runs the first path whose conditions are true.", fields: [], outputs: [] }],
+	},
+	{
+		id: "loop", name: "Looping", category: "Built-in tools", builtIn: "loop", auth: false, emoji: "↻",
+		description: "Run steps once for each item in a list.",
+		events: [{
+			id: "each", label: "Loop over a list", kind: "action", description: "Runs the steps inside once per item.",
+			fields: [{ id: "items", label: "List", kind: "text", required: true, type: "list", hint: "Insert a list from an earlier step." }],
+			outputs: [{ path: "item", label: "Current item", type: "text", sample: "Care coordination" }, { path: "index", label: "Item number", type: "number", sample: "1" }],
+		}],
+	},
+	{
+		id: "delay", name: "Delay", category: "Built-in tools", builtIn: "delay", auth: false, emoji: "⏱",
+		description: "Wait before the next step.",
+		events: [
+			{
+				id: "for", label: "Delay for", kind: "action", description: "Waits a set time.", testNote: "Tests skip the wait.",
+				fields: [
+					{ id: "amount", label: "How long", kind: "text", required: true, type: "number", placeholder: "30" },
+					{ id: "unit", label: "Unit", kind: "select", required: true, options: [{ value: "minutes", label: "Minutes" }, { value: "hours", label: "Hours" }, { value: "days", label: "Days" }] },
+				],
+				outputs: [{ path: "resumed_at", label: "Resumed at", type: "date", sample: "2026-11-30T14:10:00Z" }],
+			},
+			{
+				id: "until", label: "Delay until", kind: "action", description: "Waits until a date and time.", testNote: "Tests skip the wait.",
+				fields: [{ id: "until", label: "Until", kind: "text", required: true, type: "date", placeholder: "2026-12-01 09:00" }],
+				outputs: [{ path: "resumed_at", label: "Resumed at", type: "date", sample: "2026-12-01T09:00:00Z" }],
+			},
+		],
+	},
+	{
+		id: "formatter", name: "Formatter", category: "Built-in tools", builtIn: "formatter", auth: false, emoji: "Aa",
+		description: "Change text, numbers and dates.",
+		events: [
+			{
+				id: "text", label: "Format text", kind: "action", description: "Capitalize, trim or pull an email out of text.",
+				fields: [
+					{ id: "transform", label: "Transform", kind: "select", required: true, options: [{ value: "capitalize", label: "Capitalize" }, { value: "lowercase", label: "Lowercase" }, { value: "trim", label: "Trim spaces" }, { value: "extract-email", label: "Extract email" }] },
+					{ id: "input", label: "Input", kind: "text", required: true, type: "text" },
+				],
+				outputs: [{ path: "output", label: "Output", type: "text", sample: "Iris Morrow" }],
+			},
+			{
+				id: "date", label: "Format date", kind: "action", description: "Write a date the way people read it.",
+				fields: [
+					{ id: "input", label: "Date", kind: "text", required: true, type: "date" },
+					{ id: "format", label: "Format", kind: "select", required: true, options: [{ value: "long", label: "November 30, 2026" }, { value: "short", label: "Nov 30" }, { value: "iso", label: "2026-11-30" }] },
+				],
+				outputs: [{ path: "output", label: "Output", type: "text", sample: "November 30, 2026" }],
+			},
+		],
+	},
+	{
+		id: "code", name: "Code", category: "Built-in tools", builtIn: "code", auth: false, emoji: "{}",
+		description: "Run a short script on the data.",
+		events: [{
+			id: "run", label: "Run script", kind: "action", description: "Returns whatever the script returns.",
+			fields: [{ id: "script", label: "Script", kind: "long", required: true, placeholder: "return { domain: input.email.split(\"@\")[1] }" }],
+			outputs: [{ path: "result", label: "Result", type: "object", sample: "{ \"domain\": \"morrow.example\" }" }],
+		}],
+	},
+	{
+		id: "approval", name: "Approval", category: "Built-in tools", builtIn: "approval", auth: false, emoji: "✓",
+		description: "Pause until a person approves.",
+		events: [{
+			id: "ask", label: "Ask for approval", kind: "action", description: "The run waits for an answer.", testNote: "Tests approve at once.",
+			fields: [
+				{ id: "approver", label: "Approver", kind: "select", required: true, options: [{ value: "maya", label: "Maya Chen" }, { value: "jonah", label: "Jonah Okafor" }, { value: "priya", label: "Priya Raman" }] },
+				{ id: "request", label: "What to approve", kind: "long", required: true, type: "text" },
+			],
+			outputs: [{ path: "decision", label: "Decision", type: "text", sample: "approved" }, { path: "decided_by", label: "Decided by", type: "text", sample: "Maya Chen" }],
+		}],
+	},
+	{
+		id: "ai", name: "AI", category: "Built-in tools", builtIn: "ai", auth: false, emoji: "✦",
+		description: "Summarize, classify or pull out details.",
+		events: [{
+			id: "classify", label: "Classify text", kind: "action", description: "Sorts text into the labels you give.", testNote: "Testing uses 1 AI credit.",
+			fields: [
+				{ id: "input", label: "Text", kind: "long", required: true, type: "text" },
+				{ id: "labels", label: "Labels", kind: "text", required: true, placeholder: "demo, support, billing", hint: "Separate labels with commas." },
+			],
+			outputs: [{ path: "label", label: "Label", type: "text", sample: "demo" }, { path: "confidence", label: "Confidence", type: "number", sample: "0.92" }],
+		}],
+	},
+	{
+		id: "schedule", name: "Schedule", category: "Built-in tools", builtIn: "trigger", auth: false, emoji: "◷",
+		description: "Start on a schedule.",
+		events: [
+			{
+				id: "weekly", label: "Every week", kind: "trigger", description: "On a day of the week, at a time.",
+				fields: [
+					{ id: "day", label: "Day", kind: "select", required: true, options: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((d) => ({ value: d.toLowerCase(), label: d })) },
+					{ id: "time", label: "Time", kind: "text", required: true, placeholder: "09:00" },
+				],
+				outputs: [{ path: "week", label: "Week number", type: "number", sample: "48" }, { path: "date", label: "Date", type: "date", sample: "2026-11-30" }],
+				samples: [{ id: "next", label: "Monday, November 30", detail: "Week 48", values: { week: "48", date: "2026-11-30" } }],
+			},
+			{
+				id: "daily", label: "Every day", kind: "trigger", description: "Each day at a time.",
+				fields: [{ id: "time", label: "Time", kind: "text", required: true, placeholder: "09:00" }],
+				outputs: [{ path: "date", label: "Date", type: "date", sample: "2026-11-30" }],
+				samples: [{ id: "next", label: "Monday, November 30", detail: "09:00", values: { date: "2026-11-30" } }],
+			},
+		],
+	},
+	{
+		id: "webhook", name: "Webhooks", category: "Built-in tools", builtIn: "trigger", auth: false, emoji: "⇄",
+		description: "Start from, or send, an HTTP request.",
+		events: [
+			{
+				id: "catch", label: "Catch a request", kind: "trigger", description: "Starts when something posts to the workflow’s address.",
+				fields: [], outputs: [{ path: "body", label: "Body", type: "object", sample: "{ \"order\": \"NW-4471\" }" }, { path: "order", label: "Order", type: "text", sample: "NW-4471" }],
+				samples: [{ id: "req-1", label: "POST from 203.0.113.8", detail: "order NW-4471", values: { body: "{ \"order\": \"NW-4471\" }", order: "NW-4471" } }],
+			},
+			{
+				id: "post", label: "Send a request", kind: "action", description: "Posts JSON to an address.", testNote: "Testing sends a real request.",
+				fields: [{ id: "url", label: "Address", kind: "text", required: true, type: "url", placeholder: "https://" }, { id: "body", label: "Body", kind: "long", type: "text" }],
+				outputs: [{ path: "status", label: "Status", type: "number", sample: "200" }],
+			},
+		],
+	},
+	{
+		id: "forms", name: "Forms", category: "Forms and surveys", auth: false, emoji: "▤",
+		description: "Responses to your forms and surveys.",
+		events: [{
+			id: "new-response", label: "New form response", kind: "trigger", description: "Starts when someone submits the form.",
+			fields: [{ id: "form", label: "Form", kind: "select", required: true, options: [{ value: "inquiries", label: "Website inquiries" }, { value: "cancellation", label: "Cancellation survey" }, { value: "event", label: "Event sign-up" }] }],
+			outputs: formOutputs,
+			samples: [
+				{ id: "resp-118", label: "Iris Morrow, Halcyon Health", detail: "Nov 30 · “We’d like a demo for our care coordination team.”", values: Object.fromEntries(formOutputs.map((o) => [o.path, o.sample])) },
+				{ id: "resp-117", label: "Tomas Reyes, Northwind Freight", detail: "Nov 29 · No work email", values: { name: "Tomas Reyes", email: "tomas@reyes.example", work_email: "", company: "Northwind Freight", company_size: "38", message: "Pricing for 40 seats?", submitted_at: "2026-11-29T16:05:00Z" } },
+				{ id: "resp-116", label: "Ana Lindqvist, Brightline Studio", detail: "Nov 28", values: { name: "Ana Lindqvist", email: "ana@brightline.example", work_email: "ana@brightline.example", company: "Brightline Studio", company_size: "12", message: "Do you integrate with our calendar?", submitted_at: "2026-11-28T10:12:00Z" } },
+			],
+		}],
+	},
+	{
+		id: "crm", name: "Pipeline CRM", category: "Sales and CRM", auth: true, emoji: "◆",
+		description: "Contacts, companies and deals.",
+		events: [
+			{
+				id: "new-deal", label: "New deal", kind: "trigger", description: "Starts when a deal is created.", fields: [],
+				outputs: [{ path: "deal", label: "Deal name", type: "text", sample: "Halcyon Health, 240 seats" }, { path: "amount", label: "Amount", type: "number", sample: "28800" }, { path: "owner", label: "Owner", type: "text", sample: "Jonah Okafor" }],
+				samples: [{ id: "deal-91", label: "Halcyon Health, 240 seats", detail: "$28,800 · Jonah Okafor", values: { deal: "Halcyon Health, 240 seats", amount: "28800", owner: "Jonah Okafor" } }],
+			},
+			{
+				id: "create-contact", label: "Create contact", kind: "action", description: "Adds a contact. Duplicates merge by email.", testNote: "Testing creates a real contact.",
+				fields: [
+					{ id: "email", label: "Email", kind: "text", required: true, type: "email" },
+					{ id: "name", label: "Full name", kind: "text", type: "text" },
+					{ id: "company", label: "Company", kind: "text", type: "text" },
+					{ id: "stage", label: "Stage", kind: "select", options: [{ value: "lead", label: "Lead" }, { value: "qualified", label: "Qualified" }, { value: "customer", label: "Customer" }], mappable: true },
+					{ id: "owner", label: "Owner", kind: "select", fromAccount: true, mappable: true },
+				],
+				outputs: [{ path: "id", label: "Contact ID", type: "text", sample: "c_8124" }, { path: "url", label: "Contact link", type: "url", sample: "https://crm.northwind.example/c/8124" }, { path: "owner", label: "Owner", type: "text", sample: "Jonah Okafor" }],
+			},
+			{
+				id: "update-contact", label: "Update contact", kind: "action", description: "Changes a contact found by email.", testNote: "Testing changes a real contact.",
+				fields: [{ id: "email", label: "Email", kind: "text", required: true, type: "email" }, { id: "stage", label: "Stage", kind: "select", required: true, options: [{ value: "lead", label: "Lead" }, { value: "at-risk", label: "At risk" }, { value: "churned", label: "Churned" }], mappable: true }],
+				outputs: [{ path: "id", label: "Contact ID", type: "text", sample: "c_8124" }, { path: "owner_email", label: "Owner’s email", type: "email", sample: "jonah@northwind.example" }],
+			},
+			{
+				id: "find-contact", label: "Find contact", kind: "search", description: "Looks a contact up by email.",
+				fields: [{ id: "email", label: "Email", kind: "text", required: true, type: "email" }],
+				outputs: [{ path: "id", label: "Contact ID", type: "text", sample: "c_8124" }, { path: "owner", label: "Owner", type: "text", sample: "Jonah Okafor" }, { path: "owner_email", label: "Owner’s email", type: "email", sample: "jonah@northwind.example" }],
+			},
+		],
+	},
+	{
+		id: "chat", name: "Team Chat", category: "Communication", auth: true, emoji: "#",
+		description: "Channels and direct messages.",
+		events: [
+			{
+				id: "new-message", label: "New message in channel", kind: "trigger", description: "Starts when someone posts in a channel.",
+				fields: [{ id: "channel", label: "Channel", kind: "select", required: true, fromAccount: true }],
+				outputs: [{ path: "text", label: "Text", type: "text", sample: "Can someone check the Halcyon renewal?" }, { path: "author", label: "Author", type: "text", sample: "Priya Raman" }],
+				samples: [{ id: "msg-1", label: "Priya Raman in #sales", detail: "“Can someone check the Halcyon renewal?”", values: { text: "Can someone check the Halcyon renewal?", author: "Priya Raman" } }],
+			},
+			{
+				id: "send-channel", label: "Send channel message", kind: "action", description: "Posts in a channel as the workflow.", testNote: "Testing posts a real message.",
+				fields: [
+					{ id: "channel", label: "Channel", kind: "select", required: true, fromAccount: true, mappable: true },
+					{ id: "message", label: "Message", kind: "long", required: true, type: "text" },
+					{ id: "notify", label: "Notify the channel", kind: "boolean", mappable: true },
+				],
+				outputs: [{ path: "link", label: "Message link", type: "url", sample: "https://chat.northwind.example/m/5512" }],
+			},
+			{
+				id: "send-direct", label: "Send direct message", kind: "action", description: "Messages one person.", testNote: "Testing sends a real message.",
+				fields: [{ id: "person", label: "Person", kind: "text", required: true, type: "email", hint: "Their email, or data with one." }, { id: "message", label: "Message", kind: "long", required: true, type: "text" }],
+				outputs: [{ path: "link", label: "Message link", type: "url", sample: "https://chat.northwind.example/m/5513" }],
+			},
+		],
+	},
+	{
+		id: "mail", name: "Mail", category: "Communication", auth: true, emoji: "✉",
+		description: "Send and receive email.",
+		events: [
+			{
+				id: "send-email", label: "Send email", kind: "action", description: "Sends from the connected address.", testNote: "Testing sends a real email.",
+				fields: [{ id: "to", label: "To", kind: "text", required: true, type: "email" }, { id: "subject", label: "Subject", kind: "text", required: true, type: "text" }, { id: "body", label: "Body", kind: "long", required: true, type: "text" }],
+				outputs: [{ path: "id", label: "Message ID", type: "text", sample: "m_20931" }],
+			},
+			{
+				id: "new-email", label: "New email", kind: "trigger", description: "Starts when an email arrives.", fields: [],
+				outputs: [{ path: "from", label: "From", type: "email", sample: "iris@morrow.example" }, { path: "subject", label: "Subject", type: "text", sample: "Demo next week?" }],
+				samples: [{ id: "mail-1", label: "Demo next week?", detail: "From iris@morrow.example", values: { from: "iris@morrow.example", subject: "Demo next week?" } }],
+			},
+		],
+	},
+	{
+		id: "sheets", name: "Sheets", category: "Productivity", auth: true, emoji: "▦",
+		description: "Rows in a spreadsheet.",
+		events: [
+			{
+				id: "add-row", label: "Add row", kind: "action", description: "Adds a row at the bottom.", testNote: "Testing adds a real row.",
+				fields: [{ id: "sheet", label: "Sheet", kind: "select", required: true, fromAccount: true }, { id: "values", label: "Values", kind: "long", required: true, hint: "One cell per line." }],
+				outputs: [{ path: "row", label: "Row number", type: "number", sample: "214" }],
+			},
+			{
+				id: "new-row", label: "New row", kind: "trigger", description: "Starts when a row is added.", fields: [{ id: "sheet", label: "Sheet", kind: "select", required: true, fromAccount: true }],
+				outputs: [{ path: "row", label: "Row", type: "list", sample: "Halcyon Health, 240, Jonah" }],
+				samples: [{ id: "row-213", label: "Row 213", detail: "Halcyon Health, 240, Jonah", values: { row: "Halcyon Health, 240, Jonah" } }],
+			},
+		],
+	},
+	{
+		id: "tasks", name: "Task Board", category: "Productivity", auth: true, emoji: "☐",
+		description: "Tasks and projects.",
+		events: [{
+			id: "create-task", label: "Create task", kind: "action", description: "Adds a task to a project.", testNote: "Testing creates a real task.",
+			fields: [{ id: "title", label: "Title", kind: "text", required: true, type: "text" }, { id: "assignee", label: "Assignee", kind: "text", type: "text" }, { id: "due", label: "Due", kind: "text", type: "date" }],
+			outputs: [{ path: "id", label: "Task ID", type: "text", sample: "T-482" }],
+		}],
+	},
+	{
+		id: "billing", name: "Billing", category: "Payments", auth: true, emoji: "$",
+		description: "Payments, invoices and subscriptions.",
+		events: [
+			{
+				id: "subscription-canceled", label: "Subscription canceled", kind: "trigger", description: "Starts when a customer cancels.", fields: [],
+				outputs: [{ path: "customer", label: "Customer", type: "text", sample: "Brightline Studio" }, { path: "email", label: "Billing email", type: "email", sample: "ana@brightline.example" }, { path: "mrr", label: "Monthly revenue", type: "number", sample: "480" }],
+				samples: [{ id: "sub-77", label: "Brightline Studio", detail: "$480 a month", values: { customer: "Brightline Studio", email: "ana@brightline.example", mrr: "480" } }],
+			},
+			{
+				id: "create-invoice", label: "Create invoice", kind: "action", description: "Drafts an invoice.", testNote: "Testing drafts a real invoice.",
+				fields: [{ id: "customer", label: "Customer email", kind: "text", required: true, type: "email" }, { id: "amount", label: "Amount", kind: "text", required: true, type: "number" }],
+				outputs: [{ path: "invoice", label: "Invoice number", type: "text", sample: "INV-2208" }],
+			},
+		],
+	},
+	{
+		id: "warehouse", name: "Data Warehouse", category: "Databases", auth: true, emoji: "⛁",
+		disabled: "Your admin hasn’t allowed this app.",
+		description: "Query and load tables.",
+		events: [{ id: "insert", label: "Insert rows", kind: "action", description: "Loads rows into a table.", fields: [], outputs: [] }],
+	},
+]
+
+export const appOf = (id: string) => apps.find((a) => a.id === id)
+export const eventOf = (app: string, event: string) => appOf(app)?.events.find((e) => e.id === event)
+
+/** The catalog as the step picker reads it. */
+export const pickerApps: ReadonlyArray<StepPickerApp> = apps.map((a) => ({
+	id: a.id,
+	name: a.name,
+	category: a.category,
+	description: a.description,
+	...(a.builtIn === undefined ? {} : { builtIn: true }),
+	...(a.disabled === undefined ? {} : { disabled: a.disabled }),
+	...(a.emoji === undefined ? {} : { picture: { emoji: a.emoji } }),
+	events: a.events.map((e) => ({ id: e.id, label: e.label, kind: e.kind, description: e.description })),
+}))
+
+/** The kind of step an app's event makes on the canvas. */
+export const kindOf = (app: string, event: string): CanvasStepKind => {
+	const spec = appOf(app)
+	const e = eventOf(app, event)
+	if (e?.kind === "trigger") return "trigger"
+	if (spec?.builtIn !== undefined && spec.builtIn !== "trigger") return spec.builtIn
+	return e?.kind === "search" ? "search" : "action"
+}
+
+/** What an account-backed select offers once an account is connected. */
+export const accountChoices: Readonly<Record<string, ReadonlyArray<{ readonly value: string; readonly label: string }>>> = {
+	"chat.channel": ["#sales", "#new-accounts", "#support", "#customer-success"].map((c) => ({ value: c, label: c })),
+	"crm.owner": [{ value: "jonah", label: "Jonah Okafor" }, { value: "priya", label: "Priya Raman" }, { value: "maya", label: "Maya Chen" }],
+	"sheets.sheet": [{ value: "pipeline", label: "Pipeline 2026" }, { value: "events", label: "Event sign-ups" }],
+}
+
+export const ConnectionStatus = Schema.Literals(["connected", "expired"])
+export const Connection = Schema.Struct({
+	id: Schema.String,
+	app: Schema.String,
+	/** "Sales team (sales@northwind.example)" */
+	label: Schema.String,
+	status: ConnectionStatus,
+	/** why it needs signing in again */
+	reason: Schema.optional(Schema.String),
+})
+export type Connection = typeof Connection.Type

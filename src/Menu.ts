@@ -167,7 +167,8 @@ const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(
 const styles = stylex.create({
 	chevron: { width: 12, height: 12, flexShrink: 0, marginInlineEnd: -2, color: color.faint },
 	triggerOpen: { backgroundColor: color.hover },
-	xs: { height: 24, minWidth: 24, paddingInline: 0, borderRadius: radius.sm, fontSize: font.sm, color: color.faint },
+	// 24px by pointer, 40px by touch
+	xs: { height: { default: 24, "@media (pointer: coarse)": 40 }, minWidth: { default: 24, "@media (pointer: coarse)": 40 }, paddingInline: 0, borderRadius: radius.sm, fontSize: font.sm, color: color.faint },
 	// the browser's popover box, reset: the popup inside carries the look
 	positioner: {
 		margin: 0,

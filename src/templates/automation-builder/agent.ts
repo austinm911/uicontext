@@ -3,7 +3,8 @@ import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
 
 // What a browser agent may do in the workflow builder. The page's three fixed tools (snapshot,
 // query, act) reach every component listed in `allow`; the task tools below are named shortcuts for
-// the things people ask an agent most. Every action runs through the same `update` a click does.
+// the things people ask an agent most. Every action runs through the same `update` a click does, and
+// publishing still opens the dialog a person sees.
 
 export const tasks: ReadonlyArray<TaskTool> = [
 	{
@@ -27,6 +28,48 @@ export const tasks: ReadonlyArray<TaskTool> = [
 		target: { id: "workflows", action: "ClickedNewWorkflow" },
 		input: Schema.Struct({}),
 	},
+	{
+		name: "automation_builder_add_step",
+		title: "Add a step",
+		description: 'In the open editor, add an empty step to a sequence ("root", or a path id from the canvas outline) at an index. Then choose what it does with automation_builder_choose_step.',
+		target: { id: "workflow-editor", action: "Added" },
+		input: Schema.Struct({ path: Schema.String, index: Schema.Number }),
+	},
+	{
+		name: "automation_builder_choose_step",
+		title: "Choose what a step does",
+		description: "In the open editor, set a step's app and event by id (the step setup's choices list them as app/event).",
+		target: { id: "workflow-editor", action: "PickedStep" },
+		input: Schema.Struct({ id: Schema.String, app: Schema.String, event: Schema.String }),
+	},
+	{
+		name: "automation_builder_set_field",
+		title: "Fill in a step's field",
+		description: "In the open editor, set a step's field. Map data from earlier steps with {{step.path}} tokens.",
+		target: { id: "workflow-editor", action: "SetField" },
+		input: Schema.Struct({ id: Schema.String, field: Schema.String, value: Schema.String }),
+	},
+	{
+		name: "automation_builder_test_step",
+		title: "Test a step",
+		description: "In the open editor, test one step with the sample data before it.",
+		target: { id: "workflow-editor", action: "TestedStep" },
+		input: Schema.Struct({ id: Schema.String }),
+	},
+	{
+		name: "automation_builder_publish",
+		title: "Publish a workflow",
+		description: "In the open editor, open the publish dialog. It lists any steps that need setup; a person confirms the publish.",
+		target: { id: "workflow-editor", action: "ClickedPublish" },
+		input: Schema.Struct({}),
+	},
+	{
+		name: "automation_builder_turn_on",
+		title: "Turn a workflow on or off",
+		description: "In the open editor, turn the published workflow on or off.",
+		target: { id: "workflow-editor", action: "ToggledOn" },
+		input: Schema.Struct({ on: Schema.Boolean }),
+	},
 ]
 
 export const allow: AllowList = {
@@ -38,6 +81,7 @@ export const allow: AllowList = {
 		"AppShell.*",
 		"WorkflowCanvas.*",
 		"StepConfigurator.*",
+		"StepPicker.*",
 		"RunHistory.*",
 		"RunDetail.*",
 		"AssistantPanel.*",
