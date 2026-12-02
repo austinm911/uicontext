@@ -5,8 +5,11 @@ import { Button } from "../../../src/Button.ts"
 import { DialogFooter, DialogHeader } from "../../../src/Dialog.ts"
 import { GlyphView } from "../../../src/Glyph.ts"
 import { Kbd } from "../../../src/Kbd.ts"
+import { PeekFields } from "../../../src/kit/Peek.ts"
+import { SheetPreview } from "../../../src/Sheet.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, font, radius, shadow, space } from "../../../src/tokens.stylex.ts"
+import { issueFields, issues } from "./data.ts"
 import type { ExampleId } from "./index.ts"
 
 // What an overlay example opens, drawn in place under its trigger, so the preview (and the
@@ -64,6 +67,8 @@ const styles = stylex.create({
 		fontSize: font.base,
 	},
 	group: { display: "grid", padding: space.xs },
+	peek: { width: "100%", height: 460 },
+	position: { marginInlineEnd: "auto", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	groupLabel: { paddingInline: space.md, paddingBlock: space.xs, fontSize: font.xs, fontWeight: 500, color: color.muted },
 	row: {
 		display: "flex",
@@ -123,9 +128,26 @@ const IssueCommandsStill = <M>(h: Html.H<M>): View.Content<M> =>
 			)),
 	)
 
+/** The first backlog issue as Space on its row shows it: a sheet with every field. */
+const PeekStill = <M>(h: Html.H<M>): View.Content<M> => {
+	const record = issues[0]!
+	return SheetPreview(h, {
+		size: "md",
+		title: record.title,
+		...(record.prefix === undefined ? {} : { description: record.prefix }),
+		children: [PeekFields(h, { record, fields: issueFields })],
+		footer: [
+			h.span.key("position").attrs(sx(styles.position)).children(`1 of ${issues.length}`),
+			Button(h, { size: "sm", tone: "primary" }).key("open").children("Open", Kbd(h, "mod+enter", { size: "sm" })),
+		],
+		style: styles.peek,
+	})
+}
+
 export const stills: Partial<Record<ExampleId, <M>(h: Html.H<M>) => View.Content<M>>> = {
 	dialog: ArchiveDialogStill,
 	"command-menu": IssueCommandsStill,
+	peek: PeekStill,
 }
 
 /** The live example, with its still under it when it has one. */
