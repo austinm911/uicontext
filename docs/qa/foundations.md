@@ -58,3 +58,12 @@ Each entry lists what was tried, what happened, and the fix.
 | Example “With search results” | Results appeared instantly and synchronously from the Model | Rewritten with a debounced `Query` that answers after 600ms, driving `loading` |
 
 Tests: `test/command-menu.test.ts` “K-CMD matching”.
+
+Choice controls, re-tested in Chrome after the fixes: a click and Space on a read-only checkbox leave
+it ticked and keep focus; a click 5px beside a box toggles it; the parent box goes mixed → all on;
+submitting the terms form shows the error and marks the box invalid; the “Share to the web” switch
+moves at once, is read-only while saving, and moves back with the server's reason; Enter flips a
+switch; arrows in a radio group skip the disabled plan and wrap; arrows in a read-only group move
+focus without picking; a segmented control skips the disabled Year and wraps. Dark at 390px checked.
+Examples added: `checkbox/`, `switch/`, `radio-group/`, `segmented-control/` (usage, demo and two
+or three named examples each).
