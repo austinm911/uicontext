@@ -9,7 +9,7 @@ import { Item, Property, RecordViewEvents, Value, ViewInput, viewOf, visibleFiel
 import { GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { ToastProvider } from "../Toast.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { choice, color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import {
 	BusyMark,
 	Edit,
@@ -365,6 +365,18 @@ const TITLES = 240
 const NARROW = "@container (max-width: 560px)"
 const titlesWidth = { default: TITLES, [NARROW]: 136 } as const
 const titlesPadding = { default: space.lg, [NARROW]: space.sm } as const
+
+/** A bar colored by its choice's tone: a stripe at its start and a faint fill. */
+const tones = stylex.create({
+	gray: { boxShadow: `inset 3px 0 0 ${choice.gray}`, backgroundColor: `color-mix(in srgb, ${choice.gray} 10%, ${color.panel})` },
+	red: { boxShadow: `inset 3px 0 0 ${choice.red}`, backgroundColor: `color-mix(in srgb, ${choice.red} 10%, ${color.panel})` },
+	orange: { boxShadow: `inset 3px 0 0 ${choice.orange}`, backgroundColor: `color-mix(in srgb, ${choice.orange} 10%, ${color.panel})` },
+	yellow: { boxShadow: `inset 3px 0 0 ${choice.yellow}`, backgroundColor: `color-mix(in srgb, ${choice.yellow} 10%, ${color.panel})` },
+	green: { boxShadow: `inset 3px 0 0 ${choice.green}`, backgroundColor: `color-mix(in srgb, ${choice.green} 10%, ${color.panel})` },
+	blue: { boxShadow: `inset 3px 0 0 ${choice.blue}`, backgroundColor: `color-mix(in srgb, ${choice.blue} 10%, ${color.panel})` },
+	indigo: { boxShadow: `inset 3px 0 0 ${choice.indigo}`, backgroundColor: `color-mix(in srgb, ${choice.indigo} 10%, ${color.panel})` },
+	purple: { boxShadow: `inset 3px 0 0 ${choice.purple}`, backgroundColor: `color-mix(in srgb, ${choice.purple} 10%, ${color.panel})` },
+})
 
 const styles = stylex.create({
 	root: {
@@ -909,6 +921,7 @@ export const Timeline = Html.component({
 											...sx(
 												...cellHintHost,
 												styles.bar,
+												option?.tone !== undefined && tones[option.tone],
 												locked !== undefined && styles.barLocked,
 												dragging && styles.barDragging,
 												isPending && styles.barPending,
