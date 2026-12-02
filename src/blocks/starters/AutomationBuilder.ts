@@ -23,6 +23,7 @@ const Message = UiSchema.TaggedEnum({
 	Mapped: { id: Schema.String, value: Schema.String }, TestedStep: { id: Schema.String }, TestedWorkflow: {}, OpenedRun: { id: Schema.String },
 	ToggledAssistant: {}, PickedAssistantMode: { mode: AssistantMode }, SentAssistant: { text: Schema.String },
 	AcceptedChanges: { changes: Schema.Array(Schema.String), request: Schema.String }, UndidChange: { change: Schema.String, request: Schema.String },
+	DismissedChange: { change: Schema.String, request: Schema.String },
 })
 
 const stacked = "@container (max-width: 880px)"
@@ -106,6 +107,10 @@ export const AutomationBuilder = Html.component({
 					changes: a.changes.map((c) => accepted.includes(c) ? { ...c, status: "accepted" as const } : c) }),
 			})
 		},
+		DismissedChange: ($, { change, request }) => $.evolve({
+			assistant: (a) => ({ ...a, outcomes: [...a.outcomes, { _tag: "Accepted", request }],
+				changes: a.changes.map((c) => c.id === change && c.status === "proposed" ? { ...c, status: "dismissed" as const } : c) }),
+		}),
 		UndidChange: ($, { change, request }) => {
 			const undone = $.model.assistant.changes.find((c) => c.id === change && c.status === "accepted")
 			return undone === undefined ? $.model : $.evolve({
@@ -166,6 +171,7 @@ export const AutomationBuilder = Html.component({
 							RequestedStop: () => undefined,
 							RequestedAccept: ({ change, request }) => Message.AcceptedChanges({ changes: [change], request }),
 							RequestedAcceptAll: ({ changes, request }) => Message.AcceptedChanges({ changes, request }),
+							RequestedDismiss: ({ change, request }) => Message.DismissedChange({ change, request }),
 							RequestedUndo: ({ change, request }) => Message.UndidChange({ change, request }),
 							RequestedOpenTarget: ({ target }) => Message.Selected({ step: target }),
 						},

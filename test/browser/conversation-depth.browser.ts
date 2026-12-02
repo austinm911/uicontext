@@ -3,6 +3,7 @@ import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
+import { AssistantPanel } from "../../src/blocks/AssistantPanel.ts"
 import type { Actor } from "../../src/domain/Actor.ts"
 import { Approval, ApprovalState } from "../../src/kit/Approval.ts"
 import { Composer } from "../../src/kit/Composer.ts"
@@ -208,5 +209,49 @@ describe("Approval", () => {
 		expect(approve.getAttribute("aria-keyshortcuts")).toBe("Meta+Enter")
 		await userEvent.keyboard("{Control>}{Enter}{/Control}")
 		await until(() => mounted.root.querySelector("output")?.textContent === "approve", "Ctrl+Enter picks the main choice")
+	})
+})
+
+const PanelMessage = UiSchema.TaggedEnum({ Dismissed: { change: Schema.String, request: Schema.String } })
+
+const PanelHost = Html.component({
+	name: "PanelHost",
+	props: Schema.Struct({ can: Schema.Array(Schema.Literal("apply")) }),
+	model: Schema.Struct({ dismissed: Schema.String }),
+	message: PanelMessage,
+}).make({
+	init: () => ({ dismissed: "" }),
+	update: { Dismissed: ($, { change }) => $.evolve({ dismissed: change }) },
+	view: (h, model) =>
+		h.div.attrs({ style: "height: 520px; width: 380px" }).children(
+			AssistantPanel(h, {
+				props: {
+					agent: scout, mode: "build", messages: [], can: h.props.can,
+					changes: [{ id: "owner", title: "Send to the sales owner", status: "proposed", target: { id: "email", label: "Step 3" },
+						change: { _tag: "Suggestion", field: "To", value: { value: "owner", label: "Account owner" }, reason: "Leads with a company have an owner." } }],
+				},
+				onEmit: {
+					RequestedDismiss: ({ change, request }) => PanelMessage.Dismissed({ change, request }),
+					RequestedMode: () => undefined, Sent: () => undefined, RequestedStop: () => undefined, RequestedAccept: () => undefined,
+					RequestedUndo: () => undefined, RequestedAcceptAll: () => undefined, RequestedOpenTarget: () => undefined,
+				},
+			}),
+			h.output.children(model.dismissed),
+		),
+})
+
+describe("AssistantPanel", () => {
+	it("turns a suggestion down from its chip, and shows no controls to someone who can't apply", async () => {
+		const mounted = mount(PanelHost, { can: ["apply"] }, { width: 400, height: 560 })
+		dispose = mounted.dispose
+		const dismiss = await find<HTMLButtonElement>(mounted.root, 'button[aria-label="Dismiss Account owner"]')
+		await userEvent.click(dismiss)
+		await until(() => mounted.root.querySelector("output")?.textContent === "owner", "the chip's ✕ asks to dismiss the change")
+		await dispose()
+		const readOnly = mount(PanelHost, { can: [] }, { width: 400, height: 560 })
+		dispose = readOnly.dispose
+		const card = await find(readOnly.root, 'li[aria-label="Send to the sales owner"]')
+		await until(() => card.textContent?.includes("Account owner") === true, "the proposal shows")
+		expect([...card.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Step 3"])
 	})
 })

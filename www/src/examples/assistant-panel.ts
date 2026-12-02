@@ -61,6 +61,7 @@ const Message = UiSchema.TaggedEnum({
 	SentAssistant: { text: Schema.String },
 	AcceptedChanges: { changes: Schema.Array(Schema.String), request: Schema.String },
 	UndidChange: { change: Schema.String, request: Schema.String },
+	DismissedChange: { change: Schema.String, request: Schema.String },
 	OpenedTarget: { target: Schema.String },
 })
 
@@ -97,6 +98,10 @@ export const WorkflowAssistant = Html.component({
 			changes: (all) => all.map((c) => c.id === change ? { ...c, status: "undone" as const } : c),
 			outcomes: (all) => [...all, { _tag: "Accepted", request }],
 		}),
+		DismissedChange: ($, { change, request }) => $.evolve({
+			changes: (all) => all.map((c) => c.id === change ? { ...c, status: "dismissed" as const } : c),
+			outcomes: (all) => [...all, { _tag: "Accepted", request }],
+		}),
 		OpenedTarget: ($, { target }) => $.evolve({ focused: target }),
 	},
 	view: (h, { mode, messages, changes, outcomes, focused }) =>
@@ -112,6 +117,7 @@ export const WorkflowAssistant = Html.component({
 					RequestedStop: () => undefined,
 					RequestedAccept: ({ change, request }) => Message.AcceptedChanges({ changes: [change], request }),
 					RequestedAcceptAll: ({ changes, request }) => Message.AcceptedChanges({ changes, request }),
+					RequestedDismiss: ({ change, request }) => Message.DismissedChange({ change, request }),
 					RequestedUndo: ({ change, request }) => Message.UndidChange({ change, request }),
 					RequestedOpenTarget: ({ target }) => Message.OpenedTarget({ target }),
 				},

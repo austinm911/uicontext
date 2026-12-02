@@ -12,7 +12,7 @@ import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Composer } from "../kit/Composer.ts"
 import { ConversationViewport } from "../kit/ConversationViewport.ts"
-import { Diff } from "../kit/Diff.ts"
+import { Diff, diffWords } from "../kit/Diff.ts"
 import { makeRequestNonce } from "../kit/RequestNonce.ts"
 import { Thinking } from "../kit/Stream.ts"
 import { Suggest, SuggestValue } from "../kit/Suggest.ts"
@@ -41,8 +41,8 @@ export const ProposedChange = Schema.Struct({
 	/** what it does, as a sentence: "Skip test submissions" */
 	title: Schema.String,
 	target: ChangeTarget,
-	/** proposed: waiting for a person; accepted: applied (Undo takes it back); undone: taken back */
-	status: Schema.Literals(["proposed", "accepted", "undone"]),
+	/** proposed: waiting for a person; accepted: applied (Undo takes it back); undone: taken back; dismissed: turned down */
+	status: Schema.Literals(["proposed", "accepted", "undone", "dismissed"]),
 	change: Schema.Union([
 		Schema.TaggedStruct("Diff", { before: Schema.String, after: Schema.String, kind: Schema.optional(Schema.Literals(["code", "text"])) }),
 		Schema.TaggedStruct("Suggestion", { field: Schema.String, value: SuggestValue, reason: Schema.optional(Schema.String) }),
@@ -77,7 +77,7 @@ export const AssistantPanelProps = Schema.Struct({
 })
 export type AssistantPanelProps = typeof AssistantPanelProps.Type
 
-const Pending = Schema.Struct({ request: Schema.String, change: Schema.NullOr(Schema.String), action: Schema.Literals(["accept", "undo", "all"]) })
+const Pending = Schema.Struct({ request: Schema.String, change: Schema.NullOr(Schema.String), action: Schema.Literals(["accept", "undo", "dismiss", "all"]) })
 
 const AssistantPanelModel = Schema.Struct({
 	nonce: Schema.String,
@@ -92,6 +92,7 @@ const AssistantPanelMessage = UiSchema.TaggedEnum({
 	RequestedStopComposer: {},
 	ClickedAccept: { change: Schema.String },
 	ClickedUndo: { change: Schema.String },
+	ClickedDismiss: { change: Schema.String },
 	ClickedAcceptAll: {},
 	ClickedTarget: { change: Schema.String },
 })
@@ -102,12 +103,15 @@ export const AssistantPanelEvents = UiSchema.TaggedEnum({
 	RequestedStop: {},
 	RequestedAccept: { change: Schema.String, request: Schema.String },
 	RequestedUndo: { change: Schema.String, request: Schema.String },
+	/** turn a proposed change down: it won't be applied */
+	RequestedDismiss: { change: Schema.String, request: Schema.String },
 	RequestedAcceptAll: { changes: Schema.Array(Schema.String), request: Schema.String },
 	/** follow a change's link to what it targets */
 	RequestedOpenTarget: { change: Schema.String, target: Schema.String },
 })
 
-const endLine = (text: string) => (text.endsWith("\n") ? text : `${text}\n`)
+/** One line on each side: a field's value, shown inline rather than as a file diff. */
+export const isValueChange = (before: string, after: string) => !before.trimEnd().includes("\n") && !after.trimEnd().includes("\n")
 const canApply = (props: AssistantPanelProps) => props.can === undefined || props.can.includes("apply")
 const proposed = (props: AssistantPanelProps) => props.changes.filter((c) => c.status === "proposed")
 /** Requests the app hasn't answered yet. */
@@ -241,8 +245,58 @@ const styles = stylex.create({
 	body: { minWidth: 0, fontSize: font.sm },
 	actions: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm },
 	refusal: { margin: 0, fontSize: font.xs, color: color.danger },
+	// a value change: the old value struck through on a red tint, the new one on a green tint
+	values: { display: "grid", gap: 2, minWidth: 0 },
+	line: {
+		display: "grid",
+		gridTemplateColumns: "14px minmax(0, 1fr)",
+		alignItems: "baseline",
+		columnGap: space.xs,
+		paddingBlock: 3,
+		paddingInline: space.sm,
+		borderRadius: radius.sm,
+		fontSize: font.sm,
+		lineHeight: 1.5,
+		overflowWrap: "anywhere",
+	},
+	mono: { fontFamily: font.mono, fontSize: font.xs },
+	removedLine: { backgroundColor: `color-mix(in srgb, ${color.danger} 7%, transparent)`, color: color.muted },
+	addedLine: { backgroundColor: `color-mix(in srgb, ${color.success} 8%, transparent)`, color: color.fg },
+	sign: { fontFamily: font.mono, fontSize: font.xs, userSelect: "none" },
+	minus: { color: color.danger },
+	plus: { color: color.success },
+	del: { textDecorationLine: "line-through", textDecorationColor: `color-mix(in srgb, ${color.danger} 70%, transparent)` },
+	ins: { textDecorationLine: "none" },
+	delWord: { borderRadius: 3, backgroundColor: `color-mix(in srgb, ${color.danger} 18%, transparent)`, color: color.danger },
+	insWord: { borderRadius: 3, backgroundColor: `color-mix(in srgb, ${color.success} 20%, transparent)`, color: color.success },
+	valueRow: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.sm, fontSize: font.sm },
+	field: { color: color.faint },
+	value: { fontWeight: 500, color: color.fg },
+	reason: { flexBasis: "100%", margin: 0, color: color.muted, fontSize: font.xs },
 	composer: { padding: space.md, paddingBlockStart: 0 },
 })
+
+/**
+ * A one-line value's change: the old value struck through, the new one under it. Where only some
+ * words changed, those words carry the tint, so a small edit reads at a glance.
+ */
+const ValueChange = <M>(h: Html.H<M>, before: string, after: string, code: boolean) => {
+	const words = diffWords(before.trimEnd(), after.trimEnd())
+	const partial = words.some((w) => w.op === "equal" && w.value.trim() !== "")
+	const side = (keep: "delete" | "insert") =>
+		words.filter((w) => w.op === "equal" || w.op === keep).map((w, i) =>
+			w.op === "equal" || !partial ? w.value : h.span.key(String(i)).attrs(sx(keep === "delete" ? styles.delWord : styles.insWord)).children(w.value))
+	return h.div.attrs({ role: "group", "aria-label": `Change from ${before.trim()} to ${after.trim()}`, ...sx(styles.values) }).children(
+		h.div.attrs(sx(styles.line, styles.removedLine, code && styles.mono)).children(
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.sign, styles.minus) }).children("−"),
+			h.del.attrs(sx(styles.del)).children(...side("delete")),
+		),
+		h.div.attrs(sx(styles.line, styles.addedLine, code && styles.mono)).children(
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.sign, styles.plus) }).children("+"),
+			h.ins.attrs(sx(styles.ins)).children(...side("insert")),
+		),
+	)
+}
 
 const LinkIcon = <M>(h: Html.H<M>) =>
 	h.svg.attrs({ width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true" })
@@ -261,7 +315,7 @@ export const AssistantPanel = Html.component({
 	update: ($, message) => {
 		const { model, props } = $
 		const request = `${model.nonce}.${model.sequence}`
-		const track = (change: string | null, action: "accept" | "undo" | "all") =>
+		const track = (change: string | null, action: "accept" | "undo" | "dismiss" | "all") =>
 			$.evolve({ sequence: model.sequence + 1, requests: (rs) => [...rs.slice(-30), { request, change, action }] })
 		switch (message._tag) {
 			case "PickedMode":
@@ -280,6 +334,10 @@ export const AssistantPanel = Html.component({
 				return !canApply(props) || busyWith(model, props, message.change) || !props.changes.some((c) => c.id === message.change && c.status === "accepted")
 					? model
 					: track(message.change, "undo").emit(AssistantPanelEvents.RequestedUndo({ change: message.change, request }))
+			case "ClickedDismiss":
+				return !canApply(props) || busyWith(model, props, message.change) || !proposed(props).some((c) => c.id === message.change)
+					? model
+					: track(message.change, "dismiss").emit(AssistantPanelEvents.RequestedDismiss({ change: message.change, request }))
 			case "ClickedAcceptAll": {
 				const open = proposed(props).filter((c) => !busyWith(model, props, c.id))
 				return !canApply(props) || open.length === 0
@@ -300,15 +358,16 @@ export const AssistantPanel = Html.component({
 		const allRefusal = refusalFor(model, props, null)
 		const changeView = (change: ProposedChange) => {
 			const busy = busyWith(model, props, change.id)
+			const dismissing = busy && inFlight(model, props).some((r) => r.change === change.id && r.action === "dismiss")
 			const refusal = refusalFor(model, props, change.id)
 			const status = change.status
 			return h.li.key(change.id)
-				.attrs({ "aria-label": change.title, ...sx(styles.change, status !== "proposed" && styles.settled, status === "undone" && styles.undone) })
+				.attrs({ "aria-label": change.title, ...sx(styles.change, status !== "proposed" && styles.settled, (status === "undone" || status === "dismissed") && styles.undone) })
 				.children(
 					h.div.attrs(sx(styles.changeHead)).children(
 						h.h4.attrs(sx(styles.changeTitle)).children(change.title),
 						h.span.attrs({ role: "status", ...sx(styles.state, status === "accepted" && !busy && styles.applied) }).children(
-							busy ? "Applying…" : status === "accepted" ? "Applied" : status === "undone" ? "Undone" : "",
+							dismissing ? "Dismissing…" : busy ? "Applying…" : status === "accepted" ? "Applied" : status === "undone" ? "Undone" : status === "dismissed" ? "Dismissed" : "",
 						),
 					),
 					h.button.attrs({ type: "button", title: `Go to ${change.target.label}`, ...sx(styles.target) })
@@ -316,30 +375,40 @@ export const AssistantPanel = Html.component({
 						.children(LinkIcon(h), h.span.attrs(sx(styles.targetText)).children(change.target.label)),
 					h.div.attrs(sx(styles.body)).children(
 						change.change._tag === "Diff"
-							? Diff(h, { key: change.id, props: {
-								id: change.id,
-								// a value isn't a file: no "No newline at end of file" note
-								before: endLine(change.change.before),
-								after: endLine(change.change.after),
-								kind: change.change.kind ?? "text",
-								context: 1,
-								stale: status !== "proposed",
-							}, onEmit: { Decided: () => undefined, DecidedAll: () => undefined } })
-							: Suggest(h, { key: change.id, props: {
-								id: change.id,
-								field: change.change.field,
-								value: change.change.value,
-								status: status === "accepted" ? "accepted" : status === "undone" ? "undone" : "pending",
-								can: [],
-								...(change.change.reason === undefined ? {} : { reason: change.change.reason }),
-								source: props.agent.name,
-							}, onEmit: {
-								RequestedAccept: () => undefined, RequestedDismiss: () => undefined, RequestedUndo: () => undefined,
-								OpenedWhy: () => undefined, RequestedAction: () => undefined,
-							} }),
+							? isValueChange(change.change.before, change.change.after)
+								? ValueChange(h, change.change.before, change.change.after, change.change.kind === "code")
+								: Diff(h, { key: change.id, props: {
+									id: change.id,
+									before: change.change.before,
+									after: change.change.after,
+									kind: change.change.kind ?? "text",
+									context: 1,
+									stale: status !== "proposed",
+								}, onEmit: { Decided: () => undefined, DecidedAll: () => undefined } })
+							: allowed
+								// the chip's ✕ turns the suggestion down, as Dismiss would; ? shows the reason
+								? Suggest(h, { key: change.id, props: {
+									id: change.id,
+									field: change.change.field,
+									value: change.change.value,
+									status: status === "accepted" ? "accepted" : status === "undone" ? "undone" : status === "dismissed" ? "dismissed" : "pending",
+									can: [],
+									...(change.change.reason === undefined ? {} : { reason: change.change.reason }),
+									...(refusal === null ? {} : { notice: refusal }),
+									source: props.agent.name,
+								}, onEmit: {
+									RequestedDismiss: () => AssistantPanelMessage.ClickedDismiss({ change: change.id }),
+									RequestedAccept: () => undefined, RequestedUndo: () => undefined, OpenedWhy: () => undefined, RequestedAction: () => undefined,
+								} })
+								// someone who can't apply changes reads the proposal, with nothing to press
+								: h.div.attrs(sx(styles.valueRow)).children(
+									h.span.attrs(sx(styles.field)).children(change.change.field),
+									h.span.attrs(sx(styles.value)).children(change.change.value.label),
+									change.change.reason !== undefined && h.p.attrs(sx(styles.reason)).children(change.change.reason),
+								),
 					),
 					refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
-					allowed && status !== "undone" && h.div.attrs(sx(styles.actions)).children(
+					allowed && status !== "undone" && status !== "dismissed" && h.div.attrs(sx(styles.actions)).children(
 						status === "accepted"
 							? h.button.key("undo").attrs({ type: "button", "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 								.on("click", AssistantPanelMessage.ClickedUndo({ change: change.id })).children("Undo")

@@ -403,9 +403,14 @@ export const InlineDiff = <M>(h: Html.H<M>, options: { readonly before: string; 
 		.attrs({ "aria-label": options.label ?? "Changes", ...sx(styles.inline) })
 		.children(...wordsView(h, diffWords(options.before, options.after)))
 
-const lineText = <M>(h: Html.H<M>, line: DiffLine) => {
+// The missing final newline is worth a note only when it is the difference: when one side ends
+// with a newline and the other doesn't. A value with no newline on either side is just a value.
+const endsWithNewline = (text: string) => text.endsWith("\n")
+export const newlineDiffers = (before: string, after: string) => endsWithNewline(before) !== endsWithNewline(after)
+
+const lineText = <M>(h: Html.H<M>, line: DiffLine, noteEnd: boolean) => {
 	const content = line.words === undefined ? [line.text === "" ? " " : line.text] : wordsView(h, line.words)
-	const annotation = line.terminator === "" && h.small.children(" No newline at end of file")
+	const annotation = noteEnd && line.terminator === "" && h.small.children(" No newline at end of file")
 	if (line.op === "insert") return h.span.children(h.ins.attrs(sx(styles.plain)).children(...content), annotation)
 	if (line.op === "delete") return h.span.children(h.del.attrs(sx(styles.plain)).children(...content), annotation)
 	return h.span.children(...content)
@@ -579,6 +584,7 @@ export const Diff = Html.component({
 		const p = h.props
 		const code = p.kind !== "text"
 		const split = p.layout === "split"
+		const noteEnd = newlineDiffers(p.before, p.after)
 		const { lines, hunks: all } = computed(p)
 		const added = lines.filter((l) => l.op === "insert").length
 		const removed = lines.filter((l) => l.op === "delete").length
@@ -596,7 +602,7 @@ export const Diff = Html.component({
 					h.td
 						.attrs({ "aria-hidden": "true", ...sx(styles.sign, line.op === "insert" && styles.plus, line.op === "delete" && styles.minus) })
 						.children(line.op === "insert" ? "+" : line.op === "delete" ? "−" : ""),
-					h.td.attrs(sx(styles.code)).children(lineText(h, line)),
+					h.td.attrs(sx(styles.code)).children(lineText(h, line, noteEnd)),
 				)
 
 		// split: removed lines on the left, added on the right, paired in order
@@ -628,7 +634,7 @@ export const Diff = Html.component({
 							line?.op === "delete" && styles.removed,
 						),
 					)
-					.children(line === null ? "" : lineText(h, line)),
+					.children(line === null ? "" : lineText(h, line, noteEnd)),
 			]
 			return rows.map(([left, right], j) =>
 				h.tr
