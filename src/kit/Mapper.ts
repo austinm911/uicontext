@@ -1421,6 +1421,8 @@ export const StepConfigurator = Html.component({
 			const preview =
 				(f.kind === "text" || f.kind === "long" || custom) &&
 				value.includes("{{") &&
+				// a lone pill already shows its sample; text around pills, or several, read better resolved
+				(segmentsOf(value).pills.length > 1 || segmentsOf(value).texts.some((t) => t.trim() !== "")) &&
 				h.p
 					.key("preview")
 					.attrs(sx(styles.preview))

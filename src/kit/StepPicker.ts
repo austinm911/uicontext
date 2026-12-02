@@ -241,7 +241,7 @@ const styles = stylex.create({
 		fontSize: font.base,
 		containerType: "inline-size",
 	},
-	searchRow: { display: "flex", alignItems: "center", gap: space.sm },
+	searchRow: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0 },
 	search: {
 		position: "relative",
 		display: "flex",
@@ -296,6 +296,7 @@ const styles = stylex.create({
 		outlineOffset: 2,
 	},
 	chips: {
+		flexShrink: 0,
 		display: "flex",
 		gap: space.xs,
 		overflowX: "auto",
@@ -323,7 +324,7 @@ const styles = stylex.create({
 		outlineOffset: 1,
 	},
 	chipOn: { backgroundColor: { default: color.fg, ":hover": color.fg }, borderColor: color.fg, color: color.accentFg },
-	appHead: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
+	appHead: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, flexShrink: 0 },
 	appHeadText: { display: "flex", flexDirection: "column", minWidth: 0 },
 	appHeadName: { fontWeight: 600, fontSize: font.base },
 	appHeadHint: { fontSize: font.sm, color: color.muted },
