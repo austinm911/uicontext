@@ -226,7 +226,6 @@ const styles = stylex.create({
 	},
 	chosen: { backgroundColor: color.selected },
 	empty: { margin: 0, paddingBlock: space.xl, textAlign: "center", fontSize: font.sm, color: color.faint },
-	footer: { minBlockSize: 20, paddingInline: space.xs, fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 })
 
 /**

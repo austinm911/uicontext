@@ -203,7 +203,7 @@ const styles = stylex.create({
 	},
 	tileStage: { aspectRatio: "16 / 10" },
 	tileSpeaking: { boxShadow: `inset 0 0 0 3px ${color.success}` },
-	screen: { gridColumn: "1 / -1", gridRow: "span 2", backgroundColor: color.selected },
+	screen: { gridColumnStart: 1, gridColumnEnd: -1, gridRowEnd: "span 2", backgroundColor: color.selected },
 	screenText: { fontSize: font.sm, color: color.muted },
 	tileName: {
 		position: "absolute",
