@@ -220,3 +220,13 @@ toasts and popups drawn above an open dialog stay visible and usable. Its option
 | Approval, Artifact, Comments, Computer, Diff, Inline AI, Terminal, Form View, Members | cards clip their corners with `overflow: clip`, so a grid or flex parent short of room no longer squeezes them to their borders | remove wrappers you added to keep them full height |
 | Avatar, Diff, Pull Request, Cite, Activity | small marks with names are `role="img"`; the App Shell sidebar is an `aside` | update tests that query these by element |
 | Document Blocks | bulleted and numbered blocks render as `ul` and `ol` lists | nothing |
+
+## Records: views, fields and forms
+
+| Component | Change | What to do |
+| --- | --- | --- |
+| Domain `Filter` | optional `groups`: conditions that count as one, with their own `match` | nothing; filters without groups work as before. Code that reads `filter.conditions` alone should use `allConditions` or `isEmptyFilter` from Filter |
+| Domain `FormField` | optional `when: Condition` asks a question only while an earlier answer meets it | nothing |
+| View Toolbar | new events `RequestedRenameView` and `RequestedShareView`; a view's menu offers Rename, Duplicate (a `RequestedSaveView` with `view: null`) and, with `can: ["shareViews"]`, sharing; Delete asks to confirm | add both handlers to `onEmit` |
+| View Toolbar | Sort opens a panel that edits every sort level | nothing |
+| Field Editor | Enter in a choice adds the next one instead of saving; it warns before a save that loses values | nothing |

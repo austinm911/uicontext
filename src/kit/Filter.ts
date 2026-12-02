@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, Subscription, UiSchema } from "@effect/ui"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -9,6 +9,7 @@ import {
 	Condition,
 	emptyFilter,
 	Filter,
+	FilterGroup,
 	FilterOperator,
 	type Item,
 	Property,
@@ -62,7 +63,7 @@ const formatCount = (count: { readonly shown: number; readonly total: number }, 
 
 // The schemas live in the domain (a saved view keeps a whole View); these names stay for code
 // written against this module.
-export { Condition, emptyFilter, Filter, FilterOperator, SavedView }
+export { Condition, emptyFilter, Filter, FilterGroup, FilterOperator, SavedView }
 
 // --- operators and matching ----------------------------------------------------------------------
 
@@ -204,22 +205,44 @@ const holds = (property: Property, condition: Condition, value: Value): boolean 
 
 /** Whether an item passes a filter. Unknown properties and conditions without a value pass. */
 export const matches = (item: Item, filter: Filter, properties: ReadonlyArray<Property>): boolean => {
-	const results = filter.conditions.flatMap((condition) => {
-		const property =
-			condition.key === "title"
-				? ({ key: "title", label: "Title", kind: "text" } satisfies Property)
-				: properties.find((p) => p.key === condition.key)
-		return property === undefined || incomplete(condition)
-			? []
-			: [holds(property, condition, readValue(item, condition.key))]
-	})
+	/** each condition that can test something, as true or false; the rest are left out */
+	const tested = (conditions: ReadonlyArray<Condition>) =>
+		conditions.flatMap((condition) => {
+			const property =
+				condition.key === "title"
+					? ({ key: "title", label: "Title", kind: "text" } satisfies Property)
+					: properties.find((p) => p.key === condition.key)
+			return property === undefined || incomplete(condition)
+				? []
+				: [holds(property, condition, readValue(item, condition.key))]
+		})
+	const fold = (results: ReadonlyArray<boolean>, match: Filter["match"]) =>
+		match === "all" ? results.every(Boolean) : results.some(Boolean)
+	const results = [
+		...tested(filter.conditions),
+		// a group counts as one condition; a group with nothing to test is left out like an empty condition
+		...(filter.groups ?? []).flatMap((group) => {
+			const inner = tested(group.conditions)
+			return inner.length === 0 ? [] : [fold(inner, group.match)]
+		}),
+	]
 	if (results.length === 0) return true
-	return filter.match === "all" ? results.every(Boolean) : results.some(Boolean)
+	return fold(results, filter.match)
 }
+
+/** Whether a filter has nothing in it: no conditions and no groups with conditions. */
+export const isEmptyFilter = (filter: Filter) =>
+	filter.conditions.length === 0 && (filter.groups ?? []).every((g) => g.conditions.length === 0)
+
+/** Every condition in a filter, those in its groups included. */
+export const allConditions = (filter: Filter): ReadonlyArray<Condition> => [
+	...filter.conditions,
+	...(filter.groups ?? []).flatMap((g) => g.conditions),
+]
 
 /** The items that pass a filter, in their order. */
 export const filterItems = (items: ReadonlyArray<Item>, filter: Filter, properties: ReadonlyArray<Property>) =>
-	filter.conditions.length === 0 ? items : items.filter((item) => matches(item, filter, properties))
+	isEmptyFilter(filter) ? items : items.filter((item) => matches(item, filter, properties))
 
 const valueText = (property: Property, value: Value, locale: string | undefined): string => {
 	if (Array.isArray(value)) {
@@ -244,7 +267,33 @@ export const describeCondition = (property: Property, condition: Condition, loca
 		.filter((part) => part !== false && part !== "")
 		.join(" ")
 
+/** A filter in words, one line per condition and one per group: "any of: Stage is any of Won; Amount ≥ 50000". */
+export const describeFilter = (properties: ReadonlyArray<Property>, filter: Filter, locale?: string): ReadonlyArray<string> => {
+	const words = (conditions: ReadonlyArray<Condition>) =>
+		conditions.flatMap((c) => {
+			const property = properties.find((p) => p.key === c.key)
+			return property === undefined ? [] : [describeCondition(property, c, locale)]
+		})
+	return [
+		...words(filter.conditions),
+		...(filter.groups ?? []).flatMap((g) => {
+			const inner = words(g.conditions)
+			return inner.length === 0 ? [] : [`${g.match === "any" ? "any" : "all"} of: ${inner.join("; ")}`]
+		}),
+	]
+}
+
 const sameFilter = (a: Filter, b: Filter) => JSON.stringify(a) === JSON.stringify(b)
+
+/** The filter without one group; a filter left with no groups drops the key, so it reads as before. */
+const withoutGroup = (filter: Filter, group: number): Filter => {
+	const rest = (filter.groups ?? []).filter((_, i) => i !== group)
+	const { groups: _groups, ...base } = filter
+	return rest.length === 0 ? base : { ...base, groups: rest }
+}
+
+/** The open popover's name for a condition's editor: its index, or `g<group>:<index>` inside a group. */
+const popoverOf = (group: number | undefined, index: number) => (group === undefined ? String(index) : `g${group}:${index}`)
 
 // --- the component ---------------------------------------------------------------------------------
 
@@ -292,12 +341,21 @@ export type FilterBarModel = typeof FilterBarModel.Type
 export const FilterBarMessage = UiSchema.TaggedEnum({
 	ToggledPopover: { popover: Schema.String, open: Schema.Boolean },
 	UpdatedQuery: { query: Schema.String },
-	AddedCondition: { key: Schema.String, op: Schema.optional(FilterOperator), value: Schema.optional(Value) },
-	ChangedOperator: { index: Schema.Number, op: FilterOperator },
-	ChangedValue: { index: Schema.Number, value: Value },
-	ToggledChoice: { index: Schema.Number, choice: Schema.String, on: Schema.Boolean },
-	RemovedCondition: { index: Schema.Number },
-	ChangedMatch: { match: Schema.Literals(["all", "any"]) },
+	/** a condition on `key`, at the top or in the group at `group` */
+	AddedCondition: {
+		key: Schema.String,
+		op: Schema.optional(FilterOperator),
+		value: Schema.optional(Value),
+		group: Schema.optional(Schema.Number),
+	},
+	ChangedOperator: { index: Schema.Number, op: FilterOperator, group: Schema.optional(Schema.Number) },
+	ChangedValue: { index: Schema.Number, value: Value, group: Schema.optional(Schema.Number) },
+	ToggledChoice: { index: Schema.Number, choice: Schema.String, on: Schema.Boolean, group: Schema.optional(Schema.Number) },
+	RemovedCondition: { index: Schema.Number, group: Schema.optional(Schema.Number) },
+	ChangedMatch: { match: Schema.Literals(["all", "any"]), group: Schema.optional(Schema.Number) },
+	/** a new, empty group, whose picker opens next */
+	AddedGroup: {},
+	RemovedGroup: { group: Schema.Number },
 	SetFilter: { filter: Filter },
 	ClearedFilter: {},
 	ClickedView: { view: Schema.String },
@@ -346,7 +404,7 @@ const unsavedOf = (props: FilterBarProps): boolean => {
 }
 
 const checkFilterOn = (properties: ReadonlyArray<Property>, filter: Filter): string | undefined => {
-	for (const c of filter.conditions) {
+	for (const c of allConditions(filter)) {
 		const property = properties.find((p) => p.key === c.key)
 		if (property === undefined) return `There's no property ${c.key} to filter on.`
 		if (!operatorsFor(property).includes(c.op)) {
@@ -382,10 +440,7 @@ const FilterAgent = Agent.contract({
 		from: (_model, props) => {
 			return {
 				filter: props.filter,
-				described: props.filter.conditions.flatMap((c) => {
-					const property = propertyIn(props, c.key)
-					return property === undefined ? [] : [describeCondition(property, c, props.locale)]
-				}),
+				described: describeFilter(props.properties, props.filter, props.locale),
 				view: props.view ?? null,
 				views: (props.views ?? []).map((v) => ({ id: v.id, label: v.label, shared: v.shared === true })),
 				unsaved: unsavedOf(props),
@@ -403,7 +458,7 @@ const FilterAgent = Agent.contract({
 			settled: (_model, props, message: { readonly filter: Filter }) => sameFilter(props.filter, message.filter),
 		},
 		AddedCondition: {
-			description: "Add one condition: key, and optionally op and value",
+			description: "Add one condition: key, and optionally op, value, and group (a group's index, to add inside it)",
 			check: (_model, props, message: { readonly key: string; readonly op?: FilterOperator }) => {
 				const property = propertyIn(props, message.key)
 				if (property === undefined) return `There's no property ${message.key} to filter on.`
@@ -413,12 +468,19 @@ const FilterAgent = Agent.contract({
 			},
 		},
 		RemovedCondition: {
-			description: "Remove the condition at this index",
-			enabled: (_model, props) => props.filter.conditions.length > 0,
+			description: "Remove the condition at this index (in the group at group, when given)",
+			enabled: (_model, props) => !isEmptyFilter(props.filter),
+		},
+		AddedGroup: {
+			description: "Add an empty group: its conditions count as one, joined by its own match (any by default)",
+		},
+		RemovedGroup: {
+			description: "Remove the group at this index, with its conditions",
+			enabled: (_model, props) => (props.filter.groups ?? []).length > 0,
 		},
 		ClearedFilter: {
-			description: "Remove every condition",
-			enabled: (_model, props) => props.filter.conditions.length > 0,
+			description: "Remove every condition and group",
+			enabled: (_model, props) => !isEmptyFilter(props.filter),
 		},
 		ClickedView: {
 			description: "Switch to a saved view by id",
@@ -612,6 +674,47 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	kindGlyph: { width: 18, flexShrink: 0, color: color.faint, fontSize: font.xs, textAlign: "center" },
+	addGroup: {
+		marginTop: space.xs,
+		borderTopWidth: 1,
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+		borderRadius: 0,
+		color: color.muted,
+	},
+	// a group sits in a quiet tray, so its chips read as one condition beside the others
+	group: {
+		display: "inline-flex",
+		alignItems: "center",
+		flexWrap: "wrap",
+		gap: space.xs,
+		minHeight: 32,
+		boxSizing: "border-box",
+		paddingInline: space.xs,
+		paddingBlock: 2,
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "dashed",
+		borderColor: color.lineStrong,
+		backgroundColor: color.raised,
+	},
+	groupButton: {
+		display: "inline-flex",
+		alignItems: "center",
+		justifyContent: "center",
+		minWidth: { default: 26, "@media (pointer: coarse)": 40 },
+		height: { default: 26, "@media (pointer: coarse)": 40 },
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: { default: color.muted, ":hover": color.fg },
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		cursor: "pointer",
+		whiteSpace: "nowrap",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
 })
 
 export const FilterBar = Html.component({
@@ -641,41 +744,62 @@ export const FilterBar = Html.component({
 		const { filter } = props
 		const change = (next: Filter) =>
 			sameFilter(next, filter) ? $.model : $.emit(FilterBarEvents.ChangedFilter({ filter: next }))
-		const at = (index: number, f: (c: Condition) => Condition) =>
-			change({ ...filter, conditions: filter.conditions.map((c, i) => (i === index ? f(c) : c)) })
+		const groups = filter.groups ?? []
+		/** the filter with the conditions of the top level (no group) or of one group changed */
+		const withConditions = (group: number | undefined, f: (cs: ReadonlyArray<Condition>) => ReadonlyArray<Condition>): Filter =>
+			group === undefined
+				? { ...filter, conditions: f(filter.conditions) }
+				: { ...filter, groups: groups.map((g, i) => (i === group ? { ...g, conditions: f(g.conditions) } : g)) }
+		const at = (index: number, group: number | undefined, f: (c: Condition) => Condition) =>
+			change(withConditions(group, (cs) => cs.map((c, i) => (i === index ? f(c) : c))))
 		const active = activeOf(props)
 
 		return FilterBarMessage.match(message, {
 			ToggledPopover: ({ popover, open }) =>
 				open ? $.evolve({ open: popover, query: "" }) : model.open === popover ? $.evolve({ open: null }) : $.model,
 			UpdatedQuery: ({ query }) => $.evolve({ query }),
-			AddedCondition: ({ key, op, value }) => {
+			AddedCondition: ({ key, op, value, group }) => {
 				const property = propertyIn(props, key)
-				if (property === undefined) return $.model
+				if (property === undefined || (group !== undefined && groups[group] === undefined)) return $.model
 				const base = newCondition(property)
 				const condition = {
 					key,
 					op: op !== undefined && operatorsFor(property).includes(op) ? op : base.op,
 					value: value ?? base.value,
 				}
-				const next = { ...filter, conditions: [...filter.conditions, condition] }
+				const count = group === undefined ? filter.conditions.length : groups[group]!.conditions.length
 				// the new chip opens, so its value is the next thing to set
-				return $.evolve({ open: String(filter.conditions.length), query: "" }).emit(
-					FilterBarEvents.ChangedFilter({ filter: next }),
+				return $.evolve({ open: popoverOf(group, count), query: "" }).emit(
+					FilterBarEvents.ChangedFilter({ filter: withConditions(group, (cs) => [...cs, condition]) }),
 				)
 			},
-			ChangedOperator: ({ index, op }) => at(index, (c) => ({ ...c, op })),
-			ChangedValue: ({ index, value }) => at(index, (c) => ({ ...c, value })),
-			ToggledChoice: ({ index, choice, on }) =>
-				at(index, (c) => {
+			ChangedOperator: ({ index, op, group }) => at(index, group, (c) => ({ ...c, op })),
+			ChangedValue: ({ index, value, group }) => at(index, group, (c) => ({ ...c, value })),
+			ToggledChoice: ({ index, choice, on, group }) =>
+				at(index, group, (c) => {
 					const list = Array.isArray(c.value) ? c.value : []
 					return { ...c, value: on ? [...list.filter((v) => v !== choice), choice] : list.filter((v) => v !== choice) }
 				}),
-			RemovedCondition: ({ index }) =>
-				change({ ...filter, conditions: filter.conditions.filter((_, i) => i !== index) }),
-			ChangedMatch: ({ match }) => change({ ...filter, match }),
+			RemovedCondition: ({ index, group }) => {
+				const next = withConditions(group, (cs) => cs.filter((_, i) => i !== index))
+				// a group left with nothing in it goes too
+				return change(
+					group === undefined || (next.groups?.[group]?.conditions.length ?? 0) > 0
+						? next
+						: withoutGroup(next, group),
+				)
+			},
+			ChangedMatch: ({ match, group }) =>
+				group === undefined
+					? change({ ...filter, match })
+					: change({ ...filter, groups: groups.map((g, i) => (i === group ? { ...g, match } : g)) }),
+			AddedGroup: () =>
+				$.evolve({ open: `gadd${groups.length}`, query: "" }).emit(
+					FilterBarEvents.ChangedFilter({ filter: { ...filter, groups: [...groups, { conditions: [], match: "any" }] } }),
+				),
+			RemovedGroup: ({ group }) => (groups[group] === undefined ? $.model : change(withoutGroup(filter, group))),
 			SetFilter: ({ filter: next }) => (checkFilterOn(props.properties, next) === undefined ? change(next) : $.model),
-			ClearedFilter: () => change({ ...filter, conditions: [] }),
+			ClearedFilter: () => change({ conditions: [], match: filter.match }),
 			ClickedView: ({ view }) =>
 				view === props.view || !(props.views ?? []).some((v) => v.id === view)
 					? $.model
@@ -724,8 +848,9 @@ export const FilterBar = Html.component({
 		const query = model.query.trim().toLowerCase()
 		const addable = props.properties.filter((p) => query === "" || p.label.toLowerCase().includes(query))
 
-		const valueEditor = (index: number, property: Property, condition: Condition) => {
+		const valueEditor = (index: number, property: Property, condition: Condition, group: number | undefined) => {
 			if (!takesValue(condition.op)) return null
+			const inGroup = group === undefined ? {} : { group }
 			// a rollup or formula takes a value of its result kind
 			switch (valueKind(property)) {
 				case "select":
@@ -743,7 +868,7 @@ export const FilterBar = Html.component({
 										.attrs({ type: "checkbox", ...sx(styles.check) })
 										.checked(chosen.includes(o.value))
 										.on("change", ({ checked }) =>
-											FilterBarMessage.ToggledChoice({ index, choice: o.value, on: checked }),
+											FilterBarMessage.ToggledChoice({ index, choice: o.value, on: checked, ...inGroup }),
 										),
 									o.glyph !== undefined && GlyphView(h, o.glyph),
 									o.label,
@@ -755,7 +880,7 @@ export const FilterBar = Html.component({
 					return h.select
 						.attrs({ "aria-label": `${property.label} value`, ...sx(styles.field) })
 						.value(condition.value === true ? "true" : "false")
-						.on("change", ({ value }) => FilterBarMessage.ChangedValue({ index, value: value === "true" }))
+						.on("change", ({ value }) => FilterBarMessage.ChangedValue({ index, value: value === "true", ...inGroup }))
 						.children(
 							h.option.attrs({ value: "true" }).children("Checked"),
 							h.option.attrs({ value: "false" }).children("Unchecked"),
@@ -777,7 +902,7 @@ export const FilterBar = Html.component({
 											"aria-label": `${n} of ${ratingMax(property)}`,
 											...sx(styles.star, n <= picked && styles.starOn),
 										})
-										.on("click", FilterBarMessage.ChangedValue({ index, value: n }))
+										.on("click", FilterBarMessage.ChangedValue({ index, value: n, ...inGroup }))
 										.children("★")
 								}),
 						),
@@ -796,6 +921,7 @@ export const FilterBar = Html.component({
 								return FilterBarMessage.ChangedValue({
 									index,
 									value: value.trim() === "" || !Number.isFinite(n) ? null : Math.round(n),
+									...inGroup,
 								})
 							}),
 					)
@@ -815,13 +941,14 @@ export const FilterBar = Html.component({
 							return FilterBarMessage.ChangedValue({
 								index,
 								value: value.trim() === "" || !Number.isFinite(n) ? null : n,
+								...inGroup,
 							})
 						})
 				case "date":
 					return h.input
 						.attrs({ type: "date", "aria-label": `${property.label} value`, ...sx(styles.field) })
 						.value(typeof condition.value === "string" ? condition.value.slice(0, 10) : "")
-						.on("input", ({ value }) => FilterBarMessage.ChangedValue({ index, value: value === "" ? null : value }))
+						.on("input", ({ value }) => FilterBarMessage.ChangedValue({ index, value: value === "" ? null : value, ...inGroup }))
 				default:
 					// text, URL, email, phone, and a file's name for attachments
 					return h.input
@@ -832,18 +959,19 @@ export const FilterBar = Html.component({
 							...sx(styles.field),
 						})
 						.value(typeof condition.value === "string" ? condition.value : "")
-						.on("input", ({ value }) => FilterBarMessage.ChangedValue({ index, value: value === "" ? null : value }))
+						.on("input", ({ value }) => FilterBarMessage.ChangedValue({ index, value: value === "" ? null : value, ...inGroup }))
 			}
 		}
 
-		const chip = (condition: Condition, index: number) => {
+		const chip = (condition: Condition, index: number, group?: number) => {
 			const property = propertyIn(props, condition.key)
 			if (property === undefined) return null
-			const id = h.id("condition", String(index))
-			const popover = String(index)
+			const popover = popoverOf(group, index)
+			const id = h.id("condition", popover)
+			const inGroup = group === undefined ? {} : { group }
 			const value = takesValue(condition.op) ? valueText(property, condition.value, props.locale) : ""
 			return h.span
-				.key(String(index))
+				.key(popover)
 				.attrs(sx(styles.chip, incomplete(condition) && styles.chipIncomplete))
 				.children(
 					PopoverTrigger(h, { target: id, style: styles.chipButton })
@@ -855,7 +983,7 @@ export const FilterBar = Html.component({
 						),
 					h.button
 						.attrs({ type: "button", "aria-label": `Remove filter: ${property.label}`, ...sx(styles.chipRemove) })
-						.on("click", FilterBarMessage.RemovedCondition({ index }))
+						.on("click", FilterBarMessage.RemovedCondition({ index, ...inGroup }))
 						.children("×"),
 					Popover(h, {
 						id,
@@ -870,23 +998,104 @@ export const FilterBar = Html.component({
 										.attrs({ "aria-label": "Operator", ...sx(styles.field) })
 										.value(condition.op)
 										.on("change", ({ value }) =>
-											FilterBarMessage.ChangedOperator({ index, op: value as FilterOperator }),
+											FilterBarMessage.ChangedOperator({ index, op: value as FilterOperator, ...inGroup }),
 										)
 										.children(
 											...operatorsFor(property).map((op) =>
 												h.option.attrs({ value: op }).children(operatorLabel(property, op)),
 											),
 										),
-								valueEditor(index, property, condition),
+								valueEditor(index, property, condition, group),
 								h.div.attrs(sx(styles.row)).children(
 									h.button
 										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", tone: "danger" })) })
-										.on("click", FilterBarMessage.RemovedCondition({ index }))
+										.on("click", FilterBarMessage.RemovedCondition({ index, ...inGroup }))
 										.children("Remove"),
 								),
 							),
 						],
 					}),
+				)
+		}
+
+		const groups = filter.groups ?? []
+		/** what the top level joins: its conditions and its groups */
+		const parts = filter.conditions.length + groups.length
+
+		const matchSelect = (match: Filter["match"], group: number | undefined) =>
+			h.select
+				.attrs({
+					"aria-label": group === undefined ? "Match" : `Group ${group + 1} match`,
+					...sx(styles.match),
+				})
+				.value(match)
+				.on("change", ({ value }) =>
+					FilterBarMessage.ChangedMatch({ match: value === "any" ? "any" : "all", ...(group === undefined ? {} : { group }) }),
+				)
+				.children(
+					h.option.attrs({ value: "all" }).children(group === undefined ? "Match all" : "All of"),
+					h.option.attrs({ value: "any" }).children(group === undefined ? "Match any" : "Any of"),
+				)
+
+		/** the list of fields to filter on: a new condition at the top, or in a group */
+		const propertyPicker = (group: number | undefined) =>
+			h.div.attrs(sx(styles.panel)).children(
+				h.input
+					.attrs({
+						type: "search",
+						placeholder: "Filter by…",
+						"aria-label": "Find a field",
+						...sx(styles.field),
+					})
+					.value(model.query)
+					.on("input", ({ value }) => FilterBarMessage.UpdatedQuery({ query: value })),
+				h.div.attrs(sx(styles.choices)).children(
+					...addable.map((p) =>
+						h.button
+							.key(p.key)
+							.attrs({ type: "button", ...sx(styles.property) })
+							.on("click", FilterBarMessage.AddedCondition({ key: p.key, ...(group === undefined ? {} : { group }) }))
+							.children(
+								h.span.attrs({ "aria-hidden": "true", ...sx(styles.kindGlyph) }).children(kindGlyph[p.kind]),
+								p.label,
+							),
+					),
+					addable.length === 0 && h.span.attrs(sx(styles.note)).children("No matches"),
+				),
+				group === undefined &&
+					h.button
+						.attrs({ type: "button", ...sx(styles.property, styles.addGroup) })
+						.on("click", FilterBarMessage.AddedGroup())
+						.children(
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.kindGlyph) }).children("( )"),
+							"Add a group",
+						),
+			)
+
+		/** a group: its own any/all, its chips, a picker to add to it, and a button to remove it */
+		const groupBox = (group: FilterGroup, g: number) => {
+			const pickerId = h.id("group-add", String(g))
+			const popover = `gadd${g}`
+			return h.span
+				.key(`group-${g}`)
+				.attrs({ role: "group", "aria-label": `Filter group ${g + 1}`, ...sx(styles.group) })
+				.children(
+					group.conditions.length > 1 && matchSelect(group.match, g),
+					...group.conditions.map((condition, index) => chip(condition, index, g)),
+					PopoverTrigger(h, { target: pickerId, style: styles.groupButton })
+						.attrs({ "aria-label": `Add a filter to group ${g + 1}` })
+						.children(group.conditions.length === 0 ? "+ Add a filter" : "+"),
+					Popover(h, {
+						id: pickerId,
+						open: model.open === popover,
+						onToggle: (open) => FilterBarMessage.ToggledPopover({ popover, open }),
+						label: `Add a filter to group ${g + 1}`,
+						children: [propertyPicker(g)],
+					}),
+					h.button
+						.attrs({ type: "button", "aria-label": `Remove filter group ${g + 1}`, ...sx(styles.groupButton) })
+						.on("click", FilterBarMessage.RemovedGroup({ group: g }))
+						.children("×"),
 				)
 		}
 
@@ -912,52 +1121,20 @@ export const FilterBar = Html.component({
 					),
 				),
 			h.div.attrs(sx(styles.bar)).children(
-				...filter.conditions.map(chip),
-				filter.conditions.length > 1 &&
-					h.select
-						.attrs({ "aria-label": "Match", ...sx(styles.match) })
-						.value(filter.match)
-						.on("change", ({ value }) => FilterBarMessage.ChangedMatch({ match: value === "any" ? "any" : "all" }))
-						.children(
-							h.option.attrs({ value: "all" }).children("Match all"),
-							h.option.attrs({ value: "any" }).children("Match any"),
-						),
+				...filter.conditions.map((condition, index) => chip(condition, index)),
+				...groups.map((group, g) => groupBox(group, g)),
+				parts > 1 && matchSelect(filter.match, undefined),
 				PopoverTrigger(h, { target: addId })
 					.attrs(sx(...buttonStyle({ size: "sm", emphasis: "ghost" })))
-					.children(filter.conditions.length === 0 ? "≡ Filter" : "+ Filter"),
+					.children(parts === 0 ? "≡ Filter" : "+ Filter"),
 				Popover(h, {
 					id: addId,
 					open: model.open === "add",
 					onToggle: (open) => FilterBarMessage.ToggledPopover({ popover: "add", open }),
 					label: "Add a filter",
-					children: [
-						h.div.attrs(sx(styles.panel)).children(
-							h.input
-								.attrs({
-									type: "search",
-									placeholder: "Filter by…",
-									"aria-label": "Find a property",
-									...sx(styles.field),
-								})
-								.value(model.query)
-								.on("input", ({ value }) => FilterBarMessage.UpdatedQuery({ query: value })),
-							h.div.attrs(sx(styles.choices)).children(
-								...addable.map((p) =>
-									h.button
-										.key(p.key)
-										.attrs({ type: "button", ...sx(styles.property) })
-										.on("click", FilterBarMessage.AddedCondition({ key: p.key }))
-										.children(
-											h.span.attrs({ "aria-hidden": "true", ...sx(styles.kindGlyph) }).children(kindGlyph[p.kind]),
-											p.label,
-										),
-								),
-								addable.length === 0 && h.span.attrs(sx(styles.note)).children("No matches"),
-							),
-						),
-					],
+					children: [propertyPicker(undefined)],
 				}),
-				filter.conditions.length > 0 &&
+				parts > 0 &&
 					h.button
 						.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 						.on("click", FilterBarMessage.ClearedFilter())
@@ -974,7 +1151,7 @@ export const FilterBar = Html.component({
 						.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary", emphasis: "soft" })) })
 						.on("click", FilterBarMessage.ClickedSaveView())
 						.children(active?.shared === true ? "Save for everyone" : "Save"),
-				filter.conditions.length > 0 &&
+				parts > 0 &&
 					props.locked === undefined &&
 					props.saveAs !== false &&
 					h.div.key("save-view").attrs(sx(styles.saveView)).children(
@@ -1024,7 +1201,7 @@ export const FilterBar = Html.component({
 					h.span
 						.attrs({ role: "status", ...sx(styles.count) })
 						.children(
-							formatCount(props.count, filter.conditions.length > 0, props.locale),
+							formatCount(props.count, !isEmptyFilter(filter), props.locale),
 						),
 			),
 		)
@@ -1076,7 +1253,7 @@ export const sortable = (field: Property) => valueKind(field) !== "attachment"
 
 const TITLE_FIELD: Property = { key: "title", label: "Title", kind: "text" }
 
-export const ViewToolbarAction = Schema.Literals(["editFields"])
+export const ViewToolbarAction = Schema.Literals(["editFields", "shareViews"])
 export type ViewToolbarAction = typeof ViewToolbarAction.Type
 
 export const ViewToolbarProps = Schema.Struct({
@@ -1102,8 +1279,11 @@ export const ViewToolbarProps = Schema.Struct({
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
-	/** "editFields" offers New field and Edit field in the Fields menu */
-	can: Schema.optional(Can(["editFields"])),
+	/**
+	 * "editFields" offers New field and Edit field in the Fields menu; "shareViews" offers sharing a
+	 * saved view with everyone, and making a shared one private again
+	 */
+	can: Schema.optional(Can(["editFields", "shareViews"])),
 })
 export type ViewToolbarProps = typeof ViewToolbarProps.Type
 
@@ -1111,6 +1291,13 @@ export const ViewToolbarModel = Schema.Struct({
 	/** the Save as new popover is open */
 	naming: Schema.Boolean,
 	name: Schema.String,
+	/** the saved view whose tab is a name field now, and what's typed in it */
+	renaming: Schema.optional(Schema.NullOr(Schema.String)),
+	rename: Schema.optional(Schema.String),
+	/** the saved view waiting for its delete to be confirmed */
+	deleting: Schema.optional(Schema.NullOr(Schema.String)),
+	/** the sort panel is open */
+	sorting: Schema.optional(Schema.Boolean),
 	saving: Schema.NullOr(Schema.String),
 	saveError: Schema.NullOr(Schema.String),
 	/** a per-instance prefix for save requests, re-seeded on restore; `seq` counts requests under it */
@@ -1127,6 +1314,15 @@ export const ViewToolbarMessage = UiSchema.TaggedEnum({
 	PickedSortField: { key: Schema.String },
 	PickedSortDirection: { direction: SortDirection },
 	PickedClearSort: {},
+	/** the sort panel opened or closed */
+	ToggledSortPanel: { open: Schema.Boolean },
+	/** a sort level's field or direction changed, it moved, or it went */
+	ChangedSortField: { index: Schema.Number, key: Schema.String },
+	ChangedSortDirection: { index: Schema.Number, direction: SortDirection },
+	ClickedMoveSortUp: { index: Schema.Number },
+	ClickedRemoveSort: { index: Schema.Number },
+	/** a field added as the last sort level */
+	PickedAddSort: { key: Schema.String },
 	PickedGroup: { key: Schema.NullOr(Schema.String) },
 	ToggledField: { key: Schema.String, shown: Schema.Boolean },
 	PickedShowAllFields: {},
@@ -1141,7 +1337,19 @@ export const ViewToolbarMessage = UiSchema.TaggedEnum({
 	SubmittedNewView: { label: Schema.optional(Schema.String) },
 	SettledNewView: { outcome: Outcome },
 	ClickedResetView: {},
+	/** the delete itself: from the confirmation, or an agent a person approved */
 	ClickedDeleteView: { view: Schema.String },
+	/** "Delete view" in a view's menu: asks to confirm first */
+	PickedDeleteView: { view: Schema.String },
+	ClickedKeepView: {},
+	ClickedRenameView: { view: Schema.String },
+	UpdatedRename: { name: Schema.String },
+	/** Enter or leaving the name field keeps the new name; an agent names the view and the name */
+	SubmittedRename: { view: Schema.optional(Schema.String), label: Schema.optional(Schema.String) },
+	/** Escape in the name field: keep the old name */
+	CancelledRename: {},
+	ClickedDuplicateView: { view: Schema.String },
+	ClickedShareView: { view: Schema.String, shared: Schema.Boolean },
 })
 export type ViewToolbarMessage = typeof ViewToolbarMessage.Type
 
@@ -1160,6 +1368,10 @@ export const ViewToolbarEvents = UiSchema.TaggedEnum({
 	},
 	/** delete this saved view */
 	RequestedDeleteView: { view: Schema.String },
+	/** give this saved view a new name; pass the renamed view back in `views` */
+	RequestedRenameView: { view: Schema.String, label: Schema.String },
+	/** share this saved view with everyone (true), or make it the person's own again (false) */
+	RequestedShareView: { view: Schema.String, shared: Schema.Boolean },
 	/** open the field editor on this field, or on a new one (null) */
 	RequestedEditField: { key: Schema.NullOr(Schema.String) },
 })
@@ -1240,10 +1452,7 @@ const ViewToolbarAgent = Agent.contract({
 			const view = toolbarView(props)
 			return {
 				view,
-				filter: view.filter.conditions.flatMap((c) => {
-					const field = fieldIn(props, c.key)
-					return field === undefined ? [] : [describeCondition(field, c, props.locale)]
-				}),
+				filter: describeFilter([TITLE_FIELD, ...props.fields], view.filter, props.locale),
 				sort: describeSort(props, view),
 				layouts: [...offeredLayouts(props)],
 				active: props.active ?? null,
@@ -1300,6 +1509,30 @@ const ViewToolbarAgent = Agent.contract({
 			description: "Delete a saved view",
 			consequential: true,
 			enabled: (_model, props) => props.locked === undefined && (props.views ?? []).length > 0,
+			targetOf: (_model, _props, message: { readonly view: string }) => ({ view: message.view }),
+		},
+		SubmittedRename: {
+			description: "Rename a saved view: { view: its id, label: the new name }",
+			enabled: (_model, props) => props.locked === undefined && (props.views ?? []).length > 0,
+			check: (_model, props, message: { readonly view?: string | undefined; readonly label?: string | undefined }) =>
+				message.view === undefined || !(props.views ?? []).some((v) => v.id === message.view)
+					? `There's no view ${message.view ?? ""}.`
+					: (message.label ?? "").trim() === ""
+						? "Give the view a name."
+						: undefined,
+		},
+		ClickedDuplicateView: {
+			description: "Copy a saved view as a new view named after it",
+			enabled: (_model, props) => props.locked === undefined && (props.views ?? []).length > 0,
+			check: (_model, props, message: { readonly view: string }) =>
+				(props.views ?? []).some((v) => v.id === message.view) ? undefined : `There's no view ${message.view}.`,
+		},
+		ClickedShareView: {
+			description: "Share a saved view with everyone (shared: true), or make it private again (false)",
+			consequential: true,
+			enabled: (_model, props) => props.locked === undefined && allows(props.can, "shareViews"),
+			check: (_model, props, message: { readonly view: string }) =>
+				(props.views ?? []).some((v) => v.id === message.view) ? undefined : `There's no view ${message.view}.`,
 			targetOf: (_model, _props, message: { readonly view: string }) => ({ view: message.view }),
 		},
 		PickedEditField: {
@@ -1440,8 +1673,76 @@ const bar = stylex.create({
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	row: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm },
 	saveAs: { display: "contents" },
+	renameInput: {
+		width: "14ch",
+		cursor: "text",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	confirm: { flexWrap: "wrap" },
+	confirmText: { color: color.fg, fontWeight: 500, whiteSpace: "nowrap" },
+	sortPopover: { maxWidth: "calc(100vw - 16px)" },
+	sortList: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
+	sortRow: {
+		display: "grid",
+		gridTemplateColumns: "56px minmax(0, 1fr) minmax(0, 0.8fr) auto auto",
+		alignItems: "center",
+		gap: space.xs,
+		minWidth: { default: 380, "@media (max-width: 479px)": 0 },
+	},
+	sortRank: { color: color.faint, fontSize: font.xs, whiteSpace: "nowrap" },
+	sortField: { minWidth: 0 },
+	sortDirection: { minWidth: 0 },
+	sortFoot: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+	sortAdd: { width: "auto", flexGrow: 1, maxWidth: 220, color: color.muted },
+	iconButton: {
+		display: "inline-flex",
+		alignItems: "center",
+		justifyContent: "center",
+		width: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: 28, "@media (pointer: coarse)": 40 },
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", ":hover:not([aria-disabled])": color.hover },
+		color: { default: color.muted, ":hover:not([aria-disabled])": color.fg },
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		cursor: { default: "pointer", ":is([aria-disabled])": "default" },
+		opacity: { default: 1, ":is([aria-disabled])": 0.35 },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
 })
 
+/** How a direction reads for a field: "A → Z" for text, "1 → 9" for numbers, "Old → new" for dates. */
+const directionLabel = (field: Property | undefined, direction: "asc" | "desc") => {
+	const kind = field === undefined ? "text" : valueKind(field)
+	const [from, to] =
+		kind === "number" || kind === "rating"
+			? ["1", "9"]
+			: kind === "date"
+				? ["Old", "new"]
+				: kind === "checkbox"
+					? ["☐", "☑"]
+					: kind === "select" || kind === "person"
+						? ["First", "last"]
+						: ["A", "Z"]
+	return direction === "asc" ? `${from} → ${to}` : `${to.charAt(0).toUpperCase()}${to.slice(1)} → ${from.toLowerCase()}`
+}
+
+
+const RenameInput = Html.ref("ViewToolbar.rename", "input")
+const ViewTab = Html.ref("ViewToolbar.tab", "button")
+const silent = () => Component.noop
+
+/** "Pipeline copy", then "Pipeline copy 2", so a duplicate never takes a name in use. */
+export const copyName = (label: string, taken: ReadonlyArray<string>) => {
+	const base = `${label} copy`
+	const lower = new Set(taken.map((t) => t.toLowerCase()))
+	if (!lower.has(base.toLowerCase())) return base
+	let n = 2
+	while (lower.has(`${base} ${n}`.toLowerCase())) n++
+	return `${base} ${n}`
+}
 
 export const ViewToolbar = Html.component({
 	name: "ViewToolbar",
@@ -1449,9 +1750,29 @@ export const ViewToolbar = Html.component({
 	model: ViewToolbarModel,
 	message: ViewToolbarMessage,
 	events: ViewToolbarEvents,
-	restore: (model) => ({ ...model, naming: false, saving: null, nonce: makeRequestNonce(), seq: 0 }),
+	restore: (model) => ({
+		...model,
+		naming: false,
+		saving: null,
+		renaming: null,
+		deleting: null,
+		sorting: false,
+		nonce: makeRequestNonce(),
+		seq: 0,
+	}),
 }).make({
-	init: () => ({ naming: false, name: "", saving: null, saveError: null, nonce: makeRequestNonce(), seq: 0 }),
+	init: () => ({
+		naming: false,
+		name: "",
+		saving: null,
+		saveError: null,
+		renaming: null,
+		rename: "",
+		deleting: null,
+		sorting: false,
+		nonce: makeRequestNonce(),
+		seq: 0,
+	}),
 	subscriptions: ($) => {
 		const outcome = $.props.outcome
 		return [
@@ -1492,6 +1813,30 @@ export const ViewToolbar = Html.component({
 			PickedSortDirection: ({ direction }) =>
 				primary === undefined ? $.model : change({ ...view, sort: [{ ...primary, direction }, ...view.sort.slice(1)] }),
 			PickedClearSort: () => change({ ...view, sort: [] }),
+			ToggledSortPanel: ({ open }) => (open === (model.sorting === true) ? $.model : $.evolve({ sorting: open })),
+			ChangedSortField: ({ index, key }) => {
+				const level = view.sort[index]
+				if (level === undefined || fieldIn(props, key) === undefined) return $.model
+				// a field sorts once: picking one already in the stack moves it here
+				const rest = view.sort.filter((s, i) => i === index || s.key !== key)
+				return change({ ...view, sort: rest.map((s) => (s === level ? { ...s, key } : s)) })
+			},
+			ChangedSortDirection: ({ index, direction }) =>
+				view.sort[index] === undefined
+					? $.model
+					: change({ ...view, sort: view.sort.map((s, i) => (i === index ? { ...s, direction } : s)) }),
+			ClickedMoveSortUp: ({ index }) => {
+				if (index <= 0 || index >= view.sort.length) return $.model
+				const next = [...view.sort]
+				const [moved] = next.splice(index, 1)
+				next.splice(index - 1, 0, moved!)
+				return change({ ...view, sort: next })
+			},
+			ClickedRemoveSort: ({ index }) => change({ ...view, sort: view.sort.filter((_, i) => i !== index) }),
+			PickedAddSort: ({ key }) =>
+				fieldIn(props, key) === undefined || view.sort.some((s) => s.key === key)
+					? $.model
+					: change({ ...view, sort: [...view.sort, { key, direction: "asc" }] }),
 			PickedGroup: ({ key }) => {
 				if (key === null) return change({ ...view, groupBy: null })
 				const field = props.fields.find((f) => f.key === key)
@@ -1538,8 +1883,53 @@ export const ViewToolbar = Html.component({
 			ClickedResetView: () => (active === undefined ? $.model : change(viewOf(active.view, active.view.layout))),
 			ClickedDeleteView: ({ view: id }) =>
 				props.locked !== undefined || !(props.views ?? []).some((v) => v.id === id)
+					? $.evolve({ deleting: null })
+					: $.evolve({ deleting: null }).emit(ViewToolbarEvents.RequestedDeleteView({ view: id })),
+			// a saved view can't come back, so the menu asks first
+			PickedDeleteView: ({ view: id }) =>
+				props.locked !== undefined || !(props.views ?? []).some((v) => v.id === id)
 					? $.model
-					: $.emit(ViewToolbarEvents.RequestedDeleteView({ view: id })),
+					: $.evolve({ deleting: id, renaming: null }),
+			ClickedKeepView: () => $.evolve({ deleting: null }),
+			ClickedRenameView: ({ view: id }) => {
+				const saved = (props.views ?? []).find((v) => v.id === id)
+				if (saved === undefined || props.locked !== undefined) return $.model
+				return $.evolve({ renaming: id, rename: saved.label, deleting: null }).run(
+					HtmlCommand.focus(RenameInput, silent),
+				)
+			},
+			UpdatedRename: ({ name }) => (model.renaming == null ? $.model : $.evolve({ rename: name })),
+			SubmittedRename: ({ view: named, label: typed }) => {
+				const id = named ?? model.renaming
+				if (id == null) return $.model
+				const saved = (props.views ?? []).find((v) => v.id === id)
+				const label = (typed ?? model.rename ?? "").trim()
+				// focus goes back to the tab the name field stood in; an agent's rename moves no focus
+				const closed = $.evolve({ renaming: null, rename: "" })
+				const done = model.renaming === id ? closed.run(HtmlCommand.focus(ViewTab.at(id), silent)) : closed
+				// an empty or unchanged name keeps the old one
+				return saved === undefined || label === "" || label === saved.label || props.locked !== undefined
+					? done
+					: done.emit(ViewToolbarEvents.RequestedRenameView({ view: id, label }))
+			},
+			CancelledRename: () => {
+				const id = model.renaming
+				if (id == null) return $.model
+				return $.evolve({ renaming: null, rename: "" }).run(HtmlCommand.focus(ViewTab.at(id), silent))
+			},
+			ClickedDuplicateView: ({ view: id }) => {
+				const saved = (props.views ?? []).find((v) => v.id === id)
+				if (saved === undefined || props.locked !== undefined) return $.model
+				const label = copyName(saved.label, (props.views ?? []).map((v) => v.label))
+				// the active view duplicates as shown, unsaved changes included; another as it was saved
+				const config = id === props.active ? view : viewOf(saved.view, saved.view.layout)
+				return $.emit(ViewToolbarEvents.RequestedSaveView({ view: null, label, config }))
+			},
+			ClickedShareView: ({ view: id, shared }) => {
+				const saved = (props.views ?? []).find((v) => v.id === id)
+				if (saved === undefined || props.locked !== undefined || !allows(props.can, "shareViews")) return $.model
+				return (saved.shared === true) === shared ? $.model : $.emit(ViewToolbarEvents.RequestedShareView({ view: id, shared }))
+			},
 		})
 	},
 	view: (h, model) => {
@@ -1561,6 +1951,10 @@ export const ViewToolbar = Html.component({
 		const worthSaving = active === undefined && !sameView(view, viewOf({ layout: view.layout }))
 		// saving needs somewhere to keep views: a toolbar given no `views` offers none
 		const offerSaveAs = editable && props.views !== undefined && (unsaved || worthSaving)
+		const deleting = model.deleting == null ? undefined : (props.views ?? []).find((v) => v.id === model.deleting)
+		const sortId = h.id("sort")
+		const sortable_ = [TITLE_FIELD, ...props.fields.filter(sortable)]
+		const unsorted = sortable_.filter((f) => !view.sort.some((s) => s.key === f.key))
 
 		const menuEvents = (handlers: {
 			readonly Picked?: (value: string) => ViewToolbarMessage | undefined
@@ -1717,10 +2111,31 @@ export const ViewToolbar = Html.component({
 					emphasis: "ghost",
 					size: "sm",
 					align: "end",
-					entries: [{ _tag: "Item", value: "delete-view", label: "Delete view", tone: "danger" }],
+					entries: [
+						{ _tag: "Item", value: "rename-view", label: "Rename" },
+						{ _tag: "Item", value: "duplicate-view", label: "Duplicate" },
+						...(allows(props.can, "shareViews")
+							? [
+									active.shared === true
+										? ({ _tag: "Item", value: "unshare-view", label: "Make private" } as const)
+										: ({ _tag: "Item", value: "share-view", label: "Share with everyone" } as const),
+								]
+							: []),
+						{ _tag: "Separator" },
+						{ _tag: "Item", value: "delete-view", label: "Delete view", tone: "danger" },
+					],
 				},
 				onEmit: menuEvents({
-					Picked: (value) => (value === "delete-view" ? ViewToolbarMessage.ClickedDeleteView({ view: active.id }) : undefined),
+					Picked: (value) =>
+						value === "delete-view"
+							? ViewToolbarMessage.PickedDeleteView({ view: active.id })
+							: value === "rename-view"
+								? ViewToolbarMessage.ClickedRenameView({ view: active.id })
+								: value === "duplicate-view"
+									? ViewToolbarMessage.ClickedDuplicateView({ view: active.id })
+									: value === "share-view" || value === "unshare-view"
+										? ViewToolbarMessage.ClickedShareView({ view: active.id, shared: value === "share-view" })
+										: undefined,
 				}),
 			})
 
@@ -1768,14 +2183,42 @@ export const ViewToolbar = Html.component({
 				(props.views ?? []).length > 0
 					? h.nav.attrs({ "aria-label": `${props.label} views`, ...sx(bar.tabs) }).children(
 							...(props.views ?? []).map((v) =>
-								h.button
+								model.renaming === v.id
+									? h.input
+											.key(`rename-${v.id}`)
+											.ref(RenameInput)
+											.attrs({
+												type: "text",
+												"aria-label": `Rename ${v.label}`,
+												enterkeyhint: "done",
+												...sx(bar.tab, bar.tabActive, bar.renameInput),
+											})
+											.value(model.rename ?? v.label)
+											.on("input", ({ value }) => ViewToolbarMessage.UpdatedRename({ name: value }))
+											.on(
+												"keydown",
+												({ key, composing }) =>
+													composing
+														? undefined
+														: key === "Enter"
+															? ViewToolbarMessage.SubmittedRename({})
+															: key === "Escape"
+																? ViewToolbarMessage.CancelledRename()
+																: undefined,
+												{ preventDefault: true },
+											)
+											.on("blur", ViewToolbarMessage.SubmittedRename({}))
+									: h.button
 									.key(v.id)
+									.ref(ViewTab.at(v.id))
 									.attrs({
 										type: "button",
 										"aria-current": v.id === props.active ? "true" : undefined,
+										title: v.id === props.active && editable ? "Double-click to rename" : undefined,
 										...sx(bar.tab, v.id === props.active && bar.tabActive),
 									})
 									.on("click", ViewToolbarMessage.ClickedView({ view: v.id }))
+									.on("dblclick", () => (v.id === props.active && editable ? ViewToolbarMessage.ClickedRenameView({ view: v.id }) : undefined))
 									.children(
 										v.label,
 										v.shared === true &&
@@ -1793,7 +2236,21 @@ export const ViewToolbar = Html.component({
 							),
 						)
 					: h.span.attrs(sx(bar.tabs)),
-				h.div.attrs(sx(bar.actions)).children(...saveActions(), saveAs),
+				deleting !== undefined
+					? h.div.key("confirm-delete").attrs({ role: "alert", ...sx(bar.actions, bar.confirm) }).children(
+							h.span.attrs(sx(bar.confirmText)).children(
+								deleting.shared === true ? `Delete “${deleting.label}” for everyone?` : `Delete “${deleting.label}”?`,
+							),
+							h.button
+								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+								.on("click", ViewToolbarMessage.ClickedKeepView())
+								.children("Keep"),
+							h.button
+								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "danger" })) })
+								.on("click", ViewToolbarMessage.ClickedDeleteView({ view: deleting.id }))
+								.children("Delete view"),
+						)
+					: h.div.attrs(sx(bar.actions)).children(...saveActions(), saveAs),
 				viewMenu,
 				props.locked !== undefined && h.span.attrs(sx(bar.locked)).children(props.locked),
 				layouts.length > 1 && !alone && h.span.attrs({ "aria-hidden": "true", ...sx(bar.divider, bar.wide) }),
@@ -1819,26 +2276,88 @@ export const ViewToolbar = Html.component({
 					}),
 				),
 				h.div.attrs(sx(bar.menus)).children(
-					Menu(h, {
-						key: "sort",
-						props: {
-							label:
-								sortField === undefined || primary === undefined
-									? "Sort"
-									: `Sort: ${sortField.label} ${primary.direction === "asc" ? "↑" : "↓"}${view.sort.length > 1 ? ` +${view.sort.length - 1}` : ""}`,
-							emphasis: primary === undefined ? "ghost" : "outline",
-							size: "sm",
-							align: "end",
-							entries: sortEntries,
-						},
-						onEmit: menuEvents({
-							Picked: (value) => (value === "clear-sort" ? ViewToolbarMessage.PickedClearSort() : undefined),
-							PickedRadio: (group, value) =>
-								group === "sort-field"
-									? ViewToolbarMessage.PickedSortField({ key: value })
-									: ViewToolbarMessage.PickedSortDirection({ direction: value === "desc" ? "desc" : "asc" }),
+					h.div.key("sort").attrs(sx(bar.saveAs)).children(
+						PopoverTrigger(h, {
+							target: sortId,
+							style: buttonStyle({ size: "sm", emphasis: primary === undefined ? "ghost" : "outline" }),
+						}).children(
+							sortField === undefined || primary === undefined
+								? "Sort"
+								: `Sort: ${sortField.label} ${primary.direction === "asc" ? "↑" : "↓"}${view.sort.length > 1 ? ` +${view.sort.length - 1}` : ""}`,
+						),
+						Popover(h, {
+							id: sortId,
+							open: model.sorting === true,
+							placement: "bottom-end",
+							onToggle: (open) => ViewToolbarMessage.ToggledSortPanel({ open }),
+							label: "Sort",
+							style: bar.sortPopover,
+							children: [
+								h.div.attrs(sx(bar.panel)).children(
+									h.p.attrs(sx(bar.panelTitle)).children("Sort"),
+									view.sort.length === 0
+										? h.p.attrs(sx(bar.panelHint)).children("Records show in the order they were added. Add a field to sort by.")
+										: h.ol.attrs({ "aria-label": "Sort order", ...sx(bar.sortList) }).children(
+												...view.sort.map((level, index) => {
+													const field = fieldIn(props, level.key)
+													const name = field?.label ?? level.key
+													return h.li.key(`${index}:${level.key}`).attrs(sx(bar.sortRow)).children(
+														h.span.attrs({ "aria-hidden": "true", ...sx(bar.sortRank) }).children(index === 0 ? "Sort by" : "then by"),
+														h.select
+															.attrs({ "aria-label": `Sort level ${index + 1} field`, ...sx(bar.input, bar.sortField) })
+															.value(level.key)
+															.on("change", ({ value }) => ViewToolbarMessage.ChangedSortField({ index, key: value }))
+															.children(
+																...sortable_
+																	.filter((f) => f.key === level.key || !view.sort.some((s) => s.key === f.key))
+																	.map((f) => h.option.key(f.key).attrs({ value: f.key }).children(f.label)),
+															),
+														h.select
+															.attrs({ "aria-label": `${name} order`, ...sx(bar.input, bar.sortDirection) })
+															.value(level.direction)
+															.on("change", ({ value }) =>
+																ViewToolbarMessage.ChangedSortDirection({ index, direction: value === "desc" ? "desc" : "asc" }),
+															)
+															.children(
+																h.option.attrs({ value: "asc" }).children(directionLabel(field, "asc")),
+																h.option.attrs({ value: "desc" }).children(directionLabel(field, "desc")),
+															),
+														h.button
+															.attrs({
+																type: "button",
+																"aria-label": `Sort by ${name} first`,
+																"aria-disabled": index === 0 ? "true" : undefined,
+																...sx(bar.iconButton),
+															})
+															.on("click", () => (index === 0 ? undefined : ViewToolbarMessage.ClickedMoveSortUp({ index })))
+															.children("↑"),
+														h.button
+															.attrs({ type: "button", "aria-label": `Stop sorting by ${name}`, ...sx(bar.iconButton) })
+															.on("click", ViewToolbarMessage.ClickedRemoveSort({ index }))
+															.children("×"),
+													)
+												}),
+											),
+									h.div.attrs(sx(bar.sortFoot)).children(
+										unsorted.length > 0 &&
+											h.select
+												.attrs({ "aria-label": "Add a sort", ...sx(bar.input, bar.sortAdd) })
+												.value("")
+												.on("change", ({ value }) => (value === "" ? undefined : ViewToolbarMessage.PickedAddSort({ key: value })))
+												.children(
+													h.option.attrs({ value: "" }).children(view.sort.length === 0 ? "+ Add a sort" : "+ Then by…"),
+													...unsorted.map((f) => h.option.key(f.key).attrs({ value: f.key }).children(f.label)),
+												),
+										view.sort.length > 0 &&
+											h.button
+												.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+												.on("click", ViewToolbarMessage.PickedClearSort())
+												.children("Clear sort"),
+									),
+								),
+							],
 						}),
-					}),
+					),
 					groupingLayouts.includes(view.layout) &&
 						groupFields.length > 0 &&
 						Menu(h, {
@@ -1883,7 +2402,7 @@ export const ViewToolbar = Html.component({
 					props.count !== undefined &&
 						h.span
 							.attrs({ role: "status", ...sx(bar.count) })
-							.children(formatCount(props.count, view.filter.conditions.length > 0, props.locale)),
+							.children(formatCount(props.count, !isEmptyFilter(view.filter), props.locale)),
 				),
 			),
 		)

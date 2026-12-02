@@ -292,6 +292,12 @@ export const IssuesPageNoDeps = Html.component({
 					SelectedView: ({ view }) => IssuesPageMessage.SelectedView({ view }),
 					RequestedSaveView: (e) => IssuesPageMessage.RequestedSaveView(e),
 					RequestedDeleteView: ({ view }) => IssuesPageMessage.RequestedDeleteView({ view }),
+					// a rename saves the view under its new name, as it was saved
+					RequestedRenameView: ({ view: id, label }) => {
+						const renamed = views.find((v) => v.id === id)
+						return renamed === undefined ? undefined : IssuesPageMessage.RequestedSaveView({ view: id, label, config: renamed.view })
+					},
+					RequestedShareView: () => undefined,
 					RequestedEditField: () => undefined,
 				},
 			})),

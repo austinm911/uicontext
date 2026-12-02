@@ -7,6 +7,7 @@ import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
 import {
 	describeCondition,
+	describeFilter,
 	Filter,
 	FilterBar,
 	FilterBarEvents,
@@ -80,6 +81,28 @@ describe("matches", () => {
 		).toBe(true)
 	})
 
+	it("counts a group as one condition, with its own all or any", () => {
+		// Todo, and (flagged or estimate 5 or more)
+		const filter: Filter = {
+			match: "all",
+			conditions: [{ key: "status", op: "is", value: ["todo"] }],
+			groups: [
+				{
+					match: "any",
+					conditions: [
+						{ key: "flagged", op: "is", value: true },
+						{ key: "estimate", op: "gte", value: 5 },
+					],
+				},
+			],
+		}
+		expect(ids(filter)).toEqual(["i1"])
+		expect(ids({ ...filter, match: "any" })).toEqual(["i1", "i2", "i3"])
+		// a group with nothing to test filters nothing, as an empty condition doesn't
+		expect(ids({ match: "all", conditions: [], groups: [{ match: "all", conditions: [] }] })).toEqual(["i1", "i2", "i3"])
+		expect(describeFilter(properties, filter)).toEqual(["Status is any of Todo", "any of: Flagged is checked; Estimate ≥ 5"])
+	})
+
 	it("describes a condition in words", () => {
 		expect(describeCondition(properties[0]!, { key: "status", op: "is", value: ["todo", "done"] })).toBe(
 			"Status is any of Todo, Done",
@@ -118,6 +141,40 @@ describe("FilterBar logic", () => {
 			}),
 		)
 		expect(s.model.open).toBe("1")
+	})
+
+	it("adds a group, fills it, switches its match, and drops it when it empties", () => {
+		const s = Story.start(FilterBar, props())
+		s.send(FilterBarMessage.AddedGroup())
+		const top = { match: "all" as const, conditions: [{ key: "status", op: "is" as const, value: ["todo"] }] }
+		s.emitted(FilterBarEvents.ChangedFilter({ filter: { ...top, groups: [{ match: "any", conditions: [] }] } }))
+		// the group's field picker opens next
+		expect(s.model.open).toBe("gadd0")
+		const empty = Story.start(FilterBar, props({ filter: { ...top, groups: [{ match: "any", conditions: [] }] } }))
+		empty.send(FilterBarMessage.AddedCondition({ key: "flagged", group: 0 }))
+		empty.emitted(
+			FilterBarEvents.ChangedFilter({
+				filter: { ...top, groups: [{ match: "any", conditions: [{ key: "flagged", op: "is", value: true }] }] },
+			}),
+		)
+		expect(empty.model.open).toBe("g0:0")
+		const one = { ...top, groups: [{ match: "any" as const, conditions: [{ key: "flagged", op: "is" as const, value: true }] }] }
+		const bar = Story.start(FilterBar, props({ filter: one }))
+		bar.send(FilterBarMessage.ChangedValue({ index: 0, value: false, group: 0 }))
+		bar.emitted(
+			FilterBarEvents.ChangedFilter({
+				filter: { ...top, groups: [{ match: "any", conditions: [{ key: "flagged", op: "is", value: false }] }] },
+			}),
+		)
+		bar.send(FilterBarMessage.ChangedMatch({ match: "all", group: 0 }))
+		bar.emitted(FilterBarEvents.ChangedFilter({ filter: { ...top, groups: [{ ...one.groups[0]!, match: "all" }] } }))
+		// removing a group's last condition removes the group
+		bar.send(FilterBarMessage.RemovedCondition({ index: 0, group: 0 }))
+		bar.emitted(FilterBarEvents.ChangedFilter({ filter: top }))
+		bar.send(FilterBarMessage.RemovedGroup({ group: 0 }))
+		bar.emitted(FilterBarEvents.ChangedFilter({ filter: top }))
+		bar.send(FilterBarMessage.ClearedFilter())
+		bar.emitted(FilterBarEvents.ChangedFilter({ filter: { match: "all", conditions: [] } }))
 	})
 
 	it("ticks a choice, changes the operator, and removes a condition", () => {

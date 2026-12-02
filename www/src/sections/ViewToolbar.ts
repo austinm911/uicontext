@@ -394,6 +394,8 @@ const Message = UiSchema.TaggedEnum({
 		request: Schema.optional(Schema.String),
 	},
 	RequestedDeleteViewToolbar: { view: Schema.String },
+	RequestedRenameViewToolbar: { view: Schema.String, label: Schema.String },
+	RequestedShareViewToolbar: { view: Schema.String, shared: Schema.Boolean },
 	RequestedEditFieldToolbar: { key: Schema.NullOr(Schema.String) },
 	RequestedSaveFieldEditor: { request: Schema.String, field: Property },
 	RequestedDeleteFieldEditor: { request: Schema.String, key: Schema.String },
@@ -462,6 +464,13 @@ export const ViewToolbarSection = Html.component({
 				said: "Deleted the view",
 			})
 		},
+		RequestedRenameViewToolbar: ($, { view, label }) =>
+			$.evolve({ views: (all) => all.map((v) => (v.id === view ? { ...v, label } : v)), said: `Renamed to ${label}` }),
+		RequestedShareViewToolbar: ($, { view, shared }) =>
+			$.evolve({
+				views: (all) => all.map((v) => (v.id === view ? { ...v, shared } : v)),
+				said: shared ? "Shared the view with everyone" : "Made the view private",
+			}),
 		RequestedEditFieldToolbar: ($, { key }) => $.evolve({ editing: key ?? "", outcome: null }),
 		RequestedSaveFieldEditor: ($, { request, field }) =>
 			$.evolve({ outcome: pending(request), save: field, remove: null }).run(AnswerField.make({ request })),
@@ -498,7 +507,7 @@ export const ViewToolbarSection = Html.component({
 						active: model.active,
 						layouts: ["table", "list", "board", "calendar", "gallery", "timeline"],
 						count: { shown: shown.length, total: deals.length },
-						can: ["editFields"],
+						can: ["editFields", "shareViews"],
 						locale: "en-US",
 					},
 					onEmit: {
@@ -506,6 +515,8 @@ export const ViewToolbarSection = Html.component({
 						SelectedView: ({ view }) => Message.SelectedViewToolbar({ view }),
 						RequestedSaveView: (e) => Message.RequestedSaveViewToolbar(e),
 						RequestedDeleteView: ({ view }) => Message.RequestedDeleteViewToolbar({ view }),
+						RequestedRenameView: (e) => Message.RequestedRenameViewToolbar(e),
+						RequestedShareView: (e) => Message.RequestedShareViewToolbar(e),
 						RequestedEditField: ({ key }) => Message.RequestedEditFieldToolbar({ key }),
 					},
 				}),
@@ -528,6 +539,8 @@ export const ViewToolbarSection = Html.component({
 						SelectedView: () => undefined,
 						RequestedSaveView: () => undefined,
 						RequestedDeleteView: () => undefined,
+						RequestedRenameView: () => undefined,
+						RequestedShareView: () => undefined,
 						RequestedEditField: () => undefined,
 					},
 				}),

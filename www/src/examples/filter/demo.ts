@@ -41,6 +41,9 @@ const Message = UiSchema.TaggedEnum({
 	RequestedIssueView: { view: View },
 	SelectedSavedView: { view: Schema.String },
 	RequestedSaveIssueView: { view: Schema.NullOr(Schema.String), label: Schema.String, config: View },
+	RequestedRenameIssueView: { view: Schema.String, label: Schema.String },
+	RequestedShareIssueView: { view: Schema.String, shared: Schema.Boolean },
+	RequestedDeleteIssueView: { view: Schema.String },
 })
 
 export const IssueViews = Html.component({
@@ -68,7 +71,20 @@ export const IssueViews = Html.component({
 		RequestedSaveIssueView: ($, { view, label, config }) => {
 			if (view !== null) return $.evolve({ views: (all) => all.map((v) => (v.id === view ? { ...v, view: config } : v)) })
 			const id = `view-${$.model.views.length + 1}`
-			return $.evolve({ views: (all) => [...all, { id, label, view: config }], active: id })
+			return $.evolve({ views: (all) => [...all, { id, label, view: config }], active: id, view: config })
+		},
+		RequestedRenameIssueView: ($, { view, label }) =>
+			$.evolve({ views: (all) => all.map((v) => (v.id === view ? { ...v, label } : v)) }),
+		RequestedShareIssueView: ($, { view, shared }) =>
+			$.evolve({ views: (all) => all.map((v) => (v.id === view ? { ...v, shared } : v)) }),
+		// deleting the view on screen moves to the first one left
+		RequestedDeleteIssueView: ($, { view }) => {
+			const views = $.model.views.filter((v) => v.id !== view)
+			const next = $.model.active === view ? (views[0] ?? null) : undefined
+			return $.evolve({
+				views,
+				...(next === undefined ? {} : { active: next?.id ?? null, view: next?.view ?? $.model.view }),
+			})
 		},
 	},
 	view: (h, { records, outcomes, views, active, view }) => {
@@ -92,12 +108,15 @@ export const IssueViews = Html.component({
 					active,
 					layouts: ["list", "board", "table"],
 					count: { shown: filterItems(records, view.filter, issueFields).length, total: records.length },
+					can: ["shareViews"],
 				},
 				onEmit: {
 					RequestedView: ({ view }) => Message.RequestedIssueView({ view }),
 					SelectedView: ({ view }) => Message.SelectedSavedView({ view }),
 					RequestedSaveView: ({ view, label, config }) => Message.RequestedSaveIssueView({ view, label, config }),
-					RequestedDeleteView: () => undefined,
+					RequestedDeleteView: ({ view }) => Message.RequestedDeleteIssueView({ view }),
+					RequestedRenameView: ({ view, label }) => Message.RequestedRenameIssueView({ view, label }),
+					RequestedShareView: ({ view, shared }) => Message.RequestedShareIssueView({ view, shared }),
 					RequestedEditField: () => undefined,
 				},
 			}),
@@ -135,4 +154,9 @@ export const IssueViews = Html.component({
 	},
 })
 
-export const example = { title: "Saved views" }
+export const example = {
+	title: "Saved views",
+	description:
+		"Switch views as tabs. Change the filter, sort or grouping and Save or Reset; rename, duplicate, share or delete a view from its menu.",
+	stage: "fill",
+}
