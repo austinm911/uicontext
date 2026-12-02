@@ -25,7 +25,7 @@ export const IssueActions = Html.component({
 	update: {
 		Picked: ($, { value }) => $.evolve({ last: value }),
 		Toggled: ($, { value, checked }) =>
-			value === "pinned" ? $.evolve({ pinned: checked }) : value === "subscribed" ? $.evolve({ subscribed: checked }) : $.model,
+			value === "pinned" ? $.evolve({ last: "", pinned: checked }) : value === "subscribed" ? $.evolve({ last: "", subscribed: checked }) : $.model,
 	},
 	view: (h, { last, pinned, subscribed }) => {
 		const entries: ReadonlyArray<MenuEntry> = [
