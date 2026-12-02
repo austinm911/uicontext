@@ -23,6 +23,7 @@ const Host = Html.component({ name: "Host", model: Schema.Struct({}), message: S
 						{ label: "Issues", value: "PAY-412, PAY-415, PAY-418" },
 						{ label: "Team", value: "Triage → Payments" },
 					],
+					digest: "issues.update:PAY-412,415,418",
 					actor: { id: "a1", name: "Scout", kind: "agent" },
 					choices: [
 						{ id: "deny", label: "Deny", dismiss: true },

@@ -648,8 +648,9 @@ const styles = stylex.create({
 		color: "inherit",
 		textDecoration: { default: "none", ":hover": "underline" },
 	},
+	// the note gives way first, so the title keeps its words
 	note: {
-		flexShrink: 1,
+		flexShrink: 100,
 		minWidth: 0,
 		overflow: "hidden",
 		textOverflow: "ellipsis",

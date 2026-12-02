@@ -561,9 +561,11 @@ const styles = stylex.create({
 	},
 	empty: { color: color.faint },
 	chips: { display: "inline-flex", alignItems: "center", gap: space.xs, minWidth: 0, overflow: "hidden" },
+	// a chip that doesn't fit shrinks and ends its label with an ellipsis, rather than being cut off
 	chip: {
 		display: "inline-flex",
-		flexShrink: 0,
+		flexShrink: 1,
+		minWidth: 0,
 		alignItems: "center",
 		gap: space.xs,
 		paddingInline: space.sm,
@@ -581,7 +583,7 @@ const styles = stylex.create({
 	},
 	number: { fontVariantNumeric: "tabular-nums" },
 	link: { color: color.accent, textDecoration: { default: "none", ":hover": "underline" } },
-	label: { overflow: "hidden", textOverflow: "ellipsis" },
+	label: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	agent: { color: color.agent, fontSize: font.xs, flexShrink: 0 },
 	spinner: {
 		display: "inline-block",
