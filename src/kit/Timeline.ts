@@ -293,6 +293,10 @@ const TimelineAgent = Agent.contract({
 const ROW = 36
 const HEAD = 44
 const TITLES = 240
+// a phone-sized timeline gives the bars the width: the titles column narrows to this
+const NARROW = "@container (max-width: 560px)"
+const titlesWidth = { default: TITLES, [NARROW]: 136 } as const
+const titlesPadding = { default: space.lg, [NARROW]: space.sm } as const
 
 const styles = stylex.create({
 	root: {
@@ -304,6 +308,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontSize: font.sm,
 		isolation: "isolate",
+		containerType: "inline-size",
 	},
 	scroller: { flexGrow: 1, minHeight: 0, overflow: "auto", outline: { default: "none", ":focus": "2px solid transparent" } },
 	canvas: { position: "relative", width: "max-content", minWidth: "100%" },
@@ -323,9 +328,12 @@ const styles = stylex.create({
 		left: 0,
 		zIndex: 4,
 		flexShrink: 0,
-		width: TITLES,
+		width: titlesWidth,
 		boxSizing: "border-box",
-		paddingInline: space.lg,
+		paddingInline: titlesPadding,
+		overflow: "hidden",
+		whiteSpace: "nowrap",
+		textOverflow: "ellipsis",
 		display: "flex",
 		alignItems: "center",
 		backgroundColor: color.panel,
@@ -361,12 +369,12 @@ const styles = stylex.create({
 		left: 0,
 		zIndex: 2,
 		flexShrink: 0,
-		width: TITLES,
+		width: titlesWidth,
 		boxSizing: "border-box",
 		display: "flex",
 		alignItems: "center",
-		gap: space.sm,
-		paddingInline: space.lg,
+		gap: { default: space.sm, [NARROW]: space.xs },
+		paddingInline: titlesPadding,
 		backgroundColor: color.panel,
 		borderInlineEndWidth: 1,
 		borderInlineEndStyle: "solid",
@@ -382,7 +390,12 @@ const styles = stylex.create({
 		textDecorationLine: { default: "none", ":hover": "underline", ":focus-visible": "underline" },
 		textUnderlineOffset: 2,
 	},
-	prefix: { flexShrink: 0, color: color.faint, fontVariantNumeric: "tabular-nums" },
+	prefix: {
+		display: { default: "inline", [NARROW]: "none" },
+		flexShrink: 0,
+		color: color.faint,
+		fontVariantNumeric: "tabular-nums",
+	},
 	track: {
 		position: "relative",
 		flexShrink: 0,
@@ -502,7 +515,9 @@ const styles = stylex.create({
 	live: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	// the rows and what's drawn over them (today, dependency lines) share this box
 	body: { position: "relative" },
-	lines: { position: "absolute", top: 0, left: TITLES, overflow: "visible", pointerEvents: "none" },
+	lines: { position: "absolute", top: 0, left: 0, overflow: "visible", pointerEvents: "none" },
+	// what's drawn over the tracks (today, dependency lines) starts where the titles end
+	over: { position: "absolute", top: 0, bottom: 0, left: titlesWidth, right: 0, pointerEvents: "none" },
 	line: { fill: "none", stroke: color.faint, strokeWidth: 1.5 },
 	lineViolated: { stroke: color.danger },
 })
@@ -862,12 +877,13 @@ export const Timeline = Html.component({
 										),
 								),
 								h.div.attrs(sx(styles.body)).children(
+									h.div.attrs({ "aria-hidden": "true", ...sx(styles.over) }).children(
 									today !== null &&
 										today >= first &&
 										today <= last &&
 										h.div
-											.attrs({ "aria-hidden": "true", title: "Today", ...sx(styles.today) })
-											.onMount(Place({ left: TITLES + x(today) + dayWidth / 2, width: 2 })),
+											.attrs({ title: "Today", ...sx(styles.today) })
+											.onMount(Place({ left: x(today) + dayWidth / 2, width: 2 })),
 									// drawn for every row, not only the rendered ones: a line's ends may be off screen
 									lines.length > 0 &&
 										h.svg
@@ -901,6 +917,7 @@ export const Timeline = Html.component({
 														)
 												}),
 											),
+									),
 									virtualList
 										.list(h.div)
 										.attrs({ role: "rowgroup" })
