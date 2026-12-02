@@ -126,6 +126,7 @@ const styles = stylex.create({
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 	},
+	keys: { display: "contents" },
 	x: { width: 14, height: 14 },
 	stroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" },
 })
@@ -134,6 +135,14 @@ type DrawerView<M> = Parameters<typeof Drawer<M>>[1]["view"]
 export type SheetParts<M> = Parameters<DrawerView<M>>[0]
 
 export type SheetSide = "right" | "left" | "bottom"
+
+/** A key pressed inside a sheet, without its modifiers' details beyond whether any was held. */
+export interface SheetKeyPress {
+	readonly key: string
+	readonly shift: boolean
+	/** Ctrl, Meta or Alt was held */
+	readonly modified: boolean
+}
 
 const swipe = { right: "right", left: "left", bottom: "down" } as const
 
@@ -157,6 +166,11 @@ export interface SheetOptions<M, C extends View.Children<M>, F extends View.Chil
 	readonly children: C
 	/** actions at the bottom, the primary one last */
 	readonly footer?: F
+	/**
+	 * keys the sheet itself answers, wherever focus is inside it (its close button included): a
+	 * message, or undefined to let the key through. Keys typed into a text field never reach it.
+	 */
+	readonly onKeyDown?: (press: SheetKeyPress) => M | undefined
 	readonly style?: Style
 }
 
@@ -195,6 +209,19 @@ export const Sheet = <M, C extends View.Children<M>, F extends View.Children<M> 
 								.attrs(sx(styles.popup, styles[side], side !== "bottom" && styles[options.size ?? "md"], options.style))
 								.children(
 									side === "bottom" && h.div.attrs({ "aria-hidden": "true", ...sx(styles.handle) }),
+									// one box around everything focusable, so the sheet's own keys reach it from the close
+									// button as from the body; `display: contents` keeps the popup's layout
+									h.div
+										.attrs(sx(styles.keys))
+										.on(
+											"keydown",
+											({ key, shift, ctrl, meta, alt, editable, composing }) =>
+												options.onKeyDown === undefined || editable || composing
+													? undefined
+													: options.onKeyDown({ key, shift, modified: ctrl || meta || alt }),
+											{ preventDefault: true },
+										)
+										.children(
 									h.header.attrs(sx(styles.header)).children(
 										h.div.attrs(sx(styles.headings)).children(
 											drawer.title(h.h2).attrs(sx(styles.title)).children(options.title),
@@ -215,6 +242,7 @@ export const Sheet = <M, C extends View.Children<M>, F extends View.Children<M> 
 									),
 									drawer.content(h.div).attrs(sx(styles.body)).children(options.children),
 									options.footer !== undefined && h.footer.attrs(sx(styles.footer)).children(options.footer),
+										),
 								),
 						),
 				),

@@ -10,7 +10,7 @@ import { CellMarks, isEmpty, readValue, ValueView } from "./Property.ts"
 
 // Peek: a record's preview beside the view it came from, so triage never leaves the list. Space on
 // a focused row or card, or a row's hover action, opens it; j and k (or the arrows) move to the
-// next and previous record without closing it; Enter opens the record's page; Escape closes it and
+// next and previous record without closing it; Mod+Enter opens the record's page; Escape closes it and
 // focus goes back to the row. It's a Sheet on the right (a bottom sheet on a phone is the Sheet's
 // own swipe), so it is modal and announced as a dialog named by the record.
 //
@@ -18,6 +18,10 @@ import { CellMarks, isEmpty, readValue, ValueView } from "./Property.ts"
 //
 //   Peek(h, { record, fields, position: { index: 3, count: 40 }, locale,
 //     onClose: Msg.ClosedPeek(), onOpen: Msg.OpenedPeekRecord(), onStep: (by) => Msg.SteppedPeek({ by }) })
+//
+// The sheet answers j, k and the arrows wherever focus is in it, the close button it focuses on open
+// included, so the keys work the moment it opens. Mod+Enter opens the record; a plain Enter stays the
+// focused button's.
 
 export interface PeekOptions<M> {
 	/** the record to show; nothing shows while it's undefined */
@@ -36,8 +40,6 @@ export interface PeekOptions<M> {
 }
 
 const styles = stylex.create({
-	head: { display: "flex", alignItems: "center", gap: space.sm, marginBottom: space.md, color: color.muted, fontSize: font.sm },
-	prefix: { fontVariantNumeric: "tabular-nums", color: color.faint },
 	note: { margin: 0, marginBottom: space.lg, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	fields: {
 		display: "grid",
@@ -61,11 +63,35 @@ const styles = stylex.create({
 	value: { display: "flex", alignItems: "center", gap: space.xs, minHeight: 32, minWidth: 0, margin: 0, fontSize: font.sm },
 	steps: { display: "flex", alignItems: "center", gap: space.xs, marginInlineEnd: "auto" },
 	position: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", paddingInline: space.xs },
-	hint: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.faint, fontSize: font.xs },
 	body: { outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.md },
 })
 
 const STEP_KEYS: Readonly<Record<string, 1 | -1>> = { j: 1, ArrowDown: 1, k: -1, ArrowUp: -1 }
+
+/**
+ * What a key does in an open peek: j, k and the arrows step, Mod+Enter opens the record. A plain
+ * Enter is left to the focused button, so Enter on the close button still closes.
+ */
+export const peekKey = <M>(
+	key: string,
+	shift: boolean,
+	modified: boolean,
+	options: Pick<PeekOptions<M>, "onOpen" | "onStep">,
+): M | undefined => {
+	if (key === "Enter") return modified && !shift ? options.onOpen : undefined
+	if (modified || shift) return undefined
+	const by = STEP_KEYS[key]
+	return by === undefined || options.onStep === undefined ? undefined : options.onStep(by)
+}
+
+/**
+ * Deprecated: the sheet now hears j and k itself (see `peekKey`), so views need no subscription.
+ * Kept until every view drops it; it listens to nothing.
+ *
+ * The document keys an open peek steps with, for a view's `subscriptions`: j, k and the arrows, unless
+ * an element took the key first (the body's own handler, a text field). Nothing listens while it's closed.
+ */
+export const PeekKeys = <M>(_open: boolean, _onStep: (by: 1 | -1) => M): false => false
 
 export const Peek = <M>(h: Html.H<M>, options: PeekOptions<M>) => {
 	const record = options.record
@@ -80,20 +106,11 @@ export const Peek = <M>(h: Html.H<M>, options: PeekOptions<M>) => {
 		title,
 		...(record?.prefix === undefined ? {} : { description: record.prefix }),
 		onRequestedClose: options.onClose,
+		// the sheet hears these wherever focus is in it, its close button (focused on open) included
+		onKeyDown: ({ key, shift, modified }) => peekKey(key, shift, modified, options),
 		children: [
 			h.div
 				.attrs(sx(styles.body))
-				.on(
-					"keydown",
-					({ key, ctrl, meta, alt, editable }) => {
-						if (editable || ctrl || meta || alt) return undefined
-						const by = STEP_KEYS[key]
-						if (by !== undefined && options.onStep !== undefined) return options.onStep(by)
-						if (key === "Enter" && options.onOpen !== undefined) return options.onOpen
-						return undefined
-					},
-					{ preventDefault: true },
-				)
 				.children(
 					record?.note !== undefined && h.p.attrs(sx(styles.note)).children(record.note),
 					h.dl.attrs(sx(styles.fields)).children(
@@ -122,12 +139,12 @@ export const Peek = <M>(h: Html.H<M>, options: PeekOptions<M>) => {
 			h.div.key("steps").attrs(sx(styles.steps)).children(
 				options.onStep !== undefined &&
 					h.button
-						.attrs({ type: "button", "aria-label": "Previous record", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
+						.attrs({ type: "button", "aria-label": "Previous record", title: "Previous (k)", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", options.onStep(-1))
 						.children("↑"),
 				options.onStep !== undefined &&
 					h.button
-						.attrs({ type: "button", "aria-label": "Next record", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
+						.attrs({ type: "button", "aria-label": "Next record", title: "Next (j)", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", options.onStep(1))
 						.children("↓"),
 				options.position !== undefined &&
@@ -140,7 +157,7 @@ export const Peek = <M>(h: Html.H<M>, options: PeekOptions<M>) => {
 					.key("open")
 					.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
 					.on("click", options.onOpen)
-					.children("Open", Kbd(h, "enter", { size: "sm" })),
+					.children("Open", Kbd(h, "mod+enter", { size: "sm" })),
 		],
 	})
 }
