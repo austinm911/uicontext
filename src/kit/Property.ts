@@ -14,6 +14,7 @@ import { color, font, radius, space } from "../tokens.stylex.ts"
 import { Outcome } from "../domain/Outcome.ts"
 import {
 	CellState,
+	isComputedKind,
 	Item,
 	OptionTone,
 	Property,
@@ -75,19 +76,128 @@ export const formatDate = (value: string, locale: string | undefined, options?: 
 	}).format(date)
 }
 
+/** The kind a field's values behave as: a rollup or formula behaves as its result; the rest as themselves. */
+export const valueKind = (property: Property): PropertyKind =>
+	isComputedKind(property.kind) ? (property.result ?? "text") : property.kind
+
+/** A short mark for each kind, as a column header or a field list shows it. */
+export const kindGlyph: Record<PropertyKind, string> = {
+	text: "Aa",
+	number: "#",
+	date: "◷",
+	select: "◉",
+	multiSelect: "☰",
+	person: "@",
+	checkbox: "☑",
+	url: "↗",
+	email: "✉",
+	phone: "☏",
+	rating: "★",
+	attachment: "⎘",
+	relation: "⇄",
+	rollup: "Σ",
+	formula: "ƒ",
+}
+
+/** Each kind's name, as a field editor offers it. */
+export const kindLabel: Record<PropertyKind, string> = {
+	text: "Text",
+	number: "Number",
+	date: "Date",
+	select: "Select",
+	multiSelect: "Multi-select",
+	person: "Person",
+	checkbox: "Checkbox",
+	url: "URL",
+	email: "Email",
+	phone: "Phone",
+	rating: "Rating",
+	attachment: "Files",
+	relation: "Relation",
+	rollup: "Rollup",
+	formula: "Formula",
+}
+
+/** A column's width by its field's kind, in pixels, until the view says otherwise. */
+export const kindWidth: Record<PropertyKind, number> = {
+	text: 220,
+	number: 110,
+	date: 130,
+	select: 150,
+	multiSelect: 200,
+	person: 170,
+	checkbox: 96,
+	url: 200,
+	email: 210,
+	phone: 150,
+	rating: 120,
+	attachment: 200,
+	relation: 200,
+	rollup: 120,
+	formula: 140,
+}
+
+/** A rating field's most stars. */
+export const ratingMax = (property: Property) => Math.max(1, Math.min(10, Math.round(property.max ?? 5)))
+
+/** A file's name from its URL: the last path segment, decoded. */
+export const fileName = (url: string) => {
+	const path = url.split(/[?#]/u)[0] ?? url
+	const last = path.split("/").filter((part) => part !== "").at(-1) ?? url
+	try {
+		return decodeURIComponent(last)
+	} catch {
+		return last
+	}
+}
+
+/** A number in the field's format: "1,234", "12.5%", "$1,200.00". */
+export const formatNumber = (property: Property, value: number, locale?: string): string => {
+	const format = property.format
+	const digits =
+		format?.decimals === undefined
+			? {}
+			: { minimumFractionDigits: format.decimals, maximumFractionDigits: format.decimals }
+	try {
+		switch (format?.style) {
+			case "integer":
+				return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)
+			case "percent":
+				return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1, ...digits }).format(value)
+			case "currency":
+				return new Intl.NumberFormat(locale, { style: "currency", currency: format.currency ?? "USD", ...digits }).format(
+					value,
+				)
+			default:
+				return new Intl.NumberFormat(locale, digits).format(value)
+		}
+	} catch {
+		return String(value)
+	}
+}
+
+/** A phone number as dialled: digits and a leading plus, for a tel: link. */
+export const dialable = (phone: string) => phone.replace(/[^\d+]/gu, "")
+
 /** A value as plain text, for screen readers, titles and agents. */
 export const formatValue = (property: Property, value: Value | undefined, locale?: string): string => {
+	if (isComputedKind(property.kind) && property.error !== undefined) return `Error: ${property.error}`
 	if (isEmpty(value)) return property.empty ?? ""
-	switch (property.kind) {
+	switch (valueKind(property)) {
 		case "select":
 		case "person":
 			return optionOf(property, String(value))?.label ?? String(value)
 		case "multiSelect":
-			return (value as ReadonlyArray<string>).map((v) => optionOf(property, v)?.label ?? v).join(", ")
+		case "relation":
+			return (Array.isArray(value) ? value : [String(value)]).map((v) => optionOf(property, v)?.label ?? v).join(", ")
+		case "attachment":
+			return (Array.isArray(value) ? value : [String(value)]).map(fileName).join(", ")
 		case "checkbox":
 			return value === true ? "Yes" : "No"
 		case "number":
-			return typeof value === "number" ? new Intl.NumberFormat(locale).format(value) : String(value)
+			return typeof value === "number" ? formatNumber(property, value, locale) : String(value)
+		case "rating":
+			return typeof value === "number" ? `${value} of ${ratingMax(property)}` : String(value)
 		case "date":
 			return formatDate(String(value), locale)
 		default:
@@ -95,8 +205,12 @@ export const formatValue = (property: Property, value: Value | undefined, locale
 	}
 }
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
+const PHONE = /^\+?[\d\s().-]{5,}$/u
+
 /** Checks a value an agent or a person sent against the property's kind and choices. */
 export const invalidValue = (property: Property, value: Value): string | undefined => {
+	if (isComputedKind(property.kind)) return `${property.label} is computed; it can't be set.`
 	if (value === null) return undefined
 	const known = (v: string) => property.options === undefined || property.options.some((o) => o.value === v)
 	switch (property.kind) {
@@ -107,14 +221,31 @@ export const invalidValue = (property: Property, value: Value): string | undefin
 				: `${String(value)} isn't a choice for ${property.label}.`
 		case "multiSelect":
 			return Array.isArray(value) && value.every(known) ? undefined : `${property.label} takes a list of its choices.`
+		case "relation":
+			if (!Array.isArray(value) || !value.every(known)) return `${property.label} takes a list of record ids it can link.`
+			return property.relation?.multiple === false && value.length > 1
+				? `${property.label} links one record.`
+				: undefined
+		case "attachment":
+			return Array.isArray(value) && value.every((v) => v.trim() !== "")
+				? undefined
+				: `${property.label} takes a list of file URLs.`
 		case "checkbox":
 			return typeof value === "boolean" ? undefined : `${property.label} is true or false.`
 		case "number":
 			return typeof value === "number" && Number.isFinite(value) ? undefined : `${property.label} is a number.`
+		case "rating":
+			return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= ratingMax(property)
+				? undefined
+				: `${property.label} is a whole number from 0 to ${ratingMax(property)}.`
 		case "date":
 			return typeof value === "string" && !Number.isNaN(new Date(value).getTime())
 				? undefined
 				: `${property.label} is an ISO date, such as 2026-01-31.`
+		case "email":
+			return typeof value === "string" && EMAIL.test(value) ? undefined : `${property.label} is an email address.`
+		case "phone":
+			return typeof value === "string" && PHONE.test(value) ? undefined : `${property.label} is a phone number.`
 		default:
 			return typeof value === "string" ? undefined : `${property.label} is text.`
 	}
@@ -123,17 +254,94 @@ export const invalidValue = (property: Property, value: Value): string | undefin
 /** Reads what a native control holds back into a value of the property's kind. */
 export const parseInput = (property: Property, text: string): Value => {
 	const trimmed = text.trim()
-	if (trimmed === "") return null
-	if (property.kind === "number") {
-		const n = Number(trimmed)
-		return Number.isFinite(n) ? n : trimmed
+	if (trimmed === "") return property.kind === "attachment" ? [] : null
+	switch (property.kind) {
+		case "number":
+		case "rating": {
+			const n = Number(property.format?.style === "percent" ? trimmed.replace(/%$/u, "") : trimmed.replace(/[,\s]/gu, ""))
+			if (!Number.isFinite(n)) return trimmed
+			return property.format?.style === "percent" && trimmed.endsWith("%") ? n / 100 : n
+		}
+		case "attachment":
+			return trimmed.split(/[\s,]+/u).filter((part) => part !== "")
+		case "text":
+			return text
+		default:
+			return trimmed
 	}
-	return property.kind === "text" ? text : trimmed
 }
 
 /** What a native input shows for a value. */
 export const inputText = (value: Value | undefined) =>
-	value === null || value === undefined || typeof value === "boolean" || Array.isArray(value) ? "" : String(value)
+	value === null || value === undefined || typeof value === "boolean"
+		? ""
+		: Array.isArray(value)
+			? value.join(" ")
+			: String(value)
+
+/**
+ * How a person changes a field in place: a menu of choices (select, person, multi-select,
+ * relation, rating), a text input, a toggle (checkbox), or nothing (rollup, formula).
+ */
+export const editorOf = (property: Property): "menu" | "input" | "toggle" | "none" => {
+	switch (property.kind) {
+		case "select":
+		case "person":
+		case "multiSelect":
+		case "relation":
+		case "rating":
+			return "menu"
+		case "checkbox":
+			return "toggle"
+		case "rollup":
+		case "formula":
+			return "none"
+		default:
+			return "input"
+	}
+}
+
+/** Whether a menu of this field picks several choices (it stays open between picks). */
+export const picksMany = (property: Property) =>
+	property.kind === "multiSelect" || (property.kind === "relation" && property.relation?.multiple !== false)
+
+/** The input type for a field edited as text. */
+export const inputType = (property: Property) => {
+	switch (property.kind) {
+		case "date":
+			return "date"
+		case "url":
+			return "url"
+		case "email":
+			return "email"
+		case "phone":
+			return "tel"
+		default:
+			return "text"
+	}
+}
+
+/** The choices a menu offers for a field: its options, or a rating's star counts. */
+export const choicesOf = (property: Property): ReadonlyArray<PropertyOption> =>
+	property.kind === "rating"
+		? Array.from({ length: ratingMax(property) + 1 }, (_, n) => ({
+				value: String(n),
+				label: n === 0 ? "No rating" : `${"★".repeat(n)}${"☆".repeat(ratingMax(property) - n)}`,
+			}))
+		: (property.options ?? [])
+
+/** A menu's picked value as the field's value: a rating's number, or the choice itself. */
+export const choiceValue = (property: Property, choice: string): Value =>
+	property.kind === "rating" ? Number(choice) : choice
+
+/** Why nobody can edit a field here, or undefined: its `readOnly`, or that it's computed. */
+export const fieldLocked = (property: Property): string | undefined =>
+	property.readOnly ??
+	(property.kind === "formula"
+		? `${property.label} is a formula.`
+		: property.kind === "rollup"
+			? `${property.label} is a rollup.`
+			: undefined)
 
 // --- order and groups ----------------------------------------------------------------------------
 
@@ -154,13 +362,21 @@ export const compareValues = (
 	const ea = isEmpty(a)
 	const eb = isEmpty(b)
 	if (ea || eb) return ea === eb ? 0 : ea ? 1 : -1
-	switch (property.kind) {
+	switch (valueKind(property)) {
 		case "select":
 		case "multiSelect":
 			return rank(property, a) - rank(property, b)
 		case "person":
-			return collator.compare(formatValue(property, a), formatValue(property, b))
+		case "relation":
+			// linked records by their titles, then by how many
+			return (
+				collator.compare(formatValue(property, a), formatValue(property, b)) ||
+				(Array.isArray(a) ? a.length : 1) - (Array.isArray(b) ? b.length : 1)
+			)
+		case "attachment":
+			return (Array.isArray(a) ? a.length : 1) - (Array.isArray(b) ? b.length : 1)
 		case "number":
+		case "rating":
 			return Number(a) - Number(b)
 		case "date":
 			return new Date(String(a)).getTime() - new Date(String(b)).getTime()
@@ -177,18 +393,26 @@ const titleProperty: Property = { key: TITLE, label: "Title", kind: "text" }
 export const sortItems = (
 	items: ReadonlyArray<Item>,
 	properties: ReadonlyArray<Property>,
-	sort: Sort | null | undefined,
+	sort: Sort | ReadonlyArray<Sort> | null | undefined,
 	locale: string | undefined,
 ): ReadonlyArray<Item> => {
-	if (sort === null || sort === undefined) return items
-	const property = sort.key === TITLE ? titleProperty : properties.find((p) => p.key === sort.key)
-	if (property === undefined) return items
+	const sorts = (sort === null || sort === undefined ? [] : "key" in sort ? [sort] : sort).flatMap((s) => {
+		const property = s.key === TITLE ? titleProperty : properties.find((p) => p.key === s.key)
+		return property === undefined ? [] : [{ property, key: s.key, sign: s.direction === "asc" ? 1 : -1 }]
+	})
+	if (sorts.length === 0) return items
 	const collator = new Intl.Collator(locale, { numeric: true, sensitivity: "base" })
-	const sign = sort.direction === "asc" ? 1 : -1
-	const read = (item: Item) => readValue(item, sort.key)
+	const order = (x: Item, y: Item) => {
+		for (const s of sorts) {
+			const d = compareValues(s.property, readValue(x, s.key), readValue(y, s.key), collator)
+			// empty values stay last in either direction
+			if (d !== 0) return isEmpty(readValue(x, s.key)) || isEmpty(readValue(y, s.key)) ? d : s.sign * d
+		}
+		return 0
+	}
 	return items
 		.map((item, index) => ({ item, index }))
-		.sort((x, y) => sign * compareValues(property, read(x.item), read(y.item), collator) || x.index - y.index)
+		.sort((x, y) => order(x.item, y.item) || x.index - y.index)
 		.map((x) => x.item)
 }
 
@@ -419,6 +643,24 @@ const styles = stylex.create({
 	blue: { backgroundColor: color.info },
 	indigo: { backgroundColor: color.done },
 	purple: { backgroundColor: color.agent },
+	failed: { color: color.danger, fontSize: font.xs, fontWeight: 600, letterSpacing: "0.02em", fontVariantNumeric: "tabular-nums" },
+	computed: { color: color.muted },
+	stars: { display: "inline-flex", alignItems: "center", gap: 1, fontSize: font.sm, lineHeight: 1, letterSpacing: 0 },
+	star: { color: color.lineStrong },
+	starOn: { color: color.caution },
+	record: { maxWidth: 180, color: color.fg },
+	recordMark: { color: color.faint, fontSize: 10 },
+	file: { maxWidth: 160, textDecoration: "none", color: color.fg, borderRadius: radius.sm },
+	fileMark: {
+		paddingInline: 3,
+		borderRadius: 3,
+		backgroundColor: color.hover,
+		color: color.muted,
+		fontSize: 9,
+		fontWeight: 600,
+		letterSpacing: "0.04em",
+	},
+	more: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	writer: { width: 5, height: 5, flexShrink: 0, borderRadius: radius.full, backgroundColor: color.faint, opacity: 0.7 },
 })
 
@@ -449,6 +691,22 @@ export const ValueView = <M>(
 	},
 ) => {
 	const { property, value, compact, locale } = options
+	if (isComputedKind(property.kind) && property.error !== undefined) {
+		return h.span
+			.attrs({ title: property.error, "aria-label": `Error: ${property.error}`, ...sx(styles.value, styles.failed) })
+			.children("#ERROR")
+	}
+	if (property.kind === "rating") {
+		const max = ratingMax(property)
+		const n = typeof value === "number" ? Math.max(0, Math.min(max, Math.round(value))) : 0
+		return h.span
+			.attrs({ role: "img", "aria-label": formatValue(property, value, locale) || "No rating", ...sx(styles.stars) })
+			.children(
+				...Array.from({ length: max }, (_, i) =>
+					h.span.key(String(i)).attrs(sx(styles.star, i < n && styles.starOn)).children("★"),
+				),
+			)
+	}
 	if (isEmpty(value) && property.kind !== "checkbox") {
 		const words = property.empty ?? `No ${property.label.toLowerCase()}`
 		const look =
@@ -466,7 +724,7 @@ export const ValueView = <M>(
 				return h.span.attrs({ title: words, ...sx(styles.value) })
 		}
 	}
-	switch (property.kind) {
+	switch (valueKind(property)) {
 		case "select":
 		case "person": {
 			const option = optionOf(property, String(value))
@@ -509,9 +767,61 @@ export const ValueView = <M>(
 					...sx(styles.link),
 				})
 				.children(String(value).replace(/^https?:\/\//u, ""))
+		case "email":
+			return h.a
+				.attrs({ href: `mailto:${String(value)}`, tabindex: "-1", ...sx(styles.link) })
+				.children(String(value))
+		case "phone":
+			return h.a
+				.attrs({ href: `tel:${dialable(String(value))}`, tabindex: "-1", ...sx(styles.link, styles.number) })
+				.children(String(value))
+		case "relation":
+			return h.span.attrs(sx(styles.chips)).children(
+				...(Array.isArray(value) ? value : [String(value)]).map((id) =>
+					h.span
+						.key(id)
+						.attrs({ title: optionOf(property, id)?.label ?? id, ...sx(styles.chip, styles.record) })
+						.children(
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.recordMark) }).children("↗"),
+							h.span.attrs(sx(styles.label)).children(optionOf(property, id)?.label ?? id),
+						),
+				),
+			)
+		case "attachment": {
+			const files = Array.isArray(value) ? value : [String(value)]
+			return h.span.attrs(sx(styles.chips)).children(
+				...files.slice(0, compact === true ? 1 : 3).map((url) =>
+					h.a
+						.key(url)
+						.attrs({
+							href: url,
+							rel: "noopener noreferrer",
+							target: "_blank",
+							tabindex: "-1",
+							title: fileName(url),
+							...sx(styles.chip, styles.file),
+						})
+						.children(
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.fileMark) }).children(fileExtension(url)),
+							h.span.attrs(sx(styles.label)).children(fileName(url)),
+						),
+				),
+				files.length > (compact === true ? 1 : 3) &&
+					h.span.attrs(sx(styles.more)).children(`+${files.length - (compact === true ? 1 : 3)}`),
+			)
+		}
 		default:
-			return h.span.attrs(sx(styles.value)).children(formatValue(property, value, locale))
+			return h.span
+				.attrs(sx(styles.value, isComputedKind(property.kind) && styles.computed))
+				.children(formatValue(property, value, locale))
 	}
+}
+
+/** A file's extension, upper case and short, as its chip's mark: "PDF", "PNG". */
+export const fileExtension = (url: string) => {
+	const name = fileName(url)
+	const dot = name.lastIndexOf(".")
+	return dot < 0 ? "FILE" : name.slice(dot + 1, dot + 5).toUpperCase()
 }
 
 /** The marks around a cell's value: who filled it, whether it's being filled, stale, or failed. */

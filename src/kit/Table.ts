@@ -6,7 +6,7 @@ import { Effect, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { Outcome } from "../domain/Outcome.ts"
-import { Item, Property, type PropertyKind, Sort, Value } from "../domain/Record.ts"
+import { Item, Property, Sort, Value } from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
 import { EmptyState } from "../Layout.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
@@ -24,6 +24,8 @@ import {
 	invalidValue,
 	isEmpty,
 	ItemAction,
+	kindGlyph,
+	kindWidth,
 	optionOf,
 	parseInput,
 	Pill,
@@ -195,27 +197,8 @@ const ADD_WIDTH = 44
 const GROUP_HEIGHT = 36
 const MAX_WIDTH = 800
 
-const defaultWidth: Record<PropertyKind, number> = {
-	text: 220,
-	number: 110,
-	date: 130,
-	select: 150,
-	multiSelect: 200,
-	person: 170,
-	checkbox: 96,
-	url: 200,
-}
-
-const kindMark: Record<PropertyKind, string> = {
-	text: "Aa",
-	number: "#",
-	date: "◷",
-	select: "◉",
-	multiSelect: "☰",
-	person: "@",
-	checkbox: "☑",
-	url: "↗",
-}
+const defaultWidth = kindWidth
+const kindMark = kindGlyph
 
 // --- layout ----------------------------------------------------------------------------------------
 

@@ -5,12 +5,22 @@ import { Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { Outcome } from "../domain/Outcome.ts"
-import { type Item, Property, type PropertyKind, Value } from "../domain/Record.ts"
+import {
+	Condition,
+	emptyFilter,
+	Filter,
+	FilterOperator,
+	type Item,
+	Property,
+	type PropertyKind,
+	SavedView,
+	Value,
+} from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
-import { formatDate, isEmpty, optionOf, readValue } from "./Property.ts"
+import { fileName, formatDate, formatNumber, isEmpty, optionOf, readValue, valueKind } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
 // K-FILTER: a filter bar and saved views. A filter is plain data (conditions on properties, all or
@@ -20,44 +30,9 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 // Changing the filter is view state: `ChangedFilter` carries the new one, nothing is saved until
 // the person asks.
 
-export const FilterOperator = Schema.Literals([
-	"contains",
-	"notContains",
-	"is",
-	"isNot",
-	"gt",
-	"lt",
-	"gte",
-	"lte",
-	"before",
-	"after",
-	"hasAny",
-	"hasAll",
-	"hasNone",
-	"isEmpty",
-	"isNotEmpty",
-])
-export type FilterOperator = typeof FilterOperator.Type
-
-export const Condition = Schema.Struct({ key: Schema.String, op: FilterOperator, value: Value })
-export type Condition = typeof Condition.Type
-
-export const Filter = Schema.Struct({
-	conditions: Schema.Array(Condition),
-	match: Schema.Literals(["all", "any"]),
-})
-export type Filter = typeof Filter.Type
-
-/** A saved view: its name and filter. `shared` views are everyone's; others are the person's own. */
-export const SavedView = Schema.Struct({
-	id: Schema.String,
-	label: Schema.String,
-	filter: Filter,
-	shared: Schema.optional(Schema.Boolean),
-})
-export type SavedView = typeof SavedView.Type
-
-export const emptyFilter: Filter = { conditions: [], match: "all" }
+// The schemas live in the domain (a saved view keeps a whole View); these names stay for code
+// written against this module.
+export { Condition, emptyFilter, Filter, FilterOperator, SavedView }
 
 // --- operators and matching ----------------------------------------------------------------------
 
@@ -70,10 +45,18 @@ const operators: Record<PropertyKind, ReadonlyArray<FilterOperator>> = {
 	person: ["is", "isNot", "isEmpty", "isNotEmpty"],
 	multiSelect: ["hasAny", "hasAll", "hasNone", "isEmpty", "isNotEmpty"],
 	checkbox: ["is"],
+	email: ["contains", "notContains", "is", "isNot", "isEmpty", "isNotEmpty"],
+	phone: ["contains", "notContains", "is", "isNot", "isEmpty", "isNotEmpty"],
+	rating: ["gte", "lte", "is", "isNot", "gt", "lt", "isEmpty", "isNotEmpty"],
+	attachment: ["isNotEmpty", "isEmpty", "contains", "notContains"],
+	relation: ["hasAny", "hasAll", "hasNone", "isEmpty", "isNotEmpty"],
+	// computed fields filter as their result kind
+	rollup: [],
+	formula: [],
 }
 
 /** The operators that make sense for a property's kind, the first being the default. */
-export const operatorsFor = (property: Property): ReadonlyArray<FilterOperator> => operators[property.kind]
+export const operatorsFor = (property: Property): ReadonlyArray<FilterOperator> => operators[valueKind(property)]
 
 const opLabels: Record<FilterOperator, string> = {
 	contains: "contains",
@@ -94,9 +77,9 @@ const opLabels: Record<FilterOperator, string> = {
 }
 
 export const operatorLabel = (property: Property, op: FilterOperator) =>
-	(property.kind === "select" || property.kind === "person") && op === "is"
+	(valueKind(property) === "select" || valueKind(property) === "person") && op === "is"
 		? "is any of"
-		: (property.kind === "select" || property.kind === "person") && op === "isNot"
+		: (valueKind(property) === "select" || valueKind(property) === "person") && op === "isNot"
 			? "is none of"
 			: opLabels[op]
 
@@ -107,9 +90,9 @@ export const newCondition = (property: Property): Condition => ({
 	key: property.key,
 	op: operatorsFor(property)[0]!,
 	value:
-		property.kind === "checkbox"
+		valueKind(property) === "checkbox"
 			? true
-			: property.kind === "select" || property.kind === "person" || property.kind === "multiSelect"
+			: ["select", "person", "multiSelect", "relation"].includes(valueKind(property))
 				? []
 				: null,
 })
@@ -124,9 +107,19 @@ const holds = (property: Property, condition: Condition, value: Value): boolean 
 	const wanted = condition.value
 	if (op === "isEmpty") return isEmpty(value)
 	if (op === "isNotEmpty") return !isEmpty(value)
-	switch (property.kind) {
+	switch (valueKind(property)) {
+		case "attachment": {
+			const names = (Array.isArray(value) ? value : []).map((url) => fileName(url).toLowerCase())
+			const needle = String(wanted ?? "").toLowerCase()
+			const found = names.some((name) => name.includes(needle))
+			return op === "notContains" ? !found : found
+		}
 		case "text":
-		case "url": {
+		case "url":
+		case "email":
+		case "phone":
+		case "rollup":
+		case "formula": {
 			const text = String(value ?? "").toLowerCase()
 			const needle = String(wanted ?? "").toLowerCase()
 			return op === "contains"
@@ -137,7 +130,8 @@ const holds = (property: Property, condition: Condition, value: Value): boolean 
 						? text === needle
 						: text !== needle
 		}
-		case "number": {
+		case "number":
+		case "rating": {
 			if (typeof value !== "number" || typeof wanted !== "number") return op === "isNot"
 			return op === "is"
 				? value === wanted
@@ -163,7 +157,8 @@ const holds = (property: Property, condition: Condition, value: Value): boolean 
 			const inside = typeof value === "string" && choices.includes(value)
 			return op === "isNot" ? !inside : inside
 		}
-		case "multiSelect": {
+		case "multiSelect":
+		case "relation": {
 			const have = Array.isArray(value) ? value : []
 			const choices = Array.isArray(wanted) ? wanted : []
 			return op === "hasAll"
@@ -201,9 +196,11 @@ const valueText = (property: Property, value: Value, locale: string | undefined)
 		const labels = value.map((v) => optionOf(property, v)?.label ?? v)
 		return labels.length > 2 ? `${labels.length} choices` : labels.join(", ")
 	}
-	if (property.kind === "checkbox") return value === true ? "checked" : "unchecked"
-	if (property.kind === "date" && typeof value === "string") return formatDate(value, locale)
-	if (property.kind === "number" && typeof value === "number") return new Intl.NumberFormat(locale).format(value)
+	const kind = valueKind(property)
+	if (kind === "checkbox") return value === true ? "checked" : "unchecked"
+	if (kind === "date" && typeof value === "string") return formatDate(value, locale)
+	if (kind === "number" && typeof value === "number") return formatNumber(property, value, locale)
+	if (kind === "rating" && typeof value === "number") return `${value} ★`
 	return value === null ? "" : `“${String(value)}”`
 }
 
@@ -337,7 +334,7 @@ const FilterAgent = Agent.contract({
 				}),
 				view: props.view ?? null,
 				views: (props.views ?? []).map((v) => ({ id: v.id, label: v.label, shared: v.shared === true })),
-				unsaved: active !== undefined && !sameFilter(active.filter, props.filter),
+				unsaved: active !== undefined && !sameFilter(active.view.filter, props.filter),
 				fields: props.properties.map((p) => ({ key: p.key, label: p.label, kind: p.kind, ops: [...operatorsFor(p)] })),
 				count: props.count ?? null,
 				locked: props.locked ?? null,
@@ -619,7 +616,7 @@ export const FilterBar = Html.component({
 					: outcome._tag === "Accepted"
 						? $.evolve({ open: model.open === "save" ? null : model.open, name: "", saving: null, saveError: null })
 						: $.evolve({ saving: null, saveError: outcome.reason }),
-			ClickedResetView: () => (active === undefined ? $.model : change(active.filter)),
+			ClickedResetView: () => (active === undefined ? $.model : change(active.view.filter)),
 			ClickedDeleteView: ({ view }) =>
 				props.locked !== undefined || !(props.views ?? []).some((v) => v.id === view)
 					? $.model
@@ -630,7 +627,7 @@ export const FilterBar = Html.component({
 		const props = h.props
 		const { filter } = props
 		const active = (props.views ?? []).find((v) => v.id === props.view)
-		const unsaved = active !== undefined && !sameFilter(active.filter, filter)
+		const unsaved = active !== undefined && !sameFilter(active.view.filter, filter)
 		const addId = h.id("add")
 		const saveId = h.id("save")
 		const saving = model.saving != null
