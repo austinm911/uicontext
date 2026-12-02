@@ -183,3 +183,17 @@ Not fixed: the reaction picker opens without moving focus into it (Reactions, an
 Tab reaches the emoji.
 
 Tests: `test/comments.test.ts` (focus after resolve and after a called-off delete).
+
+## Activity Feed (`src/kit/Activity.ts`)
+
+The saved work groups entries by day, folds a run of changes by one actor after three ("Show 22
+more changes by Inventory sync"), shows a long history 25 at a time ("Show 25 earlier · 2,375
+more"), and names agents acting for a person and the channel they came through.
+
+| Interaction | Result before | Fix |
+| --- | --- | --- |
+| Day headings, one actor's consecutive entries, an agent for a person "via team chat", Restore this version | grouped and readable at 900px and 390px | — |
+| Show 22 more changes by Inventory sync | opens; **focus fell to the page** as the button went | focus moves to the first entry it showed (`EntryRef`, `ClickedShowGroup.reveal`) |
+| Open a group, then Show 25 earlier (×6) | **the open group folded again**: earlier entries by the same actor joined it and changed its key | a group stays open while any of its entries was opened |
+| Show 25 earlier on 2,400 entries | 350 ms; focus stays on the button with the new count | — |
+| Dark theme | readable | — |

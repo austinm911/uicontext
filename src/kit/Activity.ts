@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, UiSchema } from "@effect/ui"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -80,7 +80,8 @@ export type ActivityModel = typeof ActivityModel.Type
 
 export const ActivityMessage = UiSchema.TaggedEnum({
 	ClickedShowEarlier: {},
-	ClickedShowGroup: { group: Schema.String },
+	/** `reveal`: the first entry the button showed, which takes focus as the button goes */
+	ClickedShowGroup: { group: Schema.String, reveal: Schema.String },
 	ClickedRestore: { entry: Schema.String },
 })
 export type ActivityMessage = typeof ActivityMessage.Type
@@ -161,6 +162,9 @@ const pageSize = (props: ActivityProps) => Math.max(1, props.shown ?? 20)
 /** A group longer than this shows its first entries and folds the rest. */
 const FOLD = 5
 const FOLDED_SHOWN = 3
+
+/** An entry, so the first one a "Show more changes" button reveals can take focus from it. */
+const EntryRef = Html.ref("Activity.entry", "div")
 
 /** The calendar day of an ISO time, in the reader's time zone: "2026-11-29". */
 export const dayOf = (at: string, timeZone?: string) => {
@@ -280,6 +284,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 	},
 	body: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0, flexGrow: 1, paddingTop: 1 },
+	entry: { borderRadius: radius.sm, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
 	line: {
 		margin: 0,
 		display: "flex",
@@ -364,7 +369,8 @@ export const Activity = Html.component({
 	subscriptions: ($) => [ActivityAgent($)],
 	update: {
 		ClickedShowEarlier: ($) => $.evolve({ more: (n) => n + 1 }),
-		ClickedShowGroup: ($, { group }) => $.evolve({ open: (open) => (open.includes(group) ? open : [...open, group]) }),
+		ClickedShowGroup: ($, { group, reveal }) =>
+			$.evolve({ open: (open) => (open.includes(group) ? open : [...open, group]) }).run(HtmlCommand.focus(EntryRef.at(reveal), () => Component.noop)),
 		ClickedRestore: ($, { entry }) =>
 			$.props.restoreDisabled === undefined && $.props.entries.some((e) => e.id === entry && e.restore !== undefined)
 				? $.emit(ActivityEvents.RequestedRestore({ entry }))
@@ -408,7 +414,8 @@ export const Activity = Html.component({
 		const entryView = (entry: ActivityEntry, first: boolean) =>
 			h.div
 				.key(entry.id)
-				.attrs(sx(styles.body))
+				.ref(EntryRef.at(entry.id))
+				.attrs({ tabindex: "-1", ...sx(styles.body, styles.entry) })
 				.children(
 					h.p.attrs(sx(styles.line)).children(
 						first && name(entry.actor),
@@ -449,7 +456,8 @@ export const Activity = Html.component({
 		const groupView = (group: ReadonlyArray<ActivityEntry>) => {
 			const first = group[0]!
 			const actor = first.actor
-			const folded = group.length > FOLD && !model.open.includes(first.id)
+			// a group stays open when earlier entries join it and its first entry changes
+			const folded = group.length > FOLD && !group.some((e) => model.open.includes(e.id))
 			const shown = folded ? group.slice(0, FOLDED_SHOWN) : group
 			return h.li
 				.key(first.id)
@@ -463,7 +471,7 @@ export const Activity = Html.component({
 						folded &&
 							h.button
 								.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.more) })
-								.on("click", ActivityMessage.ClickedShowGroup({ group: first.id }))
+								.on("click", ActivityMessage.ClickedShowGroup({ group: first.id, reveal: group[FOLDED_SHOWN]!.id }))
 								.children(`Show ${group.length - FOLDED_SHOWN} more changes by ${actor.name}`),
 					),
 				)
