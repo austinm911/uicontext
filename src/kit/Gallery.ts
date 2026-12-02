@@ -3,27 +3,30 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
-import { Item, Property } from "../domain/Record.ts"
+import { Item, Property, RecordViewEvents, ViewInput, viewOf, visibleFields } from "../domain/Record.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
-import { formatValue, ValueView } from "./Property.ts"
+import { filterItems } from "./Filter.ts"
+import { formatValue, sortItems, ValueView } from "./Property.ts"
 import { Empty, Skeleton } from "./States.ts"
 
 // K-GALLERY: records as cards (a database's gallery view). Each card is the record's title, an
-// optional cover image, and its first few fields with values. The title links to the record
-// or is a button that asks to open it. The card is read-only here; the record's
-// page is where it's edited. Agents see the cards and open one by id.
+// optional cover image (`view.cover`: an image URL, or the first of a files field), and its first
+// few visible fields, every kind as it reads in a cell. `view.filter`, `view.sort` and
+// `view.hidden` choose, order and trim the cards. The title links to the record or is a button
+// that asks to open it. The card is read-only here; the record's page is where it's edited.
+// Agents see the cards and open one by id.
 
 export const GalleryProps = Schema.Struct({
 	/** what these records are, for screen readers and agents: "Projects" */
 	label: Schema.String,
-	items: Schema.Array(Item),
-	/** the fields a card may show, in order; the title is the item's own */
-	properties: Schema.Array(Property),
+	records: Schema.Array(Item),
+	/** the fields a card may show, in order; the title is the record's own */
+	fields: Schema.Array(Property),
+	/** how records show: `cover` is the image field, with `filter`, `sort`, `hidden` and `order` */
+	view: Schema.optional(ViewInput),
 	/** how many fields a card shows (with or without a value); 4 by default */
-	fields: Schema.optional(Schema.Number),
-	/** a property whose value is an image URL, shown as the card's cover */
-	cover: Schema.optional(Schema.String),
+	cardFields: Schema.optional(Schema.Number),
 	loading: Schema.optional(Schema.Boolean),
 	empty: Schema.optional(Schema.Struct({ title: Schema.String, hint: Schema.optional(Schema.String) })),
 	locale: Schema.optional(Schema.String),
@@ -39,15 +42,21 @@ export const GalleryMessage =UiSchema.TaggedEnum({
 	ActivatedRecord: { item: Schema.String },
 })
 
-export const GalleryEvents = UiSchema.TaggedEnum({
-	/** a card without an href was clicked, or an agent opened a record */
-	RequestedOpen: { item: Schema.String },
-})
+/** The record-view events: a gallery only asks to open a record. */
+export const GalleryEvents = UiSchema.TaggedEnum({ ...RecordViewEvents })
 
 const SNAPSHOT_CARDS = 12
 
 const shownFields = (props: GalleryProps) =>
-	props.properties.filter((p) => p.key !== props.cover).slice(0, Math.max(0, props.fields ?? 4))
+	visibleFields(props.fields, viewOf(props.view, "gallery"))
+		.filter((p) => p.key !== props.view?.cover)
+		.slice(0, Math.max(0, props.cardFields ?? 4))
+
+/** The cards the view's filter lets through, in its order. */
+const shownRecords = (props: GalleryProps) => {
+	const view = viewOf(props.view, "gallery")
+	return sortItems(filterItems(props.records, view.filter, props.fields), props.fields, view.sort, props.locale)
+}
 
 export const titleOf = (item: Item) => {
 	const title = item.title === "" ? "Unnamed record" : item.title
@@ -67,25 +76,28 @@ const GalleryAgent = Agent.contract({
 			),
 			more: Schema.Number,
 		}),
-		from: (_model, props) => ({
-			records: props.items.length,
-			shown: props.items.slice(0, SNAPSHOT_CARDS).map((item) => ({
+		from: (_model, props) => {
+			const records = shownRecords(props)
+			return {
+			records: records.length,
+			shown: records.slice(0, SNAPSHOT_CARDS).map((item) => ({
 				id: item.id,
 				title: titleOf(item),
 				values: Object.fromEntries(
 					shownFields(props).map((p) => [p.key, formatValue(p, item.values[p.key], props.locale)]),
 				),
 			})),
-			more: Math.max(0, props.items.length - SNAPSHOT_CARDS),
-		}),
+			more: Math.max(0, records.length - SNAPSHOT_CARDS),
+			}
+		},
 	},
 	// every card, for page_query, which pages them
-	choices: (_model, props) => props.items.map((i) => ({ value: i.id, label: titleOf(i) })),
+	choices: (_model, props) => props.records.map((i) => ({ value: i.id, label: titleOf(i) })),
 	actions: {
 		ActivatedRecord: {
 			description: "Open a record by id (see page_query for every card)",
 			check: (_model, props, m: { readonly item: string }) =>
-				props.items.some((i) => i.id === m.item) ? undefined : `There's no record ${m.item}.`,
+				props.records.some((i) => i.id === m.item) ? undefined : `There's no record ${m.item}.`,
 		},
 	},
 })
@@ -170,23 +182,26 @@ export const Gallery = Html.component({
 	subscriptions: ($) => [GalleryAgent($)],
 	update: {
 		ActivatedRecord: ($, { item }) =>
-			$.props.items.some((i) => i.id === item) ? $.emit(GalleryEvents.RequestedOpen({ item })) : $.model,
+			$.props.records.some((i) => i.id === item) ? $.emit(GalleryEvents.RequestedOpen({ item })) : $.model,
 	},
 	view: (h) => {
 		const props = h.props
-		if (props.loading === true && props.items.length === 0) {
+		const records = shownRecords(props)
+		if (props.loading === true && records.length === 0) {
 			return Skeleton(h, { label: `Loading ${props.label}`, shape: "block" })
 		}
-		if (props.items.length === 0) {
+		if (records.length === 0) {
 			return Empty(h, props.empty?.hint === undefined
 				? { title: props.empty?.title ?? "No records yet" }
 				: { title: props.empty.title, hint: props.empty.hint })
 		}
 		const fields = shownFields(props)
-		const cover = props.cover === undefined ? undefined : props.properties.find((p) => p.key === props.cover)
+		const coverKey = props.view?.cover
+		const cover = coverKey === undefined ? undefined : props.fields.find((p) => p.key === coverKey)
 		return h.ul.attrs({ "aria-label": props.label, ...sx(styles.grid) }).children(
-			...props.items.map((item) => {
-				const src = cover === undefined ? undefined : item.values[cover.key]
+			...records.map((item) => {
+				const raw = cover === undefined ? undefined : item.values[cover.key]
+				const src = Array.isArray(raw) ? raw[0] : raw
 				const title = titleOf(item)
 				const action = item.href === undefined
 					? h.button.attrs({ type: "button", ...sx(styles.title) })

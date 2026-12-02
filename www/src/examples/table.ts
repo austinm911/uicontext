@@ -3,26 +3,29 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Outcome } from "../../../src/domain/Outcome.ts"
-import { Item, Sort, Value } from "../../../src/kit/Property.ts"
+import { View, viewOf } from "../../../src/domain/Record.ts"
+import { Item, Value } from "../../../src/kit/Property.ts"
 import { Table } from "../../../src/kit/Table.ts"
+import { collectionKeymap, KeymapLegend } from "../../../src/kit/RecordKeys.ts"
 import { sx } from "../../../src/Sx.ts"
-import { issueFields, issues } from "./data.ts"
+import { applyEdit, issueFields, issues, issueShortcuts } from "./data.ts"
 
 const styles = stylex.create({
+	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 },
 	frame: { blockSize: 400, inlineSize: "100%" },
 })
 
 const Message = UiSchema.TaggedEnum({
 	RequestedEditIssue: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
-	RequestedSortIssues: { sort: Schema.NullOr(Sort) },
+	RequestedIssueView: { view: View },
 })
 
 export const IssueGrid = Html.component({
 	name: "IssueGrid",
-	model: Schema.Struct({ items: Schema.Array(Item), outcomes: Schema.Array(Outcome), sort: Schema.NullOr(Sort) }),
+	model: Schema.Struct({ records: Schema.Array(Item), outcomes: Schema.Array(Outcome), view: View }),
 	message: Message,
 }).make({
-	init: () => ({ items: issues, outcomes: [], sort: null }),
+	init: () => ({ records: issues, outcomes: [], view: viewOf({ hidden: ["customer"] }, "table") }),
 	update: {
 		RequestedEditIssue: ($, { request, item, key, value }) => {
 			// the app's rules decide; this one refuses a negative estimate
@@ -30,38 +33,42 @@ export const IssueGrid = Html.component({
 				return $.evolve({ outcomes: (o) => [...o.slice(-10), { _tag: "Refused", request, reason: "An estimate can't be negative." }] })
 			}
 			return $.evolve({
-				items: (items) =>
-					items.map((i) => (i.id !== item ? i : key === "title" ? { ...i, title: String(value) } : { ...i, values: { ...i.values, [key]: value } })),
+				records: (records) => records.map((r) => (r.id === item ? applyEdit(r, key, value) : r)),
 				outcomes: (o) => [...o.slice(-10), { _tag: "Accepted", request }],
 			})
 		},
-		RequestedSortIssues: ($, { sort }) => $.evolve({ sort }),
+		// a header's sort and a column's new width come back as the whole next view
+		RequestedIssueView: ($, { view }) => $.evolve({ view }),
 	},
-	view: (h, { items, outcomes, sort }) =>
-		h.div.attrs(sx(styles.frame)).children(
-			Table(h, {
-				props: {
-					label: "Issues",
-					items,
-					properties: issueFields,
-					title: { label: "Issue", editable: true, width: 300 },
-					sort,
-					resizable: true,
-					create: "New issue",
-					outcomes,
-				},
-				onEmit: {
-					RequestedEdit: (edit) => Message.RequestedEditIssue(edit),
-					RequestedSort: ({ sort }) => Message.RequestedSortIssues({ sort }),
-					RequestedOpen: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedCreate: () => undefined,
-					RequestedCellAction: () => undefined,
-					ResizedColumn: () => undefined,
-					RequestedAddColumn: () => undefined,
-					RequestedColumnAction: () => undefined,
-					Selected: () => undefined,
-				},
-			}),
+	view: (h, { records, outcomes, view }) =>
+		h.div.attrs(sx(styles.stack)).children(
+			h.div.attrs(sx(styles.frame)).children(
+				Table(h, {
+					props: {
+						label: "Issues",
+						records,
+						fields: issueFields,
+						view,
+						title: { label: "Issue", editable: true, width: 300 },
+						shortcuts: issueShortcuts,
+						resizable: true,
+						create: "New issue",
+						outcomes,
+					},
+					onEmit: {
+						RequestedEdit: (edit) => Message.RequestedEditIssue(edit),
+						RequestedView: ({ view }) => Message.RequestedIssueView({ view }),
+						RequestedOpen: () => undefined,
+						RequestedAction: () => undefined,
+						RequestedCreate: () => undefined,
+						RequestedReorder: () => undefined,
+						RequestedCellAction: () => undefined,
+						RequestedAddColumn: () => undefined,
+						RequestedColumnAction: () => undefined,
+						Selected: () => undefined,
+					},
+				}),
+			),
+			KeymapLegend(h, collectionKeymap(issueShortcuts), "Data Grid keyboard shortcuts"),
 		),
 })

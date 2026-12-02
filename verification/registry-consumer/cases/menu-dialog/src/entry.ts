@@ -52,8 +52,8 @@ const App = Html.component({
 			}) : Detail(h, {
 				key: "record",
 				props: {
-					item: { id: "record", title: "Example record", values: { stage: model.stage } },
-					properties: [{ key: "stage", label: "Stage", kind: "select", options }],
+					record: { id: "record", title: "Example record", values: { stage: model.stage } },
+					fields: [{ key: "stage", label: "Stage", kind: "select", options }],
 				},
 				onEmit: {
 					RequestedEdit: ({ key, value }) => key === "stage" && typeof value === "string"

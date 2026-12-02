@@ -182,17 +182,17 @@ export const SpecPage = Html.component({
 											.children(
 												Table(h, {
 													key: `${b.id}:${model.view}`,
-													props: { label: "Launch tasks", items: tasks, properties: taskFields, title: { label: "Task", width: 260 }, selectable: false, rowHeight: 37 },
+													props: { label: "Launch tasks", records: tasks, fields: taskFields, title: { label: "Task", width: 260 }, selectable: false, rowHeight: 37 },
 													onEmit: {
 														RequestedEdit: ({ item, key, value }) => Message.EditedTask({ item, key, value }),
 														RequestedOpen: () => undefined,
-														RequestedSort: () => undefined,
 														RequestedCreate: () => Message.AddedTask(),
 														RequestedAction: () => undefined,
 														RequestedAddColumn: () => undefined,
 														RequestedCellAction: () => undefined,
 														RequestedColumnAction: () => undefined,
-														ResizedColumn: () => undefined,
+														RequestedView: () => undefined,
+														RequestedReorder: () => undefined,
 														Selected: () => undefined,
 													},
 												}),

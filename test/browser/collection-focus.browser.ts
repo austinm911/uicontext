@@ -69,28 +69,42 @@ const Host = Html.component({
 			h.button.attrs({ id: "clear", type: "button" }).on("click", Message.Clear()).children("Clear projects"),
 			h.props.kind === "table"
 				? Table(h, {
-						props,
+						props: {
+							label: props.label,
+							records: props.items,
+							fields: props.properties,
+							view: { hidden: model.stage ? [] : ["stage"] },
+							selectable: props.selectable,
+						},
 						onEmit: {
 							RequestedEdit: ignore,
 							RequestedOpen: ignore,
 							RequestedAction: ignore,
 							RequestedCreate: ignore,
-							RequestedSort: ignore,
+							RequestedView: ignore,
+							RequestedReorder: ignore,
 							RequestedCellAction: ignore,
-							ResizedColumn: ignore,
 							RequestedAddColumn: ignore,
 							RequestedColumnAction: ignore,
 							Selected: ignore,
 						},
 					})
 				: List(h, {
-						props: { ...props, groupBy: model.grouped ? "stage" : null },
+						props: {
+							label: props.label,
+							records: props.items,
+							fields: props.properties,
+							columns: props.columns,
+							selectable: props.selectable,
+							view: { groupBy: model.grouped ? "stage" : null },
+						},
 						onEmit: {
 							RequestedEdit: ignore,
 							RequestedOpen: ignore,
 							RequestedAction: ignore,
 							RequestedReorder: ignore,
 							RequestedCreate: ignore,
+							RequestedView: ignore,
 							Selected: ignore,
 						},
 					}),

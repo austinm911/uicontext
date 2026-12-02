@@ -38,8 +38,8 @@ const Host = Html.component({
 			Ring(h, done),
 			Detail(h, {
 				props: {
-					item: { id: "issue", title: "Fix the export", values: { status: "backlog" } },
-					properties: [status],
+					record: { id: "issue", title: "Fix the export", values: { status: "backlog" } },
+					fields: [status],
 				},
 				onEmit: {
 					RequestedEdit: () => undefined,

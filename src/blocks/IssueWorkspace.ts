@@ -17,7 +17,7 @@ const Message = UiSchema.TaggedEnum({
 	Filtered: { status: Schema.String },
 	Opened: { id: Schema.String },
 	Edited: Edit.fields,
-	Acted: { item: Schema.String, action: Schema.String },
+	Acted: { action: Schema.String, items: Schema.Array(Schema.String) },
 })
 
 const styles = stylex.create({
@@ -44,8 +44,8 @@ export const IssueWorkspace = Html.component({
 	props: Schema.Struct({
 		workspace: Schema.String,
 		issues: Schema.Array(Item),
-		properties: Schema.Array(Property),
-		/** Key of the select property to show in the list and use for filtering. */
+		fields: Schema.Array(Property),
+		/** Key of the select field to show in the list and use for filtering. */
 		statusKey: Schema.optional(Schema.String),
 		descriptions: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 		outcomes: Schema.optional(Schema.Array(Outcome)),
@@ -62,12 +62,12 @@ export const IssueWorkspace = Html.component({
 		Filtered: ($, { status }) => $.evolve({ status }),
 		Opened: ($, { id }) => $.evolve({ selected: id }),
 		Edited: ($, { request, item, key, value }) => $.emit(DetailEvents.RequestedEdit({ request, item, key, value })),
-		Acted: ($, { item, action }) => $.emit(DetailEvents.RequestedAction({ item, action })),
+		Acted: ($, { action, items }) => $.emit(DetailEvents.RequestedAction({ action, items })),
 	},
 	view: (h, model) => {
-		const { issues, properties, descriptions, outcomes, readOnly } = h.props
+		const { issues, fields, descriptions, outcomes, readOnly } = h.props
 		const statusKey = h.props.statusKey ?? "status"
-		const status = properties.find(({ key }) => key === statusKey)
+		const status = fields.find(({ key }) => key === statusKey)
 		const options = status?.options
 		const filter = options?.some(({ value }) => value === model.status) ? model.status : ""
 		const query = model.query.trim().toLowerCase()
@@ -103,9 +103,9 @@ export const IssueWorkspace = Html.component({
 				? h.p.attrs(sx(workspace.muted)).children("Select an issue to see its details.")
 				: Detail(h, {
 					key: selected.id,
-					props: { item: selected, properties, outcomes, readOnly, actions: h.props.actions, titleEditable: readOnly === undefined, trail: selected.prefix ? [selected.prefix] : [] },
+					props: { record: selected, fields, outcomes, readOnly, actions: h.props.actions, titleEditable: readOnly === undefined, trail: selected.prefix ? [selected.prefix] : [] },
 					slots: { body: Prose(h, descriptions?.[selected.id] ?? "") },
-					onEmit: { RequestedEdit: ({ request, item, key, value }) => Message.Edited({ request, item, key, value }), RequestedAction: ({ item, action }) => Message.Acted({ item, action }) },
+					onEmit: { RequestedEdit: ({ request, item, key, value }) => Message.Edited({ request, item, key, value }), RequestedAction: ({ action, items }) => Message.Acted({ action, items }) },
 				}),
 			),
 		))

@@ -1,0 +1,108 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { Button } from "../../../src/Button.ts"
+import { Outcome } from "../../../src/domain/Outcome.ts"
+import { FieldEditor } from "../../../src/kit/FieldEditor.ts"
+import { kindGlyph, kindLabel, Property } from "../../../src/kit/Property.ts"
+import { sx } from "../../../src/Sx.ts"
+import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { issueFields } from "./data.ts"
+
+// The issue fields with an Edit button each, and New field. The editor asks for the whole field on
+// Save (RequestedSaveField); the app saves it into its fields and answers through `outcome`.
+
+const styles = stylex.create({
+	stack: { display: "grid", gap: space.lg, justifyItems: "start", inlineSize: "min(100%, 480px)" },
+	list: {
+		display: "flex",
+		flexDirection: "column",
+		margin: 0,
+		padding: space.xs,
+		listStyle: "none",
+		inlineSize: "100%",
+		boxSizing: "border-box",
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.panel,
+	},
+	item: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.md,
+		blockSize: 36,
+		paddingInline: space.md,
+		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+	},
+	glyph: { inlineSize: 18, flexShrink: 0, color: color.faint, fontSize: font.xs, textAlign: "center" },
+	name: { flexGrow: 1, minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm },
+	kind: { color: color.faint, fontSize: font.xs },
+})
+
+const Message = UiSchema.TaggedEnum({
+	ClickedEditField: { key: Schema.NullOr(Schema.String) },
+	RequestedSaveIssueField: { request: Schema.String, field: Property },
+	RequestedDeleteIssueField: { request: Schema.String, key: Schema.String },
+	RequestedCloseFieldEditor: {},
+})
+
+export const IssueFields = Html.component({
+	name: "IssueFields",
+	model: Schema.Struct({
+		fields: Schema.Array(Property),
+		/** the field being edited: its key, "" for a new one, null when closed */
+		editing: Schema.NullOr(Schema.String),
+		outcome: Schema.NullOr(Outcome),
+	}),
+	message: Message,
+}).make({
+	init: () => ({ fields: issueFields, editing: null, outcome: null }),
+	update: {
+		ClickedEditField: ($, { key }) => $.evolve({ editing: key ?? "", outcome: null }),
+		// a real app saves first; this one takes every change at once
+		RequestedSaveIssueField: ($, { request, field }) =>
+			$.evolve({
+				fields: (fields) => (fields.some((f) => f.key === field.key) ? fields.map((f) => (f.key === field.key ? field : f)) : [...fields, field]),
+				outcome: { _tag: "Accepted", request },
+			}),
+		RequestedDeleteIssueField: ($, { request, key }) =>
+			$.evolve({ fields: (fields) => fields.filter((f) => f.key !== key), outcome: { _tag: "Accepted", request } }),
+		RequestedCloseFieldEditor: ($) => $.evolve({ editing: null }),
+	},
+	view: (h, { fields, editing, outcome }) =>
+		h.div.attrs(sx(styles.stack)).children(
+			Button(h, { tone: "primary" }).on("click", Message.ClickedEditField({ key: null })).children("New field"),
+			h.ul.attrs({ "aria-label": "Issue fields", ...sx(styles.list) }).children(
+				...fields.map((f) =>
+					h.li.key(f.key).attrs(sx(styles.item)).children(
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.glyph) }).children(kindGlyph[f.kind]),
+						h.span.attrs(sx(styles.name)).children(f.label),
+						h.span.attrs(sx(styles.kind)).children(kindLabel[f.kind]),
+						Button(h, { size: "sm", emphasis: "ghost" })
+							.attrs({ "aria-label": `Edit ${f.label}` })
+							.on("click", Message.ClickedEditField({ key: f.key }))
+							.children("Edit"),
+					),
+				),
+			),
+			FieldEditor(h, {
+				props: {
+					open: editing !== null,
+					field: fields.find((f) => f.key === editing) ?? null,
+					fields,
+					targets: [{ value: "Companies", label: "Companies" }],
+					outcome,
+					can: ["delete"],
+				},
+				onEmit: {
+					RequestedSaveField: (e) => Message.RequestedSaveIssueField(e),
+					RequestedDeleteField: (e) => Message.RequestedDeleteIssueField(e),
+					RequestedClose: () => Message.RequestedCloseFieldEditor(),
+				},
+			}),
+		),
+})

@@ -7,10 +7,14 @@ import { Item, Outcome, type Property, Value } from "../../../src/kit/Property.t
 import { sx } from "../../../src/Sx.ts"
 import { color, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
-import { sampleProperties } from "./List.ts"
+import { Toaster } from "../../../src/Toast.ts"
+import { backlogFields } from "./Board.ts"
 
-// K-DETAIL: one issue's page. The body and footer are slots the app fills (an editor, activity).
-// A pretend server answers after a moment and refuses estimates over 8.
+// K-DETAIL: one issue's page, with every field kind: choices, people, labels, numbers, a rating,
+// dates, a customer relation, linked issues, files, a link, an email and a phone number, a rollup,
+// and a formula that fails. The body and footer are slots the app fills (an editor, activity). A
+// pretend server answers after a moment and refuses estimates over 8: the old value comes back
+// under the field, and a toast says why.
 
 const DetailSectionMessage = UiSchema.TaggedEnum({
 	RequestedEditDetail: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
@@ -20,7 +24,7 @@ const DetailSectionMessage = UiSchema.TaggedEnum({
 		value: Value,
 		refused: Schema.NullOr(Schema.String),
 	},
-	RequestedActionDetail: { action: Schema.String },
+	RequestedActionDetail: { action: Schema.String, items: Schema.Array(Schema.String) },
 	ClickedDetailState: { state: Schema.String },
 })
 
@@ -31,24 +35,71 @@ const AnswerDetail = Command.make(
 )
 
 const properties: ReadonlyArray<Property> = [
-	...sampleProperties,
-	{ key: "points", label: "Points", kind: "number", readOnly: "Computed from Estimate" },
+	...backlogFields,
+	{
+		key: "related",
+		label: "Related",
+		kind: "relation",
+		relation: { target: "Issues" },
+		options: [
+			{ value: "eng-2", label: "ENG-2 Search results flash on slow networks" },
+			{ value: "eng-31", label: "ENG-31 Paging skips a page after a filter" },
+			{ value: "eng-44", label: "ENG-44 Export queue stalls on large views" },
+		],
+		empty: "No related issues",
+	},
+	{
+		key: "open",
+		label: "Open related",
+		kind: "rollup",
+		rollup: { relation: "related", field: "status", aggregate: "count" },
+		result: "number",
+	},
+	{
+		key: "points",
+		label: "Points",
+		kind: "formula",
+		formula: 'prop("Estimate") * prop("Impact")',
+		result: "number",
+	},
+	{
+		key: "risk",
+		label: "Risk score",
+		kind: "formula",
+		formula: 'prop("Severty") * 2',
+		result: "number",
+		error: "Unknown field Severty",
+	},
+	{ key: "trace", label: "Trace", kind: "url", empty: "No trace" },
+	{ key: "reporter", label: "Reporter", kind: "email" },
+	{ key: "phone", label: "Callback", kind: "phone", empty: "No number" },
 ]
 
 const issue: Item = {
-	id: "t12",
+	id: "eng-12",
 	prefix: "ENG-12",
 	title: "Export to CSV drops the last row",
 	values: {
 		status: "doing",
 		priority: "high",
-		assignee: "grace",
-		labels: ["bug"],
+		assignee: "priya",
+		labels: ["bug", "perf"],
 		estimate: 3,
+		impact: 4,
+		start: "2026-12-07",
 		due: "2026-12-14",
-		points: 6,
+		customer: ["acct-1", "acct-3"],
+		files: ["/files/ENG-12-repro.mov", "/files/export-sample.csv"],
+		blocked: false,
+		related: ["eng-31", "eng-44"],
+		open: 2,
+		points: 12,
+		risk: null,
+		trace: "https://traces.example.com/t/9f2c41",
+		reporter: "dana@northwind.example",
+		phone: "+1 415 555 0134",
 	},
-	cells: { labels: { setBy: { label: "Triage suggestion, accepted by Ada", agent: true } } },
+	cells: { labels: { setBy: { label: "Triage suggestion, accepted by Maya", agent: true } } },
 }
 
 const styles = stylex.create({
@@ -94,7 +145,10 @@ export const DetailSection = Html.component({
 											...i.values,
 											[key]: value,
 											points:
-												key !== "estimate" ? (i.values.points ?? null) : typeof value === "number" ? value * 2 : null,
+												key !== "estimate" && key !== "impact"
+													? (i.values.points ?? null)
+													: Number(key === "estimate" ? value : i.values.estimate) * Number(key === "impact" ? value : i.values.impact),
+											open: key === "related" && Array.isArray(value) ? value.length : (i.values.open ?? null),
 										},
 									},
 						outcomes: (o) => [...o.slice(-20), { _tag: "Accepted" as const, request }],
@@ -108,66 +162,69 @@ export const DetailSection = Html.component({
 		Section(h, {
 			title: "Detail",
 			kit: "K-DETAIL",
-			note: "One object's page: the title edits in place, each property is a button that opens its editor, and the body and footer are the app's (an editor, the activity). An estimate over 8 is refused and the old value comes back. Delete is destructive: an agent must name the item.",
+			note: "One record's page: the title edits in place, and every field edits in place by its kind (a menu of choices, people, linked records or stars; an input for numbers, dates, links, emails, phone numbers and file URLs; a toggle for a checkbox). A rollup and a formula are computed: they say why they can't be edited, and a formula that fails shows its error. An estimate over 8 is refused, the old value comes back and a toast says why. Delete is destructive: an agent must name the record.",
 			children: [
-				h.div.attrs(sx(gallery.row)).children(
-					...[
-						["normal", "Normal"],
-						["duplicate", "A duplicate"],
-						["trashed", "In the trash"],
-						["loading", "Loading"],
-					].map(([state, label]) =>
-						h.button
-							.key(state!)
-							.attrs({ type: "button", "aria-pressed": String(model.state === state) })
-							.on("click", DetailSectionMessage.ClickedDetailState({ state: state! }))
-							.children(label!),
-					),
-					model.ran !== "" && h.span.attrs(sx(gallery.note)).children(model.ran),
-				),
-				Detail(h, {
-					props: {
-						agentId: "gallery-detail",
-						item: model.state === "duplicate" ? { ...model.item, locked: "This is a duplicate of ENG-2" } : model.item,
-						properties,
-						panel: ["status", "priority", "assignee", "labels", "estimate", "points", "due"],
-						titleEditable: true,
-						trail: ["Engineering", model.item.prefix ?? ""],
-						banner:
-							model.state === "duplicate"
-								? { tone: "warning", text: "This is a duplicate of ENG-2. Its properties follow ENG-2." }
-								: model.state === "trashed"
-									? {
-											tone: "danger",
-											text: "This issue is in the trash and will be deleted in 30 days.",
-											action: { id: "restore", label: "Restore" },
-										}
-									: null,
-						readOnly: model.state === "trashed" ? "This issue is in the trash." : undefined,
-						loading: model.state === "loading",
-						actions: [
-							{ id: "archive", label: "Archive" },
-							{ id: "delete", label: "Delete", tone: "danger", consequential: true },
-						],
-						outcomes: model.outcomes,
-					},
-					slots: {
-						body: h.p
-							.attrs(sx(styles.body))
-							.children(
-								"Exporting a view with more than 1,000 rows leaves out the last one. It happens for every format, so the bug is in the paging, not the writer.",
+				Toaster(h, {
+					children: [
+						h.div.attrs(sx(gallery.row)).children(
+							...[
+								["normal", "Normal"],
+								["duplicate", "A duplicate"],
+								["trashed", "In the trash"],
+								["loading", "Loading"],
+							].map(([state, label]) =>
+								h.button
+									.key(state!)
+									.attrs({ type: "button", "aria-pressed": String(model.state === state) })
+									.on("click", DetailSectionMessage.ClickedDetailState({ state: state! }))
+									.children(label!),
 							),
-						footer: h.div
-							.attrs(sx(styles.footer))
-							.children(
-								h.span.children("Ada created the issue · 2 days ago"),
-								h.span.children("Triage Intelligence added the label Bug, for Ada · yesterday"),
-							),
-					},
-					onEmit: {
-						RequestedEdit: (e) => DetailSectionMessage.RequestedEditDetail(e),
-						RequestedAction: ({ action }) => DetailSectionMessage.RequestedActionDetail({ action }),
-					},
+							model.ran !== "" && h.span.attrs(sx(gallery.note)).children(model.ran),
+						),
+						Detail(h, {
+							props: {
+								agentId: "gallery-detail",
+								record: model.state === "duplicate" ? { ...model.item, locked: "This is a duplicate of ENG-2" } : model.item,
+								fields: properties,
+								titleEditable: true,
+								trail: ["Engineering", model.item.prefix ?? ""],
+								banner:
+									model.state === "duplicate"
+										? { tone: "warning", text: "This is a duplicate of ENG-2. Its properties follow ENG-2." }
+										: model.state === "trashed"
+											? {
+													tone: "danger",
+													text: "This issue is in the trash and will be deleted in 30 days.",
+													action: { id: "restore", label: "Restore" },
+												}
+											: null,
+								readOnly: model.state === "trashed" ? "This issue is in the trash." : undefined,
+								loading: model.state === "loading",
+								actions: [
+									{ id: "archive", label: "Archive" },
+									{ id: "delete", label: "Delete", tone: "danger", consequential: true },
+								],
+								outcomes: model.outcomes,
+							},
+							slots: {
+								body: h.p
+									.attrs(sx(styles.body))
+									.children(
+										"Exporting a view with more than 1,000 rows leaves out the last one. It happens for every format, so the bug is in the paging, not the writer.",
+									),
+								footer: h.div
+									.attrs(sx(styles.footer))
+									.children(
+										h.span.children("Dana from Northwind Foods reported the issue · 2 days ago"),
+										h.span.children("Scout added the labels Bug and Performance, for Maya · yesterday"),
+									),
+							},
+							onEmit: {
+								RequestedEdit: (e) => DetailSectionMessage.RequestedEditDetail(e),
+								RequestedAction: (e) => DetailSectionMessage.RequestedActionDetail(e),
+							},
+						}),
+					],
 				}),
 			],
 		}),

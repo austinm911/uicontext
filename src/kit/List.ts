@@ -6,24 +6,43 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { Outcome } from "../domain/Outcome.ts"
-import { Item, Property, Sort, Value } from "../domain/Record.ts"
+import {
+	FieldShortcut,
+	Item,
+	Property,
+	type PropertyKind,
+	RecordViewEvents,
+	Value,
+	ViewInput,
+	viewOf,
+	visibleFields,
+} from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
 import { EmptyState } from "../Layout.ts"
 import { sx } from "../Sx.ts"
+import { ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
+import { filterItems } from "./Filter.ts"
+import { Peek } from "./Peek.ts"
 import {
 	BusyMark,
 	CellMarks,
+	choicesOf,
+	choiceValue,
 	Edit,
+	editorOf,
+	fieldLocked,
 	formatValue,
 	type Group,
 	groupItems,
 	inputText,
+	inputType,
 	invalidValue,
 	isEmpty,
 	ItemAction,
 	parseInput,
+	picksMany,
 	prunePending,
 	readValue,
 	refusals,
@@ -33,18 +52,41 @@ import {
 	TITLE,
 	ValueView,
 } from "./Property.ts"
+import {
+	collectionIntent,
+	collectionKeys,
+	recordName,
+	RefusalToasts,
+	refusalToasts,
+	shortcutTargets,
+	untoasted,
+	usableShortcuts,
+} from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
-// K-LIST: grouped, sorted rows with inline property edits and multi-select. Rows are a WAI-ARIA
-// treegrid: one Tab stop, arrows move between rows and cells, Enter opens a row or edits a cell,
-// Space or x selects, Shift extends, Escape clears. Only the rows near the visible part are
-// rendered (the kit's VirtualList), so a list of ten thousand rows costs what forty do.
+// K-LIST: grouped, sorted rows with inline property chips and multi-select, for triage. Rows are a
+// WAI-ARIA treegrid with one Tab stop and the record views' shared keymap:
 //
-// The app owns the items, their order and grouping (as props), and every write. An edit is a
-// request: the cell shows the asked-for value at once, `RequestedEdit` carries a request id, and the
-// app answers through `outcomes`: a refusal puts the old value back and shows the sentence inline.
+//   j / ArrowDown, k / ArrowUp   next and previous row (Shift extends the selection)
+//   ArrowLeft / ArrowRight       between a row's cells; on a group header, collapse and expand
+//   x                            select or unselect the row (Shift+x selects the range)
+//   Space                        peek at the row in a side sheet; on a checkbox cell, toggle it
+//   Enter                        open the row; on a property chip, edit it (F2 too)
+//   s, p, a ... (`shortcuts`)    open that field's picker on the row; a pick applies to the selection
+//   Mod+A, Escape                select every row, clear the selection
+//   Alt+ArrowUp / ArrowDown      move the row, when the list is reorderable
+//
+// Only the rows near the visible part are rendered (the kit's VirtualList), so a list of ten
+// thousand rows costs what forty do. The trailing cells are chips: a click, or Enter on one, opens
+// its picker in place. A row's hover action, or Space, opens Peek; Escape closes it and focus goes
+// back to the row.
+//
+// The app owns the records, the view (filter, sort, grouping, hidden fields) and every write. An
+// edit is a request: the chip shows the asked-for value at once, `RequestedEdit` carries a request
+// id, and the app answers through `outcomes`. A refusal puts the old value back, marks the row, and
+// posts a Toast through the nearest ToastProvider, when there is one.
 
-/** Which properties a row shows, and where: before the title (a status ring) or after it. */
+/** Where a row shows a field: before the title (a status ring) or after it, and how densely. */
 export const ListColumn = Schema.Struct({
 	key: Schema.String,
 	at: Schema.optional(Schema.Literals(["start", "end"])),
@@ -58,20 +100,22 @@ export const ListProps = Schema.Struct({
 	label: Schema.String,
 	/** this list's id for agents, unique on the page; `list:<label>` by default */
 	agentId: Schema.optional(Schema.String),
-	items: Schema.Array(Item),
-	properties: Schema.Array(Property),
-	/** which properties each row shows; every property, after the title, by default */
+	records: Schema.Array(Item),
+	fields: Schema.Array(Property),
+	/** how the records show: its filter, sort, groupBy, hidden and order */
+	view: Schema.optional(ViewInput),
+	/** where each shown field sits in a row; every shown field, after the title, by default */
 	columns: Schema.optional(Schema.Array(ListColumn)),
-	/** a property key to group the rows by, in its choices' order */
-	groupBy: Schema.optional(Schema.NullOr(Schema.String)),
-	/** the order within groups; the items' own order when absent */
-	sort: Schema.optional(Schema.NullOr(Sort)),
+	/** single keys that open a field's picker on the focused or selected rows: `{ key: "s", field: "status" }` */
+	shortcuts: Schema.optional(Schema.Array(FieldShortcut)),
 	/** shows a checkbox per row and the action bar; true by default */
 	selectable: Schema.optional(Schema.Boolean),
 	/** what the action bar offers for the selected rows */
 	actions: Schema.optional(Schema.Array(ItemAction)),
 	/** rows can be moved with Alt+Arrow keys or dragged, for a manually ordered list */
 	reorderable: Schema.optional(Schema.Boolean),
+	/** names a group header's + button ("New issue"), which emits `RequestedCreate` with the group; absent hides it */
+	create: Schema.optional(Schema.String),
 	loading: Schema.optional(Schema.Boolean),
 	/** the empty state; `create` adds a button that emits `RequestedCreate` */
 	empty: Schema.optional(
@@ -85,7 +129,7 @@ export const ListProps = Schema.Struct({
 	outcomes: Schema.optional(Schema.Array(Outcome)),
 	/** a sentence about the last bulk action: "2 issues couldn't be archived: they're locked" */
 	notice: Schema.optional(Schema.NullOr(Schema.String)),
-	/** a row's height in pixels until measured; 36 by default */
+	/** a row's height in pixels until measured; 40 by default */
 	rowHeight: Schema.optional(Schema.Number),
 	/** for Intl formatting and sorting; the browser's language by default */
 	locale: Schema.optional(Schema.String),
@@ -102,13 +146,19 @@ export const ListModel = Schema.Struct({
 	selected: Schema.Array(Schema.String),
 	anchor: Schema.NullOr(Schema.String),
 	editing: Schema.NullOr(Focus),
+	/** the rows the open editor writes to, from a field shortcut; empty means the edited row */
+	targets: Schema.Array(Schema.String),
 	draft: Schema.String,
 	query: Schema.String,
 	pending: Schema.Array(Edit),
 	dismissed: Schema.Array(Schema.String),
+	/** refusals already posted as toasts */
+	toasted: Schema.Array(Schema.String),
 	collapsed: Schema.Array(Schema.String),
 	scroll: Schema.NullOr(VirtualListScrollTo),
 	dragging: Schema.NullOr(Schema.String),
+	/** the record the Peek sheet shows */
+	peek: Schema.NullOr(Schema.String),
 })
 export type ListModel = typeof ListModel.Type
 
@@ -131,7 +181,13 @@ export const ListMessage = UiSchema.TaggedEnum({
 	PickedEditorOption: { value: Schema.String, checked: Schema.optional(Schema.Boolean) },
 	RequestedEditorQuery: { query: Schema.String },
 	ClickedDismissRefusal: { request: Schema.String },
-	ClickedCreate: {},
+	/** a group header's + (with its group) or the empty state's button */
+	ClickedCreate: { group: Schema.optional(Schema.String) },
+	ClickedPeek: { item: Schema.String },
+	ClosedPeek: {},
+	SteppedPeek: { by: Schema.Literals([1, -1]) },
+	OpenedPeekRecord: {},
+	RefusedEdits: { requests: Schema.Array(Schema.String) },
 	MovedRow: { item: Schema.String, before: Schema.NullOr(Schema.String) },
 	StartedDrag: { item: Schema.String },
 	EndedDrag: {},
@@ -141,17 +197,8 @@ export const ListMessage = UiSchema.TaggedEnum({
 })
 export type ListMessage = typeof ListMessage.Type
 
-export const ListEvents = UiSchema.TaggedEnum({
-	/** one cell's new value; answer through `outcomes` with the same `request` */
-	RequestedEdit: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
-	RequestedOpen: { item: Schema.String },
-	RequestedAction: { action: Schema.String, items: Schema.Array(Schema.String) },
-	/** move `item` before `before`, or to the end when it's null */
-	RequestedReorder: { item: Schema.String, before: Schema.NullOr(Schema.String) },
-	RequestedCreate: {},
-	/** the selection changed */
-	Selected: { items: Schema.Array(Schema.String) },
-})
+/** The record views' shared events. A list never changes its own view, so it never emits `RequestedView`. */
+export const ListEvents = UiSchema.TaggedEnum({ ...RecordViewEvents })
 export type ListEvents = typeof ListEvents.Type
 
 const NONE = ":none"
@@ -170,6 +217,8 @@ interface Layout {
 	readonly byId: ReadonlyMap<string, Item>
 	/** the rows in display order, collapsed ones included */
 	readonly order: ReadonlyArray<Item>
+	/** the ids of the rows drawn now, in order: a collapsed group's rows left out */
+	readonly rows: ReadonlyArray<string>
 	readonly columns: ReadonlyArray<{ readonly column: ListColumn; readonly property: Property }>
 	/** cell keys in the order arrows visit them */
 	readonly cells: ReadonlyArray<string>
@@ -179,28 +228,23 @@ interface Layout {
 const rowKey = (id: string) => `r:${id}`
 const groupKey = (value: string) => `g:${value}`
 
-// Layout is derived from props on every render and every update. Sorting and grouping thousands of
-// rows on each keystroke would be wasteful. All properties can affect grouping, sorting or columns.
-const layouts = new WeakMap<ReadonlyArray<Item>, { readonly key: string; readonly properties: ListProps["properties"]; readonly layout: Layout }>()
+// Layout is derived from props on every render and every update. Filtering, sorting and grouping
+// thousands of rows on each keystroke would be wasteful, so the last one is kept per records array.
+const layouts = new WeakMap<
+	ReadonlyArray<Item>,
+	{ readonly key: string; readonly fields: ListProps["fields"]; readonly layout: Layout }
+>()
 
 const layoutOf = (props: ListProps, collapsed: ReadonlyArray<string>): Layout => {
-	const cacheKey = JSON.stringify([
-		props.sort,
-		props.groupBy,
-		props.columns,
-		collapsed,
-		props.locale,
-	])
-	const cached = layouts.get(props.items)
-	if (
-		cached !== undefined &&
-		cached.key === cacheKey &&
-		cached.properties === props.properties
-	) {
+	const cacheKey = JSON.stringify([props.view, props.columns, collapsed, props.locale])
+	const cached = layouts.get(props.records)
+	if (cached !== undefined && cached.key === cacheKey && cached.fields === props.fields) {
 		return cached.layout
 	}
-	const columns = (props.columns ?? props.properties.map((p): ListColumn => ({ key: p.key }))).flatMap((column) => {
-		const property = props.properties.find((p) => p.key === column.key)
+	const view = viewOf(props.view, "list")
+	const shown = visibleFields(props.fields, view)
+	const columns = (props.columns ?? shown.map((p): ListColumn => ({ key: p.key }))).flatMap((column) => {
+		const property = shown.find((p) => p.key === column.key)
 		return property === undefined ? [] : [{ column, property }]
 	})
 	const cells = [
@@ -208,11 +252,9 @@ const layoutOf = (props: ListProps, collapsed: ReadonlyArray<string>): Layout =>
 		TITLE,
 		...columns.filter((c) => c.column.at !== "start").map((c) => c.property.key),
 	]
-	const sorted = sortItems(props.items, props.properties, props.sort, props.locale)
-	const grouped =
-		props.groupBy === null || props.groupBy === undefined
-			? undefined
-			: props.properties.find((p) => p.key === props.groupBy)
+	const filtered = filterItems(props.records, view.filter, props.fields)
+	const sorted = sortItems(filtered, props.fields, view.sort, props.locale)
+	const grouped = view.groupBy === null ? undefined : props.fields.find((p) => p.key === view.groupBy)
 	const entries: Array<Entry> = []
 	const order: Array<Item> = []
 	if (grouped === undefined) {
@@ -234,13 +276,14 @@ const layoutOf = (props: ListProps, collapsed: ReadonlyArray<string>): Layout =>
 		entries,
 		keys: entries.map((e) => (e._tag === "Group" ? groupKey(e.group.value) : rowKey(e.item.id))),
 		at: new Map(entries.map((e, index) => [e._tag === "Group" ? groupKey(e.group.value) : e.item.id, index])),
-		byId: new Map(props.items.map((i) => [i.id, i])),
+		byId: new Map(order.map((i) => [i.id, i])),
 		order,
+		rows: entries.flatMap((e) => (e._tag === "Row" ? [e.item.id] : [])),
 		columns,
 		cells,
 		grouped,
 	}
-	layouts.set(props.items, { key: cacheKey, properties: props.properties, layout })
+	layouts.set(props.records, { key: cacheKey, fields: props.fields, layout })
 	return layout
 }
 
@@ -256,18 +299,15 @@ const effectiveFocus = (layout: Layout, focus: ListModel["focus"]): ListModel["f
 		: { item: first._tag === "Group" ? groupKey(first.group.value) : first.item.id, key: TITLE }
 }
 
-const propertyOf = (props: ListProps, key: string) => props.properties.find((p) => p.key === key)
+const propertyOf = (props: ListProps, key: string) => props.fields.find((p) => p.key === key)
 
 /** Why a cell can't be edited, or undefined when it can. */
 const lockedReason = (props: ListProps, item: Item, key: string): string | undefined => {
 	if (key === TITLE) return "The title is edited on the item's page."
 	const property = propertyOf(props, key)
 	if (property === undefined) return `There's no property ${key}.`
-	return item.locked ?? property.readOnly ?? item.cells?.[key]?.locked
+	return item.locked ?? fieldLocked(property) ?? item.cells?.[key]?.locked
 }
-
-const menuKind = (property: Property) =>
-	property.kind === "select" || property.kind === "person" || property.kind === "multiSelect"
 
 /** What a cell shows now: the asked-for value while a request is out, else the app's. */
 const shownValue = (model: ListModel, props: ListProps, item: Item, key: string): Value => {
@@ -276,6 +316,10 @@ const shownValue = (model: ListModel, props: ListProps, item: Item, key: string)
 }
 
 const visibleSelection = (model: ListModel, layout: Layout) => model.selected.filter((id) => layout.byId.has(id))
+
+/** Whether a menu choice is the value a record holds now. */
+const holds = (value: Value, choice: string) =>
+	Array.isArray(value) ? value.includes(choice) : value !== null && String(value) === choice
 
 // --- update helpers ----------------------------------------------------------------------------------
 
@@ -290,11 +334,10 @@ const silent = () => Component.noop
 
 /** The rows between the anchor and `to`, in display order. */
 const range = (layout: Layout, from: string | null, to: string): ReadonlyArray<string> => {
-	const ids = layout.entries.flatMap((e) => (e._tag === "Row" ? [e.item.id] : []))
-	const a = from === null ? -1 : ids.indexOf(from)
-	const b = ids.indexOf(to)
+	const a = from === null ? -1 : layout.rows.indexOf(from)
+	const b = layout.rows.indexOf(to)
 	if (a < 0 || b < 0) return [to]
-	return ids.slice(Math.min(a, b), Math.max(a, b) + 1)
+	return layout.rows.slice(Math.min(a, b), Math.max(a, b) + 1)
 }
 
 // --- the agent contract ----------------------------------------------------------------------------------
@@ -308,24 +351,26 @@ const ListAgent = Agent.contract({
 	label: (_model: ListModel, props) => props.label,
 	snapshot: {
 		schema: Schema.Struct({
-			rows: Schema.Number,
+			/** the records shown, after the view's filter */
+			records: Schema.Number,
 			groupBy: Schema.NullOr(Schema.String),
 			shown: Schema.Array(
 				Schema.Struct({ id: Schema.String, title: Schema.String, values: Schema.Record(Schema.String, Schema.String) }),
 			),
 			more: Schema.Number,
 			selected: Schema.Array(Schema.String),
+			peek: Schema.NullOr(Schema.String),
 			refused: Schema.Array(Schema.Struct({ item: Schema.String, key: Schema.String, message: Schema.String })),
 			notice: Schema.NullOr(Schema.String),
 		}),
 		from: (model, props) => {
 			const layout = layoutOf(props, model.collapsed)
 			return {
-				rows: layout.order.length,
+				records: layout.order.length,
 				groupBy: layout.grouped?.key ?? null,
 				shown: layout.order.slice(0, SNAPSHOT_ROWS).map((item) => ({
 					id: item.id,
-					title: item.prefix === undefined ? item.title : `${item.prefix} ${item.title}`,
+					title: recordName(item),
 					values: Object.fromEntries(
 						layout.columns.map(({ property }) => [
 							property.key,
@@ -335,7 +380,8 @@ const ListAgent = Agent.contract({
 				})),
 				more: Math.max(0, layout.order.length - SNAPSHOT_ROWS),
 				selected: visibleSelection(model, layout).slice(0, 50),
-				refused: refusals(model.pending, props.items, props.outcomes).map(({ item, key, message }) => ({
+				peek: model.peek !== null && layout.byId.has(model.peek) ? model.peek : null,
+				refused: refusals(model.pending, props.records, props.outcomes).map(({ item, key, message }) => ({
 					item,
 					key,
 					message,
@@ -345,14 +391,13 @@ const ListAgent = Agent.contract({
 		},
 	},
 	// every row, for page_query, which pages them
-	choices: (_model, props) =>
-		props.items.map((i) => ({ value: i.id, label: i.prefix === undefined ? i.title : `${i.prefix} ${i.title}` })),
+	choices: (_model, props) => props.records.map((i) => ({ value: i.id, label: recordName(i) })),
 	actions: {
 		CommittedEdit: {
 			description:
-				"Set one property of one row. value: an option value (see the property's choices), a list of them, text, a number, an ISO date, true/false, or null to clear",
+				"Set one field of one row. value: an option value (see the field's choices), a list of them, text, a number, an ISO date, true/false, or null to clear",
 			check: (_model, props, message: { readonly item: string; readonly key: string; readonly value: Value }) => {
-				const item = props.items.find((i) => i.id === message.item)
+				const item = props.records.find((i) => i.id === message.item)
 				if (item === undefined) return `There's no row ${message.item}.`
 				const locked = lockedReason(props, item, message.key)
 				if (locked !== undefined) return locked
@@ -363,7 +408,7 @@ const ListAgent = Agent.contract({
 				shownEdit(
 					model.pending,
 					props.outcomes,
-					props.items.find((i) => i.id === message.item),
+					props.records.find((i) => i.id === message.item),
 					message.key,
 				)._tag !== "Pending",
 		},
@@ -371,7 +416,7 @@ const ListAgent = Agent.contract({
 			description: "Select rows by id, replacing the selection ([] clears it)",
 			enabled: (_model, props) => props.selectable !== false,
 			check: (_model, props, message: { readonly items: ReadonlyArray<string> }) => {
-				const missing = message.items.filter((id) => !props.items.some((i) => i.id === id))
+				const missing = message.items.filter((id) => !props.records.some((i) => i.id === id))
 				return missing.length === 0 ? undefined : `No rows ${missing.join(", ")}.`
 			},
 		},
@@ -392,18 +437,23 @@ const ListAgent = Agent.contract({
 		ActivatedRow: {
 			description: "Open a row, as Enter on it does",
 			check: (_model, props, message: { readonly item: string }) =>
-				props.items.some((i) => i.id === message.item) ? undefined : `There's no row ${message.item}.`,
+				props.records.some((i) => i.id === message.item) ? undefined : `There's no row ${message.item}.`,
+		},
+		ClickedPeek: {
+			description: "Peek at a row: its fields in a side sheet, without leaving the list",
+			check: (_model, props, message: { readonly item: string }) =>
+				props.records.some((i) => i.id === message.item) ? undefined : `There's no row ${message.item}.`,
 		},
 		ToggledGroup: {
 			description: "Collapse or expand a group by its value",
-			enabled: (_model, props) => props.groupBy !== null && props.groupBy !== undefined,
+			enabled: (model, props) => layoutOf(props, model.collapsed).grouped !== undefined,
 		},
 		MovedRow: {
 			description: "Move a row before another (or to the end with before: null)",
 			enabled: (_model, props) => props.reorderable === true,
 			check: (_model, props, message: { readonly item: string; readonly before: string | null }) =>
-				props.items.some((i) => i.id === message.item) &&
-				(message.before === null || props.items.some((i) => i.id === message.before))
+				props.records.some((i) => i.id === message.item) &&
+				(message.before === null || props.records.some((i) => i.id === message.before))
 					? undefined
 					: "Name rows that are in the list.",
 		},
@@ -413,6 +463,8 @@ const ListAgent = Agent.contract({
 // --- the component -----------------------------------------------------------------------------------------
 
 const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
+
+const NARROW = "@media (max-width: 640px)"
 
 const styles = stylex.create({
 	root: {
@@ -425,11 +477,12 @@ const styles = stylex.create({
 	},
 	bar: {
 		display: "flex",
+		flexShrink: 0,
 		alignItems: "center",
 		flexWrap: "wrap",
 		gap: space.sm,
-		minHeight: 36,
-		paddingInline: space.xl,
+		minHeight: 40,
+		paddingInline: { default: space.xl, [NARROW]: space.lg },
 		paddingBlock: space.xs,
 		borderBottomWidth: 1,
 		borderBottomStyle: "solid",
@@ -437,7 +490,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		color: color.muted,
 	},
-	barCount: { fontWeight: 500, color: color.fg, marginInlineEnd: space.sm },
+	barCount: { fontWeight: 500, color: color.fg, marginInlineEnd: space.sm, fontVariantNumeric: "tabular-nums" },
 	notice: { color: color.danger, fontSize: font.sm },
 	body: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0 },
 	viewport: {
@@ -453,10 +506,13 @@ const styles = stylex.create({
 	row: {
 		display: "flex",
 		alignItems: "center",
-		gap: space.sm,
+		flexWrap: { default: "nowrap", [NARROW]: "wrap" },
+		columnGap: space.xs,
+		rowGap: 2,
 		minHeight: 40,
 		boxSizing: "border-box",
-		paddingInline: space.xl,
+		paddingInline: { default: space.lg, [NARROW]: space.md },
+		paddingBlock: { default: 0, [NARROW]: space.xs },
 		borderBottomWidth: 1,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
@@ -466,6 +522,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 	},
 	rowSelected: { backgroundColor: { default: color.selected, ":hover": color.selected } },
+	rowPeeked: { boxShadow: `inset 2px 0 0 ${color.accent}` },
 	rowAttention: {
 		backgroundColor: { default: `color-mix(in srgb, ${color.warning} 4%, transparent)`, ":hover": color.hover },
 	},
@@ -476,8 +533,7 @@ const styles = stylex.create({
 		gap: space.sm,
 		height: 40,
 		boxSizing: "border-box",
-		paddingInline: space.xl,
-		paddingTop: space.md,
+		paddingInline: { default: space.xl, [NARROW]: space.lg },
 		borderBottomWidth: 1,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
@@ -489,9 +545,26 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
-	chevron: { width: 12, color: color.faint, fontSize: font.xs, transitionProperty: "rotate", transitionDuration: motion.fast },
+	groupLabel: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	chevron: {
+		width: 12,
+		color: color.faint,
+		fontSize: font.xs,
+		transitionProperty: "rotate",
+		transitionDuration: { default: motion.fast, "@media (prefers-reduced-motion: reduce)": "0s" },
+	},
 	chevronClosed: { rotate: "-90deg" },
 	count: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
+	groupAdd: {
+		marginInlineStart: "auto",
+		opacity: {
+			default: 0,
+			":focus-visible": 1,
+			[stylex.when.ancestor(":hover")]: 1,
+			[stylex.when.ancestor(":focus-within")]: 1,
+			"@media (hover: none)": 1,
+		},
+	},
 	cell: {
 		display: "flex",
 		alignItems: "center",
@@ -499,6 +572,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		minWidth: 0,
 		height: 28,
+		boxSizing: "border-box",
 		paddingInline: space.xs,
 		borderRadius: radius.md,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -508,11 +582,55 @@ const styles = stylex.create({
 	cellEditable: { backgroundColor: { default: "transparent", ":hover": color.hover } },
 	cellPending: { opacity: 0.7 },
 	cellRefused: { boxShadow: `inset 0 0 0 1px ${color.danger}` },
-	cellCompact: { justifyContent: "center", minWidth: 24 },
-	cellTrailing: { maxWidth: 220 },
-	title: { flexGrow: 1, flexShrink: 1, gap: space.md, overflow: "hidden" },
+	cellCompact: { justifyContent: "center", width: 28, paddingInline: 0 },
+	// a trailing cell is a fixed-width slot, so chips line up from row to row
+	slot: {
+		display: "flex",
+		alignItems: "center",
+		flexShrink: 1,
+		minWidth: 0,
+	},
+	w28: { width: 28, flexShrink: 0 },
+	w48: { width: { default: 48, [NARROW]: "auto" }, flexShrink: 0 },
+	w72: { width: { default: 72, [NARROW]: "auto" }, flexShrink: 0 },
+	w96: { width: { default: 96, [NARROW]: "auto" } },
+	w112: { width: { default: 112, [NARROW]: "auto" } },
+	w128: { width: { default: 128, [NARROW]: "auto" } },
+	chip: {
+		maxWidth: "100%",
+		height: 24,
+		paddingInline: 6,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: { default: "transparent", ":hover": color.line, ":focus-visible": "transparent" },
+		backgroundColor: { default: "transparent", ":hover": color.panel },
+		color: color.muted,
+		fontSize: font.sm,
+		overflow: "hidden",
+		whiteSpace: "nowrap",
+		transitionProperty: "border-color, background-color",
+		transitionDuration: { default: motion.fast, "@media (prefers-reduced-motion: reduce)": "0s" },
+	},
+	chipOpen: { borderColor: color.line, backgroundColor: color.panel },
+	chipLocked: { borderColor: { default: "transparent", ":hover": "transparent" }, backgroundColor: "transparent" },
+	// the title takes what the chips leave, but never less than a third of the row; every row
+	// shares one flex basis, so a long title never pushes its chips out of line
+	title: {
+		flexGrow: 1,
+		flexShrink: 0,
+		flexBasis: { default: 0, [NARROW]: "calc(100% - 64px)" },
+		minWidth: { default: "32%", [NARROW]: 0 },
+		gap: space.sm,
+		overflow: "hidden",
+	},
 	check: { margin: 0, accentColor: color.accent, flexShrink: 0 },
-	prefix: { flexShrink: 0, fontSize: font.sm, fontVariantNumeric: "tabular-nums", color: color.faint, minWidth: 48 },
+	prefix: {
+		flexShrink: 0,
+		fontSize: font.sm,
+		fontVariantNumeric: "tabular-nums",
+		color: color.faint,
+		minWidth: { default: 56, [NARROW]: 0 },
+	},
 	titleText: {
 		minWidth: 0,
 		overflow: "hidden",
@@ -530,7 +648,23 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		color: color.faint,
 		fontSize: font.sm,
+		display: { default: "inline", [NARROW]: "none" },
 	},
+	peekButton: {
+		marginInlineStart: "auto",
+		flexShrink: 0,
+		opacity: {
+			default: 0,
+			":focus-visible": 1,
+			[stylex.when.ancestor(":hover")]: 1,
+			"@media (hover: none)": 0,
+		},
+		transitionProperty: "opacity",
+		transitionDuration: { default: motion.fast, "@media (prefers-reduced-motion: reduce)": "0s" },
+	},
+	peekGlyph: { width: 14, height: 14 },
+	peekStroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round", strokeLinejoin: "round" },
+	anchor: { width: 0, height: 0, padding: 0, margin: 0, borderWidth: 0, overflow: "hidden", opacity: 0 },
 	refusal: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -584,7 +718,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	form: { display: "contents" },
-	display: { display: "contents" },
+	display: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, overflow: "hidden" },
 	indent: { flexShrink: 0 },
 	depth1: { width: 16 },
 	depth2: { width: 32 },
@@ -592,7 +726,7 @@ const styles = stylex.create({
 	handle: { cursor: "grab", color: color.faint, fontSize: font.sm, userSelect: "none" },
 	skeleton: {
 		height: 12,
-		marginBlock: 12,
+		marginBlock: 14,
 		marginInline: space.xl,
 		borderRadius: radius.sm,
 		backgroundColor: color.hover,
@@ -603,7 +737,7 @@ const styles = stylex.create({
 		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "160ms",
 		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
-		width: 240,
+		width: 248,
 		overflow: "hidden",
 		borderRadius: radius.lg,
 		borderWidth: 1,
@@ -659,20 +793,53 @@ const styles = stylex.create({
 
 const depthStyles = [null, styles.depth1, styles.depth2, styles.depth3]
 
+/** A chip's width by its field's kind, so a list's columns line up from row to row. */
+const chipWidth = (kind: PropertyKind, compact: boolean) => {
+	if (compact) return styles.w28
+	switch (kind) {
+		case "number":
+		case "checkbox":
+			return styles.w48
+		case "date":
+		case "rating":
+			return styles.w72
+		case "rollup":
+		case "formula":
+			return styles.w96
+		case "select":
+		case "person":
+		case "phone":
+			return styles.w112
+		default:
+			return styles.w128
+	}
+}
+
+const PeekGlyph = <M>(h: Html.H<M>) =>
+	h.svg
+		.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", ...sx(styles.peekGlyph) })
+		.children(
+			h.path.attrs({ d: "M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z", ...sx(styles.peekStroke) }),
+			h.circle.attrs({ cx: "8", cy: "8", r: "2", ...sx(styles.peekStroke) }),
+		)
+
 export const List = Html.component({
 	name: "List",
 	props: ListProps,
 	model: ListModel,
 	message: ListMessage,
 	events: ListEvents,
+	reads: { toast: { owner: ToastProvider, optional: true } },
 	restore: (model) => ({
 		...model,
 		nonce: makeRequestNonce(),
 		editing: null,
+		targets: [],
 		draft: "",
 		query: "",
 		scroll: null,
 		dragging: null,
+		peek: null,
 	}),
 }).make({
 	init: () => ({
@@ -682,58 +849,97 @@ export const List = Html.component({
 		selected: [],
 		anchor: null,
 		editing: null,
+		targets: [],
 		draft: "",
 		query: "",
 		pending: [],
 		dismissed: [],
+		toasted: [],
 		collapsed: [],
 		scroll: null,
 		dragging: null,
+		peek: null,
 	}),
-	subscriptions: ($) => [ListAgent($)],
+	subscriptions: ($) => [
+		ListAgent($),
+		RefusalToasts(untoasted($.model.pending, $.props.records, $.props.outcomes, $.model.toasted), (requests) =>
+			ListMessage.RefusedEdits({ requests }),
+		),
+	],
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
 		const layout = layoutOf(props, model.collapsed)
-		const pending = prunePending(model.pending, props.items, props.outcomes, model.dismissed)
+		const pending = prunePending(model.pending, props.records, props.outcomes, model.dismissed)
+		const shortcuts = usableShortcuts(props.shortcuts, props.fields)
+		const closed = { editing: null, targets: [], draft: "", query: "" }
 
-		/** sends one cell's new value, unless it's what the cell already shows */
-		const commit = (itemId: string, key: string, value: Value, closeTo: "cell" | "none" = "cell") => {
-			const item = layout.byId.get(itemId)
+		/**
+		 * Asks for new values, one request per row whose value changes, and closes the editor (giving
+		 * focus back to its cell when `refocus`). Locked rows and invalid values are left out.
+		 */
+		const commitMany = (key: string, rows: ReadonlyArray<string>, valueFor: (item: Item) => Value, refocus: boolean) => {
 			const property = propertyOf(props, key)
-			const closed = { editing: null, draft: "", query: "" }
-			if (item === undefined || property === undefined || lockedReason(props, item, key) !== undefined) {
-				return $.evolve(closed)
+			const asks: Array<Edit> = []
+			let seq = model.seq
+			if (property !== undefined) {
+				for (const id of rows) {
+					const item = layout.byId.get(id)
+					if (item === undefined || lockedReason(props, item, key) !== undefined) continue
+					const value = valueFor(item)
+					if (invalidValue(property, value) !== undefined || sameValue(shownValue(model, props, item, key), value)) continue
+					asks.push({ request: `${model.nonce}.${seq}`, item: id, key, value })
+					seq += 1
+				}
 			}
-			if (invalidValue(property, value) !== undefined || sameValue(shownValue(model, props, item, key), value)) {
-				const step = $.evolve(closed)
-				return closeTo === "cell" && model.editing !== null ? step.run(focusCell(itemId, key)) : step
-			}
-			const request = `${model.nonce}.${model.seq}`
-			const step = $.evolve({
-				...closed,
-				seq: model.seq + 1,
-				pending: [...pending, { request, item: itemId, key, value }],
-			}).emit(ListEvents.RequestedEdit({ request, item: itemId, key, value }))
-			return closeTo === "cell" && model.editing !== null ? step.run(focusCell(itemId, key)) : step
+			let step = $.evolve({ ...closed, seq, pending: [...pending, ...asks] })
+			for (const ask of asks) step = step.emit(ListEvents.RequestedEdit(ask))
+			return refocus ? step.run(focusBack()) : step
 		}
 
-		/** starts editing a cell, or toggles a checkbox */
-		const edit = (itemId: string, key: string) => {
+		/** where focus goes when the editor closes: the cell focused when it opened (a shortcut leaves it put) */
+		const focusBack = () => {
+			const at = effectiveFocus(layout, model.focus)
+			return focusCell(at?.item ?? "", at?.key ?? TITLE)
+		}
+
+		/** the rows the open editor writes to */
+		const editTargets = () =>
+			model.targets.length > 0 ? model.targets : model.editing === null ? [] : [model.editing.item]
+
+		/** starts editing a cell for `rows`, or toggles a checkbox on them */
+		const edit = (itemId: string, key: string, rows: ReadonlyArray<string> = [itemId], shortcut = false) => {
 			const item = layout.byId.get(itemId)
 			const property = propertyOf(props, key)
 			if (item === undefined || property === undefined || lockedReason(props, item, key) !== undefined) {
-				return $.evolve({ focus: { item: itemId, key } })
+				return $.evolve({ focus: layout.cells.includes(key) ? { item: itemId, key } : model.focus })
 			}
-			if (property.kind === "checkbox") return commit(itemId, key, shownValue(model, props, item, key) !== true, "none")
-			if (menuKind(property)) {
-				return $.evolve({ focus: { item: itemId, key }, editing: { item: itemId, key }, query: "" })
+			const targets = rows.length > 1 ? rows : []
+			switch (editorOf(property)) {
+				case "toggle": {
+					const next = shownValue(model, props, item, key) !== true
+					return commitMany(key, rows, () => next, false)
+				}
+				case "menu":
+					return $.evolve({
+						focus: shortcut ? effectiveFocus(layout, model.focus) : { item: itemId, key },
+						editing: { item: itemId, key },
+						targets,
+						query: "",
+					})
+				case "input":
+					// an input lives in its cell: a field the row doesn't show can't be typed into here
+					return layout.cells.includes(key)
+						? $.evolve({
+								focus: { item: itemId, key },
+								editing: { item: itemId, key },
+								targets,
+								draft: inputText(shownValue(model, props, item, key)),
+							}).run(HtmlCommand.focus(Editor, silent))
+						: $.model
+				case "none":
+					return $.model
 			}
-			return $.evolve({
-				focus: { item: itemId, key },
-				editing: { item: itemId, key },
-				draft: inputText(shownValue(model, props, item, key)),
-			}).run(HtmlCommand.focus(Editor, silent))
 		}
 
 		const changeSelection = (selected: ReadonlyArray<string>, anchor: string | null) => {
@@ -756,18 +962,20 @@ export const List = Html.component({
 				: changeSelection([...model.selected, itemId], itemId)
 		}
 
+		const scrollTo = (index: number) => ({
+			target: { _tag: "Key" as const, key: layout.keys[index]! },
+			align: "nearest" as const,
+			id: model.seq,
+		})
+
 		/** moves focus to an entry (and cell), scrolling it into view first */
 		const moveTo = (index: number, key: string, extend: boolean) => {
-			const target = layout.entries[Math.max(0, Math.min(layout.entries.length - 1, index))]
+			const at = Math.max(0, Math.min(layout.entries.length - 1, index))
+			const target = layout.entries[at]
 			if (target === undefined) return $.model
 			const itemId = target._tag === "Row" ? target.item.id : groupKey(target.group.value)
 			const cellKey = target._tag === "Row" ? key : TITLE
-			const scroll = {
-				target: { _tag: "Key" as const, key: layout.keys[layout.entries.indexOf(target)]! },
-				align: "nearest" as const,
-				id: model.seq,
-			}
-			const step = $.evolve({ focus: { item: itemId, key: cellKey }, scroll, seq: model.seq + 1 })
+			const step = $.evolve({ focus: { item: itemId, key: cellKey }, scroll: scrollTo(at), seq: model.seq + 1 })
 			if (extend && target._tag === "Row" && props.selectable !== false) {
 				const span = range(layout, model.anchor ?? model.focus?.item ?? itemId, itemId)
 				const next = [...new Set([...model.selected, ...span])]
@@ -784,6 +992,26 @@ export const List = Html.component({
 			return $.evolve({ dragging: null }).emit(ListEvents.RequestedReorder({ item: itemId, before }))
 		}
 
+		const peekAt = (itemId: string) =>
+			layout.byId.has(itemId)
+				? $.evolve({
+						peek: itemId,
+						focus: model.focus?.item === itemId ? model.focus : { item: itemId, key: TITLE },
+						...closed,
+					})
+				: $.model
+
+		/** closes Peek and gives focus back to the row it showed */
+		const closePeek = () => {
+			if (model.peek === null) return $.model
+			const index = layout.at.get(model.peek)
+			if (index === undefined) return $.evolve({ peek: null })
+			const key = model.focus?.item === model.peek ? model.focus.key : TITLE
+			return $.evolve({ peek: null, focus: { item: model.peek, key }, scroll: scrollTo(index), seq: model.seq + 1 }).run(
+				focusCell(model.peek, key),
+			)
+		}
+
 		return ListMessage.match(message, {
 			FocusedCell: ({ item, key }) =>
 				model.focus?.item === item && model.focus.key === key ? $.model : $.evolve({ focus: { item, key } }),
@@ -795,6 +1023,30 @@ export const List = Html.component({
 				const entry = layout.entries[index]!
 				const col = Math.max(0, layout.cells.indexOf(focus.key))
 				const onGroup = entry._tag === "Group"
+				// Shift+x selects the range from the anchor, as Shift+click does
+				if ((key === "x" || key === "X") && shift && !mod && !alt) {
+					return onGroup ? $.model : toggleOne(entry.item.id, true)
+				}
+				const intent = collectionIntent({ key, shift, alt, mod }, shortcuts)
+				if (intent !== null) {
+					switch (intent._tag) {
+						case "Move":
+							return moveTo(index + intent.by, focus.key, intent.extend)
+						case "Select":
+							return onGroup ? $.model : toggleOne(entry.item.id, false)
+						case "Peek": {
+							if (onGroup) return $.model
+							const property = propertyOf(props, focus.key)
+							return property !== undefined && editorOf(property) === "toggle"
+								? edit(entry.item.id, focus.key)
+								: peekAt(entry.item.id)
+						}
+						case "Shortcut":
+							return onGroup
+								? $.model
+								: edit(entry.item.id, intent.field, shortcutTargets(entry.item.id, visibleSelection(model, layout)), true)
+					}
+				}
 				switch (key) {
 					case "ArrowDown":
 					case "ArrowUp": {
@@ -818,11 +1070,11 @@ export const List = Html.component({
 					case "ArrowLeft":
 					case "ArrowRight": {
 						if (onGroup) {
-							const closed = entry.collapsed
-							return (key === "ArrowLeft") === closed
+							const collapsed = entry.collapsed
+							return (key === "ArrowLeft") === collapsed
 								? $.model
 								: $.evolve({
-										collapsed: closed
+										collapsed: collapsed
 											? model.collapsed.filter((g) => g !== entry.group.value)
 											: [...model.collapsed, entry.group.value],
 									})
@@ -843,14 +1095,8 @@ export const List = Html.component({
 							return key === "Enter" ? $.emit(ListEvents.RequestedOpen({ item: entry.item.id })) : $.model
 						}
 						return edit(entry.item.id, focus.key)
-					case " ":
-					case "x": {
-						if (onGroup) return $.model
-						const property = propertyOf(props, focus.key)
-						if (key === " " && property?.kind === "checkbox") return edit(entry.item.id, focus.key)
-						return toggleOne(entry.item.id, shift)
-					}
 					case "a":
+					case "A":
 						return mod && props.selectable !== false
 							? changeSelection(
 									layout.order.map((i) => i.id),
@@ -885,45 +1131,53 @@ export const List = Html.component({
 						: [...model.collapsed, group],
 				}),
 			ActivatedRow: ({ item }) => (layout.byId.has(item) ? $.emit(ListEvents.RequestedOpen({ item })) : $.model),
-			CommittedEdit: ({ item, key, value }) => commit(item, key, value, "none"),
+			CommittedEdit: ({ item, key, value }) => commitMany(key, [item], () => value, false),
 			UpdatedDraft: ({ text }) => $.evolve({ draft: text }),
 			SubmittedDraft: () => {
 				if (model.editing === null) return $.model
 				const property = propertyOf(props, model.editing.key)
-				return property === undefined
-					? $.evolve({ editing: null })
-					: commit(model.editing.item, model.editing.key, parseInput(property, model.draft))
+				if (property === undefined) return $.evolve(closed)
+				const value = parseInput(property, model.draft)
+				return commitMany(model.editing.key, editTargets(), () => value, true)
 			},
 			PressedEditorEscape: () =>
-				model.editing === null
-					? $.model
-					: $.evolve({ editing: null, draft: "", query: "" }).run(focusCell(model.editing.item, model.editing.key)),
+				model.editing === null ? $.model : $.evolve(closed).run(focusCell(model.editing.item, model.editing.key)),
 			BlurredEditor: () => {
 				if (model.editing === null) return $.model
 				const property = propertyOf(props, model.editing.key)
-				return property === undefined || menuKind(property)
-					? $.model
-					: commit(model.editing.item, model.editing.key, parseInput(property, model.draft), "none")
+				if (property === undefined || editorOf(property) !== "input") return $.model
+				const value = parseInput(property, model.draft)
+				return commitMany(model.editing.key, editTargets(), () => value, false)
 			},
-			RequestedCloseEditor: () =>
-				model.editing === null
-					? $.model
-					: $.evolve({ editing: null, query: "" }).run(focusCell(model.editing.item, model.editing.key)),
+			RequestedCloseEditor: () => {
+				if (model.editing === null) return $.model
+				return $.evolve(closed).run(focusBack())
+			},
 			PickedEditorOption: ({ value, checked }) => {
 				if (model.editing === null) return $.model
 				const { item: itemId, key } = model.editing
-				const item = layout.byId.get(itemId)
 				const property = propertyOf(props, key)
-				if (item === undefined || property === undefined) return $.evolve({ editing: null })
-				if (property.kind === "multiSelect") {
-					const current = shownValue(model, props, item, key)
-					const list = Array.isArray(current) ? current : []
-					const next = checked === false ? list.filter((v) => v !== value) : [...list.filter((v) => v !== value), value]
+				const focused = layout.byId.get(itemId)
+				if (focused === undefined || property === undefined) return $.evolve(closed)
+				const rows = editTargets()
+				if (picksMany(property)) {
+					// every row gains the choice, or every row loses it, as the focused row's box now says
+					const adding = checked ?? !holds(shownValue(model, props, focused, key), value)
+					const step = commitMany(
+						key,
+						rows,
+						(item) => {
+							const current = shownValue(model, props, item, key)
+							const list = Array.isArray(current) ? current.filter((v) => v !== value) : []
+							return adding ? [...list, value] : list
+						},
+						false,
+					)
 					// keep the menu open for more choices
-					const step = commit(itemId, key, next, "none")
-					return step.evolve({ editing: model.editing })
+					return step.evolve({ editing: model.editing, targets: model.targets })
 				}
-				return commit(itemId, key, value === NONE ? null : value)
+				const next = value === NONE ? null : choiceValue(property, value)
+				return commitMany(key, rows, () => next, true)
 			},
 			RequestedEditorQuery: ({ query }) => $.evolve({ query }),
 			ClickedDismissRefusal: ({ request }) =>
@@ -931,7 +1185,33 @@ export const List = Html.component({
 					dismissed: [...model.dismissed.slice(-49), request],
 					pending: pending.filter((e) => e.request !== request),
 				}),
-			ClickedCreate: () => $.emit(ListEvents.RequestedCreate()),
+			ClickedCreate: ({ group }) =>
+				$.emit(ListEvents.RequestedCreate(group === undefined ? {} : { group })),
+			ClickedPeek: ({ item }) => peekAt(item),
+			ClosedPeek: closePeek,
+			SteppedPeek: ({ by }) => {
+				if (model.peek === null) return $.model
+				const next = layout.rows[layout.rows.indexOf(model.peek) + by]
+				if (next === undefined) return $.model
+				const key = model.focus !== null && layout.cells.includes(model.focus.key) ? model.focus.key : TITLE
+				return $.evolve({
+					peek: next,
+					focus: { item: next, key },
+					scroll: scrollTo(layout.at.get(next)!),
+					seq: model.seq + 1,
+				})
+			},
+			OpenedPeekRecord: () =>
+				model.peek === null || !layout.byId.has(model.peek)
+					? $.model
+					: $.evolve({ peek: null }).emit(ListEvents.RequestedOpen({ item: model.peek })),
+			RefusedEdits: ({ requests }) => {
+				const step = $.evolve({ toasted: [...model.toasted, ...requests].slice(-50) })
+				const [first, ...rest] = refusalToasts(requests, model.pending, props.records, props.fields, props.outcomes)
+				return first === undefined
+					? step
+					: rest.reduce((sent, toast) => sent.send(ToastProvider, toast), step.send(ToastProvider, first))
+			},
 			MovedRow: ({ item, before }) => reorder(item, before),
 			StartedDrag: ({ item }) => $.evolve({ dragging: item }),
 			EndedDrag: () => $.evolve({ dragging: null }),
@@ -955,27 +1235,32 @@ export const List = Html.component({
 		const selectable = props.selectable !== false
 		const editorTriggerId = h.id("editor")
 		const selected = new Set(visibleSelection(model, layout))
-		const refused = refusals(model.pending, props.items, props.outcomes).filter(
+		const refused = refusals(model.pending, props.records, props.outcomes).filter(
 			(r) => !model.dismissed.includes(r.request),
 		)
 		const focusItem = effectiveFocus(layout, model.focus)
+		const shortcuts = usableShortcuts(props.shortcuts, props.fields)
+		const handled = new Set([...HANDLED, ...collectionKeys(shortcuts)])
 		const editingProperty = model.editing === null ? undefined : propertyOf(props, model.editing.key)
 		const editingItem = model.editing === null ? undefined : layout.byId.get(model.editing.item)
-		const menuOpen = editingProperty !== undefined && editingItem !== undefined && menuKind(editingProperty)
+		const menuOpen = editingProperty !== undefined && editingItem !== undefined && editorOf(editingProperty) === "menu"
+		/** the menu hangs from the title when the row doesn't show the field (a shortcut to a hidden field) */
+		const menuOnTitle = menuOpen && !layout.cells.includes(editingProperty.key)
 		const editingValue =
 			editingItem === undefined || editingProperty === undefined
 				? null
 				: shownValue(model, props, editingItem, editingProperty.key)
-		const menuOptions = menuOpen ? (editingProperty.options ?? []) : []
-		const multi = editingProperty?.kind === "multiSelect"
+		const menuOptions = menuOpen ? choicesOf(editingProperty) : []
+		const multi = editingProperty !== undefined && picksMany(editingProperty)
+		const bulk = model.targets.length
 		const menuItems: ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked?: boolean }> = [
-			...(menuOpen && !multi && !isEmpty(editingValue)
+			...(menuOpen && !multi && editingProperty.kind !== "rating" && editingProperty.empty !== undefined && (!isEmpty(editingValue) || bulk > 1)
 				? [{ value: NONE, label: editingProperty.empty ?? `No ${editingProperty.label.toLowerCase()}` }]
 				: []),
 			...menuOptions.map((o) => ({
 				value: o.value,
 				label: o.label,
-				checked: multi ? Array.isArray(editingValue) && editingValue.includes(o.value) : o.value === editingValue,
+				checked: holds(editingValue, o.value),
 			})),
 		]
 
@@ -1023,7 +1308,7 @@ export const List = Html.component({
 				.children(...[0, 1, 2, 3, 4].map((i) => h.div.key(String(i)).attrs(sx(styles.skeleton))))
 		}
 
-		if (props.items.length === 0) {
+		if (layout.order.length === 0) {
 			const title = props.empty?.title ?? "Nothing here"
 			const emptyState = props.empty?.hint === undefined ? { title } : { title, hint: props.empty.hint }
 			return h.div.attrs(sx(styles.root)).children(
@@ -1033,16 +1318,30 @@ export const List = Html.component({
 					h.div.attrs(sx(styles.bar)).children(
 						h.button
 							.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary", size: "sm" })) })
-							.on("click", ListMessage.ClickedCreate())
+							.on("click", ListMessage.ClickedCreate({}))
 							.children(props.empty.create),
 					),
 			)
 		}
 
+		const peeked = model.peek === null ? undefined : layout.byId.get(model.peek)
+		const peekIndex = peeked === undefined ? -1 : layout.rows.indexOf(peeked.id)
+
 		const root = h.div.attrs({ "data-uicontext-collection": "", ...sx(styles.root) }).onMount(RestoreCollectionFocus())
 		return root.children(
 			actionBar,
 			live,
+			Peek(h, {
+				record: peeked,
+				// every field, hidden ones too: the row is dense, the peek is the whole record
+				fields: visibleFields(props.fields, { order: viewOf(props.view, "list").order ?? [] }),
+				shown: (record, key) => shownValue(model, props, record, key),
+				...(peekIndex < 0 ? {} : { position: { index: peekIndex, count: layout.rows.length } }),
+				locale: props.locale,
+				onClose: ListMessage.ClosedPeek(),
+				onOpen: ListMessage.OpenedPeekRecord(),
+				onStep: (by) => ListMessage.SteppedPeek({ by }),
+			}),
 			Menu(h, {
 				props: {
 					open: menuOpen,
@@ -1063,8 +1362,9 @@ export const List = Html.component({
 					Settled: () => undefined,
 				},
 				view: (menu) => {
-					const cellView = (item: Item, key: string, compact: boolean, trailing: boolean) => {
-						const property = propertyOf(props, key)!
+					const cellView = (item: Item, column: ListColumn, property: Property, trailing: boolean) => {
+						const key = property.key
+						const compact = column.compact === true
 						const shown = shownEdit(model.pending, props.outcomes, item, key)
 						const value = shown._tag === "Pending" ? shown.value : (item.values[key] ?? null)
 						const locked = lockedReason(props, item, key)
@@ -1075,13 +1375,14 @@ export const List = Html.component({
 							.attrs(sx(styles.display))
 							.children(ValueView(h, { property, value, compact, locale: props.locale }), CellMarks(h, state))
 						const name = `${property.label}: ${formatValue(property, value, props.locale) || "empty"}`
+						const editor = editorOf(property)
 						const content =
 							editing && menuOpen
 								? menu
 										.trigger({ element: h.button.attr("id", editorTriggerId) })
 										.attrs({ "aria-label": name, ...sx(styles.trigger) })
 										.children(display)
-								: editing
+								: editing && editor === "input"
 									? h.form
 											.attrs(sx(styles.form))
 											.on("submit", ListMessage.SubmittedDraft())
@@ -1089,14 +1390,7 @@ export const List = Html.component({
 												h.input
 													.ref(Editor)
 													.attrs({
-														type:
-															property.kind === "number"
-																? "number"
-																: property.kind === "date"
-																	? "date"
-																	: property.kind === "url"
-																		? "url"
-																		: "text",
+														type: property.kind === "number" ? "number" : inputType(property),
 														"aria-label": property.label,
 														...sx(styles.input),
 													})
@@ -1105,13 +1399,11 @@ export const List = Html.component({
 													.on(
 														"keydown",
 														({ key }) => (key === "Escape" ? ListMessage.PressedEditorEscape() : undefined),
-														{
-															preventDefault: true,
-														},
+														{ preventDefault: true },
 													)
 													.on("blur", ListMessage.BlurredEditor()),
 											)
-									: property.kind === "checkbox"
+									: editor === "toggle"
 										? h.input
 												.attrs({
 													type: "checkbox",
@@ -1123,21 +1415,24 @@ export const List = Html.component({
 												.checked(value === true)
 												.on("click", ListMessage.ClickedCell({ item: item.id, key }))
 										: display
-						return h.div
-							.key(key)
+						const cell = h.div
+							.key(trailing ? "cell" : key)
 							.ref(cellRef(item.id, key))
 							.attrs({
 								role: "gridcell",
 								tabindex: isFocus ? "0" : "-1",
-								"aria-label": compact ? name : undefined,
+								"aria-label": compact || trailing ? name : undefined,
 								"aria-readonly": locked === undefined ? undefined : "true",
 								"aria-busy": shown._tag === "Pending" ? "true" : undefined,
+								"aria-haspopup": locked === undefined && editor === "menu" ? "listbox" : undefined,
 								title: locked ?? (shown._tag === "Refused" ? shown.message : (state?.note ?? undefined)),
 								...sx(
 									styles.cell,
-									locked === undefined && styles.cellEditable,
+									trailing && styles.chip,
+									trailing && editing && styles.chipOpen,
+									trailing && locked !== undefined && styles.chipLocked,
+									!trailing && locked === undefined && styles.cellEditable,
 									compact && styles.cellCompact,
-									trailing && styles.cellTrailing,
 									shown._tag === "Pending" && styles.cellPending,
 									shown._tag === "Refused" && styles.cellRefused,
 								),
@@ -1145,6 +1440,12 @@ export const List = Html.component({
 							.on("focusin", ListMessage.FocusedCell({ item: item.id, key }))
 							.on("click", ListMessage.ClickedCell({ item: item.id, key }))
 							.children(content)
+						return trailing
+							? h.div
+									.key(key)
+									.attrs(sx(styles.slot, editing && editor === "input" ? null : chipWidth(property.kind, compact)))
+									.children(cell)
+							: cell
 					}
 
 					const rowView = (entry: Extract<Entry, { _tag: "Row" }>, element: ReturnType<typeof rowElement>) => {
@@ -1154,6 +1455,7 @@ export const List = Html.component({
 						const titleFocus = focusItem?.item === item.id && focusItem.key === TITLE
 						const starts = layout.columns.filter((c) => c.column.at === "start")
 						const ends = layout.columns.filter((c) => c.column.at !== "start")
+						const name = recordName(item)
 						const title = h.div
 							.key(TITLE)
 							.ref(cellRef(item.id, TITLE))
@@ -1198,6 +1500,22 @@ export const List = Html.component({
 												.children("×"),
 										),
 								),
+								menuOnTitle &&
+									model.editing?.item === item.id &&
+									menu
+										.trigger({ element: h.button.attr("id", editorTriggerId) })
+										.attrs({ "aria-label": editingProperty.label, tabindex: "-1", ...sx(styles.anchor) }),
+								h.button
+									.key("peek")
+									.attrs({
+										type: "button",
+										tabindex: "-1",
+										"aria-label": `Peek at ${name}`,
+										title: "Peek (Space)",
+										...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.peekButton })),
+									})
+									.on("click", ListMessage.ClickedPeek({ item: item.id }))
+									.children(PeekGlyph(h)),
 							)
 						const row = element
 							.attrs({
@@ -1206,16 +1524,18 @@ export const List = Html.component({
 								"aria-level": layout.grouped === undefined ? undefined : String(2 + (item.depth ?? 0)),
 								"aria-disabled": item.locked === undefined ? undefined : "true",
 								...sx(
+									stylex.defaultMarker(),
 									styles.row,
 									isSelected && styles.rowSelected,
 									item.attention === true && !isSelected && styles.rowAttention,
+									model.peek === item.id && styles.rowPeeked,
 									model.dragging === item.id && styles.rowDragging,
 								),
 							})
 							.children(
-								...starts.map((c) => cellView(item, c.property.key, c.column.compact === true, false)),
+								...starts.map((c) => cellView(item, c.column, c.property, false)),
 								title,
-								...ends.map((c) => cellView(item, c.property.key, c.column.compact === true, true)),
+								...ends.map((c) => cellView(item, c.column, c.property, true)),
 							)
 						return props.reorderable === true
 							? row
@@ -1239,7 +1559,7 @@ export const List = Html.component({
 							.children(
 								h.div
 									.ref(cellRef(id, TITLE))
-									.attrs({ role: "gridcell", tabindex: isFocus ? "0" : "-1", ...sx(styles.group) })
+									.attrs({ role: "gridcell", tabindex: isFocus ? "0" : "-1", ...sx(stylex.defaultMarker(), styles.group) })
 									.on("focusin", ListMessage.FocusedCell({ item: id, key: TITLE }))
 									.on("click", ListMessage.ToggledGroup({ group: entry.group.value }))
 									.children(
@@ -1247,14 +1567,25 @@ export const List = Html.component({
 											.attrs({ "aria-hidden": "true", ...sx(styles.chevron, entry.collapsed && styles.chevronClosed) })
 											.children("▾"),
 										entry.group.glyph !== undefined && GlyphView(h, entry.group.glyph),
-										entry.group.label,
+										h.span.attrs(sx(styles.groupLabel)).children(entry.group.label),
 										h.span.attrs(sx(styles.count)).children(String(entry.group.items.length)),
+										props.create !== undefined &&
+											h.button
+												.attrs({
+													type: "button",
+													tabindex: "-1",
+													"aria-label": `${props.create} in ${entry.group.label}`,
+													title: `${props.create} in ${entry.group.label}`,
+													...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.groupAdd })),
+												})
+												.on("click", ListMessage.ClickedCreate({ group: entry.group.value }))
+												.children("+"),
 									),
 							)
 					}
 
 					const rowElement = (key: string) => h.div.key(key)
-					const sized = { keys: layout.keys, itemSize: props.rowHeight ?? 36, initialCount: 40, overscan: 6 }
+					const sized = { keys: layout.keys, itemSize: props.rowHeight ?? 40, initialCount: 40, overscan: 6 }
 					const virtualProps = model.scroll === null ? sized : { ...sized, scrollTo: model.scroll }
 					return h.div.attrs(sx(styles.body)).children(
 						VirtualList(h, {
@@ -1276,7 +1607,7 @@ export const List = Html.component({
 											.on(
 												"keydown",
 												({ key, shift, alt, ctrl, meta, editable }) =>
-													!editable && HANDLED.has(key)
+													!editable && handled.has(key)
 														? ListMessage.PressedKey({ key, shift, alt, mod: ctrl || meta })
 														: undefined,
 												{ preventDefault: true },
@@ -1305,7 +1636,12 @@ export const List = Html.component({
 													.attrs(sx(styles.menu))
 													.children(
 														menu.input(h.input).attrs({
-															placeholder: editingProperty === undefined ? "" : `${editingProperty.label}…`,
+															placeholder:
+																editingProperty === undefined
+																	? ""
+																	: bulk > 1
+																		? `${editingProperty.label} for ${bulk} records…`
+																		: `${editingProperty.label}…`,
 															"aria-label":
 																editingProperty === undefined
 																	? "Filter"
@@ -1359,6 +1695,7 @@ export const List = Html.component({
 	},
 })
 
+/** The list's own keys; the shared keymap's (j, k, x, Space, shortcuts) are added per render. */
 const HANDLED = new Set([
 	"ArrowDown",
 	"ArrowUp",
@@ -1370,8 +1707,8 @@ const HANDLED = new Set([
 	"End",
 	"Enter",
 	"F2",
-	" ",
-	"x",
+	"X",
 	"a",
+	"A",
 	"Escape",
 ])

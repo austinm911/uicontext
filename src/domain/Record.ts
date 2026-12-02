@@ -2,8 +2,10 @@ import { Schema } from "effect"
 import { Glyph } from "../Glyph.ts"
 
 // Records and fields: the structured data every record view shares. A field is a typed attribute
-// ("Status", a select); a record is one item with a value per field. List, Table, Board, Calendar,
-// Gallery, Timeline and Detail all take these, so an app maps its own data onto them once.
+// ("Status", a select); a record is one item with a value per field. A view says how records are
+// shown: a layout with its filter, sort, grouping and hidden fields. List, Data Grid, Board,
+// Calendar, Gallery, Timeline and Form View all take `records`, `fields` and `view` and emit the
+// same events, so switching a grid to a board is changing `view.layout`.
 //
 // The record views and Property.ts also know these by their older names: Item (Record), Property
 // (Field), Value (FieldValue), PropertyKind (FieldKind) and PropertyOption (FieldOption).
@@ -17,8 +19,40 @@ export const PropertyKind = Schema.Literals([
 	"person",
 	"checkbox",
 	"url",
+	"email",
+	"phone",
+	"rating",
+	"attachment",
+	"relation",
+	"rollup",
+	"formula",
 ])
 export type PropertyKind = typeof PropertyKind.Type
+
+/** Every field kind, in the order a field editor offers them. */
+export const fieldKinds: ReadonlyArray<PropertyKind> = PropertyKind.literals
+
+/** Kinds whose values the app computes: never edited by a person, and they can fail. */
+export const isComputedKind = (kind: PropertyKind) => kind === "rollup" || kind === "formula"
+
+/** What a rollup or formula produces, so it formats, sorts and filters like that kind. */
+export const ResultKind = Schema.Literals(["text", "number", "date", "checkbox"])
+export type ResultKind = typeof ResultKind.Type
+
+/**
+ * How a number reads: "1,234.5" (number), "1,235" (integer), "12.5%" (percent, from 0.125),
+ * "$1,234.50" (currency, with `currency`). `decimals` fixes the fraction digits.
+ */
+export const NumberFormat = Schema.Struct({
+	style: Schema.Literals(["number", "integer", "percent", "currency"]),
+	currency: Schema.optional(Schema.String),
+	decimals: Schema.optional(Schema.Number),
+})
+export type NumberFormat = typeof NumberFormat.Type
+
+/** How a rollup folds the values it reads through a relation. */
+export const RollupAggregate = Schema.Literals(["count", "sum", "average", "min", "max", "earliest", "latest", "showAll"])
+export type RollupAggregate = typeof RollupAggregate.Type
 
 /** A choice's color, as a database shows its pills. Semantic, so every theme and scheme has one. */
 export const OptionTone = Schema.Literals(["gray", "red", "orange", "yellow", "green", "blue", "indigo", "purple"])
@@ -39,8 +73,32 @@ export const Property = Schema.Struct({
 	key: Schema.String,
 	label: Schema.String,
 	kind: PropertyKind,
-	/** for select, multiSelect and person: every choice, in order (a status workflow's order) */
+	/**
+	 * for select, multiSelect and person: every choice, in order (a status workflow's order). For a
+	 * relation: the records it can link, with their titles as labels.
+	 */
 	options: Schema.optional(Schema.Array(PropertyOption)),
+	/** what the field is for, shown under its name in a form and a field editor */
+	description: Schema.optional(Schema.String),
+	/** for number, and rollup and formula results: how the number reads */
+	format: Schema.optional(NumberFormat),
+	/** for rating: the most stars, 5 by default */
+	max: Schema.optional(Schema.Number),
+	/** for relation: the collection it links to ("Companies"), and whether it links many records */
+	relation: Schema.optional(Schema.Struct({ target: Schema.String, multiple: Schema.optional(Schema.Boolean) })),
+	/** for rollup: the relation it reads through, the field it reads there, and how it folds them */
+	rollup: Schema.optional(
+		Schema.Struct({ relation: Schema.String, field: Schema.String, aggregate: RollupAggregate }),
+	),
+	/** for formula: the expression the app evaluates: `prop("Estimate") * 2` */
+	formula: Schema.optional(Schema.String),
+	/** for rollup and formula: the kind of value it produces; text by default */
+	result: Schema.optional(ResultKind),
+	/**
+	 * for rollup and formula: why the whole field can't compute ("Unknown field Estimat"); every cell
+	 * shows the error state. One cell's own error is its `cells[key].status`.
+	 */
+	error: Schema.optional(Schema.String),
 	/** why nobody can edit it here ("Computed from Estimate"); absent means editable */
 	readOnly: Schema.optional(Schema.String),
 	/** what an empty value reads as: "No assignee" */
@@ -55,8 +113,10 @@ export const Property = Schema.Struct({
 export type Property = typeof Property.Type
 
 /**
- * A field's value. text, url: a string; number: a number; date: an ISO date or date-time string;
- * select, person: an option's value; multiSelect: option values; checkbox: a boolean.
+ * A field's value. text, url, email, phone: a string; number, rating: a number; date: an ISO date or
+ * date-time string; select, person: an option's value; multiSelect: option values; checkbox: a
+ * boolean; attachment: file URLs (a file's name is its last path segment); relation: linked record
+ * ids; rollup and formula: what the app computed, of the field's `result` kind.
  */
 export const Value = Schema.Union([
 	Schema.Null,
@@ -116,6 +176,213 @@ export type Item = typeof Item.Type
 /** How a view is ordered: by a field's key, or "title". */
 export const Sort = Schema.Struct({ key: Schema.String, direction: Schema.Literals(["asc", "desc"]) })
 export type Sort = typeof Sort.Type
+
+// --- filters ---------------------------------------------------------------------------------------
+
+export const FilterOperator = Schema.Literals([
+	"contains",
+	"notContains",
+	"is",
+	"isNot",
+	"gt",
+	"lt",
+	"gte",
+	"lte",
+	"before",
+	"after",
+	"hasAny",
+	"hasAll",
+	"hasNone",
+	"isEmpty",
+	"isNotEmpty",
+])
+export type FilterOperator = typeof FilterOperator.Type
+
+/** One test on a field: `{ key: "status", op: "is", value: ["todo"] }`. */
+export const Condition = Schema.Struct({ key: Schema.String, op: FilterOperator, value: Value })
+export type Condition = typeof Condition.Type
+
+/** Conditions that all, or any, must hold. */
+export const Filter = Schema.Struct({
+	conditions: Schema.Array(Condition),
+	match: Schema.Literals(["all", "any"]),
+})
+export type Filter = typeof Filter.Type
+
+export const emptyFilter: Filter = { conditions: [], match: "all" }
+
+// --- views -------------------------------------------------------------------------------------------
+
+export const ViewLayout = Schema.Literals(["table", "list", "board", "calendar", "gallery", "timeline", "form"])
+export type ViewLayout = typeof ViewLayout.Type
+
+/** One field as a form asks for it. Fields a form doesn't list aren't asked for. */
+export const FormField = Schema.Struct({
+	key: Schema.String,
+	/** the question, when it should read differently from the field's name */
+	label: Schema.optional(Schema.String),
+	/** a sentence under the question: "We reply within a day" */
+	help: Schema.optional(Schema.String),
+	required: Schema.optional(Schema.Boolean),
+	/** kept out of the form; its value in `defaults` still goes with every response */
+	hidden: Schema.optional(Schema.Boolean),
+})
+export type FormField = typeof FormField.Type
+
+/** A public form over a collection: each response creates a record. */
+export const FormConfig = Schema.Struct({
+	title: Schema.String,
+	description: Schema.optional(Schema.String),
+	fields: Schema.Array(FormField),
+	/** values every response carries, such as a hidden "Source: Web form" */
+	defaults: Schema.optional(Schema.Record(Schema.String, Value)),
+	submitLabel: Schema.optional(Schema.String),
+	/** what the person reads once their response is in */
+	success: Schema.optional(Schema.String),
+	/** why the form takes no responses now; absent means it's open */
+	closed: Schema.optional(Schema.String),
+})
+export type FormConfig = typeof FormConfig.Type
+
+/**
+ * How records are shown. One schema for every layout, so a saved view keeps all of it and switching
+ * layouts keeps the filter, sort and hidden fields. Layout-specific parts are optional: `start` is
+ * the date field a calendar places records by and a timeline starts bars at, `end` where a
+ * timeline's bars end, `cover` a gallery's image field, `form` a form's questions.
+ */
+export const View = Schema.Struct({
+	layout: ViewLayout,
+	filter: Filter,
+	/** applied in order: the first key, then the next among equals */
+	sort: Schema.Array(Sort),
+	/** a field key to group by: a list's sections, a board's columns, a grid's group rows */
+	groupBy: Schema.NullOr(Schema.String),
+	/** field keys this view doesn't show */
+	hidden: Schema.Array(Schema.String),
+	/** field keys in the order this view shows them; the fields' own order for any not listed */
+	order: Schema.optional(Schema.Array(Schema.String)),
+	/** column widths in pixels, by field key */
+	widths: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
+	start: Schema.optional(Schema.String),
+	end: Schema.optional(Schema.String),
+	cover: Schema.optional(Schema.String),
+	form: Schema.optional(FormConfig),
+})
+export type View = typeof View.Type
+
+/** A named view. `shared` views are everyone's; others are the person's own. */
+export const SavedView = Schema.Struct({
+	id: Schema.String,
+	label: Schema.String,
+	view: View,
+	shared: Schema.optional(Schema.Boolean),
+})
+export type SavedView = typeof SavedView.Type
+
+/** A view with nothing filtered, sorted, grouped or hidden, plus `parts`. */
+export const defaultView = (layout: ViewLayout = "table", parts: ViewInput = {}): View => {
+	const view: { -readonly [K in keyof View]: View[K] } = {
+		layout: parts.layout ?? layout,
+		filter: parts.filter ?? emptyFilter,
+		sort: parts.sort ?? [],
+		groupBy: parts.groupBy ?? null,
+		hidden: parts.hidden ?? [],
+	}
+	if (parts.order !== undefined) view.order = parts.order
+	if (parts.widths !== undefined) view.widths = parts.widths
+	if (parts.start !== undefined) view.start = parts.start
+	if (parts.end !== undefined) view.end = parts.end
+	if (parts.cover !== undefined) view.cover = parts.cover
+	if (parts.form !== undefined) view.form = parts.form
+	return view
+}
+
+/** A whole view from a partial one, so a component can take `view` as loosely as people write it. */
+export const viewOf = (view: ViewInput | null | undefined, layout: ViewLayout = "table"): View =>
+	defaultView(layout, view ?? {})
+
+/** A partial view, as record views take it: `{ groupBy: "status" }` is a whole view's worth. */
+export const ViewInput = Schema.Struct({
+	layout: Schema.optional(ViewLayout),
+	filter: Schema.optional(Filter),
+	sort: Schema.optional(Schema.Array(Sort)),
+	groupBy: Schema.optional(Schema.NullOr(Schema.String)),
+	hidden: Schema.optional(Schema.Array(Schema.String)),
+	order: Schema.optional(Schema.Array(Schema.String)),
+	widths: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
+	start: Schema.optional(Schema.String),
+	end: Schema.optional(Schema.String),
+	cover: Schema.optional(Schema.String),
+	form: Schema.optional(FormConfig),
+})
+export type ViewInput = typeof ViewInput.Type
+
+const ViewJson = Schema.fromJsonString(View)
+
+/** A view as text, for a URL's search or for storage. Keys come out in one order, so equal views encode alike. */
+export const encodeView = (view: View): string => {
+	const whole = viewOf(view)
+	const canonical: Record<string, unknown> = {}
+	for (const key of Object.keys(whole).sort()) {
+		const value = (whole as Record<string, unknown>)[key]
+		if (value !== undefined) canonical[key] = value
+	}
+	return Schema.encodeSync(ViewJson)(canonical as View)
+}
+
+/** The view `encodeView` wrote, or null when the text isn't one. */
+export const decodeView = (text: string): View | null => {
+	try {
+		return Schema.decodeUnknownSync(ViewJson)(text)
+	} catch {
+		return null
+	}
+}
+
+/** Whether two views show the same records the same way: a saved view's "unsaved changes". */
+export const sameView = (a: ViewInput, b: ViewInput): boolean => encodeView(viewOf(a)) === encodeView(viewOf(b))
+
+/** The fields a view shows, in its order, without its hidden ones. */
+export const visibleFields = <F extends { readonly key: string }>(
+	fields: ReadonlyArray<F>,
+	view: ViewInput,
+): ReadonlyArray<F> => {
+	const order = view.order ?? []
+	const hidden = view.hidden ?? []
+	const rank = (key: string) => {
+		const at = order.indexOf(key)
+		return at < 0 ? order.length + fields.findIndex((f) => f.key === key) : at
+	}
+	return fields.filter((f) => !hidden.includes(f.key)).sort((a, b) => rank(a.key) - rank(b.key))
+}
+
+// --- the events every record view emits -------------------------------------------------------------
+
+/**
+ * The events every record view shares, as fields for `UiSchema.TaggedEnum`: spread them into a
+ * view's events. A layout that can't do something (a calendar can't reorder) never emits it, so a
+ * host maps one set of handlers onto any layout.
+ */
+export const RecordViewEvents = {
+	/** a value the person changed; answer through `outcomes` with the same `request` */
+	RequestedEdit: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
+	/** open the record's page */
+	RequestedOpen: { item: Schema.String },
+	/** a new record, in the group it was added from ("" for the empty group) */
+	RequestedCreate: { group: Schema.optional(Schema.String) },
+	/** one of the view's actions, on these records */
+	RequestedAction: { action: Schema.String, items: Schema.Array(Schema.String) },
+	/** move `item` before `before`, or last when it's null */
+	RequestedReorder: { item: Schema.String, before: Schema.NullOr(Schema.String) },
+	/** the person changed how the view shows records (its sort, grouping, widths); pass it back as `view` */
+	RequestedView: { view: View },
+	/** the selection changed */
+	Selected: { items: Schema.Array(Schema.String) },
+} as const
+
+/** A single key that opens a field's picker on the focused or selected records: `s` for Status. */
+export const FieldShortcut = Schema.Struct({ key: Schema.String, field: Schema.String })
+export type FieldShortcut = typeof FieldShortcut.Type
 
 // The domain's names for the same schemas (each name is both the schema and its type).
 export { Item as Record, Property as Field, Value as FieldValue, PropertyKind as FieldKind, PropertyOption as FieldOption }

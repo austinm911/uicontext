@@ -6,20 +6,27 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { Outcome } from "../domain/Outcome.ts"
-import { Item, Property, Value } from "../domain/Record.ts"
+import { Item, Property, RecordViewEvents, Value } from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
+import { ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import {
 	BusyMark,
 	CellMarks,
+	choicesOf,
+	choiceValue,
 	Edit,
+	editorOf,
+	fieldLocked,
 	formatValue,
 	inputText,
+	inputType,
 	invalidValue,
 	isEmpty,
 	ItemAction,
 	parseInput,
+	picksMany,
 	prunePending,
 	readValue,
 	refusals,
@@ -28,13 +35,21 @@ import {
 	TITLE,
 	ValueView,
 } from "./Property.ts"
+import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
-// K-DETAIL: one object's page. A title (editable in place), a banner when the object is in a
+// K-DETAIL: one record's page. A title (editable in place), a banner when the record is in a
 // special state (a duplicate, in the trash), the app's body (an editor) and footer (activity,
-// comments) as slots, and a side panel of typed properties, each an editor bound to one request.
-// Edits follow the kit's protocol: the new value shows at once, a refusal puts the old one back
-// and says why under the property.
+// comments) as slots, and a side panel of typed fields, each an editor bound to one request.
+//
+// Every field kind edits in place, by `editorOf`: a menu of choices for select, person,
+// multi-select, relation and rating (multi-select and a many-record relation stay open between
+// picks); a native input for text, number, date, URL, email, phone and files (URLs, one per
+// space); a toggle for a checkbox; nothing for a rollup or a formula, which say why they're
+// read-only and show their error state.
+//
+// Edits follow the kit's protocol: the new value shows at once, a refusal puts the old one back,
+// says why under the field and posts a Toast through the nearest ToastProvider.
 
 /** A line above the body: "This is a duplicate of ENG-2", with an optional button ("Restore"). */
 export const DetailBanner = Schema.Struct({
@@ -45,11 +60,11 @@ export const DetailBanner = Schema.Struct({
 export type DetailBanner = typeof DetailBanner.Type
 
 export const DetailProps = Schema.Struct({
-	/** this pane's id for agents, unique on the page; `detail:<item id>` by default */
+	/** this pane's id for agents, unique on the page; `detail:<record id>` by default */
 	agentId: Schema.optional(Schema.String),
-	item: Item,
-	properties: Schema.Array(Property),
-	/** which properties the panel shows, in order; every property by default */
+	record: Item,
+	fields: Schema.Array(Property),
+	/** which fields the panel shows, in order; every field by default */
 	panel: Schema.optional(Schema.Array(Schema.String)),
 	/** the title can be edited here */
 	titleEditable: Schema.optional(Schema.Boolean),
@@ -79,6 +94,8 @@ export const DetailModel = Schema.Struct({
 	query: Schema.String,
 	pending: Schema.Array(Edit),
 	dismissed: Schema.Array(Schema.String),
+	/** refused requests already posted as toasts */
+	toasted: Schema.Array(Schema.String),
 })
 export type DetailModel = typeof DetailModel.Type
 
@@ -96,40 +113,70 @@ export const DetailMessage = UiSchema.TaggedEnum({
 	ClickedDismissRefusal: { request: Schema.String },
 	ClickedAction: { action: Schema.String },
 	ClickedBannerAction: {},
+	RefusedEdits: { requests: Schema.Array(Schema.String) },
 })
 export type DetailMessage = typeof DetailMessage.Type
 
 export const DetailEvents = UiSchema.TaggedEnum({
-	/** one property's (or the title's) new value; answer through `outcomes` with the same `request` */
-	RequestedEdit: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
-	RequestedAction: { action: Schema.String, item: Schema.String },
+	/** one field's (or the title's) new value; answer through `outcomes` with the same `request` */
+	RequestedEdit: RecordViewEvents.RequestedEdit,
+	/** a header or banner action, on this record: `items` is `[record.id]` */
+	RequestedAction: RecordViewEvents.RequestedAction,
 })
 export type DetailEvents = typeof DetailEvents.Type
 
 const NONE = ":none"
 
 const propertyOf = (props: DetailProps, key: string): Property | undefined =>
-	key === TITLE ? { key: TITLE, label: "Title", kind: "text" } : props.properties.find((p) => p.key === key)
+	key === TITLE ? { key: TITLE, label: "Title", kind: "text" } : props.fields.find((p) => p.key === key)
 
 const lockedReason = (props: DetailProps, key: string): string | undefined => {
 	if (props.readOnly !== undefined) return props.readOnly
-	if (key === TITLE) return props.titleEditable === true ? props.item.locked : "The title can't be edited here."
+	if (key === TITLE) return props.titleEditable === true ? props.record.locked : "The title can't be edited here."
 	const property = propertyOf(props, key)
-	if (property === undefined) return `There's no property ${key}.`
-	return props.item.locked ?? property.readOnly ?? props.item.cells?.[key]?.locked
+	if (property === undefined) return `There's no field ${key}.`
+	return fieldLocked(property) ?? props.record.locked ?? props.record.cells?.[key]?.locked
 }
 
-const menuKind = (property: Property) =>
-	property.kind === "select" || property.kind === "person" || property.kind === "multiSelect"
+const menuKind = (property: Property) => editorOf(property) === "menu"
+
+/** A picked choice as the field's value: a relation is always a list of records. */
+export const pickedValue = (field: Property, choice: string | null): Value =>
+	field.kind === "relation" ? (choice === null ? [] : [choice]) : choice === null ? null : choiceValue(field, choice)
+
+/** The items a field's menu offers, with the current value checked; "No …" first to clear a single choice. */
+export const choiceItems = (
+	field: Property,
+	value: Value,
+	none: string,
+): ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked?: boolean }> => {
+	const many = picksMany(field)
+	const list = Array.isArray(value) ? value : []
+	return [
+		...(!many && field.kind !== "rating" && !isEmpty(value)
+			? [{ value: none, label: field.empty ?? `No ${field.label.toLowerCase()}` }]
+			: []),
+		...choicesOf(field).map((o) => ({
+			value: o.value,
+			label: o.label,
+			checked:
+				many || field.kind === "relation"
+					? list.includes(o.value)
+					: field.kind === "rating"
+						? String(typeof value === "number" ? value : 0) === o.value
+						: o.value === value,
+		})),
+	]
+}
 
 const shownValue = (model: DetailModel, props: DetailProps, key: string): Value => {
-	const shown = shownEdit(model.pending, props.outcomes, props.item, key)
-	return shown._tag === "Pending" ? shown.value : readValue(props.item, key)
+	const shown = shownEdit(model.pending, props.outcomes, props.record, key)
+	return shown._tag === "Pending" ? shown.value : readValue(props.record, key)
 }
 
 const panelOf = (props: DetailProps) =>
-	(props.panel ?? props.properties.map((p) => p.key)).flatMap((key) => {
-		const property = props.properties.find((p) => p.key === key)
+	(props.panel ?? props.fields.map((p) => p.key)).flatMap((key) => {
+		const property = props.fields.find((p) => p.key === key)
 		return property === undefined ? [] : [property]
 	})
 
@@ -144,12 +191,13 @@ const silent = () => Component.noop
 const DetailAgent = Agent.contract({
 	component: "Detail",
 	message: DetailMessage,
-	id: (props: DetailProps) => props.agentId ?? `detail:${props.item.id}`,
-	label: (_model: DetailModel, props) =>
-		props.item.prefix === undefined ? props.item.title : `${props.item.prefix} ${props.item.title}`,
+	id: (props: DetailProps) => props.agentId ?? `detail:${props.record.id}`,
+	label: (_model: DetailModel, props) => recordName(props.record),
 	snapshot: {
 		schema: Schema.Struct({
 			id: Schema.String,
+			/** the record as a sentence names it: "ENG-12 Export drops the last row" */
+			name: Schema.String,
 			title: Schema.String,
 			values: Schema.Record(Schema.String, Schema.String),
 			readOnly: Schema.Record(Schema.String, Schema.String),
@@ -159,7 +207,8 @@ const DetailAgent = Agent.contract({
 		from: (model, props) => {
 			const panel = panelOf(props)
 			return {
-				id: props.item.id,
+				id: props.record.id,
+				name: recordName({ ...props.record, title: String(shownValue(model, props, TITLE) ?? "") }),
 				title: String(shownValue(model, props, TITLE) ?? ""),
 				values: Object.fromEntries(
 					panel.map((p) => [p.key, formatValue(p, shownValue(model, props, p.key), props.locale)]),
@@ -171,21 +220,21 @@ const DetailAgent = Agent.contract({
 					}),
 				),
 				banner: props.banner?.text ?? null,
-				refused: refusals(model.pending, [props.item], props.outcomes).map(({ key, message }) => ({ key, message })),
+				refused: refusals(model.pending, [props.record], props.outcomes).map(({ key, message }) => ({ key, message })),
 			}
 		},
 	},
 	actions: {
 		CommittedEdit: {
 			description:
-				"Set one property (or title). value: an option value, a list of them, text, a number, an ISO date, true/false, or null to clear",
+				"Set one field (or title). value: an option value, a list of them (multi-select, relation), text, a number (number, rating), an ISO date, true/false, a list of file URLs, or null to clear. Rollups and formulas are computed and can't be set",
 			check: (_model, props, message: { readonly key: string; readonly value: Value }) => {
 				const locked = lockedReason(props, message.key)
 				if (locked !== undefined) return locked
 				return invalidValue(propertyOf(props, message.key)!, message.value)
 			},
 			settled: (model, props, message: { readonly key: string }) =>
-				shownEdit(model.pending, props.outcomes, props.item, message.key)._tag !== "Pending",
+				shownEdit(model.pending, props.outcomes, props.record, message.key)._tag !== "Pending",
 		},
 		ClickedAction: {
 			description: "Run one of the header's actions; destructive ones name this item as the target",
@@ -196,13 +245,13 @@ const DetailAgent = Agent.contract({
 					: `${message.action} isn't one of this page's actions.`,
 			consequential: (_model, props, message: { readonly action: string }) =>
 				(props.actions ?? []).some((a) => a.id === message.action && a.consequential === true),
-			targetOf: (_model, props) => ({ item: props.item.id }),
+			targetOf: (_model, props) => ({ item: props.record.id }),
 		},
 		ClickedBannerAction: {
 			description: "Press the banner's button (see the banner)",
 			enabled: (_model, props) => props.banner?.action !== undefined,
 			consequential: (_model, props) => props.banner?.action?.consequential === true,
-			targetOf: (_model, props) => ({ item: props.item.id }),
+			targetOf: (_model, props) => ({ item: props.record.id }),
 		},
 	},
 })
@@ -299,7 +348,8 @@ const styles = stylex.create({
 		gap: space.xxs,
 		flexGrow: 0,
 		flexShrink: 0,
-		flexBasis: 280,
+		flexBasis: 320,
+		maxWidth: "100%",
 		boxSizing: "border-box",
 		padding: space.sm,
 		borderRadius: radius.lg,
@@ -319,7 +369,7 @@ const styles = stylex.create({
 	},
 	row: {
 		display: "grid",
-		gridTemplateColumns: "96px minmax(0, 1fr)",
+		gridTemplateColumns: "104px minmax(0, 1fr)",
 		alignItems: "center",
 		gap: space.sm,
 		minHeight: 32,
@@ -340,6 +390,8 @@ const styles = stylex.create({
 		minHeight: 30,
 		boxSizing: "border-box",
 		paddingInline: space.sm,
+		paddingBlock: space.xxs,
+		overflow: "hidden",
 		borderWidth: 0,
 		borderRadius: radius.md,
 		backgroundColor: { default: "transparent", ":hover": color.hover },
@@ -383,6 +435,9 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		lineHeight: 1.4,
 	},
+	computedError: { color: color.muted },
+	chips: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, minWidth: 0 },
+	chipCell: { display: "inline-flex", minWidth: 0, maxWidth: "100%" },
 	dismiss: {
 		marginInlineStart: "auto",
 		borderWidth: 0,
@@ -465,6 +520,7 @@ export const Detail = Html.component({
 	message: DetailMessage,
 	events: DetailEvents,
 	slots: ["body", "footer"],
+	reads: { toast: { owner: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), editing: null, draft: "", query: "" }),
 }).make({
 	init: () => ({
@@ -475,12 +531,18 @@ export const Detail = Html.component({
 		query: "",
 		pending: [],
 		dismissed: [],
+		toasted: [],
 	}),
-	subscriptions: ($) => [DetailAgent($)],
+	subscriptions: ($) => [
+		DetailAgent($),
+		RefusalToasts(untoasted($.model.pending, [$.props.record], $.props.outcomes, $.model.toasted), (requests) =>
+			DetailMessage.RefusedEdits({ requests }),
+		),
+	],
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
-		const pending = prunePending(model.pending, [props.item], props.outcomes, model.dismissed)
+		const pending = prunePending(model.pending, [props.record], props.outcomes, model.dismissed)
 		const closed = { editing: null, draft: "", query: "" }
 		const back = (key: string) =>
 			key === TITLE ? HtmlCommand.focus(TitleEditor, silent) : HtmlCommand.focus(Field.at(key), silent)
@@ -497,15 +559,16 @@ export const Detail = Html.component({
 				draft: keepOpen ? model.draft : "",
 				query: keepOpen ? model.query : "",
 				seq: model.seq + 1,
-				pending: [...pending, { request, item: props.item.id, key, value }],
-			}).emit(DetailEvents.RequestedEdit({ request, item: props.item.id, key, value }))
+				pending: [...pending, { request, item: props.record.id, key, value }],
+			}).emit(DetailEvents.RequestedEdit({ request, item: props.record.id, key, value }))
 		}
 
 		return DetailMessage.match(message, {
 			ClickedProperty: ({ key }) => {
 				const property = propertyOf(props, key)
 				if (property === undefined || lockedReason(props, key) !== undefined) return $.model
-				if (property.kind === "checkbox") return commit(key, shownValue(model, props, key) !== true)
+				if (editorOf(property) === "none") return $.model
+				if (editorOf(property) === "toggle") return commit(key, shownValue(model, props, key) !== true)
 				if (menuKind(property)) return $.evolve({ editing: key, query: "" })
 				return $.evolve({ editing: key, draft: inputText(shownValue(model, props, key)) }).run(
 					HtmlCommand.focus(Editor, silent),
@@ -549,13 +612,13 @@ export const Detail = Html.component({
 				const key = model.editing
 				const property = propertyOf(props, key)
 				if (property === undefined) return $.evolve(closed)
-				if (property.kind === "multiSelect") {
+				if (picksMany(property)) {
 					const current = shownValue(model, props, key)
 					const list = Array.isArray(current) ? current : []
 					const next = checked === false ? list.filter((v) => v !== value) : [...list.filter((v) => v !== value), value]
 					return commit(key, next, true)
 				}
-				return commit(key, value === NONE ? null : value).run(back(key))
+				return commit(key, pickedValue(property, value === NONE ? null : value)).run(back(key))
 			},
 			RequestedEditorQuery: ({ query }) => $.evolve({ query }),
 			ClickedDismissRefusal: ({ request }) =>
@@ -565,35 +628,36 @@ export const Detail = Html.component({
 				}),
 			ClickedAction: ({ action }) =>
 				(props.actions ?? []).some((a) => a.id === action)
-					? $.emit(DetailEvents.RequestedAction({ action, item: props.item.id }))
+					? $.emit(DetailEvents.RequestedAction({ action, items: [props.record.id] }))
 					: $.model,
 			ClickedBannerAction: () =>
 				props.banner?.action === undefined
 					? $.model
-					: $.emit(DetailEvents.RequestedAction({ action: props.banner.action.id, item: props.item.id })),
+					: $.emit(DetailEvents.RequestedAction({ action: props.banner.action.id, items: [props.record.id] })),
+			RefusedEdits: ({ requests }) => {
+				const base = $.evolve({
+					toasted: [...model.toasted, ...requests.filter((r) => !model.toasted.includes(r))].slice(-50),
+				})
+				const [first, ...rest] = refusalToasts(requests, model.pending, [props.record], props.fields, props.outcomes)
+				if (first === undefined) return base
+				let step = base.send(ToastProvider, first)
+				for (const toast of rest) step = step.send(ToastProvider, toast)
+				return step
+			},
 		})
 	},
 	view: (h, model) => {
 		const props = h.props
-		const { item } = props
+		const item = props.record
 		const panel = panelOf(props)
 		const editorTriggerId = h.id("editor")
 		const refused = refusals(model.pending, [item], props.outcomes).filter((r) => !model.dismissed.includes(r.request))
 		const editingProperty = model.editing === null ? undefined : propertyOf(props, model.editing)
 		const menuOpen = editingProperty !== undefined && menuKind(editingProperty)
 		const editingValue = model.editing === null ? null : shownValue(model, props, model.editing)
-		const multi = editingProperty?.kind === "multiSelect"
-		const menuOptions = menuOpen ? (editingProperty.options ?? []) : []
-		const menuItems: ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked?: boolean }> = [
-			...(menuOpen && !multi && !isEmpty(editingValue)
-				? [{ value: NONE, label: editingProperty.empty ?? `No ${editingProperty.label.toLowerCase()}` }]
-				: []),
-			...menuOptions.map((o) => ({
-				value: o.value,
-				label: o.label,
-				checked: multi ? Array.isArray(editingValue) && editingValue.includes(o.value) : o.value === editingValue,
-			})),
-		]
+		const multi = editingProperty !== undefined && picksMany(editingProperty)
+		const menuOptions = menuOpen ? choicesOf(editingProperty) : []
+		const menuItems = menuOpen ? choiceItems(editingProperty, editingValue, NONE) : []
 
 		if (props.loading === true) {
 			return h.div
@@ -768,7 +832,19 @@ export const Detail = Html.component({
 											...sx(styles.check),
 										})
 										.checked(value === true)
-								: ValueView(h, { property, value, locale: props.locale, labelEmpty: true }),
+								: Array.isArray(value) &&
+									  value.length > 1 &&
+									  (property.kind === "relation" || property.kind === "attachment" || property.kind === "multiSelect")
+									? // a panel has room for every linked record and file: one chip each, wrapping
+										h.span.attrs(sx(styles.chips)).children(
+											...value.map((one) =>
+												h.span
+													.key(one)
+													.attrs(sx(styles.chipCell))
+													.children(ValueView(h, { property, value: [one], locale: props.locale })),
+											),
+										)
+									: ValueView(h, { property, value, locale: props.locale, labelEmpty: true }),
 							CellMarks(h, state),
 							props.showLocks === true &&
 								locked !== undefined &&
@@ -783,7 +859,7 @@ export const Detail = Html.component({
 							editing && styles.fieldOpen,
 						)
 						const field =
-							editing && !menuKind(property) && property.kind !== "checkbox"
+							editing && editorOf(property) === "input"
 								? h.form
 										.attrs(sx(styles.form))
 										.on("submit", DetailMessage.SubmittedDraft())
@@ -791,8 +867,9 @@ export const Detail = Html.component({
 											h.input
 												.ref(Editor)
 												.attrs({
-													type: property.kind === "date" ? "date" : property.kind === "url" ? "url" : "text",
+													type: inputType(property),
 													inputmode: property.kind === "number" ? "decimal" : undefined,
+													placeholder: property.kind === "attachment" ? "File URLs, separated by spaces" : undefined,
 													"aria-label": property.label,
 													...sx(styles.input),
 												})
@@ -818,7 +895,7 @@ export const Detail = Html.component({
 												"aria-disabled": locked === undefined ? undefined : "true",
 												"aria-busy": shown._tag === "Pending" ? "true" : undefined,
 												"aria-haspopup": menuKind(property) && locked === undefined ? "menu" : undefined,
-												"aria-pressed": property.kind === "checkbox" ? String(value === true) : undefined,
+												"aria-pressed": editorOf(property) === "toggle" ? String(value === true) : undefined,
 												title:
 													locked ??
 													state?.note ??
@@ -833,6 +910,10 @@ export const Detail = Html.component({
 							.children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.label) }).children(property.label),
 								field,
+								property.error !== undefined &&
+									h.div
+										.attrs({ "aria-hidden": "true", ...sx(styles.refusal, styles.computedError) })
+										.children(h.span.children(property.error)),
 								refusal !== undefined &&
 									h.div.attrs(sx(styles.refusal)).children(
 										h.span.children(refusal.message),

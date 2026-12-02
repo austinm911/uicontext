@@ -6,26 +6,49 @@ import { Effect, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { Outcome } from "../domain/Outcome.ts"
-import { Item, Property, type PropertyKind, Sort, Value } from "../domain/Record.ts"
+import {
+	FieldShortcut,
+	isComputedKind,
+	Item,
+	Property,
+	RecordViewEvents,
+	Sort,
+	Value,
+	type View,
+	ViewInput,
+	viewOf,
+	visibleFields,
+} from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
 import { EmptyState } from "../Layout.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
+import { ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
+import { filterItems } from "./Filter.ts"
+import { Peek } from "./Peek.ts"
 import {
 	BusyMark,
 	CellMarks,
+	choicesOf,
+	choiceValue,
 	Edit,
+	editorOf,
+	fieldLocked,
 	formatValue,
 	type Group,
 	groupItems,
 	inputText,
+	inputType,
 	invalidValue,
 	isEmpty,
 	ItemAction,
+	kindGlyph,
+	kindWidth,
 	optionOf,
 	parseInput,
+	picksMany,
 	Pill,
 	prunePending,
 	readValue,
@@ -34,37 +57,62 @@ import {
 	shownEdit,
 	sortItems,
 	TITLE,
+	valueKind,
 	ValueView,
 } from "./Property.ts"
+import {
+	collectionIntent,
+	recordName,
+	RefusalToasts,
+	refusalToasts,
+	shortcutTargets,
+	untoasted,
+	usableShortcuts,
+} from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
-// K-TABLE: a data grid of typed columns. A real <table> in the WAI-ARIA grid pattern: one Tab
-// stop, arrows move between cells (the header row included), Enter or F2 edits, typing starts an
-// edit, Delete clears, Escape cancels. Mod+C copies a cell, and pasting fills a block of cells from
-// tab-separated text, one request per cell. Only the rows near the visible part are rendered.
+// K-TABLE, the Data Grid: records as rows and fields as typed columns. A real <table> in the
+// WAI-ARIA grid pattern: one Tab stop, arrows move between cells (the header row included), Enter
+// or F2 edits, typing starts an edit, Delete clears, Escape cancels. Mod+C copies a cell, and
+// pasting fills a block of cells from tab-separated text, one request per cell. Only the rows near
+// the visible part are rendered.
+//
+// It takes `records`, `fields` and `view` as every record view does, and follows the view's sort,
+// grouping, hidden fields, field order, filter and column widths. Clicking a header (Shift+click
+// adds a second sort key), dragging a column's edge (or Alt+Left/Right on a header), and "Hide
+// field" in a column's menu each ask for the next view with `RequestedView`; pass it back as `view`.
+//
+// The shared triage keys (RecordKeys.ts) work beside the arrows: j and k move down and up (Shift
+// extends the selection), x selects the focused row, Space peeks at it (Space on a checkbox cell
+// still toggles it, and Shift+Space selects), and each of `shortcuts` (s for Stage) opens that
+// field's picker on the focused row, on the row's cell for that field (its title cell when the field
+// is hidden). A pick applies to every selected row when the focused one is selected, one request per
+// row. These keys don't start an edit by typing. In Peek, j and k step through the rows and Escape
+// closes it, putting focus back on the row's cell.
+//
+// Every field kind shows and edits in its cell: choices, people, ratings (a menu of star counts)
+// and relations (a searchable menu of record titles, several at once) in a menu; text, numbers,
+// dates, links, emails, phones and file URLs in an input; a checkbox toggles. Rollups and formulas
+// are read-only and show #ERROR when the field or the cell failed. Numbers sit right-aligned in the
+// field's format.
 //
 // The row number and the title stay put while the rest scrolls sideways. Cells say who filled them
 // (an agent's ✦, a dot for anything else not typed here), shimmer while an agent fills them, show
 // a dot when their inputs changed, and can carry a button ("Run agent", "Retry"). An edit is a
-// request, as in K-LIST: the cell shows the new value at once, and a refusal puts the old one back.
-
-export const TableColumn = Schema.Struct({
-	key: Schema.String,
-	/** in pixels; a width by the property's kind when absent */
-	width: Schema.optional(Schema.Number),
-})
-export type TableColumn = typeof TableColumn.Type
+// request, as in K-LIST: the cell shows the new value at once, and a refusal puts the old one back,
+// marks the cell, and posts a Toast through the nearest ToastProvider.
 
 export const TableProps = Schema.Struct({
 	/** the table's accessible name: "Tasks" */
 	label: Schema.String,
 	/** this table's id for agents, unique on the page; `table:<label>` by default */
 	agentId: Schema.optional(Schema.String),
-	items: Schema.Array(Item),
-	properties: Schema.Array(Property),
-	/** the columns after the title, in order; every property by default */
-	columns: Schema.optional(Schema.Array(TableColumn)),
-	/** the first, frozen column: the item's title. `editable` makes it a text cell */
+	records: Schema.Array(Item),
+	/** every field, in its own order; the view hides and orders them */
+	fields: Schema.Array(Property),
+	/** how the records show: sort, groupBy, hidden, order, widths and filter */
+	view: Schema.optional(ViewInput),
+	/** the first, frozen column: the record's title. `editable` makes it a text cell */
 	title: Schema.optional(
 		Schema.Struct({
 			label: Schema.String,
@@ -72,10 +120,8 @@ export const TableProps = Schema.Struct({
 			editable: Schema.optional(Schema.Boolean),
 		}),
 	),
-	/** a property key to group the rows by, in its choices' order: a header row per group, collapsible */
-	groupBy: Schema.optional(Schema.NullOr(Schema.String)),
-	/** the row order; the items' own order when absent. Clicking a header asks for a new one */
-	sort: Schema.optional(Schema.NullOr(Sort)),
+	/** single keys that open a field's picker on the focused or selected rows: `{ key: "s", field: "stage" }` */
+	shortcuts: Schema.optional(Schema.Array(FieldShortcut)),
 	/** a checkbox per row and the action bar; true by default */
 	selectable: Schema.optional(Schema.Boolean),
 	actions: Schema.optional(Schema.Array(ItemAction)),
@@ -83,12 +129,14 @@ export const TableProps = Schema.Struct({
 	create: Schema.optional(Schema.String),
 	/** each row gets an open button, and Enter on a read-only title opens it */
 	openable: Schema.optional(Schema.Boolean),
-	/** column edges can be dragged, or moved with Alt+Arrow keys on a header */
+	/** column edges can be dragged, or moved with Alt+Arrow keys on a header; each asks for a new view */
 	resizable: Schema.optional(Schema.Boolean),
 	/** a "+" header after the last column, emitting `RequestedAddColumn`: its label, "Add a field" */
 	addColumn: Schema.optional(Schema.String),
-	/** a menu on each header ("Edit field", "Hide", "Delete field"), emitting `RequestedColumnAction` */
+	/** a menu on each header ("Edit field", "Delete field"), emitting `RequestedColumnAction` */
 	columnActions: Schema.optional(Schema.Array(ItemAction)),
+	/** a "Hide field" entry in each field's column menu, asking for a view with the field hidden */
+	hideable: Schema.optional(Schema.Boolean),
 	/** why nothing here can be edited: "You can view this table, not edit it" */
 	readOnly: Schema.optional(Schema.String),
 	loading: Schema.optional(Schema.Boolean),
@@ -110,21 +158,29 @@ export const TableModel = Schema.Struct({
 	focus: Schema.NullOr(Focus),
 	selected: Schema.Array(Schema.String),
 	anchor: Schema.NullOr(Schema.String),
+	/** the cell being edited, or the cell a shortcut's picker is anchored on */
 	editing: Schema.NullOr(Focus),
+	/** a shortcut's picker: the field it changes and the rows it changes */
+	shortcut: Schema.NullOr(Schema.Struct({ field: Schema.String, targets: Schema.Array(Schema.String) })),
 	draft: Schema.String,
 	query: Schema.String,
 	pending: Schema.Array(Edit),
 	dismissed: Schema.Array(Schema.String),
+	/** the refusals already posted as toasts */
+	toasted: Schema.Array(Schema.String),
 	scroll: Schema.NullOr(VirtualListScrollTo),
-	/** widths the person set here, by column key */
-	widths: Schema.Record(Schema.String, Schema.Number),
-	resizing: Schema.NullOr(Schema.Struct({ key: Schema.String, x: Schema.Number, base: Schema.Number })),
+	/** a column edge being dragged: where it started, and its width now */
+	resizing: Schema.NullOr(
+		Schema.Struct({ key: Schema.String, x: Schema.Number, base: Schema.Number, width: Schema.Number }),
+	),
 	/** the press began on the cell that already had focus, so its click edits */
 	armed: Schema.Boolean,
 	/** the column whose menu is open */
 	columnMenu: Schema.NullOr(Schema.String),
 	/** the groups folded away, by value */
 	collapsed: Schema.Array(Schema.String),
+	/** the row shown in Peek */
+	peek: Schema.NullOr(Schema.String),
 })
 export type TableModel = typeof TableModel.Type
 
@@ -140,7 +196,7 @@ export const TableMessage = UiSchema.TaggedEnum({
 	ClickedClearSelection: {},
 	ClickedAction: { action: Schema.String },
 	ActivatedRow: { item: Schema.String },
-	ClickedHeader: { key: Schema.String },
+	ClickedHeader: { key: Schema.String, shift: Schema.optional(Schema.Boolean) },
 	ClickedSort: { key: Schema.String, direction: Schema.NullOr(Schema.Literals(["asc", "desc"])) },
 	ClickedCellAction: { item: Schema.String, key: Schema.String, action: Schema.String },
 	CommittedEdit: { item: Schema.String, key: Schema.String, value: Value },
@@ -152,70 +208,44 @@ export const TableMessage = UiSchema.TaggedEnum({
 	PickedEditorOption: { value: Schema.String, checked: Schema.optional(Schema.Boolean) },
 	RequestedEditorQuery: { query: Schema.String },
 	ClickedDismissRefusal: { request: Schema.String },
-	ClickedCreate: { group: Schema.optional(Schema.NullOr(Schema.String)) },
+	ClickedCreate: { group: Schema.optional(Schema.String) },
 	ToggledGroup: { group: Schema.String },
 	PastedText: { text: Schema.String },
 	PressedResize: { key: Schema.String, x: Schema.Number },
 	ClickedAddColumn: {},
 	ToggledColumnMenu: { key: Schema.String, open: Schema.Boolean },
 	ClickedColumnAction: { key: Schema.String, action: Schema.String },
+	ClickedHideColumn: { key: Schema.String },
 	MovedResize: { x: Schema.Number },
 	ReleasedResize: {},
+	ClickedPeek: { item: Schema.String },
+	ClosedPeek: {},
+	SteppedPeek: { by: Schema.Literals([1, -1]) },
+	OpenedPeekRecord: {},
+	RefusedEdits: { requests: Schema.Array(Schema.String) },
 	CompletedFocus: { found: Schema.Boolean, item: Schema.String, key: Schema.String, retry: Schema.Number },
 	CompletedWaitForPaint: { item: Schema.String, key: Schema.String, retry: Schema.Number },
 })
 export type TableMessage = typeof TableMessage.Type
 
 export const TableEvents = UiSchema.TaggedEnum({
-	/** one cell's new value; answer through `outcomes` with the same `request` */
-	RequestedEdit: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
-	RequestedOpen: { item: Schema.String },
-	RequestedAction: { action: Schema.String, items: Schema.Array(Schema.String) },
-	/** a new row; `group` is the group's value when it was added from a group's header ("" for the empty group) */
-	RequestedCreate: { group: Schema.optional(Schema.NullOr(Schema.String)) },
-	/** the person asked for this order (null: the items' own order); pass it back as `sort` */
-	RequestedSort: { sort: Schema.NullOr(Sort) },
+	...RecordViewEvents,
 	/** a cell's button: "Run agent", "Retry", a button field's press */
 	RequestedCellAction: { item: Schema.String, key: Schema.String, action: Schema.String },
-	/** a column's new width, to keep with the view if the app wants to */
-	ResizedColumn: { key: Schema.String, width: Schema.Number },
 	RequestedAddColumn: {},
 	/** one of `columnActions` on a column (title for the first) */
 	RequestedColumnAction: { key: Schema.String, action: Schema.String },
-	Selected: { items: Schema.Array(Schema.String) },
 })
 export type TableEvents = typeof TableEvents.Type
 
 const NONE = ":none"
 /** the header row's id, for focus */
 const HEADER = ":header"
-const LEAD = 64
+const LEAD = 76
 const MIN_WIDTH = 72
 const ADD_WIDTH = 44
 const GROUP_HEIGHT = 36
 const MAX_WIDTH = 800
-
-const defaultWidth: Record<PropertyKind, number> = {
-	text: 220,
-	number: 110,
-	date: 130,
-	select: 150,
-	multiSelect: 200,
-	person: 170,
-	checkbox: 96,
-	url: 200,
-}
-
-const kindMark: Record<PropertyKind, string> = {
-	text: "Aa",
-	number: "#",
-	date: "◷",
-	select: "◉",
-	multiSelect: "☰",
-	person: "@",
-	checkbox: "☑",
-	url: "↗",
-}
 
 // --- layout ----------------------------------------------------------------------------------------
 
@@ -230,6 +260,7 @@ type Entry =
 	| { readonly _tag: "Row"; readonly item: Item }
 
 interface Layout {
+	readonly view: View
 	/** what the body shows, in order: group headers and the rows of open groups */
 	readonly entries: ReadonlyArray<Entry>
 	/** an entry's index, by row id or group key */
@@ -237,11 +268,12 @@ interface Layout {
 	/** the rows the body shows, in order, for paste */
 	readonly visible: ReadonlyArray<Item>
 	readonly grouped: Property | undefined
-	/** every row, in display order, folded ones included */
+	/** every row the view shows, in display order, folded ones included */
 	readonly order: ReadonlyArray<Item>
 	/** a row's number, counted within its group */
 	readonly numbers: ReadonlyMap<string, number>
 	readonly keys: ReadonlyArray<string>
+	/** every record by id, the ones the filter leaves out included */
 	readonly byId: ReadonlyMap<string, Item>
 	readonly index: ReadonlyMap<string, number>
 	/** the title first, then the columns */
@@ -255,7 +287,7 @@ const isGroupKey = (key: string) => key.startsWith("g:")
 
 const layouts = new WeakMap<
 	ReadonlyArray<Item>,
-	{ readonly key: string; readonly properties: ReadonlyArray<Property>; readonly layout: Layout }
+	{ readonly key: string; readonly fields: ReadonlyArray<Property>; readonly layout: Layout }
 >()
 
 const titlePropertyOf = (props: TableProps): Property => ({
@@ -266,72 +298,61 @@ const titlePropertyOf = (props: TableProps): Property => ({
 })
 
 const layoutOf = (props: TableProps, collapsed: ReadonlyArray<string>): Layout => {
-	const cacheKey = JSON.stringify([
-		props.sort,
-		props.columns,
-		props.title,
-		props.locale,
-		props.properties.length,
-		props.groupBy,
-		collapsed,
-	])
-	const cached = layouts.get(props.items)
-	if (cached !== undefined && cached.key === cacheKey && cached.properties === props.properties) return cached.layout
-	const title: Column = { key: TITLE, property: titlePropertyOf(props), width: props.title?.width ?? 280 }
+	const view = viewOf(props.view, "table")
+	const cacheKey = JSON.stringify([view, props.title, props.locale, props.fields.length, collapsed])
+	const cached = layouts.get(props.records)
+	if (cached !== undefined && cached.key === cacheKey && cached.fields === props.fields) return cached.layout
+	const widths = view.widths ?? {}
+	const title: Column = {
+		key: TITLE,
+		property: titlePropertyOf(props),
+		width: widths[TITLE] ?? props.title?.width ?? 280,
+	}
 	const columns = [
 		title,
-		...(props.columns ?? props.properties.map((p): TableColumn => ({ key: p.key }))).flatMap((column) => {
-			const property = props.properties.find((p) => p.key === column.key)
-			return property === undefined
-				? []
-				: [{ key: property.key, property, width: column.width ?? defaultWidth[property.kind] }]
-		}),
+		...visibleFields(props.fields, view).map((property) => ({
+			key: property.key,
+			property,
+			width: widths[property.key] ?? kindWidth[property.kind],
+		})),
 	]
-	const sorted = sortItems(props.items, props.properties, props.sort, props.locale)
-	const grouped =
-		props.groupBy === null || props.groupBy === undefined
-			? undefined
-			: props.properties.find((p) => p.key === props.groupBy)
+	const sorted = sortItems(filterItems(props.records, view.filter, props.fields), props.fields, view.sort, props.locale)
+	const grouped = view.groupBy === null ? undefined : props.fields.find((p) => p.key === view.groupBy)
 	const entries: Array<Entry> = []
 	const order: Array<Item> = []
+	const numbers = new Map<string, number>()
 	if (grouped === undefined) {
 		for (const item of sorted) {
 			entries.push({ _tag: "Row", item })
 			order.push(item)
+			numbers.set(item.id, order.length)
 		}
 	} else {
 		for (const group of groupItems(sorted, grouped, { locale: props.locale })) {
 			const closed = collapsed.includes(group.value)
 			entries.push({ _tag: "Group", group, collapsed: closed })
-			for (const item of group.items) {
+			group.items.forEach((item, n) => {
 				order.push(item)
+				numbers.set(item.id, n + 1)
 				if (!closed) entries.push({ _tag: "Row", item })
-			}
-		}
-	}
-	const keys = entries.map((e) => (e._tag === "Group" ? groupKey(e.group.value) : rowKey(e.item.id)))
-	const numbers = new Map<string, number>()
-	let count = 0
-	for (const item of grouped === undefined ? order : []) numbers.set(item.id, ++count)
-	if (grouped !== undefined) {
-		for (const group of groupItems(sorted, grouped, { locale: props.locale })) {
-			group.items.forEach((item, n) => numbers.set(item.id, n + 1))
+			})
 		}
 	}
 	const layout: Layout = {
+		view,
 		entries,
 		at: new Map(entries.map((e, n) => [e._tag === "Group" ? groupKey(e.group.value) : e.item.id, n])),
 		visible: entries.flatMap((e) => (e._tag === "Row" ? [e.item] : [])),
 		grouped,
 		order,
 		numbers,
-		keys,
-		byId: new Map(props.items.map((i) => [i.id, i])),
+		keys: entries.map((e) => (e._tag === "Group" ? groupKey(e.group.value) : rowKey(e.item.id))),
+		byId: new Map(props.records.map((i) => [i.id, i])),
 		index: new Map(order.map((i, n) => [i.id, n])),
 		columns,
 		cells: columns.map((c) => c.key),
 	}
-	layouts.set(props.items, { key: cacheKey, properties: props.properties, layout })
+	layouts.set(props.records, { key: cacheKey, fields: props.fields, layout })
 	return layout
 }
 
@@ -347,33 +368,54 @@ const effectiveFocus = (layout: Layout, focus: TableModel["focus"]): NonNullable
 }
 
 const propertyOf = (props: TableProps, key: string): Property | undefined =>
-	key === TITLE ? titlePropertyOf(props) : props.properties.find((p) => p.key === key)
+	key === TITLE ? titlePropertyOf(props) : props.fields.find((p) => p.key === key)
 
 /** Why a cell can't be edited, or undefined when it can. */
 const lockedReason = (props: TableProps, item: Item, key: string): string | undefined => {
 	if (props.readOnly !== undefined) return props.readOnly
-	if (key === TITLE) return props.title?.editable === true ? item.locked : "The title is edited on the item's page."
+	if (key === TITLE) return props.title?.editable === true ? item.locked : "The title is edited on the record's page."
 	const property = propertyOf(props, key)
-	if (property === undefined) return `There's no column ${key}.`
-	return item.locked ?? property.readOnly ?? item.cells?.[key]?.locked
+	if (property === undefined) return `There's no field ${key}.`
+	return item.locked ?? fieldLocked(property) ?? item.cells?.[key]?.locked
 }
-
-const menuKind = (property: Property) =>
-	property.kind === "select" || property.kind === "person" || property.kind === "multiSelect"
 
 const shownValue = (model: TableModel, props: TableProps, item: Item, key: string): Value => {
 	const shown = shownEdit(model.pending, props.outcomes, item, key)
 	return shown._tag === "Pending" ? shown.value : readValue(item, key)
 }
 
-const visibleSelection = (model: TableModel, layout: Layout) => model.selected.filter((id) => layout.byId.has(id))
+const visibleSelection = (model: TableModel, layout: Layout) => model.selected.filter((id) => layout.index.has(id))
 
-const widthOf = (model: TableModel, column: Column) => model.widths[column.key] ?? column.width
+const widthOf = (model: TableModel, column: Column) =>
+	model.resizing?.key === column.key ? model.resizing.width : column.width
+
+/** The shortcuts that open something here: a field that is editable and not computed. */
+const liveShortcuts = (props: TableProps) =>
+	props.readOnly !== undefined
+		? []
+		: usableShortcuts(props.shortcuts, props.fields).filter((s) => {
+				const field = props.fields.find((f) => f.key === s.field)
+				return field !== undefined && fieldLocked(field) === undefined
+			})
+
+/** The sort a header click asks for: a new first key, its direction flipped, then dropped; Shift adds or flips a later key. */
+const nextSort = (sort: ReadonlyArray<Sort>, key: string, add: boolean): ReadonlyArray<Sort> => {
+	const at = sort.findIndex((s) => s.key === key)
+	const current = sort[at]
+	if (!add) {
+		if (at !== 0 || current === undefined) return [{ key, direction: "asc" }]
+		return current.direction === "asc" ? [{ key, direction: "desc" }] : []
+	}
+	if (current === undefined) return [...sort, { key, direction: "asc" }]
+	return current.direction === "asc"
+		? sort.map((s) => (s.key === key ? { key, direction: "desc" as const } : s))
+		: sort.filter((s) => s.key !== key)
+}
 
 /** Reads pasted text as a value of the property's kind: choices by label or value, lists by comma. */
 const pastedValue = (property: Property, text: string): Value => {
 	const trimmed = text.trim()
-	if (trimmed === "") return null
+	if (trimmed === "") return property.kind === "attachment" ? [] : null
 	const choice = (t: string) =>
 		property.options?.find((o) => o.value === t || o.label.toLowerCase() === t.toLowerCase())?.value ?? t
 	switch (property.kind) {
@@ -381,17 +423,25 @@ const pastedValue = (property: Property, text: string): Value => {
 		case "person":
 			return choice(trimmed)
 		case "multiSelect":
+		case "relation":
 			return trimmed
 				.split(",")
 				.map((t) => t.trim())
 				.filter((t) => t !== "")
 				.map(choice)
+		case "rating": {
+			const stars = [...trimmed].filter((c) => c === "★").length
+			return stars > 0 ? stars : parseInput(property, text)
+		}
 		case "checkbox":
 			return ["true", "yes", "1", "✓", "x", "checked"].includes(trimmed.toLowerCase())
 		default:
 			return parseInput(property, text)
 	}
 }
+
+/** Whether a field's values read as numbers, so its cells sit right-aligned. */
+const numeric = (property: Property) => valueKind(property) === "number"
 
 // --- commands and mounts ----------------------------------------------------------------------------
 
@@ -456,7 +506,8 @@ const TableAgent = Agent.contract({
 	label: (_model: TableModel, props) => props.label,
 	snapshot: {
 		schema: Schema.Struct({
-			rows: Schema.Number,
+			/** the rows the view shows, after its filter */
+			records: Schema.Number,
 			columns: Schema.Array(
 				Schema.Struct({
 					key: Schema.String,
@@ -465,12 +516,15 @@ const TableAgent = Agent.contract({
 					readOnly: Schema.NullOr(Schema.String),
 				}),
 			),
-			sort: Schema.NullOr(Sort),
+			sort: Schema.Array(Sort),
+			groupBy: Schema.NullOr(Schema.String),
+			hidden: Schema.Array(Schema.String),
 			shown: Schema.Array(
 				Schema.Struct({ id: Schema.String, title: Schema.String, values: Schema.Record(Schema.String, Schema.String) }),
 			),
 			more: Schema.Number,
 			selected: Schema.Array(Schema.String),
+			peek: Schema.NullOr(Schema.String),
 			generating: Schema.Number,
 			refused: Schema.Array(Schema.Struct({ item: Schema.String, key: Schema.String, message: Schema.String })),
 			notice: Schema.NullOr(Schema.String),
@@ -480,17 +534,19 @@ const TableAgent = Agent.contract({
 			const layout = layoutOf(props, model.collapsed)
 			const columns = layout.columns.slice(1)
 			return {
-				rows: layout.order.length,
+				records: layout.order.length,
 				columns: columns.map((c) => ({
 					key: c.key,
 					label: c.property.label,
 					kind: c.property.kind,
-					readOnly: c.property.readOnly ?? null,
+					readOnly: fieldLocked(c.property) ?? null,
 				})),
-				sort: props.sort ?? null,
+				sort: layout.view.sort,
+				groupBy: layout.view.groupBy,
+				hidden: layout.view.hidden,
 				shown: layout.order.slice(0, SNAPSHOT_ROWS).map((item) => ({
 					id: item.id,
-					title: item.prefix === undefined ? item.title : `${item.prefix} ${item.title}`,
+					title: recordName(item),
 					values: Object.fromEntries(
 						columns.map((c) => {
 							const state = item.cells?.[c.key]
@@ -509,11 +565,12 @@ const TableAgent = Agent.contract({
 				})),
 				more: Math.max(0, layout.order.length - SNAPSHOT_ROWS),
 				selected: visibleSelection(model, layout).slice(0, 50),
-				generating: props.items.reduce(
+				peek: model.peek,
+				generating: props.records.reduce(
 					(n, i) => n + Object.values(i.cells ?? {}).filter((c) => c.status === "generating").length,
 					0,
 				),
-				refused: refusals(model.pending, props.items, props.outcomes).map(({ item, key, message }) => ({
+				refused: refusals(model.pending, props.records, props.outcomes).map(({ item, key, message }) => ({
 					item,
 					key,
 					message,
@@ -523,15 +580,14 @@ const TableAgent = Agent.contract({
 			}
 		},
 	},
-	choices: (_model, props) =>
-		props.items.map((i) => ({ value: i.id, label: i.prefix === undefined ? i.title : `${i.prefix} ${i.title}` })),
+	choices: (_model, props) => props.records.map((i) => ({ value: i.id, label: recordName(i) })),
 	actions: {
 		CommittedEdit: {
 			description:
 				"Set one cell. key: a column key (or title when it's editable). value: an option value, a list of them, text, a number, an ISO date, true/false, or null to clear",
 			enabled: (_model, props) => props.readOnly === undefined,
 			check: (_model, props, message: { readonly item: string; readonly key: string; readonly value: Value }) => {
-				const item = props.items.find((i) => i.id === message.item)
+				const item = props.records.find((i) => i.id === message.item)
 				if (item === undefined) return `There's no row ${message.item}.`
 				const locked = lockedReason(props, item, message.key)
 				if (locked !== undefined) return locked
@@ -541,14 +597,14 @@ const TableAgent = Agent.contract({
 				shownEdit(
 					model.pending,
 					props.outcomes,
-					props.items.find((i) => i.id === message.item),
+					props.records.find((i) => i.id === message.item),
 					message.key,
 				)._tag !== "Pending",
 		},
 		ClickedCellAction: {
 			description: "Press a cell's button, such as Run agent or Retry (see the cell's action in the page)",
 			check: (_model, props, message: { readonly item: string; readonly key: string; readonly action: string }) =>
-				props.items.find((i) => i.id === message.item)?.cells?.[message.key]?.action?.id === message.action
+				props.records.find((i) => i.id === message.item)?.cells?.[message.key]?.action?.id === message.action
 					? undefined
 					: `That cell has no ${message.action} button.`,
 		},
@@ -556,7 +612,7 @@ const TableAgent = Agent.contract({
 			description: "Select rows by id, replacing the selection ([] clears it)",
 			enabled: (_model, props) => props.selectable !== false,
 			check: (_model, props, message: { readonly items: ReadonlyArray<string> }) => {
-				const missing = message.items.filter((id) => !props.items.some((i) => i.id === id))
+				const missing = message.items.filter((id) => !props.records.some((i) => i.id === id))
 				return missing.length === 0 ? undefined : `No rows ${missing.join(", ")}.`
 			},
 		},
@@ -575,7 +631,7 @@ const TableAgent = Agent.contract({
 			targetOf: (model, props) => ({ selected: visibleSelection(model, layoutOf(props, model.collapsed)) }),
 		},
 		ClickedSort: {
-			description: "Order the rows by a column key (or title), asc or desc; direction null drops the order",
+			description: "Order the rows by a column key (or title), asc or desc, replacing the view's sort; direction null drops it",
 			check: (_model, props, message: { readonly key: string }) =>
 				propertyOf(props, message.key) === undefined ? `There's no column ${message.key}.` : undefined,
 		},
@@ -583,7 +639,7 @@ const TableAgent = Agent.contract({
 			description: "Open a row",
 			enabled: (_model, props) => props.openable === true,
 			check: (_model, props, message: { readonly item: string }) =>
-				props.items.some((i) => i.id === message.item) ? undefined : `There's no row ${message.item}.`,
+				props.records.some((i) => i.id === message.item) ? undefined : `There's no row ${message.item}.`,
 		},
 		ClickedCreate: {
 			description: "Add a row",
@@ -607,6 +663,21 @@ const TableAgent = Agent.contract({
 			confirmationTitle: (_model, props, message: { readonly action: string }) =>
 				props.columnActions?.find((action) => action.id === message.action)?.label,
 			targetOf: (_model, _props, message: { readonly key: string }) => ({ column: message.key }),
+		},
+		ClickedHideColumn: {
+			description: "Hide a field's column from this view (key: a field key)",
+			enabled: (_model, props) => props.hideable === true,
+			check: (_model, props, message: { readonly key: string }) =>
+				props.fields.some((f) => f.key === message.key) ? undefined : `There's no field ${message.key}.`,
+		},
+		ClickedPeek: {
+			description: "Show a row's fields in Peek, beside the grid",
+			check: (_model, props, message: { readonly item: string }) =>
+				props.records.some((i) => i.id === message.item) ? undefined : `There's no row ${message.item}.`,
+		},
+		ClosedPeek: {
+			description: "Close Peek",
+			enabled: (model) => model.peek !== null,
 		},
 	},
 })
@@ -703,6 +774,19 @@ const styles = stylex.create({
 	},
 	thInner: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	thLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
+	thLabelEnd: { textAlign: "end" },
+	headError: {
+		flexShrink: 0,
+		display: "inline-grid",
+		placeItems: "center",
+		width: 14,
+		height: 14,
+		borderRadius: radius.full,
+		backgroundColor: color.danger,
+		color: color.panel,
+		fontSize: 10,
+		fontWeight: 700,
+	},
 	kind: { flexShrink: 0, width: 14, color: color.faint, fontSize: font.xs, textAlign: "center" },
 	sortMark: { flexShrink: 0, color: color.fg, fontSize: font.xs },
 	locked: { flexShrink: 0, color: color.faint, fontSize: font.xs },
@@ -817,6 +901,10 @@ const styles = stylex.create({
 		backgroundColor: { default: color.panel, ":hover": color.hover },
 	},
 	rowSelected: { backgroundColor: color.selected },
+	rowPeeked: { boxShadow: `inset 2px 0 0 ${color.accent}` },
+	rowTools: { display: "flex", alignItems: "center", gap: space.xxs },
+	peekGlyph: { fill: "none", stroke: "currentColor", strokeWidth: 1.4, strokeLinejoin: "round" },
+	failed: { color: color.danger, fontSize: font.xs, fontWeight: 600, letterSpacing: "0.02em" },
 	td: {
 		boxSizing: "border-box",
 		height: 32,
@@ -850,8 +938,9 @@ const styles = stylex.create({
 	},
 	tdLocked: { color: color.muted },
 	cellInner: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, height: "100%" },
-	cellValue: { flexGrow: 1, minWidth: 0, display: "flex", alignItems: "center", overflow: "hidden" },
+	cellValue: { flexGrow: 1, minWidth: 0, display: "flex", alignItems: "center", gap: space.sm, overflow: "hidden" },
 	numberCell: { justifyContent: "flex-end" },
+	inputNumber: { textAlign: "end", fontVariantNumeric: "tabular-nums" },
 	lead: {
 		boxSizing: "border-box",
 		width: LEAD,
@@ -894,7 +983,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 	},
 	titleText: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 },
-	prefix: { flexShrink: 0, color: color.faint, fontSize: font.sm },
+	prefix: { flexShrink: 0, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	cellButton: {
 		flexShrink: 0,
 		height: 22,
@@ -1034,6 +1123,8 @@ const styles = stylex.create({
 	menuItemText: { flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	menuCheck: { width: 14, color: color.muted, fontSize: font.sm },
 	menuEmpty: { padding: space.md, color: color.faint, fontSize: font.sm },
+	menuHead: { paddingInline: space.lg, paddingTop: space.md, color: color.muted, fontSize: font.xs, fontWeight: 500 },
+	menuMark: { width: 14, color: color.faint, fontSize: font.xs, textAlign: "center" },
 	live: {
 		position: "absolute",
 		width: 1,
@@ -1068,24 +1159,24 @@ const gridKey = ({ key, shift, alt, ctrl, meta, editable }: Html.KeyPayload) =>
 		? TableMessage.PressedKey({ key, shift, alt, mod: ctrl || meta })
 		: undefined
 
-const nextSort = (sort: Sort | null | undefined, key: string): Sort | null =>
-	sort?.key !== key ? { key, direction: "asc" } : sort.direction === "asc" ? { key, direction: "desc" } : null
-
 export const Table = Html.component({
 	name: "Table",
 	props: TableProps,
 	model: TableModel,
 	message: TableMessage,
 	events: TableEvents,
+	reads: { toast: { owner: ToastProvider, optional: true } },
 	restore: (model) => ({
 		...model,
 		nonce: makeRequestNonce(),
 		editing: null,
+		shortcut: null,
 		draft: "",
 		query: "",
 		scroll: null,
 		resizing: null,
 		armed: false,
+		peek: null,
 	}),
 }).make({
 	init: () => ({
@@ -1095,27 +1186,37 @@ export const Table = Html.component({
 		selected: [],
 		anchor: null,
 		editing: null,
+		shortcut: null,
 		draft: "",
 		query: "",
 		pending: [],
 		dismissed: [],
+		toasted: [],
 		scroll: null,
-		widths: {},
 		resizing: null,
 		armed: false,
 		columnMenu: null,
 		collapsed: [],
+		peek: null,
 	}),
-	subscriptions: ($) => [TableAgent($)],
+	subscriptions: ($) => [
+		TableAgent($),
+		RefusalToasts(untoasted($.model.pending, $.props.records, $.props.outcomes, $.model.toasted), (requests) =>
+			TableMessage.RefusedEdits({ requests }),
+		),
+	],
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
 		const layout = layoutOf(props, model.collapsed)
-		const pending = prunePending(model.pending, props.items, props.outcomes, model.dismissed)
+		const pending = prunePending(model.pending, props.records, props.outcomes, model.dismissed)
 		const editable = (itemId: string, key: string) => {
 			const item = layout.byId.get(itemId)
 			return item !== undefined && propertyOf(props, key) !== undefined && lockedReason(props, item, key) === undefined
 		}
+		/** asks for the view with `change` applied */
+		const requestView = (change: Partial<View>) =>
+			$.emit(TableEvents.RequestedView({ view: { ...layout.view, ...change } }))
 
 		/** the new values of several cells, one request each; cells that refuse or don't change are skipped */
 		const commitMany = (
@@ -1133,7 +1234,7 @@ export const Table = Html.component({
 				next.push({ request: `${model.nonce}.${seq}`, item: e.item, key: e.key, value: e.value })
 				seq++
 			}
-			const closed = close ? { editing: null, draft: "", query: "" } : {}
+			const closed = close ? { editing: null, shortcut: null, draft: "", query: "" } : {}
 			let step = $.evolve({ ...closed, seq, pending: [...pending, ...next] })
 			for (const e of next) step = step.emit(TableEvents.RequestedEdit(e))
 			return step
@@ -1151,17 +1252,48 @@ export const Table = Html.component({
 			if (item === undefined || property === undefined || !editable(itemId, key)) {
 				return $.evolve({ focus: { item: itemId, key } })
 			}
-			if (property.kind === "checkbox") {
+			const editor = key === TITLE ? "input" : editorOf(property)
+			if (editor === "toggle") {
 				return typed === undefined ? commit(itemId, key, shownValue(model, props, item, key) !== true, false) : $.model
 			}
-			if (menuKind(property)) {
-				return $.evolve({ focus: { item: itemId, key }, editing: { item: itemId, key }, query: typed ?? "" })
+			if (editor === "menu") {
+				// a digit on a rating sets it, as a spreadsheet's star column does
+				if (property.kind === "rating" && typed !== undefined && /^\d$/u.test(typed)) {
+					const stars = Number(typed)
+					return invalidValue(property, stars) === undefined ? commit(itemId, key, stars, false) : $.model
+				}
+				return $.evolve({ focus: { item: itemId, key }, editing: { item: itemId, key }, shortcut: null, query: typed ?? "" })
 			}
+			if (editor === "none") return $.evolve({ focus: { item: itemId, key } })
 			return $.evolve({
 				focus: { item: itemId, key },
 				editing: { item: itemId, key },
+				shortcut: null,
 				draft: typed ?? inputText(shownValue(model, props, item, key)),
 			}).run(HtmlCommand.focus(Editor, silent))
+		}
+
+		/** a shortcut's key on a row: the field's picker on the focused row, for every target row */
+		const openShortcut = (field: string, itemId: string, back: NonNullable<TableModel["focus"]>) => {
+			const property = props.fields.find((f) => f.key === field)
+			const item = layout.byId.get(itemId)
+			if (property === undefined || item === undefined) return $.model
+			const targets = shortcutTargets(itemId, visibleSelection(model, layout)).filter((id) => editable(id, field))
+			if (targets.length === 0) return $.model
+			const editor = editorOf(property)
+			if (editor === "toggle") {
+				const next = shownValue(model, props, item, field) !== true
+				return commitMany(
+					targets.map((id) => ({ item: id, key: field, value: next })),
+					false,
+				)
+			}
+			const anchor = layout.cells.includes(field) ? field : TITLE
+			if (editor === "menu") {
+				return $.evolve({ focus: back, editing: { item: itemId, key: anchor }, shortcut: { field, targets }, query: "" })
+			}
+			// a text-like field edits in its cell, when the view shows it
+			return editor === "input" && anchor === field ? edit(itemId, field) : $.model
 		}
 
 		const changeSelection = (selected: ReadonlyArray<string>, anchor: string | null) => {
@@ -1171,7 +1303,7 @@ export const Table = Html.component({
 		}
 
 		const toggleOne = (itemId: string, shift: boolean) => {
-			if (props.selectable === false || !layout.byId.has(itemId)) return $.model
+			if (props.selectable === false || !layout.index.has(itemId)) return $.model
 			if (shift && model.anchor !== null) {
 				const a = layout.index.get(model.anchor) ?? 0
 				const b = layout.index.get(itemId) ?? 0
@@ -1190,7 +1322,7 @@ export const Table = Html.component({
 		const moveTo = (row: number, key: string) => {
 			if (row < 0) return $.evolve({ focus: { item: HEADER, key } }).run(focusCell(HEADER, key))
 			const entry = layout.entries[Math.min(layout.entries.length - 1, row)]
-			if (entry === undefined) return $.model
+			if (entry === undefined) return $.evolve({})
 			const id = entry._tag === "Group" ? groupKey(entry.group.value) : entry.item.id
 			return $.evolve({
 				focus: { item: id, key },
@@ -1205,19 +1337,24 @@ export const Table = Html.component({
 			return $.evolve({ collapsed: closed ? model.collapsed.filter((g) => g !== group) : [...model.collapsed, group] })
 		}
 
-		const sortBy = (sort: Sort | null) => $.emit(TableEvents.RequestedSort({ sort }))
-
 		const resizeBy = (key: string, delta: number) => {
 			const column = layout.columns.find((c) => c.key === key)
 			if (column === undefined || props.resizable !== true) return $.model
 			const width = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, widthOf(model, column) + delta))
-			return $.evolve({ widths: { ...model.widths, [key]: width } }).emit(TableEvents.ResizedColumn({ key, width }))
+			return requestView({ widths: { ...layout.view.widths, [key]: width } })
 		}
 
 		const runCellAction = (itemId: string, key: string, action: string) =>
 			layout.byId.get(itemId)?.cells?.[key]?.action?.id === action
 				? $.emit(TableEvents.RequestedCellAction({ item: itemId, key, action }))
 				: $.model
+
+		/** closes whatever menu editor is open and puts focus back where it was */
+		const closeMenu = () => {
+			if (model.editing === null) return $.model
+			const back = model.focus ?? model.editing
+			return $.evolve({ editing: null, shortcut: null, query: "" }).run(focusCell(back.item, back.key))
+		}
 
 		return TableMessage.match(message, {
 			FocusedCell: ({ item, key }) =>
@@ -1258,6 +1395,39 @@ export const Table = Html.component({
 					const action = item?.cells?.[focus.key]?.action
 					return item === undefined || action === undefined ? $.model : runCellAction(item.id, focus.key, action.id)
 				}
+				// the shared triage keys: j/k, x, Space and the field shortcuts
+				// every configured shortcut is taken, so a key that opens nothing here never starts an edit
+				const intent = onHeader ? null : collectionIntent({ key, shift, alt, mod }, props.shortcuts ?? [])
+				if (intent !== null) {
+					switch (intent._tag) {
+						case "Move": {
+							const target = Math.max(0, Math.min(lastRow, row + intent.by))
+							const step = moveTo(target, focus.key)
+							const next = layout.entries[target]
+							if (!intent.extend || item === undefined || next?._tag !== "Row" || props.selectable === false) {
+								return step
+							}
+							const anchor = model.anchor !== null && layout.index.has(model.anchor) ? model.anchor : item.id
+							const a = layout.index.get(anchor) ?? 0
+							const b = layout.index.get(next.item.id) ?? 0
+							const span = layout.order.slice(Math.min(a, b), Math.max(a, b) + 1).map((i) => i.id)
+							const selected = [...new Set([...model.selected, ...span])]
+							return step.evolve({ selected, anchor }).emit(TableEvents.Selected({ items: selected }))
+						}
+						case "Select":
+							return item === undefined ? $.model : toggleOne(item.id, false)
+						case "Peek": {
+							if (item === undefined) return $.model
+							// Space on a checkbox still toggles it
+							if (propertyOf(props, focus.key)?.kind === "checkbox") return edit(item.id, focus.key)
+							return $.evolve({ peek: item.id, focus })
+						}
+						case "Shortcut":
+							return item === undefined || !liveShortcuts(props).some((s) => s.field === intent.field)
+								? $.model
+								: openShortcut(intent.field, item.id, focus)
+					}
+				}
 				switch (key) {
 					case "ArrowDown":
 						return moveTo(Math.min(lastRow, row + 1), focus.key)
@@ -1285,7 +1455,9 @@ export const Table = Html.component({
 					}
 					case "Enter":
 					case "F2": {
-						if (onHeader) return key === "Enter" ? sortBy(nextSort(props.sort, focus.key)) : $.model
+						if (onHeader) {
+							return key === "Enter" ? requestView({ sort: nextSort(layout.view.sort, focus.key, shift) }) : $.model
+						}
 						if (onGroup !== undefined) return key === "Enter" ? toggleGroup(onGroup) : $.model
 						if (item === undefined) return $.model
 						if (editable(item.id, focus.key)) return edit(item.id, focus.key)
@@ -1302,10 +1474,15 @@ export const Table = Html.component({
 						return property?.kind === "checkbox" ? edit(item.id, focus.key) : $.model
 					}
 					case "Delete":
-					case "Backspace":
-						return item === undefined || !editable(item.id, focus.key)
+					case "Backspace": {
+						const property = propertyOf(props, focus.key)
+						return item === undefined || property === undefined || !editable(item.id, focus.key)
 							? $.model
-							: commitMany([{ item: item.id, key: focus.key, value: null }], false)
+							: commitMany(
+									[{ item: item.id, key: focus.key, value: property.kind === "attachment" ? [] : null }],
+									false,
+								)
+					}
 					case "Escape":
 						return model.selected.length > 0 ? changeSelection([], null) : $.model
 					default:
@@ -1332,10 +1509,16 @@ export const Table = Html.component({
 			},
 			ActivatedRow: ({ item }) =>
 				layout.byId.has(item) && props.openable === true ? $.emit(TableEvents.RequestedOpen({ item })) : $.model,
-			ClickedHeader: ({ key }) =>
-				model.resizing === null ? sortBy(nextSort(props.sort, key)).evolve({ focus: { item: HEADER, key } }) : $.model,
+			ClickedHeader: ({ key, shift }) =>
+				model.resizing === null
+					? requestView({ sort: nextSort(layout.view.sort, key, shift === true) }).evolve({
+							focus: { item: HEADER, key },
+						})
+					: $.model,
 			ClickedSort: ({ key, direction }) =>
-				propertyOf(props, key) === undefined ? $.model : sortBy(direction === null ? null : { key, direction }),
+				propertyOf(props, key) === undefined
+					? $.model
+					: requestView({ sort: direction === null ? [] : [{ key, direction }] }),
 			ClickedCellAction: ({ item, key, action }) => runCellAction(item, key, action),
 			CommittedEdit: ({ item, key, value }) => commit(item, key, value, false),
 			UpdatedDraft: ({ text }) => $.evolve({ draft: text }),
@@ -1356,35 +1539,44 @@ export const Table = Html.component({
 				const col = layout.cells.indexOf(cell)
 				const next = layout.cells[col + (shift ? -1 : 1)] ?? cell
 				const step =
-					property === undefined || menuKind(property)
-						? $.evolve({ editing: null, query: "" })
+					property === undefined || model.shortcut !== null || (cell !== TITLE && editorOf(property) === "menu")
+						? $.evolve({ editing: null, shortcut: null, query: "" })
 						: commitMany([{ item, key: cell, value: parseInput(property, model.draft) }], true)
 				return step.evolve({ focus: { item, key: next } }).run(focusCell(item, next))
 			},
 			BlurredEditor: () => {
-				if (model.editing === null) return $.model
+				if (model.editing === null || model.shortcut !== null) return $.model
 				const property = propertyOf(props, model.editing.key)
-				return property === undefined || menuKind(property)
+				return property === undefined || (model.editing.key !== TITLE && editorOf(property) === "menu")
 					? $.model
 					: commit(model.editing.item, model.editing.key, parseInput(property, model.draft), false)
 			},
-			RequestedCloseEditor: () =>
-				model.editing === null
-					? $.model
-					: $.evolve({ editing: null, query: "" }).run(focusCell(model.editing.item, model.editing.key)),
+			RequestedCloseEditor: () => closeMenu(),
 			PickedEditorOption: ({ value, checked }) => {
 				if (model.editing === null) return $.model
-				const { item: itemId, key } = model.editing
-				const item = layout.byId.get(itemId)
-				const property = propertyOf(props, key)
-				if (item === undefined || property === undefined) return $.evolve({ editing: null })
-				if (property.kind === "multiSelect") {
-					const current = shownValue(model, props, item, key)
-					const list = Array.isArray(current) ? current : []
-					const next = checked === false ? list.filter((v) => v !== value) : [...list.filter((v) => v !== value), value]
-					return commitMany([{ item: itemId, key, value: next }], false)
+				const field = model.shortcut?.field ?? model.editing.key
+				const targets = model.shortcut?.targets ?? [model.editing.item]
+				const property = propertyOf(props, field)
+				if (property === undefined) return $.evolve({ editing: null, shortcut: null })
+				if (picksMany(property)) {
+					// each row keeps its own other choices: the pick adds or removes this one
+					const edits = targets.flatMap((id) => {
+						const item = layout.byId.get(id)
+						if (item === undefined) return []
+						const current = shownValue(model, props, item, field)
+						const list = Array.isArray(current) ? current : []
+						const next = checked === false ? list.filter((v) => v !== value) : [...list.filter((v) => v !== value), value]
+						return [{ item: id, key: field, value: next }]
+					})
+					return commitMany(edits, false)
 				}
-				return commit(itemId, key, value === NONE ? null : value, true)
+				const picked: Value =
+					value === NONE ? null : property.kind === "relation" ? [value] : choiceValue(property, value)
+				const back = model.focus ?? model.editing
+				return commitMany(
+					targets.map((id) => ({ item: id, key: field, value: picked })),
+					true,
+				).run(focusCell(back.item, back.key))
 			},
 			RequestedEditorQuery: ({ query }) => $.evolve({ query }),
 			ClickedDismissRefusal: ({ request }) =>
@@ -1395,7 +1587,7 @@ export const Table = Html.component({
 			ClickedCreate: ({ group }) =>
 				props.create === undefined || props.readOnly !== undefined
 					? $.model
-					: $.emit(TableEvents.RequestedCreate(group === undefined || group === null ? {} : { group })),
+					: $.emit(TableEvents.RequestedCreate(group === undefined ? {} : { group })),
 			ToggledGroup: ({ group }) => toggleGroup(group),
 			PastedText: ({ text }) => {
 				if (model.editing !== null || model.focus === null || model.focus.item === HEADER) return $.model
@@ -1418,14 +1610,22 @@ export const Table = Html.component({
 			},
 			PressedResize: ({ key, x }) => {
 				const column = layout.columns.find((c) => c.key === key)
-				return column === undefined || props.resizable !== true
-					? $.model
-					: $.evolve({ resizing: { key, x, base: widthOf(model, column) } })
+				if (column === undefined || props.resizable !== true) return $.model
+				const base = widthOf(model, column)
+				return $.evolve({ resizing: { key, x, base, width: base } })
 			},
 			MovedResize: ({ x }) => {
 				if (model.resizing === null) return $.model
 				const width = Math.round(Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, model.resizing.base + x - model.resizing.x)))
-				return $.evolve({ widths: { ...model.widths, [model.resizing.key]: width } })
+				return $.evolve({ resizing: { ...model.resizing, width } })
+			},
+			ReleasedResize: () => {
+				if (model.resizing === null) return $.model
+				const { key, width, base } = model.resizing
+				const step = $.evolve({ resizing: null })
+				return width === base
+					? step
+					: step.emit(TableEvents.RequestedView({ view: { ...layout.view, widths: { ...layout.view.widths, [key]: width } } }))
 			},
 			ClickedAddColumn: () =>
 				props.addColumn === undefined || props.readOnly !== undefined
@@ -1437,12 +1637,47 @@ export const Table = Html.component({
 				propertyOf(props, key) === undefined || !(props.columnActions ?? []).some((a) => a.id === action)
 					? $.model
 					: $.evolve({ columnMenu: null }).emit(TableEvents.RequestedColumnAction({ key, action })),
-			ReleasedResize: () => {
-				if (model.resizing === null) return $.model
-				const { key } = model.resizing
-				const width = model.widths[key]
-				const step = $.evolve({ resizing: null })
-				return width === undefined ? step : step.emit(TableEvents.ResizedColumn({ key, width }))
+			ClickedHideColumn: ({ key }) =>
+				props.hideable !== true || !props.fields.some((f) => f.key === key) || layout.view.hidden.includes(key)
+					? $.model
+					: requestView({ hidden: [...layout.view.hidden, key] }).evolve({ columnMenu: null }),
+			ClickedPeek: ({ item }) =>
+				layout.index.has(item)
+					? $.evolve({
+							peek: item,
+							focus: { item, key: model.focus?.item === item ? model.focus.key : TITLE },
+						})
+					: $.model,
+			ClosedPeek: () => {
+				if (model.peek === null) return $.model
+				const back = model.focus?.item === model.peek ? model.focus : { item: model.peek, key: TITLE }
+				const row = layout.at.get(back.item)
+				return row === undefined
+					? $.evolve({ peek: null })
+					: moveTo(row, layout.cells.includes(back.key) ? back.key : TITLE).evolve({ peek: null })
+			},
+			SteppedPeek: ({ by }) => {
+				if (model.peek === null) return $.model
+				const next = layout.order[(layout.index.get(model.peek) ?? 0) + by]
+				if (next === undefined) return $.model
+				const key = model.focus?.key ?? TITLE
+				const scroll = layout.at.has(next.id)
+					? { scroll: { target: { _tag: "Key" as const, key: rowKey(next.id) }, align: "nearest" as const, id: model.seq } }
+					: {}
+				return $.evolve({ peek: next.id, focus: { item: next.id, key }, seq: model.seq + 1, ...scroll })
+			},
+			OpenedPeekRecord: () =>
+				model.peek === null || props.openable !== true
+					? $.model
+					: $.emit(TableEvents.RequestedOpen({ item: model.peek })),
+			RefusedEdits: ({ requests }) => {
+				const toasts = refusalToasts(requests, model.pending, props.records, props.fields, props.outcomes)
+				const remembered = $.evolve({ toasted: [...model.toasted, ...requests].slice(-50) })
+				const [first, ...rest] = toasts
+				if (first === undefined) return remembered
+				let step = remembered.send(ToastProvider, first)
+				for (const toast of rest) step = step.send(ToastProvider, toast)
+				return step
 			},
 			CompletedFocus: ({ found, item, key, retry }) =>
 				found || retry >= 3
@@ -1454,34 +1689,44 @@ export const Table = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const layout = layoutOf(props, model.collapsed)
+		const sorts = layout.view.sort
 		const columnActions = props.columnActions ?? []
-		const hasColumnActions = columnActions.length > 0
+		const hasColumnMenu = columnActions.length > 0 || props.hideable === true
 		const selectable = props.selectable !== false
 		const editorTriggerId = h.id("editor")
 		const selected = new Set(visibleSelection(model, layout))
-		const refused = refusals(model.pending, props.items, props.outcomes).filter(
+		const refused = refusals(model.pending, props.records, props.outcomes).filter(
 			(r) => !model.dismissed.includes(r.request),
 		)
 		const focus = effectiveFocus(layout, model.focus)
-		const editingProperty = model.editing === null ? undefined : propertyOf(props, model.editing.key)
+		const menuField = model.editing === null ? undefined : (model.shortcut?.field ?? model.editing.key)
+		const editingProperty = menuField === undefined ? undefined : propertyOf(props, menuField)
 		const editingItem = model.editing === null ? undefined : layout.byId.get(model.editing.item)
-		const menuOpen = editingProperty !== undefined && editingItem !== undefined && menuKind(editingProperty)
+		const menuOpen =
+			editingProperty !== undefined &&
+			editingItem !== undefined &&
+			editingProperty.key !== TITLE &&
+			editorOf(editingProperty) === "menu"
 		const editingValue =
 			editingItem === undefined || editingProperty === undefined
 				? null
 				: shownValue(model, props, editingItem, editingProperty.key)
-		const menuOptions = menuOpen ? (editingProperty.options ?? []) : []
-		const multi = editingProperty?.kind === "multiSelect"
+		const menuOptions = menuOpen ? choicesOf(editingProperty) : []
+		const multi = menuOpen && picksMany(editingProperty)
+		const rating = editingProperty?.kind === "rating"
+		const isChosen = (choice: string) =>
+			Array.isArray(editingValue)
+				? editingValue.includes(choice)
+				: rating
+					? String(typeof editingValue === "number" ? editingValue : 0) === choice
+					: editingValue === choice
 		const menuItems: ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked?: boolean }> = [
-			...(menuOpen && !multi && !isEmpty(editingValue)
+			...(menuOpen && !multi && !rating && editingProperty.empty !== undefined && !isEmpty(editingValue)
 				? [{ value: NONE, label: editingProperty.empty ?? `No ${editingProperty.label.toLowerCase()}` }]
 				: []),
-			...menuOptions.map((o) => ({
-				value: o.value,
-				label: o.label,
-				checked: multi ? Array.isArray(editingValue) && editingValue.includes(o.value) : o.value === editingValue,
-			})),
+			...menuOptions.map((o) => ({ value: o.value, label: o.label, checked: isChosen(o.value) })),
 		]
+		const targetCount = model.shortcut?.targets.length ?? 1
 		const widths = [
 			LEAD,
 			...layout.columns.map((c) => widthOf(model, c)),
@@ -1490,6 +1735,7 @@ export const Table = Html.component({
 		const tableWidth = widths.reduce((total, width) => total + width, 0)
 		const rowHeight = props.rowHeight ?? 32
 		const allSelected = selectable && layout.order.length > 0 && selected.size === layout.order.length
+		const peekRecord = model.peek === null ? undefined : layout.byId.get(model.peek)
 
 		const actionBar =
 			selectable && selected.size > 0
@@ -1563,8 +1809,11 @@ export const Table = Html.component({
 							.on("click", TableMessage.ClickedSelectAll()),
 				),
 			...layout.columns.map((column, i) => {
-				const sorted = props.sort?.key === column.key ? props.sort.direction : null
+				const at = sorts.findIndex((s) => s.key === column.key)
+				const sorted = at < 0 ? null : sorts[at]!.direction
 				const isFocus = focus.item === HEADER && focus.key === column.key
+				const isField = column.key !== TITLE
+				const locked = isField ? fieldLocked(column.property) : undefined
 				return h.th
 					.key(column.key)
 					.ref(Header.at(column.key))
@@ -1572,10 +1821,10 @@ export const Table = Html.component({
 						role: "columnheader",
 						scope: "col",
 						tabindex: isFocus ? "0" : "-1",
-						"aria-sort": sorted === null ? undefined : sorted === "asc" ? "ascending" : "descending",
+						"aria-sort": at !== 0 || sorted === null ? undefined : sorted === "asc" ? "ascending" : "descending",
 						"aria-colindex": String(i + 2),
-						"aria-keyshortcuts": hasColumnActions ? "Shift+F10" : undefined,
-						title: column.property.readOnly,
+						"aria-keyshortcuts": hasColumnMenu ? "Shift+F10" : undefined,
+						title: column.property.description ?? locked,
 						...sx(styles.th, i === 0 && styles.frozenTitle, i === 0 && styles.thFrozen, stylex.defaultMarker()),
 					})
 					.on("focusin", TableMessage.FocusedCell({ item: HEADER, key: column.key }))
@@ -1583,22 +1832,34 @@ export const Table = Html.component({
 						"keydown",
 						(press) => {
 							const { key, shift, alt, ctrl, meta } = press
-							return hasColumnActions && !alt && !ctrl && !meta && (key === "ContextMenu" || (shift && key === "F10"))
+							return hasColumnMenu && !alt && !ctrl && !meta && (key === "ContextMenu" || (shift && key === "F10"))
 								? TableMessage.ToggledColumnMenu({ key: column.key, open: true })
 								: gridKey(press)
 						},
 						{ preventDefault: true },
 					)
-					.on("click", TableMessage.ClickedHeader({ key: column.key }))
+					.on("click", ({ shift }) => TableMessage.ClickedHeader({ key: column.key, shift }))
 					.children(
 						h.span.attrs(sx(styles.thInner)).children(
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.kind) }).children(kindMark[column.property.kind]),
-							h.span.attrs(sx(styles.thLabel)).children(column.property.label),
-							column.property.readOnly !== undefined &&
-								h.span.attrs({ "aria-label": "read-only", ...sx(styles.locked) }).children("🔒︎"),
+							h.span
+								.attrs({ "aria-hidden": "true", ...sx(styles.kind) })
+								.children(isField ? kindGlyph[column.property.kind] : kindGlyph.text),
+							h.span.attrs(sx(styles.thLabel, numeric(column.property) && styles.thLabelEnd)).children(column.property.label),
+							locked !== undefined &&
+								h.span
+									.attrs({ "aria-label": "read-only", title: locked, ...sx(styles.locked) })
+									.children(isComputedKind(column.property.kind) ? "" : "🔒︎"),
+							isField &&
+								isComputedKind(column.property.kind) &&
+								column.property.error !== undefined &&
+								h.span
+									.attrs({ role: "img", "aria-label": `Error: ${column.property.error}`, title: column.property.error, ...sx(styles.headError) })
+									.children("!"),
 							sorted !== null &&
-								h.span.attrs({ "aria-hidden": "true", ...sx(styles.sortMark) }).children(sorted === "asc" ? "↑" : "↓"),
-							hasColumnActions &&
+								h.span
+									.attrs({ "aria-hidden": "true", ...sx(styles.sortMark) })
+									.children(`${sorted === "asc" ? "↑" : "↓"}${sorts.length > 1 ? String(at + 1) : ""}`),
+							hasColumnMenu &&
 								PopoverTrigger(h, { target: h.id("column-menu", column.key), style: styles.headerMenu })
 									.attrs({
 										tabindex: "-1",
@@ -1612,23 +1873,36 @@ export const Table = Html.component({
 									.on("keydown", () => undefined)
 									.children("▾"),
 						),
-						hasColumnActions &&
+						hasColumnMenu &&
 							Popover(h, {
 								id: h.id("column-menu", column.key),
 								open: model.columnMenu === column.key,
 								onToggle: (open) => TableMessage.ToggledColumnMenu({ key: column.key, open }),
 								label: `${column.property.label} column`,
-								children: columnActions.map((a, index) =>
-									h.button
-										.key(a.id)
-										.attrs({
-											type: "button",
-											autofocus: index === 0 ? "" : undefined,
-											...sx(styles.menuAction, a.tone === "danger" && styles.menuDanger),
-										})
-										.on("click", TableMessage.ClickedColumnAction({ key: column.key, action: a.id }))
-										.children(a.label),
-								),
+								children: [
+									...columnActions.map((a, index) =>
+										h.button
+											.key(a.id)
+											.attrs({
+												type: "button",
+												autofocus: index === 0 ? "" : undefined,
+												...sx(styles.menuAction, a.tone === "danger" && styles.menuDanger),
+											})
+											.on("click", TableMessage.ClickedColumnAction({ key: column.key, action: a.id }))
+											.children(a.label),
+									),
+									props.hideable === true &&
+										isField &&
+										h.button
+											.key(":hide")
+											.attrs({
+												type: "button",
+												autofocus: columnActions.length === 0 ? "" : undefined,
+												...sx(styles.menuAction),
+											})
+											.on("click", TableMessage.ClickedHideColumn({ key: column.key }))
+											.children("Hide field"),
+								],
 								// Let these native buttons handle their keys instead of the grid.
 							}).on("keydown", () => undefined),
 						props.resizable === true &&
@@ -1685,7 +1959,7 @@ export const Table = Html.component({
 										h.td
 											.key(String(c))
 											.attrs(sx(styles.td))
-											.children(h.div.attrs(sx(styles.skeleton))),
+											.children(h.div.attrs(sx(styles.skeleton, styles.width(`${40 + ((r * 7 + c * 13) % 45)}%`)))),
 									),
 								),
 							),
@@ -1693,6 +1967,28 @@ export const Table = Html.component({
 					),
 				),
 			)
+		}
+
+		/** what a cell shows when it isn't being edited */
+		const display = (item: Item, property: Property, value: Value) => {
+			const state = item.cells?.[property.key]
+			if (property.key === TITLE) {
+				return [
+					item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
+					h.span
+						.attrs(sx(styles.titleText))
+						.children(String(value ?? "") === "" ? (property.empty ?? "") : String(value)),
+					item.busy !== undefined && BusyMark(h, item.busy),
+				]
+			}
+			if (isComputedKind(property.kind) && property.error === undefined && state?.status === "error") {
+				return [
+					h.span
+						.attrs({ title: state.note, "aria-label": `Error: ${state.note ?? "couldn't compute"}`, ...sx(styles.failed) })
+						.children("#ERROR"),
+				]
+			}
+			return [ValueView(h, { property, value, locale: props.locale })]
 		}
 
 		const cellView = (item: Item, column: Column, index: number) => {
@@ -1704,69 +2000,60 @@ export const Table = Html.component({
 			const editing = model.editing?.item === item.id && model.editing.key === key
 			const state = item.cells?.[key]
 			const isTitle = key === TITLE
-			const display = isTitle
-				? [
-						item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
-						h.span
-							.attrs(sx(styles.titleText))
-							.children(String(value ?? "") === "" ? (property.empty ?? "") : String(value)),
-						item.busy !== undefined && BusyMark(h, item.busy),
-					]
-				: [ValueView(h, { property, value, locale: props.locale })]
-			const name = `${property.label}: ${formatValue(property, value, props.locale) || "empty"}`
+			const computedError = isComputedKind(property.kind) && (property.error !== undefined || state?.status === "error")
 			const inner = h.span.attrs(sx(styles.cellInner)).children(
-				h.span.attrs(sx(styles.cellValue, property.kind === "number" && styles.numberCell)).children(...display),
-				CellMarks(h, state),
+				h.span
+					.attrs(sx(styles.cellValue, numeric(property) && styles.numberCell))
+					.children(...display(item, property, value)),
+				CellMarks(h, computedError ? undefined : state),
 				state?.action !== undefined &&
 					h.button
 						.attrs({ type: "button", tabindex: "-1", ...sx(styles.cellButton) })
 						.on("click", TableMessage.ClickedCellAction({ item: item.id, key, action: state.action.id }))
 						.children(state.action.label),
 			)
-			const content =
-				editing && menuOpen
-					? null
-					: editing
-						? h.form
-								.attrs(sx(styles.form))
-								.on("submit", TableMessage.SubmittedDraft())
-								.children(
-									h.input
-										.ref(Editor)
-										.attrs({
-											// a number is typed as text, so a first "-" or "." survives and no spinner shows
-											type: property.kind === "date" ? "date" : property.kind === "url" ? "url" : "text",
-											"aria-label": property.label,
-											inputmode: property.kind === "number" ? "decimal" : undefined,
-											...sx(styles.input),
-										})
-										.value(model.draft)
-										.on("input", ({ value: text }) => TableMessage.UpdatedDraft({ text }))
-										.on(
-											"keydown",
-											({ key: pressed, shift }) =>
-												pressed === "Escape" || pressed === "Tab"
-													? TableMessage.PressedEditorKey({ key: pressed, shift })
-													: undefined,
-											{ preventDefault: true },
-										)
-										.on("blur", TableMessage.BlurredEditor()),
+			const content = editing
+				? h.form
+						.attrs(sx(styles.form))
+						.on("submit", TableMessage.SubmittedDraft())
+						.children(
+							h.input
+								.ref(Editor)
+								.attrs({
+									// a number is typed as text, so a first "-" or "." survives and no spinner shows
+									type: isTitle ? "text" : inputType(property),
+									"aria-label": property.label,
+									inputmode: property.kind === "number" ? "decimal" : undefined,
+									placeholder: property.kind === "attachment" ? "File URLs, separated by spaces" : undefined,
+									...sx(styles.input, numeric(property) && styles.inputNumber),
+								})
+								.value(model.draft)
+								.on("input", ({ value: text }) => TableMessage.UpdatedDraft({ text }))
+								.on(
+									"keydown",
+									({ key: pressed, shift }) =>
+										pressed === "Escape" || pressed === "Tab"
+											? TableMessage.PressedEditorKey({ key: pressed, shift })
+											: undefined,
+									{ preventDefault: true },
 								)
-						: property.kind === "checkbox"
-							? h.span.attrs(sx(styles.cellInner)).children(
-									h.input
-										.attrs({
-											type: "checkbox",
-											tabindex: "-1",
-											"aria-label": property.label,
-											disabled: locked === undefined ? undefined : "",
-											...sx(styles.check),
-										})
-										.checked(value === true)
-										.on("click", TableMessage.DoubleClickedCell({ item: item.id, key })),
-									CellMarks(h, state),
-								)
-							: inner
+								.on("blur", TableMessage.BlurredEditor()),
+						)
+				: property.kind === "checkbox"
+					? h.span.attrs(sx(styles.cellInner)).children(
+							h.input
+								.attrs({
+									type: "checkbox",
+									tabindex: "-1",
+									"aria-label": property.label,
+									disabled: locked === undefined ? undefined : "",
+									...sx(styles.check),
+								})
+								.checked(value === true)
+								.on("click", TableMessage.DoubleClickedCell({ item: item.id, key })),
+							CellMarks(h, state),
+						)
+					: inner
 			return h.td
 				.key(key)
 				.ref(cellRef(item.id, key))
@@ -1776,14 +2063,18 @@ export const Table = Html.component({
 					"aria-colindex": String(index + 2),
 					"aria-readonly": locked === undefined ? undefined : "true",
 					"aria-busy": shown._tag === "Pending" || state?.status === "generating" ? "true" : undefined,
-					"aria-invalid": shown._tag === "Refused" ? "true" : undefined,
+					"aria-invalid": shown._tag === "Refused" || computedError ? "true" : undefined,
 					title:
 						shown._tag === "Refused"
 							? shown.message
-							: ((state?.changed === undefined ? undefined : `Changed by ${state.changed}`) ??
-								state?.note ??
-								(locked !== undefined && locked !== props.readOnly ? locked : undefined) ??
-								(state?.setBy === undefined ? undefined : `Set by ${state.setBy.label}`)),
+							: computedError
+								? (property.error ?? state?.note)
+								: ((state?.changed === undefined ? undefined : `Changed by ${state.changed}`) ??
+									state?.note ??
+									(locked !== undefined && locked !== props.readOnly && !isComputedKind(property.kind)
+										? locked
+										: undefined) ??
+									(state?.setBy === undefined ? undefined : `Set by ${state.setBy.label}`)),
 					...sx(
 						styles.td,
 						isTitle && styles.frozenTitle,
@@ -1791,17 +2082,14 @@ export const Table = Html.component({
 						shown._tag === "Pending" && styles.tdPending,
 						shown._tag === "Refused" && styles.tdRefused,
 						state?.changed !== undefined && styles.tdChanged,
-						locked !== undefined && !isTitle && styles.tdLocked,
+						locked !== undefined && !isTitle && !isComputedKind(property.kind) && styles.tdLocked,
 					),
 				})
 				.on("focusin", TableMessage.FocusedCell({ item: item.id, key }))
 				.on("pointerdown", TableMessage.PressedCell({ item: item.id, key }))
 				.on("click", TableMessage.ClickedCell({ item: item.id, key }))
 				.on("dblclick", TableMessage.DoubleClickedCell({ item: item.id, key }))
-				.children(
-					editing && menuOpen ? null : content,
-					editing && menuOpen ? h.span.attrs({ "aria-label": name }) : null,
-				)
+				.children(content)
 		}
 
 		const root = h.div.attrs({ "data-uicontext-collection": "", ...sx(styles.root) }).onMount(RestoreCollectionFocus())
@@ -1881,8 +2169,8 @@ export const Table = Html.component({
 						const cells = layout.columns.map((column, i) => {
 							const editingMenu = menuOpen && model.editing?.item === item.id && model.editing.key === column.key
 							if (!editingMenu) return cellView(item, column, i)
-							const property = column.property
 							const value = shownValue(model, props, item, column.key)
+							const anchorsField = column.key === editingProperty.key
 							return h.td
 								.key(column.key)
 								.ref(cellRef(item.id, column.key))
@@ -1897,10 +2185,17 @@ export const Table = Html.component({
 										// the id goes on the element passed in: Menu reads it there to match `triggerId`
 										.trigger({ element: h.button.attr("id", editorTriggerId) })
 										.attrs({
-											"aria-label": `${property.label}: ${formatValue(property, value, props.locale) || "empty"}`,
+											"aria-label":
+												targetCount > 1
+													? `${editingProperty.label} for ${targetCount} rows`
+													: `${editingProperty.label}: ${formatValue(editingProperty, editingValue, props.locale) || "empty"}`,
 											...sx(styles.trigger),
 										})
-										.children(ValueView(h, { property, value, locale: props.locale })),
+										.children(
+											anchorsField
+												? ValueView(h, { property: column.property, value, locale: props.locale })
+												: display(item, column.property, value),
+										),
 								)
 						})
 						return element
@@ -1908,7 +2203,12 @@ export const Table = Html.component({
 								"aria-selected": selectable ? String(isSelected) : undefined,
 								"aria-disabled": item.locked === undefined ? undefined : "true",
 								"aria-level": layout.grouped === undefined ? undefined : "2",
-								...sx(stylex.defaultMarker(), styles.row, isSelected && styles.rowSelected),
+								...sx(
+									stylex.defaultMarker(),
+									styles.row,
+									isSelected && styles.rowSelected,
+									model.peek === item.id && styles.rowPeeked,
+								),
 							})
 							.children(
 								h.td
@@ -1929,17 +2229,29 @@ export const Table = Html.component({
 														.checked(isSelected)
 														.on("click", ({ shift }) => TableMessage.ClickedSelect({ item: item.id, shift })),
 											),
-											props.openable === true &&
+											h.span.attrs(sx(styles.rowTools)).children(
 												h.button
 													.attrs({
 														type: "button",
 														tabindex: "-1",
-														"aria-label": `Open ${item.title}`,
-														title: "Open",
+														"aria-label": `Peek at ${item.title === "" ? "Untitled" : item.title}`,
+														title: "Peek (Space)",
 														...sx(styles.open, styles.revealed),
 													})
-													.on("click", TableMessage.ActivatedRow({ item: item.id }))
-													.children("⤢"),
+													.on("click", TableMessage.ClickedPeek({ item: item.id }))
+													.children(PeekGlyph(h)),
+												props.openable === true &&
+													h.button
+														.attrs({
+															type: "button",
+															tabindex: "-1",
+															"aria-label": `Open ${item.title}`,
+															title: "Open",
+															...sx(styles.open, styles.revealed),
+														})
+														.on("click", TableMessage.ActivatedRow({ item: item.id }))
+														.children("⤢"),
+											),
 										),
 									),
 								...cells,
@@ -1959,7 +2271,7 @@ export const Table = Html.component({
 					const virtualProps = model.scroll === null ? sized : { ...sized, scrollTo: model.scroll }
 					return VirtualList(h, {
 						// a new grouping starts at the top, not where the old first row went
-						key: `rows:${props.groupBy ?? ""}`,
+						key: `rows:${layout.view.groupBy ?? ""}`,
 						props: virtualProps,
 						onEmit: { Scrolled: () => undefined },
 						view: (virtualList) =>
@@ -2012,8 +2324,17 @@ export const Table = Html.component({
 												.popup(h.div)
 												.attrs(sx(styles.menu))
 												.children(
+													targetCount > 1 &&
+														h.div
+															.attrs(sx(styles.menuHead))
+															.children(`${editingProperty?.label ?? ""} · ${targetCount} rows`),
 													menu.input(h.input).attrs({
-														placeholder: editingProperty === undefined ? "" : `${editingProperty.label}…`,
+														placeholder:
+															editingProperty === undefined
+																? ""
+																: editingProperty.kind === "relation"
+																	? `Search ${editingProperty.relation?.target ?? editingProperty.label}…`
+																	: `${editingProperty.label}…`,
 														"aria-label":
 															editingProperty === undefined
 																? "Filter"
@@ -2026,10 +2347,23 @@ export const Table = Html.component({
 														.children(
 															...menuItems.map((mi) => {
 																const option = menuOptions.find((o) => o.value === mi.value)
-																const body = [
-																	option?.glyph !== undefined && GlyphView(h, option.glyph),
-																	h.span.attrs(sx(styles.menuItemText)).children(mi.label),
-																]
+																const body =
+																	rating && mi.value !== NONE && mi.value !== "0" && editingProperty !== undefined
+																		? [
+																				h.span
+																					.attrs(sx(styles.menuItemText))
+																					.children(
+																						ValueView(h, { property: editingProperty, value: Number(mi.value) }),
+																					),
+																			]
+																		: option?.tone !== undefined
+																			? [h.span.attrs(sx(styles.menuItemText)).children(Pill(h, option))]
+																			: [
+																					option?.glyph !== undefined && GlyphView(h, option.glyph),
+																					editingProperty?.kind === "relation" &&
+																						h.span.attrs({ "aria-hidden": "true", ...sx(styles.menuMark) }).children("↗"),
+																					h.span.attrs(sx(styles.menuItemText)).children(mi.label),
+																				]
 																return multi
 																	? menu
 																			.checkboxItem({ element: h.div, value: mi.value })
@@ -2048,7 +2382,7 @@ export const Table = Html.component({
 																			)
 																	: menu
 																			.item({ element: h.div, value: mi.value })
-																			.attrs(sx(styles.menuItem))
+																			.attrs({ "aria-label": mi.label, ...sx(styles.menuItem) })
 																			.children(
 																				...body,
 																				mi.checked === true && h.span.attrs(sx(styles.menuCheck)).children("✓"),
@@ -2066,8 +2400,31 @@ export const Table = Html.component({
 				.attrs(sx(styles.footer))
 				.children(
 					`${new Intl.NumberFormat(props.locale).format(layout.order.length)} ${layout.order.length === 1 ? "row" : "rows"}`,
+					layout.order.length < props.records.length &&
+						h.span.children(`· ${new Intl.NumberFormat(props.locale).format(props.records.length - layout.order.length)} filtered out`),
 					props.readOnly !== undefined && h.span.children(`· ${props.readOnly}`),
 				),
+			Peek(h, {
+				record: peekRecord,
+				fields: visibleFields(props.fields, layout.view),
+				shown: (record, key) => shownValue(model, props, record, key),
+				...(peekRecord === undefined
+					? {}
+					: { position: { index: layout.index.get(peekRecord.id) ?? 0, count: layout.order.length } }),
+				locale: props.locale,
+				onClose: TableMessage.ClosedPeek(),
+				...(props.openable === true ? { onOpen: TableMessage.OpenedPeekRecord() } : {}),
+				onStep: (by) => TableMessage.SteppedPeek({ by }),
+			}),
 		)
 	},
 })
+
+/** An eye, for a row's Peek button. */
+const PeekGlyph = <M>(h: Html.H<M>) =>
+	h.svg
+		.attrs({ viewBox: "0 0 16 16", width: "14", height: "14", "aria-hidden": "true", ...sx(styles.peekGlyph) })
+		.children(
+			h.path.attrs({ d: "M1.75 8s2.25-4.25 6.25-4.25S14.25 8 14.25 8 12 12.25 8 12.25 1.75 8 1.75 8Z" }),
+			h.circle.attrs({ cx: "8", cy: "8", r: "1.9" }),
+		)

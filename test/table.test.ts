@@ -5,8 +5,10 @@ import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
+import { viewOf } from "../src/domain/Record.ts"
 import { Item, Outcome, type Property, Value } from "../src/kit/Property.ts"
 import { Table, TableEvents, TableMessage, type TableProps } from "../src/kit/Table.ts"
+import { showToast, ToastProvider } from "../src/Toast.ts"
 import { renderHtml } from "./kitHarness.ts"
 
 // K-TABLE: its logic as Stories, its server-rendered HTML, and its agent contract on TestHost.
@@ -39,8 +41,8 @@ const items = [item(1, "todo"), item(2, "doing"), item(3, "todo"), item(4, "done
 
 const props = (extra: Partial<TableProps> = {}): TableProps => ({
 	label: "Projects",
-	items,
-	properties,
+	records: items,
+	fields: properties,
 	title: { label: "Project", editable: true },
 	resizable: true,
 	actions: [
@@ -127,19 +129,69 @@ describe("Table logic", () => {
 		expect(s.current.emitted).toHaveLength(3)
 	})
 
-	it("cycles a header's sort, and resizes a column with Alt+Arrow", () => {
+	it("cycles a header's sort as a new view, and Shift adds a second key", () => {
 		const s = Story.start(Table, props())
 		s.send(TableMessage.ClickedHeader({ key: "budget" }))
-		s.emitted(TableEvents.RequestedSort({ sort: { key: "budget", direction: "asc" } }))
-		const sorted = Story.start(Table, props({ sort: { key: "budget", direction: "asc" } }))
+		s.emitted(TableEvents.RequestedView({ view: viewOf({ sort: [{ key: "budget", direction: "asc" }] }) }))
+		const sorted = Story.start(Table, props({ view: { sort: [{ key: "budget", direction: "asc" }] } }))
 		sorted.send(TableMessage.ClickedHeader({ key: "budget" }))
-		sorted.emitted(TableEvents.RequestedSort({ sort: { key: "budget", direction: "desc" } }))
-		const desc = Story.start(Table, props({ sort: { key: "budget", direction: "desc" } }))
+		sorted.emitted(TableEvents.RequestedView({ view: viewOf({ sort: [{ key: "budget", direction: "desc" }] }) }))
+		sorted.send(TableMessage.ClickedHeader({ key: "status", shift: true }))
+		sorted.emitted(
+			TableEvents.RequestedView({
+				view: viewOf({
+					sort: [
+						{ key: "budget", direction: "asc" },
+						{ key: "status", direction: "asc" },
+					],
+				}),
+			}),
+		)
+		const desc = Story.start(Table, props({ view: { sort: [{ key: "budget", direction: "desc" }], hidden: ["days"] } }))
 		desc.send(TableMessage.ClickedHeader({ key: "budget" }))
-		desc.emitted(TableEvents.RequestedSort({ sort: null }))
-		desc.send(key("ArrowRight", { alt: true }))
-		desc.emitted(TableEvents.ResizedColumn({ key: "budget", width: 126 }))
-		expect(desc.model.widths).toEqual({ budget: 126 })
+		// the rest of the view comes along
+		desc.emitted(TableEvents.RequestedView({ view: viewOf({ sort: [], hidden: ["days"] }) }))
+	})
+
+	it("resizes a column by dragging or with Alt+Arrow, asking for the view's widths", () => {
+		const s = Story.start(Table, props({ view: { widths: { status: 200 } } }))
+		s.send(TableMessage.PressedResize({ key: "budget", x: 300 }))
+		s.send(TableMessage.MovedResize({ x: 340 }))
+		expect(s.model.resizing?.width).toBe(172)
+		s.send(TableMessage.ReleasedResize())
+		s.emitted(TableEvents.RequestedView({ view: viewOf({ widths: { status: 200, budget: 172 } }) }))
+		expect(s.model.resizing).toBeNull()
+		s.send(TableMessage.FocusedCell({ item: ":header", key: "status" }))
+		s.send(key("ArrowRight", { alt: true }))
+		s.emitted(TableEvents.RequestedView({ view: viewOf({ widths: { status: 216 } }) }))
+		// a press without a drag asks for nothing
+		s.send(TableMessage.PressedResize({ key: "budget", x: 300 }))
+		s.send(TableMessage.ReleasedResize())
+		expect(s.current.emitted).toEqual([])
+	})
+
+	it("follows the view: hidden fields and their order, a filter, and Hide field from the menu", () => {
+		const s = Story.start(
+			Table,
+			props({
+				hideable: true,
+				view: {
+					hidden: ["summary"],
+					order: ["shipped", "status"],
+					filter: { match: "all", conditions: [{ key: "status", op: "is", value: ["todo"] }] },
+				},
+			}),
+		)
+		s.send(TableMessage.ClickedHideColumn({ key: "budget" }))
+		s.emitted(
+			TableEvents.RequestedView({
+				view: viewOf({
+					hidden: ["summary", "budget"],
+					order: ["shipped", "status"],
+					filter: { match: "all", conditions: [{ key: "status", op: "is", value: ["todo"] }] },
+				}),
+			}),
+		)
 	})
 
 	it("adds a column and runs a column's action", () => {
@@ -159,7 +211,7 @@ describe("Table logic", () => {
 	})
 
 	it("groups rows under headers that fold with Left and open with Right, and adds into a group", () => {
-		const s = Story.start(Table, props({ groupBy: "status", create: "Add a project" }))
+		const s = Story.start(Table, props({ view: { groupBy: "status" }, create: "Add a project" }))
 		s.send(TableMessage.FocusedCell({ item: "g:todo", key: "title" }))
 		s.send(key("ArrowLeft"))
 		expect(s.model.collapsed).toEqual(["todo"])
@@ -180,7 +232,7 @@ describe("Table logic", () => {
 	})
 
 	it("pastes down the open rows only, past a folded group", () => {
-		const s = Story.start(Table, props({ groupBy: "status" }))
+		const s = Story.start(Table, props({ view: { groupBy: "status" } }))
 		s.send(TableMessage.ToggledGroup({ group: "doing" }))
 		s.send(TableMessage.FocusedCell({ item: "p3", key: "budget" }))
 		s.send(TableMessage.PastedText({ text: "1\n2\n" }))
@@ -213,6 +265,251 @@ describe("Table logic", () => {
 		s.send(TableMessage.FocusedCell({ item: "p1", key: "budget" }))
 		s.send(key("ArrowUp"))
 		expect(s.model.focus).toEqual({ item: ":header", key: "budget" })
+	})
+})
+
+// --- every field kind, the triage keys and Peek, on a small CRM base ---
+
+const crmFields: ReadonlyArray<Property> = [
+	{
+		key: "stage",
+		label: "Stage",
+		kind: "select",
+		options: [
+			{ value: "lead", label: "Lead", tone: "gray" },
+			{ value: "won", label: "Won", tone: "green" },
+		],
+	},
+	{ key: "rating", label: "Rating", kind: "rating" },
+	{
+		key: "contact",
+		label: "Primary contact",
+		kind: "relation",
+		relation: { target: "Contacts", multiple: true },
+		options: [
+			{ value: "c1", label: "Mina Park" },
+			{ value: "c2", label: "Owen Diaz" },
+		],
+	},
+	{ key: "files", label: "Contract files", kind: "attachment" },
+	{ key: "email", label: "Email", kind: "email" },
+	{ key: "arr", label: "ARR", kind: "number", format: { style: "currency", currency: "USD", decimals: 0 } },
+	{ key: "deals", label: "Open deals", kind: "rollup", result: "number", rollup: { relation: "contact", field: "deals", aggregate: "count" } },
+	{ key: "health", label: "Health", kind: "formula", formula: "if(prop(\"ARR\") > 0, \"Healthy\", \"At risk\")" },
+	{ key: "won", label: "Won", kind: "checkbox" },
+]
+
+const company = (n: number, extra: Partial<Item["values"]> = {}): Item => ({
+	id: `a${n}`,
+	prefix: `CO-${n}`,
+	title: ["Northwind Labs", "Bluefin Freight", "Harbor & Pine"][n - 1]!,
+	values: {
+		stage: "lead",
+		rating: 2,
+		contact: ["c1"],
+		files: ["https://files.example.com/msa.pdf"],
+		email: "ops@example.com",
+		arr: 120000 * n,
+		deals: n,
+		health: "Healthy",
+		won: false,
+		...extra,
+	},
+	cells: n === 3 ? { health: { status: "error", note: "Division by zero" } } : {},
+})
+
+const crm = (extra: Partial<TableProps> = {}): TableProps => ({
+	label: "Companies",
+	records: [company(1), company(2), company(3)],
+	fields: crmFields,
+	shortcuts: [
+		{ key: "s", field: "stage" },
+		{ key: "r", field: "rating" },
+		{ key: "w", field: "won" },
+		{ key: "h", field: "health" },
+	],
+	...extra,
+})
+
+type TableStory = Story.Steps<typeof Table>
+
+/**
+ * Sends `messages`, then acknowledges every event and settles every focus move they caused, as the
+ * runtime would. Returns the edits requested among the events, as [row, field, value].
+ */
+const act = (s: TableStory, ...messages: ReadonlyArray<TableMessage>) => {
+	const emitted: Array<TableEvents> = []
+	const acknowledge = () => {
+		const [first, ...rest] = s.current.emitted
+		if (first === undefined) return
+		emitted.push(first, ...rest)
+		s.emitted(first, ...rest)
+	}
+	const settle = () => {
+		acknowledge()
+		while (s.current.pending.some((p) => p.command.name.startsWith("HtmlCommand"))) {
+			s.resolve(HtmlCommand.Focus, { found: true })
+			acknowledge()
+		}
+	}
+	settle()
+	for (const message of messages) {
+		s.send(message)
+		settle()
+	}
+	return emitted.flatMap((e) => (e._tag === "RequestedEdit" ? [[e.item, e.key, e.value]] : []))
+}
+
+describe("Table with every field kind", () => {
+	it("picks a rating from its stars, or sets it with a digit", () => {
+		const s = Story.start(Table, crm())
+		act(s, TableMessage.FocusedCell({ item: "a1", key: "rating" }), key("Enter"))
+		expect(s.model.editing).toEqual({ item: "a1", key: "rating" })
+		expect(act(s, TableMessage.PickedEditorOption({ value: "4" }))).toEqual([["a1", "rating", 4]])
+		expect(s.model.editing).toBeNull()
+		expect(act(s, TableMessage.FocusedCell({ item: "a2", key: "rating" }), key("5"))).toEqual([["a2", "rating", 5]])
+	})
+
+	it("links several records from the relation's searchable menu, which stays open", () => {
+		const s = Story.start(Table, crm())
+		act(s, TableMessage.FocusedCell({ item: "a1", key: "contact" }), key("O", { shift: true }))
+		expect(s.model.editing).toEqual({ item: "a1", key: "contact" })
+		expect(s.model.query).toBe("O")
+		expect(act(s, TableMessage.PickedEditorOption({ value: "c2", checked: true }))).toEqual([
+			["a1", "contact", ["c1", "c2"]],
+		])
+		expect(s.model.editing).toEqual({ item: "a1", key: "contact" })
+		expect(act(s, TableMessage.PickedEditorOption({ value: "c1", checked: false }))).toEqual([
+			["a1", "contact", ["c2"]],
+		])
+	})
+
+	it("edits files as URLs, checks an email, and clears files with Delete", () => {
+		const s = Story.start(Table, crm())
+		act(s, TableMessage.FocusedCell({ item: "a1", key: "files" }), key("F2"))
+		expect(s.model.draft).toBe("https://files.example.com/msa.pdf")
+		expect(
+			act(
+				s,
+				TableMessage.UpdatedDraft({ text: "https://files.example.com/msa.pdf https://files.example.com/sow.docx" }),
+				TableMessage.SubmittedDraft(),
+			),
+		).toEqual([["a1", "files", ["https://files.example.com/msa.pdf", "https://files.example.com/sow.docx"]]])
+		expect(act(s, TableMessage.FocusedCell({ item: "a2", key: "files" }), key("Delete"))).toEqual([["a2", "files", []]])
+		act(s, TableMessage.FocusedCell({ item: "a2", key: "email" }))
+		expect(act(s, key("F2"), TableMessage.UpdatedDraft({ text: "not an address" }), TableMessage.SubmittedDraft())).toEqual(
+			[],
+		)
+		expect(
+			act(s, key("F2"), TableMessage.UpdatedDraft({ text: "billing@example.com" }), TableMessage.SubmittedDraft()),
+		).toEqual([["a2", "email", "billing@example.com"]])
+	})
+
+	it("never edits a rollup or a formula", () => {
+		const s = Story.start(Table, crm())
+		for (const field of ["deals", "health"]) {
+			act(s, TableMessage.FocusedCell({ item: "a1", key: field }), key("Enter"), key("Delete"), key("7"))
+			expect(s.model.editing).toBeNull()
+			act(s, TableMessage.CommittedEdit({ item: "a1", key: field, value: 1 }))
+		}
+		expect(s.model.pending).toEqual([])
+	})
+})
+
+describe("Table's triage keys and Peek", () => {
+	it("moves with j and k, selects with x, and extends with Shift+J, without starting an edit", () => {
+		const s = Story.start(Table, crm())
+		act(s, TableMessage.FocusedCell({ item: "a1", key: "email" }), key("j"))
+		expect(s.model.focus).toEqual({ item: "a2", key: "email" })
+		expect(s.model.editing).toBeNull()
+		act(s, key("k"))
+		expect(s.model.focus).toEqual({ item: "a1", key: "email" })
+		s.send(key("x")).emitted(TableEvents.Selected({ items: ["a1"] }))
+		s.send(key("J", { shift: true })).emitted(TableEvents.Selected({ items: ["a1", "a2"] }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		expect(s.model.focus).toEqual({ item: "a2", key: "email" })
+		s.send(key("x")).emitted(TableEvents.Selected({ items: ["a1"] }))
+		expect(s.model.editing).toBeNull()
+	})
+
+	it("opens a field's picker with its shortcut and applies the pick to every selected row", () => {
+		const s = Story.start(Table, crm())
+		act(s, TableMessage.FocusedCell({ item: "a1", key: "email" }), key("x"), key("j"), key("x"), key("s"))
+		expect(s.model.editing).toEqual({ item: "a2", key: "stage" })
+		expect(s.model.shortcut).toEqual({ field: "stage", targets: ["a1", "a2"] })
+		s.send(TableMessage.PickedEditorOption({ value: "won" }))
+		const requests = s.current.emitted.flatMap((e) => (e._tag === "RequestedEdit" ? [e.request] : []))
+		expect(new Set(requests).size).toBe(2)
+		expect(act(s)).toEqual([
+			["a1", "stage", "won"],
+			["a2", "stage", "won"],
+		])
+		expect(s.model.shortcut).toBeNull()
+		// focus goes back to the cell it was on
+		expect(s.model.focus).toEqual({ item: "a2", key: "email" })
+		// a checkbox's shortcut toggles it on every target; a computed field's does nothing
+		expect(act(s, key("w"))).toEqual([
+			["a1", "won", true],
+			["a2", "won", true],
+		])
+		act(s, key("h"))
+		expect(s.model.editing).toBeNull()
+		// an unselected row's shortcut changes only that row
+		act(s, key("j"), key("r"))
+		expect(s.model.shortcut).toEqual({ field: "rating", targets: ["a3"] })
+	})
+
+	it("anchors a hidden field's picker on the row's title, and closing it returns focus", () => {
+		const s = Story.start(Table, crm({ view: { hidden: ["stage"] } }))
+		act(s, TableMessage.FocusedCell({ item: "a2", key: "arr" }), key("s"))
+		expect(s.model.editing).toEqual({ item: "a2", key: "title" })
+		s.send(TableMessage.RequestedCloseEditor())
+		expect(s.model.editing).toBeNull()
+		expect(s.model.focus).toEqual({ item: "a2", key: "arr" })
+		s.expectExact(HtmlCommand.Focus).resolve(HtmlCommand.Focus, { found: true })
+	})
+
+	it("peeks with Space, steps with j and k, and closes back onto the row's cell", () => {
+		const s = Story.start(Table, crm())
+		act(s, TableMessage.FocusedCell({ item: "a1", key: "arr" }), key(" "))
+		expect(s.model.peek).toBe("a1")
+		act(s, TableMessage.SteppedPeek({ by: 1 }))
+		expect(s.model.peek).toBe("a2")
+		expect(s.model.focus).toEqual({ item: "a2", key: "arr" })
+		act(s, TableMessage.SteppedPeek({ by: -1 }), TableMessage.SteppedPeek({ by: -1 }))
+		expect(s.model.peek).toBe("a1")
+		s.send(TableMessage.ClosedPeek())
+		expect(s.model.peek).toBeNull()
+		expect(s.model.focus).toEqual({ item: "a1", key: "arr" })
+		s.expectExact(HtmlCommand.Focus).resolve(HtmlCommand.Focus, { found: true })
+		// the row's Peek button opens it too; Space on a checkbox still toggles it
+		act(s, TableMessage.ClickedPeek({ item: "a3" }))
+		expect(s.model.peek).toBe("a3")
+		act(s, TableMessage.ClosedPeek())
+		expect(act(s, TableMessage.FocusedCell({ item: "a3", key: "won" }), key(" "))).toEqual([["a3", "won", true]])
+		expect(s.model.peek).toBeNull()
+	})
+
+	it("posts a refused edit as a toast once, and the old value comes back", () => {
+		const s = Story.start(Table, crm())
+		act(s, TableMessage.FocusedCell({ item: "a1", key: "rating" }), key("3"))
+		const request = s.model.pending[0]!.request
+		s.props(crm({ outcomes: [{ _tag: "Refused", request, reason: "Ratings lock after a deal closes." }] }))
+		expect(s.current.subscriptions().join(" ")).toContain(request)
+		// a ToastProvider above the grid
+		s.shared(ToastProvider, {} as never)
+		s.send(TableMessage.RefusedEdits({ requests: [request] }))
+		s.sent(
+			ToastProvider,
+			showToast({
+				id: `refused:${request}`,
+				title: "Couldn't change Rating",
+				description: "CO-1 Northwind Labs: Ratings lock after a deal closes. The old value is back.",
+				variant: "danger",
+			}),
+		)
+		expect(s.model.toasted).toEqual([request])
+		expect(s.current.subscriptions().some((k) => k.startsWith("refusal-toasts"))).toBe(false)
 	})
 })
 
@@ -252,7 +549,11 @@ const Page = Html.component({
 		h.div.children(
 			Table(h, {
 				props: {
-					...props({ items: model.items, outcomes: model.outcomes, sort: { key: "budget", direction: "desc" } }),
+					...props({
+						records: model.items,
+						outcomes: model.outcomes,
+						view: { sort: [{ key: "budget", direction: "desc" }] },
+					}),
 					agentId: "projects",
 				},
 				onEmit: {
@@ -261,8 +562,8 @@ const Page = Html.component({
 					RequestedOpen: () => undefined,
 					RequestedAction: () => undefined,
 					RequestedCreate: () => undefined,
-					RequestedSort: () => undefined,
-					ResizedColumn: () => undefined,
+					RequestedView: () => undefined,
+					RequestedReorder: () => undefined,
 					RequestedAddColumn: () => undefined,
 					RequestedColumnAction: () => undefined,
 					Selected: () => undefined,
@@ -302,14 +603,14 @@ describe("Table's agent contract", () => {
 				const snapshot = yield* tool("page_snapshot")({})
 				const table = snapshot.components[0]
 				expect(table.id).toBe("projects")
-				expect(table.state.rows).toBe(4)
+				expect(table.state.records).toBe(4)
 				expect(table.state.columns[2]).toEqual({
 					key: "days",
 					label: "Days",
 					kind: "number",
 					readOnly: "Computed from Due",
 				})
-				expect(table.state.sort).toEqual({ key: "budget", direction: "desc" })
+				expect(table.state.sort).toEqual([{ key: "budget", direction: "desc" }])
 				expect(table.state.shown[0]).toEqual({
 					id: "p4",
 					title: "Project 4",
@@ -387,10 +688,45 @@ describe("Table on the server", () => {
 	})
 
 	it("renders a grouped table as a treegrid with group rows", async () => {
-		const html = await renderHtml(Table, props({ groupBy: "status" }))
+		const html = await renderHtml(Table, props({ view: { groupBy: "status" } }))
 		expect(html).toContain('role="treegrid"')
 		expect(html).toMatch(/aria-level="1"[^>]*aria-expanded="true"|aria-expanded="true"[^>]*aria-level="1"/u)
 		expect(html).toContain('aria-label="Status: Todo, 2 rows"')
 		expect(html).toContain('aria-level="2"')
+	})
+
+	it("shows the view's fields in its order, without hidden ones, and only the rows its filter keeps", async () => {
+		const html = await renderHtml(
+			Table,
+			props({
+				view: {
+					hidden: ["summary"],
+					order: ["shipped", "status"],
+					filter: { match: "all", conditions: [{ key: "status", op: "is", value: ["todo"] }] },
+				},
+			}),
+		)
+		const headers = [...html.matchAll(/role="columnheader"[^>]*>(?:<[^>]*>)*?<span[^>]*aria-hidden="true"[^>]*>[^<]*<\/span><span[^>]*>([^<]+)</gu)].map(
+			(m) => m[1],
+		)
+		expect(headers).toEqual(["Project", "Shipped", "Status", "Budget", "Days"])
+		expect(html).toContain("Project 1<")
+		expect(html).not.toContain("Project 2<")
+		expect(html).toContain("2 filtered out")
+	})
+
+	it("shows every kind: stars, a currency right-aligned, links, file chips and #ERROR", async () => {
+		const html = await renderHtml(
+			Table,
+			crm({ fields: crmFields.map((f) => (f.key === "deals" ? { ...f, error: "Unknown field Deal" } : f)) }),
+		)
+		expect(html).toContain('aria-label="2 of 5"')
+		expect(html).toContain("$120,000")
+		expect(html).toContain('href="mailto:ops@example.com"')
+		expect(html).toContain(">msa.pdf<")
+		expect(html).toContain("Mina Park")
+		expect(html.match(/#ERROR/gu)?.length).toBe(4)
+		expect(html).toContain('title="Division by zero"')
+		expect(html).toContain('aria-label="Peek at Northwind Labs"')
 	})
 })

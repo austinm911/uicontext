@@ -8,6 +8,7 @@ import { parse } from "@babel/parser"
 import type * as T from "@babel/types"
 import { traverseFast } from "@babel/types"
 import { readFileSync, writeFileSync } from "node:fs"
+import { posix } from "node:path"
 import { catalog } from "./catalog.ts"
 
 export interface ApiRow {
@@ -148,8 +149,17 @@ const objectArg = (node: T.Node | null | undefined): T.ObjectExpression | null =
 	return first?.type === "ObjectExpression" ? first : null
 }
 
-const propsFrom = (object: T.ObjectExpression, source: string): ReadonlyArray<ApiRow> =>
-	object.properties.flatMap((p) => {
+/** An object spread into another (`{ ...RecordViewEvents, … }`), with the source text it was written in. */
+type Spread = (node: T.Node) => { readonly object: T.ObjectExpression; readonly source: string } | null
+
+const noSpreads: Spread = () => null
+
+const propsFrom = (object: T.ObjectExpression, source: string, spread: Spread = noSpreads): ReadonlyArray<ApiRow> =>
+	object.properties.flatMap((p): ReadonlyArray<ApiRow> => {
+		if (p.type === "SpreadElement") {
+			const inner = spread(p.argument)
+			return inner === null ? [] : propsFrom(inner.object, inner.source, spread)
+		}
 		if (p.type !== "ObjectProperty") return []
 		const name = memberName(p.key)
 		if (name === null) return []
@@ -158,8 +168,12 @@ const propsFrom = (object: T.ObjectExpression, source: string): ReadonlyArray<Ap
 		return [{ name, type: schemaType(p.value, source), required, default: required ? null : defaultOf(description), description }]
 	})
 
-const eventsFrom = (object: T.ObjectExpression, source: string): ReadonlyArray<ApiRow> =>
-	object.properties.flatMap((p) => {
+const eventsFrom = (object: T.ObjectExpression, source: string, spread: Spread = noSpreads): ReadonlyArray<ApiRow> =>
+	object.properties.flatMap((p): ReadonlyArray<ApiRow> => {
+		if (p.type === "SpreadElement") {
+			const inner = spread(p.argument)
+			return inner === null ? [] : eventsFrom(inner.object, inner.source, spread)
+		}
 		if (p.type !== "ObjectProperty") return []
 		const name = memberName(p.key)
 		if (name === null) return []
@@ -184,6 +198,22 @@ const interfaceRows = (body: T.TSInterfaceBody, source: string): ReadonlyArray<A
 		return [{ name, type, required, default: required ? null : defaultOf(description), description }]
 	})
 
+/** Another file's top-level declarations, for spreads that import what they spread. */
+const declarationFiles = new Map<string, { readonly source: string; readonly declarations: ReadonlyMap<string, T.Expression> }>()
+const declarationsOf = (file: string) => {
+	const cached = declarationFiles.get(file)
+	if (cached !== undefined) return cached
+	const source = readFileSync(file, "utf8")
+	const ast = parse(source, { sourceType: "module", plugins: ["typescript"], attachComment: true })
+	const declarations = new Map<string, T.Expression>()
+	traverseFast(ast.program, (node) => {
+		if (node.type === "VariableDeclarator" && node.id.type === "Identifier" && node.init != null) declarations.set(node.id.name, node.init)
+	})
+	const entry = { source, declarations }
+	declarationFiles.set(file, entry)
+	return entry
+}
+
 const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 	const source = readFileSync(file, "utf8")
 	const ast = parse(source, { sourceType: "module", plugins: ["typescript"], attachComment: true })
@@ -197,6 +227,32 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 	})
 	const resolve = (node: T.Node | undefined): T.Node | undefined =>
 		node?.type === "Identifier" ? (declarations.get(node.name) ?? node) : node
+	// names imported from other files, so a spread of a shared object (the record views' events) resolves
+	const imports = new Map<string, { readonly file: string; readonly name: string }>()
+	for (const statement of ast.program.body) {
+		if (statement.type !== "ImportDeclaration" || !statement.source.value.startsWith(".")) continue
+		const from = posix.join(posix.dirname(file), statement.source.value)
+		for (const specifier of statement.specifiers) {
+			if (specifier.type === "ImportSpecifier") {
+				imports.set(specifier.local.name, { file: from, name: memberName(specifier.imported) ?? specifier.local.name })
+			}
+		}
+	}
+	const unwrap = (node: T.Node | undefined): T.ObjectExpression | null =>
+		node === undefined ? null : node.type === "TSAsExpression" || node.type === "TSSatisfiesExpression" ? unwrap(node.expression) : objectArg(node)
+	const spread: Spread = (node) => {
+		if (node.type !== "Identifier") return null
+		const local = declarations.get(node.name)
+		if (local !== undefined) {
+			const object = unwrap(local)
+			return object === null ? null : { object, source }
+		}
+		const imported = imports.get(node.name)
+		if (imported === undefined) return null
+		const other = declarationsOf(imported.file)
+		const object = unwrap(other.declarations.get(imported.name))
+		return object === null ? null : { object, source: other.source }
+	}
 
 	// what agents may do, per component: `Agent.contract({ component: "Board", actions: { … } })`
 	const agents = new Map<string, Array<ApiAction>>()
@@ -266,8 +322,8 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 		entries.push({
 			name: binding,
 			kind: "component",
-			props: props === null ? [] : propsFrom(props, source),
-			events: events === null ? [] : eventsFrom(events, source),
+			props: props === null ? [] : propsFrom(props, source, spread),
+			events: events === null ? [] : eventsFrom(events, source, spread),
 			slots: slots?.type === "ArrayExpression" ? slots.elements.flatMap((e) => (e?.type === "StringLiteral" ? [e.value] : [])) : [],
 			agent: agents.get(name.value) ?? agents.get(binding) ?? [],
 		})
