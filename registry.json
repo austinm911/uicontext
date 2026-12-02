@@ -5512,6 +5512,16 @@
           "target": "~/src/ui/uicontext/components/Dialog.ts"
         },
         {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -5582,7 +5592,106 @@
       "name": "mapper",
       "type": "registry:item",
       "title": "Step Configurator",
-      "description": "Fill a step's inputs from earlier steps, with sample data.",
+      "description": "Set up a workflow step: its app, account and fields mapped from earlier steps, then test it.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Controls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Controls.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/kit/AgentEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/AgentEditor.ts"
+        },
+        {
+          "path": "src/kit/Mapper.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mapper.ts"
+        },
+        {
+          "path": "src/kit/States.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/States.ts"
+        },
+        {
+          "path": "src/kit/Status.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Status.ts"
+        },
+        {
+          "path": "src/kit/StepPicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/StepPicker.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "step-picker",
+      "type": "registry:item",
+      "title": "Step Picker",
+      "description": "Choose what a workflow step does from a searchable catalog of apps and events.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
         "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
@@ -5631,24 +5740,24 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
-          "path": "src/domain/Run.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Run.ts"
-        },
-        {
           "path": "src/kit/AgentEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/AgentEditor.ts"
         },
         {
-          "path": "src/kit/Mapper.ts",
+          "path": "src/kit/States.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Mapper.ts"
+          "target": "~/src/ui/uicontext/components/kit/States.ts"
         },
         {
           "path": "src/kit/Status.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
+        },
+        {
+          "path": "src/kit/StepPicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/StepPicker.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -5693,6 +5802,16 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -7327,6 +7446,11 @@
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
         },
         {
+          "path": "src/kit/StepPicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/StepPicker.ts"
+        },
+        {
           "path": "src/kit/Steps.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Steps.ts"
@@ -7573,6 +7697,16 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -8633,6 +8767,11 @@
           "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -8641,6 +8780,16 @@
           "path": "src/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Switch.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -8788,6 +8937,11 @@
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
         },
         {
+          "path": "src/kit/StepPicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/StepPicker.ts"
+        },
+        {
           "path": "src/kit/Steps.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Steps.ts"
@@ -8826,6 +8980,11 @@
           "path": "src/templates/automation-builder/components/WorkflowHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/components/WorkflowHeader.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/domain/Apps.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Apps.ts"
         },
         {
           "path": "src/templates/automation-builder/domain/Workflow.ts",
@@ -8868,9 +9027,19 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetWorkflow.ts"
         },
         {
+          "path": "src/templates/automation-builder/queries/ListConnections.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListConnections.ts"
+        },
+        {
           "path": "src/templates/automation-builder/queries/ListRuns.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListRuns.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/ListVersions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListVersions.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/ListWorkflows.ts",
