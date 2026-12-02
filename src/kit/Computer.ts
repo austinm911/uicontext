@@ -14,7 +14,7 @@ import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 // (an MJPEG stream, or the latest frame the app has), a <video> (a recording), or an <iframe> (an
 // interactive remote view, for a person who has taken control). Around it: what the machine is doing
 // and for whom, the page it's on, and control: the agent asks a person to take over (a sign-in, a
-// CAPTCHA), the person takes control and hands it back ("I'm done"). Recording a task, and the
+// CAPTCHA), the person takes control and hands it back ("Hand back"). Recording a task, and the
 // machine's own actions (update, reset), where the product has them.
 //
 // The app owns the machine: every change is an event, and the result comes back through props
@@ -149,7 +149,7 @@ const ComputerViewMessage = UiSchema.TaggedEnum({
 export const ComputerViewEvents = UiSchema.TaggedEnum({
 	/** the person asked to take control, after confirming when the agent is working */
 	RequestedTakeControl: { id: Schema.String },
-	/** "I'm done" */
+	/** "Hand back" */
 	RequestedReturnControl: { id: Schema.String },
 	/** the person started recording what they show the agent */
 	RequestedStartRecording: { id: Schema.String },
@@ -219,7 +219,7 @@ const ComputerViewAgent = Agent.contract({
 			enabled: (m, p) => m.confirmingTake && canTake(p),
 			target: (_m, p) => ({ id: p.id, control: p.control }),
 		},
-		ClickedReturnControl: { description: "Hand control back to the agent (I'm done)", enabled: (_m, p) => canReturn(p) },
+		ClickedReturnControl: { description: "Hand control back to the agent", enabled: (_m, p) => canReturn(p) },
 		ClickedReconnect: {
 			description: "Reach the machine again after the view lost its connection",
 			enabled: (_m, p) => canReconnect(p),
@@ -661,7 +661,7 @@ export const ComputerView = Html.component({
 									Button(h, { size: "sm", tone: "primary" })
 										.disabled(!canReturn(p))
 										.on("click", ComputerViewMessage.ClickedReturnControl())
-										.children(pending === "return" ? "Handing back…" : "I'm done"),
+										.children(pending === "return" ? "Handing back…" : "Hand back"),
 							),
 					p.control === "agent" &&
 						p.can.includes("take") &&
@@ -691,3 +691,86 @@ export const ComputerView = Html.component({
 		)
 	},
 })
+
+// ---------------------------------------------------------------------------
+// ComputerPreview: the screen as a thumbnail beside a conversation
+// ---------------------------------------------------------------------------
+
+// The small, always-there view of an agent's computer: what's on its screen now, a live dot while it
+// works, its name under it, and the one control that matters, Take over or Hand back. Pressing the
+// screen opens the full ComputerView. Use it in a side panel; ComputerView is the takeover.
+
+const livePulse = stylex.keyframes({ "0%, 100%": { opacity: 1 }, "50%": { opacity: 0.35 } })
+
+const previewStyles = stylex.create({
+	root: { display: "flex", flexDirection: "column", gap: space.md, margin: 0, minWidth: 0 },
+	frame: {
+		position: "relative", display: "block", width: "100%", aspectRatio: "16 / 10", padding: 0, overflow: "hidden",
+		borderWidth: 0, borderRadius: radius.lg, backgroundColor: color.raised, boxShadow: `inset 0 0 0 1px ${color.line}`,
+		cursor: "zoom-in", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
+		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
+		transform: { default: "none", ":active": "scale(0.99)" },
+	},
+	still: { cursor: "default" },
+	image: { display: "block", width: "100%", height: "100%", objectFit: "cover", objectPosition: "top left" },
+	blank: { display: "grid", placeItems: "center", height: "100%", color: color.faint, fontSize: font.xs },
+	badge: {
+		position: "absolute", top: space.sm, insetInlineStart: space.sm, display: "inline-flex", alignItems: "center", gap: space.xs,
+		height: 20, paddingInline: space.sm, borderRadius: radius.full, backgroundColor: "rgb(0 0 0 / 0.62)", color: "#fff",
+		fontSize: font.xs, fontWeight: 500,
+	},
+	dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: "#4ade80",
+		animationName: livePulse, animationDuration: "1.6s", animationIterationCount: "infinite" },
+	personDot: { backgroundColor: "#fbbf24", animationName: "none" },
+	caption: { margin: 0, color: color.muted, fontSize: font.sm, textAlign: "center", overflowWrap: "anywhere" },
+	note: { margin: 0, color: color.fg, fontSize: font.sm, textAlign: "center", lineHeight: 1.45 },
+	actions: { display: "flex", justifyContent: "center", gap: space.sm },
+})
+
+export interface ComputerPreviewOptions<M> {
+	/** the latest frame of the screen; a quiet blank before there is one */
+	readonly src: string | undefined
+	/** what it is: "Chief of Staff's screen"; the caption and the image's description */
+	readonly label: string
+	/** the agent is working on it now: a live dot */
+	readonly live: boolean
+	/** who drives: the agent, the person, or the agent asking the person to take over */
+	readonly control: ComputerControl
+	/** why the agent asks for the person: "Sign in to the bank portal; I'll wait." */
+	readonly note?: string
+	/** opens the full view */
+	readonly onOpen?: M
+	readonly onTakeOver?: M
+	readonly onHandBack?: M
+	/** a control change is on its way */
+	readonly busy?: boolean
+}
+
+/** An agent's screen as a thumbnail, with Take over and Hand back. */
+export const ComputerPreview = <M>(h: Html.H<M>, options: ComputerPreviewOptions<M>) => {
+	const person = options.control === "person"
+	const screen = [
+		options.src === undefined
+			? h.span.attrs(sx(previewStyles.blank)).children("No screen yet")
+			: h.img.attrs({ src: options.src, alt: options.label, ...sx(previewStyles.image) }),
+		(options.live || person) && h.span.attrs(sx(previewStyles.badge)).children(
+			h.span.attrs({ "aria-hidden": "true", ...sx(previewStyles.dot, person && previewStyles.personDot) }),
+			person ? "You" : "Live",
+		),
+	]
+	const busy = options.busy === true
+	return h.figure.attrs(sx(previewStyles.root)).children(
+		options.onOpen === undefined
+			? h.div.attrs(sx(previewStyles.frame, previewStyles.still)).children(...screen)
+			: h.button.attrs({ type: "button", "aria-label": `Open ${options.label}`, ...sx(previewStyles.frame) }).on("click", options.onOpen).children(...screen),
+		h.figcaption.attrs(sx(previewStyles.caption)).children(options.label),
+		options.control === "offered" && options.note !== undefined && h.p.attrs({ role: "status", ...sx(previewStyles.note) }).children(options.note),
+		h.div.attrs(sx(previewStyles.actions)).children(
+			person
+				? options.onHandBack !== undefined && Button(h, { size: "sm", tone: "primary" }).disabled(busy).on("click", options.onHandBack).children("Hand back")
+				: options.control !== "none" && options.onTakeOver !== undefined &&
+					Button(h, options.control === "offered" ? { size: "sm", tone: "primary" } : { size: "sm" })
+						.disabled(busy).on("click", options.onTakeOver).children("Take over"),
+		),
+	)
+}

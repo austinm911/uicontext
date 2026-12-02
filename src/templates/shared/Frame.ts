@@ -125,6 +125,18 @@ const icons = {
 	star: "m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z",
 	folder: "M3 6h6l2 2h10v11H3z",
 	trash: "M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 13h9.2l.9-13M10 11v5m4-5v5",
+	plug: "M9 3v5m6-5v5M6 8h12v3a6 6 0 0 1-12 0V8Zm6 9v4",
+	bell: "M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Zm4 4a2 2 0 0 0 4 0",
+	back: "M15 18l-6-6 6-6",
+	panel: "M3 4h18v16H3zM15 4v16",
+	flag: "M5 21V4m0 0h11l-2 4 2 4H5",
+	more: "M5 12h.01M12 12h.01M19 12h.01",
+	chevronDown: "m6 9 6 6 6-6",
+	mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-7 9a7 7 0 0 0 14 0M12 19v3",
+	pause: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM10 9v6m4-6v6",
+	close: "M6 6l12 12M18 6 6 18",
+	globe: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20Z",
+	files: "M14 3H6v18h12V7l-4-4Zm0 0v4h4",
 } as const
 export type TemplateIconName = keyof typeof icons
 

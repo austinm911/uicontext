@@ -1,14 +1,16 @@
 import { Query } from "@effect/ui"
 import { Schema } from "effect"
-import { MemoryEntry, MemoryTag } from "../domain/Bot.ts"
-import { Bots } from "../services/Bots.ts"
+import { MemoryEntry } from "../domain/Agent.ts"
+import { Agents } from "../services/Agents.ts"
 
-/** What a bot remembers, and what it proposes to remember. */
+export const MemoryTag = Query.Tag("bot-console/memory")
+
+/** What an agent remembers, and what it proposes to remember. */
 export class ListMemory extends Query.Service<ListMemory>()("bot-console/ListMemory", {
-	args: { bot: Schema.String },
+	args: { agent: Schema.String },
 	success: Schema.Array(MemoryEntry),
 	staleTime: "30 seconds",
 	tags: [MemoryTag],
 }) {
-	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot }) => bots.memory(bot)))
+	static readonly layer = this.toLayer(Agents.useSync((agents) => ({ agent }) => agents.memory(agent)))
 }

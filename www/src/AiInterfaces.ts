@@ -56,7 +56,7 @@ const patterns = [
 		links: [
 			["Agent workspace", blockHref("agent-workspace"), "Send instructions and review a proposed action in one place."],
 			["Coding agent workspace", blockHref("coding-agent-workspace"), "Assign work in a session and inspect the resulting code and checks."],
-			["Personal assistant", blockHref("personal-assistant"), "Read a brief, organize work, and review proposed actions."],
+			["Personal assistant", blockHref("personal-assistant"), "Hand assistants a task, watch the plan tick, and approve the outcome."],
 		],
 	},
 ] as const

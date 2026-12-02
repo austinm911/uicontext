@@ -1,58 +1,46 @@
-import { Command, Component, Router, UiSchema } from "@effect/ui"
+import { Command, Component, Mount, Router, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Effect, Layer, Option, Schema } from "effect"
+import * as stylex from "@stylexjs/stylex"
+import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
+import { AgentConfirm } from "../../agent/AgentConfirm.ts"
 import { Empty, Skeleton } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
-import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateFrame } from "../shared/Frame.ts"
+import { color } from "../../tokens.stylex.ts"
+import { clock, sampleNow } from "../shared/clock.ts"
+import { frame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
-import { BotList } from "./components/BotList.ts"
-import { type Bot, BotsTag, me } from "./domain/Bot.ts"
-import { ChatPage } from "./pages/bots/ChatPage.ts"
-import { MemoryImportPage } from "./pages/bots/memory/import/MemoryImportPage.ts"
-import { MemoryPage } from "./pages/bots/memory/MemoryPage.ts"
-import { RoutinesPage } from "./pages/bots/routines/RoutinesPage.ts"
-import { BotSettingsPage } from "./pages/bots/settings/BotSettingsPage.ts"
-import { SkillsPage } from "./pages/bots/skills/SkillsPage.ts"
-import { ListBots } from "./queries/ListBots.ts"
-import { BotConsoleRoute, type BotPage, botHref } from "./routes.ts"
-import { Bots, BotsLive } from "./services/Bots.ts"
+import { TrackWidth } from "../shared/width.ts"
+import { AgentSidebar } from "./components/AgentSidebar.ts"
+import { AgentPage } from "./pages/agents/AgentPage.ts"
+import { NewAgentPage } from "./pages/new/NewAgentPage.ts"
+import { PluginsPage } from "./pages/plugins/PluginsPage.ts"
+import { WatchAgents } from "./queries/WatchAgents.ts"
+import { BotConsoleRoute, homeHref, panelOf } from "./routes.ts"
+import { AgentsLive } from "./services/Agents.ts"
 
-// The bot console's root: it holds the route and the clock, draws the frame (the bots with their
-// primary star, and the current bot's pages) and picks the page. It owns the `Bots` service's
-// lifetime, so every page shares one console. `BotConsoleApp` reads the route from the Router you
-// provide (main.ts provides the browser's); `BotConsole` brings its own in-memory Router, for
-// mounting inside another app or a docs page, and takes the route to start on.
+// The bot console's root: a messaging app where every contact is an agent with a job. It holds the
+// route, the clock and the search, draws the agent list beside the open conversation, and picks the
+// page. It owns the `Agents` service's lifetime, so every page shares one console. On a phone the
+// list is the home screen and a conversation is a page of its own.
+//
+// `BotConsoleApp` reads the route from the Router you provide (main.ts provides the browser's);
+// `BotConsole` brings its own in-memory Router, for mounting inside another app or a docs page.
 
 export const BotConsoleMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: BotConsoleRoute },
 	FollowedLink: { href: Schema.String },
 	Ticked: { now: Schema.String },
-	ClickedStar: { bot: Schema.String },
-	CompletedMakePrimary: { bot: Schema.String },
-	/** an agent opens one of a bot's pages */
-	RequestedOpenBot: { bot: Schema.String, page: Schema.optional(Schema.Literals(["Chat", "Skills", "Routines", "Memory", "MemoryImport", "Settings"])) },
-	/** an agent makes a bot the primary one */
-	RequestedPrimary: { bot: Schema.String },
+	UpdatedSearch: { query: Schema.String },
+	ChangedWidth: { phone: Schema.Boolean },
+	/** an agent opens a conversation, and what its panel shows */
+	RequestedOpenAgent: { agent: Schema.String, panel: Schema.optional(Schema.Literals(["Overview", "Memory", "Skills"])) },
+	RequestedNewAgent: {},
 })
 
-/** The root's own write of the primary bot, from the sidebar's star. */
-export class MakePrimary extends Command.Service<MakePrimary>()("bot-console/MakePrimary", {
-	args: { bot: Schema.String },
-	success: BotConsoleMessage,
-	invalidates: () => [BotsTag],
-}) {
-	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot }) =>
-		bots.makePrimary(bot).pipe(Effect.match({
-			onSuccess: () => BotConsoleMessage.CompletedMakePrimary({ bot }),
-			onFailure: () => BotConsoleMessage.CompletedMakePrimary({ bot }),
-		}))))
-}
-
 const BotConsoleProps = Schema.Struct({ route: Schema.optional(BotConsoleRoute) })
-const BotConsoleModel = Schema.Struct({ route: BotConsoleRoute, now: Schema.String, starring: Schema.NullOr(Schema.String) })
+const BotConsoleModel = Schema.Struct({ route: BotConsoleRoute, now: Schema.String, query: Schema.String, phone: Schema.Boolean })
 type BotConsoleModel = typeof BotConsoleModel.Type
 
 const FollowLinks = followLinks("BotConsole/FollowLinks", BotConsoleRoute, (href) => BotConsoleMessage.FollowedLink({ href }))
@@ -67,23 +55,36 @@ const BotConsoleAgent = Agent.contract({
 		from: (model: BotConsoleModel) => ({ page: model.route._tag, path: BotConsoleRoute.print(model.route) }),
 	},
 	actions: {
-		RequestedOpenBot: { description: "Open a bot's chat, skills, routines, memory, memory import or settings page by the bot's id (scout, ledger, relay)" },
-		RequestedPrimary: { description: "Make a bot the primary one by its id" },
+		RequestedOpenAgent: { description: "Open an agent's conversation by its id, with its panel on its overview, memory or skills" },
+		RequestedNewAgent: { description: "Open the new-agent pane" },
+		UpdatedSearch: { description: "Filter the agent list by name or status" },
 	},
 })
 
 const push = (route: BotConsoleRoute) => Router.push(BotConsoleRoute, route).pipe(Command.asNoop)
-const botOf = (route: BotConsoleRoute) => (route._tag === "Home" || route._tag === "NotFound" ? undefined : route.params.bot)
+const agentOf = (route: BotConsoleRoute) =>
+	route._tag === "Agent" || route._tag === "Routine" || route._tag === "Memory" || route._tag === "Skills" ? route.params.agent : undefined
+
+const phoneQuery = "@container console (max-width: 639px)"
+const styles = stylex.create({
+	frame: { containerName: "console", containerType: "inline-size" },
+	root: { display: "grid", gridTemplateColumns: { default: "minmax(260px, 320px) minmax(0, 1fr)", [phoneQuery]: "minmax(0, 1fr)" },
+		height: "100%", minHeight: 0, backgroundColor: color.panel },
+	side: { minHeight: 0, minWidth: 0, borderInlineEndWidth: { default: 1, [phoneQuery]: 0 }, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
+	main: { display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 },
+	// a phone shows one: the list at home, the page anywhere else
+	hideOnPhone: { display: { default: "flex", [phoneQuery]: "none" } },
+	sideHideOnPhone: { display: { default: "block", [phoneQuery]: "none" } },
+})
 
 export const BotConsoleNoDeps = Html.component({
 	name: "BotConsole",
 	props: BotConsoleProps,
 	model: BotConsoleModel,
 	message: BotConsoleMessage,
-	queries: { bots: { query: ListBots, args: () => ({}) } },
-	restore: (model) => ({ ...model, starring: null }),
+	queries: { agents: { query: WatchAgents, args: () => ({}) } },
 }).make({
-	init: ($) => ({ route: $.props.route ?? BotConsoleRoute.Home(), now: clockStart, starring: null }),
+	init: ($) => ({ route: $.props.route ?? BotConsoleRoute.Home(), now: sampleNow, query: "", phone: false }),
 	subscriptions: ($) => [
 		Router.subscription(BotConsoleRoute, $.model.route, (route) => BotConsoleMessage.ChangedRoute({ route })),
 		clock((now) => BotConsoleMessage.Ticked({ now })),
@@ -93,68 +94,51 @@ export const BotConsoleNoDeps = Html.component({
 		ChangedRoute: ($, { route }) => $.evolve({ route }),
 		FollowedLink: ($, { href }) => Option.match(BotConsoleRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		Ticked: ($, { now }) => $.evolve({ now }),
-		ClickedStar: ($, { bot }) => {
-			if ($.model.starring !== null) return $.model
-			const step = $.evolve({ starring: bot }).run(MakePrimary.make({ bot }).pipe(Command.afterRefetch("3 seconds")))
-			// at `/`, the page shows the primary bot: keep the one on screen when the star moves
-			const shown = AsyncResult.getOrElse($.queries.bots, () => []).find((b) => b.primary)?.id
-			return $.model.route._tag === "Home" && shown !== undefined ? step.run(push(BotConsoleRoute.Chat({ params: { bot: shown } }))) : step
-		},
-		RequestedPrimary: ($, { bot }) => $.evolve({ starring: bot }).run(MakePrimary.make({ bot }).pipe(Command.afterRefetch("3 seconds"))),
-		CompletedMakePrimary: ($) => $.evolve({ starring: null }),
-		RequestedOpenBot: ($, { bot, page }) => $.run(push(BotConsoleRoute[page ?? "Chat"]({ params: { bot } }))),
+		UpdatedSearch: ($, { query }) => $.evolve({ query }),
+		ChangedWidth: ($, { phone }) => $.evolve({ phone }),
+		RequestedOpenAgent: ($, { agent, panel }) => $.run(push(
+			panel === "Memory" ? BotConsoleRoute.Memory({ params: { agent } })
+				: panel === "Skills" ? BotConsoleRoute.Skills({ params: { agent } })
+				: BotConsoleRoute.Agent({ params: { agent } }),
+		)),
+		RequestedNewAgent: ($) => $.run(push(BotConsoleRoute.New())),
 	},
-	view: (h, { route, now, starring }) => {
-		const result = h.queries.bots
-		const bots: ReadonlyArray<Bot> = AsyncResult.getOrElse(result, () => [])
-		const id = botOf(route) ?? bots.find((b) => b.primary)?.id
-		const bot = bots.find((b) => b.id === id)
-		const page: BotPage | undefined = route._tag === "Home" ? "Chat" : route._tag === "NotFound" ? undefined : route._tag
-		const notFound = (title: string, hint: string) => h.div.attrs(sx(frame.page)).children(Empty(h, {
-			heading: "h2", title, hint, actions: [h.a.attrs({ href: BotConsoleRoute.print(BotConsoleRoute.Home()) }).children("Go to your primary bot")],
-		}))
+	view: (h, { route, now, query, phone }) => {
+		const result = h.queries.agents
+		const agents = AsyncResult.getOrElse(result, () => [])
+		const open = agentOf(route) ?? (route._tag === "Home" && !phone ? agents[0]?.id : undefined)
+		const agent = agents.find((a) => a.id === open)
+		const home = route._tag === "Home"
+		const notFound = (title: string, hint: string) => Empty(h, { heading: "h2", title, hint, actions: [h.a.attrs({ href: homeHref }).children("See all agents")] })
 		const main = () => {
-			if (!AsyncResult.isSuccess(result)) return h.div.attrs(sx(frame.page)).children(Skeleton(h, { label: "Loading bots", shape: "rows", count: 6 }))
-			if (page === undefined) return notFound("Page not found", "This link doesn't match any page in the console.")
-			if (bot === undefined) return notFound("This bot doesn't exist", "It may have been removed, or the link is mistyped.")
-			const key = `${page}:${bot.id}`
-			switch (page) {
-				case "Chat": return ChatPage(h, { key, props: { bot, now } })
-				case "Skills": return SkillsPage(h, { key, props: { bot } })
-				case "Routines": return RoutinesPage(h, { key, props: { bot } })
-				case "Memory": return MemoryPage(h, { key, props: { bot } })
-				case "MemoryImport": return MemoryImportPage(h, { key, props: { bot } })
-				case "Settings": return BotSettingsPage(h, { key, props: { bot } })
+			if (!AsyncResult.isSuccess(result)) return Skeleton(h, { label: "Loading", shape: "rows", count: 6 })
+			switch (route._tag) {
+				case "New": return NewAgentPage(h, { key: "new" })
+				case "Plugins": return PluginsPage(h, { key: "plugins" })
+				case "NotFound": return notFound("Page not found", "This link doesn't match any page in the console.")
+				default:
+					if (agent === undefined) return home ? notFound("No agents yet", "Make one to get started.") : notFound("This agent doesn't exist", "It may have been deleted, or the link is mistyped.")
+					return AgentPage(h, { key: agent.id, props: { agent, agents, now, panel: panelOf(route) } })
 			}
 		}
-		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(
-			TemplateFrame(h, {
-				app: { name: "Operators", mark: "O", href: BotConsoleRoute.print(BotConsoleRoute.Home()) },
-				agentId: "bot-console-shell",
-				account: { name: me.name, meta: me.meta },
-				current: page,
-				sidebarTop: BotList(h, { bots, current: bot?.id, href: (b) => botHref("Chat", b), star: (b) => BotConsoleMessage.ClickedStar({ bot: b }), starring }),
-				sections: bot === undefined ? [] : [{
-					label: bot.name,
-					items: [
-						{ id: "Chat", label: "Chat", href: botHref("Chat", bot.id), icon: "chat" as const },
-						{ id: "Skills", label: "Skills", href: botHref("Skills", bot.id), icon: "spark" as const },
-						{ id: "Routines", label: "Routines", href: botHref("Routines", bot.id), icon: "clock" as const },
-						{ id: page === "MemoryImport" ? "MemoryImport" : "Memory", label: "Memory", href: botHref("Memory", bot.id), icon: "brain" as const },
-						{ id: "Settings", label: "Settings", href: botHref("Settings", bot.id), icon: "settings" as const },
-					],
-				}],
-				main: main(),
-			}),
+		return h.div.attrs(sx(frame.root, styles.frame)).onMount(FollowLinks()).children(
+			h.div.attrs(sx(styles.root)).onMount(TrackWidth({ at: 640 }).pipe(Mount.map((wide) => BotConsoleMessage.ChangedWidth({ phone: !wide })))).children(
+				h.div.attrs(sx(styles.side, !home && styles.sideHideOnPhone)).children(
+					AgentSidebar(h, {
+						agents, loading: !AsyncResult.isSuccess(result), current: agent?.id, now, query,
+						onQuery: (q) => BotConsoleMessage.UpdatedSearch({ query: q }), plugins: route._tag === "Plugins",
+					}),
+				),
+				h.div.attrs(sx(styles.main, home && styles.hideOnPhone)).children(main()),
+			),
+			AgentConfirm(h, {}),
 		)
 	},
 })
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
-export const BotConsoleApp = BotConsoleNoDeps.pipe(
-	Component.provide(Layer.mergeAll(ListBots.layer, MakePrimary.layer).pipe(Layer.provideMerge(BotsLive))),
-)
+export const BotConsoleApp = BotConsoleNoDeps.pipe(Component.provide(WatchAgents.layer.pipe(Layer.provideMerge(AgentsLive))))
 
-/** The whole app on its own in-memory Router, starting at `route` (the primary bot's chat by default). */
+/** The whole app on its own in-memory Router, starting at `route` (the agent list by default). */
 export const BotConsole = BotConsoleApp.pipe(Component.provide((props: { readonly route?: BotConsoleRoute | undefined }) =>
 	Router.memory({ routes: BotConsoleRoute, url: BotConsoleRoute.print(props.route ?? BotConsoleRoute.Home()) })))

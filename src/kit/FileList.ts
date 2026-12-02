@@ -1,0 +1,162 @@
+import type { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { type Style, sx } from "../Sx.ts"
+import { choice, color, font, motion, radius, space } from "../tokens.stylex.ts"
+
+// K-FILES: what an agent made or fetched, as files. `FileCard` is one file in a conversation: its
+// kind, its name, "12 pages · 1.2 MB", and a download. `FileList` is a task's files panel: every
+// file the work produced, newest first, each with the step that made it.
+//
+// Long names are cut in the middle, so "Board deck — FINAL v12.pdf" keeps its version and its
+// extension; the full name is the row's title.
+
+export interface FileItem {
+	readonly id: string
+	/** the file's name, with its extension */
+	readonly name: string
+	/** in bytes */
+	readonly size?: number
+	/** what else to say, before the size: "12 pages" */
+	readonly detail?: string
+	/** which step made it, or where it came from: "Downloaded from the bank" */
+	readonly source?: string
+	/** opens or downloads it */
+	readonly href?: string
+}
+
+const kinds = {
+	pdf: { label: "PDF", tone: "red" },
+	doc: { label: "DOC", tone: "blue" },
+	sheet: { label: "XLS", tone: "green" },
+	csv: { label: "CSV", tone: "green" },
+	md: { label: "MD", tone: "indigo" },
+	image: { label: "IMG", tone: "purple" },
+	text: { label: "TXT", tone: "gray" },
+	file: { label: "FILE", tone: "gray" },
+} as const
+type Kind = keyof typeof kinds
+
+/** A file's kind, from its extension. */
+export const fileKind = (name: string): Kind => {
+	const ext = /\.([a-z0-9]+)$/iu.exec(name)?.[1]?.toLowerCase() ?? ""
+	if (ext === "pdf") return "pdf"
+	if (["doc", "docx", "rtf", "odt"].includes(ext)) return "doc"
+	if (["xls", "xlsx", "numbers", "ods"].includes(ext)) return "sheet"
+	if (ext === "csv") return "csv"
+	if (["md", "markdown"].includes(ext)) return "md"
+	if (["png", "jpg", "jpeg", "gif", "webp", "heic", "svg"].includes(ext)) return "image"
+	if (["txt", "log", "json"].includes(ext)) return "text"
+	return "file"
+}
+
+/** "96 KB", "1.2 MB", in the reader's locale. */
+export const formatFileSize = (bytes: number, locale?: string) => {
+	// the units files are labelled with everywhere people see them, rather than Intl's "kB"
+	const units = ["KB", "MB", "GB"] as const
+	if (bytes < 1000) return new Intl.NumberFormat(locale, { style: "unit", unit: "byte", unitDisplay: "long" }).format(Math.max(0, Math.round(bytes)))
+	let value = bytes / 1024
+	let unit = 0
+	while (value >= 1000 && unit < units.length - 1) {
+		value /= 1024
+		unit++
+	}
+	return `${new Intl.NumberFormat(locale, { maximumFractionDigits: value < 10 ? 1 : 0 }).format(value)} ${units[unit]}`
+}
+
+const styles = stylex.create({
+	card: {
+		display: "flex", alignItems: "center", gap: space.lg, boxSizing: "border-box", width: "min(100%, 18rem)", minWidth: 0,
+		paddingBlock: space.md, paddingInlineStart: space.md, paddingInlineEnd: space.sm,
+		borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel,
+	},
+	kind: {
+		display: "grid", placeItems: "center", flexShrink: 0, width: 36, height: 36, borderRadius: radius.md,
+		fontSize: 9, fontWeight: 700, letterSpacing: "0.04em",
+	},
+	text: { display: "flex", flexDirection: "column", gap: 1, flexGrow: 1, minWidth: 0 },
+	// a name cut in the middle: the head shrinks with an ellipsis, the tail and extension stay
+	name: { display: "flex", minWidth: 0, fontSize: font.sm, fontWeight: 500, color: color.fg, whiteSpace: "nowrap" },
+	head: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
+	tail: { flexShrink: 0 },
+	meta: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	download: {
+		display: "grid", placeItems: "center", flexShrink: 0,
+		width: { default: 32, "@media (pointer: coarse)": 40 }, height: { default: 32, "@media (pointer: coarse)": 40 },
+		borderRadius: radius.md, color: { default: color.muted, ":hover": color.fg },
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
+		transform: { default: "none", ":active": "scale(0.94)" },
+	},
+	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
+	row: {
+		display: "flex", alignItems: "center", gap: space.lg, minWidth: 0, paddingBlock: space.md, paddingInline: space.md, borderRadius: radius.md,
+		color: color.fg, textDecoration: "none",
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+	},
+	empty: { margin: 0, paddingBlock: 40, paddingInline: space.xl, color: color.muted, fontSize: font.sm, textAlign: "center", lineHeight: 1.5 },
+})
+
+const tones = stylex.create({
+	red: { color: choice.red, backgroundColor: `color-mix(in srgb, ${choice.red} 12%, transparent)` },
+	blue: { color: choice.blue, backgroundColor: `color-mix(in srgb, ${choice.blue} 12%, transparent)` },
+	green: { color: choice.green, backgroundColor: `color-mix(in srgb, ${choice.green} 12%, transparent)` },
+	indigo: { color: choice.indigo, backgroundColor: `color-mix(in srgb, ${choice.indigo} 12%, transparent)` },
+	purple: { color: choice.purple, backgroundColor: `color-mix(in srgb, ${choice.purple} 12%, transparent)` },
+	gray: { color: choice.gray, backgroundColor: `color-mix(in srgb, ${choice.gray} 12%, transparent)` },
+})
+
+const KindTile = <M>(h: Html.H<M>, name: string) => {
+	const kind = kinds[fileKind(name)]
+	return h.span.attrs({ "aria-hidden": "true", ...sx(styles.kind, tones[kind.tone]) }).children(kind.label)
+}
+
+/** A file name cut in the middle: the head can shrink, the last few letters and extension can't. */
+const Name = <M>(h: Html.H<M>, name: string) => {
+	const dot = name.lastIndexOf(".")
+	const keep = Math.min(name.length, (dot > 0 ? name.length - dot : 0) + 5)
+	return h.span.attrs({ title: name, ...sx(styles.name) }).children(
+		h.span.attrs(sx(styles.head)).children(name.slice(0, name.length - keep)),
+		h.span.attrs(sx(styles.tail)).children(name.slice(name.length - keep)),
+	)
+}
+
+const metaOf = (file: FileItem, locale?: string) =>
+	[file.detail, file.size === undefined ? undefined : formatFileSize(file.size, locale)].filter((part) => part !== undefined && part !== "").join(" · ")
+
+const DownloadIcon = <M>(h: Html.H<M>) =>
+	h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round",
+		"stroke-linejoin": "round", "aria-hidden": "true" }).children(h.path.attr("d", "M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19h14"))
+
+/** One file as a card in a conversation, with a download. */
+export const FileCard = <M>(h: Html.H<M>, options: { readonly file: FileItem; readonly locale?: string; readonly style?: Style }) => {
+	const { file } = options
+	const meta = metaOf(file, options.locale)
+	return h.div.attrs(sx(styles.card, options.style)).children(
+		KindTile(h, file.name),
+		h.span.attrs(sx(styles.text)).children(Name(h, file.name), meta !== "" && h.span.attrs(sx(styles.meta)).children(meta)),
+		file.href !== undefined && h.a.attrs({ href: file.href, download: file.name, "aria-label": `Download ${file.name}`, title: "Download", ...sx(styles.download) })
+			.children(DownloadIcon(h)),
+	)
+}
+
+/** A task's files: what its work made or fetched, each with where it came from. */
+export const FileList = <M>(h: Html.H<M>, options: {
+	readonly label: string
+	readonly files: ReadonlyArray<FileItem>
+	/** shown with no files: what will appear here */
+	readonly empty?: string
+	readonly locale?: string
+}) =>
+	options.files.length === 0
+		? h.p.attrs(sx(styles.empty)).children(options.empty ?? "No files yet.")
+		: h.ul.attrs({ "aria-label": options.label, ...sx(styles.list) }).children(options.files.map((file) => {
+			const meta = [file.source, metaOf(file, options.locale)].filter((part) => part !== undefined && part !== "").join(" · ")
+			const body = [KindTile(h, file.name), h.span.attrs(sx(styles.text)).children(Name(h, file.name), meta !== "" && h.span.attrs(sx(styles.meta)).children(meta))]
+			return h.li.key(file.id).children(
+				file.href === undefined
+					? h.div.attrs(sx(styles.row)).children(...body)
+					: h.a.attrs({ href: file.href, download: file.name, ...sx(styles.row) }).children(...body),
+			)
+		}))
