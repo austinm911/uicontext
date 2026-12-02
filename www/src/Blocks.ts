@@ -29,6 +29,12 @@ const previews = {
 	pricing: Component.lazy("PricingPreview", () => import("./block-previews/saas/Billing.ts").then((m) => m.PricingPreview)),
 	checkout: Component.lazy("CheckoutPreview", () => import("./block-previews/saas/Billing.ts").then((m) => m.CheckoutPreview)),
 	billing: Component.lazy("BillingPreview", () => import("./block-previews/saas/Billing.ts").then((m) => m.BillingPreview)),
+	"profile-settings": Component.lazy("ProfileSettingsPreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.ProfileSettingsPreview)),
+	"security-settings": Component.lazy("SecuritySettingsPreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.SecuritySettingsPreview)),
+	"notification-settings": Component.lazy("NotificationSettingsPreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.NotificationSettingsPreview)),
+	"team-settings": Component.lazy("TeamSettingsPreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.TeamSettingsPreview)),
+	"api-keys": Component.lazy("ApiKeysPreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.ApiKeysPreview)),
+	"danger-zone": Component.lazy("DangerZonePreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.DangerZonePreview)),
 } as const satisfies Record<BlockSlug, unknown>
 
 export const preloadBlockDemo = (slug: BlockSlug): Promise<void> => previews[slug].preload()

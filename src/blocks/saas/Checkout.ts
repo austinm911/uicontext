@@ -195,7 +195,7 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.xxl, fontWeight: 600, letterSpacing: "-0.02em" },
 	fieldset: { display: "grid", gap: space.lg, margin: 0, padding: 0, borderWidth: 0, minWidth: 0 },
 	legend: { padding: 0, marginBottom: space.md, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
-	pair: { display: "grid", gap: space.lg, gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 480px)": "repeat(2, minmax(0, 1fr))" } },
+	pair: { display: "grid", gap: space.lg, alignItems: "start", gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 480px)": "repeat(2, minmax(0, 1fr))" } },
 	cardBox: {
 		display: "grid",
 		gap: space.lg,
