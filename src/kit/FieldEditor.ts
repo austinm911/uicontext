@@ -123,6 +123,10 @@ export const FieldEditorMessage = UiSchema.TaggedEnum({
 	ClickedMoveChoiceUp: { index: Schema.Number },
 	ClickedMoveChoiceDown: { index: Schema.Number },
 	ClickedRemoveChoice: { index: Schema.Number },
+	/** Enter adds a choice below, Backspace on an empty one removes it, Alt+Up/Down moves it */
+	PressedChoiceKey: { index: Schema.Number, key: Schema.String, alt: Schema.Boolean },
+	/** a choice dragged by its handle onto another's row: before it, or after it in its lower half */
+	DroppedChoice: { from: Schema.Number, to: Schema.Number, after: Schema.Boolean },
 	PickedNumberStyle: { style: NumberFormat.fields.style },
 	PickedCurrency: { currency: Schema.String },
 	PickedDecimals: { decimals: Schema.NullOr(Schema.Number) },
@@ -392,6 +396,57 @@ const moveIn = <A>(list: ReadonlyArray<A>, from: number, to: number): ReadonlyAr
 	return next
 }
 
+/**
+ * What saving does to values people already entered, when the field changes kind or loses choices:
+ * one sentence each, so the person knows before they save. Empty when nothing is lost.
+ */
+export const conversionNotes = (draft: FieldDraft, field: Property | null): ReadonlyArray<string> => {
+	if (field === null) return []
+	const notes: Array<string> = []
+	const from = field.kind
+	const to = draft.kind
+	const choice = (k: PropertyKind) => k === "select" || k === "multiSelect"
+	if (from !== to) {
+		const was = kindLabel[from].toLowerCase()
+		const now = kindLabel[to].toLowerCase()
+		if (isComputedKind(to)) notes.push(`Every value is replaced by the ${now}'s result. Values typed in by hand are lost.`)
+		else if (isComputedKind(from)) notes.push(`Values stop updating. Each record keeps what the ${was} last gave, as ${now}.`)
+		else if (from === "multiSelect" && to === "select") notes.push("Records with more than one choice keep only the first.")
+		else if (from === "select" && to === "multiSelect") notes.push("Each record keeps its choice.")
+		else if (choice(from) && to === "text") notes.push("Each record keeps its choices as text.")
+		else if (from === "text" && choice(to)) notes.push("Each distinct value becomes a choice. Empty values stay empty.")
+		else if (to === "checkbox") notes.push("Values that aren't yes, true or 1 become unchecked.")
+		else if (to === "number" || to === "rating") notes.push(`Values that aren't numbers are cleared.`)
+		else if (to === "date") notes.push("Values that aren't dates are cleared.")
+		else if (to === "relation" || from === "relation") notes.push(`Links can't convert to ${now}. Every value is cleared.`)
+		else if (to === "person" || from === "person") notes.push("Values that don't match a member are cleared.")
+		else if (to === "attachment" || from === "attachment") notes.push(`Values that aren't links are cleared.`)
+		else if (to !== "text") notes.push(`Values that can't be read as ${now} are cleared.`)
+	}
+	if (choice(from) && choice(to)) {
+		const kept = new Set(draft.options.map((o) => o.value).filter((v) => v !== ""))
+		const removed = (field.options ?? []).filter((o) => !kept.has(o.value))
+		if (removed.length > 0) {
+			const names = removed.map((o) => o.label)
+			const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
+			notes.push(`Records set to ${list} will have ${removed.length === 1 ? "that choice" : "those choices"} cleared.`)
+		}
+	}
+	if (from === "relation" && to === "relation" && field.relation !== undefined && field.relation.target !== draft.target) {
+		notes.push("Linking to another collection clears every existing link.")
+	}
+	if (from === "relation" && to === "relation" && field.relation?.multiple !== false && !draft.multiple) {
+		notes.push("Records linked to more than one record keep only the first link.")
+	}
+	if (from === "rating" && to === "rating" && (field.max ?? 5) > draft.max) {
+		notes.push(`Ratings above ${draft.max} become ${draft.max}.`)
+	}
+	return notes
+}
+
+const ChoiceInput = Html.ref("FieldEditor.choice", "input")
+const CHOICE_DRAG = "application/x-field-choice"
+
 // a choice's color swatches are one radio group: the picked swatch is its one Tab stop, and the keys
 // move the pick, wrapping at either end
 const Swatch = Html.ref("FieldEditor.swatch", "button")
@@ -516,8 +571,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,
-		width: 28,
-		height: 28,
+		width: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: 28, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 1,
 		borderStyle: "solid",
@@ -553,8 +608,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,
-		width: 28,
-		height: 28,
+		width: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: 28, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.md,
@@ -614,6 +669,33 @@ const styles = stylex.create({
 		backgroundColor: `color-mix(in srgb, ${color.danger} 10%, ${color.panel})`,
 		color: color.danger,
 		fontSize: font.sm,
+	},
+	warning: {
+		display: "flex",
+		flexDirection: "column",
+		gap: space.xs,
+		paddingBlock: space.sm,
+		paddingInline: space.md,
+		borderRadius: radius.md,
+		borderInlineStartWidth: 3,
+		borderInlineStartStyle: "solid",
+		borderInlineStartColor: color.warning,
+		backgroundColor: `color-mix(in srgb, ${color.warning} 9%, ${color.panel})`,
+	},
+	warningTitle: { margin: 0, color: color.fg, fontSize: font.sm, fontWeight: 600 },
+	warningText: { margin: 0, color: color.fg, fontSize: font.sm, lineHeight: 1.5 },
+	handle: {
+		// a finger reorders with the arrow buttons
+		display: { default: "inline-flex", "@media (pointer: coarse)": "none" },
+		alignItems: "center",
+		justifyContent: "center",
+		flexShrink: 0,
+		width: 16,
+		height: 28,
+		color: color.faint,
+		fontSize: font.sm,
+		cursor: { default: "grab", ":active": "grabbing" },
+		userSelect: "none",
 	},
 	footer: { display: "flex", alignItems: "center", gap: space.sm, width: "100%", flexWrap: "wrap" },
 	spacer: { flexGrow: 1, flexShrink: 1, flexBasis: "auto" },
@@ -715,6 +797,38 @@ export const FieldEditor = Html.component({
 			ClickedMoveChoiceUp: ({ index }) => edit({ options: moveIn(model.draft.options, index, index - 1) }),
 			ClickedMoveChoiceDown: ({ index }) => edit({ options: moveIn(model.draft.options, index, index + 1) }),
 			ClickedRemoveChoice: ({ index }) => edit({ options: model.draft.options.filter((_, i) => i !== index) }),
+			PressedChoiceKey: ({ index, key, alt }) => {
+				if (busy) return $.model
+				const options = model.draft.options
+				const option = options[index]
+				if (option === undefined) return $.model
+				const focus = (at: number) => HtmlCommand.focus(ChoiceInput.at(String(at)), silent)
+				if (key === "Enter") {
+					// a list of choices is typed one after another, as a list is
+					const next = [
+						...options.slice(0, index + 1),
+						{ value: "", label: "", tone: optionTones[options.length % optionTones.length]! },
+						...options.slice(index + 1),
+					]
+					return edit({ options: next }).run(focus(index + 1))
+				}
+				if (key === "Backspace" && option.label === "" && options.length > 1) {
+					return edit({ options: options.filter((_, i) => i !== index) }).run(focus(Math.max(0, index - 1)))
+				}
+				if (alt && (key === "ArrowUp" || key === "ArrowDown")) {
+					const to = index + (key === "ArrowUp" ? -1 : 1)
+					if (to < 0 || to >= options.length) return $.model
+					return edit({ options: moveIn(options, index, to) }).run(focus(to))
+				}
+				return $.model
+			},
+			DroppedChoice: ({ from, to, after }) => {
+				const options = model.draft.options
+				if (busy || options[from] === undefined || options[to] === undefined) return $.model
+				const target = after ? to : to - 1
+				const at = from <= target ? target : target + 1
+				return edit({ options: moveIn(options, from, Math.max(0, Math.min(options.length - 1, at))) })
+			},
 			PickedNumberStyle: ({ style }) =>
 				edit({
 					format: {
@@ -795,6 +909,7 @@ export const FieldEditor = Html.component({
 		const titleId = h.id("title")
 		const id = (part: string) => h.id(part)
 		const others = props.fields.filter((f) => f.key !== props.field?.key)
+		const notes = conversionNotes(draft, props.field)
 
 		const kindEntries: ReadonlyArray<MenuEntry> = kindGroups.flatMap(({ group, label, kinds }, i): ReadonlyArray<MenuEntry> => [
 			...(i === 0 ? [] : [{ _tag: "Separator" } as const]),
@@ -886,7 +1001,25 @@ export const FieldEditor = Html.component({
 								const tone = option.tone ?? "gray"
 								const swatchesId = id(`tone-${index}`)
 								const name = option.label.trim() === "" ? `Choice ${index + 1}` : option.label
-								return h.li.key(`${index}`).attrs(sx(styles.choice)).children(
+								return h.li
+									.key(`${index}`)
+									.attrs(sx(styles.choice))
+									.dropTarget({ accepts: [CHOICE_DRAG], dropEffect: "move" })
+									.on("drop", ({ data, y, height }) => {
+										const from = Number(data[CHOICE_DRAG])
+										return Number.isInteger(from) && from !== index
+											? FieldEditorMessage.DroppedChoice({ from, to: index, after: y > height / 2 })
+											: undefined
+									})
+									.children(
+									h.span
+										.attrs({
+											"aria-hidden": "true",
+											title: "Drag to reorder",
+											...sx(styles.handle),
+										})
+										.draggable({ [CHOICE_DRAG]: String(index) }, { effectAllowed: "move" })
+										.children("⠿"),
 									PopoverTrigger(h, { target: swatchesId, style: styles.swatchButton })
 										.attrs({ "aria-label": `Color of ${name}: ${toneNames[tone]}` })
 										.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, toneColor[tone]) })),
@@ -924,9 +1057,29 @@ export const FieldEditor = Html.component({
 										],
 									}),
 									Input(h, { invalid: problems.choices !== undefined && option.label.trim() === "", style: styles.choiceInput })
-										.attrs({ type: "text", placeholder: `Choice ${index + 1}`, "aria-label": `Choice ${index + 1}`, readonly: busy ? "" : undefined })
+										.ref(ChoiceInput.at(String(index)))
+										.attrs({
+											type: "text",
+											placeholder: `Choice ${index + 1}`,
+											"aria-label": `Choice ${index + 1}`,
+											"aria-keyshortcuts": "Enter Alt+ArrowUp Alt+ArrowDown",
+											enterkeyhint: "next",
+											readonly: busy ? "" : undefined,
+										})
 										.value(option.label)
-										.on("input", ({ value }) => FieldEditorMessage.UpdatedChoiceLabel({ index, label: value })),
+										.on("input", ({ value }) => FieldEditorMessage.UpdatedChoiceLabel({ index, label: value }))
+										.on(
+											"keydown",
+											({ key, alt, composing }) =>
+												composing
+													? undefined
+													: key === "Enter" ||
+														  (alt && (key === "ArrowUp" || key === "ArrowDown")) ||
+														  (key === "Backspace" && option.label === "" && draft.options.length > 1)
+														? FieldEditorMessage.PressedChoiceKey({ index, key, alt })
+														: undefined,
+											{ preventDefault: true },
+										),
 									h.button
 										.attrs({
 											type: "button",
@@ -958,6 +1111,7 @@ export const FieldEditor = Html.component({
 							}),
 						),
 						problems.choices !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(problems.choices),
+						h.p.attrs(sx(styles.hint)).children("Enter adds the next choice. Drag ⠿ or press Alt+↑ ↓ to reorder."),
 						draft.options.some((o) => o.label.trim() !== "") &&
 							h.div.attrs({ "aria-label": "Preview", ...sx(styles.pills) }).children(
 								...draft.options
@@ -1163,6 +1317,11 @@ export const FieldEditor = Html.component({
 								),
 								settings,
 								resultFormat && numberFormat("Result format"),
+								notes.length > 0 &&
+									h.div.attrs({ role: "status", ...sx(styles.warning) }).children(
+										h.p.attrs(sx(styles.warningTitle)).children("When you save"),
+										...notes.map((note, i) => h.p.key(String(i)).attrs(sx(styles.warningText)).children(note)),
+									),
 								model.refused !== null && h.p.attrs({ role: "alert", ...sx(styles.alert) }).children(model.refused),
 							),
 						]),
