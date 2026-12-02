@@ -1,4 +1,7 @@
-import { defaultView, type FieldShortcut, type Item, type Property, type SavedView } from "../../domain/Record.ts"
+import type { Actor } from "../../domain/Actor.ts"
+import { defaultView, type FieldShortcut, type Item, type Property, type SavedView, type Value } from "../../domain/Record.ts"
+import type { ThreadMessage } from "../../kit/Thread.ts"
+import type { ProposedChange } from "../AssistantPanel.ts"
 
 // A small CRM base: companies and the people at them, linked both ways. Every field kind shows up
 // somewhere, and each table has saved views over several layouts, the companies' intake form among them.
@@ -254,4 +257,63 @@ export const companyShortcuts: ReadonlyArray<FieldShortcut> = [
 export const contactShortcuts: ReadonlyArray<FieldShortcut> = [
 	{ key: "o", field: "owner" },
 	{ key: "e", field: "engagement" },
+]
+
+// --- the assistant ---------------------------------------------------------------------------------
+// What the base's assistant proposes after reviewing the pipeline. Each change shows as an inline
+// value change, links to its record, and maps to one edit the app applies (or puts back on Undo).
+
+export const crmAssistant: Actor = { id: "relay", name: "Relay", kind: "agent" }
+export const crmMe: Actor = { id: "iris", name: "Iris Chen", kind: "person" }
+
+/** The edit behind each proposal: the record, the field, and its value before and after. */
+export interface AssistantEdit {
+	readonly dataset: "Companies" | "Contacts"
+	readonly item: string
+	readonly key: string
+	readonly before: Value
+	readonly after: Value
+}
+
+export const assistantEdits: Readonly<Record<string, AssistantEdit>> = {
+	"fieldwork-won": { dataset: "Companies", item: "c1", key: "stage", before: "negotiation", after: "won" },
+	"northline-arr": { dataset: "Companies", item: "c3", key: "arr", before: null, after: 64000 },
+	"harbor-won": { dataset: "Companies", item: "c7", key: "stage", before: "lost", after: "won" },
+	"grace-role": { dataset: "Contacts", item: "p6", key: "role", before: "Engineering Manager", after: "Director of Engineering" },
+	"paperplane-owner": { dataset: "Companies", item: "c5", key: "owner", before: "theo", after: "lena" },
+}
+
+export const assistantChanges: ReadonlyArray<ProposedChange> = [
+	{
+		id: "fieldwork-won", title: "Mark Fieldwork as Won", status: "proposed",
+		target: { id: "fieldwork-won", label: "Fieldwork · Stage" },
+		change: { _tag: "Diff", kind: "text", before: "Negotiation", after: "Won" },
+	},
+	{
+		id: "northline-arr", title: "Fill the missing ARR for Northline", status: "proposed",
+		target: { id: "northline-arr", label: "Northline · ARR" },
+		change: { _tag: "Diff", kind: "text", before: "No ARR", after: "$64,000" },
+	},
+	{
+		id: "grace-role", title: "Update Grace Liu's title from her signature", status: "proposed",
+		target: { id: "grace-role", label: "Grace Liu · Role" },
+		change: { _tag: "Diff", kind: "text", before: "Engineering Manager", after: "Director of Engineering" },
+	},
+	{
+		id: "harbor-won", title: "Reopen Harbor & Pine as Won", status: "proposed",
+		target: { id: "harbor-won", label: "Harbor & Pine · Stage" },
+		change: { _tag: "Diff", kind: "text", before: "Lost", after: "Won" },
+	},
+	{
+		id: "paperplane-owner", title: "Hand Paper Plane to Lena", status: "proposed",
+		target: { id: "paperplane-owner", label: "Paper Plane · Owner" },
+		change: { _tag: "Suggestion", field: "Owner", value: { value: "lena", label: "Lena Ortiz" },
+			reason: "Lena owns the other education accounts, and Theo is over his book." },
+	},
+]
+
+export const assistantGreeting: ReadonlyArray<ThreadMessage> = [
+	{ id: "ask-0", actor: crmMe, at: "2026-11-30T13:30:00.000Z", body: "Clean up the pipeline before Monday's forecast." },
+	{ id: "answer-0", actor: crmAssistant, at: "2026-11-30T13:30:00.000Z", reasoning: { seconds: 7 },
+		body: "Fieldwork signed on Friday and Northline's ARR is in their order form. Grace Liu's signature has a new title, and Harbor & Pine replied that they want to proceed after all." },
 ]

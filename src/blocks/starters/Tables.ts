@@ -2,7 +2,8 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Button } from "../../Button.ts"
+import { AssistantMode, AssistantPanel, ProposedChange } from "../AssistantPanel.ts"
+import { Button, Toggle } from "../../Button.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../../Dialog.ts"
 import { accepted, Outcome, refused } from "../../domain/Outcome.ts"
 import { Item, Property, SavedView, type Value, View } from "../../domain/Record.ts"
@@ -19,9 +20,15 @@ import { FormView } from "../../kit/FormView.ts"
 import { List } from "../../kit/List.ts"
 import { Edit, TITLE } from "../../kit/Property.ts"
 import { Table } from "../../kit/Table.ts"
-import { StarterIcon, StarterLink, StarterShell, starter } from "./StarterShell.ts"
+import { ThreadMessage } from "../../kit/Thread.ts"
+import { StarterIcon, StarterLink, StarterShell, sampleNow, starter } from "./StarterShell.ts"
 import {
+	assistantChanges,
+	assistantEdits,
+	assistantGreeting,
 	companiesSeed,
+	crmAssistant,
+	crmMe,
 	companyFields,
 	companyShortcuts,
 	companyViews,
@@ -63,6 +70,13 @@ const Message = UiSchema.TaggedEnum({
 	ClosedRecord: {},
 	DraftedTitle: { title: Schema.String },
 	SubmittedCreate: {},
+	ToggledAssistant: {},
+	PickedAssistantMode: { mode: AssistantMode },
+	SentAssistant: { text: Schema.String },
+	AcceptedAssistantChanges: { changes: Schema.Array(Schema.String), request: Schema.String },
+	UndidAssistantChange: { change: Schema.String, request: Schema.String },
+	DismissedAssistantChange: { change: Schema.String, request: Schema.String },
+	OpenedAssistantTarget: { change: Schema.String },
 })
 type Message = typeof Message.Type
 
@@ -73,6 +87,12 @@ const styles = stylex.create({
 	scroll: { overflowY: "auto" },
 	months: { position: "absolute", insetBlockStart: space.lg, insetInlineEnd: space.lg, display: "flex", gap: space.xs, zIndex: 1 },
 	detail: { padding: space.xl, paddingBottom: 0 },
+	// the assistant docks beside the record view; under it in a narrow frame
+	dock: { display: "flex", flexDirection: { default: "row", "@container (max-width: 760px)": "column" }, minWidth: 0 },
+	docked: { flexGrow: 1, minWidth: 0 },
+	assistant: { flexShrink: 0, width: { default: "min(360px, 42%)", "@container (max-width: 760px)": "auto" }, height: 560,
+		borderInlineStartWidth: { default: 1, "@container (max-width: 760px)": 0 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
+		borderBlockStartWidth: { default: 0, "@container (max-width: 760px)": 1 }, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	people: { display: "grid", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	person: { display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.md, paddingBlock: space.sm,
 		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, fontSize: font.sm },
@@ -222,6 +242,11 @@ export const Tables = Html.component({
 		creating: Schema.NullOr(Schema.Struct({ group: Schema.optional(Schema.String) })),
 		draft: Schema.String,
 		next: Schema.Number,
+		/** the assistant beside the records: open, its mode, the conversation, and what it proposes */
+		assistant: Schema.Struct({
+			open: Schema.Boolean, mode: AssistantMode, messages: Schema.Array(ThreadMessage),
+			changes: Schema.Array(ProposedChange), outcomes: Schema.Array(Outcome),
+		}),
 	}),
 	message: Message,
 	restore: false,
@@ -243,6 +268,7 @@ export const Tables = Html.component({
 		creating: null,
 		draft: "",
 		next: 1,
+		assistant: { open: false, mode: "build", messages: assistantGreeting, changes: assistantChanges, outcomes: [] },
 	}),
 	update: {
 		SwitchedDataset: ($, { dataset }) => {
@@ -293,6 +319,49 @@ export const Tables = Html.component({
 			return reason !== null
 				? $.evolve({ outcomes: (o) => [...o.slice(-40), refused(request, reason)] })
 				: $.evolve({ data: applyEdit(data, dataset, item, key, value), outcomes: (o) => [...o.slice(-40), accepted(request)] })
+		},
+		ToggledAssistant: ($) => $.evolve({ assistant: (a) => ({ ...a, open: !a.open }) }),
+		PickedAssistantMode: ($, { mode }) => $.evolve({ assistant: (a) => ({ ...a, mode }) }),
+		// the sample answers at once; connect your agent service to reply and propose for real
+		SentAssistant: ($, { text }) => $.evolve({ assistant: (a) => ({ ...a, messages: [...a.messages,
+			{ id: `ask-${a.messages.length}`, actor: crmMe, at: sampleNow, body: text },
+			{ id: `answer-${a.messages.length}`, actor: crmAssistant, at: sampleNow, body: a.mode === "build"
+				? "The proposals below cover what I found. Accept the ones you agree with."
+				: `${$.model.data.Companies.filter((c) => c.values["stage"] === "negotiation").length} companies are in negotiation; the biggest is Wayfinder at $240,000.` }] }) }),
+		// each accepted change goes through the same rules as an edit in the grid: Won needs a contract
+		AcceptedAssistantChanges: ($, { changes, request }) => {
+			let data = $.model.data
+			const applied: Array<string> = []
+			let reason: string | null = null
+			for (const id of changes) {
+				const edit = assistantEdits[id]
+				if (edit === undefined || $.model.assistant.changes.find((c) => c.id === id)?.status !== "proposed") continue
+				const refusedWhy = refusal(data, edit.dataset, edit.item, edit.key, edit.after)
+				if (refusedWhy !== null) { reason ??= refusedWhy; continue }
+				data = applyEdit(data, edit.dataset, edit.item, edit.key, edit.after)
+				applied.push(id)
+			}
+			return $.evolve({ data, assistant: (a) => ({ ...a,
+				outcomes: [...a.outcomes.slice(-40), reason === null ? accepted(request) : refused(request, reason)],
+				changes: a.changes.map((c) => applied.includes(c.id) ? { ...c, status: "accepted" as const } : c) }) })
+		},
+		UndidAssistantChange: ($, { change, request }) => {
+			const edit = assistantEdits[change]
+			if (edit === undefined) return $.model
+			return $.evolve({ data: applyEdit($.model.data, edit.dataset, edit.item, edit.key, edit.before), assistant: (a) => ({ ...a,
+				outcomes: [...a.outcomes.slice(-40), accepted(request)],
+				changes: a.changes.map((c) => c.id === change ? { ...c, status: "undone" as const } : c) }) })
+		},
+		DismissedAssistantChange: ($, { change, request }) => $.evolve({ assistant: (a) => ({ ...a,
+			outcomes: [...a.outcomes.slice(-40), accepted(request)],
+			changes: a.changes.map((c) => c.id === change && c.status === "proposed" ? { ...c, status: "dismissed" as const } : c) }) }),
+		// following a change's link opens its record, in its own table
+		OpenedAssistantTarget: ($, { change }) => {
+			const edit = assistantEdits[change]
+			if (edit === undefined) return $.model
+			if (edit.dataset === $.model.dataset) return $.evolve({ opened: edit.item })
+			const first = $.model.views[edit.dataset][0]
+			return $.evolve({ dataset: edit.dataset, active: first?.id ?? null, view: first?.view ?? $.model.view, query: "", opened: edit.item, formOutcome: null })
 		},
 		RequestedAction: ($, { action, items }) =>
 			action === "delete" ? $.evolve({ data: removeRecords($.model.data, $.model.dataset, items), opened: null }) : $.model,
@@ -393,6 +462,7 @@ export const Tables = Html.component({
 			actions: [
 				h.div.attrs(sx(styles.search)).children(Input(h, { style: starter.control }).attrs({ type: "search", "aria-label": `Search ${dataset.toLowerCase()}`,
 					placeholder: `Search ${dataset.toLowerCase()}…` }).value(query).on("input", ({ value }) => Message.SearchedRecords({ query: value }))),
+				Toggle(h, { pressed: model.assistant.open, size: "sm" }).on("click", Message.ToggledAssistant()).children(StarterIcon(h, "chat"), "Assistant"),
 				Button(h, { size: "sm", tone: "primary" }).on("click", Message.RequestedCreate({})).children(StarterIcon(h, "plus"), `New ${one}`),
 			],
 			children: [
@@ -408,7 +478,25 @@ export const Tables = Html.component({
 						RequestedEditField: ({ key }) => Message.RequestedEditField({ key }),
 					},
 				})),
-				framed,
+				// one frame whether the assistant is open or not, so the record view keeps its place
+				h.div.attrs(sx(styles.dock)).children(
+					h.div.attrs(sx(styles.docked)).children(framed),
+					model.assistant.open && h.div.attrs(sx(styles.assistant)).children(AssistantPanel(h, {
+							key: "assistant",
+							props: { agent: crmAssistant, me: crmMe.id, mode: model.assistant.mode, messages: model.assistant.messages,
+								changes: model.assistant.changes, outcomes: model.assistant.outcomes, context: "Customer CRM" },
+							onEmit: {
+								RequestedMode: ({ mode }) => Message.PickedAssistantMode({ mode }),
+								Sent: ({ text }) => Message.SentAssistant({ text }),
+								RequestedStop: () => undefined,
+								RequestedAccept: ({ change, request }) => Message.AcceptedAssistantChanges({ changes: [change], request }),
+								RequestedAcceptAll: ({ changes, request }) => Message.AcceptedAssistantChanges({ changes, request }),
+								RequestedUndo: ({ change, request }) => Message.UndidAssistantChange({ change, request }),
+								RequestedDismiss: ({ change, request }) => Message.DismissedAssistantChange({ change, request }),
+								RequestedOpenTarget: ({ change }) => Message.OpenedAssistantTarget({ change }),
+							},
+						})),
+				),
 				FieldEditor(h, {
 					props: { open: model.editingField !== null, field: editing, fields, outcome: model.fieldOutcome, can: ["delete"], locale: "en-US",
 						targets: Dataset.literals.map((name) => ({ value: name, label: name, fields: model.fields[name] })) },
