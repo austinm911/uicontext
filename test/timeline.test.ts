@@ -166,7 +166,7 @@ describe("Timeline", () => {
 		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Timeline, props()))
 		expect(html).toContain('role="grid"')
 		expect(html).toContain('aria-label="Project 1: Dec 1 to Dec 10"')
-		expect(html).toContain('aria-label="Project 3: no dates"')
+		expect(html).toContain('aria-label="Project 3: no dates. Press an arrow key to schedule it"')
 		expect(html.match(/tabindex="0"/gu)?.length).toBe(1)
 	})
 

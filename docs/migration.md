@@ -236,3 +236,6 @@ toasts and popups drawn above an open dialog stay visible and usable. Its option
 | Data Grid | new props `freezable` ("Freeze up to here" in a column's menu) and `movable` (drag a header, or Alt+Shift+Arrow); both ask with `RequestedView` | pass them to offer the features |
 | Record Detail | new `position` prop and `RequestedOpen` event for the previous and next record; new `activity` slot | add `RequestedOpen` to `onEmit` |
 | Fields | the item is the value display (`ValueView`); editing a record's fields lives in Record Detail and the Data Grid | nothing |
+| Timeline | a toolbar with Earlier, Today, Later and a Days, Weeks, Months switch emits new events `RequestedRange` and `RequestedScale`; an undated row offers Schedule | add both handlers to `onEmit` and pass the range and scale back |
+| Board | new props `limits` (work-in-progress limits per column) and `quickAdd`; columns fold; an empty column offers to add | nothing |
+| Calendar, Gallery | drag or Alt+Arrow reschedules a calendar chip; `create` adds on a day; a gallery card opens as a whole and shows an initial without a cover | nothing |
