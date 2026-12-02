@@ -142,6 +142,9 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		runs: ["Run History", "Every run of an automation, its status, and each step's result.", "src/kit/Runs.ts"],
 		routine: ["Routines", "Schedules and triggers that start an agent or an automation, and one routine's detail.", "src/kit/Routine.ts", "src/kit/RoutineEditor.ts"],
 	},
+	Canvas: {
+		"canvas-viewport": ["Canvas", "An infinite canvas: pan and zoom, shapes, selection with resize and rotate handles, smart guides, drawing tools, cursors and comment pins.", "src/canvas/Viewport.ts", "src/canvas/Editor.ts"],
+	},
 	Workspace: {
 		session: ["Sign-in", "Sign in, accept an invitation and manage sessions.", "src/kit/Session.ts"],
 		settings: ["Settings", "A settings page with sections, fields and a save bar.", "src/kit/Settings.ts"],

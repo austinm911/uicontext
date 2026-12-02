@@ -40,7 +40,7 @@ export const zoomAt = (camera: Camera, anchor: Point, zoom: number): Camera => {
 
 /** A wheel or pinch delta as a zoom factor: smooth, and the same speed in and out. */
 export const wheelZoom = (camera: Camera, anchor: Point, deltaY: number): Camera =>
-	zoomAt(camera, anchor, camera.zoom * Math.exp(-deltaY * 0.01))
+	zoomAt(camera, anchor, camera.zoom * Math.exp(-Math.max(-40, Math.min(40, deltaY)) * 0.01))
 
 /** The next zoom stop above (1) or below (-1) the current zoom. */
 export const stepZoom = (zoom: number, direction: 1 | -1) => {

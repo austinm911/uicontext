@@ -640,6 +640,18 @@ export const runCommand = (
 	}
 }
 
+// --- authoring ----------------------------------------------------------------------------------
+
+/**
+ * Children written relative to their frame, placed in world units: handy for seed data.
+ *
+ *   inFrame(home, [{ id: "title", kind: "text", name: "Title", x: 24, y: 72, w: 200, h: 40, text: "Today" }])
+ */
+export const inFrame = (frame: Shape, children: ReadonlyArray<Shape>): ReadonlyArray<Shape> => [
+	frame,
+	...children.map((c) => ({ ...c, parent: c.parent ?? frame.id, x: c.x + frame.x, y: c.y + frame.y })),
+]
+
 // --- names ----------------------------------------------------------------------------------------
 
 const kindNames: Record<ShapeKind, string> = {
