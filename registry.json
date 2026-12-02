@@ -2050,6 +2050,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/Toast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Toast.ts"
+        },
+        {
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
@@ -2093,6 +2098,11 @@
           "path": "src/kit/Property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
+        },
+        {
+          "path": "src/kit/RecordKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RecordKeys.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -2477,7 +2487,7 @@
       "name": "property",
       "type": "registry:item",
       "title": "Fields",
-      "description": "A record's fields as labels and values you can edit.",
+      "description": "Each field kind's value as records show it: pills, people, stars, money, dates, files and links.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
         "@stylexjs/stylex@0.19.2",
@@ -2668,6 +2678,26 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -2688,9 +2718,19 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/kit/Filter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Filter.ts"
         },
         {
           "path": "src/kit/FormView.ts",
