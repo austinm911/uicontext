@@ -182,17 +182,111 @@ const eventsFrom = (object: T.ObjectExpression, source: string, spread: Spread =
 		return [{ name, type, required: false, default: null, description: commentOf(p) }]
 	})
 
-const interfaceRows = (body: T.TSInterfaceBody, source: string): ReadonlyArray<ApiRow> =>
+/**
+ * What a view function's option types mean to a reader: a type parameter shows its constraint
+ * (`C extends View.Children<M>` reads `View.Children`), and `keyof typeof styles` or
+ * `Exclude<keyof typeof styles, "base">` show the keys they stand for.
+ */
+interface TypeContext {
+	/** Each type parameter of the function, with its constraint when it has one. */
+	readonly params: ReadonlyMap<string, T.TSType | null>
+	/** The file's top-level declarations, for `keyof typeof name`. */
+	readonly declarations: ReadonlyMap<string, T.Expression>
+	/** The file's type aliases, so `Size` reads `"sm" | "md"`. */
+	readonly aliases: ReadonlyMap<string, T.TSType>
+	/** A value by name, from this file or one it imports from, so `Size` from `Schema.Literals([…])` reads its literals. */
+	readonly lookup: (name: string) => T.Expression | undefined
+}
+
+const noContext: TypeContext = { params: new Map(), declarations: new Map(), aliases: new Map(), lookup: () => undefined }
+
+/** The literals of `Schema.Literals(["sm", "md"])` or `Schema.Literal("sm")`. */
+const schemaLiterals = (node: T.Expression | undefined): ReadonlyArray<string> | null => {
+	if (node?.type !== "CallExpression" || node.callee.type !== "MemberExpression") return null
+	if (node.callee.object.type !== "Identifier" || node.callee.object.name !== "Schema") return null
+	const fn = memberName(node.callee.property)
+	const first = node.arguments[0]
+	if (fn === "Literal") return first?.type === "StringLiteral" ? [first.value] : null
+	if (fn !== "Literals" || first?.type !== "ArrayExpression") return null
+	const values = first.elements.map((e) => (e?.type === "StringLiteral" ? e.value : null))
+	return values.every((v) => v !== null) ? values.flatMap((v) => (v === null ? [] : [v])) : null
+}
+
+/** The string literals a type stands for, when it's a finite set of them. */
+const literalKeys = (node: T.TSType, context: TypeContext): ReadonlyArray<string> | null => {
+	if (node.type === "TSLiteralType" && node.literal.type === "StringLiteral") return [node.literal.value]
+	if (node.type === "TSUnionType") {
+		const parts = node.types.map((t) => literalKeys(t, context))
+		return parts.every((p) => p !== null) ? parts.flatMap((p) => p ?? []) : null
+	}
+	if (node.type === "TSTypeOperator" && node.operator === "keyof" && node.typeAnnotation.type === "TSTypeQuery") {
+		const query = node.typeAnnotation.exprName
+		if (query.type !== "Identifier") return null
+		const object = objectArg(context.declarations.get(query.name))
+		if (object === null) return null
+		return object.properties.flatMap((p) => {
+			const key = p.type === "ObjectProperty" ? memberName(p.key) : null
+			return key === null ? [] : [key]
+		})
+	}
+	if (node.type === "TSTypeReference" && node.typeName.type === "Identifier" && node.typeParameters == null) {
+		const alias = context.aliases.get(node.typeName.name)
+		return alias === undefined ? schemaLiterals(context.lookup(node.typeName.name)) : literalKeys(alias, context)
+	}
+	// `typeof Size.Type`, the type of a Schema of literals
+	if (node.type === "TSTypeQuery" && node.exprName.type === "TSQualifiedName" && node.exprName.left.type === "Identifier") {
+		return memberName(node.exprName.right) === "Type" ? schemaLiterals(context.lookup(node.exprName.left.name)) : null
+	}
+	if (node.type === "TSTypeReference" && node.typeName.type === "Identifier" && node.typeName.name === "Exclude") {
+		const [from, without] = node.typeParameters?.params ?? []
+		if (from === undefined || without === undefined) return null
+		const all = literalKeys(from, context)
+		const removed = literalKeys(without, context)
+		return all === null || removed === null ? null : all.filter((key) => !removed.includes(key))
+	}
+	return null
+}
+
+/** The context inside a type parameter's own constraint, where it can't stand for itself. */
+const withoutParam = (context: TypeContext, name: string): TypeContext => ({
+	...context,
+	params: new Map([...context.params].filter(([other]) => other !== name)),
+})
+
+const typeText = (node: T.TSType, source: string, context: TypeContext): string => {
+	if (node.type !== "TSLiteralType") {
+		const keys = literalKeys(node, context)
+		if (keys !== null) return keys.map((key) => JSON.stringify(key)).join(" | ")
+	}
+	if (node.type === "TSUnionType") return node.types.map((t) => typeText(t, source, context)).join(" | ")
+	if (node.type === "TSTypeReference" && node.typeName.type === "Identifier" && node.typeParameters == null && context.params.has(node.typeName.name)) {
+		const constraint = context.params.get(node.typeName.name)
+		// `M` is the caller's message type
+		if (constraint == null) return node.typeName.name === "M" ? "Message" : node.typeName.name
+		return typeText(constraint, source, withoutParam(context, node.typeName.name))
+	}
+	// a type parameter inside a larger type, such as `(value: V) => M`, reads as what it stands for
+	const params = [...context.params].map(([name, constraint]) => [
+		name,
+		constraint == null ? (name === "M" ? "Message" : name) : typeText(constraint, source, withoutParam(context, name)),
+	] as const)
+	const text = source
+		.slice(node.start!, node.end!)
+		.replace(/\s+/gu, " ")
+		// the message type is the caller's: `View.Children<M>` reads `View.Children`
+		.replace(/(View\.\w+|Html\.H)<M(?:, (?:never|unknown))?>/gu, "$1")
+	return params
+		.reduce((type, [name, shown]) => type.replace(new RegExp(`(?<![\\w.])${name}(?![\\w.])`, "gu"), shown), text)
+		.replace(/ReadonlyArray<(\w+(?:<[^<>]+>)?)>/gu, "$1[]")
+}
+
+const interfaceRows = (body: T.TSInterfaceBody, source: string, context: TypeContext = noContext): ReadonlyArray<ApiRow> =>
 	body.body.flatMap((member) => {
 		if (member.type !== "TSPropertySignature") return []
 		const name = memberName(member.key)
 		if (name === null || member.typeAnnotation == null) return []
 		const annotation = member.typeAnnotation.typeAnnotation
-		const type = source
-			.slice(annotation.start!, annotation.end!)
-			.replace(/\s+/gu, " ")
-			.replace(/ReadonlyArray<(\w+)>/gu, "$1[]")
-			.replace(/ \| undefined$/u, "")
+		const type = typeText(annotation, source, context).replace(/ \| undefined$/u, "")
 		const description = commentOf(member)
 		const required = member.optional !== true
 		return [{ name, type, required, default: required ? null : defaultOf(description), description }]
@@ -252,6 +346,12 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 		const other = declarationsOf(imported.file)
 		const object = unwrap(other.declarations.get(imported.name))
 		return object === null ? null : { object, source: other.source }
+	}
+	const lookup = (name: string): T.Expression | undefined => {
+		const local = declarations.get(name)
+		if (local !== undefined) return local
+		const imported = imports.get(name)
+		return imported === undefined ? undefined : declarationsOf(imported.file).declarations.get(imported.name)
 	}
 
 	// what agents may do, per component: `Agent.contract({ component: "Board", actions: { … } })`
@@ -329,15 +429,24 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 		})
 	})
 	// view functions: `export const Steps = <M>(h, options: { … }) => …`, or an `…Options` interface
-	const typeRows = (annotation: T.TSType | undefined): ReadonlyArray<ApiRow> => {
+	const fileContext: TypeContext = { params: new Map(), declarations, aliases, lookup }
+	/** The context for a declaration with type parameters, such as `<M, C extends View.Children<M>>`. */
+	const contextOf = (typeParameters: T.Node | null | undefined): TypeContext => ({
+		...fileContext,
+		params: new Map(typeParameters?.type === "TSTypeParameterDeclaration" ? typeParameters.params.map((p) => [p.name, p.constraint ?? null] as const) : []),
+	})
+	// `…Options` interfaces a documented function takes, which aren't documented again on their own
+	const documentedInterfaces = new Set<string>()
+	const typeRows = (annotation: T.TSType | undefined, context: TypeContext): ReadonlyArray<ApiRow> => {
 		if (annotation === undefined) return []
-		if (annotation.type === "TSTypeLiteral") return interfaceRows({ type: "TSInterfaceBody", body: annotation.members } as T.TSInterfaceBody, source)
-		if (annotation.type === "TSIntersectionType") return annotation.types.flatMap(typeRows)
+		if (annotation.type === "TSTypeLiteral") return interfaceRows({ type: "TSInterfaceBody", body: annotation.members } as T.TSInterfaceBody, source, context)
+		if (annotation.type === "TSIntersectionType") return annotation.types.flatMap((t) => typeRows(t, context))
 		if (annotation.type === "TSTypeReference" && annotation.typeName.type === "Identifier") {
 			const declaration = interfaces.get(annotation.typeName.name)
-			if (declaration !== undefined) return interfaceRows(declaration.body, source)
+			if (declaration !== undefined) documentedInterfaces.add(annotation.typeName.name)
+			if (declaration !== undefined) return interfaceRows(declaration.body, source, contextOf(declaration.typeParameters))
 			const alias = aliases.get(annotation.typeName.name)
-			return alias === undefined ? [] : typeRows(alias)
+			return alias === undefined ? [] : typeRows(alias, fileContext)
 		}
 		return []
 	}
@@ -352,15 +461,15 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 			const pattern = options?.type === "AssignmentPattern" ? options.left : options
 			const annotation = pattern !== undefined && "typeAnnotation" in pattern && pattern.typeAnnotation?.type === "TSTypeAnnotation"
 				? pattern.typeAnnotation.typeAnnotation : undefined
-			const rows = typeRows(annotation)
+			const rows = typeRows(annotation, contextOf(declarator.init.typeParameters))
 			if (rows.length > 0) entries.push({ name, kind: "function", props: rows, events: [], slots: [], agent: [] })
 		}
 	}
 	for (const [name, declaration] of interfaces) {
-		if (!name.endsWith("Options")) continue
+		if (!name.endsWith("Options") || documentedInterfaces.has(name)) continue
 		const component = name.slice(0, -"Options".length)
 		if (component === "" || entries.some((e) => e.name === component)) continue
-		const rows = interfaceRows(declaration.body, source)
+		const rows = interfaceRows(declaration.body, source, contextOf(declaration.typeParameters))
 		if (rows.length === 0) continue
 		entries.push({ name: component, kind: "function", props: rows, events: [], slots: [], agent: [] })
 	}
