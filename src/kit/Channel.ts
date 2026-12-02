@@ -269,24 +269,39 @@ const styles = stylex.create({
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 	},
+	// the date rides on a band as tall as its pill, with a hairline through the middle: still, it sits in
+	// the gap between days over the day's own line; stuck at the top, it hides the rows that scroll
+	// under it and fades out below, so a name and time never show through the pill
 	separator: {
 		position: "sticky",
-		insetBlockStart: space.sm,
+		insetBlockStart: 0,
 		zIndex: 2,
 		display: "flex",
+		alignItems: "center",
 		justifyContent: "center",
+		blockSize: 24,
 		margin: 0,
-		// the pill straddles the day's hairline; its box holds the pill, so it stops sticking where its day ends
 		marginBlockStart: -12,
 		marginBlockEnd: -12,
+		backgroundColor: color.panel,
 		pointerEvents: "none",
 		fontSize: font.xs,
 		fontWeight: 600,
 		color: color.muted,
+		"::before": { content: "''", position: "absolute", insetInline: 0, insetBlockStart: "50%", blockSize: 1, backgroundColor: color.line },
+		"::after": {
+			content: "''",
+			position: "absolute",
+			insetInline: 0,
+			insetBlockStart: "100%",
+			blockSize: 10,
+			backgroundImage: `linear-gradient(${color.panel}, transparent)`,
+		},
 	},
 	intro: { margin: 0, paddingInline: space.xl, paddingBlock: space.lg, fontSize: font.sm, color: color.muted },
 	older: { margin: 0, paddingInline: space.xl, paddingBlock: space.md, fontSize: font.xs, color: color.faint, textAlign: "center" },
 	separatorLabel: {
+		position: "relative",
 		fontSize: font.xs,
 		lineHeight: "16px",
 		fontWeight: 600,

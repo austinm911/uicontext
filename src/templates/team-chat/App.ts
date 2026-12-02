@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { Avatar } from "../../Glyph.ts"
+import { Avatar, type Glyph } from "../../Glyph.ts"
 import { Call, CallLayout } from "../../kit/Call.ts"
 import { ChannelSidebar, PresenceDot, type SidebarSection } from "../../kit/ChannelSidebar.ts"
 import { type CommandItem, CommandMenu } from "../../kit/CommandMenu.ts"
@@ -248,13 +248,35 @@ export const TeamChatNoDeps = Html.component({
 			{ id: "activity", label: "Activity", href: activityHref, icon: "activity", count: workspace?.activity ?? 0 },
 		]
 		const label = (c: Conversation) => (c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name)
-		const commands: ReadonlyArray<CommandItem> = [
-			...conversations.map((c): CommandItem => ({
-				id: conversationHref(c.id), label: label(c), group: c.kind === "public" || c.kind === "private" ? "Channels" : "Direct messages",
+		// the switcher: each conversation with its mark and what it wants; unread ones first
+		const rowsById = new Map(sections.flatMap((s) => s.rows).map((r) => [r.id, r] as const))
+		const glyphOf = (c: Conversation): Glyph => {
+			if (c.kind === "public") return { _tag: "Text", text: "#" }
+			if (c.kind === "private") return { _tag: "Text", text: "", icon: "lock" }
+			const other = people.find((p) => p.id !== me.id && c.members.includes(p.id))
+			return { _tag: "Person", id: other?.id ?? c.id, name: other?.name ?? c.name, agent: c.kind === "app", ...(c.kind === "dm" && other !== undefined ? { presence: other.presence } : {}) }
+		}
+		const wants = (c: Conversation) => {
+			const row = rowsById.get(c.id)
+			const n = row?.mentions ?? 0
+			if (n > 0) return c.kind === "dm" || c.kind === "group" ? `${n} new` : `${n} ${n === 1 ? "mention" : "mentions"}`
+			return row?.unread === true && row.muted !== true ? "Unread" : undefined
+		}
+		const switcherRow = (c: Conversation, group: string): CommandItem => {
+			const hint = wants(c)
+			return {
+				id: conversationHref(c.id), label: label(c), group, glyph: glyphOf(c),
+				...(hint === undefined ? {} : { hint }),
 				...(c.topic === undefined ? {} : { keywords: c.topic.split(" ") }),
-			})),
+			}
+		}
+		const unreadFirst = conversations.filter((c) => wants(c) !== undefined)
+		const commands: ReadonlyArray<CommandItem> = [
+			...unreadFirst.map((c) => switcherRow(c, "Unread")),
+			...conversations.filter((c) => wants(c) === undefined)
+				.map((c) => switcherRow(c, c.kind === "public" || c.kind === "private" ? "Channels" : "Direct messages")),
 			...people.filter((p) => p.kind === "person" && p.id !== me.id && !conversations.some((c) => c.kind === "dm" && c.members.includes(p.id)))
-				.map((p): CommandItem => ({ id: searchHref(`from:@${p.id}`), label: p.name, group: "People", hint: p.title })),
+				.map((p): CommandItem => ({ id: searchHref(`from:@${p.id}`), label: p.name, group: "People", ...(p.title === undefined ? {} : { hint: p.title }), glyph: { _tag: "Person", id: p.id, name: p.name, agent: false, presence: p.presence } })),
 			{ id: activityHref, label: "Activity", group: "Go to" },
 			{ id: searchHref(), label: "Search messages", group: "Go to", shortcut: ["/"] },
 			{ id: youHref, label: "Set a status", group: "Go to" },

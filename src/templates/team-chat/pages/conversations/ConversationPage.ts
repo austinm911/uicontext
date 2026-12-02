@@ -1,4 +1,4 @@
-import { Command, Component, Router, UiSchema } from "@effect/ui"
+import { Command, Component, Router, Subscription, UiSchema } from "@effect/ui"
 import { Html, HtmlSubscription } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Duration, Effect, Layer, Schema, Stream } from "effect"
@@ -299,7 +299,6 @@ export const ConversationPageNoDeps = Html.component({
 		detail: {
 			query: GetConversation,
 			args: ({ props, model }) => ({ id: props.id, limit: model.limit }),
-			onChange: () => ConversationPageMessage.LoadedConversation(),
 		},
 		thread: { query: GetThread, args: ({ props }) => (props.thread === null ? undefined : { conversation: props.id, parent: props.thread }) },
 	},
@@ -309,13 +308,19 @@ export const ConversationPageNoDeps = Html.component({
 		limit: PAGE, posts: [], reactions: [], edits: [], deleted: [], saved: [], notify: null, muted: null, sent: 0, editRequest: null,
 		typing: null, tab: "messages" as const, draft: null, confirmDelete: null, error: null,
 	}),
-	subscriptions: ($) => [
-		PageAgent($),
-		// Escape marks the conversation read: the "New" line goes
-		$.props.thread === null && $.model.unreadFrom !== undefined && $.model.unreadFrom !== null &&
-			HtmlSubscription.onDocument("keydown", ({ key, defaultPrevented, modal, composing, editable }) =>
-				key === "Escape" && !defaultPrevented && !modal && !composing && !editable ? ConversationPageMessage.PressedEscape() : undefined),
-	],
+	subscriptions: ($) => {
+		// each time the newest message changes (on load, hydrated or fetched, and as messages arrive)
+		const detail = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value : undefined
+		const newest = detail === undefined ? undefined : `${detail.conversation.id}:${detail.messages.at(-1)?.id ?? ""}:${detail.lastRead ?? ""}`
+		return [
+			newest !== undefined && Subscription.make("team-chat-loaded", newest, () => Stream.make(ConversationPageMessage.LoadedConversation())),
+			PageAgent($),
+			// Escape marks the conversation read: the "New" line goes
+			$.props.thread === null && $.model.unreadFrom !== undefined && $.model.unreadFrom !== null &&
+				HtmlSubscription.onDocument("keydown", ({ key, defaultPrevented, modal, composing, editable }) =>
+					key === "Escape" && !defaultPrevented && !modal && !composing && !editable ? ConversationPageMessage.PressedEscape() : undefined),
+		]
+	},
 	update: {
 		LoadedConversation: ($) => {
 			if (!AsyncResult.isSuccess($.queries.detail)) return $.model

@@ -260,9 +260,10 @@ const styles = stylex.create({
 		},
 	},
 	icon: { position: "relative", display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 20, blockSize: 20, color: "inherit", fontSize: 15, lineHeight: 1 },
-	faces: { position: "relative", flexShrink: 0, inlineSize: 22, blockSize: 22 },
-	faceBack: { position: "absolute", insetBlockStart: 0, insetInlineStart: 0 },
-	faceFront: { position: "absolute", insetBlockEnd: -2, insetInlineEnd: -2, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.raised}` },
+	// two faces offset on the diagonal, the front one ringed in the sidebar's background; one initial each, so both read
+	faces: { position: "relative", flexShrink: 0, inlineSize: 24, blockSize: 24 },
+	faceBack: { position: "absolute", insetBlockStart: 0, insetInlineStart: 0, display: "grid" },
+	faceFront: { position: "absolute", insetBlockEnd: 0, insetInlineEnd: 0, display: "grid", borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.raised}` },
 	presence: {
 		position: "absolute",
 		insetInlineEnd: -2,
@@ -329,8 +330,8 @@ export const ConversationIcon = <M>(h: Html.H<M>, row: Pick<SidebarRow, "id" | "
 		case "group": {
 			const [a, b] = row.people ?? []
 			return h.span.attrs({ "aria-hidden": "true", ...sx(styles.faces) }).children(
-				a !== undefined && h.span.attrs(sx(styles.faceBack)).children(Avatar(h, a, 16)),
-				b !== undefined && h.span.attrs(sx(styles.faceFront)).children(Avatar(h, b, 16)),
+				a !== undefined && h.span.attrs(sx(styles.faceBack)).children(Avatar(h, { id: a.id, name: a.name.split(" ")[0] ?? a.name }, 16)),
+				b !== undefined && h.span.attrs(sx(styles.faceFront)).children(Avatar(h, { id: b.id, name: b.name.split(" ")[0] ?? b.name }, 16)),
 			)
 		}
 		case "app":

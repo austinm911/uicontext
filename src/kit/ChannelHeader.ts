@@ -139,7 +139,8 @@ const styles = stylex.create({
 	members: { display: { default: "inline-flex", [narrow]: "none" } },
 	callLive: { borderColor: color.success, color: color.success },
 	faces: { display: "flex" },
-	face: { marginInlineStart: { default: -6, ":first-child": 0 }, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.panel}` },
+	// three faces at a size their initials read at, each ringed in the bar's background
+	face: { display: "grid", marginInlineStart: { default: -4, ":first-child": 0 }, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.panel}` },
 	callLabel: { display: { default: "inline", [narrow]: "none" } },
 	tabs: { display: "flex", gap: space.lg, paddingInline: { default: space.xl, [narrow]: space.md }, overflowX: "auto", scrollbarWidth: "none" },
 	tab: {
@@ -236,7 +237,7 @@ export const ChannelHeader = Html.component({
 						.on("click", ChannelHeaderMessage.ClickedMembers())
 						.children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.faces) }).children(
-								...props.members.faces.slice(0, 3).map((a) => h.span.key(a.id).attrs(sx(styles.face)).children(Avatar(h, { id: a.id, name: a.name, agent: a.kind !== "person" }, 20))),
+								...props.members.faces.slice(0, 3).map((a) => h.span.key(a.id).attrs(sx(styles.face)).children(Avatar(h, { id: a.id, name: a.name, agent: a.kind !== "person" }, 24))),
 							),
 							h.span.attrs({ "aria-hidden": "true" }).children(count(props.members.total)),
 						),
