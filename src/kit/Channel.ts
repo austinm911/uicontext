@@ -125,7 +125,7 @@ export const ChannelProps = Schema.Struct({
 })
 export type ChannelProps = typeof ChannelProps.Type
 
-const ChannelPopup = Schema.Literals(["react", "more", "sheet"])
+const ChannelPopup = Schema.Literals(["react", "more", "sheet", "profile"])
 type ChannelPopup = typeof ChannelPopup.Type
 
 const ChannelModel = Schema.Struct({
@@ -390,6 +390,17 @@ const styles = stylex.create({
 	main: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
 	head: { display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.sm, minWidth: 0, lineHeight: "20px" },
 	name: { fontSize: font.base, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
+	nameButton: {
+		padding: 0,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		fontFamily: "inherit",
+		textAlign: "start",
+		cursor: "pointer",
+		textDecoration: { default: "none", ":hover": "underline" },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		borderRadius: radius.sm,
+	},
 	badge: {
 		alignSelf: "center",
 		paddingInline: 5,
@@ -1009,6 +1020,7 @@ interface RowContext<M> {
 	readonly scope: string
 	readonly now: string
 	readonly renderBody: ((message: ChannelMessage) => View.Input<M>) | undefined
+	readonly profile: ((actor: Actor) => View.Input<M>) | undefined
 }
 
 const domId = (scope: string, ...parts: ReadonlyArray<string>) => [scope, ...parts].join("-").replaceAll(/[^a-zA-Z0-9_-]/gu, "-")
@@ -1050,6 +1062,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 	const pickerId = domId(ctx.scope, "react", m.id)
 	const moreId = domId(ctx.scope, "more", m.id)
 	const sheetId = domId(ctx.scope, "sheet", m.id)
+	const profileId = domId(ctx.scope, "who", m.id)
 	const entries = menuEntries(props, m)
 	const quick = (props.quickReactions ?? ["👍", "🎉", "👀"]).slice(0, 3)
 	const mineSet = new Set(reactions.filter((r) => r.mine).map((r) => r.emoji))
@@ -1096,7 +1109,9 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 					h.span.attrs(sx(styles.fromThreadSnippet)).children(m.fromThread.snippet),
 				),
 			first && h.div.attrs(sx(styles.head)).children(
-				h.span.attrs(sx(styles.name)).children(m.actor.name),
+				ctx.profile === undefined
+					? h.span.attrs(sx(styles.name)).children(m.actor.name)
+					: h.button.attrs({ type: "button", popovertarget: profileId, "aria-haspopup": "dialog", ...sx(styles.name, styles.nameButton) }).children(m.actor.name),
 				agentLike && h.span.attrs(sx(styles.badge)).children(m.actor.kind === "agent" ? "Agent" : m.actor.kind === "routine" ? "Routine" : "App"),
 				m.onBehalfOf !== undefined && h.span.attrs(sx(styles.meta)).children(`for ${m.onBehalfOf.name}`),
 				h.time.attrs({ datetime: m.at, title: formatTime(m.at, format), ...sx(styles.meta) }).children(time),
@@ -1186,6 +1201,8 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 					.children(ToolGlyph(h, actionIcon["more"]!)),
 		),
 		// popups sit on the row, not in the bar, so a hidden bar never hides them
+		first && ctx.profile !== undefined && channel.popup(h.div.key("profile").attrs({ id: profileId, role: "dialog", "aria-label": m.actor.name, ...sx(pickerStyles.popover, pickerStyles.profile) }), m.id, "profile", profileId, open === "profile")
+			.children(open === "profile" && ctx.profile(m.actor)),
 		reactAllowed && channel.popup(h.div.key("picker").attrs({ id: pickerId, role: "dialog", "aria-label": "Pick a reaction", ...sx(reactionPopoverStyle, pickerStyles.popover) }), m.id, "react", pickerId, open === "react")
 			.children(open === "react" && pickerPanel()),
 		actionable(m) && entries.length > 0 && channel.popup(h.div.key("more").attrs({ id: moreId, role: "dialog", "aria-label": "More actions", ...sx(pickerStyles.popover, menuStyles.menu) }), m.id, "more", moreId, open === "more")
@@ -1244,6 +1261,10 @@ const pickerStyles = stylex.create({
 		transitionTimingFunction: motion.ease,
 		transitionBehavior: "allow-discrete",
 	},
+	// a person's card opens below their name
+	profile: { bottom: { default: "auto", "@media (pointer: coarse)": 0 }, top: { default: "anchor(bottom)", "@media (pointer: coarse)": "auto" },
+		left: { default: "anchor(left)", "@media (pointer: coarse)": 0 }, right: { default: "auto", "@media (pointer: coarse)": 0 },
+		marginTop: space.xs, transformOrigin: "top left" },
 })
 
 const menuStyles = stylex.create({
@@ -1335,6 +1356,8 @@ export interface ChannelOptions<M> extends View.Child.Options<ChannelProps, Chan
 	readonly renderBody?: (message: ChannelMessage) => View.Input<NoInfer<M>>
 	/** shown when there are no messages */
 	readonly empty?: string
+	/** a person's card, opened from their name: a ProfileCard */
+	readonly profile?: (actor: Actor) => View.Input<NoInfer<M>>
 	/**
 	 * Older messages than the first one shown: `more` while there are some, and the message to send
 	 * when the reader nears the top. The reader's place holds while they load.
@@ -1370,7 +1393,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 		onEmit: options.onEmit,
 		onFailure: options.onFailure,
 		view: (channel) => {
-			const ctx: RowContext<M> = { h, channel, props, scope, now, renderBody: options.renderBody }
+			const ctx: RowContext<M> = { h, channel, props, scope, now, renderBody: options.renderBody, profile: options.profile }
 			const timeline = props.thread === true
 				? (() => {
 					const [parent, ...replies] = messages
