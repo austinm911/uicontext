@@ -272,7 +272,6 @@ const styles = stylex.create({
 	},
 	queued: { display: "flex", alignItems: "center", gap: space.md, margin: 0, marginBottom: space.sm, paddingInline: space.lg, color: color.muted, fontSize: font.sm },
 	queuedText: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	iconButton: { width: { default: 32, "@media (pointer: coarse)": 40 }, height: { default: 32, "@media (pointer: coarse)": 40 }, paddingInline: 0 },
 	frameBox: { display: "block", width: "100%", height: "min(60dvh, 480px)", borderWidth: 0, borderRadius: radius.md, backgroundColor: "white" },
 	loading: { padding: space.xl },
 })

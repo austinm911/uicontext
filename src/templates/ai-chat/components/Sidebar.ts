@@ -84,7 +84,6 @@ const styles = stylex.create({
 		outlineOffset: -2,
 	},
 	newLabel: { flexGrow: 1 },
-	key: { color: color.faint, fontSize: font.xs },
 	footer: {
 		display: "flex",
 		alignItems: "center",

@@ -265,6 +265,7 @@ const styles = stylex.create({
 	caretOpen: { transform: "rotate(90deg)" },
 	nested: { paddingInlineStart: space.lg },
 	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.lg, color: color.faint, fontSize: font.sm, lineHeight: 1.5 },
+	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none" },
 	popup: {
 		boxSizing: "border-box",
@@ -471,7 +472,7 @@ export const ConversationList = Html.component({
 								h.span.attrs(sx(styles.title)).children(conversation.title),
 								conversation.shared === true && h.span.attrs({ title: "Shared", ...sx(styles.shared) }).children(
 									Svg(h, "M6.5 9.5a3 3 0 0 0 4.2 0l2.1-2.1a3 3 0 0 0-4.2-4.2l-.8.8M9.5 6.5a3 3 0 0 0-4.2 0L3.2 8.6a3 3 0 0 0 4.2 4.2l.8-.8", 12),
-									h.span.attrs({ hidden: true }).children("Shared"),
+									h.span.attrs(sx(styles.srOnly)).children("Shared"),
 								),
 							),
 					renaming === null && menu.trigger({ element: h.button.key("more").attr("id", triggerId(conversation.id)) })
@@ -550,7 +551,7 @@ export const ConversationList = Html.component({
 									),
 									...groups.map((group) => section(`date:${group.label}`, group.label, group.items)),
 								],
-						query !== "" && shown.length > 0 && h.span.key("found").attrs({ role: "status", hidden: true }).children(formatCount(shown.length, "chat")),
+						query !== "" && shown.length > 0 && h.span.key("found").attrs({ role: "status", ...sx(styles.srOnly) }).children(formatCount(shown.length, "chat")),
 					),
 					menu.positioner(h.div).attrs(sx(styles.positioner)).children(
 						menu.popup(h.div).attrs(sx(motionStyles.popup, styles.popup)).children(...popup),

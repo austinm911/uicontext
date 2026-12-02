@@ -16,7 +16,7 @@ import { motionStyles } from "../Motion.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
-import { Steps } from "./Steps.ts"
+import { type Step, Steps } from "./Steps.ts"
 import { Reasoning, replyViews, settleStreaming, Thinking } from "./Stream.ts"
 
 // K-THREAD: messages from people and agents, in order, with who wrote each, edits, and attribution
@@ -568,6 +568,17 @@ const Attachments = <M>(h: Html.H<M>, attachments: ReadonlyArray<MessageAttachme
 const keepLineBreaks = (m: ThreadMessage) =>
 	m.actor.kind === "person" && !m.body.includes("```") ? m.body.replaceAll(/([^\n])\n(?!\n)/gu, "$1  \n") : m.body
 
+/** A message's tool call as Steps takes it: optional fields left out rather than undefined. */
+const stepOf = (s: NonNullable<ThreadMessage["steps"]>[number]): Step => ({
+	id: s.id,
+	title: s.title,
+	status: s.status,
+	...(s.input === undefined ? {} : { input: s.input }),
+	...(s.result === undefined ? {} : { result: s.result }),
+	...(s.duration === undefined ? {} : { duration: s.duration }),
+	...(s.error === undefined ? {} : { error: s.error }),
+})
+
 /** A Run or Preview button for a code block: its label and message, or undefined for none. */
 type RunCode<M> = (code: string, language: string | undefined) => { readonly label: string; readonly message: M } | undefined
 
@@ -583,7 +594,7 @@ const content = <M, R = never>(h: Html.H<M>, m: ThreadMessage, body?: View.Input
 	const streaming = m.streaming === true
 	return [
 		showsReasoning && Reasoning(h, reasoning),
-		steps.length > 0 && Steps(h, { steps, key: `${m.id}:steps`, label: "Tool calls" }),
+		steps.length > 0 && Steps(h, { steps: steps.map(stepOf), key: `${m.id}:steps`, label: "Tool calls" }),
 		waiting
 			? !showsReasoning && (steps.length === 0 || streaming) && Thinking(h)
 			: (body ?? (empty ? false : Prose(h, streaming ? settleStreaming(m.body) : keepLineBreaks(m), {
@@ -643,9 +654,9 @@ const row = <M, R = never>(
 				: mine
 					? h.div.attrs(sx(styles.mineLine)).children(h.div.attrs(sx(styles.mine)).children(...content(h, m, body, run)), tools)
 					: h.div.attrs(sx(styles.body)).children(...content(h, m, body, run)),
-			below === true && !mine
-				? h.div.attrs(sx(styles.belowRow)).children(branch, (editor === undefined || editor === false) && tools)
-				: [branch, !mine && (editor === undefined || editor === false) && tools],
+			below === true && !mine && h.div.attrs(sx(styles.belowRow)).children(branch, (editor === undefined || editor === false) && tools),
+			!(below === true && !mine) && branch,
+			!(below === true && !mine) && !mine && (editor === undefined || editor === false) && tools,
 			after,
 		)
 }
@@ -1025,6 +1036,9 @@ type ActionButton<M> = Html.Element<M, never, Html.Events, HTMLButtonElement, "b
 /** the plain action in an action's choices menu */
 const SAME = "__same"
 
+/** A tool button's attributes, for a menu trigger drawn in its place. */
+type ToolAttrs = { readonly type: "button"; readonly title: string | undefined; readonly "aria-pressed": string | undefined; readonly class: string | undefined; readonly style: string | undefined }
+
 const messageTools = <M>(
 	h: Html.H<M>,
 	m: ThreadMessage,
@@ -1034,13 +1048,8 @@ const messageTools = <M>(
 	layout: {
 		readonly below?: boolean
 		readonly pinned?: boolean
-		/** an action with `choices` opens a menu: the same action first, then each choice */
-		readonly choices?: {
-			readonly open: string | null
-			readonly onOpen: (key: string) => M
-			readonly onClose: M
-			readonly onPick: (action: string, choice: string | null) => M
-		}
+		/** draws an action with `choices` as a menu button: the same action first, then each choice */
+		readonly choices?: (action: MessageAction, attrs: ToolAttrs) => View.Input<M, never>
 	} = {},
 ) => {
 	const actions = m.actions ?? []
@@ -1051,51 +1060,20 @@ const messageTools = <M>(
 			"aria-label": `Actions for ${m.actor.name}'s message`,
 			...sx(styles.tools, styles.toolsTouch, mine && styles.mineTools, below && styles.toolsBelow, below && layout.pinned === true && styles.toolsPinned),
 		})
-		.children(...actions.flatMap((a) => {
+		.children(...actions.map((a): View.Input<M, never> => {
 			const done = copied && a.id === "copy"
 			const glyph = done ? "check" : iconOf(a)
 			// a rating shows as pressed once given; the app passes `pressed` for other toggles
 			const pressed = a.pressed ?? (a.id === "good" || a.id === "bad" ? m.feedback === a.id : undefined)
-			const attrs = {
+			const attrs: ToolAttrs = {
 				type: "button" as const,
 				title: glyph === undefined ? undefined : done ? "Copied" : a.label,
 				"aria-pressed": pressed === undefined ? undefined : pressed ? "true" : "false",
 				...sx(styles.tool, glyph !== undefined && styles.iconTool, glyph !== undefined && icons[glyph], a.tone === "danger" && styles.danger, pressed === true && styles.pressed),
 			}
 			const menu = layout.choices
-			const choices = a.choices ?? []
-			if (menu === undefined || choices.length === 0) return [bind(h.button.key(a.id).attrs(attrs), a.id).children(done ? "Copied" : a.label)]
-			// Retry with a choice: the button opens a menu whose first row is the plain action
-			const key = `${m.id}:${a.id}`
-			return [KitMenu(h, {
-				key,
-				props: {
-					open: menu.open === key,
-					items: [{ value: SAME, label: a.label }, ...choices.map((c) => ({ value: c.id, label: c.label }))],
-					side: "bottom",
-					align: "start",
-					sideOffset: 4,
-				},
-				onEmit: {
-					RequestedOpen: () => menu.onOpen(key),
-					RequestedClose: () => menu.onClose,
-					Picked: ({ value }) => menu.onPick(a.id, value === SAME ? null : value),
-					Highlighted: () => undefined,
-					RequestedQuery: () => undefined,
-					Settled: () => undefined,
-				},
-				view: (kitMenu) => h.span.key(a.id).attrs(sx(styles.choiceMenu)).children(
-					kitMenu.trigger({ element: h.button }).attrs({ ...attrs, "aria-label": `${a.label}…`, title: `${a.label}, or pick a model` }).children(a.label),
-					kitMenu.positioner(h.div).attrs(sx(styles.menuPositioner)).children(
-						kitMenu.popup(h.div).attrs(sx(motionStyles.popup, styles.menuPopup)).children(
-							kitMenu.item({ element: h.div, value: SAME }).attrs(sx(styles.menuItem)).children(a.label),
-							h.div.attrs({ role: "separator", ...sx(styles.menuSeparator) }),
-							h.div.attrs({ "aria-hidden": "true", ...sx(styles.menuLabel) }).children("With another model"),
-							...choices.map((c) => kitMenu.item({ element: h.div, value: c.id }).attrs(sx(styles.menuItem)).children(c.label)),
-						),
-					),
-				),
-			})]
+			if (menu === undefined || (a.choices ?? []).length === 0) return bind(h.button.key(a.id).attrs(attrs), a.id).children(done ? "Copied" : a.label)
+			return menu(a, attrs)
 		}))
 }
 
@@ -1193,11 +1171,38 @@ export const ThreadView = Html.component({
 						{
 							below: h.props.actionsBelow === true,
 							pinned: index === all.length - 1 && m.streaming !== true,
-							choices: {
-								open: model.choosing ?? null,
-								onOpen: (key) => ThreadViewMessage.RequestedOpenChoices({ key }),
-								onClose: ThreadViewMessage.RequestedCloseChoices(),
-								onPick: (action, choice) => ThreadViewMessage.PickedActionChoice({ message: m.id, action, choice }),
+							choices: (a, attrs) => {
+								const key = `${m.id}:${a.id}`
+								const choices = a.choices ?? []
+								return KitMenu(h, {
+									key,
+									props: {
+										open: model.choosing === key,
+										items: [{ value: SAME, label: a.label }, ...choices.map((c) => ({ value: c.id, label: c.label }))],
+										side: "bottom",
+										align: "start",
+										sideOffset: 4,
+									},
+									onEmit: {
+										RequestedOpen: () => ThreadViewMessage.RequestedOpenChoices({ key }),
+										RequestedClose: () => ThreadViewMessage.RequestedCloseChoices(),
+										Picked: ({ value }) => ThreadViewMessage.PickedActionChoice({ message: m.id, action: a.id, choice: value === SAME ? null : value }),
+										Highlighted: () => undefined,
+										RequestedQuery: () => undefined,
+										Settled: () => undefined,
+									},
+									view: (kitMenu) => h.span.key(a.id).attrs(sx(styles.choiceMenu)).children(
+										kitMenu.trigger({ element: h.button }).attrs({ ...attrs, "aria-label": `${a.label}…`, title: `${a.label}, or pick a model` }).children(a.label),
+										kitMenu.positioner(h.div).attrs(sx(styles.menuPositioner)).children(
+											kitMenu.popup(h.div).attrs(sx(motionStyles.popup, styles.menuPopup)).children(
+												kitMenu.item({ element: h.div, value: SAME }).attrs(sx(styles.menuItem)).children(a.label),
+												h.div.attrs({ role: "separator", ...sx(styles.menuSeparator) }),
+												h.div.attrs({ "aria-hidden": "true", ...sx(styles.menuLabel) }).children("With another model"),
+												...choices.map((c) => kitMenu.item({ element: h.div, value: c.id }).attrs(sx(styles.menuItem)).children(c.label)),
+											),
+										),
+									),
+								})
 							},
 						},
 					),

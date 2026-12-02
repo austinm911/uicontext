@@ -186,7 +186,7 @@ export class Chats extends Context.Service<Chats, {
 						updatedAt: at,
 						...(chat.project === undefined ? {} : { project: chat.project }),
 						model: chat.model,
-						nodes: [{ id: `${into}-summary`, parent: null, role: "assistant", body: summary, at, model: chat.model }],
+						nodes: [{ id: `${into}-summary`, parent: null, role: "assistant" as const, body: summary, at, model: chat.model }],
 						selected: {},
 						link: null,
 					}, ...all])

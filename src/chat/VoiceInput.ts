@@ -272,7 +272,6 @@ const styles = stylex.create({
 		animationDuration: "1.2s",
 		animationIterationCount: "infinite",
 	},
-	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const Icon = <M>(h: Html.H<M>, d: string, size = 16) =>
@@ -298,7 +297,7 @@ export const VoiceInput = Html.component({
 	model: VoiceInputModel,
 	message: VoiceInputMessage,
 	events: VoiceInputEvents,
-	restore: (model) => ({ ...model, phase: "idle", mode: "toggle", swallowClick: false }),
+	restore: (model) => ({ ...model, phase: "idle" as const, mode: "toggle" as const, swallowClick: false }),
 }).make({
 	init: () => ({ phase: "idle", mode: "toggle", press: 0, swallowClick: false }),
 	update: {

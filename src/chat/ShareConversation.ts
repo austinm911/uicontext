@@ -143,7 +143,7 @@ export const ShareConversation = Html.component({
 					description: "Anyone with the link can read this chat as it is now. Messages you send later stay private.",
 					descriptionId,
 				}),
-				DialogBody(h, h.div.attrs(sx(styles.body)).children(
+				DialogBody(h, [h.div.attrs(sx(styles.body)).children(
 					h.div.attrs(sx(styles.preview)).children(
 						h.p.attrs(sx(styles.previewTitle)).children(title),
 						h.p.attrs(sx(styles.previewMeta)).children(
@@ -165,7 +165,7 @@ export const ShareConversation = Html.component({
 							),
 							h.p.key("note").attrs(sx(styles.note)).children(link.showName ? "The shared chat shows your name." : "The shared chat doesn't show your name."),
 						],
-				)),
+				)]),
 				DialogFooter(h, [
 					link !== null && Button(h, { emphasis: "ghost", tone: "danger" }).disabled(busy).on("click", ShareConversationMessage.ClickedDelete()).children("Delete link"),
 					h.span.attrs(sx(styles.spacer)),
