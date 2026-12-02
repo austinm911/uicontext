@@ -48,6 +48,83 @@ const Message = UiSchema.TaggedEnum({
 
 const bottomTolerance = 2
 
+const watchScrollport = (viewport: HTMLElement, resized: () => void, scrolled: () => void) => {
+	const resize = new ResizeObserver(resized)
+	resize.observe(viewport)
+	const content = viewport.firstElementChild
+	if (content !== null) resize.observe(content)
+	viewport.addEventListener("scroll", scrolled, { passive: true })
+	return () => {
+		resize.disconnect()
+		viewport.removeEventListener("scroll", scrolled)
+	}
+}
+
+const jumpToBottom = (viewport: HTMLElement, focus: boolean) => {
+	viewport.scrollTop = viewport.scrollHeight
+	if (focus) viewport.focus({ preventScroll: true })
+}
+
+export interface ConversationScrollState {
+	readonly following: boolean
+	readonly canJump: boolean
+}
+
+function attachScrollport(viewport: HTMLElement, report: (state: ConversationScrollState) => void) {
+	let following = false
+	let lastTop = viewport.scrollTop
+	let lastState: ConversationScrollState | undefined
+
+	const sync = (scrolled: boolean) => {
+		if (viewport.clientHeight === 0) return
+		const top = viewport.scrollTop
+		const bottom = viewport.scrollHeight - viewport.clientHeight
+		const atBottom = bottom - top <= bottomTolerance
+		if (!atBottom && lastTop - top > bottomTolerance) following = false
+		// Growing a page that initially fits must leave it at the top. A resize or an
+		// upward clamp from shrinking content doesn't count as arriving at the end.
+		if (scrolled && atBottom && bottom > bottomTolerance && top > lastTop) following = true
+		if (following && !atBottom) viewport.scrollTop = bottom
+		if (scrolled || following) lastTop = viewport.scrollTop
+		const canJump = !following && bottom > bottomTolerance
+		if (lastState?.following === following && lastState.canJump === canJump) return
+		lastState = { following, canJump }
+		report(lastState)
+	}
+
+	const dispose = watchScrollport(viewport, () => sync(false), () => sync(true))
+	sync(false)
+	return {
+		jump: () => {
+			following = true
+			jumpToBottom(viewport, true)
+			sync(false)
+		},
+		dispose,
+	}
+}
+
+/**
+ * Attach follow behavior to an existing named, focusable overflow region. Its stable first
+ * child should contain the growing content. Map the reported state with `Mount.map` and
+ * increment `jump` on activation of the app's Jump to latest button when `canJump` is true.
+ * Mounting preserves the initial scroll position. Only an explicit jump moves focus.
+ */
+export const AttachConversationViewport = Mount.makeStream("ConversationViewport.Attach", { args: { jump: Schema.Number } },
+	(viewport: HTMLElement, initial, changes) => Stream.callback<ConversationScrollState>(Effect.fnUntraced(function* (queue) {
+		const observer = yield* Effect.acquireRelease(
+			Effect.sync(() => attachScrollport(viewport, (state) => Queue.offerUnsafe(queue, state))),
+			(observer) => Effect.sync(observer.dispose),
+		)
+		let lastJump = initial.jump
+		yield* Stream.runForEach(changes, ({ jump }) => Effect.sync(() => {
+			if (jump === lastJump) return
+			lastJump = jump
+			observer.jump()
+		})).pipe(Effect.forkScoped)
+	})),
+)
+
 function observeViewport(viewport: HTMLElement, report: (following: boolean) => void) {
 	let following = true
 	let previousTop = viewport.scrollTop
@@ -74,25 +151,17 @@ function observeViewport(viewport: HTMLElement, report: (following: boolean) => 
 		previousTop = viewport.scrollTop
 	}
 
-	const resize = new ResizeObserver(sync)
-	resize.observe(viewport)
-	const content = viewport.firstElementChild
-	if (content !== null) resize.observe(content)
-	viewport.addEventListener("scroll", sync, { passive: true })
+	const dispose = watchScrollport(viewport, sync, sync)
 	sync()
 
 	return {
 		jump: (focus: boolean) => {
-			viewport.scrollTop = viewport.scrollHeight
 			// the Jump button disappears once following, so focus moves to the region it scrolled; a send
 			// leaves focus in the composer
-			if (focus) viewport.focus({ preventScroll: true })
+			jumpToBottom(viewport, focus)
 			sync()
 		},
-		dispose: () => {
-			resize.disconnect()
-			viewport.removeEventListener("scroll", sync)
-		},
+		dispose,
 	}
 }
 
