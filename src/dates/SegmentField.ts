@@ -108,6 +108,8 @@ const styles = stylex.create({
 		fontSize: "inherit",
 		fontVariantNumeric: "tabular-nums",
 		textAlign: "center",
+		// as wide as its digits or its placeholder, so "mm" and "TT" fit and "07" doesn't float
+		fieldSizing: "content",
 		outline: "none",
 		cursor: { default: "text", ":disabled": "not-allowed", ":read-only": "default" },
 		"::placeholder": { color: color.faint, opacity: 1 },
@@ -144,9 +146,9 @@ const styles = stylex.create({
 
 /** Field width: each part's placeholder plus its padding, so the field never jumps as it fills. */
 const segmentWidth = stylex.create({
-	two: { inlineSize: "2ch" },
-	four: { inlineSize: "4ch" },
-	period: { inlineSize: "2.6em" },
+	two: { inlineSize: { default: "1.9em", "@supports (field-sizing: content)": "auto" }, minInlineSize: "2ch" },
+	four: { inlineSize: { default: "2.6em", "@supports (field-sizing: content)": "auto" }, minInlineSize: "4ch" },
+	period: { inlineSize: { default: "2.6em", "@supports (field-sizing: content)": "auto" }, minInlineSize: "2ch" },
 })
 
 const SegmentFieldModel = Schema.Struct({
@@ -159,6 +161,8 @@ const SegmentFieldModel = Schema.Struct({
 	focused: Schema.NullOr(SegmentKind),
 	/** what's wrong with the draft, shown once the person leaves the field or pastes */
 	problem: Schema.NullOr(Schema.String),
+	/** the person changed the field: an empty required field says so once they leave */
+	edited: Schema.Boolean,
 })
 type SegmentFieldModel = typeof SegmentFieldModel.Type
 
@@ -287,7 +291,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 		slots: ["end"],
 		restore: (model) => ({ ...model, buffer: "", focused: null }),
 	}).make({
-		init: () => ({ draft: null, base: null, buffer: "", focused: null, problem: null }),
+		init: () => ({ draft: null, base: null, buffer: "", focused: null, problem: null, edited: false }),
 		update: ($, message: SegmentFieldMessage) => {
 			const p = $.props as AnyProps
 			const m = $.model
@@ -305,7 +309,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 				const problem = value === null ? (count === kinds.length && buffer === "" ? problemOf(kind, next, p) : null) : problemOf(kind, next, p)
 				const move = options.moveTo === undefined || options.moveTo === null ? null : options.moveTo
 				if (count === 0 && buffer === "") {
-					const step = $.evolve({ draft: null, base: null, buffer: "", problem: null })
+					const step = $.evolve({ draft: null, base: null, buffer: "", problem: null, edited: true })
 					const out = p.value === null ? step : step.emit(SegmentFieldEvents.Committed({ value: null }))
 					return move === null ? out : out.run(focus(move))
 				}
@@ -345,7 +349,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 						const step = $.evolve({ focused: null, buffer: "", draft: null, base: null, problem: null })
 						return value === p.value ? step : step.emit(SegmentFieldEvents.Committed({ value }))
 					}
-					if (count === 0) return $.evolve({ focused: null, buffer: "", draft: null, base: p.value, problem: p.required === true ? `Enter a ${kind}.` : null })
+					if (count === 0) return $.evolve({ focused: null, buffer: "", draft: null, base: p.value, problem: p.required === true && m.edited ? `Enter a ${kind}.` : null })
 					return $.evolve({ focused: null, buffer: "", draft: settled, base: p.value, problem: problemOf(kind, settled, p) })
 				}
 				case "PressedKey": {
@@ -446,7 +450,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 				case "ClickedClear": {
 					if (locked) return m
 					const first = kinds[0]!
-					const step = $.evolve({ draft: null, base: null, buffer: "", problem: null }).run(focus(first))
+					const step = $.evolve({ draft: null, base: null, buffer: "", problem: null, edited: true }).run(focus(first))
 					return p.value === null ? step : step.emit(SegmentFieldEvents.Committed({ value: null }))
 				}
 			}
