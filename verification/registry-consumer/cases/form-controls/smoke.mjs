@@ -6,9 +6,10 @@ export async function run({ page }) {
 	assert.equal(await input.evaluate((field) => field === document.activeElement), true)
 	await input.pressSequentially("Daily digest")
 	assert.equal(await input.inputValue(), "Daily digest")
-	// the resting look: focus darkens the border with a transition, so read it blurred with the
-	// transition off
+	// the resting look: focus and hover darken the border with a transition, so read it blurred,
+	// with the pointer away and the transition off
 	await input.blur()
+	await page.mouse.move(0, 0)
 	const styles = await input.evaluate((field) => {
 		field.style.transition = "none"
 		const { minBlockSize, borderTopColor } = getComputedStyle(field)
