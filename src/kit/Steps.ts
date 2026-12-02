@@ -90,7 +90,8 @@ const styles = stylex.create({
 	aside: {
 		display: "flex",
 		flexDirection: "column",
-		alignItems: "flex-start",
+		// stretch: a detail that sizes by its container (an Approval) has no width of its own
+		alignItems: "stretch",
 		gap: space.sm,
 		paddingInlineStart: 30,
 		paddingInlineEnd: space.md,
