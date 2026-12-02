@@ -7,6 +7,7 @@ import { Button } from "../Button.ts"
 import { Checkbox } from "../Checkbox.ts"
 import { Outcome } from "../domain/Outcome.ts"
 import {
+	type Condition,
 	type FormConfig,
 	type FormField,
 	isComputedKind,
@@ -20,6 +21,7 @@ import {
 import { Input, Select, Textarea } from "../FormControls.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { matches } from "./Filter.ts"
 import { fileName, formatValue, ratingMax, TITLE } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
@@ -133,6 +135,8 @@ export interface Asked {
 	readonly help: string | undefined
 	readonly required: boolean
 	readonly field: Property
+	/** asked only while an earlier answer meets this */
+	readonly when: Condition | undefined
 }
 
 /** The form's config: the view's, or every field it can ask when the view has none. */
@@ -156,8 +160,36 @@ export const askedFields = (props: Pick<FormViewProps, "label" | "fields" | "vie
 			help: entry.help ?? field.description,
 			required: entry.required === true,
 			field,
+			when: entry.when,
 		}]
 	})
+
+/**
+ * The questions shown for these answers: each one whose `when` holds, read in order, so a question
+ * that depends on a hidden one is hidden too.
+ */
+export const shownFields = (
+	props: Pick<FormViewProps, "label" | "fields" | "view">,
+	held: Readonly<Record<string, Value>>,
+): ReadonlyArray<Asked> => {
+	const asked = askedFields(props)
+	if (asked.every((a) => a.when === undefined)) return asked
+	const answers: Record<string, Value> = { ...formOf(props).defaults }
+	const shown: Array<Asked> = []
+	for (const a of asked) {
+		const show =
+			a.when === undefined ||
+			matches({ id: "response", title: "", values: answers }, { conditions: [a.when], match: "all" }, [
+				...props.fields,
+				...asked.filter((q) => q.key === TITLE).map((q) => q.field),
+			])
+		if (show) {
+			shown.push(a)
+			answers[a.key] = submittedValue(a.field, held[a.key] ?? null)
+		}
+	}
+	return shown
+}
 
 /** A text field that reads like a long answer gets a text area. */
 const LONG = /descri|detail|note|message|comment|steps|summary|context|feedback|explain|why|reproduce/iu
@@ -227,7 +259,8 @@ export const responseValues = (
 	held: Readonly<Record<string, Value>>,
 ): Record<string, Value> => {
 	const values: Record<string, Value> = { ...formOf(props).defaults }
-	for (const asked of askedFields(props)) values[asked.key] = submittedValue(asked.field, held[asked.key] ?? null)
+	// a question its condition hides sends nothing, even if it was answered before
+	for (const asked of shownFields(props, held)) values[asked.key] = submittedValue(asked.field, held[asked.key] ?? null)
 	return values
 }
 
@@ -297,7 +330,10 @@ const requiredMessage = (asked: Asked): string => {
 
 /** An error as the summary lists it: the message alone when it names the field already. */
 const summaryLine = (asked: Asked, message: string) =>
-	message.toLowerCase().includes(asked.label.toLowerCase()) ? message : `${asked.label}: ${message}`
+	message.toLowerCase().includes(asked.label.toLowerCase())
+		? message
+		: // a question already ends in its own mark: "Where should we reply? Answer this question."
+			`${asked.label}${/[?.!:]$/u.test(asked.label.trim()) ? "" : ":"} ${message}`
 
 interface FormRules {
 	readonly change: (self: FormState, name: string, value: Value) => FormState
@@ -342,10 +378,17 @@ const stateOf = (model: FormViewModel, asked: ReadonlyArray<Asked>): FormState =
 			}
 }
 
+/** Every question's state, and the questions shown for the answers so far. */
+const questionsOf = (props: FormViewProps, model: FormViewModel) => {
+	const all = askedFields(props)
+	const state = stateOf(model, all)
+	return { all, shown: shownFields(props, state.values), state }
+}
+
 /** Each asked field's shown error, in the form's order. */
 export const errorsOf = (model: FormViewModel, props: FormViewProps) => {
-	const asked = askedFields(props)
-	const validated = rulesFor(asked).validate(stateOf(model, asked))
+	const { shown: asked, state } = questionsOf(props, model)
+	const validated = rulesFor(asked).validate(state)
 	return asked.flatMap((a) => {
 		const result = validated.fields[a.key]
 		return result?._tag === "Invalid" ? [{ field: a.key, label: a.label, message: result.errors[0] }] : []
@@ -481,8 +524,7 @@ const FormViewAgent = Agent.contract<FormViewModel, FormViewProps, FormViewMessa
 	snapshot: {
 		schema: FormViewSnapshot,
 		from: (model, props) => {
-			const asked = askedFields(props)
-			const state = stateOf(model, asked)
+			const { shown: asked, state } = questionsOf(props, model)
 			const config = formOf(props)
 			const outcome = props.outcome
 			return {
@@ -504,14 +546,14 @@ const FormViewAgent = Agent.contract<FormViewModel, FormViewProps, FormViewMessa
 			}
 		},
 	},
-	choices: (_model, props) => askedFields(props).map((a) => ({ value: a.key, label: a.label })),
+	choices: (model, props) => questionsOf(props, model).shown.map((a) => ({ value: a.key, label: a.label })),
 	actions: {
 		ChangedField: {
 			description:
 				"Fill one field: { field: its key, value }. Text, email, URL, phone and date take a string; number and rating a number; checkbox a boolean; select and person one choice value; multi-select, relation and attachment a list.",
 			enabled: (model, props) => fillable(phaseOf(model, props)),
-			check: (_model, props, m: { readonly field: string; readonly value: Value }) =>
-				agentProblem(askedFields(props).find((a) => a.key === m.field), m.field, m.value),
+			check: (model, props, m: { readonly field: string; readonly value: Value }) =>
+				agentProblem(questionsOf(props, model).shown.find((a) => a.key === m.field), m.field, m.value),
 		},
 		SubmittedForm: {
 			description: "Submit the response. Errors, if any, show in the snapshot's errors.",
@@ -540,6 +582,7 @@ const pop = stylex.keyframes({
 
 const styles = stylex.create({
 	root: {
+		containerType: "inline-size",
 		display: "grid",
 		justifyItems: "center",
 		gap: space.lg,
@@ -570,13 +613,13 @@ const styles = stylex.create({
 		animationTimingFunction: motion.ease,
 	},
 	inner: {
-		paddingBlock: { default: 40, "@media (max-width: 600px)": 24 },
-		paddingInline: { default: 44, "@media (max-width: 600px)": 20 },
+		paddingBlock: { default: 40, "@container (max-width: 600px)": 24 },
+		paddingInline: { default: 44, "@container (max-width: 600px)": 20 },
 	},
-	header: { display: "grid", gap: space.md, marginBlockEnd: { default: 32, "@media (max-width: 600px)": 24 } },
+	header: { display: "grid", gap: space.md, marginBlockEnd: { default: 32, "@container (max-width: 600px)": 24 } },
 	title: {
 		margin: 0,
-		fontSize: { default: font.xxl, "@media (max-width: 600px)": "22px" },
+		fontSize: { default: font.xxl, "@container (max-width: 600px)": "22px" },
 		lineHeight: 1.2,
 		fontWeight: 650,
 		letterSpacing: "-0.02em",
@@ -586,8 +629,14 @@ const styles = stylex.create({
 	requiredNote: { margin: 0, color: color.faint, fontSize: font.sm },
 	star: { color: color.danger, marginInlineStart: 2 },
 	starInline: { marginInlineStart: 0 },
-	form: { display: "grid", gap: { default: 28, "@media (max-width: 600px)": 24 } },
+	form: { display: "grid", gap: { default: 28, "@container (max-width: 600px)": 24 } },
 	field: { display: "grid", gap: space.sm, minInlineSize: 0, borderRadius: radius.md, outline: "none" },
+	// a question an earlier answer brings in eases in, so the person sees what appeared
+	revealed: {
+		animationName: { default: rise, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: motion.base,
+		animationTimingFunction: motion.ease,
+	},
 	label: { fontWeight: 550, fontSize: font.base, lineHeight: 1.4, color: color.fg },
 	help: { margin: 0, marginBlockStart: -2, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	error: {
@@ -635,7 +684,8 @@ const styles = stylex.create({
 	// select cards: a few choices side by side, picked with a click or the arrows
 	cards: {
 		display: "grid",
-		gridTemplateColumns: "repeat(auto-fill, minmax(124px, 1fr))",
+		// wide enough for a two-word label; one card per row in a narrow form
+		gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 168px), 1fr))",
 		gap: space.md,
 	},
 	card_: {
@@ -667,6 +717,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
+	cardLabel: { minInlineSize: 0, overflowWrap: "anywhere" },
 	cardInvalid: { borderColor: { default: color.danger, ':is([aria-checked="true"])': color.fg } },
 	dot: {
 		boxSizing: "border-box",
@@ -697,7 +748,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
-		minBlockSize: 34,
+		minBlockSize: { default: 34, "@media (pointer: coarse)": 40 },
 		paddingInline: space.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
@@ -771,8 +822,8 @@ const styles = stylex.create({
 	remove: {
 		display: "inline-grid",
 		placeItems: "center",
-		inlineSize: 26,
-		blockSize: 26,
+		inlineSize: { default: 26, "@media (pointer: coarse)": 40 },
+		blockSize: { default: 26, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.full,
@@ -813,7 +864,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.md,
 		inlineSize: "100%",
-		minBlockSize: 36,
+		minBlockSize: { default: 36, "@media (pointer: coarse)": 44 },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -905,7 +956,7 @@ const styles = stylex.create({
 		paddingInline: 22,
 		fontSize: font.base,
 		fontWeight: 600,
-		flexGrow: { default: 0, "@media (max-width: 600px)": 1 },
+		flexGrow: { default: 0, "@container (max-width: 600px)": 1 },
 	},
 	spinner: {
 		inlineSize: 14,
@@ -926,7 +977,7 @@ const styles = stylex.create({
 		display: "grid",
 		justifyItems: "center",
 		gap: space.lg,
-		paddingBlock: { default: 32, "@media (max-width: 600px)": 16 },
+		paddingBlock: { default: 32, "@container (max-width: 600px)": 16 },
 		textAlign: "center",
 		animationName: rise,
 		animationDuration: motion.slow,
@@ -983,16 +1034,16 @@ const StarIcon = <M>(h: Html.H<M>, on: boolean) =>
 		}),
 	)
 
-const toneColor: Record<string, string> = {
-	gray: color.neutral,
-	red: color.danger,
-	orange: color.warning,
-	yellow: color.caution,
-	green: color.success,
-	blue: color.info,
-	indigo: color.done,
-	purple: color.agent,
-}
+const toneDot = stylex.create({
+	gray: { backgroundColor: color.neutral },
+	red: { backgroundColor: color.danger },
+	orange: { backgroundColor: color.warning },
+	yellow: { backgroundColor: color.caution },
+	green: { backgroundColor: color.success },
+	blue: { backgroundColor: color.info },
+	indigo: { backgroundColor: color.done },
+	purple: { backgroundColor: color.agent },
+})
 
 interface FieldIds {
 	readonly id: string
@@ -1075,8 +1126,8 @@ const Control = (
 							.children(
 								h.span.attrs(sx(styles.dot, on && styles.dotOn)).children(on && h.span.attrs(sx(styles.dotInner))),
 								option.tone !== undefined &&
-									h.span.attrs({ "aria-hidden": "true", ...sx(styles.tone), style: `background:${toneColor[option.tone]}` }),
-								h.span.children(option.label),
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.tone, toneDot[option.tone]) }),
+								h.span.attrs(sx(styles.cardLabel)).children(option.label),
 							)
 					}),
 				)
@@ -1316,7 +1367,7 @@ const Question = (
 	const wrapper = h.div
 		.key(asked.key)
 		.ref(FieldRef.at(asked.key))
-		.attrs({ "data-field": asked.key, ...sx(styles.field) })
+		.attrs({ "data-field": asked.key, ...sx(styles.field, asked.when !== undefined && styles.revealed) })
 		.on("focusout", ({ within }) => (within ? undefined : FormViewMessage.LeftField({ field: asked.key })))
 	if (asked.field.kind === "checkbox") {
 		return wrapper.attrs({ tabindex: "-1" }).children(
@@ -1379,7 +1430,11 @@ const Panel = (
 
 // --- update helpers ------------------------------------------------------------------------------
 
-const askedOf = (props: FormViewProps, key: string) => askedFields(props).find((a) => a.key === key)
+/** A question shown now, by key: a hidden one takes no answer. */
+const askedOf = (props: FormViewProps, model: FormViewModel, key: string) =>
+	questionsOf(props, model).shown.find((a) => a.key === key)
+/** The questions shown now. */
+const shownNow = (props: FormViewProps, model: FormViewModel) => questionsOf(props, model).shown
 
 /** A value from a control or an agent, as the field's control holds it. */
 const toHeld = (asked: Asked, value: Value): Value => heldValue(asked.field, value)
@@ -1397,16 +1452,16 @@ export const FormView = Html.component({
 	subscriptions: ($) => [FormViewAgent($)],
 	update: {
 		ChangedField: ($, { field, value }) => {
-			const asked = askedOf($.props, field)
+			const asked = askedOf($.props, $.model, field)
 			if (asked === undefined || !fillable(phaseOf($.model, $.props))) return $.model
-			const rules = rulesFor(askedFields($.props))
+			const rules = rulesFor(shownNow($.props, $.model))
 			return $.evolve({ form: rules.change(stateOf($.model, askedFields($.props)), field, toHeld(asked, value)) })
 		},
 		ToggledChoice: ($, { field, choice }) => {
-			const asked = askedOf($.props, field)
+			const asked = askedOf($.props, $.model, field)
 			if (asked === undefined || !fillable(phaseOf($.model, $.props))) return $.model
 			if (!(asked.field.options ?? []).some((o) => o.value === choice)) return $.model
-			const all = askedFields($.props)
+			const all = shownNow($.props, $.model)
 			const state = stateOf($.model, all)
 			const held = state.values[field]
 			const list = Array.isArray(held) ? held : []
@@ -1415,7 +1470,7 @@ export const FormView = Html.component({
 			return $.evolve({ form: rulesFor(all).change(state, field, next) })
 		},
 		PressedChoiceKey: ($, { field, from, pressed }) => {
-			const asked = askedOf($.props, field)
+			const asked = askedOf($.props, $.model, field)
 			if (asked === undefined || !fillable(phaseOf($.model, $.props))) return $.model
 			const values = choiceValues(asked.field)
 			const at = values.indexOf(from)
@@ -1424,29 +1479,29 @@ export const FormView = Html.component({
 			const back = pressed === "ArrowLeft" || pressed === "ArrowUp"
 			const index = pressed === "Home" ? 0 : pressed === "End" ? values.length - 1 : forward ? (at + 1) % values.length : back ? (at - 1 + values.length) % values.length : at
 			const next = values[index]!
-			const all = askedFields($.props)
+			const all = shownNow($.props, $.model)
 			const value = asked.field.kind === "rating" ? Number(next) : next
 			return $.evolve({ form: rulesFor(all).change(stateOf($.model, all), field, value) }).run(
 				HtmlCommand.focus(ChoiceRef.at(`${field}:${next}`), silent),
 			)
 		},
 		LeftField: ($, { field }) => {
-			const all = askedFields($.props)
+			const all = shownNow($.props, $.model)
 			if (!all.some((a) => a.key === field) || !fillable(phaseOf($.model, $.props))) return $.model
 			return $.evolve({ form: rulesFor(all).blur(stateOf($.model, all), field) })
 		},
 		ChangedDraft: ($, { field, text }) => {
 			const { [field]: _, ...rejected } = $.model.form.rejected
-			const asked = askedOf($.props, field)
+			const asked = askedOf($.props, $.model, field)
 			return $.evolve({
 				drafts: { ...$.model.drafts, [field]: text },
 				form: asked?.field.kind === "attachment" ? { ...$.model.form, rejected } : $.model.form,
 			})
 		},
 		AddedLink: ($, { field }) => {
-			const asked = askedOf($.props, field)
+			const asked = askedOf($.props, $.model, field)
 			if (asked === undefined || asked.field.kind !== "attachment" || !fillable(phaseOf($.model, $.props))) return $.model
-			const all = askedFields($.props)
+			const all = shownNow($.props, $.model)
 			const rules = rulesFor(all)
 			const state = stateOf($.model, all)
 			const draft = ($.model.drafts[field] ?? "").trim()
@@ -1463,7 +1518,7 @@ export const FormView = Html.component({
 			})
 		},
 		RemovedLink: ($, { field, url }) => {
-			const all = askedFields($.props)
+			const all = shownNow($.props, $.model)
 			if (!fillable(phaseOf($.model, $.props))) return $.model
 			const state = stateOf($.model, all)
 			const held = state.values[field]
@@ -1473,13 +1528,13 @@ export const FormView = Html.component({
 			)
 		},
 		ClickedErrorLink: ($, { field }) => {
-			const asked = askedOf($.props, field)
+			const asked = askedOf($.props, $.model, field)
 			return asked === undefined ? $.model : $.run(focusField(asked, $.model.form.values[field] ?? null))
 		},
 		SubmittedForm: ($) => {
 			const phase = phaseOf($.model, $.props)
 			if (!fillable(phase)) return $.model
-			const all = askedFields($.props)
+			const all = shownNow($.props, $.model)
 			const rules = rulesFor(all)
 			const state = rules.submit(stateOf($.model, all))
 			const validated = rules.validate(state)
@@ -1501,7 +1556,7 @@ export const FormView = Html.component({
 		ClickedSubmitAnother: ($) => {
 			if (phaseOf($.model, $.props) !== "submitted") return $.model
 			const fresh = initModel($.props, $.model.nonce, $.model.sequence)
-			const first = askedFields($.props)[0]
+			const first = shownFields($.props, fresh.form.values)[0]
 			const next = $.evolve(fresh)
 			return first === undefined ? next : next.run(focusField(first, fresh.form.values[first.key] ?? null))
 		},
@@ -1512,8 +1567,7 @@ export const FormView = Html.component({
 		const phase = phaseOf(model, props)
 		const base = `form-${slug(props.agentId ?? props.label)}`
 		const titleId = `${base}-title`
-		const all = askedFields(props)
-		const state = stateOf(model, all)
+		const { shown: all, state } = questionsOf(props, model)
 		const validated = rulesFor(all).validate(state)
 		const errors = all.flatMap((a) => {
 			const r = validated.fields[a.key]

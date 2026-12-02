@@ -1,5 +1,5 @@
 import { UiSchema } from "@effect/ui"
-import { Html, HtmlServer } from "@effect/ui/html"
+import { Html, HtmlCommand, HtmlServer } from "@effect/ui/html"
 import { Story, TestHost } from "@effect/ui/testing"
 import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
@@ -7,6 +7,7 @@ import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
 import { defaultView, type SavedView, sameView, View, type ViewInput, viewOf } from "../src/domain/Record.ts"
 import {
+	copyName,
 	toolbarUnsaved,
 	toolbarView,
 	ViewToolbar,
@@ -208,6 +209,118 @@ describe("ViewToolbar's saved views", () => {
 	})
 })
 
+describe("ViewToolbar's sort stack", () => {
+	const sorted: View = {
+		...base,
+		sort: [
+			{ key: "close", direction: "asc" },
+			{ key: "value", direction: "desc" },
+		],
+	}
+	it("adds levels, changes one, moves one up and removes one", () => {
+		const s = Story.start(ViewToolbar, props())
+		s.send(ViewToolbarMessage.PickedAddSort({ key: "value" }))
+		s.emitted(requested({ ...base, sort: [...base.sort, { key: "value", direction: "asc" }] }))
+		// a field already sorting isn't added twice
+		s.send(ViewToolbarMessage.PickedAddSort({ key: "close" }))
+		expect(s.current.emitted).toEqual([])
+		const t = Story.start(ViewToolbar, props({ view: sorted }))
+		t.send(ViewToolbarMessage.ChangedSortDirection({ index: 1, direction: "asc" }))
+		t.emitted(requested({ ...sorted, sort: [sorted.sort[0]!, { key: "value", direction: "asc" }] }))
+		t.send(ViewToolbarMessage.ClickedMoveSortUp({ index: 1 }))
+		t.emitted(requested({ ...sorted, sort: [sorted.sort[1]!, sorted.sort[0]!] }))
+		t.send(ViewToolbarMessage.ClickedMoveSortUp({ index: 0 }))
+		expect(t.current.emitted).toEqual([])
+		t.send(ViewToolbarMessage.ClickedRemoveSort({ index: 0 }))
+		t.emitted(requested({ ...sorted, sort: [sorted.sort[1]!] }))
+	})
+
+	it("swaps a level's field, and a field already in the stack moves there", () => {
+		const t = Story.start(ViewToolbar, props({ view: sorted }))
+		t.send(ViewToolbarMessage.ChangedSortField({ index: 1, key: "fit" }))
+		t.emitted(requested({ ...sorted, sort: [sorted.sort[0]!, { key: "fit", direction: "desc" }] }))
+		t.send(ViewToolbarMessage.ChangedSortField({ index: 1, key: "close" }))
+		t.emitted(requested({ ...sorted, sort: [{ key: "close", direction: "desc" }] }))
+	})
+})
+
+describe("ViewToolbar manages saved views", () => {
+	it("renames in place: Enter keeps the name, Escape and an empty name keep the old one", () => {
+		const s = Story.start(ViewToolbar, props())
+		// the name field takes focus, and the tab gets it back after
+		const focused = () => s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(ViewToolbarMessage.ClickedRenameView({ view: "open" }))
+		focused()
+		expect(s.model.renaming).toBe("open")
+		expect(s.model.rename).toBe("Open deals")
+		s.send(ViewToolbarMessage.UpdatedRename({ name: "  Closing soon " })).send(ViewToolbarMessage.SubmittedRename({}))
+		s.emitted(ViewToolbarEvents.RequestedRenameView({ view: "open", label: "Closing soon" }))
+		focused()
+		expect(s.model.renaming).toBe(null)
+		s.send(ViewToolbarMessage.ClickedRenameView({ view: "open" }))
+		focused()
+		s.send(ViewToolbarMessage.UpdatedRename({ name: "Nope" })).send(ViewToolbarMessage.CancelledRename())
+		focused()
+		s.send(ViewToolbarMessage.ClickedRenameView({ view: "open" }))
+		focused()
+		s.send(ViewToolbarMessage.UpdatedRename({ name: "  " })).send(ViewToolbarMessage.SubmittedRename({}))
+		focused()
+		expect(s.current.emitted).toEqual([])
+		// an agent names the view and the name at once
+		s.send(ViewToolbarMessage.SubmittedRename({ view: "all", label: "Everything" }))
+		s.emitted(ViewToolbarEvents.RequestedRenameView({ view: "all", label: "Everything" }))
+	})
+
+	it("duplicates under a free name: the shown view with its changes, another as saved", () => {
+		expect(copyName("Open deals", ["Open deals"])).toBe("Open deals copy")
+		expect(copyName("Open deals", ["Open deals", "open deals copy"])).toBe("Open deals copy 2")
+		const changed: View = { ...base, layout: "board" }
+		const s = Story.start(ViewToolbar, props({ view: changed }))
+		s.send(ViewToolbarMessage.ClickedDuplicateView({ view: "open" }))
+		s.emitted(ViewToolbarEvents.RequestedSaveView({ view: null, label: "Open deals copy", config: viewOf(changed) }))
+		s.send(ViewToolbarMessage.ClickedDuplicateView({ view: "all" }))
+		s.emitted(ViewToolbarEvents.RequestedSaveView({ view: null, label: "All deals copy", config: viewOf(views[0]!.view) }))
+	})
+
+	it("shares and makes private only with shareViews", () => {
+		const s = Story.start(ViewToolbar, props())
+		s.send(ViewToolbarMessage.ClickedShareView({ view: "open", shared: true }))
+		expect(s.current.emitted).toEqual([])
+		const t = Story.start(ViewToolbar, props({ can: ["shareViews"] }))
+		t.send(ViewToolbarMessage.ClickedShareView({ view: "open", shared: true }))
+		t.emitted(ViewToolbarEvents.RequestedShareView({ view: "open", shared: true }))
+		// already shared: nothing to ask
+		t.send(ViewToolbarMessage.ClickedShareView({ view: "all", shared: true }))
+		expect(t.current.emitted).toEqual([])
+		t.send(ViewToolbarMessage.ClickedShareView({ view: "all", shared: false }))
+		t.emitted(ViewToolbarEvents.RequestedShareView({ view: "all", shared: false }))
+	})
+
+	it("asks before deleting from the menu", () => {
+		const s = Story.start(ViewToolbar, props())
+		s.send(ViewToolbarMessage.PickedDeleteView({ view: "open" }))
+		expect(s.model.deleting).toBe("open")
+		expect(s.current.emitted).toEqual([])
+		s.send(ViewToolbarMessage.ClickedKeepView())
+		expect(s.model.deleting).toBe(null)
+		s.send(ViewToolbarMessage.PickedDeleteView({ view: "open" })).send(ViewToolbarMessage.ClickedDeleteView({ view: "open" }))
+		s.emitted(ViewToolbarEvents.RequestedDeleteView({ view: "open" }))
+		expect(s.model.deleting).toBe(null)
+	})
+
+	it("renames, duplicates, shares and deletes nothing while locked", () => {
+		const s = Story.start(ViewToolbar, props({ locked: "Views are locked", can: ["shareViews"] }))
+		s.send(ViewToolbarMessage.ClickedRenameView({ view: "open" }))
+		s.send(ViewToolbarMessage.SubmittedRename({ view: "open", label: "X" }))
+		s.send(ViewToolbarMessage.ClickedDuplicateView({ view: "open" }))
+		s.send(ViewToolbarMessage.ClickedShareView({ view: "open", shared: true }))
+		s.send(ViewToolbarMessage.PickedDeleteView({ view: "open" }))
+		expect(s.current.emitted).toEqual([])
+		expect(s.model.renaming).toBe(null)
+		expect(s.model.deleting).toBe(null)
+	})
+})
+
 // --- the agent contract, mounted --------------------------------------------------------------------
 
 const PageMessage = UiSchema.TaggedEnum({
@@ -238,6 +351,8 @@ const Page = Html.component({
 					SelectedView: ({ view }) => PageMessage.SelectedViewPage({ view }),
 					RequestedSaveView: ({ view }) => PageMessage.SavedViewPage({ view }),
 					RequestedDeleteView: () => undefined,
+					RequestedRenameView: () => undefined,
+					RequestedShareView: () => undefined,
 					RequestedEditField: () => undefined,
 				},
 			}),

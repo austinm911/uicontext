@@ -117,7 +117,7 @@ export const RecordPageNoDeps = Html.component({
 							key: result.value.record.id,
 							props: { record: result.value.record, fields, outcomes, actions, titleEditable: true, agentId: `tables-record:${table}:${result.value.record.id}`, locale: "en-US" },
 							slots: { body: About(h, table, result.value.record, result.value.links) },
-							onEmit: { RequestedEdit: (e) => RecordPageMessage.RequestedEdit(e), RequestedAction: (e) => RecordPageMessage.RequestedAction(e) },
+							onEmit: { RequestedOpen: () => undefined, RequestedEdit: (e) => RecordPageMessage.RequestedEdit(e), RequestedAction: (e) => RecordPageMessage.RequestedAction(e) },
 						}),
 			)),
 		)] }))

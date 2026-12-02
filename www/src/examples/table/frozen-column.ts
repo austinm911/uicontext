@@ -7,8 +7,9 @@ import { Table } from "../../../../src/kit/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
 
-// The row number and the title column stay put while the other columns scroll sideways. Wide
-// columns in a narrow frame show it: scroll the grid to the right.
+// The row number, the title and the first field stay put while the other columns scroll sideways.
+// "Freeze up to here" in a column's menu moves the line; dragging a header moves the column. On a
+// phone only the title stays, so the frozen columns never fill the screen.
 
 const styles = stylex.create({
 	frame: { blockSize: 320, inlineSize: "min(100%, 560px)", marginInline: "auto" },
@@ -22,7 +23,7 @@ export const FrozenTitleGrid = Html.component({
 	message: Message,
 }).make({
 	init: () => ({
-		view: viewOf({ widths: { status: 160, priority: 150, assignee: 180, labels: 200, estimate: 130, due: 150, customer: 220, impact: 140 } }),
+		view: viewOf({ frozen: 1, widths: { status: 160, priority: 150, assignee: 180, labels: 200, estimate: 130, due: 150, customer: 220, impact: 140 } }),
 	}),
 	update: { ChangedView: ($, { view }) => $.evolve({ view }) },
 	view: (h, { view }) =>
@@ -37,11 +38,13 @@ export const FrozenTitleGrid = Html.component({
 					view,
 					title: { label: "Issue", width: 240 },
 					resizable: true,
+					movable: true,
+					freezable: true,
 					selectable: false,
-					readOnly: "This example only scrolls and resizes.",
+					readOnly: "This example only arranges columns.",
 				},
 				onEmit: {
-					// dragging a column's edge asks for a view with the new width
+					// a new width, a frozen column or a moved column comes back as the next view
 					RequestedView: ({ view }) => Message.ChangedView({ view }),
 					RequestedEdit: () => undefined,
 					RequestedOpen: () => undefined,
@@ -58,8 +61,8 @@ export const FrozenTitleGrid = Html.component({
 })
 
 export const example = {
-	title: "Frozen title column",
-	description: "The title column stays in place while the rest scroll sideways. Drag a column's edge to resize it.",
+	title: "Frozen and moved columns",
+	description: "The title and Status stay in place while the rest scroll. Freeze from a column's menu, drag a header to move it, or drag its edge to resize it.",
 	order: 3,
 	stage: "fill",
 }

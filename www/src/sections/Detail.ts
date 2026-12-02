@@ -220,6 +220,7 @@ export const DetailSection = Html.component({
 									),
 							},
 							onEmit: {
+								RequestedOpen: () => undefined,
 								RequestedEdit: (e) => DetailSectionMessage.RequestedEditDetail(e),
 								RequestedAction: (e) => DetailSectionMessage.RequestedActionDetail(e),
 							},

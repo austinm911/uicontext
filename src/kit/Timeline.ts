@@ -9,7 +9,7 @@ import { Item, Property, RecordViewEvents, Value, ViewInput, viewOf, visibleFiel
 import { GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { ToastProvider } from "../Toast.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { choice, color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import {
 	BusyMark,
 	Edit,
@@ -89,8 +89,15 @@ export const TimelineProps = Schema.Struct({
 	outcomes: Schema.optional(Schema.Array(Outcome)),
 	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
+	/**
+	 * draw Previous, Today, Next and the scale above the timeline; true by default. Previous and Next
+	 * ask for the range before or after with `RequestedRange`, the scale with `RequestedScale`
+	 */
+	controls: Schema.optional(Schema.Boolean),
 })
 export type TimelineProps = typeof TimelineProps.Type
+
+const Scale = Schema.Literals(["day", "week", "month"])
 
 const Drag = Schema.Struct({
 	item: Schema.String,
@@ -108,10 +115,16 @@ export const TimelineModel = Schema.Struct({
 	/** refused requests already posted as toasts */
 	toasted: Schema.Array(Schema.String),
 	drag: Schema.NullOr(Drag),
+	/** how many times Today was pressed: each press scrolls today into view again */
+	reveal: Schema.Number,
 })
 export type TimelineModel = typeof TimelineModel.Type
 
 export const TimelineMessage = UiSchema.TaggedEnum({
+	ClickedToday: {},
+	ClickedShift: { by: Schema.Literals([1, -1]) },
+	ChoseScale: { scale: Scale },
+	ClickedSchedule: { item: Schema.String },
 	FocusedBar: { item: Schema.String },
 	PressedKey: { key: Schema.String, shift: Schema.Boolean, alt: Schema.Boolean },
 	PressedBar: { item: Schema.String, mode: Schema.Literals(["move", "start", "end"]), x: Schema.Number },
@@ -126,7 +139,13 @@ export const TimelineMessage = UiSchema.TaggedEnum({
 export type TimelineMessage = typeof TimelineMessage.Type
 
 /** The record-view events: a timeline asks for date edits (one per changed date) and to open a record. */
-export const TimelineEvents = UiSchema.TaggedEnum({ ...RecordViewEvents })
+export const TimelineEvents = UiSchema.TaggedEnum({
+	...RecordViewEvents,
+	/** asks to show other days, as ISO dates: Previous, Next, or Today when today is outside the range */
+	RequestedRange: { from: Schema.String, to: Schema.String },
+	/** asks for another column width: a day, a week or a month */
+	RequestedScale: { scale: Scale },
+})
 export type TimelineEvents = typeof TimelineEvents.Type
 
 // --- days ----------------------------------------------------------------------------------------
@@ -226,6 +245,44 @@ const Place = Mount.make(
 
 const Bar = Html.ref("Timeline.bar", "div")
 
+/** Scrolls the timeline sideways so today's line sits a third of the way in; again on each Today press. */
+const centerToday = (line: HTMLElement) => {
+	const scroller = line.closest<HTMLElement>("[role=grid]")
+	if (scroller === null) return
+	// the line sits in the tracks' box, which starts where the sticky titles end
+	const titles = scroller.querySelector<HTMLElement>("[role=columnheader]")?.offsetWidth ?? 0
+	const left = line.offsetLeft - (scroller.clientWidth - titles) / 3
+	scroller.scrollTo({ left: Math.max(0, left), behavior: "instant" })
+}
+
+/** Places today's line, and brings it into view when the timeline opens and on each Today press. */
+const RevealToday = Mount.make(
+	"Timeline.RevealToday",
+	{
+		args: { left: Schema.Number, reveal: Schema.Number },
+		paint: (node: HTMLElement, args) => applyPlace(node, { left: args.left, width: 2 }),
+		beforeCommit: true,
+	},
+	(line: HTMLElement, args, changes) => {
+		let reveal = args.reveal
+		return Effect.sync(() => {
+			applyPlace(line, { left: args.left, width: 2 })
+			centerToday(line)
+		}).pipe(
+			Effect.andThen(
+				Stream.runForEach(changes, (next) =>
+					Effect.sync(() => {
+						applyPlace(line, { left: next.left, width: 2 })
+						if (next.reveal !== reveal) centerToday(line)
+						reveal = next.reveal
+					}),
+				),
+			),
+			Effect.as(Component.noop),
+		)
+	},
+)
+
 // --- the agent contract ----------------------------------------------------------------------------
 
 const TimelineAgent = Agent.contract({
@@ -308,6 +365,18 @@ const TITLES = 240
 const NARROW = "@container (max-width: 560px)"
 const titlesWidth = { default: TITLES, [NARROW]: 136 } as const
 const titlesPadding = { default: space.lg, [NARROW]: space.sm } as const
+
+/** A bar colored by its choice's tone: a stripe at its start and a faint fill. */
+const tones = stylex.create({
+	gray: { boxShadow: `inset 3px 0 0 ${choice.gray}`, backgroundColor: `color-mix(in srgb, ${choice.gray} 10%, ${color.panel})` },
+	red: { boxShadow: `inset 3px 0 0 ${choice.red}`, backgroundColor: `color-mix(in srgb, ${choice.red} 10%, ${color.panel})` },
+	orange: { boxShadow: `inset 3px 0 0 ${choice.orange}`, backgroundColor: `color-mix(in srgb, ${choice.orange} 10%, ${color.panel})` },
+	yellow: { boxShadow: `inset 3px 0 0 ${choice.yellow}`, backgroundColor: `color-mix(in srgb, ${choice.yellow} 10%, ${color.panel})` },
+	green: { boxShadow: `inset 3px 0 0 ${choice.green}`, backgroundColor: `color-mix(in srgb, ${choice.green} 10%, ${color.panel})` },
+	blue: { boxShadow: `inset 3px 0 0 ${choice.blue}`, backgroundColor: `color-mix(in srgb, ${choice.blue} 10%, ${color.panel})` },
+	indigo: { boxShadow: `inset 3px 0 0 ${choice.indigo}`, backgroundColor: `color-mix(in srgb, ${choice.indigo} 10%, ${color.panel})` },
+	purple: { boxShadow: `inset 3px 0 0 ${choice.purple}`, backgroundColor: `color-mix(in srgb, ${choice.purple} 10%, ${color.panel})` },
+})
 
 const styles = stylex.create({
 	root: {
@@ -451,13 +520,51 @@ const styles = stylex.create({
 		position: "absolute",
 		top: 0,
 		bottom: 0,
-		width: 8,
+		// a finger needs a wider grip than a mouse
+		width: { default: 8, "@media (pointer: coarse)": 16 },
 		cursor: "ew-resize",
 		touchAction: "none",
 		backgroundColor: { default: "transparent", ":hover": color.selected },
 	},
 	edgeStart: { left: 0 },
 	edgeEnd: { right: 0 },
+	undatedOpen: { cursor: "pointer", color: { default: color.faint, ":hover": color.fg } },
+	schedule: { textDecorationLine: "underline", textUnderlineOffset: 2 },
+	toolbar: {
+		display: "flex",
+		alignItems: "center",
+		flexWrap: "wrap",
+		gap: space.sm,
+		paddingInline: { default: space.lg, [NARROW]: space.sm },
+		paddingBlock: space.sm,
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+	},
+	range: { marginInlineEnd: "auto", fontWeight: 600, color: color.fg, fontVariantNumeric: "tabular-nums" },
+	group: { display: "inline-flex", alignItems: "center", gap: space.xxs },
+	segments: { padding: 2, borderRadius: radius.md, backgroundColor: color.raised, boxShadow: `inset 0 0 0 1px ${color.line}` },
+	tool: {
+		display: "inline-flex",
+		alignItems: "center",
+		justifyContent: "center",
+		boxSizing: "border-box",
+		height: { default: 28, "@media (pointer: coarse)": 40 },
+		minWidth: { default: 28, "@media (pointer: coarse)": 40 },
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", ":hover:not(:disabled)": color.hover },
+		color: { default: color.muted, ":hover": color.fg, ":disabled": color.faint },
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontWeight: 500,
+		cursor: { default: "pointer", ":disabled": "default" },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	toolToday: { boxShadow: `inset 0 0 0 1px ${color.line}`, color: color.fg, paddingInline: space.md },
+	segment: { height: { default: 24, "@media (pointer: coarse)": 36 } },
+	segmentOn: { backgroundColor: { default: color.overlay, ":hover:not(:disabled)": color.overlay }, color: color.fg, boxShadow: shadow.sm },
 	undated: {
 		position: "absolute",
 		top: 0,
@@ -542,7 +649,7 @@ export const Timeline = Html.component({
 	reads: { toast: { owner: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), drag: null }),
 }).make({
-	init: () => ({ nonce: makeRequestNonce(), seq: 0, focus: null, pending: [], dismissed: [], toasted: [], drag: null }),
+	init: () => ({ nonce: makeRequestNonce(), seq: 0, focus: null, pending: [], dismissed: [], toasted: [], drag: null, reveal: 0 }),
 	subscriptions: ($) => [
 		TimelineAgent($),
 		RefusalToasts(untoasted($.model.pending, $.props.records, $.props.outcomes, $.model.toasted), (requests) =>
@@ -579,12 +686,47 @@ export const Timeline = Html.component({
 			return step
 		}
 
+		/** a first span for a row with no dates: from today (or the range's first day), as long as a column */
+		const schedule = (itemId: string) => {
+			const first = dayOf(props.from)
+			const last = Math.max(first, dayOf(props.to))
+			const today = props.today === undefined ? null : dayOf(props.today)
+			const start = today !== null && today >= first && today <= last ? today : first
+			const length = { day: 1, week: 7, month: 30 }[props.scale ?? "week"]
+			return setDates(itemId, start, start + length - 1)
+		}
+
 		const focusOn = (id: string) =>
 			$.evolve({ focus: id }).run(
 				HtmlCommand.focus(Bar.at(id), ({ found }) => TimelineMessage.CompletedFocus({ found })),
 			)
 
 		return TimelineMessage.match(message, {
+			ClickedToday: () => {
+				if (props.today === undefined) return $.model
+				const today = dayOf(props.today)
+				const first = dayOf(props.from)
+				const last = Math.max(first, dayOf(props.to))
+				if (today >= first && today <= last) return $.evolve({ reveal: model.reveal + 1 })
+				// today is outside: ask for a range of the same length that starts a little before it
+				const lead = Math.floor((last - first) / 4)
+				return $.evolve({ reveal: model.reveal + 1 }).emit(
+					TimelineEvents.RequestedRange({ from: isoOf(today - lead), to: isoOf(today - lead + last - first) }),
+				)
+			},
+			ClickedShift: ({ by }) => {
+				const first = dayOf(props.from)
+				const last = Math.max(first, dayOf(props.to))
+				const span = last - first + 1
+				return $.emit(TimelineEvents.RequestedRange({ from: isoOf(first + by * span), to: isoOf(last + by * span) }))
+			},
+			ChoseScale: ({ scale }) => ((props.scale ?? "week") === scale ? $.model : $.emit(TimelineEvents.RequestedScale({ scale }))),
+			ClickedSchedule: ({ item }) => {
+				const row = rows.find((i) => i.id === item)
+				return row === undefined || lockedReason(props, row) !== undefined || spanOf(model, props, row) !== null
+					? $.model
+					: schedule(item)
+			},
 			FocusedBar: ({ item }) => (model.focus === item ? $.model : $.evolve({ focus: item })),
 			PressedKey: ({ key, shift, alt }) => {
 				const at = Math.max(
@@ -600,9 +742,12 @@ export const Timeline = Html.component({
 						const next = rows[at + (key === "ArrowDown" ? 1 : -1)]
 						return next === undefined ? $.model : focusOn(next.id)
 					}
+					case "Escape":
+						// a drag let go of with Escape puts the bar back
+						return model.drag === null ? $.model : $.evolve({ drag: null })
 					case "ArrowLeft":
 					case "ArrowRight": {
-						if (span === null) return $.model
+						if (span === null) return lockedReason(props, item) === undefined ? schedule(item.id) : $.model
 						const days = (key === "ArrowRight" ? 1 : -1) * (shift ? 7 : 1)
 						if (alt) return setDates(item.id, span.start, Math.max(span.start, span.end + days))
 						return setDates(item.id, span.start + days, span.end + days)
@@ -754,11 +899,12 @@ export const Timeline = Html.component({
 										.ref(Bar.at(item.id))
 										.attrs({
 											tabindex: item.id === focusId ? "0" : "-1",
-											"aria-label": `${name}: no dates`,
-											...sx(styles.undated),
+											"aria-label": locked === undefined ? `${name}: no dates. Press an arrow key to schedule it` : `${name}: no dates`,
+											...sx(styles.undated, locked === undefined && styles.undatedOpen),
 										})
 										.on("focusin", TimelineMessage.FocusedBar({ item: item.id }))
-										.children("No dates")
+										.on("click", () => (locked === undefined ? TimelineMessage.ClickedSchedule({ item: item.id }) : undefined))
+										.children(locked === undefined ? ["No dates · ", h.span.attrs(sx(styles.schedule)).children("Schedule")] : "No dates")
 								: h.div
 										.ref(Bar.at(item.id))
 										.onMount(
@@ -775,6 +921,7 @@ export const Timeline = Html.component({
 											...sx(
 												...cellHintHost,
 												styles.bar,
+												option?.tone !== undefined && tones[option.tone],
 												locked !== undefined && styles.barLocked,
 												dragging && styles.barDragging,
 												isPending && styles.barPending,
@@ -826,7 +973,48 @@ export const Timeline = Html.component({
 		}
 
 		const today = props.today === undefined ? null : dayOf(props.today)
+		const scales = [
+			["day", "Days"],
+			["week", "Weeks"],
+			["month", "Months"],
+		] as const
+		const toolbar =
+			props.controls !== false &&
+			h.div.attrs({ role: "toolbar", "aria-label": `${props.label} dates`, ...sx(styles.toolbar) }).children(
+				h.span.attrs(sx(styles.range)).children(
+					`${formatDate(isoOf(first), props.locale, new Date(first * DAY).getUTCFullYear() === new Date(last * DAY).getUTCFullYear() ? {} : { year: "numeric" })} – ${formatDate(isoOf(last), props.locale, { year: "numeric" })}`,
+				),
+				h.div.attrs(sx(styles.group)).children(
+					h.button
+						.attrs({ type: "button", "aria-label": "Earlier", title: "Earlier", ...sx(styles.tool) })
+						.on("click", TimelineMessage.ClickedShift({ by: -1 }))
+						.children(h.span.attrs({ "aria-hidden": "true" }).children("‹")),
+					h.button
+						.attrs({ type: "button", disabled: props.today === undefined ? "" : undefined, ...sx(styles.tool, styles.toolToday) })
+						.on("click", TimelineMessage.ClickedToday())
+						.children("Today"),
+					h.button
+						.attrs({ type: "button", "aria-label": "Later", title: "Later", ...sx(styles.tool) })
+						.on("click", TimelineMessage.ClickedShift({ by: 1 }))
+						.children(h.span.attrs({ "aria-hidden": "true" }).children("›")),
+				),
+				h.div.attrs({ role: "radiogroup", "aria-label": "Scale", ...sx(styles.group, styles.segments) }).children(
+					...scales.map(([value, label]) =>
+						h.button
+							.key(value)
+							.attrs({
+								type: "button",
+								role: "radio",
+								"aria-checked": scale === value ? "true" : "false",
+								...sx(styles.tool, styles.segment, scale === value && styles.segmentOn),
+							})
+							.on("click", TimelineMessage.ChoseScale({ scale: value }))
+							.children(label),
+					),
+				),
+			)
 		return h.div.attrs(sx(styles.root)).children(
+			toolbar,
 			h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(refused.at(-1)?.message ?? ""),
 			...refused.slice(-2).map((r) =>
 				h.div
@@ -864,7 +1052,9 @@ export const Timeline = Html.component({
 						.on(
 							"keydown",
 							({ key, shift, alt, editable }) =>
-								!editable && KEYS.has(key) ? TimelineMessage.PressedKey({ key, shift, alt }) : undefined,
+								!editable && KEYS.has(key) && (key !== "Escape" || model.drag !== null)
+									? TimelineMessage.PressedKey({ key, shift, alt })
+									: undefined,
 							{ preventDefault: true },
 						)
 						.children(
@@ -900,7 +1090,7 @@ export const Timeline = Html.component({
 										today <= last &&
 										h.div
 											.attrs({ title: "Today", ...sx(styles.today) })
-											.onMount(Place({ left: x(today) + dayWidth / 2, width: 2 })),
+											.onMount(RevealToday({ left: x(today) + dayWidth / 2, reveal: model.reveal })),
 									// drawn for every row, not only the rendered ones: a line's ends may be off screen
 									lines.length > 0 &&
 										h.svg
@@ -958,4 +1148,4 @@ export const Timeline = Html.component({
 	},
 })
 
-const KEYS = new Set(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Enter"])
+const KEYS = new Set(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Enter", "Escape"])

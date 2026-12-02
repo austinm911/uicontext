@@ -152,6 +152,17 @@ export const collectionKeymap = (shortcuts: ReadonlyArray<FieldShortcut & { read
 	{ keys: ["escape"], does: "Clear the selection" },
 ]
 
+/** The Data Grid's own keys, beside the shared ones. */
+export const gridKeymap: ReadonlyArray<{ readonly keys: ReadonlyArray<string>; readonly does: string }> = [
+	{ keys: ["enter", "f2"], does: "Edit the cell, or type to replace it; Escape cancels and Tab saves and moves" },
+	{ keys: ["shift+↓", "shift+→"], does: "Stretch a range of cells; Shift+click or drag does too" },
+	{ keys: ["mod+c", "mod+v"], does: "Copy or paste cells as tab-separated text; one value pasted fills the range" },
+	{ keys: ["mod+d"], does: "Fill down from the range's top row, or from the row above" },
+	{ keys: ["delete"], does: "Clear the cell or the range" },
+	{ keys: ["mod+z", "mod+shift+z"], does: "Undo or redo your last change" },
+	{ keys: ["alt+shift+→"], does: "Move a column, on its header" },
+]
+
 const styles = stylex.create({
 	keymap: {
 		display: "grid",

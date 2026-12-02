@@ -159,11 +159,13 @@ describe("Data Grid keyboard triage", () => {
 		await until(() => document.activeElement === input, "Enter edits the title")
 		await userEvent.keyboard(" Co{Enter}")
 		await until(() => (root.querySelector("output")?.textContent ?? "") === "c1.title=Northwind Labs Co", "the title edit is requested")
-		await until(() => document.activeElement === first, "focus goes back to the title cell")
+		// Enter saves and moves down a row, as a spreadsheet does
+		const second = await cell(root, 2, 2)
+		await until(() => document.activeElement === second, "focus moves to the next row's title cell")
 		await userEvent.keyboard("s")
 		await expect.element(page.getByRole("menuitem", { name: "Won" })).toBeVisible()
 		await page.getByRole("menuitem", { name: "Won" }).click()
-		await until(() => (root.querySelector("output")?.textContent ?? "").endsWith("c1.stage=won"), "the pick edits the row")
+		await until(() => (root.querySelector("output")?.textContent ?? "").endsWith("c2.stage=won"), "the pick edits that row")
 	})
 
 	it("a click that brings focus back to the edited title cell selects it and doesn't edit it again", async () => {

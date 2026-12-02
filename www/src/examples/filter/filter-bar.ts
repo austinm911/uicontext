@@ -69,6 +69,6 @@ export const BugFilter = Html.component({
 export const example = {
 	title: "Filter bar",
 	description: "The filter on its own, over a list. It starts on bugs; add a condition for priority or assignee.",
-	order: 1,
+	order: 3,
 	stage: "fill",
 }

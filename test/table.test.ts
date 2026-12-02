@@ -730,3 +730,198 @@ describe("Table on the server", () => {
 		expect(html).toContain('aria-label="Peek at Northwind Labs"')
 	})
 })
+
+describe("Table ranges, fill, undo and columns", () => {
+	type S = ReturnType<typeof Story.start<typeof Table>>
+	const focusDone = (s: S) => s.resolve(HtmlCommand.Focus, { found: true })
+	const ack = (s: S) => {
+		for (const event of [...s.current.emitted]) s.emitted(event)
+	}
+
+	it("stretches a range with Shift+Arrow and fills it from one pasted value", () => {
+		const s = Story.start(Table, props())
+		s.send(TableMessage.FocusedCell({ item: "p1", key: "budget" }))
+		s.send(key("ArrowDown", { shift: true }))
+		focusDone(s)
+		s.send(key("ArrowDown", { shift: true }))
+		focusDone(s)
+		expect(s.model.range).toEqual({ item: "p1", key: "budget" })
+		expect(s.model.focus).toEqual({ item: "p3", key: "budget" })
+		s.send(TableMessage.PastedText({ text: "450\n" }))
+		expect(s.model.pending.map((e) => [e.item, e.key, e.value])).toEqual([
+			["p1", "budget", 450],
+			["p2", "budget", 450],
+			["p3", "budget", 450],
+		])
+		ack(s)
+		// a plain arrow drops the range
+		s.send(key("ArrowUp"))
+		focusDone(s)
+		expect(s.model.range).toBeNull()
+	})
+
+	it("stretches a range by Shift+click and by dragging across cells, and clears it with Delete", () => {
+		const s = Story.start(Table, props())
+		s.send(TableMessage.PressedCell({ item: "p1", key: "status" }))
+		s.send(TableMessage.FocusedCell({ item: "p1", key: "status" }))
+		s.send(TableMessage.EnteredCell({ item: "p2", key: "budget" }))
+		s.send(TableMessage.ReleasedPointer())
+		focusDone(s)
+		expect(s.model.range).toEqual({ item: "p1", key: "status" })
+		expect(s.model.focus).toEqual({ item: "p2", key: "budget" })
+		s.send(key("Delete"))
+		// the read-only and empty cells are skipped
+		expect(s.model.pending.map((e) => [e.item, e.key, e.value])).toEqual([
+			["p1", "status", null],
+			["p1", "budget", null],
+			["p2", "status", null],
+			["p2", "budget", null],
+		])
+		const t = Story.start(Table, props())
+		t.send(TableMessage.FocusedCell({ item: "p1", key: "budget" }))
+		t.send(TableMessage.PressedCell({ item: "p4", key: "budget", shift: true }))
+		t.send(TableMessage.FocusedCell({ item: "p4", key: "budget" }))
+		t.send(TableMessage.ClickedCell({ item: "p4", key: "budget", shift: true }))
+		expect(t.model.editing).toBeNull()
+		expect(t.model.range).toEqual({ item: "p1", key: "budget" })
+		t.send(key("Escape"))
+		expect(t.model.range).toBeNull()
+	})
+
+	it("fills down with Mod+D: the range's top row, or the row above", () => {
+		const s = Story.start(Table, props())
+		s.send(TableMessage.FocusedCell({ item: "p2", key: "status" }))
+		s.send(key("d", { mod: true }))
+		expect(s.model.pending.map((e) => [e.item, e.key, e.value])).toEqual([["p2", "status", "todo"]])
+		const t = Story.start(Table, props())
+		t.send(TableMessage.FocusedCell({ item: "p2", key: "budget" }))
+		t.send(key("ArrowDown", { shift: true }))
+		focusDone(t)
+		t.send(key("ArrowDown", { shift: true }))
+		focusDone(t)
+		t.send(key("d", { mod: true }))
+		expect(t.model.pending.map((e) => [e.item, e.key, e.value])).toEqual([
+			["p3", "budget", 200],
+			["p4", "budget", 200],
+		])
+	})
+
+	it("edits every row of a range in one column, or every selected row, from one editor", () => {
+		const s = Story.start(Table, props())
+		s.send(TableMessage.FocusedCell({ item: "p1", key: "status" }))
+		s.send(key("ArrowDown", { shift: true }))
+		focusDone(s)
+		s.send(key("Enter"))
+		expect(s.model.targets).toEqual(["p1"])
+		s.send(TableMessage.PickedEditorOption({ value: "done" }))
+		expect(s.model.pending.map((e) => [e.item, e.value])).toEqual([
+			["p2", "done"],
+			["p1", "done"],
+		])
+		const t = Story.start(Table, props())
+		t.send(TableMessage.ClickedSelect({ item: "p1", shift: false }))
+		ack(t)
+		t.send(TableMessage.ClickedSelect({ item: "p3", shift: false }))
+		ack(t)
+		t.send(TableMessage.FocusedCell({ item: "p3", key: "budget" }))
+		t.send(key("7"))
+		focusDone(t)
+		expect(t.model.targets).toEqual(["p1"])
+		t.send(TableMessage.SubmittedDraft())
+		expect(t.model.pending.map((e) => [e.item, e.value])).toEqual([
+			["p3", 7],
+			["p1", 7],
+		])
+	})
+
+	it("undoes the last batch with Mod+Z and redoes it with Mod+Shift+Z", () => {
+		const s = Story.start(Table, props())
+		s.send(TableMessage.FocusedCell({ item: "p1", key: "status" }))
+		s.send(TableMessage.PastedText({ text: "Done\t700" }))
+		expect(s.model.history).toHaveLength(1)
+		const settled = (records: ReadonlyArray<Item>) =>
+			records.map((r) => (r.id === "p1" ? { ...r, values: { ...r.values, status: "done", budget: 700 } } : r))
+		ack(s)
+		const accepted = s.model.pending.map((e) => ({ _tag: "Accepted" as const, request: e.request }))
+		s.props(props({ records: settled(items), outcomes: accepted }))
+		s.send(key("z", { mod: true }))
+		ack(s)
+		focusDone(s)
+		expect(s.model.pending.slice(-2).map((e) => [e.key, e.value])).toEqual([
+			["status", "todo"],
+			["budget", 100],
+		])
+		expect(s.model.history).toHaveLength(0)
+		expect(s.model.future).toHaveLength(1)
+		s.send(TableMessage.ClickedRedo())
+		ack(s)
+		focusDone(s)
+		expect(s.model.pending.slice(-2).map((e) => [e.key, e.value])).toEqual([
+			["status", "done"],
+			["budget", 700],
+		])
+		expect(s.model.future).toHaveLength(0)
+		expect(s.model.history).toHaveLength(1)
+	})
+
+	it("freezes columns from the column menu and moves columns by drag or Alt+Shift+Arrow", () => {
+		const s = Story.start(Table, props({ freezable: true, movable: true }))
+		s.send(TableMessage.ClickedFreezeColumn({ key: "budget" }))
+		s.emitted(TableEvents.RequestedView({ view: viewOf({ frozen: 2 }) }))
+		const frozen = Story.start(Table, props({ freezable: true, view: { frozen: 2 } }))
+		frozen.send(TableMessage.ClickedFreezeColumn({ key: "budget" }))
+		frozen.emitted(TableEvents.RequestedView({ view: viewOf({ frozen: 0 }) }))
+		s.send(TableMessage.StartedColumnDrag({ key: "summary" }))
+		s.send(TableMessage.DroppedColumn({ key: "summary", on: "status", after: false }))
+		s.emitted(TableEvents.RequestedView({ view: viewOf({ order: ["summary", "status", "budget", "days", "shipped"] }) }))
+		expect(s.model.dragging).toBeNull()
+		s.send(TableMessage.FocusedCell({ item: ":header", key: "status" }))
+		s.send(key("ArrowRight", { alt: true, shift: true }))
+		s.emitted(TableEvents.RequestedView({ view: viewOf({ order: ["budget", "status", "days", "summary", "shipped"] }) }))
+		const fixed = Story.start(Table, props())
+		fixed.send(TableMessage.DroppedColumn({ key: "summary", on: "status", after: false }))
+		expect(fixed.current.emitted).toEqual([])
+	})
+
+	it("Enter saves and moves down; a value the field can't take keeps the editor open and says why", () => {
+		const s = Story.start(Table, props())
+		s.send(TableMessage.FocusedCell({ item: "p1", key: "budget" }))
+		s.send(key("4"))
+		focusDone(s)
+		s.send(TableMessage.UpdatedDraft({ text: "lots" })).send(TableMessage.SubmittedDraft())
+		expect(s.model.editing).toEqual({ item: "p1", key: "budget" })
+		expect(s.model.said).toBe("Budget takes a number.")
+		s.send(TableMessage.UpdatedDraft({ text: "450" })).send(TableMessage.SubmittedDraft())
+		ack(s)
+		focusDone(s)
+		expect(s.model.editing).toBeNull()
+		expect(s.model.focus).toEqual({ item: "p2", key: "budget" })
+		expect(s.model.said).toBe("")
+	})
+
+	it("a second click edits a picker but not a number; the row number focuses the row's first cell", () => {
+		const s = Story.start(Table, props())
+		s.send(TableMessage.FocusedCell({ item: "p1", key: "budget" }))
+		s.send(TableMessage.PressedCell({ item: "p1", key: "budget" }))
+		s.send(TableMessage.ClickedCell({ item: "p1", key: "budget" }))
+		expect(s.model.editing).toBeNull()
+		s.send(TableMessage.ClickedRowNumber({ item: "p3" }))
+		focusDone(s)
+		expect(s.model.focus).toEqual({ item: "p3", key: "title" })
+	})
+
+	it("Mod+Z in an editor with nothing typed undoes the grid's last change", () => {
+		const s = Story.start(Table, props())
+		s.send(TableMessage.FocusedCell({ item: "p1", key: "status" }))
+		s.send(TableMessage.PastedText({ text: "Done" }))
+		ack(s)
+		s.send(TableMessage.FocusedCell({ item: "p2", key: "budget" }))
+		s.send(key("F2"))
+		focusDone(s)
+		s.send(TableMessage.PressedEditorUndo())
+		ack(s)
+		focusDone(s)
+		expect(s.model.editing).toBeNull()
+		expect(s.model.pending.at(-1)).toMatchObject({ item: "p1", key: "status", value: "todo" })
+	})
+})

@@ -15,6 +15,8 @@ export const TaskToolbar = (h: Html.H<typeof Message.Type>, fields: ReadonlyArra
 			SelectedView: () => undefined,
 			RequestedSaveView: () => undefined,
 			RequestedDeleteView: () => undefined,
+			RequestedRenameView: () => undefined,
+			RequestedShareView: () => undefined,
 			RequestedEditField: () => undefined,
 		},
 	})

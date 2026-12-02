@@ -3,6 +3,7 @@ import { Story } from "@effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import {
+	conversionNotes,
 	draftOf,
 	FieldEditor,
 	FieldEditorEvents,
@@ -150,6 +151,55 @@ describe("FieldEditor", () => {
 		s.send(FieldEditorMessage.ClickedMoveChoiceDown({ index: 0 }))
 		s.send(FieldEditorMessage.ClickedRemoveChoice({ index: 2 }))
 		expect(s.model.draft.options.map((o) => o.label)).toEqual(["Lost", "Lead"])
+	})
+
+	it("types choices as a list: Enter adds the next, Backspace on an empty one removes it, Alt+arrows move", () => {
+		const s = Story.start(FieldEditor, props({ field: stage }))
+		s.send(FieldEditorMessage.PressedChoiceKey({ index: 0, key: "Enter", alt: false }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		expect(s.model.draft.options.map((o) => o.label)).toEqual(["Lead", "", "Won"])
+		// Enter in a choice never submits the field
+		expect(s.current.emitted).toEqual([])
+		s.send(FieldEditorMessage.PressedChoiceKey({ index: 1, key: "Backspace", alt: false }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		expect(s.model.draft.options.map((o) => o.label)).toEqual(["Lead", "Won"])
+		s.send(FieldEditorMessage.PressedChoiceKey({ index: 1, key: "ArrowUp", alt: true }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		expect(s.model.draft.options.map((o) => o.label)).toEqual(["Won", "Lead"])
+		// Backspace in a named choice and an arrow without Alt are the input's own
+		s.send(FieldEditorMessage.PressedChoiceKey({ index: 0, key: "Backspace", alt: false }))
+		s.send(FieldEditorMessage.PressedChoiceKey({ index: 0, key: "ArrowDown", alt: false }))
+		expect(s.model.draft.options.map((o) => o.label)).toEqual(["Won", "Lead"])
+	})
+
+	it("drops a dragged choice before or after another", () => {
+		const three: Property = { ...stage, options: [...stage.options!, { value: "lost", label: "Lost", tone: "red" }] }
+		const s = Story.start(FieldEditor, props({ field: three }))
+		s.send(FieldEditorMessage.DroppedChoice({ from: 2, to: 0, after: false }))
+		expect(s.model.draft.options.map((o) => o.label)).toEqual(["Lost", "Lead", "Won"])
+		s.send(FieldEditorMessage.DroppedChoice({ from: 0, to: 2, after: true }))
+		expect(s.model.draft.options.map((o) => o.label)).toEqual(["Lead", "Won", "Lost"])
+		s.send(FieldEditorMessage.DroppedChoice({ from: 0, to: 1, after: true }))
+		expect(s.model.draft.options.map((o) => o.label)).toEqual(["Won", "Lead", "Lost"])
+	})
+
+	it("warns what saving does to values people entered", () => {
+		expect(conversionNotes(draftOf(stage), stage)).toEqual([])
+		expect(conversionNotes(draftOf(stage), null)).toEqual([])
+		expect(conversionNotes({ ...draftOf(stage), kind: "number" }, stage)).toEqual(["Values that aren't numbers are cleared."])
+		expect(conversionNotes({ ...draftOf(stage), kind: "multiSelect" }, stage)).toEqual(["Each record keeps its choice."])
+		expect(conversionNotes({ ...draftOf(stage), kind: "formula" }, stage)[0]).toContain("Values typed in by hand are lost")
+		const lostWon = { ...draftOf(stage), options: stage.options!.slice(0, 1) }
+		expect(conversionNotes(lostWon, stage)).toEqual(["Records set to Won will have that choice cleared."])
+		const relation: Property = { key: "company", label: "Company", kind: "relation", relation: { target: "companies" } }
+		expect(conversionNotes({ ...draftOf(relation), target: "people" }, relation)).toEqual([
+			"Linking to another collection clears every existing link.",
+		])
+		expect(conversionNotes({ ...draftOf(relation), multiple: false }, relation)).toEqual([
+			"Records linked to more than one record keep only the first link.",
+		])
+		const fit: Property = { key: "fit", label: "Fit", kind: "rating", max: 5 }
+		expect(conversionNotes({ ...draftOf(fit), max: 3 }, fit)).toEqual(["Ratings above 3 become 3."])
 	})
 
 	it("moves a choice's color with the arrow keys, Home and End, keeping the swatches open", () => {

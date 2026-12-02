@@ -166,7 +166,7 @@ describe("Detail edits every field kind", () => {
 						},
 					},
 					slots: { body: h.p.children("Body"), footer: h.p.children("Footer") },
-					onEmit: { RequestedEdit: () => undefined, RequestedAction: () => undefined },
+					onEmit: { RequestedEdit: () => undefined, RequestedAction: () => undefined, RequestedOpen: () => undefined },
 				}),
 		})
 		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(KindsPage, {}))
@@ -295,6 +295,7 @@ const Page = Html.component({
 				props: { ...props({ record: model.item, outcomes: model.outcomes }) },
 				slots: { body: h.p.children("The body"), footer: h.p.children("The footer") },
 				onEmit: {
+					RequestedOpen: () => undefined,
 					RequestedEdit: (e) => PageMessage.RequestedEditDetail(e),
 					RequestedAction: (e) => PageMessage.RequestedActionDetail(e),
 				},
@@ -385,5 +386,19 @@ describe("Detail on the server", () => {
 		expect(html).toContain('aria-label="Status: Todo"')
 		expect(html).toContain('aria-haspopup="menu"')
 		expect(html).toContain('aria-disabled="true"')
+	})
+})
+
+describe("Detail stepping", () => {
+	it("opens the previous and next record from its position, by button or j and k", () => {
+		const s = Story.start(Detail, props({ position: { index: 1, count: 3, previous: "a", next: "c" } }))
+		s.send(DetailMessage.ClickedStep({ by: 1 }))
+		s.emitted(DetailEvents.RequestedOpen({ item: "c" }))
+		s.send(DetailMessage.PressedKey({ key: "k" }))
+		s.emitted(DetailEvents.RequestedOpen({ item: "a" }))
+		const last = Story.start(Detail, props({ position: { index: 2, count: 3, previous: "b", next: null } }))
+		last.send(DetailMessage.ClickedStep({ by: 1 }))
+		last.send(DetailMessage.PressedKey({ key: "j" }))
+		expect(last.current.emitted).toEqual([])
 	})
 })

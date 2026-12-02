@@ -12,27 +12,60 @@ import { applyEdit, issueFields, issues, issueShortcuts } from "../_shared/issue
 
 const styles = stylex.create({
 	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 },
-	frame: { blockSize: 440, inlineSize: "100%" },
+	frame: { blockSize: 460, inlineSize: "100%" },
 })
 
 const Message = UiSchema.TaggedEnum({
 	RequestedEditIssue: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
+	RequestedReorderIssue: { item: Schema.String, before: Schema.NullOr(Schema.String) },
+	RequestedNewIssue: { group: Schema.optional(Schema.String), title: Schema.optional(Schema.String) },
 	RequestedIssueView: { view: View },
 })
 
+/** Moves `item` before `before` in the app's order, or to the end. */
+const reorder = (records: ReadonlyArray<Item>, item: string, before: string | null) => {
+	const moving = records.find((r) => r.id === item)
+	if (moving === undefined) return records
+	const rest = records.filter((r) => r.id !== item)
+	const at = before === null ? rest.length : rest.findIndex((r) => r.id === before)
+	return [...rest.slice(0, at < 0 ? rest.length : at), moving, ...rest.slice(at < 0 ? rest.length : at)]
+}
+
 export const IssueBoard = Html.component({
 	name: "IssueBoard",
-	model: Schema.Struct({ records: Schema.Array(Item), outcomes: Schema.Array(Outcome), view: View }),
+	model: Schema.Struct({ records: Schema.Array(Item), outcomes: Schema.Array(Outcome), view: View, next: Schema.Number }),
 	message: Message,
 }).make({
-	init: () => ({ records: issues, outcomes: [], view: viewOf({ groupBy: "status" }, "board") }),
+	init: () => ({ records: issues, outcomes: [], view: viewOf({ groupBy: "status" }, "board"), next: 145 }),
 	update: {
 		// A move is an edit of the column's field, and so is a pick from s, p or a on a focused card.
-		// Apply it, then answer the request: a real app saves first and answers `Refused` when it can't.
-		RequestedEditIssue: ($, { request, item, key, value }) =>
-			$.evolve({
+		// The app decides: this one won't close an issue nobody owns, and the card goes back.
+		RequestedEditIssue: ($, { request, item, key, value }) => {
+			const record = $.model.records.find((r) => r.id === item)
+			if (key === "status" && value === "done" && record?.values["assignee"] === null) {
+				return $.evolve({
+					outcomes: (o) => [...o.slice(-10), { _tag: "Refused", request, reason: "Assign someone before closing it." }],
+				})
+			}
+			return $.evolve({
 				records: (records) => records.map((r) => (r.id === item ? applyEdit(r, key, value) : r)),
-				outcomes: (outcomes) => [...outcomes.slice(-10), { _tag: "Accepted", request }],
+				outcomes: (o) => [...o.slice(-10), { _tag: "Accepted", request }],
+			})
+		},
+		RequestedReorderIssue: ($, { item, before }) => $.evolve({ records: (records) => reorder(records, item, before) }),
+		// quick add: the title typed in the column, in that column's status
+		RequestedNewIssue: ($, { group, title }) =>
+			$.evolve({
+				next: (n) => n + 1,
+				records: (records) => [
+					...records,
+					{
+						id: `eng-${$.model.next}`,
+						prefix: `ENG-${$.model.next}`,
+						title: title ?? "Untitled issue",
+						values: { status: group ?? "todo", priority: null, assignee: null, labels: [] },
+					},
+				],
 			}),
 		RequestedIssueView: ($, { view }) => $.evolve({ view }),
 	},
@@ -49,13 +82,18 @@ export const IssueBoard = Html.component({
 						// single keys open a field's picker on the focused card (or every selected one)
 						shortcuts: issueShortcuts,
 						create: "New issue",
+						quickAdd: true,
+						reorderable: true,
+						// a team that keeps three things in flight
+						limits: { doing: 3 },
 						outcomes,
 					},
 					onEmit: {
 						RequestedEdit: (edit) => Message.RequestedEditIssue(edit),
+						RequestedReorder: ({ item, before }) => Message.RequestedReorderIssue({ item, before }),
+						RequestedCreate: ({ group, title }) =>
+							Message.RequestedNewIssue({ ...(group === undefined ? {} : { group }), ...(title === undefined ? {} : { title }) }),
 						RequestedView: ({ view }) => Message.RequestedIssueView({ view }),
-						RequestedReorder: () => undefined,
-						RequestedCreate: () => undefined,
 						RequestedOpen: () => undefined,
 						RequestedAction: () => undefined,
 						Selected: () => undefined,
@@ -66,4 +104,8 @@ export const IssueBoard = Html.component({
 		),
 })
 
-export const example = { title: "By status", stage: "fill" }
+export const example = {
+	title: "By status",
+	description: "Drag cards between and within columns, add one with +, fold a column. Closing an unassigned issue is refused and the card goes back.",
+	stage: "fill",
+}

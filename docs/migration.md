@@ -220,3 +220,22 @@ toasts and popups drawn above an open dialog stay visible and usable. Its option
 | Approval, Artifact, Comments, Computer, Diff, Inline AI, Terminal, Form View, Members | cards clip their corners with `overflow: clip`, so a grid or flex parent short of room no longer squeezes them to their borders | remove wrappers you added to keep them full height |
 | Avatar, Diff, Pull Request, Cite, Activity | small marks with names are `role="img"`; the App Shell sidebar is an `aside` | update tests that query these by element |
 | Document Blocks | bulleted and numbered blocks render as `ul` and `ol` lists | nothing |
+
+## Records: views, fields and forms
+
+| Component | Change | What to do |
+| --- | --- | --- |
+| Domain `Filter` | optional `groups`: conditions that count as one, with their own `match` | nothing; filters without groups work as before. Code that reads `filter.conditions` alone should use `allConditions` or `isEmptyFilter` from Filter |
+| Domain `FormField` | optional `when: Condition` asks a question only while an earlier answer meets it | nothing |
+| View Toolbar | new events `RequestedRenameView` and `RequestedShareView`; a view's menu offers Rename, Duplicate (a `RequestedSaveView` with `view: null`) and, with `can: ["shareViews"]`, sharing; Delete asks to confirm | add both handlers to `onEmit` |
+| View Toolbar | Sort opens a panel that edits every sort level | nothing |
+| Field Editor | Enter in a choice adds the next one instead of saving; it warns before a save that loses values | nothing |
+| Domain `View` | optional `frozen`: how many shown fields after the title stay put | nothing |
+| Data Grid | Shift+Arrow, Shift+click and dragging stretch a cell range; Mod+C copies it as tab-separated text, a single pasted value fills it, Delete clears it, Mod+D fills down; an edit on a range or on selected rows writes every row | nothing |
+| Data Grid | Mod+Z and Mod+Shift+Z undo and redo the grid's own edits, as new `RequestedEdit` requests | nothing |
+| Data Grid | new props `freezable` ("Freeze up to here" in a column's menu) and `movable` (drag a header, or Alt+Shift+Arrow); both ask with `RequestedView` | pass them to offer the features |
+| Record Detail | new `position` prop and `RequestedOpen` event for the previous and next record; new `activity` slot | add `RequestedOpen` to `onEmit` |
+| Fields | the item is the value display (`ValueView`); editing a record's fields lives in Record Detail and the Data Grid | nothing |
+| Timeline | a toolbar with Earlier, Today, Later and a Days, Weeks, Months switch emits new events `RequestedRange` and `RequestedScale`; an undated row offers Schedule | add both handlers to `onEmit` and pass the range and scale back |
+| Board | new props `limits` (work-in-progress limits per column) and `quickAdd`; columns fold; an empty column offers to add | nothing |
+| Calendar, Gallery | drag or Alt+Arrow reschedules a calendar chip; `create` adds on a day; a gallery card opens as a whole and shows an initial without a cover | nothing |

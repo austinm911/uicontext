@@ -7,15 +7,17 @@ import { Item, Property, RecordViewEvents, ViewInput, viewOf, visibleFields } fr
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { filterItems } from "./Filter.ts"
-import { formatValue, sortItems, ValueView } from "./Property.ts"
+import { formatValue, isEmpty, sortItems, ValueView } from "./Property.ts"
 import { Empty, Skeleton } from "./States.ts"
 
 // K-GALLERY: records as cards (a database's gallery view). Each card is the record's title, an
 // optional cover image (`view.cover`: an image URL, or the first of a files field), and its first
-// few visible fields, every kind as it reads in a cell. `view.filter`, `view.sort` and
-// `view.hidden` choose, order and trim the cards. The title links to the record or is a button
-// that asks to open it. The card is read-only here; the record's page is where it's edited.
-// Agents see the cards and open one by id.
+// few visible fields, every kind as it reads in a cell; a field with no value is left off the card.
+// `view.filter`, `view.sort` and `view.hidden` choose, order and trim the cards. The whole card
+// opens the record: its title is a link to the record or a button that asks to open it, stretched
+// over the card, while a link field inside stays its own link. A card without a cover, or whose
+// image fails to load, shows its initial on a tint, so every card in a row lines up. The card is
+// read-only here; the record's page is where it's edited. Agents see the cards and open one by id.
 
 export const GalleryProps = Schema.Struct({
 	/** what these records are, for screen readers and agents: "Projects" */
@@ -26,8 +28,14 @@ export const GalleryProps = Schema.Struct({
 	fields: Schema.Array(Property),
 	/** how records show: `cover` is the image field, with `filter`, `sort`, `hidden` and `order` */
 	view: Schema.optional(ViewInput),
-	/** how many fields a card shows (with or without a value); 4 by default */
+	/** how many fields a card shows at most; 4 by default */
 	cardFields: Schema.optional(Schema.Number),
+	/** how wide a card is: small fits more in a row, large shows bigger covers; medium by default */
+	size: Schema.optional(Schema.Literals(["small", "medium", "large"])),
+	/** fill the cover box and crop ("cover", photos), or show the whole image ("contain", logos); cover by default */
+	fit: Schema.optional(Schema.Literals(["cover", "contain"])),
+	/** a last card with this label ("New project"), emitting `RequestedCreate` */
+	create: Schema.optional(Schema.String),
 	/** shows placeholder cards while the records load */
 	loading: Schema.optional(Schema.Boolean),
 	/** what to say when no card is left to show, with an optional hint */
@@ -39,15 +47,17 @@ export const GalleryProps = Schema.Struct({
 })
 export type GalleryProps = typeof GalleryProps.Type
 
-// the cards come from props: nothing of its own to keep
-const GalleryModel = Schema.Struct({})
+// the cards come from props; the model keeps only which covers failed to load
+const GalleryModel = Schema.Struct({ broken: Schema.Array(Schema.String) })
 type GalleryModel = typeof GalleryModel.Type
 
-export const GalleryMessage =UiSchema.TaggedEnum({
+export const GalleryMessage = UiSchema.TaggedEnum({
 	ActivatedRecord: { item: Schema.String },
+	ClickedCreate: {},
+	FailedCover: { item: Schema.String },
 })
 
-/** The record-view events: a gallery only asks to open a record. */
+/** The record-view events: a gallery asks to open a record, or to create one. */
 export const GalleryEvents = UiSchema.TaggedEnum({ ...RecordViewEvents })
 
 const SNAPSHOT_CARDS = 12
@@ -84,15 +94,15 @@ const GalleryAgent = Agent.contract({
 		from: (_model, props) => {
 			const records = shownRecords(props)
 			return {
-			records: records.length,
-			shown: records.slice(0, SNAPSHOT_CARDS).map((item) => ({
-				id: item.id,
-				title: titleOf(item),
-				values: Object.fromEntries(
-					shownFields(props).map((p) => [p.key, formatValue(p, item.values[p.key], props.locale)]),
-				),
-			})),
-			more: Math.max(0, records.length - SNAPSHOT_CARDS),
+				records: records.length,
+				shown: records.slice(0, SNAPSHOT_CARDS).map((item) => ({
+					id: item.id,
+					title: titleOf(item),
+					values: Object.fromEntries(
+						shownFields(props).map((p) => [p.key, formatValue(p, item.values[p.key], props.locale)]),
+					),
+				})),
+				more: Math.max(0, records.length - SNAPSHOT_CARDS),
 			}
 		},
 	},
@@ -104,23 +114,32 @@ const GalleryAgent = Agent.contract({
 			check: (_model, props, m: { readonly item: string }) =>
 				props.records.some((i) => i.id === m.item) ? undefined : `There's no record ${m.item}.`,
 		},
+		ClickedCreate: {
+			description: "Start a new record",
+			enabled: (_model, props) => props.create !== undefined,
+		},
 	},
 })
+
+const COARSE = "@media (pointer: coarse)"
 
 const styles = stylex.create({
 	grid: {
 		display: "grid",
-		gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
-		gap: space.lg,
+		// a card never overflows a narrow container: below its width it takes the whole row
+		gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 240px), 1fr))",
+		gap: { default: space.lg, "@container (max-width: 480px)": space.md },
 		margin: 0,
-		padding: space.lg,
+		padding: { default: space.lg, "@container (max-width: 480px)": space.md },
 		listStyle: "none",
-		overflowY: "auto",
 		alignContent: "start",
-		minHeight: 0,
 	},
+	small: { gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 180px), 1fr))" },
+	large: { gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))" },
+	scroller: { overflowY: "auto", minHeight: 0, containerType: "inline-size" },
 	cell: { display: "flex", minWidth: 0 },
 	card: {
+		position: "relative",
 		display: "flex",
 		flexDirection: "column",
 		gap: space.sm,
@@ -134,26 +153,40 @@ const styles = stylex.create({
 		borderColor: { default: color.line, ":hover": color.lineStrong },
 		backgroundColor: color.overlay,
 		color: color.fg,
-		fontFamily: "inherit",
-		fontSize: "inherit",
-		textAlign: "start",
-		textDecoration: "none",
 		boxShadow: { default: shadow.sm, ":hover": shadow.md },
-		transitionProperty: "box-shadow, border-color",
+		outline: { default: "none", ":has(:focus-visible)": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+		transitionProperty: "box-shadow, border-color, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
+		transform: { default: "none", ":active": "scale(0.995)", "@media (prefers-reduced-motion: reduce)": "none" },
 	},
-	cover: {
-		display: "block",
-		width: "100%",
+	coverBox: {
+		position: "relative",
+		display: "grid",
+		placeItems: "center",
 		aspectRatio: "16 / 9",
-		objectFit: "cover",
+		overflow: "hidden",
 		borderRadius: radius.md,
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
 	},
+	cover: { display: "block", width: "100%", height: "100%", objectFit: "cover" },
+	contain: { objectFit: "contain", padding: space.md, boxSizing: "border-box" },
+	// a card without an image: its initial on a soft tint, so a row of cards still lines up
+	initial: {
+		fontSize: 28,
+		fontWeight: 600,
+		color: color.faint,
+		letterSpacing: "-0.02em",
+		userSelect: "none",
+	},
 	title: {
-		alignSelf: "start",
+		alignSelf: "stretch",
+		display: "-webkit-box",
+		WebkitBoxOrient: "vertical",
+		WebkitLineClamp: 2,
+		overflow: "hidden",
 		maxWidth: "100%",
 		borderWidth: 0,
 		padding: 0,
@@ -164,18 +197,54 @@ const styles = stylex.create({
 		marginInline: space.xs,
 		fontWeight: 600,
 		fontSize: font.base,
+		lineHeight: 1.35,
 		letterSpacing: "-0.01em",
 		textAlign: "start",
 		textDecoration: { default: "none", ":hover": "underline" },
+		overflowWrap: "anywhere",
+		outline: "none",
+		// the title's hit area covers the whole card, so a press anywhere opens the record
+		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: radius.lg },
+	},
+	prefix: { color: color.faint, fontWeight: 500, marginInlineEnd: space.xs, fontVariantNumeric: "tabular-nums" },
+	field: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0, marginInline: space.xs, fontSize: font.sm },
+	fieldLabel: { fontSize: font.xs, color: color.muted },
+	fieldValue: { display: "flex", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	// a link field stays its own target above the card's
+	link: {
+		position: "relative",
+		zIndex: 1,
+		color: color.fg,
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
+		textUnderlineOffset: 2,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	field: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0, marginInline: space.xs, fontSize: font.sm },
-	fieldLabel: { fontSize: font.xs, color: color.muted },
+	create: {
+		display: "flex",
+		flexDirection: "column",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: space.xs,
+		flexGrow: 1,
+		minHeight: { default: 160, [COARSE]: 120 },
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "dashed",
+		borderColor: { default: color.line, ":hover": color.lineStrong },
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: { default: color.muted, ":hover": color.fg },
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontWeight: 500,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	plus: { fontSize: font.lg, lineHeight: 1 },
 })
 
-/** Records as cards, each a link to its record. */
+/** Records as cards, each opening its record. */
 export const Gallery = Html.component({
 	name: "Gallery",
 	props: GalleryProps,
@@ -183,59 +252,113 @@ export const Gallery = Html.component({
 	message: GalleryMessage,
 	events: GalleryEvents,
 }).make({
-	init: () => ({}),
+	init: () => ({ broken: [] }),
 	subscriptions: ($) => [GalleryAgent($)],
 	update: {
 		ActivatedRecord: ($, { item }) =>
 			$.props.records.some((i) => i.id === item) ? $.emit(GalleryEvents.RequestedOpen({ item })) : $.model,
+		ClickedCreate: ($) => ($.props.create === undefined ? $.model : $.emit(GalleryEvents.RequestedCreate({}))),
+		FailedCover: ($, { item }) =>
+			$.model.broken.includes(item) ? $.model : $.evolve({ broken: (b) => [...b.slice(-199), item] }),
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const props = h.props
 		const records = shownRecords(props)
 		if (props.loading === true && records.length === 0) {
 			return Skeleton(h, { label: `Loading ${props.label}`, shape: "block" })
 		}
-		if (records.length === 0) {
-			return Empty(h, props.empty?.hint === undefined
-				? { title: props.empty?.title ?? "No records yet" }
-				: { title: props.empty.title, hint: props.empty.hint })
+		if (records.length === 0 && props.create === undefined) {
+			return Empty(
+				h,
+				props.empty?.hint === undefined
+					? { title: props.empty?.title ?? "No records yet" }
+					: { title: props.empty.title, hint: props.empty.hint },
+			)
 		}
 		const fields = shownFields(props)
 		const coverKey = props.view?.cover
 		const cover = coverKey === undefined ? undefined : props.fields.find((p) => p.key === coverKey)
-		return h.ul.attrs({ "aria-label": props.label, ...sx(styles.grid) }).children(
-			...records.map((item) => {
-				const raw = cover === undefined ? undefined : item.values[cover.key]
-				const src = Array.isArray(raw) ? raw[0] : raw
-				const title = titleOf(item)
-				const action = item.href === undefined
-					? h.button.attrs({ type: "button", ...sx(styles.title) })
-						.on("click", GalleryMessage.ActivatedRecord({ item: item.id })).children(title)
-					: h.a.attrs({ href: item.href, ...sx(styles.title) }).children(title)
-				const body = [
-					typeof src === "string" &&
-						src !== "" &&
-						h.img.attrs({ src, alt: "", loading: "lazy", decoding: "async", ...sx(styles.cover) }),
-					action,
-					...fields.map((p) => {
-						const value = item.values[p.key]
-						return h.span
-							.key(p.key)
-							.attrs(sx(styles.field))
-							.children(
-								h.span.attrs(sx(styles.fieldLabel)).children(p.label),
-								p.kind === "url" && typeof value === "string" && value !== ""
-									? h.a.attrs({ href: value, target: "_blank", rel: "noopener noreferrer", "aria-label": `${value} (${p.label} for ${title})` })
-										.children(value.replace(/^https?:\/\//u, ""))
-									: ValueView(h, { property: p, value, locale: props.locale }),
-							)
+		const size = props.size ?? "medium"
+		return h.div.attrs(sx(styles.scroller)).children(
+			h.ul
+				.attrs({ "aria-label": props.label, ...sx(styles.grid, size === "small" && styles.small, size === "large" && styles.large) })
+				.children(
+					...records.map((item) => {
+						const raw = cover === undefined ? undefined : item.values[cover.key]
+						const first = Array.isArray(raw) ? raw[0] : raw
+						const src = typeof first === "string" && first !== "" && !model.broken.includes(item.id) ? first : undefined
+						const title = titleOf(item)
+						const label = [
+							item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
+							item.title === "" ? "Unnamed record" : item.title,
+						]
+						const action =
+							item.href === undefined
+								? h.button
+										.attrs({ type: "button", "aria-label": title, ...sx(styles.title) })
+										.on("click", GalleryMessage.ActivatedRecord({ item: item.id }))
+										.children(...label)
+								: h.a.attrs({ href: item.href, "aria-label": title, ...sx(styles.title) }).children(...label)
+						const initial = (item.title.trim()[0] ?? "?").toUpperCase()
+						const body = [
+							cover !== undefined &&
+								h.div
+									.attrs(sx(styles.coverBox))
+									.children(
+										src === undefined
+											? h.span.attrs({ "aria-hidden": "true", ...sx(styles.initial) }).children(initial)
+											: h.img
+													.attrs({
+														src,
+														alt: "",
+														loading: "lazy",
+														decoding: "async",
+														...sx(styles.cover, props.fit === "contain" && styles.contain),
+													})
+													.on("error", GalleryMessage.FailedCover({ item: item.id })),
+									),
+							action,
+							...fields
+								.filter((p) => !isEmpty(item.values[p.key]) || p.error !== undefined)
+								.map((p) => {
+									const value = item.values[p.key]
+									return h.span
+										.key(p.key)
+										.attrs(sx(styles.field))
+										.children(
+											h.span.attrs(sx(styles.fieldLabel)).children(p.label),
+											h.span.attrs(sx(styles.fieldValue)).children(
+												p.kind === "url" && typeof value === "string" && value !== ""
+													? h.a
+															.attrs({
+																href: value,
+																target: "_blank",
+																rel: "noopener noreferrer",
+																"aria-label": `${value} (${p.label} for ${title})`,
+																...sx(styles.link),
+															})
+															.children(value.replace(/^https?:\/\//u, ""))
+													: ValueView(h, { property: p, value, locale: props.locale }),
+											),
+										)
+								}),
+						]
+						return h.li
+							.key(item.id)
+							.attrs(sx(styles.cell))
+							.children(h.div.attrs(sx(styles.card)).children(...body))
 					}),
-				]
-				return h.li
-					.key(item.id)
-					.attrs(sx(styles.cell))
-					.children(h.div.attrs(sx(styles.card)).children(...body))
-			}),
+					props.create !== undefined &&
+						h.li
+							.key(":create")
+							.attrs(sx(styles.cell))
+							.children(
+								h.button
+									.attrs({ type: "button", ...sx(styles.create) })
+									.on("click", GalleryMessage.ClickedCreate())
+									.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.plus) }).children("+"), props.create),
+							),
+				),
 		)
 	},
 })

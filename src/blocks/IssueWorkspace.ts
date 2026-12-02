@@ -105,7 +105,7 @@ export const IssueWorkspace = Html.component({
 					key: selected.id,
 					props: { record: selected, fields, outcomes, readOnly, actions: h.props.actions, titleEditable: readOnly === undefined, trail: selected.prefix ? [selected.prefix] : [] },
 					slots: { body: Prose(h, descriptions?.[selected.id] ?? "") },
-					onEmit: { RequestedEdit: ({ request, item, key, value }) => Message.Edited({ request, item, key, value }), RequestedAction: ({ action, items }) => Message.Acted({ action, items }) },
+					onEmit: { RequestedOpen: () => undefined, RequestedEdit: ({ request, item, key, value }) => Message.Edited({ request, item, key, value }), RequestedAction: ({ action, items }) => Message.Acted({ action, items }) },
 				}),
 			),
 		))

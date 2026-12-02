@@ -43,6 +43,7 @@ export const IssueDetail = Html.component({
 					outcomes,
 				},
 				onEmit: {
+					RequestedOpen: () => undefined,
 					RequestedEdit: (edit) => Message.RequestedEditIssue(edit),
 					RequestedAction: () => undefined,
 				},

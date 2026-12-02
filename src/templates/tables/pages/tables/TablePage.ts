@@ -364,6 +364,12 @@ export const TablePageNoDeps = Html.component({
 					SelectedView: ({ view }) => TablePageMessage.SelectedView({ view }),
 					RequestedSaveView: (e) => TablePageMessage.RequestedSaveView(e),
 					RequestedDeleteView: ({ view }) => TablePageMessage.RequestedDeleteView({ view }),
+					// a rename saves the view under its new name, as it was saved
+					RequestedRenameView: ({ view: id, label }) => {
+						const renamed = views.find((v) => v.id === id)
+						return renamed === undefined ? undefined : TablePageMessage.RequestedSaveView({ view: id, label, config: renamed.view })
+					},
+					RequestedShareView: () => undefined,
 					RequestedEditField: ({ key }) => TablePageMessage.RequestedEditField({ key }),
 				},
 			})),
