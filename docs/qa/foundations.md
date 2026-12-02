@@ -157,3 +157,15 @@ Tests: `test/browser/tabs-overflow.browser.ts`. Example: `tabs/overflow.ts`.
 | Toggle buttons on touch | 28px | 40px on coarse pointers |
 
 Tests: `test/browser/app-shell.browser.ts` (“moves focus to the button that brings the sidebar back”).
+
+## nav (Sidebar)
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Docs preview | The sidebar stretched to 800px, so counts and badges sat far from their labels | `nav/` folder: a 260px sidebar on the app background, with teams, a five-level page tree and a status line |
+| Keyboard: ↓ → → ↓ ← ← End Home, typing “d” | Moves, opens, goes to the parent, jumps, typeahead lands on Design | — |
+| Alt+↑ on the last page | Moved before Meeting notes; focus follows the row | Demo note said “to the top level” for a reorder; it now names the sibling (“before Meeting notes”) |
+| Alt+→ then Alt+← | Into Handbook, then back out | — |
+| Drag Meeting notes onto the middle of Engineering | Nested under Engineering, at level 3 | — |
+| Shift+F10 on a page, ↓, Enter | Actions menu opens on Rename, Move to trash runs, focus back on the row | — |
+| Five levels deep in 260px | Every label fits; indentation stops growing after level 5, so deeper pages stay readable and `aria-level` still says the depth | — |
