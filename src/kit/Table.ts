@@ -466,6 +466,47 @@ const CopyText = Command.make("Table.CopyText", { args: { text: Schema.String } 
 	),
 )
 
+/**
+ * A browser drops an element's scroll offset when the element leaves the document, so a grid whose
+ * element moves to a new parent (a panel docking beside it) would come back scrolled to the top
+ * while its rows are still drawn where the user had scrolled: an empty grid. The viewport runs a
+ * no-op animation, which starts again each time the element is inserted, and this puts the offset
+ * back, which also tells the list to draw the rows there.
+ */
+const KeepScrollOnMove = Mount.makeStream("Table.KeepScrollOnMove", {}, (viewport: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				let top = viewport.scrollTop
+				let left = viewport.scrollLeft
+				const listeners = new AbortController()
+				viewport.addEventListener(
+					"scroll",
+					() => {
+						top = viewport.scrollTop
+						left = viewport.scrollLeft
+					},
+					{ signal: listeners.signal, passive: true },
+				)
+				viewport.addEventListener(
+					"animationstart",
+					(event) => {
+						if (event.target !== viewport) return
+						if (viewport.scrollTop === top && viewport.scrollLeft === left) return
+						viewport.scrollTo({ top, left, behavior: "instant" })
+					},
+					{ signal: listeners.signal },
+				)
+				return () => listeners.abort()
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	),
+)
+
+/** Starts again whenever the viewport is inserted into the document; see KeepScrollOnMove. */
+const inserted = stylex.keyframes({ from: { opacity: 1 }, to: { opacity: 1 } })
+
 const RevealAddColumn = Mount.make(
 	"Table.RevealAddColumn",
 	{ args: { columns: Schema.Number } },
@@ -739,6 +780,8 @@ const styles = stylex.create({
 		overflow: "auto",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
+		animationName: inserted,
+		animationDuration: "1ms",
 	},
 	table: {
 		tableLayout: "fixed",
@@ -2278,6 +2321,7 @@ export const Table = Html.component({
 							virtualList
 								.viewport(h.div)
 								.attrs(sx(styles.viewport))
+								.onMount(KeepScrollOnMove())
 								.children(
 									virtualList
 										.table(h.table)
