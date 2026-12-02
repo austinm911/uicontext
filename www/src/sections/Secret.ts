@@ -200,6 +200,7 @@ export const SecretSection = Html.component({
 							RequestedAdd: () => undefined,
 							RequestedReplace: ({ id }) => Message.ReplacedItem({ id }),
 							RequestedRemove: ({ id }) => Message.RemovedItem({ id }),
+							RequestedRotate: () => undefined,
 						},
 					}),
 				),

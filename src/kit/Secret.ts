@@ -60,7 +60,7 @@ export const SavedSecret = Schema.Struct({
 })
 export type SavedSecret = typeof SavedSecret.Type
 
-const SecretValues = Schema.Record(Schema.String, Schema.Redacted(Schema.String))
+export const SecretValues = Schema.Record(Schema.String, Schema.Redacted(Schema.String))
 
 const DEFAULT_NOTE = "Saved straight to the vault. Nobody can view it after you save it."
 
@@ -221,6 +221,8 @@ const styles = stylex.create({
 		fontWeight: 500,
 	},
 	mono: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.sm },
+	facts: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+	expired: { color: color.danger },
 	kind: {
 		paddingInline: space.sm,
 		borderRadius: radius.full,
@@ -413,12 +415,16 @@ const confirmRemove = <M>(
 		readonly removeLabel: string
 		readonly onKeep: M
 		readonly onConfirm: M
+		/** the question, when it isn't "Remove <name>?" */
+		readonly question?: string | undefined
 	},
 ) =>
 	h.div
-		.attrs({ role: "group", "aria-label": `Remove ${options.name}?`, ...sx(styles.confirm) })
+		.attrs({ role: "group", "aria-label": options.question ?? `Remove ${options.name}?`, ...sx(styles.confirm) })
+		// Escape keeps it, as the Keep button does
+		.on("keydown", ({ key }) => (key === "Escape" ? options.onKeep : undefined), { preventDefault: true })
 		.children(
-			h.p.attrs(sx(styles.confirmText)).children(`Remove ${options.name}? This can't be undone.`),
+			h.p.attrs(sx(styles.confirmText)).children(options.question ?? `Remove ${options.name}? This can't be undone.`),
 			options.warning !== undefined && h.p.attrs(sx(styles.confirmWarning)).children(options.warning),
 			h.div
 				.attrs(sx(styles.actions))
@@ -738,12 +744,19 @@ export const VaultItem = Schema.Struct({
 	saved: SavedSecret,
 	/** "Used by 2 preflight scripts" */
 	usedBy: Schema.optional(Schema.String),
+	/** where it applies: ["Production", "Preview"] */
+	scopes: Schema.optional(Schema.Array(Schema.String)),
+	/** when it stops working: "Expires Dec 14"; `expired` marks it as already stopped */
+	expires: Schema.optional(Schema.String),
+	expired: Schema.optional(Schema.Boolean),
 	/** a note an agent left, shown as the agent's */
 	agentNote: Schema.optional(Schema.Struct({ actor: Actor, body: Schema.String })),
 	/** the inputs a replacement asks for; one masked "value" by default */
 	inputs: Schema.optional(Schema.Array(SecretInput)),
-	/** what this person may do to it: "replace", "remove". Left out, both. */
-	can: Schema.optional(Can(["replace", "remove"])),
+	/** what this person may do to it: "replace", "remove", "rotate" (the app makes a new value). Left out, replace and remove. */
+	can: Schema.optional(Can(["replace", "remove", "rotate"])),
+	/** said before a rotation: "Clients using the old key stop working in 24 hours." */
+	rotateWarning: Schema.optional(Schema.String),
 	/** why it can't be changed: "Shared by Ana" */
 	lockedReason: Schema.optional(Schema.String),
 	removeWarning: Schema.optional(Schema.String),
@@ -780,6 +793,7 @@ export type VaultProps = typeof VaultProps.Type
 export const VaultModel = Schema.Struct({
 	replacing: Schema.NullOr(Schema.String),
 	removing: Schema.NullOr(Schema.String),
+	rotating: Schema.NullOr(Schema.String),
 	reveal: Schema.Boolean,
 	problem: Schema.NullOr(Schema.String),
 	attempt: Schema.Number,
@@ -795,6 +809,8 @@ export const VaultMessage = UiSchema.TaggedEnum({
 	ClickedRemove: { id: Schema.String },
 	ClickedKeep: {},
 	ConfirmedRemove: { id: Schema.String },
+	ClickedRotate: { id: Schema.String },
+	ConfirmedRotate: { id: Schema.String },
 	CompletedFocus: {},
 })
 
@@ -805,15 +821,20 @@ export const VaultEvents = UiSchema.TaggedEnum({
 	RequestedReplace: { id: Schema.String, values: SecretValues },
 	/** remove a secret, after the person confirmed */
 	RequestedRemove: { id: Schema.String },
+	/** make a new value for a secret, after the person confirmed; show it with `ShownOnce` */
+	RequestedRotate: { id: Schema.String },
 })
 
 const itemOf = (props: VaultProps, id: string) => props.items.find((item) => item.id === id)
-const itemAllows = (item: VaultItem, action: "replace" | "remove") => item.can === undefined || allows(item.can, action)
+const itemAllows = (item: VaultItem, action: "replace" | "remove" | "rotate") =>
+	item.can === undefined ? action !== "rotate" : allows(item.can, action)
 const itemPending = (item: VaultItem) => pendingOf(item.outcome) !== null
 const mayReplace = (item: VaultItem | undefined) =>
 	item !== undefined && itemAllows(item, "replace") && item.lockedReason === undefined && !itemPending(item)
 const mayRemove = (item: VaultItem | undefined) =>
 	item !== undefined && itemAllows(item, "remove") && item.lockedReason === undefined && !itemPending(item)
+const mayRotate = (item: VaultItem | undefined) =>
+	item !== undefined && itemAllows(item, "rotate") && item.lockedReason === undefined && !itemPending(item)
 
 /** Agents list the names and dates (never values), start a replacement for the person, and remove (consequential). */
 const VaultAgent = Agent.contract({
@@ -879,6 +900,9 @@ const VaultAgent = Agent.contract({
 })
 
 /** Saved secrets by name, with what uses them. Values are write-only: Replace opens an entry, never the old value. */
+const RotateButton = Html.ref("Vault.rotate", "button")
+const RemoveItemButton = Html.ref("Vault.remove", "button")
+
 export const Vault = Html.component({
 	name: "Vault",
 	props: VaultProps,
@@ -886,7 +910,7 @@ export const Vault = Html.component({
 	message: VaultMessage,
 	events: VaultEvents,
 }).make({
-	init: () => ({ replacing: null, removing: null, reveal: false, problem: null, attempt: 0 }),
+	init: () => ({ replacing: null, removing: null, rotating: null, reveal: false, problem: null, attempt: 0 }),
 	subscriptions: ($) => [VaultAgent($)],
 	update: {
 		ClickedAdd: ($) => ($.props.addLabel === undefined ? $.model : $.emit(VaultEvents.RequestedAdd())),
@@ -926,10 +950,17 @@ export const Vault = Html.component({
 						HtmlCommand.focus(KeepButton, () => VaultMessage.CompletedFocus()),
 					)
 				: $.model,
-		ClickedKeep: ($) =>
-			$.evolve({ removing: null }).run(
-				HtmlCommand.focus(ReplaceButton.at($.model.removing ?? ""), () => VaultMessage.CompletedFocus()),
-			),
+		ClickedKeep: ($) => {
+			// focus goes back to the button that asked
+			const ref = $.model.rotating !== null ? RotateButton.at($.model.rotating) : RemoveItemButton.at($.model.removing ?? "")
+			return $.evolve({ removing: null, rotating: null }).run(HtmlCommand.focus(ref, () => VaultMessage.CompletedFocus()))
+		},
+		ClickedRotate: ($, { id }) =>
+			mayRotate(itemOf($.props, id))
+				? $.evolve({ rotating: id, removing: null, replacing: null }).run(HtmlCommand.focus(KeepButton, () => VaultMessage.CompletedFocus()))
+				: $.model,
+		ConfirmedRotate: ($, { id }) =>
+			mayRotate(itemOf($.props, id)) ? $.evolve({ rotating: null }).emit(VaultEvents.RequestedRotate({ id })) : $.evolve({ rotating: null }),
 		ConfirmedRemove: ($, { id }) =>
 			mayRemove(itemOf($.props, id))
 				? $.evolve({ removing: null }).emit(VaultEvents.RequestedRemove({ id }))
@@ -961,6 +992,7 @@ export const Vault = Html.component({
 						...props.items.map((item) => {
 							const replacing = model.replacing === item.id
 							const removing = model.removing === item.id
+							const rotating = model.rotating === item.id
 							const rowId = `${base}-${item.id}`.replaceAll(/[^A-Za-z0-9_-]+/g, "-")
 							return h.li
 								.key(item.id)
@@ -982,6 +1014,11 @@ export const Vault = Html.component({
 															item.kind !== undefined && h.span.attrs(sx(styles.kind)).children(item.kind),
 														),
 													item.detail !== undefined && h.p.attrs(sx(styles.itemMeta)).children(item.detail),
+													((item.scopes ?? []).length > 0 || item.expires !== undefined) &&
+														h.p.attrs(sx(styles.itemMeta, styles.facts)).children(
+															...(item.scopes ?? []).map((scope) => h.span.key(scope).attrs(sx(styles.kind)).children(scope)),
+															item.expires !== undefined && h.span.attrs(sx(item.expired === true ? styles.expired : null)).children(item.expires),
+														),
 													h.p
 														.attrs(sx(styles.itemMeta))
 														.children(
@@ -996,6 +1033,7 @@ export const Vault = Html.component({
 													? h.span.attrs(sx(styles.locked)).children(item.lockedReason)
 													: !replacing &&
 														!removing &&
+														!rotating &&
 														h.div
 															.attrs(sx(styles.actions))
 															.children(
@@ -1005,8 +1043,15 @@ export const Vault = Html.component({
 																		.attrs({ "aria-label": `Replace ${item.name}` })
 																		.on("click", VaultMessage.ClickedReplace({ id: item.id }))
 																		.children("Replace"),
+																itemAllows(item, "rotate") &&
+																	Button(h, { size: "sm" })
+																		.ref(RotateButton.at(item.id))
+																		.attrs({ "aria-label": `Rotate ${item.name}` })
+																		.on("click", VaultMessage.ClickedRotate({ id: item.id }))
+																		.children("Rotate"),
 																itemAllows(item, "remove") &&
 																	Button(h, { size: "sm", emphasis: "ghost", tone: "danger" })
+																		.ref(RemoveItemButton.at(item.id))
 																		.attrs({ "aria-label": `Remove ${item.name}` })
 																		.on("click", VaultMessage.ClickedRemove({ id: item.id }))
 																		.children("Remove"),
@@ -1031,6 +1076,15 @@ export const Vault = Html.component({
 											onSubmit: (fields) => VaultMessage.SubmittedReplace({ id: item.id, values: redact(fields) }),
 											onReveal: VaultMessage.ToggledReveal(),
 											onCancel: { label: "Cancel", message: VaultMessage.ClickedCancel() },
+										}),
+									rotating &&
+										confirmRemove(h, {
+											name: item.name,
+											question: `Rotate ${item.name}? A new value is made and shown once.`,
+											warning: item.rotateWarning ?? "Anything still using the old value stops working.",
+											removeLabel: "Rotate",
+											onKeep: VaultMessage.ClickedKeep(),
+											onConfirm: VaultMessage.ConfirmedRotate({ id: item.id }),
 										}),
 									removing &&
 										confirmRemove(h, {

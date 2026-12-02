@@ -91,6 +91,7 @@ const VaultPage = Html.component({
 				RequestedAdd: () => undefined,
 				RequestedReplace: () => undefined,
 				RequestedRemove: ({ id }) => VaultPageMessage.Removed({ id }),
+				RequestedRotate: () => undefined,
 			},
 		}),
 })
