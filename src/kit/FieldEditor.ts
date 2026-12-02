@@ -803,6 +803,9 @@ export const FieldEditor = Html.component({
 				const option = options[index]
 				if (option === undefined) return $.model
 				const focus = (at: number) => HtmlCommand.focus(ChoiceInput.at(String(at)), silent)
+				// not busy here, so the draft changes and focus follows the choice
+				const change = (next: ReadonlyArray<PropertyOption>, at: number) =>
+					$.evolve({ draft: { ...model.draft, options: next }, refused: null }).run(focus(at))
 				if (key === "Enter") {
 					// a list of choices is typed one after another, as a list is
 					const next = [
@@ -810,15 +813,15 @@ export const FieldEditor = Html.component({
 						{ value: "", label: "", tone: optionTones[options.length % optionTones.length]! },
 						...options.slice(index + 1),
 					]
-					return edit({ options: next }).run(focus(index + 1))
+					return change(next, index + 1)
 				}
 				if (key === "Backspace" && option.label === "" && options.length > 1) {
-					return edit({ options: options.filter((_, i) => i !== index) }).run(focus(Math.max(0, index - 1)))
+					return change(options.filter((_, i) => i !== index), Math.max(0, index - 1))
 				}
 				if (alt && (key === "ArrowUp" || key === "ArrowDown")) {
 					const to = index + (key === "ArrowUp" ? -1 : 1)
 					if (to < 0 || to >= options.length) return $.model
-					return edit({ options: moveIn(options, index, to) }).run(focus(to))
+					return change(moveIn(options, index, to), to)
 				}
 				return $.model
 			},

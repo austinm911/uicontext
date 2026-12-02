@@ -2277,10 +2277,9 @@ export const ViewToolbar = Html.component({
 				),
 				h.div.attrs(sx(bar.menus)).children(
 					h.div.key("sort").attrs(sx(bar.saveAs)).children(
-						PopoverTrigger(h, {
-							target: sortId,
-							style: buttonStyle({ size: "sm", emphasis: primary === undefined ? "ghost" : "outline" }),
-						}).children(
+						PopoverTrigger(h, { target: sortId })
+							.attrs(sx(...buttonStyle({ size: "sm", emphasis: primary === undefined ? "ghost" : "outline" })))
+							.children(
 							sortField === undefined || primary === undefined
 								? "Sort"
 								: `Sort: ${sortField.label} ${primary.direction === "asc" ? "↑" : "↓"}${view.sort.length > 1 ? ` +${view.sort.length - 1}` : ""}`,
