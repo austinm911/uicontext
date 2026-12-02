@@ -409,6 +409,8 @@ export const pressEnter = (blocks: ReadonlyArray<Block>, range: Range, makeId: M
 		return { blocks: replaceAt(cleared.blocks, index + 1, 0, next), caret: { block: next.id, offset: 0 } }
 	}
 	if (block.type === "code") {
+		// Enter in a code block that has nothing in it yet (just made from a fence) adds no blank first line
+		if (isCollapsed(range) && contentLength(block.content) === 0) return { blocks: cleared.blocks, caret: cleared.caret }
 		// two empty lines at the end, then Enter: out of the code, onto a new line of text
 		const text = offsetText(block.content)
 		if (isCollapsed(range) && cleared.caret.offset === text.length && text.endsWith("\n\n")) {
@@ -826,7 +828,8 @@ export const blockShortcut = (
 	const text = offsetText(block.content)
 	const before = text.slice(0, caret.offset)
 	if (before === "```" || before === "---") {
-		if (block.type !== "paragraph") return null
+		// on a line of text, or at the start of a list item (an empty bullet becomes the code or the rule)
+		if (block.type !== "paragraph" && !isListLike(block.type)) return null
 		const rest = slice(block.content, caret.offset)
 		if (before === "```") {
 			const code = makeBlock(block.id, "code", rest, { indent: block.indent })

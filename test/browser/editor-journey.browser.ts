@@ -163,3 +163,43 @@ describe("moving between the title and the body", () => {
 		await until(() => document.activeElement === editor, "Enter at the title's end goes back into the body")
 	})
 })
+
+describe("block shortcuts at the start of an empty list item", () => {
+	it("turn the item into code, a heading, a quote, a to-do or a rule, and switch the list's kind", async () => {
+		const mounted = mount(Host, {})
+		dispose = mounted.dispose
+		const editor = await find(mounted.root, '[role="textbox"][contenteditable="true"]')
+		const held = () => mounted.root.querySelector("output")!.textContent ?? ""
+		const last = () => held().split(" | ").at(-1) ?? ""
+		editor.focus()
+		caretAtEnd(editor)
+		// each case starts from an empty bullet under the list
+		const bullet = async () => {
+			await userEvent.keyboard("{Enter}- item{Enter}")
+			await until(() => last() === "bulleted:", "an empty bullet")
+		}
+		await bullet()
+		await userEvent.keyboard("```{Enter}const x = 1")
+		await until(() => last() === "code:const x = 1", `a fence makes code, not another bullet: ${held()}`)
+		await userEvent.keyboard("{Enter}{Enter}{Enter}")
+		await until(() => last() === "paragraph:", "out of the code")
+		await bullet()
+		await userEvent.keyboard("# Heading")
+		await until(() => last() === "heading1:Heading", "# makes a heading")
+		await bullet()
+		await userEvent.keyboard("> Quoted")
+		await until(() => last() === "quote:Quoted", "> makes a quote")
+		await userEvent.keyboard("{Enter}")
+		await bullet()
+		await userEvent.keyboard("[[] Task")
+		await until(() => last() === "todo:Task", "[] makes a to-do")
+		await userEvent.keyboard("{Enter}{Enter}")
+		await bullet()
+		await userEvent.keyboard("1. First")
+		await until(() => last() === "numbered:First", "1. switches to a numbered list")
+		await userEvent.keyboard("{Enter}- Back")
+		await until(() => last() === "bulleted:Back", "- switches back to bullets")
+		await userEvent.keyboard("{Enter}---")
+		await until(() => held().endsWith("divider: | paragraph:"), `--- makes a rule: ${held()}`)
+	})
+})
