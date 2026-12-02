@@ -330,7 +330,10 @@ const requiredMessage = (asked: Asked): string => {
 
 /** An error as the summary lists it: the message alone when it names the field already. */
 const summaryLine = (asked: Asked, message: string) =>
-	message.toLowerCase().includes(asked.label.toLowerCase()) ? message : `${asked.label}: ${message}`
+	message.toLowerCase().includes(asked.label.toLowerCase())
+		? message
+		: // a question already ends in its own mark: "Where should we reply? Answer this question."
+			`${asked.label}${/[?.!:]$/u.test(asked.label.trim()) ? "" : ":"} ${message}`
 
 interface FormRules {
 	readonly change: (self: FormState, name: string, value: Value) => FormState
@@ -681,7 +684,8 @@ const styles = stylex.create({
 	// select cards: a few choices side by side, picked with a click or the arrows
 	cards: {
 		display: "grid",
-		gridTemplateColumns: "repeat(auto-fill, minmax(124px, 1fr))",
+		// wide enough for a two-word label; one card per row in a narrow form
+		gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 168px), 1fr))",
 		gap: space.md,
 	},
 	card_: {
@@ -713,6 +717,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
+	cardLabel: { minInlineSize: 0, overflowWrap: "anywhere" },
 	cardInvalid: { borderColor: { default: color.danger, ':is([aria-checked="true"])': color.fg } },
 	dot: {
 		boxSizing: "border-box",
@@ -1122,7 +1127,7 @@ const Control = (
 								h.span.attrs(sx(styles.dot, on && styles.dotOn)).children(on && h.span.attrs(sx(styles.dotInner))),
 								option.tone !== undefined &&
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.tone, toneDot[option.tone]) }),
-								h.span.children(option.label),
+								h.span.attrs(sx(styles.cardLabel)).children(option.label),
 							)
 					}),
 				)
