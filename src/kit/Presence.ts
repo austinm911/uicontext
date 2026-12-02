@@ -267,6 +267,8 @@ const styles = stylex.create({
 	name: { margin: 0, fontSize: font.lg, fontWeight: 650, color: color.fg, overflowWrap: "anywhere" },
 	meta: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	statusLine: { display: "flex", alignItems: "baseline", gap: space.sm, margin: 0, fontSize: font.sm, color: color.fg },
+	statusText: { minWidth: 0, overflowWrap: "anywhere" },
+	until: { whiteSpace: "nowrap" },
 	time: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	cardButtons: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: space.sm },
 	cardButton: { display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" },
@@ -405,8 +407,11 @@ export const ProfileCard = <M>(h: Html.H<M>, options: ProfileCardOptions<M>) => 
 		),
 		options.status != null && h.p.attrs(sx(styles.statusLine)).children(
 			h.span.attrs({ "aria-hidden": "true" }).children(options.status.emoji),
-			options.status.text,
-			options.status.until !== undefined && h.span.attrs(sx(styles.meta)).children(`· until ${formatTime(options.status.until, { timeZone: options.timeZone }, { timeStyle: "short" })}`),
+			// one run of text, so "until 6:45 AM" wraps with the status instead of becoming a column
+			h.span.attrs(sx(styles.statusText)).children(
+				options.status.text,
+				options.status.until !== undefined && h.span.attrs(sx(styles.meta, styles.until)).children(` · until ${formatTime(options.status.until, { timeZone: options.timeZone }, { timeStyle: "short" })}`),
+			),
 		),
 		local !== null && h.span.attrs(sx(styles.time)).children(`${local} local time${zone === undefined ? "" : ` (${zone})`}`),
 		options.extra,

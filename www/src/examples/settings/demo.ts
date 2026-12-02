@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { FormField, Input, Textarea } from "../../../../src/FormControls.ts"
 import { SettingsBody, SettingsSaveBar, SettingsSection } from "../../../../src/kit/Settings.ts"
+import { ShowText } from "../../../../src/kit/ShowText.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, radius } from "../../../../src/tokens.stylex.ts"
 
@@ -77,7 +78,7 @@ export const WorkspaceSettings = Html.component({
 								}, (attrs) =>
 									Input(h).attrs({ ...attrs, required: "" }).value(model.draft.url).on("input", ({ value }) => Message.Edited({ field: "url", value }))),
 								FormField(h, { id: "ws-about", label: "About" }, (attrs) =>
-									Textarea(h).attrs({ ...attrs, rows: "3" }).value(model.draft.about).on("input", ({ value }) => Message.Edited({ field: "about", value }))),
+									Textarea(h).attrs({ ...attrs, rows: "3" }).value(model.draft.about).onMount(ShowText({ value: model.draft.about })).on("input", ({ value }) => Message.Edited({ field: "about", value }))),
 							],
 						}),
 						SettingsSaveBar(h, {

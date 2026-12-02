@@ -5995,6 +5995,11 @@
           "target": "~/src/ui/uicontext/components/kit/AgentEditor.ts"
         },
         {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
+        },
+        {
           "path": "src/kit/Status.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
@@ -7086,6 +7091,11 @@
           "target": "~/src/ui/uicontext/components/kit/Canvas.ts"
         },
         {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
+        },
+        {
           "path": "src/kit/States.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/States.ts"
@@ -7185,6 +7195,11 @@
           "target": "~/src/ui/uicontext/components/kit/Mapper.ts"
         },
         {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
+        },
+        {
           "path": "src/kit/States.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/States.ts"
@@ -7272,6 +7287,11 @@
           "path": "src/kit/AgentEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/AgentEditor.ts"
+        },
+        {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
         },
         {
           "path": "src/kit/States.ts",
@@ -7515,6 +7535,11 @@
           "path": "src/kit/RoutineEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/RoutineEditor.ts"
+        },
+        {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
         },
         {
           "path": "src/kit/States.ts",
@@ -8575,6 +8600,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/kit/KeepFocus.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/KeepFocus.ts"
+        },
+        {
           "path": "src/kit/Members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Members.ts"
@@ -8970,6 +9000,689 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "chart-foundation",
+      "type": "registry:item",
+      "title": "Chart Foundations",
+      "description": "Scales, ticks, number and date formats, the palette, legend, tooltip, table view and states every chart shares.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "line-chart",
+      "type": "registry:item",
+      "title": "Line Chart",
+      "description": "Values over time for one or many series, with dashed comparisons and forecasts, markers and 10,000-point runs.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/charts/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Chart.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "area-chart",
+      "type": "registry:item",
+      "title": "Area Chart",
+      "description": "Totals over time and what makes them up, stacked or as shares of 100%.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/charts/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Chart.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "bar-chart",
+      "type": "registry:item",
+      "title": "Bar Chart",
+      "description": "Compare categories: grouped, stacked or sideways bars, with negative values below the line.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/charts/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Chart.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "combo-chart",
+      "type": "registry:item",
+      "title": "Combo Chart",
+      "description": "Bars and a line on one time axis, each read against its own scale.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/charts/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Chart.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "pie-chart",
+      "type": "registry:item",
+      "title": "Donut Chart",
+      "description": "Shares of one total, with the total in the middle.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/PieChart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/PieChart.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "radial-chart",
+      "type": "registry:item",
+      "title": "Progress Ring",
+      "description": "Progress toward a goal as a ring, alone or several nested.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Radial.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Radial.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "sparkline",
+      "type": "registry:item",
+      "title": "Sparkline",
+      "description": "A word-sized trend line with its latest, lowest and highest points.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Sparkline.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "heatmap",
+      "type": "registry:item",
+      "title": "Activity Heatmap",
+      "description": "Daily activity across a year as a calendar of shaded days.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Heatmap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Heatmap.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "funnel",
+      "type": "registry:item",
+      "title": "Funnel",
+      "description": "How many make it through each step, and where they drop off.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Funnel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Funnel.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "stat",
+      "type": "registry:item",
+      "title": "Stat",
+      "description": "A key number with its change, the period it's compared with and an optional trend.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Sparkline.ts"
+        },
+        {
+          "path": "src/charts/Stat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Stat.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         }
       ]
     },
@@ -9503,6 +10216,71 @@
           "target": "~/src/ui/uicontext/components/canvas/canvas.stylex.ts"
         },
         {
+          "path": "src/charts/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Chart.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Funnel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Funnel.ts"
+        },
+        {
+          "path": "src/charts/Heatmap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Heatmap.ts"
+        },
+        {
+          "path": "src/charts/PieChart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/PieChart.ts"
+        },
+        {
+          "path": "src/charts/Radial.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Radial.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Sparkline.ts"
+        },
+        {
+          "path": "src/charts/Stat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Stat.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
           "path": "src/compact-dashboard/chip-styles.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/compact-dashboard/chip-styles.ts"
@@ -9863,6 +10641,11 @@
           "target": "~/src/ui/uicontext/components/kit/InlineDatabase.ts"
         },
         {
+          "path": "src/kit/KeepFocus.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/KeepFocus.ts"
+        },
+        {
           "path": "src/kit/List.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/List.ts"
@@ -10021,6 +10804,11 @@
           "path": "src/kit/Shell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Shell.ts"
+        },
+        {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
         },
         {
           "path": "src/kit/Skills.ts",
@@ -10414,6 +11202,100 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "dashboard",
+      "type": "registry:block",
+      "title": "Dashboard",
+      "description": "Key numbers, recurring revenue, customers by plan and support load, scoped by one range control.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/Dashboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/Dashboard.ts"
+        },
+        {
+          "path": "src/charts/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Chart.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/PieChart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/PieChart.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Sparkline.ts"
+        },
+        {
+          "path": "src/charts/Stat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Stat.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         }
       ]
     },
@@ -11862,6 +12744,11 @@
           "path": "src/kit/Session.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Session.ts"
+        },
+        {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
         },
         {
           "path": "src/kit/States.ts",
@@ -14249,6 +15136,11 @@
           "path": "src/kit/Shell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Shell.ts"
+        },
+        {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
         },
         {
           "path": "src/kit/Skills.ts",

@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process"
 import { plugin as prerender } from "@effect/ui/html/HtmlServerVite"
 import stylex from "@stylexjs/unplugin"
 import { defineConfig, type Plugin } from "vite"
@@ -15,6 +16,22 @@ const crawlerFiles = (): Plugin => ({
 	},
 })
 
+/** Rewrites the API reference when a component's source changes, so the docs follow the code. */
+const apiReference = (): Plugin => ({
+	name: "uicontext-api-reference",
+	apply: "serve",
+	configureServer(server) {
+		let timer: ReturnType<typeof setTimeout> | undefined
+		const regenerate = (file: string) => {
+			if (!/\/(src|scripts)\/.*\.ts$/u.test(file) || file.includes("/generated/")) return
+			clearTimeout(timer)
+			timer = setTimeout(() => { spawn("bun", ["scripts/api-reference.ts"], { cwd: new URL("..", import.meta.url).pathname, stdio: "ignore" }) }, 300)
+		}
+		server.watcher.on("change", regenerate)
+		server.watcher.on("add", regenerate)
+	},
+})
+
 export default defineConfig({
 	plugins: [
 		stylex.vite({
@@ -26,6 +43,7 @@ export default defineConfig({
 		prerender({ entry: "/src/entry.server.ts" }),
 		crawlerFiles(),
 		exampleMeta(),
+		apiReference(),
 	],
 	// Scan every page and example up front. Otherwise the dev server finds a preview's dependencies
 	// only when it first opens, re-bundles them, and the previews loading at that moment fail.

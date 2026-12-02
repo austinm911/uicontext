@@ -126,6 +126,7 @@ const filterWords: Record<RunFilter, string> = {
 	other: "Stopped or skipped",
 }
 
+const phone = "@container (max-width: 520px)"
 const styles = stylex.create({
 	wrap: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0, containerType: "inline-size" },
 	scroll: { overflowX: "auto" },
@@ -134,8 +135,7 @@ const styles = stylex.create({
 	label: { flexGrow: 1, margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
 	// in a container narrower than the full table, the trigger and duration columns give way to the actions (both are in the detail)
 	wide: { display: { default: null, "@container (max-width: 880px)": "none" } },
-	// in a narrow container the actions stay pinned to the end while the other columns scroll; on a phone
-	// there's no room to pin them over the run's title, so they scroll into view with the rest of the row
+	// in a narrow container the actions stay pinned to the end while the other columns scroll
 	actionsCell: {
 		position: { default: null, "@container (min-width: 521px) and (max-width: 880px)": "sticky" },
 		insetInlineEnd: 0,
@@ -147,7 +147,38 @@ const styles = stylex.create({
 		},
 	},
 	actionsSelected: { backgroundColor: { default: null, "@container (min-width: 521px) and (max-width: 880px)": color.selected } },
-	table: { width: "100%", borderCollapse: "collapse", fontSize: font.sm, color: color.fg },
+	table: { width: "100%", borderCollapse: "collapse", fontSize: font.sm, color: color.fg, display: { default: null, [phone]: "block" } },
+	// On a phone each run is a card of lines instead of a row that scrolls sideways: its title and cost,
+	// then its status and when it started, then its actions. The column headings go; the box to tick
+	// every run stays.
+	body: { display: { default: null, [phone]: "block" } },
+	headRow: { display: { default: null, [phone]: "flex" } },
+	headCell: { display: { default: null, [phone]: "none" } },
+	row: {
+		display: { default: null, [phone]: "grid" },
+		gridTemplateColumns: { default: null, [phone]: "auto auto minmax(0, 1fr) auto" },
+		gridTemplateAreas: { default: null, [phone]: '"select run run cost" "select status started started" "select actions actions actions"' },
+		alignItems: { default: null, [phone]: "center" },
+		rowGap: { default: null, [phone]: space.xs },
+		paddingBlock: { default: null, [phone]: space.md },
+		borderBottomWidth: { default: null, [phone]: 1 },
+		borderBottomStyle: { default: null, [phone]: "solid" },
+		borderBottomColor: { default: null, [phone]: color.line },
+	},
+	cellPhone: {
+		display: { default: null, [phone]: "block" },
+		height: { default: null, [phone]: "auto" },
+		paddingBlock: { default: null, [phone]: 0 },
+		borderBottomWidth: { default: null, [phone]: 0 },
+	},
+	selectArea: { gridArea: { default: null, [phone]: "select" }, alignSelf: { default: null, [phone]: "start" } },
+	runArea: { gridArea: { default: null, [phone]: "run" } },
+	statusArea: { gridArea: { default: null, [phone]: "status" } },
+	startedArea: { gridArea: { default: null, [phone]: "started" }, paddingInlineStart: { default: null, [phone]: 0 } },
+	costArea: { gridArea: { default: null, [phone]: "cost" }, alignSelf: { default: null, [phone]: "start" } },
+	actionsArea: { gridArea: { default: null, [phone]: "actions" } },
+	actionsStart: { justifyContent: { default: "flex-end", [phone]: "flex-start" } },
+	groupPhone: { display: { default: null, [phone]: "block" } },
 	th: {
 		paddingInline: space.md,
 		paddingBlock: space.sm,
@@ -564,11 +595,11 @@ export const RunHistory = Html.component({
 				.key(run.id)
 				.attrs({
 					"aria-current": p.selected === run.id ? "true" : undefined,
-					...sx(p.selected === run.id && styles.selectedRow),
+					...sx(styles.row, p.selected === run.id && styles.selectedRow),
 				})
 				.children(
 					selectable &&
-						h.td.key("select").attrs(sx(styles.td)).children(
+						h.td.key("select").attrs(sx(styles.td, styles.cellPhone, styles.selectArea)).children(
 							h.input
 								.attrs({ type: "checkbox", "aria-label": `Select ${name}`, ...sx(styles.check) })
 								.checked(model.checked.includes(run.id))
@@ -576,11 +607,11 @@ export const RunHistory = Html.component({
 						),
 					h.td
 						.key("status")
-						.attrs(sx(styles.td))
+						.attrs(sx(styles.td, styles.cellPhone, styles.statusArea))
 						.children(
 							StatusBadge(h, { tone: statusTone[run.status], label: run.statusLabel ?? statusWords[run.status] }),
 						),
-					h.td.key("run").attrs(sx(styles.td)).children(
+					h.td.key("run").attrs(sx(styles.td, styles.cellPhone, styles.runArea)).children(
 						h.div.attrs(sx(styles.titleCell)).children(
 							h.span.children(
 								run.href !== undefined
@@ -602,7 +633,7 @@ export const RunHistory = Html.component({
 					showTrigger && h.td.key("trigger").attrs(sx(styles.td, styles.muted, styles.wide)).children(run.trigger ?? ""),
 					h.td
 						.key("started")
-						.attrs(sx(styles.td, styles.muted))
+						.attrs(sx(styles.td, styles.muted, styles.cellPhone, styles.startedArea))
 						.children(h.time.attrs({ datetime: run.startedAt }).children(formatDateTime(run.startedAt, where))),
 					showDuration &&
 						h.td
@@ -612,10 +643,10 @@ export const RunHistory = Html.component({
 					showCost &&
 						h.td
 							.key("cost")
-							.attrs(sx(styles.td, styles.num))
+							.attrs(sx(styles.td, styles.num, styles.cellPhone, styles.costArea))
 							.children(run.cost === undefined ? "" : formatAmount(run.cost, p.locale)),
-					h.td.key("actions").attrs(sx(styles.td, styles.actionsCell, p.selected === run.id && styles.actionsSelected)).children(
-						h.div.attrs(sx(styles.actions)).children(
+					h.td.key("actions").attrs(sx(styles.td, styles.actionsCell, p.selected === run.id && styles.actionsSelected, styles.cellPhone, styles.actionsArea)).children(
+						h.div.attrs(sx(styles.actions, styles.actionsStart)).children(
 							canStop(run) &&
 								Button(h, { size: "sm" })
 									.attrs({ "aria-label": `Stop ${name}` })
@@ -666,8 +697,8 @@ export const RunHistory = Html.component({
 			h.div.key("table").attrs(sx(styles.scroll)).children(
 				h.table.attrs(sx(styles.table)).children(
 					h.caption.children(VisuallyHidden(h, p.label)),
-					h.thead.children(
-						h.tr.children(
+					h.thead.attrs(sx(styles.body)).children(
+						h.tr.attrs(sx(styles.headRow)).children(
 							selectable &&
 								h.th.key("select").attrs({ scope: "col", ...sx(styles.th) }).children(
 									h.input
@@ -675,23 +706,24 @@ export const RunHistory = Html.component({
 										.checked(allChecked)
 										.on("change", ({ checked }) => RunHistoryMessage.ToggledAll({ checked })),
 								),
-							h.th.key("status").attrs({ scope: "col", ...sx(styles.th) }).children("Status"),
-							h.th.key("run").attrs({ scope: "col", ...sx(styles.th) }).children("Run"),
+							h.th.key("status").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children("Status"),
+							h.th.key("run").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children("Run"),
 							showTrigger && h.th.key("trigger").attrs({ scope: "col", ...sx(styles.th, styles.wide) }).children("Trigger"),
-							h.th.key("started").attrs({ scope: "col", ...sx(styles.th) }).children("Started"),
+							h.th.key("started").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children("Started"),
 							showDuration &&
 								h.th.key("duration").attrs({ scope: "col", ...sx(styles.th, styles.num, styles.wide) }).children("Duration"),
-							showCost && h.th.key("cost").attrs({ scope: "col", ...sx(styles.th, styles.num) }).children("Cost"),
-							h.th.key("actions").attrs({ scope: "col", ...sx(styles.th) }).children(VisuallyHidden(h, "Actions")),
+							showCost && h.th.key("cost").attrs({ scope: "col", ...sx(styles.th, styles.num, styles.headCell) }).children("Cost"),
+							h.th.key("actions").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children(VisuallyHidden(h, "Actions")),
 						),
 					),
 					...groups.map((g, i) =>
 						h.tbody
 							.key(g.name ?? `group-${i}`)
+							.attrs(sx(styles.body))
 							.children(
 								g.name !== undefined &&
 									h.tr.children(
-										h.th.attrs({ scope: "rowgroup", colspan: String(columnCount), ...sx(styles.group) }).children(g.name),
+										h.th.attrs({ scope: "rowgroup", colspan: String(columnCount), ...sx(styles.group, styles.groupPhone) }).children(g.name),
 									),
 								...g.runs.map(row),
 							),

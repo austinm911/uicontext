@@ -1,6 +1,7 @@
 import { Component, UiSchema, type View } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { ShowText } from "./ShowText.ts"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
@@ -1113,6 +1114,7 @@ export const AgentEditor = Html.component({
 									...sx(field.input, styles.textarea),
 								})
 								.value(instructions)
+								.onMount(ShowText({ value: instructions }))
 								.on("input", ({ value, selectionStart }) =>
 									AgentEditorMessage.UpdatedInstructions({ text: value, caret: selectionStart }),
 								)

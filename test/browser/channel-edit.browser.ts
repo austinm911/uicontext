@@ -13,10 +13,14 @@ import { find, mount, until } from "./harness.ts"
 const ada: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }
 const ben: Actor = { id: "ben", name: "Ben Okafor", kind: "person" }
 
-const Message = UiSchema.TaggedEnum({ EditedMessage: { message: Schema.String, body: Schema.String } })
+const Message = UiSchema.TaggedEnum({
+	EditedMessage: { message: Schema.String, body: Schema.String },
+	DeletedMessage: { message: Schema.String },
+})
 
 const Host = Html.component({
 	name: "ChannelEditHost",
+	props: Schema.Struct({ canDelete: Schema.optional(Schema.Boolean) }),
 	model: Schema.Struct({ messages: Schema.Array(ChannelMessage), edits: Schema.Number }),
 	message: Message,
 }).make({
@@ -31,6 +35,7 @@ const Host = Html.component({
 	update: {
 		EditedMessage: ($, { message, body }) =>
 			$.evolve({ messages: (all) => all.map((m) => (m.id === message ? { ...m, body, edited: true } : m)), edits: (n) => n + 1 }),
+		DeletedMessage: ($, { message }) => $.evolve({ messages: (all) => all.filter((m) => m.id !== message) }),
 	},
 	view: (h, model) =>
 		h.div.children(
@@ -43,7 +48,7 @@ const Host = Html.component({
 					lastRead: "c1",
 					now: "2026-12-01T12:00:00Z",
 					timeZone: "UTC",
-					can: ["react", "reply", "edit"],
+					can: h.props.canDelete === true ? ["react", "reply", "edit", "delete"] : ["react", "reply", "edit"],
 				},
 				onEmit: {
 					RequestedEdit: ({ message, body }) => Message.EditedMessage({ message, body }),
@@ -52,7 +57,7 @@ const Host = Html.component({
 					RequestedDismiss: () => undefined,
 					RequestedAction: () => undefined,
 					RequestedSave: () => undefined,
-					RequestedDelete: () => undefined,
+					RequestedDelete: ({ message }) => Message.DeletedMessage({ message }),
 					RequestedRetry: () => undefined,
 					RequestedMarkUnread: () => undefined,
 				},
@@ -89,4 +94,15 @@ it("marks unread, edits your own message, and returns focus to Edit", async () =
 	expect(root.textContent).not.toContain("never mind")
 	expect(root.querySelector("output")?.dataset["edits"]).toBe("1")
 	await until(() => (document.activeElement as HTMLElement | null)?.getAttribute("aria-label") === "Edit message", "focus is back on Edit")
+})
+
+it("keeps focus in the timeline when your message is deleted", async () => {
+	const mounted = mount(Host, { canDelete: true })
+	dispose = mounted.dispose
+	const root = mounted.root
+	await find(root, 'button[aria-label="More actions"]')
+	const remove = [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Delete message")
+	remove?.click()
+	await until(() => !root.textContent?.includes("Can someone look at the checkout errors?"), "the message is gone")
+	await until(() => (document.activeElement as HTMLElement | null)?.getAttribute("aria-label")?.startsWith("Ben Okafor") === true, "focus moves to the next message")
 })

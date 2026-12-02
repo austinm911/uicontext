@@ -254,7 +254,7 @@ const styles = stylex.create({
 	asker: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
 	question: { margin: 0, fontSize: font.base, lineHeight: 1.45, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	detail: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted, overflowWrap: "anywhere" },
-	options: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, border: "none", minWidth: 0 },
+	options: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, borderWidth: 0, minWidth: 0 },
 	option: {
 		display: "flex",
 		alignItems: "flex-start",
@@ -413,7 +413,8 @@ export const Ask = Html.component({
 						.children(h.path.attrs({ d: "M3.5 8.4 6.6 11.5 12.5 4.8", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round" })),
 					h.span.children(
 						answer.value.split(", ").map((v) => labelOf(props, v)).join(", "),
-						h.span.attrs(sx(styles.muted)).children(` · answered by ${answer.actor.name}`),
+						// "Mira Patel · answered by Mira Patel" says the name twice
+						h.span.attrs(sx(styles.muted)).children(answer.value === answer.actor.id || labelOf(props, answer.value) === answer.actor.name ? " · answered" : ` · answered by ${answer.actor.name}`),
 					),
 				)
 			}

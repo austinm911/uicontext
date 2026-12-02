@@ -183,6 +183,19 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		usage: ["Usage", "How much of a plan's limits a workspace has used.", "src/kit/Usage.ts"],
 		gate: ["Upgrade Prompt", "Explains a plan limit and offers what to do next.", "src/kit/Gate.ts"],
 	},
+	Charts: {
+		"chart-foundation": ["Chart Foundations", "Scales, ticks, number and date formats, the palette, legend, tooltip, table view and states every chart shares.", "src/charts/Frame.ts", "src/charts/Scale.ts", "src/charts/Format.ts", "src/charts/Data.ts"],
+		"line-chart": ["Line Chart", "Values over time for one or many series, with dashed comparisons and forecasts, markers and 10,000-point runs.", "src/charts/Chart.ts"],
+		"area-chart": ["Area Chart", "Totals over time and what makes them up, stacked or as shares of 100%.", "src/charts/Chart.ts"],
+		"bar-chart": ["Bar Chart", "Compare categories: grouped, stacked or sideways bars, with negative values below the line.", "src/charts/Chart.ts"],
+		"combo-chart": ["Combo Chart", "Bars and a line on one time axis, each read against its own scale.", "src/charts/Chart.ts"],
+		"pie-chart": ["Donut Chart", "Shares of one total, with the total in the middle.", "src/charts/PieChart.ts"],
+		"radial-chart": ["Progress Ring", "Progress toward a goal as a ring, alone or several nested.", "src/charts/Radial.ts"],
+		sparkline: ["Sparkline", "A word-sized trend line with its latest, lowest and highest points.", "src/charts/Sparkline.ts"],
+		heatmap: ["Activity Heatmap", "Daily activity across a year as a calendar of shaded days.", "src/charts/Heatmap.ts"],
+		funnel: ["Funnel", "How many make it through each step, and where they drop off.", "src/charts/Funnel.ts"],
+		stat: ["Stat", "A key number with its change, the period it's compared with and an optional trend.", "src/charts/Stat.ts"],
+	},
 	"Dashboard Kit": {
 		"compact-dashboard": [
 			"Compact Dashboard",
