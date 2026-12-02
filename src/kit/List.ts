@@ -22,6 +22,7 @@ import { EmptyState } from "../Layout.ts"
 import { sx } from "../Sx.ts"
 import { ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { filterItems } from "./Filter.ts"
 import { Peek } from "./Peek.ts"
@@ -1272,6 +1273,7 @@ export const List = Html.component({
 		const layout = layoutOf(props, model.collapsed)
 		const selectable = props.selectable !== false
 		const editorTriggerId = h.id("editor")
+		const hintPrefix = h.id("hint")
 		const selected = new Set(visibleSelection(model, layout))
 		const refused = refusals(model.pending, props.records, props.outcomes).filter(
 			(r) => !model.dismissed.includes(r.request),
@@ -1414,6 +1416,9 @@ export const List = Html.component({
 							.children(ValueView(h, { property, value, compact, locale: props.locale }), CellMarks(h, state))
 						const name = `${property.label}: ${formatValue(property, value, props.locale) || "empty"}`
 						const editor = editorOf(property)
+						// why it can't change, why a change was refused, or a note on its value
+						const note = locked ?? (shown._tag === "Refused" ? shown.message : (state?.note ?? undefined))
+						const hint = note === undefined || editing ? undefined : cellHintId(hintPrefix, item.id, key)
 						const content =
 							editing && menuOpen
 								? menu
@@ -1463,8 +1468,9 @@ export const List = Html.component({
 								"aria-readonly": locked === undefined ? undefined : "true",
 								"aria-busy": shown._tag === "Pending" ? "true" : undefined,
 								"aria-haspopup": locked === undefined && editor === "menu" ? "listbox" : undefined,
-								title: locked ?? (shown._tag === "Refused" ? shown.message : (state?.note ?? undefined)),
+								"aria-describedby": hint,
 								...sx(
+									...cellHintHost,
 									styles.cell,
 									trailing && styles.chip,
 									trailing && editing && styles.chipOpen,
@@ -1477,7 +1483,7 @@ export const List = Html.component({
 							})
 							.on("focusin", ListMessage.FocusedCell({ item: item.id, key }))
 							.on("click", ListMessage.ClickedCell({ item: item.id, key }))
-							.children(content)
+							.children(content, hint !== undefined && note !== undefined && CellHint(h, hint, note))
 						return trailing
 							? h.div
 									.key(key)

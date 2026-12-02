@@ -184,3 +184,13 @@ answers. Nothing was renamed; these are the changes a vendored copy has to follo
 | Stream | waiting with no text shows "Thinking…" (was "Working…") | pass `waitingLabel` to keep your own words |
 | Approval | `ApprovalChoice.dismiss`; Escape and ⌘↵ answer while the card has focus | mark the choice Escape should pick, if it isn't the first secondary one |
 | Avatar | agents show the agent mark on a neutral tile; new `image` | nothing |
+
+## Record views: month controls, numeric slots and lock reasons
+
+| Component | Change | What to do |
+| --- | --- | --- |
+| Calendar | draws Previous, Today and Next itself, and PageUp and PageDown (Shift for a year) page; all emit `RequestedMonth` (it was agents only) | handle `RequestedMonth` by passing the new `month` back; pass `controls: false` if you draw your own buttons |
+| Calendar | with `links`, the three are links as before, now drawn as ‹ Today › | nothing |
+| List | number, rollup and formula slots fit their widest formatted value (48px was too narrow for currency); new `ListColumn.width` in pixels | pass `width` on a column to fix a slot's width |
+| List, Board, Timeline, Record Detail | a lock reason or a note on a value is the element's `aria-describedby` and shows beside it on focus, tap or hover, instead of a `title` | nothing; `CellHint` in `kit/CellHint.ts` does the same for your own cells |
+| Timeline | the titles column narrows to 136px, and drops the prefix, in a container under 560px wide | nothing |

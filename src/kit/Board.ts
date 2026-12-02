@@ -20,6 +20,7 @@ import { GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { filterItems } from "./Filter.ts"
 import { Peek } from "./Peek.ts"
 import {
@@ -1354,6 +1355,10 @@ export const Board = Html.component({
 						].join(". ")
 						const name = recordName(item)
 						const picking = menuOpen && model.picking?.item === item.id
+						// why this card can't move, where keyboard and touch reach it (the board's own
+						// read-only reason shows once, not on every card)
+						const lockNote = locked !== undefined && locked !== props.readOnly ? locked : undefined
+						const lockHint = lockNote === undefined ? undefined : cellHintId(hintId, item.id)
 						const card = h.div
 							.ref(Card.at(item.id))
 							.onMount(FollowFocus({ want: model.following === item.id }))
@@ -1362,14 +1367,14 @@ export const Board = Html.component({
 								"aria-roledescription": "card",
 								"aria-label": name,
 								"aria-description": described,
-								"aria-describedby": hintId,
+								"aria-describedby": lockHint === undefined ? hintId : `${lockHint} ${hintId}`,
 								"aria-selected": selectable ? String(isSelected) : undefined,
 								"aria-busy": pendingAny ? "true" : undefined,
 								"aria-disabled": locked === undefined ? undefined : "true",
 								"data-card": "",
 								tabindex: isFocus ? "0" : "-1",
-								title: locked !== undefined && locked !== props.readOnly ? locked : undefined,
 								...sx(
+									...cellHintHost,
 									styles.card,
 									isSelected && styles.cardSelected,
 									item.attention === true && styles.cardAttention,
@@ -1450,6 +1455,7 @@ export const Board = Html.component({
 											"aria-label": `${pickingField.label} of ${pickingCount > 1 ? `${pickingCount} cards` : name}`,
 											...sx(styles.anchor),
 										}),
+								lockHint !== undefined && lockNote !== undefined && CellHint(h, lockHint, lockNote),
 							)
 						return draggable && locked === undefined
 							? card

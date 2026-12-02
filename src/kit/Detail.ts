@@ -35,6 +35,7 @@ import {
 	TITLE,
 	ValueView,
 } from "./Property.ts"
+import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
@@ -82,7 +83,7 @@ export const DetailProps = Schema.Struct({
 	loading: Schema.optional(Schema.Boolean),
 	/** how the app settled each requested edit: pending, accepted, or refused with a reason */
 	outcomes: Schema.optional(Schema.Array(Outcome)),
-	/** a lock beside read-only properties; off by default (their reason is in the tooltip either way) */
+	/** a lock beside read-only properties; off by default (their reason shows on focus either way) */
 	showLocks: Schema.optional(Schema.Boolean),
 	/** the side panel's heading; "Properties" by default */
 	panelLabel: Schema.optional(Schema.String),
@@ -721,6 +722,7 @@ export const Detail = Html.component({
 							: titleText,
 					)
 
+		const hintPrefix = h.id("hint")
 		const triggerButton = (key: string, name: string, style: Record<string, string | undefined>) =>
 			h.button.ref(Field.at(key)).attrs({
 				type: "button",
@@ -857,7 +859,12 @@ export const Detail = Html.component({
 								locked !== props.readOnly &&
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.lock) }).children("🔒︎"),
 						]
+						// why it can't change, or a note on its value, where keyboard and touch reach it
+						const note =
+							locked ?? state?.note ?? (state?.setBy === undefined ? undefined : `Set by ${state.setBy.label}`)
+						const hint = note === undefined || editing ? undefined : cellHintId(hintPrefix, key)
 						const fieldStyle = sx(
+							...cellHintHost,
 							styles.field,
 							locked !== undefined && styles.fieldLocked,
 							shown._tag === "Pending" && styles.fieldPending,
@@ -902,13 +909,10 @@ export const Detail = Html.component({
 												"aria-busy": shown._tag === "Pending" ? "true" : undefined,
 												"aria-haspopup": menuKind(property) && locked === undefined ? "menu" : undefined,
 												"aria-pressed": editorOf(property) === "toggle" ? String(value === true) : undefined,
-												title:
-													locked ??
-													state?.note ??
-													(state?.setBy === undefined ? undefined : `Set by ${state.setBy.label}`),
+												"aria-describedby": hint,
 											})
 											.on("click", DetailMessage.ClickedProperty({ key }))
-											.children(...display)
+											.children(...display, hint !== undefined && note !== undefined && CellHint(h, hint, note))
 						const refusal = refused.find((r) => r.key === key)
 						return h.div
 							.key(key)

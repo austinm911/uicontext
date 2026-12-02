@@ -66,14 +66,25 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	board: [
 		"Each card is a button. Mod+Left and Mod+Right move it between columns; Alt+Up and Alt+Down reorder it in a column.",
 		"Every move is announced, and a refused move puts the card back with the reason.",
+		"A locked card says why when it has focus or is tapped, and screen readers read the reason as its description.",
 	],
 	list: [
 		"A tree grid: arrows move between rows and cells, Enter edits or opens, Space or X selects, Shift extends the selection, Mod+A selects all.",
 		"Only the rows in view are rendered, so long lists stay fast for every reader.",
+		"A locked cell, a refused edit or a note on a value shows its reason when the cell has focus or is tapped, and is read as the cell's description.",
+	],
+	calendar: [
+		"Previous, Today and Next move by a month; PageUp and PageDown do the same from anywhere in the calendar, and Shift moves by a year.",
+		"The month is a table: each weekday is a column header, each day says its full date, and today is marked as the current date.",
+		"Each record is a link or a button named by its title; its other fields are in its tooltip.",
+	],
+	timeline: [
+		"Each bar is focusable and says its dates and what blocks it. A locked bar says why when it has focus or is tapped.",
+		"On a narrow screen the titles take less room, so the bars keep most of the width.",
 	],
 	detail: [
 		"Each field is a button that opens its editor; Escape closes it without saving.",
-		"Read-only fields say why in their tooltip, and a refused edit restores the old value.",
+		"A read-only field says why when it has focus or is tapped, read as its description, and a refused edit restores the old value.",
 	],
 	"command-menu": [
 		"⌘K or Ctrl+K opens it anywhere on the page. Arrows move, Enter runs, Escape goes back a level or closes.",

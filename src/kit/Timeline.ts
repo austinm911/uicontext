@@ -26,6 +26,7 @@ import {
 	sortItems,
 	ValueView,
 } from "./Property.ts"
+import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { filterItems } from "./Filter.ts"
 import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
@@ -653,6 +654,7 @@ export const Timeline = Html.component({
 		const last = Math.max(first, dayOf(props.to))
 		const days = last - first + 1
 		const width = days * dayWidth
+		const hintPrefix = h.id("hint")
 		const x = (day: number) => (day - first) * dayWidth
 		const rows = rowsOf(props)
 		const keys = timelineDates(props)
@@ -718,6 +720,8 @@ export const Timeline = Html.component({
 				(span === null ? "no dates" : `${fmt(span.start)} to ${fmt(span.end)}`) +
 				(blockedBy === undefined ? "" : `, blocked by ${blockedBy.join(" and ")}`) +
 				(said.length === 0 ? "" : `. ${said.join(". ")}`)
+			// why the bar can't move, where keyboard and touch reach it
+			const hint = locked === undefined ? undefined : cellHintId(hintPrefix, item.id)
 			const press = (mode: "move" | "start" | "end") => (p: { readonly x: number }) =>
 				TimelineMessage.PressedBar({ item: item.id, mode, x: p.x })
 			return [
@@ -756,8 +760,10 @@ export const Timeline = Html.component({
 											"aria-roledescription": "bar",
 											"aria-busy": isPending ? "true" : undefined,
 											"aria-disabled": locked === undefined ? undefined : "true",
-											title: locked ?? dates,
+											"aria-describedby": hint,
+											title: locked === undefined ? dates : undefined,
 											...sx(
+												...cellHintHost,
 												styles.bar,
 												locked !== undefined && styles.barLocked,
 												dragging && styles.barDragging,
@@ -803,6 +809,7 @@ export const Timeline = Html.component({
 														model.drag?.item === item.id ? TimelineMessage.MovedPointer({ x: px }) : undefined,
 													)
 													.on("pointerup", TimelineMessage.ReleasedPointer()),
+											hint !== undefined && locked !== undefined && CellHint(h, hint, locked),
 										),
 						),
 			] as const
