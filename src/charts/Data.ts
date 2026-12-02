@@ -1,0 +1,85 @@
+import { Schema } from "effect"
+
+// What a chart draws, as Schemas: series of points, the formats values and dates read in, and what
+// a chart reports back. Charts take these as props and never copy them into their own state.
+
+/** A point's position along the x axis: a category name, or a time in epoch milliseconds or ISO. */
+export const ChartX = Schema.Union([Schema.String, Schema.Number]).annotate({
+	description: "A category (\"Pro\"), or a time as epoch milliseconds or an ISO date when the x axis is time.",
+})
+export type ChartX = typeof ChartX.Type
+
+export const ChartPoint = Schema.Struct({
+	x: ChartX,
+	/** null: no reading here, so a line breaks instead of dropping to zero */
+	y: Schema.NullOr(Schema.Number),
+})
+export type ChartPoint = typeof ChartPoint.Type
+
+/** One of the eight categorical colors, in their fixed order. */
+export const ChartColor = Schema.Literals([1, 2, 3, 4, 5, 6, 7, 8, "quiet"]).annotate({
+	description: "A palette slot, 1–8 in its fixed order, or \"quiet\" for a series set back.",
+})
+export type ChartColor = typeof ChartColor.Type
+
+/** How values read: in tooltips, the table and the y axis. */
+export const ChartFormat = Schema.Struct({
+	style: Schema.Literals(["number", "compact", "currency", "percent", "unit"]),
+	/** ISO 4217 code for `currency`: "USD" */
+	currency: Schema.optional(Schema.String),
+	/** a unit Intl knows, for `unit`: "millisecond", "gigabyte", "hour" */
+	unit: Schema.optional(Schema.String),
+	/** fraction digits; numbers keep up to 1 and currency follows the currency's own */
+	digits: Schema.optional(Schema.Number),
+})
+export type ChartFormat = typeof ChartFormat.Type
+
+export const ChartSeries = Schema.Struct({
+	id: Schema.String,
+	label: Schema.String,
+	points: Schema.Array(ChartPoint),
+	/** a palette slot; by default the series' place in the list, so hiding one never repaints the rest */
+	color: Schema.optional(ChartColor),
+	/** dashed: a comparison period or a forecast */
+	line: Schema.optional(Schema.Literals(["solid", "dashed"])),
+	/** in a combo chart, how this series draws */
+	mark: Schema.optional(Schema.Literals(["bar", "line"])),
+	/** in a combo chart, the axis it reads against: the start (left) or the end (right) */
+	axis: Schema.optional(Schema.Literals(["start", "end"])),
+	/** its own value format, when it differs from the chart's */
+	format: Schema.optional(ChartFormat),
+})
+export type ChartSeries = typeof ChartSeries.Type
+
+/** What the x axis holds. */
+export const ChartXAxis = Schema.Struct({
+	kind: Schema.Literals(["category", "time"]),
+	/** how time labels read; picked from the span when left out */
+	unit: Schema.optional(Schema.Literals(["hour", "day", "week", "month", "quarter", "year"])),
+	/** the axis title, read by screen readers and shown in the table header */
+	label: Schema.optional(Schema.String),
+})
+export type ChartXAxis = typeof ChartXAxis.Type
+
+/** What a chart shows instead of data: still loading, failed, or nothing to show. */
+export const ChartStatus = Schema.Literals(["ready", "loading", "refreshing", "error"]).annotate({
+	description: "ready: draw the data. loading: the first load, a quiet placeholder. refreshing: keep the last data, dimmed. error: say what failed and offer Retry.",
+})
+export type ChartStatus = typeof ChartStatus.Type
+
+/** One slice, ring, stage or cell: a label and a value. */
+export const ChartDatum = Schema.Struct({
+	id: Schema.String,
+	label: Schema.String,
+	value: Schema.Number,
+	color: Schema.optional(ChartColor),
+})
+export type ChartDatum = typeof ChartDatum.Type
+
+/** A day's value for a calendar heatmap. */
+export const ChartDay = Schema.Struct({
+	/** "2026-11-30" */
+	date: Schema.String,
+	value: Schema.Number,
+})
+export type ChartDay = typeof ChartDay.Type
