@@ -6,69 +6,67 @@ import { PersonalAssistantRoute } from "../../../src/templates/personal-assistan
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
-// The personal assistant as a whole app on its in-memory Router: every route renders its screen, the
-// sidebar's links move between them, and a question, a task and a decision go through the sample
-// service.
+// The personal assistant as a whole app on its in-memory Router, driven by clicks and keys: the
+// active task ticks to an approval, the browser and files show its work, a new task starts, and a
+// star moves an assistant.
 
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (route?: PersonalAssistantRoute) => {
-	const mounted = mount(PersonalAssistant, route === undefined ? {} : { route }, { width: 1280, height: 800, layer: Layer.succeed(SampleLatency, 0) })
+const start = (route?: PersonalAssistantRoute, width = 1440) => {
+	const mounted = mount(PersonalAssistant, route === undefined ? {} : { route }, { width, height: 860, layer: Layer.succeed(SampleLatency, 0) })
 	dispose = mounted.dispose
 	return mounted.root
 }
 const text = (root: HTMLElement) => root.textContent ?? ""
+const button = (root: HTMLElement, label: string | RegExp) =>
+	until(() => [...root.querySelectorAll("button")].some((b) => (typeof label === "string" ? b.textContent?.trim() === label : label.test(b.textContent ?? ""))), `a ${label} button`)
+		.then(() => [...root.querySelectorAll("button")].find((b) => (typeof label === "string" ? b.textContent?.trim() === label : label.test(b.textContent ?? "")))!)
 
 describe("personal assistant template", () => {
-	it("opens on Today and follows the sidebar's links to every page", async () => {
+	it("opens the active task, ticks its plan, and matches the payment on approval", async () => {
 		const root = start()
-		await until(() => text(root).includes("Morning brief") && text(root).includes("Studio sync"), "today loads")
-		expect(text(root)).toContain("2 open tasks · 2 waiting for approval")
-		await userEvent.click(await find(root, 'a[href="/chat"]'))
-		await until(() => text(root).includes("Chat with Lumen"), "chat shows")
-		await userEvent.click(await find(root, 'a[href="/tasks"]'))
-		await until(() => text(root).includes("Confirm the venue deposit"), "tasks show")
-		await userEvent.click(await find(root, 'nav[aria-label="Lumen"] a[href="/approvals"]'))
-		await until(() => text(root).includes("Move workshop prep to 10:30 AM"), "approvals show")
+		await until(() => text(root).includes("I'll check the invoice"), "the assistant restates the job")
+		await until(() => text(root).includes("Found it. Alder paid on Nov 17."), "the outcome arrives")
+		expect([...root.querySelectorAll('[aria-label="Plan"] li')].every((li) => li.textContent !== "")).toBe(true)
+		await userEvent.click(await button(root, /^Approve/))
+		await until(() => text(root).includes("Alder's payment is matched."), "the payment is matched")
 	})
 
-	it("asks the assistant and shows the streamed reply", async () => {
-		const root = start(PersonalAssistantRoute.Chat())
-		const field = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message your assistant"]')
-		await until(() => text(root).includes("Morning brief"), "the conversation loads")
-		await userEvent.type(field, "What is on my calendar today?")
-		await userEvent.keyboard("{Enter}")
-		await until(() => text(root).includes("What is on my calendar today?"), "the question shows at once")
-		await until(() => text(root).includes("Here’s your schedule today."), "the reply arrives")
-		expect(text(root)).toContain("2:00 PM · Design review")
+	it("shows the browser's tabs and the task's files", async () => {
+		const root = start(PersonalAssistantRoute.Task({ params: { task: "alder-4410" } }))
+		await until(() => text(root).includes("Transactions · Operating"), "the bank tab opens")
+		await userEvent.click(await button(root, /Remittance advice/))
+		await until(() => text(root).includes("we paid invoice 4410 on 16 November"), "the remittance shows")
+		await userEvent.click(await find(root, 'button[aria-label="Close Remittance advice — 4410"]'))
+		await until(() => !text(root).includes("we paid invoice 4410 on 16 November"), "the tab closes")
+		await userEvent.click(await button(root, /^Files/))
+		await until(() => text(root).includes("Downloaded from the bank"), "the files list where each came from")
 	})
 
-	it("adds a task and checks one off", async () => {
-		const root = start(PersonalAssistantRoute.Tasks())
-		await until(() => text(root).includes("Review the workshop brief"), "tasks load")
-		await userEvent.click(await find(root, "header button"))
-		const title = await find<HTMLInputElement>(document.body, "#new-task-title")
-		await userEvent.type(title, "Book the train")
-		await userEvent.keyboard("{Enter}")
-		await until(() => text(root).includes("Book the train"), "the new task is listed")
-		await userEvent.click(await find(root, 'ul[aria-label="Open"] input[type="checkbox"]'))
-		await until(() => text(root).includes("1 open · 2 done") || text(root).includes("2 open · 2 done"), "a task moves to done")
+	it("starts a new task with the chosen assistant", async () => {
+		const root = start(PersonalAssistantRoute.New())
+		await userEvent.click(await find(root, 'input[type="radio"][value="personal"]'))
+		await userEvent.click(await find(root, "textarea"))
+		await userEvent.keyboard("My car insurance renews next month. Find me something cheaper.{Enter}")
+		await until(() => text(root).includes("I'll find your current policy"), "the assistant restates the job")
+		await until(() => text(root).includes("Renew with Harbor Mutual"), "it asks before buying")
+		expect(root.querySelector('a[aria-current="page"]')?.textContent).toContain("My car insurance renews next month")
 	})
 
-	it("approves a move and the calendar follows", async () => {
-		const root = start(PersonalAssistantRoute.Approvals())
-		await until(() => text(root).includes("Move workshop prep to 10:30 AM"), "approvals load")
-		const approve = [...root.querySelectorAll("button")].find((b) => b.textContent?.includes("Approve move"))
-		if (approve === undefined) throw new Error("No approve button.")
-		await userEvent.click(approve)
-		await until(() => text(root).includes("10:30 AM") && text(root).includes("1 waiting"), "the move is applied")
+	it("stars an assistant into Starred", async () => {
+		const root = start()
+		await userEvent.click(await find(root, 'button[aria-label="Star Purchasing"]'))
+		await until(() => root.querySelector('button[aria-label="Star Purchasing"]')?.getAttribute("aria-pressed") === "true", "Purchasing is starred")
+		const starred = [...root.querySelectorAll("section")].find((s) => s.querySelector("h2")?.textContent === "Starred")
+		expect(starred?.textContent).toContain("Purchasing")
 	})
 
-	it("shows a not-found page for an unknown path", async () => {
-		const parsed = PersonalAssistantRoute.parse("/nowhere")
-		if (parsed._tag === "None") throw new Error("The catch-all route parses every path.")
-		const root = start(parsed.value)
-		await until(() => text(root).includes("Page not found"), "the not-found page shows")
+	it("walks a phone from assistants to tasks to a task", async () => {
+		const root = start(undefined, 390)
+		await userEvent.click(await find(root, 'a[href="/assistants/accounts"]'))
+		await until(() => text(root).includes("Chase the 45-day overdues"), "Accounts' tasks show")
+		await userEvent.click(await find(root, 'a[href="/tasks/overdues"]'))
+		await until(() => text(root).includes("Sent 3 first notices."), "the task opens")
 	})
 })

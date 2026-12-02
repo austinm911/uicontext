@@ -1,73 +1,77 @@
 import { Effect, Layer, Stream } from "effect"
 import { describe, expect, it } from "vitest"
-import { dayOf } from "../../src/templates/personal-assistant/domain/Assistant.ts"
-import { PersonalAssistantRoute } from "../../src/templates/personal-assistant/routes.ts"
-import { Assistant } from "../../src/templates/personal-assistant/services/Assistant.ts"
+import { taskHref } from "../../src/templates/personal-assistant/routes.ts"
+import { Assistants } from "../../src/templates/personal-assistant/services/Assistants.ts"
+import { scriptFor, titleFor } from "../../src/templates/personal-assistant/services/seed.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
-// The personal assistant's sample service: what a backend must do for the template to work, checked
-// against the in-memory implementation, and the routes every screen links with.
+// The personal assistant's sample service: a task left mid-run picks up when watched and ticks its
+// plan to an approval; a new task restates the job and runs; answers land once.
 
-const run = <A, E>(effect: Effect.Effect<A, E, Assistant>) =>
-	Effect.runPromise(effect.pipe(Effect.provide(Assistant.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, 0))))))
+const run = <A, E>(effect: Effect.Effect<A, E, Assistants>) =>
+	Effect.runPromise(effect.pipe(Effect.provide(Assistants.sample), Effect.provide(Layer.succeed(SampleLatency, 0))))
 
-describe("personal assistant: sample Assistant service", () => {
-	it("starts from the sample day", () =>
+const settled = (assistants: Assistants["Service"], task: string) =>
+	assistants.thread(task).pipe(
+		Stream.filter((t) => !t.running && t.entries.some((e) => e._tag === "Outcome" || e._tag === "Ask")),
+		Stream.runHead,
+		Effect.map((head) => (head._tag === "Some" ? head.value : undefined)),
+	)
+
+describe("personal assistant: sample Assistants service", () => {
+	it("lists seven assistants, Accounts and the main one starred, with the active task first", () =>
 		run(Effect.gen(function* () {
-			const assistant = yield* Assistant
-			expect((yield* assistant.conversation).map((m) => m.id)).toEqual(["m0", "morning-brief"])
-			expect((yield* assistant.agenda).map((e) => e.time)).toEqual(["9:30 AM", "11:00 AM", "2:00 PM"])
-			expect((yield* assistant.tasks).filter((t) => !t.done)).toHaveLength(2)
-			expect((yield* assistant.proposals).every((p) => p.state._tag === "Pending")).toBe(true)
+			const assistants = yield* Assistants
+			const head = yield* Stream.runHead(assistants.overview)
+			const overview = head._tag === "Some" ? head.value : undefined
+			expect(overview?.assistants.filter((a) => a.workspace === "harbor")).toHaveLength(7)
+			expect(overview?.assistants.filter((a) => a.starred).map((a) => a.id)).toEqual(["main", "accounts"])
+			expect(overview?.tasks[0]).toMatchObject({ id: "alder-4410", state: "working", unread: true })
 		})))
 
-	it("streams a reply from the day and stores both messages", () =>
+	it("finishes the 4410 plan, finds the money, and matches it on approval", () =>
 		run(Effect.gen(function* () {
-			const assistant = yield* Assistant
-			const chunks = yield* Stream.runCollect(assistant.ask({ id: "m2", replyId: "m3", text: "What’s on my calendar?", at: "2026-11-30T14:00:00.000Z" }))
-			const reply = [...chunks].join("")
-			expect(chunks.length).toBeGreaterThan(3)
-			expect(reply).toContain("9:30 AM · Workshop prep")
-			const stored = yield* assistant.conversation
-			expect(stored.map((m) => m.id)).toEqual(["m0", "morning-brief", "m2", "m3"])
-			expect(stored.at(-1)?.body).toBe(reply)
+			const assistants = yield* Assistants
+			const thread = yield* settled(assistants, "alder-4410")
+			const plan = thread?.entries.find((e) => e._tag === "Plan")
+			expect(plan?._tag === "Plan" && plan.items.every((i) => i.status === "done")).toBe(true)
+			expect(thread?.tabs.map((t) => t.id)).toEqual(["invoice", "remittance", "bank"])
+			expect(thread?.files.map((f) => f.name)).toContain("operating-november.csv")
+			const ask = thread?.entries.find((e) => e._tag === "Ask")
+			yield* assistants.answer("alder-4410", ask!.id, "approve")
+			expect((yield* Effect.flip(assistants.answer("alder-4410", ask!.id, "approve")))._tag).toBe("AssistantRefused")
+			const done = yield* assistants.thread("alder-4410").pipe(Stream.filter((t) => t.entries.some((e) => e._tag === "Outcome" && e.title === "Alder's payment is matched.")), Stream.runHead)
+			expect(done._tag).toBe("Some")
 		})))
 
-	it("adds and checks off tasks, and refuses a task without a name", () =>
+	it("starts a new task: restates the job, runs the plan, and asks before buying", () =>
 		run(Effect.gen(function* () {
-			const assistant = yield* Assistant
-			const task = yield* assistant.addTask("  Book the train  ")
-			expect(task).toMatchObject({ title: "Book the train", done: false })
-			expect((yield* assistant.setTaskDone(task.id, true)).done).toBe(true)
-			expect((yield* Effect.flip(assistant.addTask(" ")))._tag).toBe("AssistantRefused")
-			expect((yield* Effect.flip(assistant.setTaskDone("nope", true)))._tag).toBe("TaskNotFound")
+			const assistants = yield* Assistants
+			const task = yield* assistants.create("personal", "My car insurance renews next month. Find me something cheaper.")
+			expect(task.title).toBe("My car insurance renews next month")
+			const thread = yield* settled(assistants, task.id)
+			expect(thread?.entries.find((e) => e._tag === "Plan")).toMatchObject({ text: scriptFor("personal", "insurance").restate })
+			expect(thread?.entries.find((e) => e._tag === "Ask")).toMatchObject({ title: "Renew with Harbor Mutual" })
+			expect((yield* Effect.flip(assistants.create("personal", "   ")))._tag).toBe("AssistantRefused")
 		})))
 
-	it("answers a proposal by its digest, moves the calendar, and refuses a second answer", () =>
+	it("closes a browser tab and shows its neighbour", () =>
 		run(Effect.gen(function* () {
-			const assistant = yield* Assistant
-			const stale = yield* Effect.flip(assistant.answer({ id: "prep-time", digest: "prep-time:v0", choice: "approve", at: "2026-11-30T14:00:00.000Z" }))
-			expect(stale.reason).toContain("changed")
-			const answered = yield* assistant.answer({ id: "prep-time", digest: "prep-time:v1", choice: "approve", at: "2026-11-30T14:00:00.000Z" })
-			expect(answered.state).toMatchObject({ _tag: "Answered", choice: "approve" })
-			expect((yield* assistant.agenda).find((e) => e.id === "prep")?.time).toBe("10:30 AM")
-			const again = yield* Effect.flip(assistant.answer({ id: "prep-time", digest: "prep-time:v1", choice: "decline", at: "2026-11-30T14:01:00.000Z" }))
-			expect(again.reason).toContain("already")
+			const assistants = yield* Assistants
+			yield* settled(assistants, "alder-4410")
+			yield* assistants.selectTab("alder-4410", "remittance")
+			yield* assistants.closeTab("alder-4410", "remittance")
+			const head = yield* Stream.runHead(assistants.thread("alder-4410"))
+			const thread = head._tag === "Some" ? head.value : undefined
+			expect(thread?.tabs.map((t) => t.id)).toEqual(["invoice", "bank"])
+			expect(thread?.active).toBe("bank")
 		})))
 })
 
-describe("personal assistant: routes and time", () => {
-	it("prints and parses every screen", () => {
-		expect(PersonalAssistantRoute.print(PersonalAssistantRoute.Today())).toBe("/")
-		expect(PersonalAssistantRoute.print(PersonalAssistantRoute.Chat())).toBe("/chat")
-		expect(PersonalAssistantRoute.print(PersonalAssistantRoute.Tasks())).toBe("/tasks")
-		expect(PersonalAssistantRoute.print(PersonalAssistantRoute.Approvals())).toBe("/approvals")
-		const unknown = PersonalAssistantRoute.parse("/nowhere")
-		expect(unknown._tag === "Some" && unknown.value._tag).toBe("NotFound")
-	})
-
-	it("reads the person's day from the clock, in their time zone", () => {
-		expect(dayOf("2026-11-30T13:45:00.000Z")).toEqual({ date: "Monday, November 30", greeting: "Good morning" })
-		expect(dayOf("2026-12-01T03:00:00.000Z")).toEqual({ date: "Monday, November 30", greeting: "Good evening" })
+describe("personal assistant: words", () => {
+	it("titles a task from its first sentence, short", () => {
+		expect(titleFor("alder supply says they paid 4410. it still shows overdue")).toBe("Alder supply says they paid 4410")
+		expect(titleFor("x".repeat(80)).length).toBeLessThanOrEqual(48)
+		expect(taskHref("alder-4410")).toBe("/tasks/alder-4410")
 	})
 })
