@@ -1,10 +1,11 @@
+import { Story } from "@effect/ui/testing"
 import { describe, expect, it } from "vitest"
 import { avatarLabel } from "../src/Avatar.ts"
 import { initials } from "../src/domain/Format.ts"
 import { pageForSize, pageItems } from "../src/Pagination.ts"
 import { moveHandle, type ResizablePanel } from "../src/Resizable.ts"
 import { stepStatus } from "../src/Stepper.ts"
-import { splitTags } from "../src/TagInput.ts"
+import { splitTags, TagInput, TagInputMessage } from "../src/TagInput.ts"
 
 describe("pagination", () => {
 	it("keeps the first and last pages and the same number of slots as the page moves", () => {
@@ -66,5 +67,17 @@ describe("avatar", () => {
 		expect(avatarLabel({ name: "王秀英" })).toBe("王秀英")
 		expect(initials("🦊 Fox")).toBe("F")
 		expect(initials("Christopher Alexander Montgomery III")).toBe("CM")
+	})
+})
+
+describe("tag input", () => {
+	it("takes Enter on a row the list drew before the last keys as Enter on the text as it is", () => {
+		// "BU" showed "Add “BU”"; "G" landed before the list was drawn again, so the list picked that row
+		const s = Story.start(TagInput, { label: "Labels", tags: ["bug", "checkout"], suggestions: ["bug", "billing"] })
+		s.send(TagInputMessage.RequestedText({ text: "BU" }))
+		s.send(TagInputMessage.RequestedText({ text: "BUG" }))
+		s.send(TagInputMessage.PickedTags({ tags: ["bug", "checkout", "\u0000create:BU"] }))
+		expect(s.current.emitted).toEqual([])
+		expect(s.current.model.error).toBe("“BUG” is already added.")
 	})
 })
