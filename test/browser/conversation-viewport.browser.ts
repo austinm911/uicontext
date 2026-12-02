@@ -35,7 +35,8 @@ const Host = Html.component({
 			props: { label: "Conversation history", maxHeight: 240 },
 			slots: { content: Thread(h, {
 				label: "Messages",
-				messages: model.messages.map((text, index) => ({ id: String(index), actor: assistant, at: "2026-03-12T09:00:00", body: text })),
+				// replies ten minutes apart, so each opens its own group with a header
+				messages: model.messages.map((text, index) => ({ id: String(index), actor: assistant, at: `2026-03-12T${String(9 + Math.floor(index / 6)).padStart(2, "0")}:${String((index % 6) * 10).padStart(2, "0")}:00`, body: text })),
 				pending: { actor: assistant, children: [Stream(h, {
 					status: "streaming",
 					text: Array.from({ length: model.lines }, (_, index) => `Streaming line ${index + 1}`).join("\n\n"),
