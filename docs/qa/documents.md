@@ -71,3 +71,18 @@ Resizing pictures and embedding a picture by link.
 
 Tests: `test/page-tree.test.ts` (empty title, drop refusal, hover-open and its cancel, linear menus
 on a large tree).
+
+## Page Title (`src/kit/PageTitle.ts`)
+
+| Interaction | Result before | Fix |
+| --- | --- | --- |
+| Click the title, End, type, Enter | title edits; Enter goes into the body's first block (in the spec page) | — |
+| Change icon, type `rock`, ArrowDown, Enter | **typing went nowhere**: focus stayed on the trigger | focus moves into the filter as the picker opens (`FocusPicker`) |
+| Picker: ArrowDown into the grid, Enter; Remove; Random; Escape | picks, focus returns to the icon button | — |
+| Change cover: arrow through gradients, paste an image link, refused link | swatches focusable; a non-https link is refused with a reason | focus starts on the cover in use |
+| 390px: Change cover | **picker ran off the left edge** | under 480px both pickers sit as a sheet along the bottom (`styles.picker`) |
+| Image cover: Reposition, drag, Escape | — (from the saved work: drag or arrow keys move it, Enter saves) | — |
+| Back and forward with a picker open | picker came back open | `restore` clears `picker` and `reposition` |
+| Read-only, dark theme | no controls; readable | — |
+
+Not done: ArrowUp from the body's first line doesn't return to the title (the editor doesn't know the title).

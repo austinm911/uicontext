@@ -163,6 +163,24 @@ const FocusIcon = Command.make("PageTitle.FocusIcon", { args: { grid: Schema.Str
 	}),
 )
 
+/**
+ * Moves focus into a picker once it's open, so typing filters at once: the icon filter, or the
+ * cover in use (else the first cover).
+ */
+const FocusPicker = Command.make("PageTitle.FocusPicker", { args: { target: Schema.String } }, ({ target }) =>
+	Effect.promise(
+		() =>
+			new Promise<typeof Component.noop>((resolve) =>
+				requestAnimationFrame(() => {
+					const node = document.getElementById(target)
+					const into = node instanceof HTMLInputElement ? node : (node?.querySelector<HTMLElement>('[aria-pressed="true"]') ?? node?.querySelector<HTMLElement>("button"))
+					into?.focus({ preventScroll: true })
+					resolve(Component.noop)
+				}),
+			),
+	),
+)
+
 const clamp = (n: number) => Math.min(100, Math.max(0, Math.round(n)))
 
 /** Takes focus as it appears: the cover, once "Reposition" turns it into a slider. */
@@ -345,7 +363,18 @@ const styles = stylex.create({
 	},
 	propertyName: { minHeight: 30, display: "flex", alignItems: "center", color: color.faint, fontSize: font.sm },
 	propertyValue: { minHeight: 30, display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, minWidth: 0, margin: 0, color: color.fg },
-	picker: { width: 300, padding: space.md },
+	// on a narrow screen the pickers sit as a sheet along the bottom, clear of both edges
+	picker: {
+		width: { default: 300, "@media (max-width: 480px)": "auto" },
+		maxWidth: { default: "min(92vw, 360px)", "@media (max-width: 480px)": "none" },
+		padding: space.md,
+		position: { default: null, "@media (max-width: 480px)": "fixed" },
+		top: { default: null, "@media (max-width: 480px)": "auto" },
+		bottom: { default: null, "@media (max-width: 480px)": space.sm },
+		left: { default: null, "@media (max-width: 480px)": space.sm },
+		right: { default: null, "@media (max-width: 480px)": space.sm },
+		marginTop: { default: null, "@media (max-width: 480px)": 0 },
+	},
 	pickerHead: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: space.sm, color: color.muted, fontSize: font.xs, fontWeight: 500 },
 	pickerActions: { display: "flex", gap: space.xxs },
 	filter: {
@@ -478,7 +507,9 @@ export const PageTitle = Html.component({
 		},
 		ToggledPicker: ($, { picker, open }) =>
 			open
-				? $.evolve({ picker, iconQuery: "", coverLink: "", coverLinkRefused: false })
+				? $.evolve({ picker, iconQuery: "", coverLink: "", coverLinkRefused: false }).run(
+						FocusPicker.make({ target: picker === "icon" ? `${$.props.id}-icon-filter` : `${$.props.id}-cover-grid` }),
+					)
 				: $.model.picker === picker
 					? $.evolve({ picker: null })
 					: $.model,
@@ -721,7 +752,7 @@ export const PageTitle = Html.component({
 							),
 						),
 						h.input
-							.attrs({ type: "search", "aria-label": "Filter icons", placeholder: "Filter…", autocomplete: "off", ...sx(styles.filter) })
+							.attrs({ id: `${p.id}-icon-filter`, type: "search", "aria-label": "Filter icons", placeholder: "Filter…", autocomplete: "off", ...sx(styles.filter) })
 							.value(model.iconQuery)
 							.on("input", ({ value }) => PageTitleMessage.UpdatedIconQuery({ value }))
 							.on("keydown", ({ key }) => (key === "Enter" || key === "ArrowDown" ? PageTitleMessage.PressedIconQueryKey({ key }) : undefined), {
@@ -764,7 +795,7 @@ export const PageTitle = Html.component({
 					style: styles.picker,
 					children: [
 						h.div.attrs(sx(styles.pickerHead)).children("Cover"),
-						h.div.attrs(sx(styles.covers)).children(
+						h.div.attrs({ id: `${p.id}-cover-grid`, ...sx(styles.covers) }).children(
 							...covers.map((c) => {
 								const look = coverOf(c)
 								return h.button
