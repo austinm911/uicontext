@@ -17,9 +17,9 @@ export async function run({ page, baseURL }) {
 	})
 	assert.ok(!("error" in opened), JSON.stringify(opened))
 	await page.waitForURL(`${baseURL}/issues/35`)
-	await page.getByText("Retry the delivery using the receiver’s backoff window.").waitFor()
+	await page.getByText("Retry the delivery in the receiver’s backoff window.").waitFor()
 	await page.goto(`${baseURL}/issues/42`)
-	await page.getByText("Keep the latest draft available when a tab closes unexpectedly.", { exact: false }).waitFor()
+	await page.getByText("Keep the latest draft when a tab closes unexpectedly.", { exact: false }).waitFor()
 	return { journeys: [
 		{ name: "installed template routes between its screens", passed: true },
 		{ name: "template task tool opens an issue", passed: true },
