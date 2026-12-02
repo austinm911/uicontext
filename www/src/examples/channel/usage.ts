@@ -18,5 +18,9 @@ export const TriageChannel = (h: Html.H<typeof Message.Type>, messages: Readonly
 			RequestedDismiss: () => undefined,
 			RequestedEdit: () => undefined,
 			RequestedAction: () => undefined,
+			RequestedSave: () => undefined,
+			RequestedDelete: () => undefined,
+			RequestedRetry: () => undefined,
+			RequestedMarkUnread: () => undefined,
 		},
 	})

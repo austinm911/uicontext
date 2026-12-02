@@ -288,7 +288,7 @@ const RoveEmoji = Mount.makeStream("Emoji.Rove", { args: {} }, (node: HTMLElemen
 	),
 )
 
-type InputBuilder<M> = Html.Element<M, never, Html.Events, HTMLInputElement, "input">
+type InputBuilder<M> = Html.H<M>["input"]
 
 export interface EmojiPanelOptions<M> {
 	/** what's typed in the search field */

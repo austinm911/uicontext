@@ -53,6 +53,10 @@ export const ReleaseChannel = <M>(h: Html.H<M>) =>
 				RequestedDismiss: () => undefined,
 				RequestedEdit: () => undefined,
 				RequestedAction: () => undefined,
+				RequestedSave: () => undefined,
+				RequestedDelete: () => undefined,
+				RequestedRetry: () => undefined,
+				RequestedMarkUnread: () => undefined,
 			},
 		}),
 	)

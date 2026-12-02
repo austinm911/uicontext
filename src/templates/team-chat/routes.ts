@@ -1,0 +1,26 @@
+import { Route } from "@effect/ui"
+import { Schema } from "effect"
+
+// Every screen of the team chat has a URL, threads included, so a link to a message opens it. On a
+// phone Home, DMs, Activity and You are the tabs; a conversation and a thread are screens of their
+// own. Build links with `TeamChatRoute.print`.
+export const TeamChatRoute = Route.union({
+	/** the conversation list on a phone; the last conversation on a wide screen */
+	Home: Route.make("/"),
+	Conversation: Route.make("/c/:id", { params: { id: Schema.String } }),
+	Thread: Route.make("/c/:id/t/:thread", { params: { id: Schema.String, thread: Schema.String } }),
+	Dms: Route.make("/dms"),
+	Activity: Route.make("/activity"),
+	Search: Route.make("/search", { search: { q: Schema.optional(Schema.String) } }),
+	You: Route.make("/you"),
+	NotFound: Route.make("/*"),
+})
+export type TeamChatRoute = typeof TeamChatRoute.Type
+
+export const homeHref = TeamChatRoute.print(TeamChatRoute.Home())
+export const conversationHref = (id: string) => TeamChatRoute.print(TeamChatRoute.Conversation({ params: { id } }))
+export const threadHref = (id: string, thread: string) => TeamChatRoute.print(TeamChatRoute.Thread({ params: { id, thread } }))
+export const dmsHref = TeamChatRoute.print(TeamChatRoute.Dms())
+export const activityHref = TeamChatRoute.print(TeamChatRoute.Activity())
+export const youHref = TeamChatRoute.print(TeamChatRoute.You())
+export const searchHref = (q?: string) => TeamChatRoute.print(TeamChatRoute.Search({ search: q === undefined || q === "" ? {} : { q } }))

@@ -20,6 +20,7 @@ const templates = {
 	"coding-agent-workspace": Component.lazy("CodingAgent", () => import("../../src/templates/coding-agent/App.ts").then((m) => m.CodingAgent)),
 	"personal-assistant": Component.lazy("PersonalAssistant", () => import("../../src/templates/personal-assistant/App.ts").then((m) => m.PersonalAssistant)),
 	"team-assistant": Component.lazy("TeamAssistant", () => import("../../src/templates/team-assistant/App.ts").then((m) => m.TeamAssistant)),
+	"team-chat": Component.lazy("TeamChat", () => import("../../src/templates/team-chat/App.ts").then((m) => m.TeamChat)),
 	"bot-console": Component.lazy("BotConsole", () => import("../../src/templates/bot-console/App.ts").then((m) => m.BotConsole)),
 	"design-tool": Component.lazy("DesignTool", () => import("../../src/templates/design-tool/App.ts").then((m) => m.DesignTool)),
 	whiteboard: Component.lazy("Whiteboard", () => import("../../src/templates/whiteboard/App.ts").then((m) => m.Whiteboard)),

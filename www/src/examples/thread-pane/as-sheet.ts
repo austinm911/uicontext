@@ -36,12 +36,12 @@ export const ThreadSheet = Html.component({
 					content: Channel(h, {
 						key: "thread",
 						props: { label: "Thread replies", agentId: "thread-pane-sheet:thread", messages: thread, me: ada.id, now, timeZone: "UTC", thread: true },
-						onEmit: { RequestedOpenThread: () => undefined, RequestedReaction: () => undefined, RequestedDismiss: () => undefined, RequestedAction: () => undefined, RequestedEdit: () => undefined },
+						onEmit: { RequestedOpenThread: () => undefined, RequestedReaction: () => undefined, RequestedDismiss: () => undefined, RequestedAction: () => undefined, RequestedEdit: () => undefined, RequestedSave: () => undefined, RequestedDelete: () => undefined, RequestedRetry: () => undefined, RequestedMarkUnread: () => undefined },
 					}),
 					composer: Composer(h, {
 						key: "reply",
 						props: { label: "Reply in thread", agentId: "thread-pane-sheet:reply", placeholder: "Reply…", mentionables: members, hints: false },
-						onEmit: { Sent: () => undefined, Attached: () => undefined, RequestedStop: () => undefined },
+						onEmit: { Sent: () => undefined, Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
 					}),
 				},
 			}),

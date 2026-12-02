@@ -1,0 +1,72 @@
+import { Command, Component, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { ActivityFilter, ActivityInbox } from "../../../../kit/ActivityInbox.ts"
+import { Skeleton } from "../../../../kit/States.ts"
+import { sx } from "../../../../Sx.ts"
+import { color, font, space } from "../../../../tokens.stylex.ts"
+import { ActivityTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { GetActivity } from "../../queries/GetActivity.ts"
+import { Chat, ChatLive } from "../../services/Chat.ts"
+
+// `/activity`: mentions, replies in the reader's threads, and reactions to what they wrote. Opening
+// one marks it read; "Mark all read" clears the filter that's showing.
+
+const ActivityPageMessage = UiSchema.TaggedEnum({
+	RequestedFilterInbox: { filter: ActivityFilter },
+	RequestedMarkReadInbox: { id: Schema.String },
+	RequestedMarkAllReadInbox: { ids: Schema.Array(Schema.String) },
+})
+
+export class MarkActivityRead extends Command.Service<MarkActivityRead>()("team-chat/MarkActivityRead", {
+	args: { ids: Schema.Array(Schema.String) }, invalidates: () => [ActivityTag, WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ ids }) => chat.markActivityRead(ids)))
+}
+
+const styles = stylex.create({
+	page: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, backgroundColor: color.panel },
+	head: { margin: 0, paddingInline: space.lg, paddingBlockStart: space.lg, fontSize: font.lg, fontWeight: 650, letterSpacing: "-0.01em" },
+	loading: { padding: space.lg },
+})
+
+export const ActivityPageNoDeps = Html.component({
+	name: "ActivityPage",
+	props: Schema.Struct({ now: Schema.String }),
+	model: Schema.Struct({ filter: ActivityFilter, read: Schema.Array(Schema.String) }),
+	message: ActivityPageMessage,
+	queries: { activity: { query: GetActivity, args: () => ({}) } },
+}).make({
+	init: () => ({ filter: "all" as const, read: [] }),
+	update: {
+		RequestedFilterInbox: ($, { filter }) => $.evolve({ filter }),
+		RequestedMarkReadInbox: ($, { id }) => $.evolve({ read: (all) => [...all, id] }).run(MarkActivityRead.make({ ids: [id] }).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedMarkAllReadInbox: ($, { ids }) => $.evolve({ read: (all) => [...all, ...ids] }).run(MarkActivityRead.make({ ids })),
+	},
+	view: (h, model) => {
+		const result = h.queries.activity
+		const read = new Set(model.read)
+		return h.div.attrs(sx(styles.page)).children(
+			h.h1.attrs(sx(styles.head)).children("Activity"),
+			!AsyncResult.isSuccess(result)
+				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading activity", shape: "rows", count: 6 }))
+				: ActivityInbox(h, {
+					props: {
+						items: result.value.items.map((i) => (read.has(i.id) ? { ...i, unread: false } : i)),
+						filter: model.filter,
+						now: h.props.now,
+						agentId: "team-chat-activity",
+					},
+					onEmit: {
+						RequestedFilter: ({ filter }) => ActivityPageMessage.RequestedFilterInbox({ filter }),
+						RequestedMarkRead: ({ id }) => ActivityPageMessage.RequestedMarkReadInbox({ id }),
+						RequestedMarkAllRead: ({ ids }) => ActivityPageMessage.RequestedMarkAllReadInbox({ ids }),
+					},
+				}),
+		)
+	},
+})
+
+export const ActivityPage = ActivityPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetActivity.layer, MarkActivityRead.layer).pipe(Layer.provide(ChatLive))))

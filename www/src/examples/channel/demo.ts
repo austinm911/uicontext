@@ -68,6 +68,10 @@ export const TeamChannel = Html.component({
 					RequestedEdit: ({ message, body }) => Message.EditedChannelMessage({ message, body }),
 					RequestedOpenThread: () => undefined,
 					RequestedAction: () => undefined,
+					RequestedSave: () => undefined,
+					RequestedDelete: () => undefined,
+					RequestedRetry: () => undefined,
+					RequestedMarkUnread: () => undefined,
 				},
 				// Scout's empty message is its approval card, inline in the channel
 				renderBody: (message) => message.id !== "c4" ? undefined : Approval(h, {
@@ -78,7 +82,7 @@ export const TeamChannel = Html.component({
 			}),
 			h.div.attrs(sx(styles.composer)).children(Composer(h, {
 				props: { label: "Message #triage", placeholder: "Message #triage… @ to mention", mentionables: members },
-				onEmit: { Sent: ({ text }) => Message.SentMessage({ text }), Attached: () => undefined, RequestedStop: () => undefined },
+				onEmit: { Sent: ({ text }) => Message.SentMessage({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
 			})),
 		),
 })
