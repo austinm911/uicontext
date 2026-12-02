@@ -103,6 +103,8 @@ const Page = Html.component({
 				RequestedFilters: ({ selected }) => PageMessage.Filtered({ selected }),
 				RequestedMore: () => undefined,
 				RequestedRowAction: ({ id }) => PageMessage.Ended({ id }),
+				RequestedQuery: () => undefined,
+				RequestedExport: () => undefined,
 			},
 		}),
 })

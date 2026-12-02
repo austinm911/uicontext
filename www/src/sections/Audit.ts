@@ -156,6 +156,8 @@ export const AuditSection = Html.component({
 						RequestedFilters: ({ selected }) => Message.Filtered({ selected }),
 						RequestedMore: () => Message.More(),
 						RequestedRowAction: ({ id }) => Message.Ended({ id }),
+						RequestedQuery: () => undefined,
+						RequestedExport: () => undefined,
 					},
 				}),
 			],

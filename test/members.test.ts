@@ -48,6 +48,8 @@ const Host = Html.component({
 					RequestedInvite: ({ email, role }) => HostMessage.Heard({ event: `invite:${email}:${role}` }),
 					RequestedRole: ({ person, role }) => HostMessage.Heard({ event: `role:${person}:${role}` }),
 					RequestedRemove: ({ person }) => HostMessage.Heard({ event: `remove:${person}` }),
+					RequestedResend: ({ invitation }) => HostMessage.Heard({ event: `resend:${invitation}` }),
+					RequestedRevoke: ({ invitation }) => HostMessage.Heard({ event: `revoke:${invitation}` }),
 				},
 			}),
 			h.output.children(model.heard.join(" ")),

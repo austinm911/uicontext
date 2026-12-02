@@ -85,6 +85,16 @@ export const AuditLogProps = Schema.Struct({
 	filters: Schema.optional(Schema.Array(AuditFilter)),
 	/** the chosen value per filter id; "" or absent for all */
 	selected: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+	/** the search text, controlled: matches who, what, the target, where and the reason */
+	query: Schema.optional(Schema.String),
+	/** show the search field; its placeholder is `Search the log` unless you give one */
+	search: Schema.optional(Schema.Struct({ placeholder: Schema.optional(Schema.String) })),
+	/** formats the log can be exported in; shows Export, which asks for the current filters */
+	exportFormats: Schema.optional(Schema.Array(Schema.Literals(["csv", "json"]))),
+	/** an export is being made: the button shows busy */
+	exporting: Schema.optional(Schema.Boolean),
+	/** how many entries match in all, when the app knows: "Showing 50 of 1,284" */
+	total: Schema.optional(Schema.Number),
 	/** more entries exist past these */
 	hasMore: Schema.optional(Schema.Boolean),
 	/** more entries are loading: the load-more button shows busy */
@@ -107,6 +117,8 @@ export const AuditLogMessage = UiSchema.TaggedEnum({
 	ClearedFilters: {},
 	ClickedMore: {},
 	ClickedRowAction: { id: Schema.String },
+	UpdatedQuery: { query: Schema.String },
+	ClickedExport: { format: Schema.Literals(["csv", "json"]) },
 })
 
 export const AuditLogEvents = UiSchema.TaggedEnum({
@@ -116,6 +128,14 @@ export const AuditLogEvents = UiSchema.TaggedEnum({
 	RequestedMore: {},
 	/** an entry's action was pressed, such as ending a session */
 	RequestedRowAction: { id: Schema.String },
+	/** the search text changed; filter on the server, or with `filterAudit` */
+	RequestedQuery: { query: Schema.String },
+	/** export every entry the current filters and search match, not only the loaded ones */
+	RequestedExport: {
+		format: Schema.Literals(["csv", "json"]),
+		selected: Schema.Record(Schema.String, Schema.String),
+		query: Schema.String,
+	},
 })
 
 const fieldOf = (entry: AuditEntry, f: AuditFilter["field"]): string | undefined => {
@@ -133,18 +153,56 @@ const fieldOf = (entry: AuditEntry, f: AuditFilter["field"]): string | undefined
 	}
 }
 
-/** The entries every chosen filter matches. An empty value matches everything. */
+const searchText = (entry: AuditEntry) =>
+	[entry.actor.name, entry.onBehalfOf?.name, entry.via, entry.action, entry.target?.label, entry.place, entry.result.label, entry.result.reason, entry.detail]
+		.filter((part) => part !== undefined)
+		.join(" ")
+		.toLocaleLowerCase()
+
+/**
+ * The entries every chosen filter matches, and every word of `query`. An empty value matches
+ * everything.
+ */
 export const filterAudit = (
 	entries: ReadonlyArray<AuditEntry>,
 	filters: ReadonlyArray<AuditFilter>,
 	selected: Readonly<Record<string, string>>,
-): ReadonlyArray<AuditEntry> =>
-	entries.filter((entry) =>
-		filters.every((f) => {
+	query = "",
+): ReadonlyArray<AuditEntry> => {
+	const words = query.trim().toLocaleLowerCase().split(/\s+/u).filter((w) => w !== "")
+	return entries.filter((entry) => {
+		if (!filters.every((f) => {
 			const value = selected[f.id] ?? ""
 			return value === "" || fieldOf(entry, f.field) === value
-		}),
-	)
+		})) return false
+		if (words.length === 0) return true
+		const text = searchText(entry)
+		return words.every((w) => text.includes(w))
+	})
+}
+
+const csvCell = (value: string) => (/[",\n\r]/u.test(value) ? `"${value.replaceAll('"', '""')}"` : value)
+
+/** The entries as CSV, one row each with a header row, for an export the app hands to the person. */
+export const auditToCsv = (entries: ReadonlyArray<AuditEntry>): string =>
+	[
+		["Time", "Who", "Kind", "On behalf of", "Via", "What", "Target", "Where", "Outcome", "Reason", "Detail"],
+		...entries.map((e) => [
+			e.at,
+			e.actor.name,
+			e.actor.kind,
+			e.onBehalfOf?.name ?? "",
+			e.via ?? "",
+			e.action,
+			e.target?.label ?? "",
+			e.place ?? "",
+			e.result.label ?? statusWords[e.result.status].label,
+			e.result.reason ?? "",
+			e.detail ?? "",
+		]),
+	]
+		.map((row) => row.map(csvCell).join(","))
+		.join("\r\n")
 
 // an audit log's own words for each status: a finished action is "Done", one awaiting approval "Held"
 const statusWords: Record<AuditStatus, { readonly label: string; readonly tone: Tone }> = {
@@ -163,6 +221,16 @@ const statusWords: Record<AuditStatus, { readonly label: string; readonly tone: 
 export const auditTime = (iso: string, timeZone?: string, locale?: string) =>
 	formatTime(iso, { locale, timeZone }, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
 
+/** "Saturday, November 29", the day an entry falls on in the reader's time zone, to group rows by. */
+export const auditDay = (iso: string, timeZone?: string, locale?: string) =>
+	formatTime(iso, { locale, timeZone }, { weekday: "long", month: "long", day: "numeric", year: "numeric" })
+
+/** "4:02 PM", for a row under its day. */
+const auditClock = (iso: string, timeZone?: string, locale?: string) =>
+	formatTime(iso, { locale, timeZone }, { hour: "numeric", minute: "2-digit" })
+
+const count = (n: number) => new Intl.NumberFormat().format(n)
+
 const entryOf = (props: AuditLogProps, id: string) => props.entries.find((e) => e.id === id)
 const selectedOf = (props: AuditLogProps) => props.selected ?? {}
 const SNAPSHOT_ROWS = 15
@@ -179,7 +247,9 @@ const AuditLogAgent = Agent.contract({
 	snapshot: {
 		schema: Schema.Struct({
 			filters: Schema.Record(Schema.String, Schema.String),
+			query: Schema.String,
 			shown: Schema.Number,
+			total: Schema.NullOr(Schema.Number),
 			hasMore: Schema.Boolean,
 			entries: Schema.Array(
 				Schema.Struct({
@@ -199,7 +269,9 @@ const AuditLogAgent = Agent.contract({
 		}),
 		from: (_model, props) => ({
 			filters: selectedOf(props),
+			query: props.query ?? "",
 			shown: props.entries.length,
+			total: props.total ?? null,
 			hasMore: props.hasMore === true || props.entries.length > SNAPSHOT_ROWS,
 			entries: props.entries.slice(0, SNAPSHOT_ROWS).map((e) => ({
 				id: e.id,
@@ -234,6 +306,16 @@ const AuditLogAgent = Agent.contract({
 			settled: (_model, props, message: { readonly filter: string; readonly value: string }) =>
 				(selectedOf(props)[message.filter] ?? "") === message.value,
 		},
+		UpdatedQuery: {
+			description: "Search the log by who, what, target, place or reason",
+			enabled: (_model, props) => props.search !== undefined,
+		},
+		ClickedExport: {
+			description: "Export every entry the current filters and search match, as csv or json",
+			enabled: (_model, props) => (props.exportFormats ?? []).length > 0 && props.exporting !== true,
+			check: (_model, props, message: { readonly format: "csv" | "json" }) =>
+				props.exportFormats?.includes(message.format) === true ? undefined : `This log doesn't export ${message.format}.`,
+		},
 		ClickedMore: {
 			description: "Load older entries",
 			enabled: (_model, props) => props.hasMore === true && props.loadingMore !== true,
@@ -254,13 +336,30 @@ const AuditLogAgent = Agent.contract({
 	},
 })
 
+// below this width each entry is a stacked card rather than a table row
+const narrow = "@container audit (max-width: 640px)"
+
 const styles = stylex.create({
-	root: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0, color: color.fg, fontSize: font.base },
+	root: {
+		display: "flex",
+		flexDirection: "column",
+		gap: space.md,
+		minWidth: 0,
+		color: color.fg,
+		fontSize: font.base,
+		containerType: "inline-size",
+		containerName: "audit",
+	},
 	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: space.md },
-	select: { height: 32, minWidth: 140, paddingInline: space.md },
+	searchLabel: { flexGrow: 1, flexBasis: 220, minWidth: 0 },
+	select: { height: { default: 32, "@media (pointer: coarse)": 40 }, minWidth: 140, paddingInline: space.md },
+	searchInput: { height: { default: 32, "@media (pointer: coarse)": 40 } },
+	filterLabel: { flexGrow: { default: 0, [narrow]: 1 }, flexBasis: { default: "auto", [narrow]: 140 } },
 	clear: { alignSelf: "flex-end" },
+	tools: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minHeight: 24 },
+	grow: { flexGrow: 1 },
 	scroller: {
-		overflowX: "auto",
+		overflowX: { default: "auto", [narrow]: "visible" },
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
@@ -270,6 +369,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	table: { width: "100%", borderCollapse: "collapse", fontSize: font.sm },
+	headRow: { display: { default: "table-row", [narrow]: "none" } },
 	th: {
 		height: 36,
 		paddingBlock: 0,
@@ -283,23 +383,59 @@ const styles = stylex.create({
 		textAlign: "start",
 		whiteSpace: "nowrap",
 	},
-	td: {
-		paddingBlock: space.md,
+	day: {
+		height: 30,
+		paddingBlock: { default: 0, [narrow]: space.sm },
 		paddingInline: space.md,
 		borderBottomWidth: 1,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
+		backgroundColor: color.raised,
+		color: color.muted,
+		fontSize: font.xs,
+		fontWeight: 600,
+		textAlign: "start",
+		display: { default: "table-cell", [narrow]: "block" },
+	},
+	dayRow: { display: { default: "table-row", [narrow]: "block" } },
+	row: {
+		display: { default: "table-row", [narrow]: "grid" },
+		gridTemplateColumns: "minmax(0, 1fr) auto",
+		columnGap: space.md,
+		rowGap: space.xs,
+		paddingBlock: { default: 0, [narrow]: space.md },
+		paddingInline: { default: 0, [narrow]: space.md },
+		borderBottomWidth: { default: 0, [narrow]: 1 },
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+	},
+	td: {
+		display: { default: "table-cell", [narrow]: "block" },
+		paddingBlock: { default: space.md, [narrow]: 0 },
+		paddingInline: { default: space.md, [narrow]: 0 },
+		borderBottomWidth: { default: 1, [narrow]: 0 },
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
 		verticalAlign: "top",
 		lineHeight: 1.45,
+		minWidth: 0,
 	},
+	// in a card: who and the outcome share the first line, what follows, then when and where
+	tdWho: { gridColumn: { default: "auto", [narrow]: "1" }, gridRow: { default: "auto", [narrow]: "1" } },
+	tdOutcome: { gridColumn: { default: "auto", [narrow]: "2" }, gridRow: { default: "auto", [narrow]: "1 / span 2" } },
+	tdWhat: { gridColumn: { default: "auto", [narrow]: "1" } },
+	tdMeta: { gridColumn: { default: "auto", [narrow]: "1" }, gridRow: { default: "auto", [narrow]: "3" } },
+	tdPlace: { display: { default: "table-cell", [narrow]: "none" } },
+	tdNone: { display: { default: "table-cell", [narrow]: "none" } },
+	tdAction: { gridColumn: { default: "auto", [narrow]: "1 / -1" } },
 	lastRow: { borderBottomWidth: 0 },
-	when: { color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
-	who: { display: "flex", alignItems: "flex-start", gap: space.sm, minWidth: 120 },
+	when: { color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", fontSize: { default: font.sm, [narrow]: font.xs } },
+	who: { display: "flex", alignItems: "flex-start", gap: space.sm, minWidth: { default: 120, [narrow]: 0 } },
 	whoText: { display: "flex", flexDirection: "column", minWidth: 0 },
-	name: { fontWeight: 500 },
-	agentName: { color: color.agent, fontWeight: 500 },
+	name: { fontWeight: 500, overflowWrap: "anywhere" },
+	agentName: { color: color.agent, fontWeight: 500, overflowWrap: "anywhere" },
 	sub: { color: color.faint, fontSize: font.xs },
-	what: { minWidth: 160 },
+	what: { minWidth: { default: 160, [narrow]: 0 }, overflowWrap: "anywhere" },
 	link: {
 		color: color.accent,
 		textDecoration: { default: "none", ":hover": "underline" },
@@ -307,11 +443,20 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	place: { color: color.muted, whiteSpace: "nowrap" },
-	outcome: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: space.xxs, minWidth: 120 },
+	placeInline: { display: { default: "none", [narrow]: "inline" }, color: color.faint, fontSize: font.xs },
+	outcome: {
+		display: "flex",
+		flexDirection: "column",
+		alignItems: { default: "flex-start", [narrow]: "flex-end" },
+		gap: space.xxs,
+		minWidth: { default: 120, [narrow]: 0 },
+		maxWidth: { default: "none", [narrow]: 160 },
+		textAlign: { default: "start", [narrow]: "end" },
+	},
 	reason: { color: color.muted, fontSize: font.xs },
-	detail: { color: color.faint, fontSize: font.xs, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
+	detail: { display: "block", color: color.faint, fontSize: font.xs, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	more: { display: "flex", justifyContent: "center" },
-	count: { margin: 0, color: color.faint, fontSize: font.sm },
+	count: { margin: 0, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	mark: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -344,30 +489,139 @@ export const AuditLog = Html.component({
 			$.props.filters?.some((f) => f.id === filter) === true
 				? $.emit(AuditLogEvents.RequestedFilters({ selected: { ...selectedOf($.props), [filter]: value } }))
 				: $.model,
-		ClearedFilters: ($) => $.emit(AuditLogEvents.RequestedFilters({ selected: {} })),
+		ClearedFilters: ($) =>
+			($.props.query ?? "") === ""
+				? $.emit(AuditLogEvents.RequestedFilters({ selected: {} }))
+				: $.emit(AuditLogEvents.RequestedFilters({ selected: {} })).emit(AuditLogEvents.RequestedQuery({ query: "" })),
 		ClickedMore: ($) =>
 			$.props.hasMore === true && $.props.loadingMore !== true ? $.emit(AuditLogEvents.RequestedMore()) : $.model,
 		ClickedRowAction: ($, { id }) =>
 			entryOf($.props, id)?.rowAction === undefined ? $.model : $.emit(AuditLogEvents.RequestedRowAction({ id })),
+		UpdatedQuery: ($, { query }) =>
+			$.props.search === undefined || query === ($.props.query ?? "") ? $.model : $.emit(AuditLogEvents.RequestedQuery({ query })),
+		ClickedExport: ($, { format }) =>
+			$.props.exportFormats?.includes(format) === true && $.props.exporting !== true
+				? $.emit(AuditLogEvents.RequestedExport({ format, selected: selectedOf($.props), query: $.props.query ?? "" }))
+				: $.model,
 	},
 	view: (h) => {
 		const props = h.props
 		const base = (props.agentId ?? `audit-${props.label}`).replaceAll(/[^A-Za-z0-9_-]+/g, "-").toLowerCase()
 		const selected = selectedOf(props)
-		const filtering = Object.values(selected).some((v) => v !== "")
+		const query = props.query ?? ""
+		const filtering = Object.values(selected).some((v) => v !== "") || query.trim() !== ""
 		const hasRowActions = props.entries.some((e) => e.rowAction !== undefined)
+		const formats = props.exportFormats ?? []
+		const columns = hasRowActions ? 6 : 5
 		const last = props.entries.length - 1
 		const actorMark = (actor: AuditEntry["actor"]) =>
 			actor.kind === "person" || actor.kind === "agent"
 				? Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind === "agent" }, 20)
 				: h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(kindMark[actor.kind])
+		const day = (iso: string) => auditDay(iso, props.timeZone, props.locale)
+		const total = props.total ?? props.entries.length
+		const shownText =
+			props.total !== undefined && props.total > props.entries.length
+				? `Showing ${count(props.entries.length)} of ${count(props.total)}`
+				: `${count(total)} ${total === 1 ? "entry" : "entries"}`
+		const rows = props.entries.flatMap((e, i) => {
+			const words = statusWords[e.result.status]
+			const lastRow = i === last
+			const cell = (...extra: ReadonlyArray<stylex.StyleXStyles>) => sx(styles.td, ...extra, lastRow && styles.lastRow)
+			const newDay = i === 0 || day(props.entries[i - 1]?.at ?? "") !== day(e.at)
+			return [
+				newDay &&
+					h.tr
+						.key(`day-${e.id}`)
+						.attrs(sx(styles.dayRow))
+						.children(h.th.attrs({ scope: "colgroup", colspan: String(columns), ...sx(styles.day) }).children(day(e.at))),
+				h.tr.key(e.id).attrs(sx(styles.row)).children(
+					h.td
+						.attrs(cell(styles.tdMeta))
+						.children(
+							h.time
+								.attrs({ datetime: e.at, title: auditTime(e.at, props.timeZone, props.locale), ...sx(styles.when) })
+								.children(auditClock(e.at, props.timeZone, props.locale)),
+							e.place !== undefined && h.span.attrs(sx(styles.placeInline)).children(` · ${e.place}`),
+						),
+					h.td.attrs(cell(styles.tdWho)).children(
+						h.div.attrs(sx(styles.who)).children(
+							actorMark(e.actor),
+							h.div
+								.attrs(sx(styles.whoText))
+								.children(
+									h.span.attrs(sx(e.actor.kind === "agent" ? styles.agentName : styles.name)).children(e.actor.name),
+									(e.onBehalfOf !== undefined || e.via !== undefined) &&
+										h.span
+											.attrs(sx(styles.sub))
+											.children(
+												[e.onBehalfOf === undefined ? undefined : `for ${e.onBehalfOf.name}`, e.via === undefined ? undefined : `via ${e.via}`]
+													.filter((p) => p !== undefined)
+													.join(" · "),
+											),
+								),
+						),
+					),
+					h.td.attrs(cell(styles.tdWhat)).children(
+						h.div.attrs(sx(styles.what)).children(
+							e.action,
+							e.target !== undefined && " ",
+							e.target !== undefined &&
+								(e.target.href === undefined
+									? h.span.attrs(sx(styles.name)).children(e.target.label)
+									: h.a.attrs({ href: e.target.href, ...sx(styles.link) }).children(e.target.label)),
+						),
+						e.detail !== undefined && h.span.attrs(sx(styles.detail)).children(e.detail),
+					),
+					h.td.attrs(cell(styles.tdPlace)).children(e.place !== undefined && h.span.attrs(sx(styles.place)).children(e.place)),
+					h.td
+						.attrs(cell(styles.tdOutcome))
+						.children(
+							h.div
+								.attrs(sx(styles.outcome))
+								.children(
+									StatusBadge(h, { tone: words.tone, label: e.result.label ?? words.label }),
+									e.result.reason !== undefined && h.span.attrs(sx(styles.reason)).children(e.result.reason),
+								),
+						),
+					hasRowActions &&
+						h.td
+							.attrs(cell(e.rowAction === undefined ? styles.tdNone : styles.tdAction))
+							.children(
+								e.rowAction !== undefined &&
+									Button(h, { size: "sm", emphasis: "ghost" })
+										.attrs({ "aria-label": `${e.rowAction}: ${e.actor.name}, ${auditTime(e.at, props.timeZone, props.locale)}` })
+										.on("click", AuditLogMessage.ClickedRowAction({ id: e.id }))
+										.children(e.rowAction),
+							),
+				),
+			]
+		})
 		return h.section.attrs({ "aria-labelledby": `${base}-caption`, ...sx(styles.root) }).children(
-			(props.filters ?? []).length > 0 &&
+			(props.search !== undefined || (props.filters ?? []).length > 0) &&
 				h.div.attrs({ role: "search", "aria-label": `Filter ${props.label}`, ...sx(styles.toolbar) }).children(
+					props.search !== undefined &&
+						h.label
+							.key("search")
+							.attrs(sx(field.label, styles.searchLabel))
+							.children(
+								"Search",
+								h.input
+									.attrs({
+										type: "search",
+										name: `${base}-search`,
+										autocomplete: "off",
+										placeholder: props.search.placeholder ?? "Search the log",
+										"aria-controls": `${base}-table`,
+										...sx(field.input, styles.searchInput),
+									})
+									.value(query)
+									.on("input", ({ value }) => AuditLogMessage.UpdatedQuery({ query: value })),
+							),
 					...(props.filters ?? []).map((f) =>
 						h.label
 							.key(f.id)
-							.attrs(sx(field.label))
+							.attrs(sx(field.label, styles.filterLabel))
 							.children(
 								f.label,
 								h.select
@@ -386,101 +640,47 @@ export const AuditLog = Html.component({
 							.on("click", AuditLogMessage.ClearedFilters())
 							.children("Clear filters"),
 				),
+			(props.entries.length > 0 || formats.length > 0) &&
+				h.div.attrs(sx(styles.tools)).children(
+					h.p.attrs({ role: "status", ...sx(styles.count, styles.grow) }).children(props.entries.length === 0 ? "" : shownText),
+					...formats.map((format) =>
+						Button(h, { size: "sm" })
+							.attrs({ "aria-label": `Export ${filtering ? "matching entries" : "the log"} as ${format.toUpperCase()}` })
+							.disabled(props.exporting === true)
+							.on("click", AuditLogMessage.ClickedExport({ format }))
+							.children(props.exporting === true ? "Exporting…" : `Export ${format.toUpperCase()}`),
+					),
+				),
 			props.entries.length === 0
 				? h.div.attrs(sx(styles.scroller)).children(
 						Empty(h, {
-							title: filtering ? "Nothing matches these filters" : (props.emptyTitle ?? "Nothing recorded yet"),
+							title: filtering ? "Nothing matches" : (props.emptyTitle ?? "Nothing recorded yet"),
 							...(filtering
-								? { hint: "Try fewer filters." }
+								? {
+										hint: "Try other words or fewer filters.",
+										actions: [Button(h, { size: "sm" }).on("click", AuditLogMessage.ClearedFilters()).children("Clear filters")],
+									}
 								: props.emptyHint === undefined
 									? {}
 									: { hint: props.emptyHint }),
 						}),
 					)
 				: h.div
-						.attrs({
-							role: "region",
-							"aria-labelledby": `${base}-caption`,
-							tabindex: "0",
-							...sx(styles.scroller),
-						})
+						.attrs({ role: "region", "aria-labelledby": `${base}-caption`, tabindex: "0", ...sx(styles.scroller) })
 						.children(
 							h.table.attrs({ id: `${base}-table`, ...sx(styles.table) }).children(
 								h.caption.attrs({ id: `${base}-caption` }).children(VisuallyHidden(h, props.label)),
 								h.thead.children(
-									h.tr.children(
+									h.tr.attrs(sx(styles.headRow)).children(
 										h.th.attrs({ scope: "col", ...sx(styles.th) }).children("When"),
 										h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Who"),
 										h.th.attrs({ scope: "col", ...sx(styles.th) }).children("What"),
 										h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Where"),
 										h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Outcome"),
-										hasRowActions &&
-											h.th.attrs({ scope: "col", ...sx(styles.th) }).children(VisuallyHidden(h, "Actions")),
+										hasRowActions && h.th.attrs({ scope: "col", ...sx(styles.th) }).children(VisuallyHidden(h, "Actions")),
 									),
 								),
-								h.tbody.children(
-									...props.entries.map((e, i) => {
-										const words = statusWords[e.result.status]
-										const td = sx(styles.td, i === last && styles.lastRow)
-										return h.tr.key(e.id).children(
-											h.td.attrs(td).children(
-												h.time
-													.attrs({ datetime: e.at, ...sx(styles.when) })
-													.children(auditTime(e.at, props.timeZone, props.locale)),
-											),
-											h.td.attrs(td).children(
-												h.div.attrs(sx(styles.who)).children(
-													actorMark(e.actor),
-													h.div.attrs(sx(styles.whoText)).children(
-														h.span
-															.attrs(sx(e.actor.kind === "agent" ? styles.agentName : styles.name))
-															.children(e.actor.name),
-														(e.onBehalfOf !== undefined || e.via !== undefined) &&
-															h.span
-																.attrs(sx(styles.sub))
-																.children(
-																	[
-																		e.onBehalfOf === undefined ? undefined : `for ${e.onBehalfOf.name}`,
-																		e.via === undefined ? undefined : `via ${e.via}`,
-																	]
-																		.filter((p) => p !== undefined)
-																		.join(" · "),
-																),
-													),
-												),
-											),
-											h.td.attrs(td).children(
-												h.div.attrs(sx(styles.what)).children(
-													e.action,
-													e.target !== undefined && " ",
-													e.target !== undefined &&
-														(e.target.href === undefined
-															? h.span.attrs(sx(styles.name)).children(e.target.label)
-															: h.a.attrs({ href: e.target.href, ...sx(styles.link) }).children(e.target.label)),
-												),
-												e.detail !== undefined && h.span.attrs(sx(styles.detail)).children(e.detail),
-											),
-											h.td.attrs(td).children(e.place !== undefined && h.span.attrs(sx(styles.place)).children(e.place)),
-											h.td.attrs(td).children(
-												h.div
-													.attrs(sx(styles.outcome))
-													.children(
-														StatusBadge(h, { tone: words.tone, label: e.result.label ?? words.label }),
-														e.result.reason !== undefined &&
-															h.span.attrs(sx(styles.reason)).children(e.result.reason),
-													),
-											),
-											hasRowActions &&
-												h.td.attrs(td).children(
-													e.rowAction !== undefined &&
-														Button(h, { size: "sm", emphasis: "ghost" })
-															.attrs({ "aria-label": `${e.rowAction}: ${e.actor.name}, ${auditTime(e.at, props.timeZone, props.locale)}` })
-															.on("click", AuditLogMessage.ClickedRowAction({ id: e.id }))
-															.children(e.rowAction),
-												),
-										)
-									}),
-								),
+								h.tbody.children(...rows),
 							),
 						),
 			props.hasMore === true &&
@@ -491,9 +691,8 @@ export const AuditLog = Html.component({
 							.disabled(props.loadingMore === true)
 							.attrs({ "aria-controls": `${base}-table` })
 							.on("click", AuditLogMessage.ClickedMore())
-							.children(props.loadingMore === true ? "Loading…" : "Load more"),
+							.children(props.loadingMore === true ? "Loading…" : "Load older entries"),
 					),
-			props.loadingMore === true && h.p.attrs({ role: "status", ...sx(styles.count) }).children("Loading older entries…"),
 		)
 	},
 })

@@ -90,6 +90,8 @@ export const MembersSection = Html.component({
 						RequestedInvite: ({ email, role }) => Message.RequestedInvite({ email, role }),
 						RequestedRole: ({ person, role }) => Message.RequestedRole({ person, role }),
 						RequestedRemove: ({ person }) => Message.RequestedRemove({ person }),
+						RequestedResend: () => undefined,
+						RequestedRevoke: () => undefined,
 					},
 				}),
 			],
