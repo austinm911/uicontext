@@ -61,6 +61,14 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		carousel: ["Carousel", "A row of slides you swipe, scroll or step through, with arrows, dots, the arrow keys and several in view.", "src/Carousel.ts"],
 		progress: ["Progress", "How far a task has got, as a bar or a ring, with a label and its value, or a sweep while the amount is unknown.", "src/Progress.ts"],
 	},
+	Forms: {
+		"date-field": ["Date Field", "A date typed part by part in the reader's order, with arrow keys, paste, min and max, and an error that says what's wrong.", "src/DateField.ts"],
+		"date-picker": ["Date Picker", "A date field with a calendar: keyboard navigation, month and year jumps, typed words like “next fri”, and a sheet on phones.", "src/DatePicker.ts"],
+		"date-range-picker": ["Date Range Picker", "Pick a start and an end on two months, or a preset such as Last 7 days, with an optional comparison period.", "src/DateRangePicker.ts"],
+		"time-picker": ["Time Picker", "A time typed part by part or as “930p”, on the reader's 12 or 24-hour clock, with a list of times at a step.", "src/TimePicker.ts"],
+		"date-time-picker": ["Date and Time Picker", "A day, a time and a time zone together, with daylight-saving changes handled and the time in the reader's own zone.", "src/DateTimePicker.ts"],
+		"time-zone-picker": ["Time Zone Picker", "Find a time zone by city, name, abbreviation or offset, with the reader's own zone first.", "src/TimeZonePicker.ts"],
+	},
 	Overlays: {
 		dialog: ["Dialog", "A modal window with a title, a description and actions.", "src/Dialog.ts"],
 		menu: ["Menu", "A dropdown menu of actions, checkbox and radio items, shortcuts and submenus.", "src/Menu.ts"],
@@ -201,6 +209,13 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		heatmap: ["Activity Heatmap", "Daily activity across a year as a calendar of shaded days.", "src/charts/Heatmap.ts"],
 		funnel: ["Funnel", "How many make it through each step, and where they drop off.", "src/charts/Funnel.ts"],
 		stat: ["Stat", "A key number with its change, the period it's compared with and an optional trend.", "src/charts/Stat.ts"],
+	},
+	Uploads: {
+		dropzone: ["Dropzone", "Drop, paste or choose files, checked against types, size and count, with the reason for each file turned away.", "src/upload/Dropzone.ts"],
+		"upload-queue": ["Upload Queue", "Files on their way: progress, time left, pause, cancel, retry and remove, with a transfer service that does the sending.", "src/upload/UploadQueue.ts", "src/upload/Uploads.ts"],
+		"image-crop": ["Image Crop", "Choose the part of a picture to keep: drag, pinch, scroll or arrow keys, in a fixed frame or a circle.", "src/upload/ImageCrop.ts", "src/upload/crop.ts"],
+		"avatar-upload": ["Avatar Upload", "A profile photo or a logo: upload, crop, change and remove, with initials when there's none.", "src/upload/AvatarUpload.ts"],
+		"file-field": ["File Field", "A file input that fits a form: one file held in the field, or several listed under it.", "src/upload/FileField.ts"],
 	},
 	"Dashboard Kit": {
 		"compact-dashboard": [

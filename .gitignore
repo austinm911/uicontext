@@ -2,6 +2,8 @@
 /public/r/
 /www/public/r/
 /www/dist/
+# the API reference, written from the source by scripts/api-reference.ts
+/www/src/generated/
 /test/coverage/
 /tokens/dist/
 
