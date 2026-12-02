@@ -108,7 +108,12 @@ it.each(["light", "dark"] as const)("keeps a protected step selectable and a sib
 			{ _tag: "RequestedMove", path: "root", from: 1, to: 2 },
 		)
 		await page.getByRole("button", { name: "Remove 4. Write record" }).click()
-		const confirm = await find<HTMLButtonElement>(root, 'dialog[open] button:last-child')
+		const confirm = await find<HTMLButtonElement>(root, 'dialog:popover-open button:last-child')
+		// the dialog moves focus to its first button as it opens; take it from there
+		await until(
+			() => document.activeElement instanceof HTMLButtonElement && confirm.closest("dialog")?.contains(document.activeElement) === true,
+			"focus moves into the confirmation",
+		)
 		confirm.focus()
 		await userEvent.keyboard("{Enter}")
 		await until(() => read().some((event) => event._tag === "RequestedRemove"), "the sibling can still be removed")
@@ -132,7 +137,7 @@ it.each(["light", "dark"] as const)("blocks an open removal confirmation after a
 		await userEvent.keyboard("{Enter}")
 		expect(root.querySelector("#events")?.textContent).toBe("[]")
 		await userEvent.keyboard("{Escape}")
-		await until(() => root.querySelector("dialog[open]") === null, "Escape closes the confirmation")
+		await until(() => root.querySelector("dialog:popover-open") === null, "Escape closes the confirmation")
 	} finally {
 		await dispose()
 	}

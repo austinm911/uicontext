@@ -194,3 +194,15 @@ answers. Nothing was renamed; these are the changes a vendored copy has to follo
 | List | number, rollup and formula slots fit their widest formatted value (48px was too narrow for currency); new `ListColumn.width` in pixels | pass `width` on a column to fix a slot's width |
 | List, Board, Timeline, Record Detail | a lock reason or a note on a value is the element's `aria-describedby` and shows beside it on focus, tap or hover, instead of a `title` | nothing; `CellHint` in `kit/CellHint.ts` does the same for your own cells |
 | Timeline | the titles column narrows to 136px, and drops the prefix, in a container under 560px wide | nothing |
+
+## Overlays above modals
+
+Dialog is now the kit's modal dialog in the top layer rather than the browser's `showModal()`, so
+toasts and popups drawn above an open dialog stay visible and usable. Its options are unchanged.
+
+| Component | Change | What to do |
+| --- | --- | --- |
+| Dialog | the `<dialog>` is shown as a popover: it matches `:popover-open`, not `:modal` or `[open]`, and is in the page only while open | select an open dialog with `dialog:popover-open` in tests and styles |
+| Dialog | new `key`; by default the dialog is named by `label` (or `labelledBy`) | give two dialogs in one view different labels, or a `key` when the label changes while it's open |
+| Dialog | `KeepLayerEscape` is gone: Escape inside a menu or popover above the dialog closes only that layer by itself | remove it from your own dialogs |
+| Status | `ConfirmDialog` takes `key`, `"confirm"` by default | pass a `key` for a second confirmation in the same view |

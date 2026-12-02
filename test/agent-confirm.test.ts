@@ -145,7 +145,8 @@ describe("AgentConfirm", () => {
 			}),
 		))
 
-	it("refuses the step on Deny or Escape", () =>
+	// Escape is the browser's, so test/browser/agent-confirm.browser.ts presses it
+	it("refuses the step on Deny", () =>
 		run(
 			Effect.gen(function* () {
 				const { root, act } = yield* setup()
@@ -154,12 +155,6 @@ describe("AgentConfirm", () => {
 				Locator.fire(root.get(Locator.text("Deny")), "click")
 				yield* TestHost.settle
 				expect((yield* Fiber.join(denied)).results[0].error).toContain("wasn't confirmed")
-				yield* TestHost.settle
-				const escaped = yield* Effect.forkChild(act([empty]))
-				yield* shown(root)
-				Locator.fire(root.get(Locator.tag("dialog")), "cancel")
-				yield* TestHost.settle
-				expect((yield* Fiber.join(escaped)).results[0].error).toContain("wasn't confirmed")
 				yield* TestHost.settle
 				expect(root.text()).toContain("Trash:4")
 			}),

@@ -35,8 +35,9 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Errors are announced as they appear. Forms set `novalidate`, so your validation decides what to show.",
 	],
 	dialog: [
-		"A native modal `<dialog>`: focus moves inside and stays there, and the rest of the page is inert.",
-		"Escape and a click on the backdrop send `onClose`; your Model decides whether it closes.",
+		"A modal `<dialog>` in the top layer: focus moves inside and stays there, and the page behind takes no presses and is hidden from screen readers.",
+		"Escape and a click on the dimmed page send `onClose`; your Model decides whether it closes. An alert dialog closes only on Escape or its buttons.",
+		"Menus opened from inside it and toasts posted while it's open show above it and stay usable.",
 		"Name it with a title and describe it with `labelledBy` and `describedBy`, or give it a `label`.",
 	],
 	tabs: [

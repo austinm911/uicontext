@@ -111,25 +111,6 @@ describe("K-CMD", () => {
 			}),
 		))
 
-	it("goes back a page on Escape before it closes", () =>
-		run(
-			Effect.gen(function* () {
-				const root = yield* TestHost.mount(Host, {})
-				yield* TestHost.settle
-				Locator.fire(root.get(Locator.attr("aria-haspopup", "dialog")), "click", {})
-				yield* TestHost.settle
-				Locator.fire(root.get(Locator.text("Assign to…")), "click", {})
-				yield* TestHost.settle
-				expect(root.all(Locator.attr("role", "option")).map((n) => Locator.textOf(n))).toEqual(["Ana Lima"])
-				Locator.fire(root.get(Locator.tag("dialog")), "cancel", {})
-				yield* TestHost.settle
-				expect(root.all(Locator.attr("role", "option"))).toHaveLength(5)
-				Locator.fire(root.get(Locator.tag("dialog")), "cancel", {})
-				yield* TestHost.settle
-				expect(heard(root)).toBe("opened closed")
-			}),
-		))
-
 	it("lets agents run commands by id, refusing disabled ones and asking about destructive ones", () =>
 		run(
 			Effect.gen(function* () {

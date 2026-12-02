@@ -55,14 +55,14 @@ describe("K-CMD in the browser", () => {
 		dispose = mounted.dispose
 		const dialog = await find<HTMLDialogElement>(mounted.root, "dialog")
 		await userEvent.click(await find(mounted.root, 'button[aria-haspopup="dialog"]'))
-		await until(() => dialog.open, "the trigger opens the menu")
+		await until(() => dialog.matches(":popover-open"), "the trigger opens the menu")
 		const input = await find<HTMLInputElement>(dialog, 'input[role="combobox"]')
 		const composing = new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true })
 		input.dispatchEvent(composing)
 		expect(composing.defaultPrevented).toBe(false)
-		expect(dialog.open).toBe(true)
+		expect(dialog.matches(":popover-open")).toBe(true)
 		await userEvent.keyboard("{Enter}")
-		await until(() => !dialog.open, "regular Enter runs the active command")
+		await until(() => !dialog.matches(":popover-open"), "regular Enter runs the active command")
 		expect(heard(mounted.root)).toContain("run:open-inbox")
 	})
 
@@ -84,13 +84,13 @@ describe("K-CMD in the browser", () => {
 		for (const chord of ["{Control>}k{/Control}", "{Meta>}k{/Meta}"]) {
 			elsewhere.focus()
 			await userEvent.keyboard(chord)
-			await until(() => dialog.open, `${chord} opens the menu`)
+			await until(() => dialog.matches(":popover-open"), `${chord} opens the menu`)
 			const input = await find<HTMLInputElement>(dialog, 'input[role="combobox"]')
 			await until(() => document.activeElement === input, "focus is in the input")
 			const active = document.getElementById(input.getAttribute("aria-activedescendant") ?? "")
 			expect(active?.textContent).toContain("Go to inbox")
 			await userEvent.keyboard("{Escape}")
-			await until(() => !dialog.open, "Escape closes the menu")
+			await until(() => !dialog.matches(":popover-open"), "Escape closes the menu")
 			await until(() => document.activeElement === elsewhere, "focus goes back where it was")
 		}
 		expect(heard(mounted.root)).toBe("opened closed opened closed")
@@ -102,7 +102,7 @@ describe("K-CMD in the browser", () => {
 		const dialog = await find<HTMLDialogElement>(mounted.root, "dialog")
 		const trigger = await find(mounted.root, 'button[aria-haspopup="dialog"]')
 		await userEvent.click(trigger)
-		await until(() => dialog.open, "the trigger opens the menu")
+		await until(() => dialog.matches(":popover-open"), "the trigger opens the menu")
 		const input = await find<HTMLInputElement>(dialog, 'input[role="combobox"]')
 		await until(() => document.activeElement === input, "focus is in the input")
 		// down to "Change status…", Enter opens its page
@@ -120,13 +120,13 @@ describe("K-CMD in the browser", () => {
 		// Escape goes back a level, and the dialog stays open
 		await userEvent.keyboard("{Escape}")
 		await until(() => visible(dialog, '[role="option"]').some((t) => t?.includes("Go to inbox") === true), "back a level")
-		expect(dialog.open).toBe(true)
+		expect(dialog.matches(":popover-open")).toBe(true)
 		expect(document.activeElement).toBe(input)
 		// typing reaches into the pages; Enter runs and closes, and focus returns to the trigger
 		await userEvent.keyboard("done")
 		await until(() => input.value === "done", "the query is typed")
 		await userEvent.keyboard("{Enter}")
-		await until(() => !dialog.open, "running a command closes the menu")
+		await until(() => !dialog.matches(":popover-open"), "running a command closes the menu")
 		expect(heard(mounted.root)).toBe("opened run:status-done closed")
 		await until(() => document.activeElement === trigger, "focus goes back to the trigger")
 	})

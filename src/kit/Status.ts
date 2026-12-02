@@ -155,9 +155,12 @@ export const ConfirmDialog = <M>(
 		readonly confirmDisabled?: boolean
 		/** More content between the description and the buttons, such as a field to type the name. */
 		readonly body?: View.Children<M, never>
+		/** names the confirmation among dialogs in the same view, "confirm" by default; its title may change */
+		readonly key?: string
 	},
 ) =>
 	Dialog(h, {
+		key: options.key ?? "confirm",
 		open: options.open,
 		label: options.title,
 		onClose: options.onCancel,
