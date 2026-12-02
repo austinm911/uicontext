@@ -137,6 +137,7 @@ const AccountMenuAgent = Agent.contract({
 const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
 
 const styles = stylex.create({
+	root: { minInlineSize: 0 },
 	trigger: {
 		display: "flex",
 		alignItems: "center",
@@ -297,7 +298,7 @@ export const AccountMenu = Html.component({
 				Settled: () => undefined,
 			},
 			view: (menu) =>
-				h.div.children(
+				h.div.attrs(sx(styles.root)).children(
 					menu
 						.trigger({ element: h.button })
 						.attrs({
