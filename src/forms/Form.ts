@@ -360,7 +360,9 @@ export const make = <S extends Schema.Struct<Fields>>(schema: S, options: FormOp
 		names.map((name) => [name, Schema.decodeUnknownResult(schema.fields[name] as Schema.Codec<unknown, unknown>)]),
 	) as Record<Name, (input: unknown, options?: SchemaAST.ParseOptions) => import("effect").Result.Result<unknown, Schema.SchemaError>>
 	const decodeAll = Schema.decodeUnknownOption(schema as unknown as Schema.Codec<Decoded, unknown>)
-	const encodedValues = Schema.toEncoded(schema) as unknown as Schema.Codec<Values>
+	// what was typed needn't pass the Schema yet ("" for a choice not made), so the Model keeps the
+	// values as plain JSON, and the Schema judges them in `validate`
+	const encodedValues = Schema.Json as unknown as Schema.Codec<Values>
 
 	const State = Schema.Struct({
 		values: encodedValues,

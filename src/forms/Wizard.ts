@@ -91,7 +91,14 @@ const styles = stylex.create({
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.line,
 	},
-	saved: { fontSize: font.xs, color: color.muted, marginInlineEnd: "auto" },
+	// in a narrow form the note takes its own line above the buttons, so Back and Continue share a row
+	saved: {
+		fontSize: font.xs,
+		color: color.muted,
+		marginInlineEnd: "auto",
+		order: { default: 0, "@container (max-width: 479px)": -1 },
+		flexBasis: { default: "auto", "@container (max-width: 479px)": "100%" },
+	},
 	end: { display: "flex", gap: space.sm, marginInlineStart: "auto" },
 	// review: each step's answers under its title, with a way back to change them
 	review: { display: "grid", gap: space.lg, margin: 0 },
@@ -156,13 +163,15 @@ export const FormWizard = <M, C extends View.Children<M>>(h: Html.H<M>, options:
 				),
 				options.children,
 				h.div.attrs(sx(styles.foot)).children(
-					first ? null : Button(h, {}).on("click", options.onBack).children("Back"),
+					first ? null : Button(h, {}).key("back").on("click", options.onBack).children("Back"),
 					options.saved === undefined ? null : h.span.attrs({ role: "status", ...sx(styles.saved) }).children(options.saved),
 					h.div.attrs(sx(styles.end)).children(
 						step?.optional === true && options.onSkip !== undefined && index < total - 1
-							? Button(h, { emphasis: "ghost" }).on("click", options.onSkip).children("Skip for now")
+							? Button(h, { emphasis: "ghost" }).key("skip").on("click", options.onSkip).children("Skip for now")
 							: null,
 						Button(h, { tone: "primary", type: "submit" })
+							// keyed, so the press on Skip never lands on this button when Skip leaves the row
+							.key("next")
 							.attrs({ "aria-disabled": options.busy === true ? "true" : undefined })
 							.children(options.nextLabel ?? "Continue"),
 					),
@@ -190,7 +199,7 @@ export const WizardReview = <M>(h: Html.H<M>, groups: ReadonlyArray<ReviewGroup<
 				group.skipped === true
 					? h.p.attrs(sx(styles.value, styles.empty)).children("Skipped")
 					: h.dl.attrs(sx(styles.reviewRows)).children(
-							group.rows.map((row) => [
+							group.rows.flatMap((row) => [
 								h.dt.attrs(sx(styles.term)).children(row.label),
 								h.dd.attrs(sx(styles.value, row.value === "" && styles.empty)).children(row.value === "" ? "Not given" : row.value),
 							]),
