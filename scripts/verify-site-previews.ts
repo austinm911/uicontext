@@ -16,7 +16,8 @@ try {
 	const browser = await chromium.launch(executablePath ? { executablePath } : {})
 	try {
 		const page = await browser.newPage()
-		const bundle = /\/assets\/Conversation-[^/]+\.js$/u
+		// the composer page's example file, which the page waits for before it hydrates
+		const bundle = /\/assets\/composer-[^/]+\.js$/u
 		const release = Promise.withResolvers<void>()
 		await page.route(bundle, async (route) => {
 			await release.promise
@@ -29,7 +30,6 @@ try {
 			])
 			const region = page.locator("#preview")
 			const input = region.locator("textarea")
-			const toggle = region.locator('input[type="checkbox"]')
 			assert(await input.isVisible(), "The prerendered preview stays visible.")
 			assert(await region.evaluate((node) => node.hasAttribute("inert")), "The preview must be inert while its bundle is held.")
 			const box = await input.boundingBox()
@@ -41,11 +41,10 @@ try {
 
 			release.resolve()
 			await page.waitForFunction(() => document.querySelector("#preview")?.hasAttribute("inert") === false)
-			await toggle.check()
 			await input.fill("Send after hydration")
 			await input.press("Enter")
-			await region.getByRole("alert").waitFor()
-			assert.equal(await input.inputValue(), "Send after hydration")
+			await region.getByRole("list").getByText("Send after hydration").waitFor()
+			await page.waitForFunction(() => document.querySelector<HTMLTextAreaElement>("#preview textarea")?.value === "")
 			console.log("Verified that the prerendered preview becomes interactive after hydration.")
 		} finally {
 			release.resolve()

@@ -6,17 +6,10 @@ import { Button as RegistryButton } from "../../registry/button.ts"
 import { Button, Toggle } from "../../src/Button.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../../src/Dialog.ts"
 import { sx } from "../../src/Sx.ts"
-import { builderColor, trackerColor, workspaceColor, workspaceFont } from "../../src/themes.stylex.ts"
 import { isSectionSlug, preloadSection, renderPreview } from "./sections/index.ts"
+import { PreviewTheme, previewThemes, themeLabels } from "./Themes.ts"
 
-const Theme = Schema.Literals(["default", "workspace", "tracker", "builder"])
-const themes = {
-	default: [],
-	workspace: [workspaceColor, workspaceFont],
-	tracker: [trackerColor],
-	builder: [builderColor],
-} as const
-const Message = UiSchema.TaggedEnum({ ChoseTheme: { theme: Theme }, Toggled: {}, DialogChanged: { open: Schema.Boolean } })
+const Message = UiSchema.TaggedEnum({ ChoseTheme: { theme: PreviewTheme }, Toggled: {}, DialogChanged: { open: Schema.Boolean } })
 const ControlPreview = Component.lazy("ControlPreview", () =>
 	import("./ControlPreview.ts").then(({ ControlPreview }) => ControlPreview),
 )
@@ -49,7 +42,7 @@ export const preloadPreview = (slug: string): Promise<void> => {
 export const Preview = Html.component({
 	name: "ComponentPreview",
 	props: Schema.Struct({ slug: Schema.String, item: Schema.String }),
-	model: Schema.Struct({ theme: Theme, toggled: Schema.Boolean, dialog: Schema.Boolean }),
+	model: Schema.Struct({ theme: PreviewTheme, toggled: Schema.Boolean, dialog: Schema.Boolean }),
 	message: Message,
 	restore: false,
 }).make({
@@ -116,33 +109,39 @@ export const Preview = Html.component({
 			}
 		}
 		// The preview follows the page's color-scheme, which `<html data-appearance>` sets.
-		const themed = sx(...themes[theme])
+		const themed = sx(...previewThemes[theme])
 		const section = isSectionSlug(slug)
-		return h.div.attr("class", "component-preview").children(
-			h.div.attr("class", "preview-bar").children(
-				h.span.attr("class", "preview-label").children("Preview"),
-				h.select
-					.attrs({ class: "preview-theme", "aria-label": "Preview theme" })
-					.value(theme)
-					.on("change", ({ value }) => (Schema.is(Theme)(value) ? Message.ChoseTheme({ theme: value }) : undefined))
-					.children(
-						Theme.literals.map((option) =>
-							h.option
-								.key(option)
-								.attr("value", option)
-								.children(option[0]!.toUpperCase() + option.slice(1)),
+		return h.div.attr("class", "example").children(
+			h.div.attr("class", "example-bar").children(
+				h.div.attrs({ class: "line-tabs", "data-indicator": "ready", "data-copy-skip": "" }).children(
+					h.span.attrs({ class: "line-tab", "aria-current": "true" }).children("Preview"),
+				),
+				h.div.attr("class", "example-tools").children(
+					h.div.attrs({ class: "theme-dots", role: "group", "aria-label": "Preview theme", "data-copy-skip": "" }).children(
+						PreviewTheme.literals.map((option) =>
+							h.button.key(option).attrs({
+								type: "button",
+								class: `theme-dot theme-dot--${option}`,
+								"aria-pressed": String(option === theme),
+								"aria-label": themeLabels[option],
+								title: themeLabels[option],
+							}).on("click", Message.ChoseTheme({ theme: option })),
 						),
 					),
+				),
 			),
-			h.div
-				.attrs({
-					...themed,
-					id: "active-preview",
-					"data-preview": slug,
-					"data-preview-item": item,
-					class: `preview-content${section ? " preview-content--section" : ""} ${themed.class ?? ""}`,
-				})
-				.children(example()),
+			h.div.attr("class", "example-panel").children(
+				h.div
+					.attrs({
+						...themed,
+						id: "active-preview",
+						"data-preview": slug,
+						"data-preview-item": item,
+						"data-copy-skip": "",
+						class: `example-stage${section ? " example-stage--section" : ""} ${themed.class ?? ""}`,
+					})
+					.children(h.div.attr("class", "example-stage-inner").children(example())),
+			),
 		)
 	},
 })
