@@ -887,7 +887,7 @@ export const WorkflowCanvas = Html.component({
 		}
 
 		const card = (s: CanvasStep, handle: Content | false, place: { readonly index: number; readonly length: number; readonly first: number }) => {
-			const label = `${kindWords[s.kind]} ${name(s)}${s.disabled === true ? ", turned off" : ""}${s.status === undefined ? "" : `, ${statusWords[s.status]}`}${s.statusText === undefined ? "" : `: ${s.statusText}`}`
+			const label = `${kindWords[s.kind]} ${name(s)}${s.disabled === true ? ", turned off" : `${s.status === undefined ? "" : `, ${statusWords[s.status]}`}${s.statusText === undefined ? "" : `: ${s.statusText}`}`}`
 			// Descendants such as images can start a native drag even on a non-draggable row.
 			const surface = !stepAllows(s, "move") ? h.div.on("dragstart", () => undefined, blockedDrag) : h.div
 			const entries = p.readOnly === undefined ? menuOf(s, place) : []
@@ -995,7 +995,7 @@ export const WorkflowCanvas = Html.component({
 											...sx(
 												styles.joiner,
 												i === 0 && styles.joinerFirst,
-												i === all.length - 1 && !(s.kind === "paths" && p.can.includes("add") && p.readOnly === undefined) && styles.joinerLast,
+												i === all.length - 1 && styles.joinerLast,
 											),
 										}),
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.stem) }),
