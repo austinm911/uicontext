@@ -316,7 +316,8 @@ const styles = stylex.create({
 	// room for a name before the role and remove controls wrap under it
 	who: { display: "flex", flexDirection: "column", flexGrow: 1, flexBasis: 0, minWidth: 140 },
 	name: { fontSize: font.sm, fontWeight: 500, color: color.fg, overflowWrap: "anywhere" },
-	email: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	// emails often share a long domain, so the whole address wraps rather than losing its end
+	email: { fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	tag: { fontSize: font.xs, color: color.faint },
 	expired: { fontSize: font.xs, color: color.warning, fontWeight: 500 },
 	role: {

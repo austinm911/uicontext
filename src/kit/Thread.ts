@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Actor } from "../domain/Actor.ts"
+import { middleTruncate } from "../domain/Format.ts"
 import { Message } from "../domain/Message.ts"
 import { formatTime, type TimeFormat } from "../domain/Time.ts"
 import { Button } from "../Button.ts"
@@ -177,16 +178,31 @@ const styles = stylex.create({
 	// space between groups; messages inside a group sit close
 	groupStart: { marginBlockStart: { default: space.xl, ":first-child": 0 } },
 	mineRow: { alignItems: "flex-end" },
+	// in a narrow column who it's for and the time wrap under the name rather than squeezing it away
 	head: {
 		display: "flex",
+		flexWrap: "wrap",
 		alignItems: "center",
-		gap: space.sm,
+		columnGap: space.sm,
+		rowGap: 0,
 		minWidth: 0,
 		minHeight: 20,
 		fontSize: font.sm,
 		lineHeight: "20px",
 	},
-	name: { fontWeight: 600, color: color.fg, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+	// beside its 20px avatar, never pushed under it
+	name: {
+		minWidth: 0,
+		maxWidth: `calc(100% - 20px - ${space.sm})`,
+		fontWeight: 600,
+		color: color.fg,
+		letterSpacing: "-0.01em",
+		whiteSpace: "nowrap",
+		overflow: "hidden",
+		textOverflow: "ellipsis",
+	},
+	behalf: { minWidth: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" },
+	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	meta: { color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	// the reading size: a touch larger than the interface around it
 	prose: { fontSize: 15, lineHeight: 1.6 },
@@ -334,7 +350,8 @@ const header = <M>(h: Html.H<M>, actor: Actor, m: Pick<ThreadMessage, "at" | "on
 	h.div.attrs(sx(styles.head)).children(
 		Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind !== "person" }, 20),
 		h.span.attrs(sx(styles.name)).children(actor.name),
-		m?.onBehalfOf !== undefined && h.span.attrs(sx(styles.meta)).children(`for ${m.onBehalfOf.name}`),
+		m?.onBehalfOf !== undefined &&
+			h.span.attrs({ title: `for ${m.onBehalfOf.name}`, ...sx(styles.meta, styles.behalf) }).children(`for ${m.onBehalfOf.name}`),
 		m !== null && h.time.attrs({ datetime: m.at, ...sx(styles.meta) }).children(timeOf(m.at, format)),
 		m?.edited === true && h.span.attrs(sx(styles.meta)).children("edited"),
 	)
@@ -352,8 +369,13 @@ const Attachments = <M>(h: Html.H<M>, attachments: ReadonlyArray<MessageAttachme
 	attachments.length > 0 &&
 	h.ul.attrs({ "aria-label": "Attachments", ...sx(styles.attachments) }).children(
 		...attachments.map((a) => {
+			// a long name is cut from the middle, so its version and extension stay in view; read whole aloud
+			const short = middleTruncate(a.name, 36)
 			const label = [h.span.attrs({ "aria-hidden": "true", ...sx(styles.attachmentKind) }).children(kindOf(a)),
-				h.span.attrs(sx(styles.attachmentName)).children(a.name),
+				short === a.name
+					? h.span.attrs(sx(styles.attachmentName)).children(a.name)
+					: h.span.attrs({ title: a.name, "aria-hidden": "true", ...sx(styles.attachmentName) }).children(short),
+				short !== a.name && h.span.attrs(sx(styles.srOnly)).children(a.name),
 				a.size !== undefined && h.span.attrs(sx(styles.attachmentSize)).children(sizeOf(a.size))]
 			return h.li.key(a.id).children(
 				a.href === undefined

@@ -51,9 +51,11 @@ const styles = stylex.create({
 	list: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 0, margin: 0, padding: 0, listStyle: "none" },
 	// a step above keeps its icon and a few letters before it folds into an ellipsis; on a phone it
 	// gives up more, so a long trail never runs off the screen
-	item: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: "min(64px, 12vw)" },
-	// the page itself keeps the room; the steps above shrink first
-	itemLast: { flexShrink: 0.25, minWidth: 0, maxWidth: "min(50vw, 320px)" },
+	item: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 4, minWidth: "min(64px, 12vw)" },
+	// the page itself keeps the room: the steps above shrink four times as fast. Shrink factors stay
+	// whole (a factor under 1 left alone shrinks only part of the way), and the cap sits on the step
+	// inside, since a max-width on the item would hold it at the cap in a narrow row
+	itemLast: { flexShrink: 1, minWidth: 0 },
 	step: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -77,7 +79,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
-	current: { color: { default: color.fg, ":hover": color.fg }, fontWeight: 500, cursor: "default", backgroundColor: { default: "transparent", ":hover": "transparent" }, maxWidth: "100%" },
+	current: { color: { default: color.fg, ":hover": color.fg }, fontWeight: 500, cursor: "default", backgroundColor: { default: "transparent", ":hover": "transparent" }, maxWidth: 320 },
 	icon: { flexShrink: 0, fontSize: 14, lineHeight: 1 },
 	label: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
 	sep: { flexShrink: 0, color: color.faint, opacity: 0.7, fontSize: font.sm, userSelect: "none" },
