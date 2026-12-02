@@ -658,6 +658,8 @@ type DiffModel = typeof DiffModel.Type
 export const DiffMessage = UiSchema.TaggedEnum({
 	ClickedAccept: { hunk: Schema.String },
 	ClickedReject: { hunk: Schema.String },
+	/** the person pressed the button: the same decision, and focus moves on (an agent's doesn't move it) */
+	PressedDecision: { hunk: Schema.String, decision: Decision },
 	ClickedAcceptAll: {},
 	ClickedRejectAll: {},
 	/** shows every unchanged line of a fold */
@@ -1013,11 +1015,15 @@ export const Diff = Html.component({
 	update: {
 		ClickedAccept: ($, { hunk }) =>
 			open($.props) && computed($.props).hunks.some((h) => h.key === hunk)
-				? $.emit(DiffEvents.Decided({ id: $.props.id, hunk, decision: "accepted" })).run(afterDecision($.props, hunk, "accepted"))
+				? $.emit(DiffEvents.Decided({ id: $.props.id, hunk, decision: "accepted" }))
 				: $.model,
 		ClickedReject: ($, { hunk }) =>
 			open($.props) && computed($.props).hunks.some((h) => h.key === hunk)
-				? $.emit(DiffEvents.Decided({ id: $.props.id, hunk, decision: "rejected" })).run(afterDecision($.props, hunk, "rejected"))
+				? $.emit(DiffEvents.Decided({ id: $.props.id, hunk, decision: "rejected" }))
+				: $.model,
+		PressedDecision: ($, { hunk, decision }) =>
+			open($.props) && computed($.props).hunks.some((h) => h.key === hunk)
+				? $.emit(DiffEvents.Decided({ id: $.props.id, hunk, decision })).run(afterDecision($.props, hunk, decision))
 				: $.model,
 		ClickedAcceptAll: ($) => (open($.props) ? $.emit(DiffEvents.DecidedAll({ id: $.props.id, decision: "accepted" })) : $.model),
 		ClickedRejectAll: ($) => (open($.props) ? $.emit(DiffEvents.DecidedAll({ id: $.props.id, decision: "rejected" })) : $.model),
@@ -1159,7 +1165,7 @@ export const Diff = Html.component({
 								.ref(RejectButton.at(hunk.key))
 								.attrs({ type: "button", "aria-label": `Reject the change at line ${hunk.afterStart}`, ...sx(...buttonStyle({ ...small, emphasis: "ghost" })) })
 								.disabled(decision === "rejected")
-								.on("click", DiffMessage.ClickedReject({ hunk: hunk.key }))
+								.on("click", DiffMessage.PressedDecision({ hunk: hunk.key, decision: "rejected" }))
 								.children("Reject"),
 						open(p) &&
 							h.button
@@ -1170,7 +1176,7 @@ export const Diff = Html.component({
 									...sx(...buttonStyle({ ...small, tone: "success", emphasis: "soft" })),
 								})
 								.disabled(decision === "accepted")
-								.on("click", DiffMessage.ClickedAccept({ hunk: hunk.key }))
+								.on("click", DiffMessage.PressedDecision({ hunk: hunk.key, decision: "accepted" }))
 								.children("Accept"),
 					),
 				),
