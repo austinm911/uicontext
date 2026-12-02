@@ -1,4 +1,4 @@
-import { HtmlServer } from "@effect/ui/html"
+import { HtmlCommand, HtmlServer } from "@effect/ui/html"
 import { Story } from "@effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
@@ -12,6 +12,7 @@ import {
 	fieldProblems,
 	formatPreview,
 	rollupResult,
+	toneAfterKey,
 } from "../src/kit/FieldEditor.ts"
 import type { Property } from "../src/kit/Property.ts"
 
@@ -149,6 +150,31 @@ describe("FieldEditor", () => {
 		s.send(FieldEditorMessage.ClickedMoveChoiceDown({ index: 0 }))
 		s.send(FieldEditorMessage.ClickedRemoveChoice({ index: 2 }))
 		expect(s.model.draft.options.map((o) => o.label)).toEqual(["Lost", "Lead"])
+	})
+
+	it("moves a choice's color with the arrow keys, Home and End, keeping the swatches open", () => {
+		expect(toneAfterKey("gray", "ArrowRight")).toBe("red")
+		expect(toneAfterKey("red", "ArrowUp")).toBe("gray")
+		expect(toneAfterKey("gray", "ArrowLeft")).toBe("purple")
+		expect(toneAfterKey("purple", "ArrowDown")).toBe("gray")
+		expect(toneAfterKey("blue", "Home")).toBe("gray")
+		expect(toneAfterKey("blue", "End")).toBe("purple")
+		expect(toneAfterKey("blue", "Tab")).toBeNull()
+		const s = Story.start(FieldEditor, props({ field: stage }))
+		s.send(FieldEditorMessage.ToggledTonePicker({ index: 1, open: true }))
+		s.send(FieldEditorMessage.PressedSwatchKey({ index: 1, key: "ArrowRight" }))
+		expect(s.model.draft.options.map((o) => o.tone)).toEqual(["gray", "blue"])
+		expect(s.model.toneOpen).toBe(1)
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(FieldEditorMessage.PressedSwatchKey({ index: 1, key: "Home" }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		expect(s.model.draft.options[1]?.tone).toBe("gray")
+	})
+
+	it("makes the picked swatch the color group's one Tab stop", async () => {
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(FieldEditor as never, props({ field: stage }) as never))
+		expect(html).toMatch(/role="radio"[^>]*aria-checked="true"[^>]*tabindex="0"/u)
+		expect(html).toMatch(/role="radio"[^>]*aria-checked="false"[^>]*tabindex="-1"/u)
 	})
 
 	it("asks to save the field, is busy while pending, and closes once accepted", () => {

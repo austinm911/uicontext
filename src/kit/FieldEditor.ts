@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, Subscription, UiSchema } from "@effect/ui"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -65,6 +65,11 @@ export const FieldEditorProps = Schema.Struct({
 	locale: Schema.optional(Schema.String),
 	/** this editor's id for agents, unique on the page; `field-editor` by default */
 	agentId: Schema.optional(Schema.String),
+	/**
+	 * draw the editor in place, as a panel in the page, instead of in a dialog: for a settings page
+	 * or a side panel. `open` still decides whether it shows.
+	 */
+	inline: Schema.optional(Schema.Boolean),
 })
 export type FieldEditorProps = typeof FieldEditorProps.Type
 
@@ -113,6 +118,8 @@ export const FieldEditorMessage = UiSchema.TaggedEnum({
 	UpdatedChoiceLabel: { index: Schema.Number, label: Schema.String },
 	ToggledTonePicker: { index: Schema.Number, open: Schema.Boolean },
 	PickedChoiceTone: { index: Schema.Number, tone: OptionTone },
+	/** an arrow, Home or End on a choice's color swatches: moves the pick and the focus with it */
+	PressedSwatchKey: { index: Schema.Number, key: Schema.String },
 	ClickedMoveChoiceUp: { index: Schema.Number },
 	ClickedMoveChoiceDown: { index: Schema.Number },
 	ClickedRemoveChoice: { index: Schema.Number },
@@ -385,6 +392,30 @@ const moveIn = <A>(list: ReadonlyArray<A>, from: number, to: number): ReadonlyAr
 	return next
 }
 
+// a choice's color swatches are one radio group: the picked swatch is its one Tab stop, and the keys
+// move the pick, wrapping at either end
+const Swatch = Html.ref("FieldEditor.swatch", "button")
+const swatchKey = (index: number, tone: OptionTone) => `${index}:${tone}`
+const silent = () => Component.noop
+const swatchKeys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]
+
+/** The tone a swatch key moves to from `tone`, or null for a key that moves nothing. */
+export const toneAfterKey = (tone: OptionTone, key: string): OptionTone | null => {
+	const at = Math.max(0, optionTones.indexOf(tone))
+	const last = optionTones.length - 1
+	const to =
+		key === "ArrowRight" || key === "ArrowDown"
+			? (at + 1) % optionTones.length
+			: key === "ArrowLeft" || key === "ArrowUp"
+				? (at + last) % optionTones.length
+				: key === "Home"
+					? 0
+					: key === "End"
+						? last
+						: null
+	return to === null ? null : optionTones[to]!
+}
+
 // --- the agent contract ------------------------------------------------------------------------------
 
 const FieldEditorAgent = Agent.contract({
@@ -445,6 +476,20 @@ const FieldEditorAgent = Agent.contract({
 
 const styles = stylex.create({
 	form: { display: "contents" },
+	inline: {
+		display: "flex",
+		flexDirection: "column",
+		boxSizing: "border-box",
+		width: "100%",
+		minWidth: 0,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.lg,
+		backgroundColor: color.panel,
+		color: color.fg,
+	},
+	closed: { display: "none" },
 	body: { display: "flex", flexDirection: "column", gap: space.xl },
 	row: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: space.md, alignItems: "end" },
 	section: {
@@ -658,6 +703,15 @@ export const FieldEditor = Html.component({
 							draft: { ...model.draft, options: model.draft.options.map((o, i) => (i === index ? { ...o, tone } : o)) },
 							toneOpen: null,
 						}),
+			PressedSwatchKey: ({ index, key }) => {
+				const option = model.draft.options[index]
+				const tone = option === undefined ? null : toneAfterKey(option.tone ?? "gray", key)
+				if (busy || tone === null) return $.model
+				// unlike a click, the popover stays open so the next key keeps moving
+				return $.evolve({
+					draft: { ...model.draft, options: model.draft.options.map((o, i) => (i === index ? { ...o, tone } : o)) },
+				}).run(HtmlCommand.focus(Swatch.at(swatchKey(index, tone)), silent))
+			},
 			ClickedMoveChoiceUp: ({ index }) => edit({ options: moveIn(model.draft.options, index, index - 1) }),
 			ClickedMoveChoiceDown: ({ index }) => edit({ options: moveIn(model.draft.options, index, index + 1) }),
 			ClickedRemoveChoice: ({ index }) => edit({ options: model.draft.options.filter((_, i) => i !== index) }),
@@ -850,11 +904,18 @@ export const FieldEditor = Html.component({
 															type: "button",
 															role: "radio",
 															"aria-checked": t === tone ? "true" : "false",
+															tabindex: t === tone ? "0" : "-1",
 															"aria-label": toneNames[t],
 															title: toneNames[t],
 															...sx(styles.swatch, t === tone && styles.swatchOn),
 														})
+														.ref(Swatch.at(swatchKey(index, t)))
 														.on("click", FieldEditorMessage.PickedChoiceTone({ index, tone: t }))
+														.on(
+															"keydown",
+															({ key }) => (swatchKeys.includes(key) ? FieldEditorMessage.PressedSwatchKey({ index, key }) : undefined),
+															{ preventDefault: true },
+														)
 														.children(
 															h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatchDot, toneColor[t]) }),
 														),
@@ -1042,12 +1103,7 @@ export const FieldEditor = Html.component({
 				rollupResult(draft.aggregate, targetFields(props, draft.rollupRelation).find((f) => f.key === draft.rollupField)) ===
 					"number")
 
-		return Dialog(h, {
-			open: props.open,
-			labelledBy: titleId,
-			onClose: FieldEditorMessage.DismissedDialog(),
-			children: [
-				h.form
+		const form = h.form
 					.attrs({ novalidate: "", "aria-busy": busy ? "true" : undefined, ...sx(styles.form) })
 					.on("submit", FieldEditorMessage.SubmittedField())
 					.children(
@@ -1154,8 +1210,15 @@ export const FieldEditor = Html.component({
 											.children(busy ? "Saving…" : editing ? "Save field" : "Create field"),
 									),
 						]),
-					),
-			],
+					)
+		if (props.inline === true) {
+			return h.section.attrs({ "aria-labelledby": titleId, hidden: props.open ? undefined : "", ...sx(styles.inline, !props.open && styles.closed) }).children(form)
+		}
+		return Dialog(h, {
+			open: props.open,
+			labelledBy: titleId,
+			onClose: FieldEditorMessage.DismissedDialog(),
+			children: [form],
 		})
 	},
 })
