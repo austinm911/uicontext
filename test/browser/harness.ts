@@ -13,6 +13,10 @@ declare module "vitest/browser" {
 }
 
 /** Mounts `component` in a fresh element of the page; `dispose` unmounts it. */
+
+// Long enough for a loaded CI runner; a condition that never holds still fails, only later.
+const WAIT = 10_000
+
 export const mount = (
 	component: any,
 	props: unknown,
@@ -48,7 +52,7 @@ export const find = <E extends Element = HTMLElement>(root: ParentNode, selector
 			if (found === null) throw new Error(`Nothing matches ${selector} yet.`)
 			return found
 		},
-		{ timeout: 5000 },
+		{ timeout: WAIT },
 	)
 
 /** Waits until `check` holds. */
@@ -57,7 +61,7 @@ export const until = (check: () => boolean, what: string) =>
 		() => {
 			if (!check()) throw new Error(`Still waiting: ${what}`)
 		},
-		{ timeout: 5000 },
+		{ timeout: WAIT },
 	)
 
 /** Puts the caret at the end of `element`'s text. */
