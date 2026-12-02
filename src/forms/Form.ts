@@ -34,6 +34,8 @@ export interface FormState<Values> {
 	readonly initial: Values
 	/** fields left at least once; a row's path covers every field in it */
 	readonly touched: ReadonlyArray<Path>
+	/** fields typed in since the last save; leaving one that wasn't shows nothing yet */
+	readonly edited: ReadonlyArray<Path>
 	/** submits tried since the last save; one or more shows every error */
 	readonly submits: number
 	/** the server's errors by path; "" holds one about the whole form */
@@ -134,6 +136,43 @@ export const setAt = <V>(values: V, path: Path, value: Json): V => {
 		return { ...record, [head]: go(record[head], rest) }
 	}
 	return go(values, path === "" ? [] : path.split(".")) as V
+}
+
+/** " in row 2" for a field inside a list, so the summary tells one row's Email from another's. */
+const rowOf = (values: Json, path: Path): string => {
+	let at: Json = values
+	let row = ""
+	for (const segment of path.split(".")) {
+		if (Array.isArray(at)) {
+			const i = indexOf(at, segment)
+			row = ` in row ${i + 1}`
+			at = at[i]
+		} else at = typeof at === "object" && at !== null ? (at as Record<string, Json>)[segment] : undefined
+	}
+	return row
+}
+
+/** Where a path sits on the page: its field's place in the Schema, then its row's place in each list. */
+const rankOf = (values: Json, path: Path, names: ReadonlyArray<string>): ReadonlyArray<number> => {
+	const segments = path.split(".")
+	const rank = [names.indexOf(segments[0] ?? "")]
+	let at: Json = values
+	for (const segment of segments) {
+		if (Array.isArray(at)) {
+			const i = indexOf(at, segment)
+			rank.push(i)
+			at = at[i]
+		} else at = typeof at === "object" && at !== null ? (at as Record<string, Json>)[segment] : undefined
+	}
+	return rank
+}
+
+const compareRanks = (a: ReadonlyArray<number>, b: ReadonlyArray<number>) => {
+	for (let i = 0; i < Math.max(a.length, b.length); i++) {
+		const d = (a[i] ?? -1) - (b[i] ?? -1)
+		if (d !== 0) return d
+	}
+	return 0
 }
 
 /** `under("invites.r2", "invites.r2.email")`: the path is the prefix itself or inside it. */
@@ -267,6 +306,32 @@ const astAt = (ast: SchemaAST.AST, segments: ReadonlyArray<string>): SchemaAST.A
 	return at
 }
 
+/**
+ * The paths under a value that are empty but may not be: every property not declared optional,
+ * through structs and lists of rows. With the key's `messageMissingKey`, when it has one.
+ */
+const emptyRequired = (node: SchemaAST.AST, value: Json, base: ReadonlyArray<string>): Array<{ readonly path: Path; readonly missing: string | undefined }> => {
+	const missingOf = (ast: SchemaAST.AST) => {
+		const m = ast.context?.annotations?.messageMissingKey
+		return typeof m === "string" ? m : undefined
+	}
+	if (isEmpty(value) && !Array.isArray(value)) return [{ path: base.join("."), missing: missingOf(node) }]
+	if (node._tag === "Arrays" && Array.isArray(value)) {
+		const item = node.rest[0]
+		if (item === undefined) return []
+		return value.flatMap((row, i) => emptyRequired(item, row, [...base, segmentOf(value, i)]))
+	}
+	if (node._tag === "Objects" && typeof value === "object" && value !== null) {
+		return node.propertySignatures.flatMap((p) => {
+			const at = (value as Record<string, Json>)[String(p.name)]
+			if (SchemaAST.isOptional(p.type)) return []
+			if (isEmpty(at) && !Array.isArray(at)) return [{ path: [...base, String(p.name)].join("."), missing: missingOf(p.type) }]
+			return p.type._tag === "Arrays" || p.type._tag === "Objects" ? emptyRequired(p.type, at, [...base, String(p.name)]) : []
+		})
+	}
+	return []
+}
+
 const runChecks = (checks: SchemaAST.Checks | undefined, input: Json, ast: SchemaAST.AST): Array<SchemaIssue.Issue> => {
 	const out: Array<SchemaIssue.Issue> = []
 	const go = (check: SchemaAST.Check<Json>) => {
@@ -301,6 +366,7 @@ export const make = <S extends Schema.Struct<Fields>>(schema: S, options: FormOp
 		values: encodedValues,
 		initial: encodedValues,
 		touched: Schema.Array(Schema.String),
+		edited: Schema.Array(Schema.String),
 		submits: Schema.Number,
 		rejected: Schema.Record(Schema.String, Schema.String),
 	}) as unknown as Schema.Codec<State>
@@ -320,7 +386,7 @@ export const make = <S extends Schema.Struct<Fields>>(schema: S, options: FormOp
 	/** Whether an empty value is an error for this top-level field. */
 	const requiredOf = (name: Name) => !optional.has(name)
 
-	const init = (values: Values): State => ({ values, initial: values, touched: [], submits: 0, rejected: {} })
+	const init = (values: Values): State => ({ values, initial: values, touched: [], edited: [], submits: 0, rejected: {} })
 
 	const dropRejected = (rejected: State["rejected"], path: Path) =>
 		Object.fromEntries(Object.entries(rejected).filter(([p]) => !under(path, p) && !under(p, path)))
@@ -331,10 +397,18 @@ export const make = <S extends Schema.Struct<Fields>>(schema: S, options: FormOp
 		values: setAt(state.values, path, value),
 		rejected: dropRejected(state.rejected, path),
 		touched: mode === "onChange" && !state.touched.includes(path) ? [...state.touched, path] : state.touched,
+		edited: state.edited.includes(path) ? state.edited : [...state.edited, path],
 	})
 
+	/**
+	 * Leaving a field shows its errors, once something was typed in it: tabbing through empty
+	 * fields says nothing until a submit, and nothing appears under a field (moving the button
+	 * below) as a press on Submit takes focus from it.
+	 */
 	const blur = (state: State, path: Path): State =>
-		mode === "onSubmit" || state.touched.some((t) => under(t, path)) ? state : { ...state, touched: [...state.touched, path] }
+		mode === "onSubmit" || !state.edited.some((e) => under(path, e)) || state.touched.some((t) => under(t, path))
+			? state
+			: { ...state, touched: [...state.touched, path] }
 
 	/** Shows the errors under these paths, as a wizard step's Next does. */
 	const touch = (state: State, paths: ReadonlyArray<Path>): State => ({
@@ -368,18 +442,37 @@ export const make = <S extends Schema.Struct<Fields>>(schema: S, options: FormOp
 			if (optional.has(name) && isEmpty(value)) continue
 			input[name] = value
 			const result = decoders[name](value, { errors: "all" })
-			if (result._tag === "Success") {
-				partial[name] = result.success
+			const found = result._tag === "Success" ? [] : problemsOf(result.failure.issue, [name], state.values)
+			// an empty field that may not be empty, at any depth, says so: in the key's
+			// `messageMissingKey`, the author's first message, or "… is required". A number decoded
+			// from "" would otherwise pass as 0.
+			const node = ast.propertySignatures.find((p) => p.name === name)?.type
+			const empties = node === undefined ? [] : emptyRequired(node, value, [name])
+			for (const empty of empties) {
+				const first = found.find((p) => p.path === empty.path)
+				const message = empty.missing ?? (first?.authored === true ? first.message : `${labelOf(empty.path)} is required`)
+				for (let i = found.length - 1; i >= 0; i--) if (found[i]!.path === empty.path) found.splice(i, 1)
+				found.push({ path: empty.path, message, authored: true })
+			}
+			if (found.length === 0) {
+				partial[name] = result._tag === "Success" ? result.success : value
 				continue
 			}
-			partial[name] = value
+			partial[name] = result._tag === "Success" ? result.success : value
 			failed.add(name)
-			const found = problemsOf(result.failure.issue, [name], state.values)
-			// an empty required field says what to do in the author's words, or that it's required
-			if (isEmpty(value)) {
-				const first = found.find((p) => p.path === name)
-				problems.push({ path: name, message: first?.authored === true ? first.message : `${labelOf(name)} is required`, authored: true })
-			} else problems.push(...found)
+			if (isEmpty(value)) problems.push(...found.filter((p) => p.path === name))
+			else {
+				problems.push(...found)
+				// a list's own checks ("no address twice") run even while one of its rows is wrong
+				const node = ast.propertySignatures.find((p) => p.name === name)?.type
+				if (node?._tag === "Arrays") {
+					for (const issue of runChecks(node.checks, value, node)) {
+						for (const problem of problemsOf(issue, [name], state.values)) {
+							if (!problems.some((p) => under(p.path, problem.path) || under(problem.path, p.path))) problems.push(problem)
+						}
+					}
+				}
+			}
 		}
 		// checks on the whole struct run even while other fields are wrong; their errors land only on
 		// fields that have none of their own
@@ -422,11 +515,11 @@ export const make = <S extends Schema.Struct<Fields>>(schema: S, options: FormOp
 		for (const p of problems) {
 			if (seen.has(p.path) || !(shows(state, p.path) || state.rejected[p.path] !== undefined)) continue
 			seen.add(p.path)
-			errors.push({ path: p.path, label: labels[p.path] ?? labelOf(p.path), message: p.message })
+			errors.push({ path: p.path, label: labels[p.path] ?? `${labelOf(p.path)}${rowOf(state.values, p.path)}`, message: p.message })
 		}
 		// the summary reads in the form's order, whatever found each error first
-		const order = (path: Path) => names.indexOf(path.split(".")[0] as Name)
-		errors.sort((a, b) => order(a.path) - order(b.path))
+		const order = (path: Path) => rankOf(state.values, path, names)
+		errors.sort((a, b) => compareRanks(order(a.path), order(b.path)))
 		const changed = names.filter((name) => !equal(state.values[name], state.initial[name]))
 		const ready = problems.length === 0 && pending.size === 0 && formError === undefined
 		return {
@@ -440,7 +533,7 @@ export const make = <S extends Schema.Struct<Fields>>(schema: S, options: FormOp
 			changed,
 			passes: (paths) => !problems.some((p) => paths.some((prefix) => under(prefix, p.path))) && !paths.some((prefix) => pending.has(prefix)),
 			firstError: (paths) => {
-				const all = problems.map((p) => p.path).sort((a, b) => order(a) - order(b))
+				const all = problems.map((p) => p.path).sort((a, b) => compareRanks(order(a), order(b)))
 				return paths === undefined ? all[0] : all.find((path) => paths.some((prefix) => under(prefix, path)))
 			},
 		}
@@ -473,6 +566,7 @@ export const removeRow = <V>(state: FormState<V>, path: Path, id: string): FormS
 		...state,
 		values: setAt(state.values, path, rows.filter((row) => rowId(row) !== id)),
 		touched: state.touched.filter((t) => !under(prefix, t)),
+		edited: state.edited.filter((e) => !under(prefix, e)),
 		rejected: Object.fromEntries(Object.entries(state.rejected).filter(([p]) => !under(prefix, p))),
 	}
 }

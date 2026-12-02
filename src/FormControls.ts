@@ -217,6 +217,8 @@ export interface FieldOptions {
 	 * target of a `<label for>`, so the label names it through `aria-labelledby` instead
 	 */
 	readonly group?: boolean
+	/** StyleX styles for the label: a row field's label that hides behind column headings. */
+	readonly labelStyle?: Style
 	/** StyleX styles for the field's wrapper. */
 	readonly style?: Style
 }
@@ -245,9 +247,10 @@ export type FieldControlAttrs = {
  */
 export const FormField = <M, C extends View.Input<M, unknown>>(
 	h: Pick<Html.H<M>, "div" | "label" | "p" | "span" | "svg" | "path" | "circle">,
-	{ id, label, description, error, hint, hintOver = false, required = false, optional = false, status, layout = "stacked", group = false, style }: FieldOptions,
+	options: FieldOptions,
 	control: (attrs: FieldControlAttrs) => C,
 ) => {
+	const { id, label, description, error, hint, hintOver = false, required = false, optional = false, status, layout = "stacked", group = false, style } = options
 	const descriptionId = description ? `${id}-description` : undefined
 	const errorId = error ? `${id}-error` : undefined
 	const tone = errorId !== undefined ? "error" : status?.tone
@@ -256,7 +259,7 @@ export const FormField = <M, C extends View.Input<M, unknown>>(
 	const inline = layout !== "stacked"
 	const end = layout === "inline-end"
 	const text = inline && (end ? styles.inlineEndText : styles.inlineText)
-	const labelStyle = sx(styles.label, inline && styles.inlineLabel, text)
+	const labelStyle = sx(styles.label, inline && styles.inlineLabel, text, options.labelStyle)
 	const rendered = control({
 		id,
 		"aria-describedby": describedBy || undefined,

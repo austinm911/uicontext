@@ -26,7 +26,7 @@ import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 //
 // In a wide group the rows read as a table, with the field labels once as column headings; in a
 // narrow one each row is a card with its labels on its fields. Give each row field's FormField
-// `style: rowLabel` so its label hides only while the headings show.
+// `labelStyle: rowLabel` so its label hides only while the headings show.
 
 const styles = stylex.create({
 	root: { containerType: "inline-size", containerName: "rows", display: "grid", gap: space.md, minInlineSize: 0, margin: 0, padding: 0, borderWidth: 0 },
@@ -63,6 +63,7 @@ const styles = stylex.create({
 		display: "grid",
 		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container rows (min-width: 520px)": "var(--rows-columns)" },
 		gap: space.md,
+		alignItems: "start",
 		flexGrow: 1,
 		minInlineSize: 0,
 	},
@@ -142,30 +143,53 @@ const ManageRows = Mount.makeStream("RepeatingFields.ManageRows", { args: { noun
 					const region = live()
 					if (region !== null) region.textContent = text
 				}
-				// what focus should do once the rows change: keep a handle, or go to a row or Add
-				let pending: { readonly kind: "handle"; readonly id: string } | { readonly kind: "after-remove"; readonly index: number } | { readonly kind: "added"; readonly count: number } | null = null
+
+				// Focus follows the rows. The app renders as soon as it hears a press, before this group's own
+				// listeners do, so what changed is read from the rows themselves: a row that appears after
+				// Add takes focus, and focus lost with its row (Remove, a move) goes to the row now in that
+				// place, or to Add.
+				const ids = () => rows().map((row) => row.dataset["rowId"] ?? "")
+				let known = ids()
+				let addArmed = 0
+				let last: { readonly id: string; readonly handle: boolean; readonly index: number } | null = null
+				const firstControl = (row: Element | undefined) => row?.querySelector<HTMLElement>("input, select, textarea") ?? null
 				const settleFocus = () => {
-					const want = pending
-					if (want === null) return
-					const all = rows()
-					if (want.kind === "handle") {
-						const handle = node.querySelector<HTMLElement>(`[data-row-handle="${CSS.escape(want.id)}"]`)
-						if (handle !== null && document.activeElement !== handle) handle.focus()
-						pending = null
-					} else if (want.kind === "after-remove") {
-						const next = all[Math.min(want.index, all.length - 1)]
-						const target = next?.querySelector<HTMLElement>("input, select, textarea") ?? node.querySelector<HTMLElement>("[data-rows-add]")
-						target?.focus()
-						pending = null
-					} else if (all.length > want.count) {
-						all[all.length - 1]?.querySelector<HTMLElement>("input, select, textarea")?.focus()
-						pending = null
+					const now = ids()
+					const added = now.filter((id) => !known.includes(id))
+					const removed = known.filter((id) => !now.includes(id))
+					known = now
+					if (added.length > 0 && performance.now() - addArmed < 1500) {
+						addArmed = 0
+						firstControl(rows()[now.indexOf(added[0]!)])?.focus()
+						return
 					}
+					if (removed.length > 0) say(`Removed ${noun}`)
+					const active = document.activeElement
+					if (last === null || (active !== null && active !== document.body)) return
+					const row = rows()[now.indexOf(last.id)]
+					if (row !== undefined) {
+						;(last.handle ? row.querySelector<HTMLElement>("[data-row-handle]") : firstControl(row))?.focus()
+						return
+					}
+					const all = rows()
+					;(firstControl(all[Math.min(last.index, all.length - 1)]) ?? node.querySelector<HTMLElement>("[data-rows-add]"))?.focus()
 				}
 				const observer = new MutationObserver(settleFocus)
 				observer.observe(node, { childList: true, subtree: true })
+				const focusin = (event: FocusEvent) => {
+					const target = event.target instanceof HTMLElement ? event.target : null
+					const row = target?.closest<HTMLElement>("[data-row-id]")
+					if (row == null) return
+					last = { id: row.dataset["rowId"] ?? "", handle: target!.hasAttribute("data-row-handle"), index: rows().indexOf(row) }
+				}
+				const arm = (event: Event) => {
+					if (event instanceof KeyboardEvent && event.key !== "Enter" && event.key !== " ") return
+					const target = event.target instanceof HTMLElement ? event.target : null
+					if (target?.closest("[data-rows-add]") != null) addArmed = performance.now()
+				}
 
 				const keydown = (event: KeyboardEvent) => {
+					arm(event)
 					const handle = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>("[data-row-handle]") : null
 					if (handle === null || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return
 					event.preventDefault()
@@ -174,24 +198,11 @@ const ManageRows = Mount.makeStream("RepeatingFields.ManageRows", { args: { noun
 					const from = all.findIndex((row) => row.dataset["rowId"] === id)
 					const to = from + (event.key === "ArrowUp" ? -1 : 1)
 					if (from < 0 || to < 0 || to >= all.length) {
-						say(to < 0 ? `Already first` : `Already last`)
+						say(to < 0 ? "Already first" : "Already last")
 						return
 					}
-					pending = { kind: "handle", id }
 					say(`Moved ${noun} ${from + 1} to position ${to + 1} of ${all.length}`)
 					Queue.offerUnsafe(queue, { id, to })
-				}
-				const click = (event: MouseEvent) => {
-					const target = event.target instanceof HTMLElement ? event.target : null
-					const remove = target?.closest<HTMLElement>("[data-row-remove]")
-					if (remove != null && !remove.hasAttribute("disabled")) {
-						const index = rows().findIndex((row) => row.contains(remove))
-						pending = { kind: "after-remove", index }
-						say(`Removed ${noun} ${index + 1}`)
-						return
-					}
-					const add = target?.closest<HTMLElement>("[data-rows-add]")
-					if (add != null && !add.hasAttribute("disabled")) pending = { kind: "added", count: rows().length }
 				}
 
 				// --- dragging
@@ -215,7 +226,6 @@ const ManageRows = Mount.makeStream("RepeatingFields.ManageRows", { args: { noun
 					}
 					row.removeAttribute("data-dragging")
 					if (commit && to !== from) {
-						pending = { kind: "handle", id }
 						say(`Moved ${noun} ${from + 1} to position ${to + 1} of ${rows().length}`)
 						Queue.offerUnsafe(queue, { id, to })
 					}
@@ -266,7 +276,8 @@ const ManageRows = Mount.makeStream("RepeatingFields.ManageRows", { args: { noun
 					end(false)
 				}
 				node.addEventListener("keydown", keydown)
-				node.addEventListener("click", click, { capture: true })
+				node.addEventListener("focusin", focusin)
+				node.addEventListener("pointerdown", arm, { capture: true })
 				node.addEventListener("pointerdown", pointerdown)
 				node.addEventListener("pointermove", pointermove)
 				node.addEventListener("pointerup", pointerup)
@@ -275,7 +286,8 @@ const ManageRows = Mount.makeStream("RepeatingFields.ManageRows", { args: { noun
 				return () => {
 					observer.disconnect()
 					node.removeEventListener("keydown", keydown)
-					node.removeEventListener("click", click, { capture: true })
+					node.removeEventListener("focusin", focusin)
+					node.removeEventListener("pointerdown", arm, { capture: true })
 					node.removeEventListener("pointerdown", pointerdown)
 					node.removeEventListener("pointermove", pointermove)
 					node.removeEventListener("pointerup", pointerup)
