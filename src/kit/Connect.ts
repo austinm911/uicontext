@@ -544,6 +544,8 @@ export const ConnectorCard = Html.component({
 				confirming &&
 					h.div
 						.attrs({ role: "group", "aria-label": `Disconnect ${props.name}?`, ...sx(styles.confirm) })
+						// Escape keeps it, as the Keep button does
+						.on("keydown", ({ key }) => (key === "Escape" ? ConnectorCardMessage.ClickedKeep() : undefined), { preventDefault: true })
 						.children(
 							h.p
 								.attrs(sx(styles.confirmText))
