@@ -203,7 +203,9 @@ it("sorts, hides a field and asks for a new field from its menus", async () => {
 	dispose = mounted.dispose
 	await until(() => buttonIn(mounted.root, /^Sort/) !== undefined, "the Sort menu")
 	await userEvent.click(buttonIn(mounted.root, /^Sort/)!)
-	await userEvent.click(await menuItem("Value"))
+	// the Sort panel adds a level from its "Add a sort" list
+	await until(() => document.querySelector('select[aria-label="Add a sort"]') !== null, "the Sort panel")
+	await userEvent.selectOptions(document.querySelector<HTMLSelectElement>('select[aria-label="Add a sort"]')!, "value")
 	await until(() => shownView(mounted.root).sort[0]?.key === "value", "sorted by value")
 	await userEvent.keyboard("{Escape}")
 	await until(() => buttonIn(mounted.root, /^Sort: Value/) !== undefined, "the button shows the sort")

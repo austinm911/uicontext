@@ -675,8 +675,13 @@ export const Calendar = Html.component({
 				"aria-busy": shown._tag === "Pending" ? "true" : undefined,
 				...look,
 			}
-			const keys = ({ key, alt, ctrl, meta }: Html.KeyPayload) =>
-				movable && alt && !ctrl && !meta && CHIP_KEYS.has(key) ? CalendarMessage.PressedChipKey({ item: item.id, key }) : undefined
+			// a chip's own handler keeps its keys from the calendar's, so it pages the month itself
+			const keys = ({ key, shift, alt, ctrl, meta }: Html.KeyPayload) =>
+				movable && alt && !ctrl && !meta && CHIP_KEYS.has(key)
+					? CalendarMessage.PressedChipKey({ item: item.id, key })
+					: (key === "PageUp" || key === "PageDown") && !alt && !ctrl && !meta
+						? CalendarMessage.PressedPageKey({ key, shift })
+						: undefined
 			const drag = <B extends { draggable: (data: Readonly<Record<string, string>>) => B }>(b: B) =>
 				movable && !agenda ? b.draggable({ [DRAG_TYPE]: item.id }) : b
 			return item.href === undefined
