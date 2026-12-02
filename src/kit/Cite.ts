@@ -1,6 +1,7 @@
+import { Component, Mount } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema, Stream } from "effect"
 import { sx } from "../Sx.ts"
 import { Prose } from "./Prose.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
@@ -45,6 +46,41 @@ const KIND_MARK = new Map([
 	["code", "‹›"],
 	["issue", "◎"],
 ])
+
+const shownHover = ":hover:not([data-dismissed])"
+const shownFocus = ":focus-within:not([data-dismissed])"
+
+/**
+ * Escape hides a chip's source card while the pointer or focus is still on it, as a hover card must
+ * allow; it shows again once the pointer leaves and comes back, or focus moves away and returns.
+ */
+const DismissCard = Mount.makeStream("Cite.DismissCard", {}, (node: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const keydown = (event: KeyboardEvent) => {
+					if (event.key !== "Escape" || event.defaultPrevented || node.hasAttribute("data-dismissed")) return
+					if (!node.matches(":hover, :focus-within")) return
+					node.setAttribute("data-dismissed", "")
+					event.preventDefault()
+				}
+				const reset = () => node.removeAttribute("data-dismissed")
+				const left = (event: FocusEvent) => {
+					if (!(event.relatedTarget instanceof Node && node.contains(event.relatedTarget))) reset()
+				}
+				document.addEventListener("keydown", keydown)
+				node.addEventListener("pointerleave", reset)
+				node.addEventListener("focusout", left)
+				return () => {
+					document.removeEventListener("keydown", keydown)
+					node.removeEventListener("pointerleave", reset)
+					node.removeEventListener("focusout", left)
+				}
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	),
+)
 
 const styles = stylex.create({
 	chip: {
@@ -109,9 +145,10 @@ const styles = stylex.create({
 		whiteSpace: "normal",
 		textAlign: "start",
 		pointerEvents: "none",
-		visibility: { default: "hidden", [stylex.when.ancestor(":hover", citeHost)]: "visible", [stylex.when.ancestor(":focus-within", citeHost)]: "visible" },
-		opacity: { default: 0, [stylex.when.ancestor(":hover", citeHost)]: 1, [stylex.when.ancestor(":focus-within", citeHost)]: 1 },
-		translate: { default: "0 2px", [stylex.when.ancestor(":hover", citeHost)]: "0 0", [stylex.when.ancestor(":focus-within", citeHost)]: "0 0" },
+		// shown while its chip is hovered or focused, unless Escape dismissed it (`DismissCard`)
+		visibility: { default: "hidden", [stylex.when.ancestor(shownHover, citeHost)]: "visible", [stylex.when.ancestor(shownFocus, citeHost)]: "visible" },
+		opacity: { default: 0, [stylex.when.ancestor(shownHover, citeHost)]: 1, [stylex.when.ancestor(shownFocus, citeHost)]: 1 },
+		translate: { default: "0 2px", [stylex.when.ancestor(shownHover, citeHost)]: "0 0", [stylex.when.ancestor(shownFocus, citeHost)]: "0 0" },
 		transitionProperty: "opacity, translate, visibility",
 		transitionDuration: motion.fast,
 		transitionDelay: { default: "0s", [stylex.when.ancestor(":hover", citeHost)]: "120ms" },
@@ -195,6 +232,7 @@ export const CiteChip = <M>(h: Html.H<M>, citation: Citation, options: CiteOptio
 	})()
 	return h.span
 		.attrs(sx(styles.frame, citeHost))
+		.onMount(DismissCard({}).pipe(Mount.map(() => Component.noop)))
 		.children(
 			chip,
 			h.span
