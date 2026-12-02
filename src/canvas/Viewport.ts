@@ -1181,6 +1181,8 @@ const styles = stylex.create({
 		top: { default: "auto", "@container (max-width: 640px)": space.lg },
 		display: "flex",
 		alignItems: "flex-end",
+		// stacked, so the corner stays narrow beside a centred toolbar
+		flexDirection: "column",
 		gap: space.md,
 		pointerEvents: "none",
 	},
@@ -1213,6 +1215,7 @@ const styles = stylex.create({
 	},
 	minimap: {
 		display: { default: "block", "@container (max-width: 560px)": "none" },
+		overflow: "hidden",
 		width: 176,
 		height: 120,
 		borderRadius: radius.md,

@@ -80,7 +80,7 @@ describe("whiteboard", () => {
 		await userEvent.hover(canvas)
 		await userEvent.keyboard("s")
 		await until(() => canvas.getAttribute("data-tool") === "sticky", "the sticky tool is picked")
-		await userEvent.click(canvas, { position: { x: 900, y: 120 } })
+		await userEvent.click(canvas, { position: { x: 600, y: 120 } })
 		const editor = await find<HTMLTextAreaElement>(root, "[data-canvas] textarea")
 		await until(() => document.activeElement === editor, "the note takes focus")
 		await userEvent.keyboard("Ship the streak widget")
