@@ -41,6 +41,10 @@ export const previews = {
 	"command-menu": Component.lazy("IssueCommands", () => import("./command-menu.ts").then((m) => m.IssueCommands)),
 	runs: Component.lazy("AutomationRuns", () => import("./runs.ts").then((m) => m.AutomationRuns)),
 	"runs-detail": Component.lazy("FailedRun", () => import("./runs-detail.ts").then((m) => m.FailedRun)),
+	"spec-page": Component.lazy("SpecPage", () => import("./spec-page.ts").then((m) => m.SpecPage)),
+	"page-tree": Component.lazy("WorkspacePages", () => import("./page-tree.ts").then((m) => m.WorkspacePages)),
+	breadcrumbs: Component.lazy("DeepTrail", () => import("./breadcrumbs.ts").then((m) => m.DeepTrail)),
+	"page-title": Component.lazy("NewPage", () => import("./page-title.ts").then((m) => m.NewPage)),
 }
 export type ExampleId = keyof typeof previews
 
@@ -73,6 +77,17 @@ export const examples: Readonly<Record<string, ReadonlyArray<ExampleVariant & { 
 		{ id: "runs", label: "History" },
 		{ id: "runs-detail", label: "Run detail" },
 	],
+	editor: [{ id: "spec-page", label: "A spec page" }],
+	"page-tree": [{ id: "page-tree", label: "With breadcrumbs" }],
+	breadcrumbs: [
+		{ id: "breadcrumbs", label: "A deep page" },
+		{ id: "page-tree", label: "Following the tree" },
+	],
+	"page-title": [
+		{ id: "page-title", label: "A new page" },
+		{ id: "spec-page", label: "With properties" },
+	],
+	"inline-database": [{ id: "spec-page", label: "In a page" }],
 }
 
 export const examplesOf = (slug: string) => (Object.hasOwn(examples, slug) ? examples[slug] : undefined)

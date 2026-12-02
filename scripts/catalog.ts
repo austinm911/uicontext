@@ -43,6 +43,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"route-nav": ["Route Tabs", "A row of links between the pages of one section.", "src/kit/RouteNav.ts"],
 		"account-menu": ["Account Menu", "Switch accounts and workspaces, and reach settings and sign-out.", "src/kit/AccountMenu.ts"],
 		search: ["Search", "A search field with results and recent searches.", "src/kit/Search.ts"],
+		breadcrumbs: ["Breadcrumbs", "Where a page sits in its tree, with each step a link and a long trail folded.", "src/kit/Breadcrumbs.ts"],
 	},
 	Records: {
 		table: ["Data Grid", "A spreadsheet-like grid for editing records, with typed columns, sorting and grouping.", "src/kit/Table.ts"],
@@ -62,6 +63,9 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		prose: ["Markdown", "Renders Markdown with readable type.", "src/kit/Prose.ts"],
 		diff: ["Diff", "Added and removed lines in a change, side by side or inline.", "src/kit/Diff.ts"],
 		cite: ["Citations", "Numbered references in text, with the source on hover.", "src/kit/Cite.ts"],
+		"page-tree": ["Page Tree", "Nested pages in favorites, workspace and private sections that you open, drag, rename and add to.", "src/kit/PageTree.ts"],
+		"page-title": ["Page Title", "A document's big title, icon, cover and properties.", "src/kit/PageTitle.ts"],
+		"inline-database": ["Inline Database", "A view of records inside a document, with its title and a switcher between its views.", "src/kit/InlineDatabase.ts"],
 	},
 	Collaboration: {
 		comments: ["Comments", "Threaded comments on a record or a document.", "src/kit/Comments.ts"],

@@ -129,7 +129,8 @@ System States), Copy Button.
 Timeline, Record Detail (was Detail Panel), Fields (was Properties), View Toolbar (was Filters),
 Form View *(new)*, Field Editor *(new)*, Peek *(new)*.
 
-**Documents**: Editor, Document Blocks (was Blocks), Markdown (was Prose), Page Tree *(new)*, Diff,
+**Documents**: Editor, Document Blocks (was Blocks), Markdown (was Prose), Page Tree *(new)*, Page Title
+*(new)*, Inline Database *(new)*, Diff,
 Citations.
 
 **Collaboration**: Comments, Activity Feed, Attribution, Sharing, Presence *(new)*.
