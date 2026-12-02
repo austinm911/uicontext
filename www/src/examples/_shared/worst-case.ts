@@ -1,9 +1,12 @@
 import type { ActivityEntry } from "../../../../src/kit/Activity.ts"
+import type { ChannelMessage } from "../../../../src/kit/Channel.ts"
 import type { CommentThread } from "../../../../src/kit/Comments.ts"
 import type { InboxItem } from "../../../../src/kit/Inbox.ts"
 import type { Member } from "../../../../src/kit/Members.ts"
+import type { TreePage } from "../../../../src/kit/PageTree.ts"
 import type { Item } from "../../../../src/kit/Property.ts"
 import type { RunSummary } from "../../../../src/kit/Runs.ts"
+import type { SearchResult } from "../../../../src/kit/Search.ts"
 import type { ThreadMessage } from "../../../../src/kit/Thread.ts"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 
@@ -106,4 +109,30 @@ export const worstInbox: ReadonlyArray<InboxItem> = [
 	{ id: "wi1", prefix: "ENG-10482", title: longTitle, summary: `${christopher.name} mentioned you: forward it to ${longEmail}`, actor: christopher, href: "/issues/w1", at: "2026-12-01T11:00:00Z", read: false, needsYou: true, actions: [{ id: "approve", label: "Approve refund", tone: "accent" }, { id: "decline", label: "Decline", tone: "danger" }] },
 	{ id: "wi2", title: "x", summary: "", href: "/issues/w2", at: "2023-01-01T00:00:00Z", read: true },
 	{ id: "wi3", title: germanLabel, summary: "我来看看发票模板。", actor: fox, href: "/issues/w3", at: "2026-11-30T11:00:00Z", read: false },
+]
+
+export const worstChannel: ReadonlyArray<ChannelMessage> = [
+	{
+		id: "wch1",
+		actor: christopher,
+		at: "2026-11-30T17:52:00Z",
+		body: `Heads up: forward escalations to ${longEmail}`,
+		replies: { count: 1, participants: [jo], lastAt: "2026-11-30T18:00:00Z" },
+		reactions: [{ emoji: "👀", count: 1284, mine: false, names: [aleksandra.name] }],
+	},
+	{ id: "wch2", actor: bot, onBehalfOf: aleksandra, at: "2026-12-01T09:43:00Z", body: "Found 1,284 invoices with the name cut off." },
+	{ id: "wch3", actor: fox, at: "2026-12-01T09:46:00Z", body: germanLabel },
+]
+
+export const worstPages: ReadonlyArray<TreePage> = [
+	{ id: "p1", title: longTitle, icon: "🧾" },
+	{ id: "p2", title: germanLabel, parent: "p1" },
+	{ id: "p3", title: "x" },
+	{ id: "p4", title: "王秀英的会议记录" },
+]
+
+export const worstResults: ReadonlyArray<SearchResult> = [
+	{ id: "s1", title: longTitle, snippet: `…forward it to ${longEmail} before…`, path: `Northwind Industries Holdings › ${germanLabel}`, source: "Pages", meta: "Edited 3 years ago" },
+	{ id: "s2", title: longUrl, source: "Messages" },
+	{ id: "s3", title: "x" },
 ]

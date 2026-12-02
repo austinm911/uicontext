@@ -14,7 +14,11 @@ import { IssueComments } from "../../www/src/examples/comments/usage.ts"
 import { MyInbox } from "../../www/src/examples/inbox/usage.ts"
 import { TaskList } from "../../www/src/examples/list/usage.ts"
 import { TeamMembers } from "../../www/src/examples/members/usage.ts"
+import { TriageChannel } from "../../www/src/examples/channel/usage.ts"
+import { Pages } from "../../www/src/examples/page-tree/usage.ts"
 import { InvoiceSyncRuns } from "../../www/src/examples/runs/usage.ts"
+import { WorkspaceSearch } from "../../www/src/examples/search/usage.ts"
+import { Tasks } from "../../www/src/examples/table/usage.ts"
 import { IssueThread } from "../../www/src/examples/thread/usage.ts"
 import { issueFields } from "../../www/src/examples/_shared/issues.ts"
 import {
@@ -22,15 +26,19 @@ import {
 	longTitle,
 	worstActivity,
 	worstActors,
+	worstChannel,
 	worstComments,
 	worstInbox,
 	worstIssues,
 	worstMembers,
 	worstMessages,
 	worstNow,
+	worstPages,
 	worstPeople,
+	worstResults,
 	worstRuns,
 } from "../../www/src/examples/_shared/worst-case.ts"
+import { viewOf } from "../../src/domain/Record.ts"
 import { find, mount } from "./harness.ts"
 
 // The record, people and conversation components with the worst realistic data, at their real
@@ -53,6 +61,10 @@ const cases: ReadonlyArray<readonly [name: string, width: number, view: (h: any)
 	["Members", 560, (h) => TeamMembers(h, worstMembers, null)],
 	["Runs", 760, (h) => InvoiceSyncRuns(h, worstRuns, null)],
 	["Inbox", 640, (h) => MyInbox(h, worstInbox)],
+	["Table", 900, (h) => Tasks(h, { tasks: worstIssues, fields, view: viewOf({}, "table"), outcomes: [] })],
+	["Channel", 640, (h) => TriageChannel(h, worstChannel)],
+	["Page tree", 260, (h) => Pages(h, worstPages, "p2")],
+	["Search", 560, (h) => WorkspaceSearch(h, "invoice", worstResults)],
 	[
 		"Tabs",
 		480,
