@@ -12,7 +12,8 @@ const narrow = "@container (max-width: 560px)"
 
 const styles = stylex.create({
 	site: { containerType: "inline-size", display: "flex", flexDirection: "column", minHeight: "100%", backgroundColor: color.panel, color: color.fg, fontSize: font.sm },
-	bar: { display: "flex", alignItems: "center", gap: space.lg, minHeight: 44, paddingInline: space.lg, color: "#fff", fontWeight: 600 },
+	// a site keeps its colour in both themes; its text takes the panel's, which contrasts with either
+	bar: { display: "flex", alignItems: "center", gap: space.lg, minHeight: 44, paddingInline: space.lg, color: color.panel, fontWeight: 600 },
 	mailBar: { backgroundColor: choice.blue },
 	ledgerBar: { backgroundColor: choice.indigo },
 	bankBar: { backgroundColor: choice.green },
