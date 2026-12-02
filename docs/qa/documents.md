@@ -53,3 +53,21 @@ Resizing pictures and embedding a picture by link.
 | Read-only page with a collapsed toggle: click, Enter, Tab + Space | **could not be opened**: an `aria-hidden` arrow and hidden siblings | toggles render as `details`/`summary` with their nested blocks inside; the arrow turns when open |
 | Image blocks | — | `figure` with `img` (lazy, sized) and `figcaption` |
 | Code block language | raw id ("ts") | language name ("TypeScript") |
+
+## Page Tree (`src/kit/PageTree.ts`)
+
+| Interaction | Result before | Fix |
+| --- | --- | --- |
+| Arrow keys, Home, End, typeahead `r`, ArrowRight opens, ArrowLeft closes then goes to parent | correct within each section | — |
+| F2, select all, type, Enter | renames | — |
+| F2, clear the title, Enter | **sent an empty title** | refused: the page keeps its title (`BlurredRename`/`PressedRenameKey`) |
+| Drag a page onto a closed page's middle and wait | nothing opened, so its subpages couldn't take the drop | opens after 600 ms (`WaitBeforeExpand`, `CompletedHoverWait`) |
+| Drag a page onto itself or into its own subpage | drop line shown, then a refused move | no drop place shown (`DraggedOver` checks `moveProblem`) |
+| Drag before a sibling, inside a closed page | moves; auto-expands | — |
+| 2,000-page workspace: 20 ArrowDown, expand | 15 ms a key, 66 ms to expand; menus built from one index | `childrenIndex` pushes in place, `descendantsOf`, ancestors from a shared map (was quadratic) |
+| 390px, touch | rows 26px, actions only on hover | rows 40px, actions always shown without hover, 32px buttons |
+| Back and forward | a half-done rename or drag came back | `restore` clears `drop`, `dragging`, `renaming` |
+| Dark theme at 390px | readable | — |
+
+Tests: `test/page-tree.test.ts` (empty title, drop refusal, hover-open and its cancel, linear menus
+on a large tree).

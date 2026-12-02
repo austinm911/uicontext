@@ -2,7 +2,7 @@ import { Effect } from "effect"
 import { HtmlCommand } from "@effect/ui/html"
 import { Story } from "@effect/ui/testing"
 import { describe, expect, it } from "vitest"
-import { childrenIndex, descendantsOf, pageMenuEntries, PageTree, PageTreeEvents, PageTreeMessage, type TreePage } from "../src/kit/PageTree.ts"
+import { childrenIndex, descendantsOf, pageMenuEntries, PageTree, PageTreeEvents, PageTreeMessage, type TreePage, WaitBeforeExpand } from "../src/kit/PageTree.ts"
 
 // The page tree: renames that would empty a title, drags that can't land, opening a page a drag
 // rests on, and staying linear on a large tree.
@@ -25,7 +25,8 @@ describe("PageTree", () => {
 			s.send(PageTreeMessage.PressedRowKey({ key: "workspace:design", press: "F2" }))
 			s.resolve(HtmlCommand.Select, { found: true })
 			s.send(PageTreeMessage.UpdatedRename({ value: "   " }))
-			s.send(PageTreeMessage.PressedRenameKey({ press: "Enter" })).emittedNothing()
+			s.send(PageTreeMessage.PressedRenameKey({ press: "Enter" }))
+			expect(s.current.emitted).toEqual([])
 			s.resolve(HtmlCommand.Focus, { found: true })
 			expect(s.model.renaming).toBeNull()
 		}))
@@ -50,16 +51,18 @@ describe("PageTree", () => {
 			s.send(PageTreeMessage.StartedDrag({ page: "design" }))
 			s.send(PageTreeMessage.DraggedOver({ key: "workspace:product/research", y: 15, height: 30 }))
 			expect(s.model.drop).toEqual({ key: "workspace:product/research", place: "inside" })
-			s.send(PageTreeMessage.CompletedHoverWait({ key: "workspace:product/research" })).emitted(PageTreeEvents.Expanded({ page: "research" }))
+			s.resolve(WaitBeforeExpand, PageTreeMessage.CompletedHoverWait({ key: "workspace:product/research" }))
+			s.emitted(PageTreeEvents.Expanded({ page: "research" }))
 			expect(s.model.expanded).toContain("workspace:product/research")
 		}))
 
 	it("doesn't open a page the drag already left", () =>
 		story((s) => {
-			s.send(PageTreeMessage.StartedDrag({ page: "design" }))
-			s.send(PageTreeMessage.DraggedOver({ key: "workspace:product/research", y: 15, height: 30 }))
-			s.send(PageTreeMessage.LeftDrop({ key: "workspace:product/research" }))
-			s.send(PageTreeMessage.CompletedHoverWait({ key: "workspace:product/research" })).emittedNothing()
+			// the drag moved on before the wait ended: no drop place inside the page any more
+			s.given({ ...s.model, dragging: "design", drop: null })
+			s.send(PageTreeMessage.CompletedHoverWait({ key: "workspace:product/research" }))
+			expect(s.current.emitted).toEqual([])
+			expect(s.model.expanded).not.toContain("workspace:product/research")
 		}))
 
 	it("finds subpages and builds menus in linear time on a large tree", () => {

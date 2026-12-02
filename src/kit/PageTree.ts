@@ -391,7 +391,7 @@ const FollowFocus = Mount.make("PageTree.FollowFocus", { args: { want: Schema.Bo
 const DRAG_TYPE = "application/x-page"
 
 /** How long a drag rests on a closed page before it opens to show its subpages. */
-const WaitBeforeExpand = Command.make("PageTree.WaitBeforeExpand", { args: { key: Schema.String } }, ({ key }) =>
+export const WaitBeforeExpand = Command.make("PageTree.WaitBeforeExpand", { args: { key: Schema.String } }, ({ key }) =>
 	Effect.sleep("600 millis").pipe(Effect.as(PageTreeMessage.CompletedHoverWait({ key }))),
 )
 
