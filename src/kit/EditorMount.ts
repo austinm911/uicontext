@@ -1687,6 +1687,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const linking = lower === "k" && !event.shiftKey ? read() : null
 		if (linking !== null && (!isCollapsed(linking) || linkAt(doc, linking.focus) !== undefined)) {
 			event.preventDefault()
+			syncSelection()
 			report({ _tag: "PressedShortcut", shortcut: "link" })
 			return
 		}
@@ -2003,24 +2004,35 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		placeholders()
 	})
 
+	// The selection is read once a frame after it changes. A shortcut that acts on it (Mod+K) can come
+	// sooner than that frame, so it flushes the pending read first.
+	const syncSelection = () => {
+		if (frame === 0) return
+		cancelAnimationFrame(frame)
+		frame = 0
+		readSelection()
+	}
+	const readSelection = () => {
+		const sel = read()
+		if (sel === null) return
+		// keep the caret inside a block's text, not beside it
+		const anchor = document.getSelection()?.anchorNode ?? null
+		if (isCollapsed(sel) && anchor !== null && root.contains(anchor)) {
+			const container = containerOf(sel.anchor.block)
+			const block = byId.get(sel.anchor.block)
+			if (container !== null && block !== undefined && isTextBlock(block) && !container.contains(anchor)) write(sel)
+		}
+		if (JSON.stringify(sel) === JSON.stringify(selection) && focused) return
+		if (JSON.stringify(sel) !== JSON.stringify(selection)) pendingMarks = null
+		selection = sel
+		report({ _tag: "Selected", selection: sel })
+		follow()
+	}
 	on(document, "selectionchange", () => {
 		if (frame !== 0) return
 		frame = requestAnimationFrame(() => {
 			frame = 0
-			const sel = read()
-			if (sel === null) return
-			// keep the caret inside a block's text, not beside it
-			const anchor = document.getSelection()?.anchorNode ?? null
-			if (isCollapsed(sel) && anchor !== null && root.contains(anchor)) {
-				const container = containerOf(sel.anchor.block)
-				const block = byId.get(sel.anchor.block)
-				if (container !== null && block !== undefined && isTextBlock(block) && !container.contains(anchor)) write(sel)
-			}
-			if (JSON.stringify(sel) === JSON.stringify(selection) && focused) return
-			if (JSON.stringify(sel) !== JSON.stringify(selection)) pendingMarks = null
-			selection = sel
-			report({ _tag: "Selected", selection: sel })
-			follow()
+			readSelection()
 		})
 	})
 	// a part is placed as it opens (the host shows popovers after the Mount hears its args)
