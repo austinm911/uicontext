@@ -63,8 +63,11 @@ it("keeps an invitation out of share logs while copying the invitation and ordin
 		expect(writeText.mock.calls).toEqual([[invite], [link]])
 		const frames = encodedLog(root)
 		expect(frames.filter((entry) => entry._tag === "CommandStarted").map((entry) => entry.name)).toEqual([
+			// each copy, then the wait before "Link copied" goes away
 			"Share.copyLink",
+			"Share.waitAfterCopy",
 			"Share.copyLink",
+			"Share.waitAfterCopy",
 		])
 		const encoded = JSON.stringify(frames)
 		expect(encoded.includes(invite)).toBe(false)
