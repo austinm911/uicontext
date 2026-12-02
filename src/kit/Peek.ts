@@ -84,15 +84,6 @@ export const peekKey = <M>(
 	return by === undefined || options.onStep === undefined ? undefined : options.onStep(by)
 }
 
-/**
- * Deprecated: the sheet now hears j and k itself (see `peekKey`), so views need no subscription.
- * Kept until every view drops it; it listens to nothing.
- *
- * The document keys an open peek steps with, for a view's `subscriptions`: j, k and the arrows, unless
- * an element took the key first (the body's own handler, a text field). Nothing listens while it's closed.
- */
-export const PeekKeys = <M>(_open: boolean, _onStep: (by: 1 | -1) => M): false => false
-
 export const Peek = <M>(h: Html.H<M>, options: PeekOptions<M>) => {
 	const record = options.record
 	const read = (key: string) =>

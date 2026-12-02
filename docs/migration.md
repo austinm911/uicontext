@@ -116,6 +116,50 @@ Nothing was renamed. These additions change what a caller of the Editor writes:
 | Blocks | `BlockType` adds `"database"`; `Block` adds `color`; `MentionRef` adds `icon` | a `switch` over `BlockType` adds the case |
 | Menu | `size` adds `"xs"` | none |
 
+## Record views
+
+Every record view now takes the same input and emits the same events (contract 2), so a Data Grid
+becomes a Board by changing `view.layout`. The input is `records`, `fields` and `view`. A `view` is
+a `View` from `domain/Record.ts`, or any part of one (`ViewInput`): its layout, filter, sort,
+grouping, hidden fields, field order, column widths, and the date, cover and form settings a layout
+needs. The events are `RecordViewEvents`: `RequestedEdit`, `RequestedOpen`, `RequestedCreate`,
+`RequestedAction`, `RequestedReorder`, `RequestedView` and `Selected`. A layout that can't do one
+of these never emits it, so one set of handlers fits every layout. Views apply `view.filter` and
+`view.sort` themselves, and every change a person makes to how records show (sorting, resizing,
+hiding a field) arrives as `RequestedView` carrying the whole next view.
+
+Saved views keep a whole `View`, not only its filter.
+
+| Component | Old | New |
+| --- | --- | --- |
+| List, Data Grid (Table), Board, Calendar, Gallery, Timeline | `items`, `properties` | `records`, `fields` |
+| Record Detail (Detail) | `item`, `properties` | `record`, `fields` |
+| List, Data Grid, Board | `sort: Sort \| null` | `view.sort: Sort[]` (several keys, applied in order) |
+| List, Data Grid, Board | `groupBy` | `view.groupBy` |
+| Data Grid | `columns: [{ key, width }]` | `view.order`, `view.hidden`, `view.widths` |
+| Data Grid | `RequestedSort { sort }`, `ResizedColumn { key, width }` | `RequestedView { view }` |
+| Data Grid | Model `widths` | `view.widths`, which the app passes back |
+| Board | `hidden` (column values to leave out) | `hiddenColumns`; `view.hidden` now hides fields on cards |
+| Calendar | `dateKey` | `view.start` |
+| Timeline | `start`, `end` | `view.start`, `view.end` |
+| Gallery | `cover`; `fields` (how many fields a card shows) | `view.cover`; `cardFields` |
+| List | `RequestedCreate {}` | `RequestedCreate { group?: string }` (from a group's "+") |
+| Data Grid | `RequestedCreate { group?: string \| null }` | `RequestedCreate { group?: string }` |
+| Board | `RequestedCreate { group: string }` | `RequestedCreate { group?: string }` |
+| Record Detail | `RequestedAction { action, item }` | `RequestedAction { action, items: [id] }` |
+| List, Board | Space selects | `x` selects; Space opens Peek (Space still toggles a checkbox cell) |
+| All record views | snapshot `rows` (List), titles without a prefix | snapshot `records`; titles read `prefix title` |
+| FilterBar | `SavedView { id, label, filter, shared? }` | `SavedView { id, label, view: View, shared? }` |
+| FilterBar | `RequestedSaveView { view, label, filter }` | `RequestedSaveView { view, label, config: View }`; new `current` prop for the rest of the view |
+| Filter | `FilterOperator`, `Condition`, `Filter`, `SavedView` defined here | from `domain/Record.ts` (still re-exported) |
+
+New in the family: the View Toolbar (`ViewToolbar` in `kit/Filter.ts`), the Field Editor, the Form
+View (the `form` layout), Peek, and the field kinds `email`, `phone`, `rating`, `attachment`,
+`relation`, `rollup` and `formula`. List, Board and Data Grid share a keymap (`kit/RecordKeys.ts`):
+`j`/`k` move, `x` selects, Space peeks, Enter opens, and the single keys an app passes as
+`shortcuts` open a field's picker on the focused or selected records. A refused edit rolls back and
+posts a toast through the nearest `ToastProvider`.
+
 ## Kept separate
 
 These look like statuses but describe something other than an execution, so they keep their own

@@ -56,6 +56,9 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		detail: ["Record Detail", "One record's title, fields and actions, edited in place.", "src/kit/Detail.ts"],
 		property: ["Fields", "A record's fields as labels and values you can edit.", "src/kit/Property.ts"],
 		filter: ["View Toolbar", "Filter, sort and group the records a view shows.", "src/kit/Filter.ts"],
+		"form-view": ["Form View", "A public form made from a collection's fields, with validation and a thank-you state.", "src/kit/FormView.ts"],
+		"field-editor": ["Field Editor", "Create or change a field: its name, kind, choices and colors, number format, link or formula.", "src/kit/FieldEditor.ts"],
+		peek: ["Peek", "A record's preview beside the list, board or grid it came from, opened with Space.", "src/kit/Peek.ts"],
 	},
 	Documents: {
 		editor: ["Editor", "A block editor with a slash menu for headings, lists, to-dos and more.", "src/kit/Editor.ts"],
