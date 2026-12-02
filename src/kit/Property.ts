@@ -560,7 +560,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 	},
 	empty: { color: color.faint },
-	chips: { display: "inline-flex", alignItems: "center", gap: space.xs, minWidth: 0, overflow: "hidden" },
+	chips: { display: "inline-flex", alignItems: "center", gap: space.xs, minWidth: 0, maxWidth: "100%", overflow: "hidden" },
 	// a chip that doesn't fit shrinks and ends its label with an ellipsis, rather than being cut off
 	chip: {
 		display: "inline-flex",
