@@ -24,6 +24,7 @@ import { formatCount } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
 import { ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { collectionTouch } from "./collection.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { filterItems } from "./Filter.ts"
@@ -674,7 +675,7 @@ const styles = stylex.create({
 		position: "relative",
 		display: "inline-flex",
 		flexShrink: 0,
-		"::after": { content: '""', position: "absolute", inset: { default: -4, "@media (pointer: coarse)": -14 } },
+		"::after": { content: '""', position: "absolute", inset: collectionTouch.checkInset },
 	},
 	prefix: {
 		flexShrink: 0,

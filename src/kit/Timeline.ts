@@ -749,10 +749,10 @@ export const Timeline = Html.component({
 			},
 			ChoseScale: ({ scale }) => ((props.scale ?? "week") === scale ? $.model : $.emit(TimelineEvents.RequestedScale({ scale }))),
 			// the scale is a radio group: one tab stop, arrows pick and move focus along
-			ArrowedScale: ({ scale }) =>
-				((props.scale ?? "week") === scale ? $.model : $.emit(TimelineEvents.RequestedScale({ scale }))).run(
-					HtmlCommand.focus(ScaleButton.at(scale), () => Component.noop),
-				),
+			ArrowedScale: ({ scale }) => {
+				const focus = HtmlCommand.focus(ScaleButton.at(scale), () => Component.noop)
+				return (props.scale ?? "week") === scale ? $.run(focus) : $.emit(TimelineEvents.RequestedScale({ scale })).run(focus)
+			},
 			ClickedSchedule: ({ item }) => {
 				const row = rows.find((i) => i.id === item)
 				return row === undefined || lockedReason(props, row) !== undefined || spanOf(model, props, row) !== null

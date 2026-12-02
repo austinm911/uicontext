@@ -27,6 +27,7 @@ import { formatCount } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
 import { showToast, ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { collectionTouch } from "./collection.stylex.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { filterItems } from "./Filter.ts"
 import { Peek } from "./Peek.ts"
@@ -978,7 +979,7 @@ const styles = stylex.create({
 		animationName: `${inserted}, ${edgeFade}`,
 		animationDuration: "1ms, auto",
 		animationTimingFunction: "linear",
-		animationFillMode: "none, both",
+		animationFillMode: "both",
 		animationTimeline: "auto, scroll(self inline)",
 	},
 	table: {
@@ -1256,7 +1257,7 @@ const styles = stylex.create({
 	// a fingertip reaches the row's checkbox anywhere within 40px of it, not only on the 13px box
 	hit: {
 		position: "relative",
-		"::after": { content: '""', position: "absolute", inset: { default: -4, "@media (pointer: coarse)": -9 } },
+		"::after": { content: '""', position: "absolute", inset: collectionTouch.slotInset },
 	},
 	slotPart: { gridRow: "1", gridColumn: "1" },
 	rowNumber: {

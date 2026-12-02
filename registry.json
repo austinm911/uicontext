@@ -2830,6 +2830,11 @@
           "target": "~/src/ui/uicontext/components/kit/Table.ts"
         },
         {
+          "path": "src/kit/collection.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/collection.stylex.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -3020,6 +3025,11 @@
           "path": "src/kit/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/kit/collection.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/collection.stylex.ts"
         },
         {
           "path": "src/kit/hint.stylex.ts",
@@ -4589,6 +4599,11 @@
           "path": "src/kit/PageTree.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/PageTree.ts"
+        },
+        {
+          "path": "src/kit/pageTree.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/pageTree.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -12102,6 +12117,11 @@
           "target": "~/src/ui/uicontext/components/kit/cite.stylex.ts"
         },
         {
+          "path": "src/kit/collection.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/collection.stylex.ts"
+        },
+        {
           "path": "src/kit/editor.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/editor.stylex.ts"
@@ -12110,6 +12130,11 @@
           "path": "src/kit/hint.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
+        },
+        {
+          "path": "src/kit/pageTree.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/pageTree.stylex.ts"
         },
         {
           "path": "src/kit/persona.stylex.ts",
@@ -15667,6 +15692,11 @@
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
         },
         {
+          "path": "src/kit/collection.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/collection.stylex.ts"
+        },
+        {
           "path": "src/kit/editor.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/editor.stylex.ts"
@@ -16109,6 +16139,11 @@
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
         },
         {
+          "path": "src/kit/collection.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/collection.stylex.ts"
+        },
+        {
           "path": "src/kit/editor.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/editor.stylex.ts"
@@ -16117,6 +16152,11 @@
           "path": "src/kit/hint.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
+        },
+        {
+          "path": "src/kit/pageTree.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/pageTree.stylex.ts"
         },
         {
           "path": "src/templates/doc-workspace/App.ts",
@@ -17021,6 +17061,11 @@
           "path": "src/kit/appShell.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
+        },
+        {
+          "path": "src/kit/collection.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/collection.stylex.ts"
         },
         {
           "path": "src/kit/hint.stylex.ts",
