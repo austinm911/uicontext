@@ -737,7 +737,8 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 /* ---- Landing ----------------------------------------------------------------------------------- */
 
 .landing { width: min(100% - 2 * var(--gutter), 80rem); margin-inline: auto; display: grid; gap: clamp(4rem, 9vw, 7rem); }
-.hero { display: grid; justify-items: center; gap: 1.25rem; padding-top: clamp(3.5rem, 9vw, 6.5rem); text-align: center; }
+.landing > * { min-width: 0; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 1.25rem; padding-top: clamp(3.5rem, 9vw, 6.5rem); text-align: center; }
 .hero-pill {
 	display: inline-flex;
 	align-items: center;

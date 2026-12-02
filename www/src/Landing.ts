@@ -69,7 +69,7 @@ export const Landing = Html.component({
 			h.section.attrs({ class: "hero", "aria-labelledby": "hero-title" }).children(
 				h.a.attrs({ href: blocksHref, class: "hero-pill" }).children(
 					h.span.attr("class", "hero-pill-tag").children("New"),
-					"App templates for trackers, agents and databases",
+					"Templates for whole apps",
 					Icon(h, "right", 14),
 				),
 				h.h1.attr("id", "hero-title").children("Build the whole app, ", h.br, "agents included."),
