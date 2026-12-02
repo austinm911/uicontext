@@ -426,7 +426,7 @@ export const ToolRules = Html.component({
 					.attrs({
 						type: "search",
 						"aria-label": `Filter ${props.label}`,
-						placeholder: `Filter ${formatCount(props.rules.length, "tool", "tools", props.locale)}`,
+						placeholder: `Filter ${formatCount(props.rules.length, "tool")}`,
 						autocomplete: "off",
 						...sx(field.input, styles.filter),
 					})

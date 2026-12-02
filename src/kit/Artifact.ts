@@ -824,7 +824,7 @@ export const ArtifactViewer = Html.component({
 							: h.a.attrs({ href: safeHref(p.origin.href), ...sx(styles.meta, styles.origin) }).children(p.origin.label)),
 					h.span.attrs(sx(styles.spacer)),
 					(p.pendingEdits ?? 0) > 0 &&
-						h.span.attrs({ role: "status", ...sx(styles.meta) }).children(formatCount(p.pendingEdits, "unsaved edit")),
+						h.span.attrs({ role: "status", ...sx(styles.meta) }).children(formatCount(p.pendingEdits ?? 0, "unsaved edit")),
 					(p.pendingEdits ?? 0) > 0 && button(DISCARD, "ghost"),
 					(p.pendingEdits ?? 0) > 0 && button(SAVE, "solid"),
 				),

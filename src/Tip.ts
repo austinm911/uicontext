@@ -108,4 +108,5 @@ export const Tip = <M>(h: Html.H<M>, options: TipOptions<M>) =>
  * Tips that sit together, such as a toolbar's: the first waits for its hover delay, and the next one
  * the pointer reaches shows at once, without animating.
  */
-export const TipGroup = <M>(h: Html.H<M>, view: () => View.Input<M>) => TooltipProvider(h, { props: {}, view })
+export const TipGroup = <M>(h: Html.H<M>, view: Parameters<typeof TooltipProvider<M>>[1]["view"]) =>
+	TooltipProvider(h, { props: {}, view })
