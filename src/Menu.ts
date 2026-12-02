@@ -84,6 +84,11 @@ export const MenuProps = Schema.Struct({
 	align: Schema.optional(Schema.Literals(["start", "end"])),
 	/** the button can't open the menu */
 	disabled: Schema.optional(Schema.Boolean),
+	/**
+	 * false for a row's menu that its row opens from the keyboard (Shift+F10): the button leaves the
+	 * Tab order, so a long list isn't a Tab stop per row
+	 */
+	tabbable: Schema.optional(Schema.Boolean),
 })
 export type MenuProps = typeof MenuProps.Type
 
@@ -408,6 +413,7 @@ export const Menu = Html.component({
 						.trigger({ element: h.button })
 						.attrs({
 							"aria-label": props.iconOnly === true ? props.label : undefined,
+							tabindex: props.tabbable === false ? "-1" : undefined,
 							...sx(
 								...buttonStyle({
 									size: props.size === "xs" ? "sm" : (props.size ?? "md"),
