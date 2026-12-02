@@ -55,6 +55,7 @@ export const ChatPageMessage = UiSchema.TaggedEnum({
 	RequestedDeleteShare: {},
 	ClickedClosePreview: {},
 	ClickedDismissNotice: {},
+	ClickedCancelQueued: {},
 	StreamedAnswer: { id: Schema.String, chunk: Schema.Union([
 		Schema.TaggedStruct("Thinking", { text: Schema.String }),
 		Schema.TaggedStruct("Thought", { seconds: Schema.Number }),
@@ -215,6 +216,8 @@ const ChatPageModel = Schema.Struct({
 	shareBusy: Schema.Boolean,
 	preview: Schema.NullOr(Schema.Struct({ code: Schema.String, language: Schema.String })),
 	notice: Schema.NullOr(Schema.String),
+	/** what the person sent while an answer was still being written: it goes once that answer ends */
+	queued: Schema.NullOr(Schema.Struct({ text: Schema.String, files: Schema.Array(ComposerFile) })),
 })
 type ChatPageModel = typeof ChatPageModel.Type
 
@@ -267,6 +270,8 @@ const styles = stylex.create({
 		color: color.fg,
 		fontSize: font.sm,
 	},
+	queued: { display: "flex", alignItems: "center", gap: space.md, margin: 0, marginBottom: space.sm, paddingInline: space.lg, color: color.muted, fontSize: font.sm },
+	queuedText: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	iconButton: { width: { default: 32, "@media (pointer: coarse)": 40 }, height: { default: 32, "@media (pointer: coarse)": 40 }, paddingInline: 0 },
 	frameBox: { display: "block", width: "100%", height: "min(60dvh, 480px)", borderWidth: 0, borderRadius: radius.md, backgroundColor: "white" },
 	loading: { padding: space.xl },
@@ -382,10 +387,14 @@ export const ChatPageNoDeps = Html.component({
 	events: ChatPageEvents,
 	restore: (model) => ({ ...model, working: null, speaking: null, shareBusy: false, heard: "", preview: null }),
 }).make({
-	init: () => ({ working: null, picked: {}, rated: {}, model: null, sent: 0, latest: null, heard: "", speaking: null, shareBusy: false, preview: null, notice: null }),
+	init: () => ({ working: null, picked: {}, rated: {}, model: null, sent: 0, latest: null, heard: "", speaking: null, shareBusy: false, preview: null, notice: null, queued: null }),
 	subscriptions: ($) => [ChatPageAgent($)],
 	update: {
 		SentComposer: ($, { text, files }) => {
+			// sent while an answer streams: it waits its turn, as the composer said ("to queue")
+			if ($.model.working?.status === "running") {
+				return $.evolve({ queued: (q) => q === null ? { text, files } : { text: `${q.text}\n\n${text}`, files: [...q.files, ...files] } })
+			}
 			const next = ask($, text, pathEnd($), files)
 			return next === undefined ? $.model : $.set(next.model).run(...next.commands)
 		},
@@ -397,10 +406,18 @@ export const ChatPageNoDeps = Html.component({
 			const next = ask($, prompt, pathEnd($))
 			return next === undefined ? $.model : $.set(next.model).run(...next.commands)
 		},
-		RequestedStopComposer: ($) =>
-			$.model.working?.status !== "running"
-				? $.model
-				: $.evolve({ working: (w) => (w === null ? w : { ...w, status: "stopped" as const }) }).run(Command.interrupt(AskAssistant), RefreshChats.make()),
+		RequestedStopComposer: ($) => {
+			const w = $.model.working
+			if (w?.status !== "running") return $.model
+			const working = { ...w, status: "stopped" as const }
+			const stopped = $.evolve({ working }).run(Command.interrupt(AskAssistant), RefreshChats.make())
+			// a message queued behind the stopped answer goes now: stopping was making room for it
+			const queued = $.model.queued
+			if (queued === null) return stopped
+			const settled = { ...$, model: { ...$.model, working, queued: null } }
+			const next = ask(settled, queued.text, pathEnd(settled), queued.files)
+			return next === undefined ? stopped : $.set(next.model).run(Command.interrupt(AskAssistant), ...next.commands)
+		},
 		StreamedAnswer: ($, { id, chunk }) => {
 			const working = mapWorking($.model, id, (w) => {
 				if (w.status !== "running") return w
@@ -413,7 +430,15 @@ export const ChatPageNoDeps = Html.component({
 			})
 			return working === $.model.working ? $.model : $.evolve({ working })
 		},
-		CompletedAnswer: ($, { id }) => $.evolve({ working: mapWorking($.model, id, (w) => (w.status === "running" ? { ...w, status: "done" as const } : w)) }),
+		CompletedAnswer: ($, { id }) => {
+			const working = mapWorking($.model, id, (w) => (w.status === "running" ? { ...w, status: "done" as const } : w))
+			const queued = $.model.queued
+			if (queued === null || working?.status === "running") return $.evolve({ working })
+			const settled = { ...$, model: { ...$.model, working, queued: null } }
+			const next = ask(settled, queued.text, pathEnd(settled), queued.files)
+			return next === undefined ? $.evolve({ working, queued: null }) : $.set(next.model).run(...next.commands)
+		},
+		ClickedCancelQueued: ($) => $.evolve({ queued: null }),
 		RequestedActionThread: ($, { message, action, body, choice, reasons }) => {
 			const conversation = stored($)
 			const tree = treeOf(conversation, $.model)
@@ -546,6 +571,7 @@ export const ChatPageNoDeps = Html.component({
 				attachments: true,
 				dropAnywhere: true,
 				running,
+				busy: running,
 				autoFocus: true,
 				hints: false,
 			},
@@ -581,6 +607,10 @@ export const ChatPageNoDeps = Html.component({
 		const notice = model.notice !== null && h.p.key("notice").attrs({ role: "alert", ...sx(styles.notice) }).children(
 			model.notice,
 			Button(h, { size: "sm", emphasis: "ghost" }).on("click", ChatPageMessage.ClickedDismissNotice()).children("Dismiss"),
+		)
+		const queued = model.queued !== null && h.p.key("queued").attrs({ role: "status", ...sx(styles.queued) }).children(
+			h.span.attrs(sx(styles.queuedText)).children(`Sends next: ${model.queued.text}`),
+			Button(h, { size: "sm", emphasis: "ghost" }).on("click", ChatPageMessage.ClickedCancelQueued()).children("Cancel"),
 		)
 		const title = conversation?.title ?? (fresh ? "New chat" : "")
 		return h.div.attrs(sx(styles.page)).children(
@@ -622,6 +652,7 @@ export const ChatPageNoDeps = Html.component({
 					}),
 			!empty && h.div.key("dock").attrs(sx(styles.column, styles.dock)).children(
 				notice,
+				queued,
 				composer,
 				h.p.attrs(sx(styles.hint)).children("Answers can be wrong. Check what matters."),
 			),
