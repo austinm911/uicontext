@@ -1,0 +1,5 @@
+{
+  "name": "@consumer/web",
+  "private": true,
+  "type": "module"
+}

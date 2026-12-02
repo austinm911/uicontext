@@ -1,0 +1,76 @@
+/* The page around a UiContext app. Import it once, from the entry. Everything inside the app is
+   styled with StyleX; this file sets the scheme, the type and a small reset. */
+
+/* Follow the device's light or dark setting. Set data-scheme="light" or "dark" on <html> to pin one;
+   the tokens' light-dark() values follow the nearest color-scheme. */
+:root {
+	color-scheme: light dark;
+}
+:root[data-scheme="light"] {
+	color-scheme: light;
+}
+:root[data-scheme="dark"] {
+	color-scheme: dark;
+}
+
+html,
+body,
+#app {
+	height: 100%;
+	margin: 0;
+}
+
+/* The tokens' type: Inter when the app loads it (for example `@fontsource-variable/inter`), the
+   system's sans otherwise. System colors keep the first paint in the right scheme. */
+body {
+	background: Canvas;
+	color: CanvasText;
+	font-family: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+	font-size: 14px;
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+}
+
+/* Element defaults join StyleX's lowest layer. Unlayered rules would beat every layered component
+   style, so a bare `a { color: inherit }` would repaint a link-styled button; in the layer, each
+   component's own styles win whichever stylesheet loads first. */
+@layer priority1 {
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+	a {
+		color: inherit;
+		text-underline-offset: 0.2em;
+	}
+	button,
+	input,
+	select,
+	textarea {
+		font: inherit;
+	}
+	h1,
+	h2,
+	h3,
+	h4,
+	p,
+	figure {
+		margin: 0;
+	}
+	img,
+	video {
+		max-width: 100%;
+	}
+	svg {
+		flex-shrink: 0;
+		vertical-align: middle;
+	}
+	code,
+	kbd,
+	pre {
+		font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+	}
+}

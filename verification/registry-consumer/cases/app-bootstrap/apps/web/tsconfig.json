@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.uicontext.json",
+  "compilerOptions": {
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["src"]
+}

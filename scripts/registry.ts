@@ -14,6 +14,8 @@ const modules = new Map<string, { readonly local: readonly string[]; readonly pa
 const getImports = (file: string) => {
 	const cached = modules.get(file)
 	if (cached) return cached
+	// configuration and stylesheets import nothing the registry needs to follow
+	if (!/\.[cm]?ts$/u.test(file)) return { local: [], packages: [] }
 	const source = readFileSync(file, "utf8")
 	const ast = parse(source, {
 		sourceType: "module",
@@ -37,7 +39,7 @@ const getImports = (file: string) => {
 	}
 	const imports = {
 		local: [...specifiers].filter((name) => name.startsWith(".")).map((name) => posix.join(posix.dirname(file), name)),
-		packages: [...specifiers].filter((name) => !name.startsWith(".")).map((name) =>
+		packages: [...specifiers].filter((name) => !name.startsWith(".") && !name.startsWith("node:")).map((name) =>
 			name.split("/").slice(0, name.startsWith("@") ? 2 : 1).join("/"),
 		),
 	}
@@ -46,7 +48,17 @@ const getImports = (file: string) => {
 }
 
 const publishedRoot = "~/src/ui/uicontext"
+// App setup files go where the app's tools look for them. Every other file installs under
+// publishedRoot. `~/` is the directory that holds the app's components.json (the --cwd package in a
+// monorepo), so these paths don't depend on its aliases.
+const appTargets: Readonly<Record<string, string>> = {
+	"registry/app-setup/vite.config.ts": "~/vite.config.ts",
+	"registry/app-setup/tsconfig.uicontext.json": "~/tsconfig.uicontext.json",
+	"registry/app-setup/base.css": "~/src/base.css",
+	"registry/app-setup/uicontext-lock.ts": "~/scripts/uicontext-lock.ts",
+}
 const targetFor = (file: string) =>
+	appTargets[file] ??
 	`${publishedRoot}/${file.startsWith("src/") ? `components/${file.slice(4)}` : file.replace(/^registry\//u, "")}`
 
 const makeItem = (name: string, title: string, description: string, roots: readonly string[], type = "registry:item") => {
