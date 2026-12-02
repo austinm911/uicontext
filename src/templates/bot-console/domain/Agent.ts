@@ -135,5 +135,4 @@ export const scheduleFrom = (text: string): string | undefined => {
 	return `${days} at ${at}`
 }
 
-/** "Inbox's", "Vendor Bills'": a name that owns something. */
-export const possessive = (name: string) => (/s$/iu.test(name) ? `${name}'` : `${name}'s`)
+export { possessive } from "../../shared/words.ts"

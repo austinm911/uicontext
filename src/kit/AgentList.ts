@@ -126,13 +126,13 @@ export const AgentRow = <M>(h: Html.H<M>, options: AgentRowOptions<M>) => {
 		h.span.attrs(sx(styles.face)).children(PersonaAvatar(h, { persona: options.persona, size: "md", state: options.state ?? "idle" })),
 		h.span.attrs(sx(styles.text)).children(
 			h.span.attrs(sx(styles.top)).children(
-				h.span.attrs(sx(styles.name, unread && styles.unreadName)).children(options.name),
+				h.span.attrs({ dir: "auto", ...sx(styles.name, unread && styles.unreadName) }).children(options.name),
 				options.role !== undefined && h.span.attrs(sx(styles.role)).children(options.role),
 				options.starred === true && StarMark(h),
 				options.stamp !== undefined && h.span.attrs(sx(styles.stamp)).children(options.stamp),
 			),
 			h.span.attrs(sx(styles.bottom)).children(
-				h.span.attrs(sx(styles.preview, options.lines === 1 && styles.previewOne, unread && styles.unreadPreview)).children(options.preview ?? ""),
+				h.span.attrs({ dir: "auto", ...sx(styles.preview, options.lines === 1 && styles.previewOne, unread && styles.unreadPreview) }).children(options.preview ?? ""),
 				unread && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
 				unread && h.span.attrs(sx(styles.hidden)).children("Unread"),
 			),

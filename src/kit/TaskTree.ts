@@ -146,17 +146,20 @@ const AssistantRow = <M>(h: Html.H<M>, assistant: TreeAssistant<M>) => {
 			assistant.onStar !== undefined && assistant.age !== undefined && h.span.attrs(sx(styles.meta, styles.ageEnd)).children(assistant.age),
 		),
 		assistant.tasks.length > 0 &&
-			h.ul.attrs({ "aria-label": `${assistant.name}'s tasks`, ...sx(styles.tasks) }).children(assistant.tasks.map((task) => TaskRow(h, task))),
+			h.ul.attrs({ "aria-label": `${assistant.name} tasks`, ...sx(styles.tasks) }).children(assistant.tasks.map((task) => TaskRow(h, task))),
 	)
 }
 
 /** Assistants with their tasks under them, in sections. */
-export const TaskTree = <M>(h: Html.H<M>, options: { readonly label: string; readonly sections: ReadonlyArray<TreeSection<M>> }) =>
-	h.nav.attrs({ "aria-label": options.label, ...sx(styles.tree) }).children(
+export const TaskTree = <M>(h: Html.H<M>, options: { readonly label: string; readonly sections: ReadonlyArray<TreeSection<M>> }) => {
+	// headings get ids from the tree's name, so two trees on a page don't share them
+	const scope = `tree-${options.label.toLowerCase().replace(/[^a-z0-9]+/gu, "-")}`
+	return h.nav.attrs({ "aria-label": options.label, ...sx(styles.tree) }).children(
 		options.sections.filter((section) => section.assistants.length > 0).map((section) =>
-			h.section.key(section.id).attrs({ "aria-labelledby": section.label === undefined ? undefined : `tree-${section.id}`, ...sx(styles.section) }).children(
-				section.label !== undefined && h.h2.attrs({ id: `tree-${section.id}`, ...sx(styles.sectionLabel) }).children(section.label),
+			h.section.key(section.id).attrs({ "aria-labelledby": section.label === undefined ? undefined : `${scope}-${section.id}`, ...sx(styles.section) }).children(
+				section.label !== undefined && h.h2.attrs({ id: `${scope}-${section.id}`, ...sx(styles.sectionLabel) }).children(section.label),
 				h.ul.attrs(sx(styles.list)).children(section.assistants.map((assistant) => AssistantRow(h, assistant))),
 			)
 		),
 	)
+}

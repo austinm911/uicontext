@@ -22,6 +22,7 @@ import { Assistant, Task, type Thread } from "../../domain/Assistant.ts"
 import { WatchThread } from "../../queries/WatchThread.ts"
 import { assistantHref } from "../../routes.ts"
 import { Assistants, AssistantsLive } from "../../services/Assistants.ts"
+import { possessive } from "../../../shared/words.ts"
 
 // `/tasks/:task`: one task. The thread on the start side; on the end side what the assistant is
 // working in: its browser (the real page it's reading, with its tabs and address) and the files the
@@ -215,7 +216,7 @@ export const TaskPageNoDeps = Html.component({
 					? Skeleton(h, { label: "Loading", shape: "block" })
 					: model.tab === "browser"
 						? BrowserPanel(h, {
-							label: `${assistant.name}'s browser`,
+							label: `${possessive(assistant.name)} browser`,
 							tabs: thread.tabs.map(({ id: tabId, title, url, mark }) => ({ id: tabId, title, url, mark })),
 							active: thread.active ?? undefined,
 							onSelect: (tab) => TaskPageMessage.PickedBrowserTab({ tab }),
@@ -252,7 +253,7 @@ export const TaskPageNoDeps = Html.component({
 		return h.div.attrs(sx(styles.root)).onMount(TrackWidth({ at: 960 }).pipe(Mount.map((wide) => TaskPageMessage.ChangedWidth({ wide })))).children(
 			h.section.attrs({ "aria-label": task.title, ...sx(styles.main) }).children(
 				h.header.attrs(sx(styles.head)).children(
-					h.a.attrs({ href: assistantHref(assistant.id), "aria-label": `${assistant.name}'s tasks`, title: `${assistant.name}'s tasks`, ...sx(styles.iconButton, styles.back) }).children(icon("back")),
+					h.a.attrs({ href: assistantHref(assistant.id), "aria-label": `${possessive(assistant.name)} tasks`, title: `${possessive(assistant.name)} tasks`, ...sx(styles.iconButton, styles.back) }).children(icon("back")),
 					PersonaAvatar(h, { persona: assistant.persona, size: "sm", state: thread?.running === true ? "working" : task.state === "waiting" ? "waiting" : "idle" }),
 					h.h1.attrs(sx(styles.title)).children(task.title),
 					h.button.attrs({
@@ -283,7 +284,7 @@ export const TaskPageNoDeps = Html.component({
 				key: "work",
 				open: !model.wide && model.sheetOpen,
 				side: "bottom",
-				title: model.tab === "browser" ? "Browser" : "Files",
+				title: "Browser and files",
 				onRequestedClose: TaskPageMessage.RequestedCloseSheet(),
 				children: !model.wide && model.sheetOpen ? [h.div.attrs(sx(styles.sheetBody)).children(h.div.attrs(sx(styles.sheetPanel)).children(where("sheet")))] : [],
 			}),

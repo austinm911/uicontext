@@ -9,6 +9,7 @@ import { color, font, radius, space } from "../../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../../shared/Frame.ts"
 import { type Assistant, type Task, timeZone } from "../../domain/Assistant.ts"
 import { homeHref, newHref, taskHref } from "../../routes.ts"
+import { possessive } from "../../../shared/words.ts"
 
 // `/assistants/:assistant` on a phone: one assistant's tasks, newest first, between the list of
 // assistants and a task's thread. (On a wide screen the route shows the assistant's newest task.)
@@ -37,7 +38,7 @@ export const AssistantPage = <M>(h: Html.H<M>, options: { readonly assistant: As
 			own.length === 0
 				? h.p.attrs(sx(styles.empty)).children(`${assistant.name} has no tasks yet.`)
 				: TaskTree(h, {
-					label: `${assistant.name}'s tasks`,
+					label: `${possessive(assistant.name)} tasks`,
 					sections: [{ id: "tasks", assistants: [{
 						id: assistant.id, name: assistant.name, persona: assistant.persona, href: taskHref(own[0]!.id), starred: assistant.starred,
 						tasks: own.map((t) => ({ id: t.id, title: t.title, href: taskHref(t.id), age: formatAge(t.at, options.now, { timeZone }), routine: t.routine, unread: t.unread })),

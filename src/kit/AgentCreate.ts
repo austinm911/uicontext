@@ -177,6 +177,8 @@ export const AgentCreate = Html.component({
 		const busy = pendingOf(props.outcome) !== null
 		const refusal = refusalOf(props.outcome)
 		const name = model.name.trim()
+		// ids and radio groups are per pane, so two panes on a page stay apart
+		const uid = props.agentId ?? "agent-create"
 		return h.div.attrs(sx(styles.root)).children(
 			h.form.attrs({ novalidate: true, "aria-label": "New agent", ...sx(styles.form) }).on("submit", AgentCreateMessage.SubmittedForm(), { preventDefault: true }).children(
 				h.div.attrs(sx(styles.stage)).children(
@@ -185,7 +187,7 @@ export const AgentCreate = Html.component({
 				h.fieldset.attrs(sx(styles.row)).children(
 					h.legend.attrs(sx(styles.legend)).children("Color"),
 					personaColors.map((c: PersonaColor) =>
-						h.input.key(c).attrs({ type: "radio", name: "agent-color", value: c, "aria-label": personaWords.color[c], title: personaWords.color[c], ...sx(styles.swatch, styles[c]) })
+						h.input.key(c).attrs({ type: "radio", name: `${uid}-color`, value: c, "aria-label": personaWords.color[c], title: personaWords.color[c], ...sx(styles.swatch, styles[c]) })
 							.checked(face.color === c)
 							.on("change", AgentCreateMessage.PickedColor({ color: c }))
 					),
@@ -194,7 +196,7 @@ export const AgentCreate = Html.component({
 					h.legend.attrs(sx(styles.legend)).children("Shape"),
 					personaShapes.map((s: PersonaShape) =>
 						h.label.key(s).attrs({ title: personaWords.shape[s], ...sx(styles.shape, face.shape === s && styles.shapeOn) }).children(
-							h.input.attrs({ type: "radio", name: "agent-shape", value: s, "aria-label": personaWords.shape[s], ...sx(styles.radio) })
+							h.input.attrs({ type: "radio", name: `${uid}-shape`, value: s, "aria-label": personaWords.shape[s], ...sx(styles.radio) })
 								.checked(face.shape === s)
 								.on("change", AgentCreateMessage.PickedShape({ shape: s })),
 							PersonaAvatar(h, { persona: { shape: s, color: face.color }, size: "md", state: "done" }),
@@ -202,16 +204,16 @@ export const AgentCreate = Html.component({
 					),
 				),
 				h.div.attrs(sx(styles.name)).children(
-					h.label.attrs({ for: "agent-create-name", ...sx(styles.label) }).children("Name"),
-					h.input.attrs({ id: "agent-create-name", type: "text", autocomplete: "off", placeholder: "Inbox", maxlength: 40, ...sx(field.input, styles.input) })
+					h.label.attrs({ for: `${uid}-name`, ...sx(styles.label) }).children("Name"),
+					h.input.attrs({ id: `${uid}-name`, type: "text", autocomplete: "off", placeholder: "Inbox", maxlength: 40, ...sx(field.input, styles.input) })
 						.value(model.name)
 						.on("input", ({ value }) => AgentCreateMessage.UpdatedName({ value })),
 				),
 				refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusal),
 				Button(h, { tone: "primary", type: "submit" }).disabled(name === "" || busy).children(busy ? "Creating…" : "Get started"),
 			),
-			props.suggestions.length > 0 && h.section.attrs({ "aria-labelledby": "agent-create-suggestions", ...sx(styles.suggestions) }).children(
-				h.h2.attrs({ id: "agent-create-suggestions", ...sx(styles.heading) }).children("Suggestions"),
+			props.suggestions.length > 0 && h.section.attrs({ "aria-labelledby": `${uid}-suggestions`, ...sx(styles.suggestions) }).children(
+				h.h2.attrs({ id: `${uid}-suggestions`, ...sx(styles.heading) }).children("Suggestions"),
 				h.ul.attrs(sx(styles.grid)).children(props.suggestions.map((s) =>
 					h.li.key(s.id).children(
 						h.button.attrs({ type: "button", "aria-pressed": String(model.suggestion === s.id), ...sx(styles.card, model.suggestion === s.id && styles.cardOn) })
