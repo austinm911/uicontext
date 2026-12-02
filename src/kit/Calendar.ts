@@ -12,9 +12,10 @@ import { titleOf } from "./Gallery.ts"
 import { Empty } from "./States.ts"
 
 // K-CALENDAR: records on a month of days, by a date field (`view.start`, a database's calendar
-// view). The month is the app's (usually in the URL): Previous, Today and Next are real links the
-// app prints, and each record is a link to its page (a button that asks to open it when it has no
-// href). A native table: a caption-like heading, weekday column headers (Intl, in the locale's
+// view). The month is the app's (usually in the URL): Previous, Today and Next ask for another month
+// with `RequestedMonth`, and so do PageUp and PageDown (Shift for a year) anywhere in the calendar.
+// When the app prints `links`, the three are real links instead. Each record is a link to its page
+// (a button that asks to open it when it has no href). A native table: a caption-like heading, weekday column headers (Intl, in the locale's
 // words), one row per week. `view.filter` and `view.sort` choose and order a day's records; each
 // chip shows the title and a few fields as their glyphs, and every visible field in its tooltip.
 // Agents see the month's records and can open one or ask for another month.
@@ -30,8 +31,10 @@ export const CalendarProps = Schema.Struct({
 	chip: Schema.optional(Schema.Array(Schema.String)),
 	/** the month shown, "2026-12" (see `monthOf`) */
 	month: Schema.String,
-	/** the links to the months around this one, printed by the app (see `shiftMonth`) */
+	/** the links to the months around this one, printed by the app (see `shiftMonth`); without them the buttons ask with `RequestedMonth` */
 	links: Schema.optional(Schema.Struct({ previous: Schema.String, next: Schema.String, today: Schema.String })),
+	/** draw Previous, Today and Next above the month; true by default. Off when the app draws its own */
+	controls: Schema.optional(Schema.Boolean),
 	/** today, "2026-12-03"; the device's date by default, read once the calendar is in the page */
 	today: Schema.optional(Schema.String),
 	/** the first day of the week, 0 (Sunday) to 6; Sunday by default */
@@ -51,13 +54,14 @@ type CalendarModel = typeof CalendarModel.Type
 export const CalendarMessage =UiSchema.TaggedEnum({
 	ActivatedRecord: { item: Schema.String },
 	ChoseMonth: { month: Schema.String },
+	PressedPageKey: { key: Schema.String, shift: Schema.Boolean },
 	CompletedReadToday: { today: Schema.String },
 })
 
 /** The record-view events (a calendar only asks to open), and `RequestedMonth`. */
 export const CalendarEvents = UiSchema.TaggedEnum({
 	...RecordViewEvents,
-	/** an agent asked for another month ("2027-01"); people follow the links */
+	/** asks for another month ("2027-01"): from Previous, Today or Next, PageUp or PageDown, or an agent */
 	RequestedMonth: { month: Schema.String },
 })
 
@@ -181,19 +185,33 @@ const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, padding: space.lg, gap: space.md },
 	head: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md },
 	title: { margin: 0, marginInlineEnd: "auto", fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg },
+	navGroup: { display: "inline-flex", alignItems: "center", gap: space.xxs },
 	nav: {
 		display: "inline-flex",
 		alignItems: "center",
+		justifyContent: "center",
+		boxSizing: "border-box",
 		height: 28,
-		paddingInline: space.md,
+		minWidth: 28,
+		margin: 0,
+		paddingInline: space.sm,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: "transparent",
 		borderRadius: radius.md,
-		color: { default: color.muted, ":hover": color.fg },
+		color: { default: color.muted, ":hover": color.fg, ":disabled": color.faint },
+		fontFamily: "inherit",
 		fontSize: font.sm,
 		fontWeight: 500,
+		lineHeight: 1,
 		textDecoration: "none",
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		cursor: { default: "pointer", ":disabled": "default" },
+		backgroundColor: { default: "transparent", ":hover:not(:disabled)": color.hover },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 1,
 	},
+	navToday: { borderColor: color.line, color: color.fg, paddingInline: space.md },
+	arrow: { fontSize: font.lg, lineHeight: 1, marginTop: -2 },
 	table: {
 		width: "100%",
 		flexGrow: 1,
@@ -282,6 +300,13 @@ export const Calendar = Html.component({
 			$.props.records.some((i) => i.id === item) ? $.emit(CalendarEvents.RequestedOpen({ item })) : $.model,
 		ChoseMonth: ($, { month }) =>
 			MONTH.test(month) && month !== $.props.month ? $.emit(CalendarEvents.RequestedMonth({ month })) : $.model,
+		PressedPageKey: ($, { key, shift }) => {
+			const today = $.props.today ?? $.model.today
+			const from = MONTH.test($.props.month) ? $.props.month : today?.slice(0, 7)
+			if (from === undefined) return $.model
+			const by = (key === "PageUp" ? -1 : 1) * (shift ? 12 : 1)
+			return $.emit(CalendarEvents.RequestedMonth({ month: shiftMonth(from, by) }))
+		},
 		CompletedReadToday: ($, { today }) => $.evolve({ today }),
 	},
 	view: (h, model) => {
@@ -328,15 +353,50 @@ export const Calendar = Html.component({
 		const weekday = (style: "short" | "long") => new Intl.DateTimeFormat(props.locale, { weekday: style, timeZone: "UTC" })
 		const dayLabel = new Intl.DateTimeFormat(props.locale, { dateStyle: "full", timeZone: "UTC" })
 		const titleId = h.id("calendar-title")
-		return h.section.attrs({ "aria-label": `${props.label} by ${date.label}`, ...sx(styles.root) }).children(
-			h.div.attrs(sx(styles.head)).children(
-				h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(title),
-				props.links !== undefined && [
-					h.a.attrs({ href: props.links.previous, "aria-label": "Previous month", ...sx(styles.nav) }).children("← Previous"),
-					h.a.attrs({ href: props.links.today, ...sx(styles.nav) }).children("Today"),
-					h.a.attrs({ href: props.links.next, "aria-label": "Next month", ...sx(styles.nav) }).children("Next →"),
-				],
-			),
+		const arrow = (glyph: string) => h.span.attrs({ "aria-hidden": "true", ...sx(styles.arrow) }).children(glyph)
+		const nav =
+			props.links !== undefined
+				? h.div.attrs({ role: "group", "aria-label": "Month", ...sx(styles.navGroup) }).children(
+						h.a
+							.attrs({ href: props.links.previous, "aria-label": "Previous month", "aria-keyshortcuts": "PageUp", ...sx(styles.nav) })
+							.children(arrow("‹")),
+						h.a.attrs({ href: props.links.today, ...sx(styles.nav, styles.navToday) }).children("Today"),
+						h.a
+							.attrs({ href: props.links.next, "aria-label": "Next month", "aria-keyshortcuts": "PageDown", ...sx(styles.nav) })
+							.children(arrow("›")),
+					)
+				: props.controls !== false &&
+					h.div.attrs({ role: "group", "aria-label": "Month", ...sx(styles.navGroup) }).children(
+						h.button
+							.attrs({ type: "button", "aria-label": "Previous month", "aria-keyshortcuts": "PageUp", ...sx(styles.nav) })
+							.on("click", CalendarMessage.ChoseMonth({ month: shiftMonth(month, -1) }))
+							.children(arrow("‹")),
+						h.button
+							.attrs({
+								type: "button",
+								// the device's date is read once the calendar is in the page
+								disabled: today === null ? "" : undefined,
+								...sx(styles.nav, styles.navToday),
+							})
+							.on("click", CalendarMessage.ChoseMonth({ month: today?.slice(0, 7) ?? month }))
+							.children("Today"),
+						h.button
+							.attrs({ type: "button", "aria-label": "Next month", "aria-keyshortcuts": "PageDown", ...sx(styles.nav) })
+							.on("click", CalendarMessage.ChoseMonth({ month: shiftMonth(month, 1) }))
+							.children(arrow("›")),
+					)
+		return h.section
+			.attrs({ "aria-label": `${props.label} by ${date.label}`, ...sx(styles.root) })
+			.on(
+				"keydown",
+				({ key, shift, alt, ctrl, meta, editable }) =>
+					(key === "PageUp" || key === "PageDown") && !alt && !ctrl && !meta && !editable
+						? CalendarMessage.PressedPageKey({ key, shift })
+						: undefined,
+				{ preventDefault: true },
+			)
+			.children(
+			h.div.attrs(sx(styles.head)).children(h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(title), nav),
 			h.table
 				.attrs({ "aria-labelledby": titleId, ...sx(styles.table) })
 				.onMount(ReadToday({}).pipe(Mount.map((today) => CalendarMessage.CompletedReadToday({ today }))))
