@@ -10,6 +10,7 @@ import { formatTime, relativeTime, type TimeFormat } from "../domain/Time.ts"
 import { Avatar } from "../Glyph.ts"
 import { Anchor } from "../Popover.ts"
 import { sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { ConversationViewport } from "./ConversationViewport.ts"
 import { EmojiCategory, EmojiPanel, emojiName, FREQUENT_EMOJI } from "./Emoji.ts"
@@ -402,6 +403,7 @@ const styles = stylex.create({
 		borderRadius: radius.sm,
 	},
 	badge: {
+		fontVariantNumeric: "tabular-nums",
 		alignSelf: "center",
 		paddingInline: 5,
 		height: 16,
@@ -490,7 +492,7 @@ const styles = stylex.create({
 	},
 	faces: { display: "flex" },
 	face: { marginInlineStart: { default: -4, ":first-child": 0 }, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.panel}` },
-	replyCount: { fontWeight: 600, color: color.info },
+	replyCount: { fontWeight: 600, color: color.info, fontVariantNumeric: "tabular-nums" },
 	replyMeta: { color: color.faint },
 	// the floating bar on a hovered or focused row
 	tools: {
@@ -541,6 +543,7 @@ const styles = stylex.create({
 	},
 	// where the unread messages start
 	unread: {
+		fontVariantNumeric: "tabular-nums",
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
@@ -675,7 +678,7 @@ export const RepliesLine = <M>(h: Html.H<M>, replies: NonNullable<ChannelMessage
 		...replies.participants.slice(0, 4).map((a) =>
 			h.span.key(a.id).attrs(sx(styles.face)).children(Avatar(h, { id: a.id, name: a.name, agent: a.kind !== "person" }, 20))),
 	),
-	h.span.attrs(sx(styles.replyCount)).children(`${replies.count} ${replies.count === 1 ? "reply" : "replies"}`),
+	h.span.attrs(sx(styles.replyCount)).children(formatCount(replies.count, "reply", "replies", format.locale)),
 	h.span.attrs(sx(styles.replyMeta)).children(`Last reply ${format.now === undefined
 		? formatTime(replies.lastAt, format, { timeStyle: "short" })
 		: relativeTime(replies.lastAt, format.now, format)}`),
@@ -1172,7 +1175,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 					.children(AddReactionIcon(h)),
 			),
 			m.replies !== undefined && m.replies.count > 0 && props.thread !== true &&
-				channel.replies(h.button.attrs({ type: "button", "aria-label": `${m.replies.count} ${m.replies.count === 1 ? "reply" : "replies"}, open thread`, ...sx(styles.replies) }), m.id)
+				channel.replies(h.button.attrs({ type: "button", "aria-label": `${formatCount(m.replies.count, "reply", "replies", props.locale)}, open thread`, ...sx(styles.replies) }), m.id)
 					.children(...RepliesLine(h, m.replies, { ...format, now: ctx.now })),
 		),
 		actionable(m) && editing === null && h.div.attrs({ role: "group", "aria-label": `Actions for ${m.actor.name}'s message`, ...sx(styles.tools, open !== null && open !== "sheet" && styles.toolsOpen) }).children(
@@ -1260,10 +1263,11 @@ const pickerStyles = stylex.create({
 		positionTryFallbacks: "flip-block",
 		transformOrigin: "bottom right",
 		opacity: { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } },
-		transform: { default: "translateY(4px) scale(0.97)", ":popover-open": { default: "none", "@starting-style": "translateY(4px) scale(0.97)" } },
+		transform: { default: `scale(${motion.pop})`, ":popover-open": { default: "none", "@starting-style": `scale(${motion.pop})` } },
 		transitionProperty: "opacity, transform, display, overlay",
-		transitionDuration: motion.base,
-		transitionTimingFunction: motion.ease,
+		// leaves faster than it came
+		transitionDuration: { default: motion.exit, ":popover-open": motion.enter },
+		transitionTimingFunction: motion.easeOut,
 		transitionBehavior: "allow-discrete",
 	},
 	// a person's card opens below their name
@@ -1313,7 +1317,7 @@ const menuStyles = stylex.create({
 		transform: { default: "translateY(100%)", ":popover-open": { default: "none", "@starting-style": "translateY(100%)" } },
 		transitionProperty: "transform, display, overlay",
 		transitionDuration: motion.slow,
-		transitionTimingFunction: "cubic-bezier(0.32, 0.72, 0, 1)",
+		transitionTimingFunction: motion.easeDrawer,
 		transitionBehavior: "allow-discrete",
 		"::backdrop": { backgroundColor: "rgb(0 0 0 / 0.32)" },
 	},
@@ -1370,8 +1374,6 @@ export interface ChannelOptions<M> extends View.Child.Options<ChannelProps, Chan
 	readonly older?: { readonly more: boolean; readonly request: NoInfer<M> }
 }
 
-const plural = (n: number, one: string, many: string) => `${new Intl.NumberFormat().format(n)} ${new Intl.PluralRules("en").select(n) === "one" ? one : many}`
-
 /** A channel's timeline: days, grouped messages, threads, reactions and private replies. */
 export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 	const props = options.props
@@ -1389,7 +1391,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 			g.message.id !== unreadId
 				? [messageRow(ctx, g, false)]
 				: [
-					h.li.key(`new:${g.message.id}`).attrs({ id: unreadLine, role: "separator", "aria-label": plural(unreadCount, "new message", "new messages"), ...sx(styles.unread) }).children("New"),
+					h.li.key(`new:${g.message.id}`).attrs({ id: unreadLine, role: "separator", "aria-label": formatCount(unreadCount, "new message", "new messages", props.locale), ...sx(styles.unread) }).children("New"),
 					messageRow(ctx, g, true),
 				])
 	return ChannelActions(h, {
@@ -1408,7 +1410,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 							messageRow(ctx, { message: parent, first: true, last: true }, false),
 						),
 						h.div.key("divider").attrs({ role: "separator", ...sx(styles.divider) }).children(
-							replies.length === 0 ? "No replies yet" : plural(replies.length, "reply", "replies"),
+							replies.length === 0 ? "No replies yet" : formatCount(replies.length, "reply", "replies", props.locale),
 						),
 						h.ol.key("replies").attrs({ "aria-label": "Replies", ...sx(styles.list) }).children(
 							...rowsOf(ctx, rows),
@@ -1437,7 +1439,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 					label: props.label,
 					...(props.maxHeight === undefined ? {} : { maxHeight: props.maxHeight }),
 					...(own === undefined ? {} : { latest: own.id }),
-					...(unreadId === undefined || props.thread === true ? {} : { unread: unreadLine, unreadLabel: plural(unreadCount, "new message", "new messages") }),
+					...(unreadId === undefined || props.thread === true ? {} : { unread: unreadLine, unreadLabel: formatCount(unreadCount, "new message", "new messages", props.locale) }),
 				},
 				onEmit: { ReachedStart: () => (older?.more === true ? older.request : undefined) },
 				slots: { content: timeline },

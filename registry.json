@@ -4158,6 +4158,11 @@
           "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -4193,9 +4198,19 @@
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
         },
         {
+          "path": "src/kit/Emoji.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
           "path": "src/kit/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -4847,6 +4862,16 @@
           "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
         },
         {
+          "path": "src/kit/Emoji.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
+          "path": "src/kit/MessageCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/MessageCards.ts"
+        },
+        {
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
@@ -5000,6 +5025,403 @@
           "path": "src/kit/persona.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/persona.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "emoji-picker",
+      "type": "registry:item",
+      "title": "Emoji Picker",
+      "description": "Find an emoji by name or browse by category, for reactions, statuses and messages.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/kit/Emoji.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "workspace-rail",
+      "type": "registry:item",
+      "title": "Workspace Rail",
+      "description": "The narrow strip of workspaces and places at a chat app's edge, and the same places as a phone's tab bar.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/kit/WorkspaceRail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/WorkspaceRail.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "channel-sidebar",
+      "type": "registry:item",
+      "title": "Channel Sidebar",
+      "description": "Channels and DMs in sections you fold and reorder, with unread, mention, muted and presence states.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/kit/ChannelSidebar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ChannelSidebar.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "channel-header",
+      "type": "registry:item",
+      "title": "Channel Header",
+      "description": "A conversation's name, topic, members, call button, notification settings and tabs.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/kit/ChannelHeader.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ChannelHeader.ts"
+        },
+        {
+          "path": "src/kit/ChannelSidebar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ChannelSidebar.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "activity-inbox",
+      "type": "registry:item",
+      "title": "Activity Inbox",
+      "description": "Mentions, thread replies and reactions aimed at you, with filters and mark read.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/kit/ActivityInbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ActivityInbox.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "presence",
+      "type": "registry:item",
+      "title": "Status and Presence",
+      "description": "Set a status that clears itself, go away, pause notifications, and a person's card with their local time.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/kit/ChannelSidebar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ChannelSidebar.ts"
+        },
+        {
+          "path": "src/kit/Emoji.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
+          "path": "src/kit/Presence.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Presence.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "call",
+      "type": "registry:item",
+      "title": "Call",
+      "description": "A quick call as a bar that docks under the sidebar, or a stage with a tile per person.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/kit/Call.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Call.ts"
+        },
+        {
+          "path": "src/themes.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/themes.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -8818,6 +9240,11 @@
           "target": "~/src/ui/uicontext/components/kit/Activity.ts"
         },
         {
+          "path": "src/kit/ActivityInbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ActivityInbox.ts"
+        },
+        {
           "path": "src/kit/AgentCreate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/AgentCreate.ts"
@@ -8888,6 +9315,11 @@
           "target": "~/src/ui/uicontext/components/kit/Calendar.ts"
         },
         {
+          "path": "src/kit/Call.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Call.ts"
+        },
+        {
           "path": "src/kit/Canvas.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Canvas.ts"
@@ -8901,6 +9333,16 @@
           "path": "src/kit/Channel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Channel.ts"
+        },
+        {
+          "path": "src/kit/ChannelHeader.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ChannelHeader.ts"
+        },
+        {
+          "path": "src/kit/ChannelSidebar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ChannelSidebar.ts"
         },
         {
           "path": "src/kit/Cite.ts",
@@ -8966,6 +9408,11 @@
           "path": "src/kit/EditorMount.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/EditorMount.ts"
+        },
+        {
+          "path": "src/kit/Emoji.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
         },
         {
           "path": "src/kit/FieldEditor.ts",
@@ -9038,6 +9485,11 @@
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
         },
         {
+          "path": "src/kit/MessageCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/MessageCards.ts"
+        },
+        {
           "path": "src/kit/Messaging.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Messaging.ts"
@@ -9066,6 +9518,11 @@
           "path": "src/kit/Persona.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Persona.ts"
+        },
+        {
+          "path": "src/kit/Presence.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Presence.ts"
         },
         {
           "path": "src/kit/Property.ts",
@@ -9236,6 +9693,11 @@
           "path": "src/kit/Usage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Usage.ts"
+        },
+        {
+          "path": "src/kit/WorkspaceRail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/WorkspaceRail.ts"
         },
         {
           "path": "src/kit/appShell.stylex.ts",
@@ -9589,6 +10051,11 @@
           "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -9654,6 +10121,11 @@
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
         },
         {
+          "path": "src/kit/Emoji.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
           "path": "src/kit/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
@@ -9662,6 +10134,11 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -9813,6 +10290,11 @@
           "target": "~/src/ui/uicontext/components/kit/Diff.ts"
         },
         {
+          "path": "src/kit/Emoji.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
           "path": "src/kit/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
@@ -9821,6 +10303,11 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -10934,6 +11421,11 @@
           "target": "~/src/ui/uicontext/components/kit/Diff.ts"
         },
         {
+          "path": "src/kit/Emoji.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
           "path": "src/kit/Mapper.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Mapper.ts"
@@ -10947,6 +11439,11 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -11381,6 +11878,11 @@
           "target": "~/src/ui/uicontext/components/kit/Diff.ts"
         },
         {
+          "path": "src/kit/Emoji.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
           "path": "src/kit/FieldEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/FieldEditor.ts"
@@ -11424,6 +11926,11 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RecordKeys.ts",
@@ -11653,6 +12160,11 @@
           "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -11758,6 +12270,11 @@
           "target": "~/src/ui/uicontext/components/kit/Diff.ts"
         },
         {
+          "path": "src/kit/Emoji.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
           "path": "src/kit/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
@@ -11771,6 +12288,11 @@
           "path": "src/kit/PullRequest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/PullRequest.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -12120,6 +12642,11 @@
           "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
         },
         {
+          "path": "src/kit/Emoji.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
           "path": "src/kit/FileList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/FileList.ts"
@@ -12143,6 +12670,11 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -12497,9 +13029,19 @@
           "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
         },
         {
+          "path": "src/kit/Emoji.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
           "path": "src/kit/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/MessageCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/MessageCards.ts"
         },
         {
           "path": "src/kit/Prose.ts",
@@ -12654,6 +13196,403 @@
       ]
     },
     {
+      "name": "team-chat",
+      "type": "registry:block",
+      "title": "Team chat",
+      "description": "Channels, DMs, threads, calls and apps for a team that keeps chat open all day: quick to switch, quiet unless it's you, and nothing lost.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "devDependencies": [
+        "webmcp-types@0.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AppTheme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Controls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Controls.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/agent/AgentConfirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/AgentConfirm.ts"
+        },
+        {
+          "path": "src/agent/AgentPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/AgentPage.ts"
+        },
+        {
+          "path": "src/agent/WebMcp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/WebMcp.ts"
+        },
+        {
+          "path": "src/app/AuthGate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/AuthGate.ts"
+        },
+        {
+          "path": "src/app/Connection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/Connection.ts"
+        },
+        {
+          "path": "src/app/createApp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/createApp.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/kit/ActivityInbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ActivityInbox.ts"
+        },
+        {
+          "path": "src/kit/Call.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Call.ts"
+        },
+        {
+          "path": "src/kit/Channel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Channel.ts"
+        },
+        {
+          "path": "src/kit/ChannelHeader.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ChannelHeader.ts"
+        },
+        {
+          "path": "src/kit/ChannelSidebar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ChannelSidebar.ts"
+        },
+        {
+          "path": "src/kit/Cite.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Cite.ts"
+        },
+        {
+          "path": "src/kit/CommandMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CommandMenu.ts"
+        },
+        {
+          "path": "src/kit/Composer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.ts"
+        },
+        {
+          "path": "src/kit/ConversationViewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
+        },
+        {
+          "path": "src/kit/Emoji.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/MessageCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/MessageCards.ts"
+        },
+        {
+          "path": "src/kit/Presence.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Presence.ts"
+        },
+        {
+          "path": "src/kit/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/kit/Search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Search.ts"
+        },
+        {
+          "path": "src/kit/Session.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Session.ts"
+        },
+        {
+          "path": "src/kit/States.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/States.ts"
+        },
+        {
+          "path": "src/kit/Stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Stream.ts"
+        },
+        {
+          "path": "src/kit/Thread.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Thread.ts"
+        },
+        {
+          "path": "src/kit/ThreadPane.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ThreadPane.ts"
+        },
+        {
+          "path": "src/kit/WorkspaceRail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/WorkspaceRail.ts"
+        },
+        {
+          "path": "src/kit/cite.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/cite.stylex.ts"
+        },
+        {
+          "path": "src/templates/shared/clock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/links.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/links.ts"
+        },
+        {
+          "path": "src/templates/shared/sample.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/templates/team-chat/App.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/App.ts"
+        },
+        {
+          "path": "src/templates/team-chat/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/agent.ts"
+        },
+        {
+          "path": "src/templates/team-chat/components/StatusPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/components/StatusPanel.ts"
+        },
+        {
+          "path": "src/templates/team-chat/domain/Chat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Chat.ts"
+        },
+        {
+          "path": "src/templates/team-chat/main.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/main.ts"
+        },
+        {
+          "path": "src/templates/team-chat/pages/activity/ActivityPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/pages/activity/ActivityPage.ts"
+        },
+        {
+          "path": "src/templates/team-chat/pages/conversations/ConversationPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/pages/conversations/ConversationPage.ts"
+        },
+        {
+          "path": "src/templates/team-chat/pages/search/SearchPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/pages/search/SearchPage.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/GetActivity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/GetActivity.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/GetConversation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/GetConversation.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/GetMe.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/GetMe.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/GetThread.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/GetThread.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/GetWorkspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/GetWorkspace.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/SearchChat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/SearchChat.ts"
+        },
+        {
+          "path": "src/templates/team-chat/routes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/routes.ts"
+        },
+        {
+          "path": "src/templates/team-chat/services/Chat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/services/Chat.ts"
+        },
+        {
+          "path": "src/templates/team-chat/services/seed.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/services/seed.ts"
+        },
+        {
+          "path": "src/themes.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/themes.stylex.ts"
+        },
+        {
+          "path": "src/tokenValues.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokenValues.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "bot-console",
       "type": "registry:block",
       "title": "Bot console",
@@ -12712,6 +13651,11 @@
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
         },
         {
           "path": "src/Sheet.ts",
@@ -12839,6 +13783,11 @@
           "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
         },
         {
+          "path": "src/kit/Emoji.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
           "path": "src/kit/FileList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/FileList.ts"
@@ -12867,6 +13816,11 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
