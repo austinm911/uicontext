@@ -466,17 +466,19 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .breadcrumbs a:hover { color: var(--ink); }
 .breadcrumbs svg { color: var(--faint); }
 .doc-title-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-.doc-heading h1, .not-found h1 { font-size: 2rem; line-height: 1.2; letter-spacing: -.025em; font-weight: 600; }
+.doc-heading h1, .not-found > h1 { font-size: 2rem; line-height: 1.2; letter-spacing: -.025em; font-weight: 600; }
 .doc-actions { display: flex; align-items: center; gap: .375rem; }
 .lede { color: var(--muted); font-size: 1rem; line-height: 1.65; text-wrap: pretty; max-width: 42rem; }
 .doc-sections { display: grid; gap: 3rem; min-width: 0; }
 .doc-section { display: grid; gap: 1rem; min-width: 0; }
 .doc-section > h2 { font-size: 1.1875rem; line-height: 1.4; font-weight: 600; letter-spacing: -.015em; }
-.doc-section h3 { display: flex; align-items: center; gap: .625rem; margin-top: .75rem; font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
-.doc-section h3 code { font-size: .9375rem; }
-.doc-section h4 { margin-top: .5rem; font-size: .8125rem; font-weight: 500; color: var(--muted); }
-.doc-section > p, .doc-section > div > p, .doc-list { color: var(--text); line-height: 1.7; max-width: 42rem; text-wrap: pretty; }
-.doc-section p code, .doc-list code, .api-table td code:not(.type-chip):not(.api-name), .install-manual p code {
+/* Site rules stop at the doc chrome: direct children or site classes only, never descendant element
+   selectors, so nothing here reaches into a component preview (unlayered site CSS beats StyleX). */
+.api-entry > h3 { display: flex; align-items: center; gap: .625rem; margin-top: .75rem; font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
+.api-entry > h3 code { font-size: .9375rem; }
+.api-entry > h4 { margin-top: .5rem; font-size: .8125rem; font-weight: 500; color: var(--muted); }
+.doc-section > p, .doc-section:not(.doc-section--example) > div > p, .doc-list { color: var(--text); line-height: 1.7; max-width: 42rem; text-wrap: pretty; }
+.doc-section > p code, .doc-section:not(.doc-section--example) > div > p code, .doc-list > li > code, .api-table td code:not(.type-chip):not(.api-name), .install-manual p code {
 	padding: .1em .35em;
 	border: 1px solid var(--line);
 	border-radius: .3125rem;
@@ -486,7 +488,7 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 }
 .doc-section > a { color: var(--ink); justify-self: start; display: inline-flex; align-items: center; gap: .3rem; font-size: .875rem; }
 .doc-list { display: grid; gap: .5rem; margin: 0; padding-inline-start: 1.1rem; }
-.doc-list li::marker { color: var(--faint); }
+.doc-list > li::marker { color: var(--faint); }
 /* Numbered steps: a counter in a circle, then the step's title, words and code. */
 .doc-steps { display: grid; gap: 1.75rem; margin: 0; padding: 0; list-style: none; counter-reset: step; }
 .doc-steps > li { position: relative; display: grid; gap: .75rem; min-width: 0; padding-inline-start: 2.25rem; counter-increment: step; }
@@ -680,6 +682,17 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .type-chip--plain { color: var(--ink); }
 .api-none { color: var(--faint); }
 .api-slots code { font-size: .8125rem; }
+/* On a phone each row becomes a card: the name and type on top, then the default and description
+   under small labels, so nothing hides behind a sideways scroll. */
+@media (max-width: 40rem) {
+	.api-table { min-width: 0; }
+	.api-table thead { display: none; }
+	.api-table tr { display: grid; gap: .375rem; padding: .75rem .875rem; border-bottom: 1px solid var(--line); }
+	.api-table tr:last-child { border-bottom: 0; }
+	.api-table td, .api-table--props td:nth-child(2), .api-table--actions td:first-child { width: auto; padding: 0; border: 0; white-space: normal; }
+	.api-table td[data-empty] { display: none; }
+	.api-table td[data-label="Default"]::before { content: "Default "; color: var(--muted); font-size: .75rem; }
+}
 
 /* Source and related items. */
 .source-files { display: grid; gap: .25rem; list-style: none; margin: 0; padding: 0; }
