@@ -228,6 +228,20 @@ export const connectorEnds = (index: SceneIndex, shape: Shape): readonly [Point,
 	const toBox = toShape === undefined ? undefined : box(toShape.x, toShape.y, toShape.w, toShape.h)
 	const towardTo = toBox === undefined ? to : center(toBox)
 	const towardFrom = fromBox === undefined ? from : center(fromBox)
+	// an elbow leaves and enters at the middle of a side, so its corners land square
+	if (shape.route === "elbow") {
+		const across = Math.abs(towardTo.x - towardFrom.x) >= Math.abs(towardTo.y - towardFrom.y)
+		const side = (b: Box, toward: Point): Point => {
+			const c = center(b)
+			return across
+				? { x: toward.x >= c.x ? b.x + b.w + 6 : b.x - 6, y: c.y }
+				: { x: c.x, y: toward.y >= c.y ? b.y + b.h + 6 : b.y - 6 }
+		}
+		return [
+			fromBox === undefined ? { x: from.x, y: from.y } : side(fromBox, towardTo),
+			toBox === undefined ? { x: to.x, y: to.y } : side(toBox, towardFrom),
+		]
+	}
 	return [
 		fromBox === undefined ? { x: from.x, y: from.y } : edgePoint(fromBox, towardTo),
 		toBox === undefined ? { x: to.x, y: to.y } : edgePoint(toBox, towardFrom),

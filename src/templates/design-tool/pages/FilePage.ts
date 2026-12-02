@@ -154,6 +154,7 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	CancelledVersionName: {},
 	SucceededSaveVersion: { saved: Schema.Boolean },
 	PickedFileMenu: { value: Schema.String },
+	PickedPage: { page: Schema.String },
 	// saving and presence
 	SucceededSave: { seq: Schema.Number },
 	FailedSave: { seq: Schema.Number },
@@ -185,6 +186,16 @@ export class SaveVersion extends Command.Service<SaveVersion>()("design-tool/Sav
 			onFailure: () => FilePageMessage.SucceededSaveVersion({ saved: false }),
 		}))))
 }
+
+/** A new comment's box takes focus as it opens, so people type at once. */
+const FocusComposer = Mount.makeStream("FilePage.FocusComposer", { args: { open: Schema.String } }, (node: HTMLElement, _args, changes) =>
+	changes.pipe(
+		Stream.tap(({ open }) => Effect.sync(() => {
+			if (open === "") return
+			requestAnimationFrame(() => node.querySelector<HTMLTextAreaElement>("textarea")?.focus())
+		})),
+		Stream.drain,
+	))
 
 const MeasureWidth = Mount.makeStream("FilePage.MeasureWidth", {}, (node: HTMLElement) =>
 	Stream.callback<FilePageMessage>((queue) =>
@@ -237,6 +248,7 @@ const peerCursor = (anchor: { readonly x: number; readonly y: number }, tick: nu
 const styles = stylex.create({
 	root: {
 		containerType: "inline-size",
+		position: "relative",
 		display: "grid",
 		gridTemplateRows: "48px minmax(0, 1fr)",
 		height: "100%",
@@ -330,10 +342,11 @@ const styles = stylex.create({
 		paddingInlineStart: space.lg,
 		paddingInlineEnd: space.xs,
 		borderRadius: radius.full,
-		backgroundColor: color.accent,
-		color: color.accentFg,
+		backgroundColor: color.overlay,
+		color: color.fg,
 		fontSize: font.xs,
-		boxShadow: shadow.md,
+		fontWeight: 500,
+		boxShadow: shadow.lg,
 		zIndex: 2,
 	},
 	right: {
@@ -378,8 +391,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	nameInput: { height: 28, paddingInline: space.sm, borderWidth: 1, borderStyle: "solid", borderColor: color.focusRing, borderRadius: radius.sm, backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", fontSize: font.xs },
-	player: { position: "absolute", inset: 0, zIndex: 5, display: "grid", gridTemplateRows: "auto minmax(0, 1fr)", backgroundColor: "#111214" },
-	playerBar: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingInline: space.lg, paddingBlock: space.sm, color: "#F3F4F6", fontSize: font.sm },
+	player: { position: "absolute", inset: 0, zIndex: 5, display: "grid", gridTemplateRows: "48px minmax(0, 1fr)", backgroundColor: color.panel },
+	playerBar: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingInline: space.lg, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, fontSize: font.sm, fontWeight: 600 },
 	hint: { color: color.faint, fontSize: font.xs },
 })
 
@@ -744,6 +757,8 @@ export const FilePageNoDeps = Html.component({
 				if (message.value === "save-version") return $.set({ ...m, right: "history", naming: "" })
 				if (message.value === "comments") return $.set({ ...m, right: "comments" })
 				return $.set(m)
+			case "PickedPage":
+				return message.page === m.page ? $.set(m) : $.set(m).run(Router.push(DesignRoute, DesignRoute.Page({ params: { page: message.page } })).pipe(Command.asNoop))
 			case "SucceededSave":
 				return message.seq === m.saveSeq ? $.set({ ...m, save: "saved" }) : $.set(m)
 			case "FailedSave":
@@ -875,7 +890,7 @@ export const FilePageNoDeps = Html.component({
 			})
 		}
 
-		const rightPanel = h.aside.key("right").attrs({ "aria-label": "Properties", ...sx(styles.right, phone && styles.rightSheet) }).children(
+		const rightPanel = h.aside.key("right").attrs({ "aria-label": "Properties", ...sx(styles.right, phone && styles.rightSheet) }).onMount(FocusComposer({ open: m.draftPin === null ? "" : `${m.draftPin.x},${m.draftPin.y}` })).children(
 			!phone && h.div.attrs(sx(styles.rightHead)).children(SegmentedControl(h, {
 				key: "right-tab", label: "Right panel", size: "sm", fullWidth: true, value: m.right,
 				options: [{ value: "design", label: "Properties" }, { value: "comments", label: "Comments" }, { value: "history", label: "History" }],
@@ -943,15 +958,18 @@ export const FilePageNoDeps = Html.component({
 							{ _tag: "Item", value: "history", label: "Version history" },
 							{ _tag: "Item", value: "save-version", label: "Save version…", disabled: phone },
 							{ _tag: "Item", value: "comments", label: "Comments" },
+							...(m.layout !== "desktop" ? [{ _tag: "Separator" as const }, { _tag: "Radio" as const, group: "page", label: "Pages", value: m.page, options: m.pages.map((pg) => ({ value: pg.id, label: pg.name })) }] : []),
 						],
 					},
-					onEmit: { Picked: ({ value }) => FilePageMessage.PickedFileMenu({ value }) },
+					onEmit: { Picked: ({ value }) => FilePageMessage.PickedFileMenu({ value }), PickedRadio: ({ value }) => FilePageMessage.PickedPage({ page: value }) },
 				}),
 				h.div.attrs(sx(styles.file)).children(
 					h.span.attrs(sx(styles.fileName)).children(file.name),
 					h.span.attrs({ role: "status", ...sx(styles.fileMeta) }).children(phone ? `${file.project} · View only` : `${file.project} · ${page?.name ?? ""} · ${savedText}`),
 				),
 				h.div.attrs(sx(styles.spacer)),
+				// on a tablet the toolbar keeps its tools, and the mode moves up here
+				m.layout === "tablet" && SegmentedControl(h, { key: "mode-top", label: "Mode", size: "sm", value: m.mode, options: [{ value: "design", label: "Design" }, { value: "prototype", label: "Prototype" }, { value: "inspect", label: "Inspect" }], onPick: (mode) => FilePageMessage.PickedMode({ mode: mode === "prototype" ? "prototype" : mode === "inspect" ? "inspect" : "design" }) }),
 				h.div.attrs({ role: "group", "aria-label": "People in this file", ...sx(styles.faces) }).children(
 					[...file.collaborators, file.me].map((c) => h.span.key(c.id).attrs({ title: c.name, ...sx(styles.face) }).children(Avatar(h, { id: c.id, name: c.name }, 24))),
 				),
@@ -966,7 +984,7 @@ export const FilePageNoDeps = Html.component({
 						props: {
 							label: `${file.name}, ${page?.name ?? ""}`,
 							shapes,
-							selection: m.canvas.selection,
+							selection: viewing === null ? m.canvas.selection : [],
 							tool: viewing === null ? tool : "select",
 							mode: viewing !== null ? "inspect" : m.mode,
 							can: canEdit ? ["edit", "comment"] : ["comment"],
@@ -990,7 +1008,7 @@ export const FilePageNoDeps = Html.component({
 						groups: phone ? designTools.filter((g) => g.id === "pointer" || g.id === "comment") : designTools,
 						shown: m.shown as Readonly<Record<string, CanvasTool>>,
 						onPick: (picked) => FilePageMessage.PickedTool({ tool: picked }),
-						...(!phone && { mode: { value: m.mode, options: ["design", "prototype", "inspect"] as const, onPick: (mode: CanvasMode) => FilePageMessage.PickedMode({ mode }) } }),
+						...(m.layout === "desktop" && { mode: { value: m.mode, options: ["design", "prototype", "inspect"] as const, onPick: (mode: CanvasMode) => FilePageMessage.PickedMode({ mode }) } }),
 						...(canEdit && { end: [
 							h.button.key("undo").attrs({ type: "button", "aria-label": "Undo", title: "Undo (⌘Z)", ...sx(undoStyles.button) }).disabled(!canUndo(m.canvas.history)).on("click", FilePageMessage.ClickedUndo()).children("↶"),
 							h.button.key("redo").attrs({ type: "button", "aria-label": "Redo", title: "Redo (⇧⌘Z)", ...sx(undoStyles.button) }).disabled(!canRedo(m.canvas.history)).on("click", FilePageMessage.ClickedRedo()).children("↷"),

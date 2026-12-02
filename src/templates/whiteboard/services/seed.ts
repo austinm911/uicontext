@@ -33,7 +33,7 @@ const flow: ReadonlyArray<Shape> = [
 	link("l1", "f-merge", "f-build"),
 	link("l2", "f-build", "f-qa"),
 	link("l3", "f-build", "f-fix"),
-	link("l4", "f-fix", "f-build", "curved"),
+	link("l4", "f-fix", "f-merge", "curved"),
 	link("l5", "f-qa", "f-ship"),
 	link("l6", "f-ship", "f-done"),
 ]

@@ -79,6 +79,16 @@ export class SaveShapes extends Command.Service<SaveShapes>()("whiteboard/SaveSh
 		}))))
 }
 
+/** A new comment's box takes focus as it opens, so people type at once. */
+const FocusComposer = Mount.makeStream("BoardPage.FocusComposer", { args: { open: Schema.String } }, (node: HTMLElement, _args, changes) =>
+	changes.pipe(
+		Stream.tap(({ open }) => Effect.sync(() => {
+			if (open === "") return
+			requestAnimationFrame(() => node.querySelector<HTMLTextAreaElement>("textarea")?.focus())
+		})),
+		Stream.drain,
+	))
+
 const MeasureWidth = Mount.makeStream("BoardPage.MeasureWidth", {}, (node: HTMLElement) =>
 	Stream.callback<BoardPageMessage>((queue) =>
 		Effect.acquireRelease(
@@ -123,6 +133,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
+	sectionButton: { width: "100%", borderWidth: 0, fontFamily: "inherit", textAlign: "start", cursor: "pointer", marginTop: space.sm, color: color.muted },
 	stage: { position: "relative", minWidth: 0, minHeight: 0 },
 	dock: { position: "absolute", insetInline: 0, bottom: space.lg, display: "flex", justifyContent: "center", paddingInline: space.lg, pointerEvents: "none", zIndex: 2 },
 	stylePanel: { position: "absolute", top: space.lg, insetInlineStart: space.lg, zIndex: 2, pointerEvents: "none" },
@@ -299,7 +310,7 @@ export const BoardPageNoDeps = Html.component({
 				!m.phone && h.nav.key("sections").attrs({ "aria-label": "Sections", ...sx(styles.sections) }).children(
 					h.p.attrs(sx(styles.label)).children("Sections"),
 					sections.map((s) => h.a.key(s.id).attrs({ href: sectionHref(s.id), ...sx(styles.section) }).children(s.name)),
-					Button(h, { size: "sm", emphasis: "ghost" }).on("click", BoardPageMessage.ClickedFitAll()).children("Whole board"),
+					h.button.attrs({ type: "button", ...sx(styles.section, styles.sectionButton) }).on("click", BoardPageMessage.ClickedFitAll()).children("Whole board"),
 				),
 				h.main.key("stage").attrs({ "aria-label": "Board", ...sx(styles.stage) }).children(
 					CanvasViewport(h, {
@@ -337,7 +348,7 @@ export const BoardPageNoDeps = Html.component({
 						] }),
 					})),
 				),
-				showComments && h.aside.key("comments").attrs({ "aria-label": "Comments", ...sx(styles.comments, m.phone && styles.commentsSheet) }).children(
+				showComments && h.aside.key("comments").attrs({ "aria-label": "Comments", ...sx(styles.comments, m.phone && styles.commentsSheet) }).onMount(FocusComposer({ open: m.draftPin === null ? "" : `${m.draftPin.x},${m.draftPin.y}` })).children(
 					h.div.attrs(sx(styles.commentsHead)).children(
 						m.draftPin !== null ? "New comment" : "Comment",
 						Button(h, { size: "sm", emphasis: "ghost" }).on("click", BoardPageMessage.ClickedCloseThread()).children("Close"),

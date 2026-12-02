@@ -291,6 +291,7 @@ const Track = Mount.makeStream("CanvasViewport.Track", {}, (node: HTMLElement) =
 					return el === null || el === undefined || !node.contains(el) ? null : el.getAttribute("data-shape")
 				}
 				let minimap: Element | null = null
+				let lastPress = { x: 0, y: 0, t: -Infinity, n: 0 }
 				const onMinimap = (e: PointerEvent) => {
 					const rect = minimap!.getBoundingClientRect()
 					offer(CanvasViewportMessage.PressedMinimap({ x: (e.clientX - rect.left) / rect.width, y: (e.clientY - rect.top) / rect.height }))
@@ -313,7 +314,10 @@ const Track = Mount.makeStream("CanvasViewport.Track", {}, (node: HTMLElement) =
 					node.setPointerCapture(e.pointerId)
 					const handle = (e.target as Element | null)?.closest?.("[data-handle]")?.getAttribute("data-handle") ?? null
 					const label = (e.target as Element | null)?.closest?.("[data-label]") != null
-					offer(CanvasViewportMessage.PressedPointer({ ...local(e), button: e.button, clicks: e.detail, target: targetOf(e), handle, label, ...mods(e) }))
+					// pointer events carry no click count: a press near the last one, soon after, counts up
+					const near = Math.hypot(e.clientX - lastPress.x, e.clientY - lastPress.y) < 6 && e.timeStamp - lastPress.t < 450
+					lastPress = { x: e.clientX, y: e.clientY, t: e.timeStamp, n: near ? lastPress.n + 1 : 1 }
+					offer(CanvasViewportMessage.PressedPointer({ ...local(e), button: e.button, clicks: lastPress.n, target: targetOf(e), handle, label, ...mods(e) }))
 				}
 				const move = (e: PointerEvent) => {
 					if (pressed !== null && e.pointerId !== pressed) return
@@ -543,7 +547,7 @@ const newShape = (props: CanvasViewportProps, kind: ShapeKind, id: string, b: Bo
 
 type Result = { readonly model: CanvasViewportModel; readonly events: ReadonlyArray<Event>; readonly focusDraft?: boolean; readonly fadeTrail?: boolean }
 
-const settleCamera = (model: CanvasViewportModel, camera: Camera): Result => ({ model: { ...model, camera }, events: [] })
+const settleCamera = (model: CanvasViewportModel, camera: Camera): Result => ({ model: { ...model, camera, pendingReveal: null }, events: [] })
 
 const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message: CanvasViewportMessage): Result => {
 	const m = model
@@ -583,6 +587,13 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 		if (shape === undefined || !edit || (shape.kind !== "text" && shape.kind !== "sticky")) return none
 		return { model: { ...m, editing: shape.id, draft: shape.text ?? "", gesture: idle }, events: [select([id])], focusDraft: true }
 	}
+	const fitTo = (target: string, size: { readonly w: number; readonly h: number }): Camera | null => {
+		const bounds = target === "all"
+			? union((index.children.get(null) ?? []).filter((s) => !isHidden(index, s)).map((s) => boundsOf(index, s)))
+			: index.byId.has(target) ? boundsOf(index, index.byId.get(target)!) : null
+		if (bounds === null || size.w === 0) return null
+		return fitBounds(bounds, size, { maxZoom: target === "all" ? 1 : 8, padding: Math.min(64, size.w / 8) })
+	}
 	const fit = (target: string): Camera | null => {
 		const bounds = target === "all"
 			? union((index.children.get(null) ?? []).filter((s) => !isHidden(index, s)).map((s) => boundsOf(index, s)))
@@ -592,27 +603,25 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 		return fitBounds(bounds, m.size, { maxZoom: target === "all" ? 1 : 8 })
 	}
 	const zoomCenter = (zoom: number) => zoomAt(m.camera, { x: m.size.w / 2, y: m.size.h / 2 }, zoom)
-	const moved = (camera: Camera): Result => ({ model: { ...m, camera }, events: [CanvasViewportEvents.MovedCamera({ camera })] })
+	const moved = (camera: Camera): Result => ({ model: { ...m, camera, pendingReveal: null }, events: [CanvasViewportEvents.MovedCamera({ camera })] })
 
 	switch (message._tag) {
 		case "MeasuredViewport": {
 			const first = m.size.w === 0
 			const next = { ...m, size: { w: message.w, h: message.h } }
-			if (!first) return { model: next, events: [] }
-			const target = m.pendingReveal ?? "all"
-			const bounds = target === "all"
-				? union((index.children.get(null) ?? []).map((s) => boundsOf(index, s)))
-				: index.byId.has(target.split(":")[0]!) ? boundsOf(index, index.byId.get(target.split(":")[0]!)!) : null
-			// keep a camera restored from history; otherwise start with everything in view
+			// keep a camera restored from history; otherwise start with everything in view, and keep
+			// fitting as the viewport settles into its size until the person moves the camera
 			const keep = m.camera.x !== initialCamera.x || m.camera.y !== initialCamera.y || m.camera.zoom !== initialCamera.zoom
-			if (bounds === null || (keep && m.pendingReveal === null)) return { model: { ...next, pendingReveal: null }, events: [] }
-			return { model: { ...next, camera: fitBounds(bounds, next.size, { maxZoom: 1 }), pendingReveal: null }, events: [] }
+			const target = first && m.pendingReveal === null && !keep ? "all" : m.pendingReveal
+			if (target === null) return { model: next, events: [] }
+			const camera = fitTo(target.split(":")[0]!, next.size)
+			return camera === null ? { model: { ...next, pendingReveal: null }, events: [] } : { model: { ...next, camera, pendingReveal: target }, events: [] }
 		}
 		case "ChangedReveal": {
 			if (message.reveal === m.revealed) return none
 			if (m.size.w === 0) return { model: { ...m, pendingReveal: message.reveal, revealed: message.reveal }, events: [] }
-			const camera = fit(message.reveal.split(":")[0]!)
-			return camera === null ? { model: { ...m, revealed: message.reveal }, events: [] } : { model: { ...m, camera, revealed: message.reveal }, events: [] }
+			const camera = fitTo(message.reveal.split(":")[0]!, m.size)
+			return camera === null ? { model: { ...m, revealed: message.reveal }, events: [] } : { model: { ...m, camera, revealed: message.reveal, pendingReveal: message.reveal }, events: [] }
 		}
 		case "ScrolledWheel": {
 			if (message.zoom) return settleCamera(m, wheelZoom(m.camera, message, message.dy))
@@ -639,7 +648,8 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 			if (edit && (tool === "pen" || tool === "highlighter")) return out({ ...pre, gesture: { _tag: "Drawing", points: [[p.x, p.y]] } })
 			if (edit && tool === "eraser") {
 				const hit = pickTarget(index, message.target, null, true)
-				return out({ ...pre, gesture: { _tag: "Erasing", ids: hit === null ? [] : [topmost(index, [hit])[0] ?? hit] } })
+				const top = hit === null ? undefined : [index.byId.get(hit)!, ...ancestorsOf(index, hit)].reverse().find((s) => !isBoard(s))
+				return out({ ...pre, gesture: { _tag: "Erasing", ids: top === undefined ? [] : [top.id] } })
 			}
 			if (edit && editTools.has(tool)) {
 				const leaf = message.target === null ? null : pickTarget(index, message.target, null, false)
@@ -709,7 +719,7 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 					return { model: { ...base, hover }, events: presence }
 				}
 				case "Panning":
-					return { model: { ...base, camera: panBy(m.camera, message.x - g.last.x, message.y - g.last.y), gesture: { ...g, last: { x: message.x, y: message.y } } }, events: presence }
+					return { model: { ...base, camera: panBy(m.camera, message.x - g.last.x, message.y - g.last.y), pendingReveal: null, gesture: { ...g, last: { x: message.x, y: message.y } } }, events: presence }
 				case "Moving": {
 					let dx = p.x - g.start.x, dy = p.y - g.start.y
 					const started = g.started || Math.hypot(dx, dy) * m.camera.zoom > DRAG_PX
@@ -783,7 +793,8 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 				case "Erasing": {
 					const hit = pickTarget(index, message.target, null, true)
 					const root = hit === null ? null : topmost(index, [hit])[0] ?? hit
-					const top = root === null ? null : [index.byId.get(root)!, ...ancestorsOf(index, root)].reverse().find((s) => !isBoard(s))?.id ?? root
+					// the eraser takes what's on a section, never the section itself
+					const top = root === null ? null : [index.byId.get(root)!, ...ancestorsOf(index, root)].reverse().find((s) => !isBoard(s))?.id ?? null
 					return { model: { ...base, gesture: top === null || g.ids.includes(top) ? g : { ...g, ids: [...g.ids, top] } }, events: presence }
 				}
 				case "Linking": {
@@ -1159,7 +1170,9 @@ const styles = stylex.create({
 	chrome: {
 		position: "absolute",
 		insetInlineEnd: space.lg,
-		bottom: space.lg,
+		// a narrow canvas keeps the bottom for the tools: the zoom moves to the top
+		bottom: { default: space.lg, "@container (max-width: 640px)": "auto" },
+		top: { default: "auto", "@container (max-width: 640px)": space.lg },
 		display: "flex",
 		alignItems: "flex-end",
 		gap: space.md,
@@ -1268,8 +1281,12 @@ const arrowHead = (a: Point, b: Point, size: number) => {
 
 const connectorPath = (a: Point, b: Point, route: Shape["route"]) => {
 	if (route === "elbow") {
-		const mx = (a.x + b.x) / 2
-		return { d: `M${a.x} ${a.y} L${mx} ${a.y} L${mx} ${b.y} L${b.x} ${b.y}`, last: { x: mx, y: b.y } }
+		if (Math.abs(b.x - a.x) >= Math.abs(b.y - a.y)) {
+			const mx = (a.x + b.x) / 2
+			return { d: `M${a.x} ${a.y} L${mx} ${a.y} L${mx} ${b.y} L${b.x} ${b.y}`, last: { x: mx, y: b.y } }
+		}
+		const my = (a.y + b.y) / 2
+		return { d: `M${a.x} ${a.y} L${a.x} ${my} L${b.x} ${my} L${b.x} ${b.y}`, last: { x: b.x, y: my } }
 	}
 	if (route === "curved") {
 		const dx = Math.max(40, Math.abs(b.x - a.x) / 2)
