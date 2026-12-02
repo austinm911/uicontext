@@ -4,15 +4,20 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Actor } from "../domain/Actor.ts"
+import { feedbackReasons, Rating } from "../domain/Chat.ts"
+import { RunStatus } from "../domain/Run.ts"
 import { middleTruncate } from "../domain/Format.ts"
 import { Message } from "../domain/Message.ts"
 import { formatTime, type TimeFormat } from "../domain/Time.ts"
 import { Button } from "../Button.ts"
 import { Avatar } from "../Glyph.ts"
+import { Menu as KitMenu } from "@effect/ui-kit"
+import { motionStyles } from "../Motion.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
-import { Reasoning, replyViews, Thinking } from "./Stream.ts"
+import { Steps } from "./Steps.ts"
+import { Reasoning, replyViews, settleStreaming, Thinking } from "./Stream.ts"
 
 // K-THREAD: messages from people and agents, in order, with who wrote each, edits, and attribution
 // ("on behalf of Ada"). Messages are the domain's Message: an `actor`, a Markdown `body` and an ISO
@@ -32,7 +37,7 @@ import { Reasoning, replyViews, Thinking } from "./Stream.ts"
 // naming the message it applies to.
 
 /** The icons the action bar knows; an action without one shows its label. */
-export const MessageActionIcon = Schema.Literals(["copy", "retry", "edit", "react", "reply", "delete", "more"])
+export const MessageActionIcon = Schema.Literals(["copy", "retry", "edit", "react", "reply", "delete", "more", "good", "bad", "speak", "stop", "share"])
 export type MessageActionIcon = typeof MessageActionIcon.Type
 
 export const MessageAction = Schema.Struct({
@@ -41,8 +46,15 @@ export const MessageAction = Schema.Struct({
 	tone: Schema.optional(Schema.Literals(["neutral", "danger"])),
 	/** an agent taking it asks the person first; true unless it changes nothing (Copy) */
 	consequential: Schema.optional(Schema.Boolean),
-	/** the bar's icon; actions with a known id (copy, retry, edit, react, reply, delete) get theirs */
+	/** the bar's icon; actions with a known id (copy, retry, edit, react, reply, delete, good, bad, speak, share) get theirs */
 	icon: Schema.optional(MessageActionIcon),
+	/** a toggle that's on: a thumbs-up already given, reading aloud now */
+	pressed: Schema.optional(Schema.Boolean),
+	/**
+	 * Variants to pick from a menu beside the action (ThreadView only): Retry with another model.
+	 * The pick arrives as `RequestedAction { action, choice }`.
+	 */
+	choices: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String }))),
 })
 export type MessageAction = typeof MessageAction.Type
 
@@ -55,6 +67,8 @@ export const MessageAttachment = Schema.Struct({
 	/** the media type: "image/png", "text/plain" */
 	type: Schema.optional(Schema.String),
 	href: Schema.optional(Schema.String),
+	/** an image's thumbnail URL: the chip shows the picture */
+	preview: Schema.optional(Schema.String),
 })
 export type MessageAttachment = typeof MessageAttachment.Type
 
@@ -76,6 +90,24 @@ export const ThreadMessage = Schema.Struct({
 	 * reads "2 / 3" with previous and next (ThreadView only). The app keeps the versions.
 	 */
 	branch: Schema.optional(Schema.Struct({ index: Schema.Number, count: Schema.Number })),
+	/** the body is still arriving: an open code fence shows as code at once */
+	streaming: Schema.optional(Schema.Boolean),
+	/** a reply that ended early: stopped (by whom, in `reason`) or failed (why) */
+	end: Schema.optional(Schema.Struct({ status: Schema.Literals(["stopped", "failed"]), reason: Schema.optional(Schema.String) })),
+	/** the tools an agent called on the way, as Steps above its reply */
+	steps: Schema.optional(Schema.Array(Schema.Struct({
+		id: Schema.String,
+		title: Schema.String,
+		status: RunStatus,
+		input: Schema.optional(Schema.String),
+		result: Schema.optional(Schema.String),
+		duration: Schema.optional(Schema.String),
+		error: Schema.optional(Schema.String),
+	}))),
+	/** how the reader rated this reply; the good and bad actions show it pressed */
+	feedback: Schema.optional(Rating),
+	/** a short note after the time: the model that wrote it */
+	meta: Schema.optional(Schema.String),
 })
 export type ThreadMessage = typeof ThreadMessage.Type
 
@@ -135,7 +167,13 @@ const icons = stylex.create({
 	reply: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6.5%204%203%207.5%206.5%2011%27%2F%3E%3Cpath%20d%3D%27M3.5%207.5h5.7a3.8%203.8%200%200%201%203.8%203.8V12%27%2F%3E%3C%2Fsvg%3E")' } },
 	delete: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%204.5h10M6.5%204.5V3h3v1.5M4.5%204.5l.6%208.1a1%201%200%200%200%201%20.9h3.8a1%201%200%200%200%201-.9l.6-8.1%27%2F%3E%3C%2Fsvg%3E")' } },
 	check: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3.5%208.5l3%203%206-7%27%2F%3E%3C%2Fsvg%3E")' } },
+	close: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4.5%204.5l7%207m0-7-7%207%27%2F%3E%3C%2Fsvg%3E")' } },
 	more: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%208h.01M8%208h.01M12%208h.01%27%20stroke-width%3D%272.2%27%2F%3E%3C%2Fsvg%3E")' } },
+	good: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%207v6.5H2.8V7H5Zm0%200%202.4-4.4a1.4%201.4%200%200%201%202.6.8L9.6%206h3a1.3%201.3%200%200%201%201.3%201.5l-.8%204.8a1.4%201.4%200%200%201-1.4%201.2H5%27%2F%3E%3C%2Fsvg%3E")' } },
+	bad: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M11%209V2.5h2.2V9H11Zm0%200-2.4%204.4a1.4%201.4%200%200%201-2.6-.8L6.4%2010h-3a1.3%201.3%200%200%201-1.3-1.5l.8-4.8A1.4%201.4%200%200%201%204.3%202.5H11%27%2F%3E%3C%2Fsvg%3E")' } },
+	speak: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M2.5%206v4h2.3L8%2012.8V3.2L4.8%206H2.5Zm8-.8a3.5%203.5%200%200%201%200%205.6M12%203.5a6%206%200%200%201%200%209%27%2F%3E%3C%2Fsvg%3E")' } },
+	stop: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4.5%204.5h7v7h-7z%27%2F%3E%3C%2Fsvg%3E")' } },
+	share: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M8%2010V2.5M5%205.5l3-3%203%203M3%209v4.5h10V9%27%2F%3E%3C%2Fsvg%3E")' } },
 })
 const iconOf = (action: MessageAction): MessageActionIcon | undefined =>
 	action.icon ?? (Schema.is(MessageActionIcon)(action.id) ? action.id : undefined)
@@ -340,13 +378,142 @@ const styles = stylex.create({
 	branchMine: { alignSelf: "flex-end" },
 	branchCount: { minWidth: "3.5ch", textAlign: "center" },
 	visuallyHidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
+	// an assistant's actions under its reply, as AI chats place them: shown on hover and focus, and
+	// always on the newest reply
+	toolsBelow: {
+		position: "static",
+		alignSelf: "flex-start",
+		marginInlineStart: -4,
+		padding: 0,
+		boxShadow: "none",
+		backgroundColor: "transparent",
+	},
+	toolsPinned: { opacity: 1, pointerEvents: "auto" },
+	pressed: { color: color.fg, backgroundColor: { default: color.selected, ":hover": color.selected } },
+	choiceMenu: { display: "inline-flex" },
+	menuPositioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none" },
+	menuPopup: {
+		boxSizing: "border-box",
+		minWidth: 200,
+		maxHeight: "min(60dvh, 24rem)",
+		overflowY: "auto",
+		padding: space.xs,
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.overlay,
+		color: color.fg,
+		boxShadow: shadow.lg,
+		outline: "none",
+	},
+	menuItem: {
+		display: "flex",
+		alignItems: "center",
+		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
+		paddingInline: space.md,
+		borderRadius: radius.sm,
+		fontSize: font.sm,
+		cursor: "default",
+		outline: "none",
+		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover },
+	},
+	menuSeparator: { height: 1, marginBlock: space.xs, marginInline: `calc(-1 * ${space.xs})`, backgroundColor: color.line },
+	menuLabel: { paddingInline: space.md, paddingTop: space.xs, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	// versions and actions share a row under an assistant's reply
+	belowRow: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minWidth: 0 },
+	// a reply still arriving: a soft pulse where the next words will land
+	streamDot: {
+		display: "block",
+		width: 8,
+		height: 8,
+		borderRadius: radius.full,
+		backgroundColor: color.fg,
+		animationName: { default: stylex.keyframes({ "0%, 100%": { opacity: 0.25, transform: "scale(0.8)" }, "50%": { opacity: 1, transform: "none" } }), "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "1s",
+		animationIterationCount: "infinite",
+	},
+	ended: { margin: 0, color: color.faint, fontSize: font.sm },
+	endedFailed: { color: color.danger },
+	imageChip: {
+		display: "block",
+		width: 96,
+		height: 96,
+		borderRadius: radius.md,
+		overflow: "hidden",
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		backgroundColor: color.raised,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+	},
+	image: { display: "block", width: "100%", height: "100%", objectFit: "cover" },
+	// "What went wrong?" under a reply rated down
+	feedback: {
+		display: "flex",
+		flexDirection: "column",
+		gap: space.md,
+		boxSizing: "border-box",
+		width: "min(100%, 34rem)",
+		marginBlockStart: space.xs,
+		padding: space.lg,
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.panel,
+	},
+	feedbackHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
+	feedbackTitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
+	reasons: { display: "flex", flexWrap: "wrap", gap: space.xs },
+	reason: {
+		display: "inline-flex",
+		alignItems: "center",
+		minHeight: { default: 28, "@media (pointer: coarse)": 40 },
+		paddingInline: space.md,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.lineStrong,
+		borderRadius: radius.full,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		fontWeight: 500,
+		cursor: "pointer",
+		transform: { default: "none", ":active": "scale(0.97)" },
+		transitionProperty: "background-color, border-color, transform",
+		transitionDuration: motion.fast,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	reasonOn: { borderColor: color.fg, backgroundColor: { default: color.selected, ":hover": color.selected } },
+	feedbackField: {
+		boxSizing: "border-box",
+		width: "100%",
+		minHeight: 56,
+		maxHeight: 160,
+		paddingBlock: space.sm,
+		paddingInline: space.md,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: { default: color.lineStrong, ":focus": color.controlLine },
+		borderRadius: radius.md,
+		resize: "none",
+		fieldSizing: "content",
+		backgroundColor: "transparent",
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
+		lineHeight: 1.5,
+		outline: "none",
+		"::placeholder": { color: color.faint },
+	},
 })
 
 /** A message's time as the reader reads it: the time of day, in their locale and time zone. */
 const timeOf = (at: string, format: TimeFormat) => formatTime(at, format, { timeStyle: "short" })
 
 /** The compact line over a group: avatar, name, who it's for, and the time. */
-const header = <M>(h: Html.H<M>, actor: Actor, m: Pick<ThreadMessage, "at" | "onBehalfOf" | "edited"> | null, format: TimeFormat) =>
+const header = <M>(h: Html.H<M>, actor: Actor, m: Pick<ThreadMessage, "at" | "onBehalfOf" | "edited" | "meta"> | null, format: TimeFormat) =>
 	h.div.attrs(sx(styles.head)).children(
 		Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind !== "person" }, 20),
 		h.span.attrs(sx(styles.name)).children(actor.name),
@@ -354,6 +521,7 @@ const header = <M>(h: Html.H<M>, actor: Actor, m: Pick<ThreadMessage, "at" | "on
 			h.span.attrs({ title: `for ${m.onBehalfOf.name}`, ...sx(styles.meta, styles.behalf) }).children(`for ${m.onBehalfOf.name}`),
 		m !== null && h.time.attrs({ datetime: m.at, ...sx(styles.meta) }).children(timeOf(m.at, format)),
 		m?.edited === true && h.span.attrs(sx(styles.meta)).children("edited"),
+		m?.meta !== undefined && h.span.attrs(sx(styles.meta)).children(m.meta),
 	)
 
 /** A message's own content: reasoning, then the reply; "Thinking…" while an agent has nothing yet. */
@@ -377,6 +545,14 @@ const Attachments = <M>(h: Html.H<M>, attachments: ReadonlyArray<MessageAttachme
 					: h.span.attrs({ title: a.name, "aria-hidden": "true", ...sx(styles.attachmentName) }).children(short),
 				short !== a.name && h.span.attrs(sx(styles.srOnly)).children(a.name),
 				a.size !== undefined && h.span.attrs(sx(styles.attachmentSize)).children(sizeOf(a.size))]
+			if (a.preview !== undefined) {
+				const image = h.img.attrs({ src: a.preview, alt: a.name, loading: "lazy", decoding: "async", width: "96", height: "96", ...sx(styles.image) })
+				return h.li.key(a.id).children(
+					a.href === undefined
+						? h.span.attrs({ title: a.name, ...sx(styles.imageChip) }).children(image)
+						: h.a.attrs({ href: a.href, target: "_blank", rel: "noopener noreferrer", title: a.name, ...sx(styles.imageChip) }).children(image),
+				)
+			}
 			return h.li.key(a.id).children(
 				a.href === undefined
 					? h.span.attrs(sx(styles.attachment)).children(...label)
@@ -392,14 +568,34 @@ const Attachments = <M>(h: Html.H<M>, attachments: ReadonlyArray<MessageAttachme
 const keepLineBreaks = (m: ThreadMessage) =>
 	m.actor.kind === "person" && !m.body.includes("```") ? m.body.replaceAll(/([^\n])\n(?!\n)/gu, "$1  \n") : m.body
 
-const content = <M, R = never>(h: Html.H<M>, m: ThreadMessage, body?: View.Input<M, R>) => {
-	const thinking = m.reasoning?.thinking === true || (m.body.trim() === "" && m.actor.kind !== "person" && body === undefined)
+/** A Run or Preview button for a code block: its label and message, or undefined for none. */
+type RunCode<M> = (code: string, language: string | undefined) => { readonly label: string; readonly message: M } | undefined
+
+const content = <M, R = never>(h: Html.H<M>, m: ThreadMessage, body?: View.Input<M, R>, run?: RunCode<M>) => {
 	const files = m.attachments ?? []
+	const steps = m.steps ?? []
+	const empty = m.body.trim() === ""
+	const reasoning = m.reasoning
+	const thoughts = (reasoning?.text ?? "").trim() !== ""
+	const showsReasoning = reasoning !== undefined && (reasoning.thinking !== true || thoughts)
+	// an agent with nothing written yet, and no ending, is still working
+	const waiting = body === undefined && empty && m.actor.kind !== "person" && m.end === undefined
+	const streaming = m.streaming === true
 	return [
-		m.reasoning !== undefined && m.reasoning.thinking !== true && Reasoning(h, m.reasoning),
-		thinking
-			? Thinking(h)
-			: (body ?? (m.body.trim() === "" && files.length > 0 ? false : Prose(h, keepLineBreaks(m), { style: styles.prose, views: replyViews(m.id) }))),
+		showsReasoning && Reasoning(h, reasoning),
+		steps.length > 0 && Steps(h, { steps, key: `${m.id}:steps`, label: "Tool calls" }),
+		waiting
+			? !showsReasoning && (steps.length === 0 || streaming) && Thinking(h)
+			: (body ?? (empty ? false : Prose(h, streaming ? settleStreaming(m.body) : keepLineBreaks(m), {
+				style: styles.prose,
+				views: replyViews(m.id, { streaming, run }),
+			}))),
+		streaming && !empty && h.span.attrs({ "aria-hidden": "true", ...sx(styles.streamDot) }),
+		m.end !== undefined && h.p.attrs({ role: "status", ...sx(styles.ended, m.end.status === "failed" && styles.endedFailed) }).children(
+			m.end.status === "stopped"
+				? (m.end.reason ?? "Stopped")
+				: `Failed${m.end.reason === undefined ? "" : `: ${m.end.reason}`}`,
+		),
 		Attachments(h, files),
 	]
 }
@@ -409,6 +605,12 @@ interface RowExtras<M> {
 	readonly tools: View.Input<M>
 	readonly editor?: View.Input<M> | undefined
 	readonly branch?: View.Input<M> | undefined
+	/** under the message's actions: a feedback form */
+	readonly after?: View.Input<M> | undefined
+	/** a Run or Preview button for its code blocks */
+	readonly run?: RunCode<M> | undefined
+	/** the actions sit under the reply instead of floating over its top edge */
+	readonly below?: boolean | undefined
 }
 
 /** each message's row, to put focus back on once its edit field closes */
@@ -424,7 +626,7 @@ const row = <M, R = never>(
 ) => {
 	const m = grouped.message
 	const mine = me !== undefined && m.actor.id === me
-	const { tools, editor, branch } = extras
+	const { tools, editor, branch, after, run, below } = extras
 	return h.li
 		.key(m.id)
 		.ref(MessageRow.at(m.id))
@@ -439,10 +641,12 @@ const row = <M, R = never>(
 			editor !== undefined && editor !== false
 				? editor
 				: mine
-					? h.div.attrs(sx(styles.mineLine)).children(h.div.attrs(sx(styles.mine)).children(...content(h, m, body)), tools)
-					: h.div.attrs(sx(styles.body)).children(...content(h, m, body)),
-			branch,
-			!mine && (editor === undefined || editor === false) && tools,
+					? h.div.attrs(sx(styles.mineLine)).children(h.div.attrs(sx(styles.mine)).children(...content(h, m, body, run)), tools)
+					: h.div.attrs(sx(styles.body)).children(...content(h, m, body, run)),
+			below === true && !mine
+				? h.div.attrs(sx(styles.belowRow)).children(branch, (editor === undefined || editor === false) && tools)
+				: [branch, !mine && (editor === undefined || editor === false) && tools],
+			after,
 		)
 }
 
@@ -551,6 +755,13 @@ export const ThreadViewProps = Schema.Struct({
 	locale: Schema.optional(Schema.String),
 	/** the time zone for message times; the reader's own when left out */
 	timeZone: Schema.optional(Schema.String),
+	/**
+	 * An AI chat's layout: an agent's actions sit under its reply (always shown on the newest), and
+	 * the reader's own message keeps its edit and copy beside it.
+	 */
+	actionsBelow: Schema.optional(Schema.Boolean),
+	/** code blocks in these languages get a button with this label ("Run", "Preview"); a press arrives as action "run-code" */
+	runnable: Schema.optional(Schema.Array(Schema.Struct({ language: Schema.String, label: Schema.String }))),
 })
 export type ThreadViewProps = typeof ThreadViewProps.Type
 
@@ -560,12 +771,24 @@ const ThreadViewModel = Schema.Struct({
 	attempt: Schema.optional(Schema.Number),
 	/** the reader's own message being edited in place, with the text so far */
 	editing: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.String, draft: Schema.String }))),
+	/** the reply rated down whose "What went wrong?" is open, with what's picked and written */
+	feedback: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.String, reasons: Schema.Array(Schema.String), comment: Schema.String }))),
+	/** the message action whose choices menu is open, as "message:action" */
+	choosing: Schema.optional(Schema.NullOr(Schema.String)),
 })
 type ThreadViewModel = typeof ThreadViewModel.Type
 
 export const ThreadViewMessage = UiSchema.TaggedEnum({
 	/** `body`: an agent's new text for an "edit", which then needs no field */
-	ClickedMessageAction: { message: Schema.String, action: Schema.String, body: Schema.optional(Schema.String) },
+	ClickedMessageAction: { message: Schema.String, action: Schema.String, body: Schema.optional(Schema.String), choice: Schema.optional(Schema.String) },
+	PickedActionChoice: { message: Schema.String, action: Schema.String, choice: Schema.NullOr(Schema.String) },
+	RequestedOpenChoices: { key: Schema.String },
+	RequestedCloseChoices: {},
+	ClickedRunCode: { message: Schema.String, code: Schema.String, language: Schema.NullOr(Schema.String) },
+	ToggledFeedbackReason: { reason: Schema.String },
+	ChangedFeedbackComment: { comment: Schema.String },
+	SubmittedFeedback: {},
+	ClickedCloseFeedback: {},
 	ClickedBranch: { message: Schema.String, direction: Schema.Literals(["previous", "next"]) },
 	CompletedCopy: { attempt: Schema.Number, message: Schema.String, copied: Schema.Boolean },
 	CompletedCopyFeedback: { attempt: Schema.Number },
@@ -580,7 +803,16 @@ export const ThreadViewEvents = UiSchema.TaggedEnum({
 	 * message (ThreadView) arrives once they save, with the new `body`. Paging through versions
 	 * arrives as "previous-branch" or "next-branch".
 	 */
-	RequestedAction: { message: Schema.String, action: Schema.String, body: Schema.optional(Schema.String) },
+	RequestedAction: {
+		message: Schema.String,
+		action: Schema.String,
+		/** an edit's new text, the code to run, or a rating's comment */
+		body: Schema.optional(Schema.String),
+		/** the variant picked from an action's `choices` (a model), or a code block's language */
+		choice: Schema.optional(Schema.String),
+		/** for action "feedback": what went wrong, by id (see `feedbackReasons`) */
+		reasons: Schema.optional(Schema.Array(Schema.String)),
+	},
 })
 
 const SNAPSHOT_MESSAGES = 10
@@ -628,7 +860,7 @@ const ThreadViewAgent = Agent.contract({
 	actions: {
 		ClickedMessageAction: {
 			description:
-				"Take one of a message's actions (see its actions), by message id and action id. For edit, pass the new text as body. Target: { id, actor, body }",
+				"Take one of a message's actions (see its actions), by message id and action id. For edit, pass the new text as body; for an action with choices (retry with another model), pass the choice id. Target: { id, actor, body }",
 			enabled: (_model, props) => props.messages.some((m) => (m.actions ?? []).length > 0),
 			consequential: (_model, props, m: { readonly message: string; readonly action: string }) =>
 				actionOf(props, m.message, m.action)?.consequential !== false,
@@ -689,12 +921,24 @@ const ThreadActionsDefinition = Html.component({ name: "ThreadActions", ...threa
 
 /** `editInPlace`: the reader's own "edit" opens a field in the bubble (ThreadView draws it). */
 const threadBehavior = (editInPlace: boolean) => ({
-	init: (): ThreadViewModel => ({ copied: null, attempt: 0, editing: null }),
+	init: (): ThreadViewModel => ({ copied: null, attempt: 0, editing: null, feedback: null, choosing: null }),
 	subscriptions: ThreadActionsDefinition.subscriptions(($) => [ThreadViewAgent($)]),
 	update: ThreadActionsDefinition.update({
-		ClickedMessageAction: ($, { message, action, body }) => {
+		ClickedMessageAction: ($, { message, action, body, choice }) => {
 			const found = messageOf($.props, message)
 			if (found === undefined || actionOf($.props, message, action) === undefined) return $.model
+			if (choice !== undefined) {
+				return actionOf($.props, message, action)?.choices?.some((c) => c.id === choice) === true
+					? $.emit(ThreadViewEvents.RequestedAction({ message, action, choice }))
+					: $.model
+			}
+			// rating a reply down asks what went wrong, in place; the rating itself counts at once
+			if (action === "bad" && editInPlace && found.feedback !== "bad") {
+				return $.evolve({ feedback: { id: message, reasons: [], comment: "" } }).emit(ThreadViewEvents.RequestedAction({ message, action }))
+			}
+			if ((action === "good" || action === "bad") && $.model.feedback?.id === message) {
+				return $.evolve({ feedback: null }).emit(ThreadViewEvents.RequestedAction({ message, action }))
+			}
 			if (action === "edit" && body !== undefined) {
 				return body.trim() === "" ? $.model : $.emit(ThreadViewEvents.RequestedAction({ message, action, body: body.trim() }))
 			}
@@ -708,6 +952,40 @@ const threadBehavior = (editInPlace: boolean) => ({
 					.emit(ThreadViewEvents.RequestedAction({ message, action }))
 			}
 			return $.emit(ThreadViewEvents.RequestedAction({ message, action }))
+		},
+		PickedActionChoice: ($, { message, action, choice }) =>
+			choice === null
+				? actionOf($.props, message, action) === undefined ? $.evolve({ choosing: null }) : $.evolve({ choosing: null }).emit(ThreadViewEvents.RequestedAction({ message, action }))
+				: actionOf($.props, message, action)?.choices?.some((c) => c.id === choice) === true
+					? $.evolve({ choosing: null }).emit(ThreadViewEvents.RequestedAction({ message, action, choice }))
+					: $.evolve({ choosing: null }),
+		RequestedOpenChoices: ($, { key }) => $.evolve({ choosing: key }),
+		RequestedCloseChoices: ($) => $.evolve({ choosing: null }),
+		ClickedRunCode: ($, { message, code, language }) =>
+			messageOf($.props, message) === undefined
+				? $.model
+				: $.emit(ThreadViewEvents.RequestedAction({ message, action: "run-code", body: code, ...(language === null ? {} : { choice: language }) })),
+		ToggledFeedbackReason: ($, { reason }) => {
+			const feedback = $.model.feedback
+			if (feedback == null) return $.model
+			const reasons = feedback.reasons.includes(reason) ? feedback.reasons.filter((r) => r !== reason) : [...feedback.reasons, reason]
+			return $.evolve({ feedback: { ...feedback, reasons } })
+		},
+		ChangedFeedbackComment: ($, { comment }) => {
+			const feedback = $.model.feedback
+			return feedback == null ? $.model : $.evolve({ feedback: { ...feedback, comment } })
+		},
+		SubmittedFeedback: ($) => {
+			const feedback = $.model.feedback
+			if (feedback == null || (feedback.reasons.length === 0 && feedback.comment.trim() === "")) return $.model
+			const comment = feedback.comment.trim()
+			return $.evolve({ feedback: null })
+				.emit(ThreadViewEvents.RequestedAction({ message: feedback.id, action: "feedback", reasons: feedback.reasons, ...(comment === "" ? {} : { body: comment }) }))
+				.run(HtmlCommand.focus(MessageRow.at(feedback.id), silent))
+		},
+		ClickedCloseFeedback: ($) => {
+			const feedback = $.model.feedback
+			return feedback == null ? $.model : $.evolve({ feedback: null }).run(HtmlCommand.focus(MessageRow.at(feedback.id), silent))
 		},
 		ClickedBranch: ($, { message, direction }) => {
 			const branch = messageOf($.props, message)?.branch
@@ -744,29 +1022,119 @@ const threadBehavior = (editInPlace: boolean) => ({
 
 type ActionButton<M> = Html.Element<M, never, Html.Events, HTMLButtonElement, "button">
 
+/** the plain action in an action's choices menu */
+const SAME = "__same"
+
 const messageTools = <M>(
 	h: Html.H<M>,
 	m: ThreadMessage,
 	bind: (button: ActionButton<M>, action: string) => ActionButton<M>,
 	mine = false,
 	copied = false,
+	layout: {
+		readonly below?: boolean
+		readonly pinned?: boolean
+		/** an action with `choices` opens a menu: the same action first, then each choice */
+		readonly choices?: {
+			readonly open: string | null
+			readonly onOpen: (key: string) => M
+			readonly onClose: M
+			readonly onPick: (action: string, choice: string | null) => M
+		}
+	} = {},
 ) => {
 	const actions = m.actions ?? []
+	const below = layout.below === true && !mine
 	return actions.length > 0 && h.span
-		.attrs({ role: "group", "aria-label": `Actions for ${m.actor.name}'s message`, ...sx(styles.tools, styles.toolsTouch, mine && styles.mineTools) })
-		.children(...actions.map((a) => {
+		.attrs({
+			role: "group",
+			"aria-label": `Actions for ${m.actor.name}'s message`,
+			...sx(styles.tools, styles.toolsTouch, mine && styles.mineTools, below && styles.toolsBelow, below && layout.pinned === true && styles.toolsPinned),
+		})
+		.children(...actions.flatMap((a) => {
 			const done = copied && a.id === "copy"
 			const glyph = done ? "check" : iconOf(a)
-			return bind(
-				h.button.key(a.id).attrs({
-					type: "button",
-					title: glyph === undefined ? undefined : done ? "Copied" : a.label,
-					...sx(styles.tool, glyph !== undefined && styles.iconTool, glyph !== undefined && icons[glyph], a.tone === "danger" && styles.danger),
-				}),
-				a.id,
-			).children(done ? "Copied" : a.label)
+			// a rating shows as pressed once given; the app passes `pressed` for other toggles
+			const pressed = a.pressed ?? (a.id === "good" || a.id === "bad" ? m.feedback === a.id : undefined)
+			const attrs = {
+				type: "button" as const,
+				title: glyph === undefined ? undefined : done ? "Copied" : a.label,
+				"aria-pressed": pressed === undefined ? undefined : pressed ? "true" : "false",
+				...sx(styles.tool, glyph !== undefined && styles.iconTool, glyph !== undefined && icons[glyph], a.tone === "danger" && styles.danger, pressed === true && styles.pressed),
+			}
+			const menu = layout.choices
+			const choices = a.choices ?? []
+			if (menu === undefined || choices.length === 0) return [bind(h.button.key(a.id).attrs(attrs), a.id).children(done ? "Copied" : a.label)]
+			// Retry with a choice: the button opens a menu whose first row is the plain action
+			const key = `${m.id}:${a.id}`
+			return [KitMenu(h, {
+				key,
+				props: {
+					open: menu.open === key,
+					items: [{ value: SAME, label: a.label }, ...choices.map((c) => ({ value: c.id, label: c.label }))],
+					side: "bottom",
+					align: "start",
+					sideOffset: 4,
+				},
+				onEmit: {
+					RequestedOpen: () => menu.onOpen(key),
+					RequestedClose: () => menu.onClose,
+					Picked: ({ value }) => menu.onPick(a.id, value === SAME ? null : value),
+					Highlighted: () => undefined,
+					RequestedQuery: () => undefined,
+					Settled: () => undefined,
+				},
+				view: (kitMenu) => h.span.key(a.id).attrs(sx(styles.choiceMenu)).children(
+					kitMenu.trigger({ element: h.button }).attrs({ ...attrs, "aria-label": `${a.label}…`, title: `${a.label}, or pick a model` }).children(a.label),
+					kitMenu.positioner(h.div).attrs(sx(styles.menuPositioner)).children(
+						kitMenu.popup(h.div).attrs(sx(motionStyles.popup, styles.menuPopup)).children(
+							kitMenu.item({ element: h.div, value: SAME }).attrs(sx(styles.menuItem)).children(a.label),
+							h.div.attrs({ role: "separator", ...sx(styles.menuSeparator) }),
+							h.div.attrs({ "aria-hidden": "true", ...sx(styles.menuLabel) }).children("With another model"),
+							...choices.map((c) => kitMenu.item({ element: h.div, value: c.id }).attrs(sx(styles.menuItem)).children(c.label)),
+						),
+					),
+				),
+			})]
 		}))
 }
+
+/** "What went wrong?": quick reasons and a note, under a reply rated down. */
+const feedbackForm = <M>(h: Html.H<M>, feedback: { readonly reasons: ReadonlyArray<string>; readonly comment: string }) =>
+	h.form
+		.key("feedback")
+		.attrs({ "aria-label": "Feedback on this reply", ...sx(styles.feedback) })
+		.on("submit", ThreadViewMessage.SubmittedFeedback() as M)
+		.on("keydown", ({ key }) => (key === "Escape" ? (ThreadViewMessage.ClickedCloseFeedback() as M) : undefined), { preventDefault: true })
+		.children(
+			h.div.attrs(sx(styles.feedbackHead)).children(
+				h.p.attrs(sx(styles.feedbackTitle)).children("What went wrong?"),
+				h.button
+					.attrs({ type: "button", "aria-label": "Close feedback", title: "Close", ...sx(styles.tool, styles.iconTool, icons.close) })
+					.on("click", ThreadViewMessage.ClickedCloseFeedback() as M)
+					.children("Close"),
+			),
+			h.div.attrs({ role: "group", "aria-label": "Reasons", ...sx(styles.reasons) }).children(
+				...feedbackReasons.map((reason) => {
+					const on = feedback.reasons.includes(reason.id)
+					return h.button
+						.key(reason.id)
+						.attrs({ type: "button", "aria-pressed": on ? "true" : "false", ...sx(styles.reason, on && styles.reasonOn) })
+						.on("click", ThreadViewMessage.ToggledFeedbackReason({ reason: reason.id }) as M)
+						.children(reason.label)
+				}),
+			),
+			h.textarea
+				.attrs({ "aria-label": "Tell us more", placeholder: "Tell us more (optional)", rows: "2", ...sx(styles.feedbackField) })
+				.value(feedback.comment)
+				.on("input", ({ value }) => ThreadViewMessage.ChangedFeedbackComment({ comment: value }) as M),
+			h.div.attrs(sx(styles.editBar)).children(
+				Button(h, { size: "sm", emphasis: "ghost" }).on("click", ThreadViewMessage.ClickedCloseFeedback() as M).children("Skip"),
+				Button(h, { size: "sm", tone: "primary", type: "submit" })
+					.disabled(feedback.reasons.length === 0 && feedback.comment.trim() === "")
+					.children("Send feedback"),
+			),
+		)
 
 /** The field that replaces the reader's own bubble while they edit it. */
 const editor = <M>(h: Html.H<M>, draft: string, original: string) =>
@@ -810,10 +1178,11 @@ export const ThreadView = Html.component({
 		threadList(
 			h,
 			h.props.label,
-			groupMessages(h.props.messages).map((g) => {
+			groupMessages(h.props.messages).map((g, index, all) => {
 				const m = g.message
 				const mine = m.actor.id === h.props.me
 				const editing = model.editing?.id === m.id ? model.editing : undefined
+				const runnable = h.props.runnable ?? []
 				return row(h, g, h.props.me, h.props, {
 					tools: messageTools(
 						h,
@@ -821,7 +1190,23 @@ export const ThreadView = Html.component({
 						(button, action) => button.on("click", ThreadViewMessage.ClickedMessageAction({ message: m.id, action })),
 						mine,
 						model.copied === m.id,
+						{
+							below: h.props.actionsBelow === true,
+							pinned: index === all.length - 1 && m.streaming !== true,
+							choices: {
+								open: model.choosing ?? null,
+								onOpen: (key) => ThreadViewMessage.RequestedOpenChoices({ key }),
+								onClose: ThreadViewMessage.RequestedCloseChoices(),
+								onPick: (action, choice) => ThreadViewMessage.PickedActionChoice({ message: m.id, action, choice }),
+							},
+						},
 					),
+					after: model.feedback?.id === m.id ? feedbackForm(h, model.feedback) : undefined,
+					below: h.props.actionsBelow === true,
+					run: runnable.length === 0 ? undefined : (code, language) => {
+						const found = runnable.find((r) => r.language === language)
+						return found === undefined ? undefined : { label: found.label, message: ThreadViewMessage.ClickedRunCode({ message: m.id, code, language: language ?? null }) }
+					},
 					editor: editing === undefined ? undefined : editor(h, editing.draft, m.body),
 					branch: editing === undefined
 						? branchPager(h, m, mine, (button, direction) => button.on("click", ThreadViewMessage.ClickedBranch({ message: m.id, direction })))

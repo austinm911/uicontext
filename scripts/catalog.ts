@@ -143,6 +143,15 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		messaging: ["Messaging", "Chat bubbles, time dividers and quiet event lines for a conversation with an agent.", "src/kit/Messaging.ts"],
 		"emoji-picker": ["Emoji Picker", "Find an emoji by name or browse by category, for reactions, statuses and messages.", "src/kit/Emoji.ts"],
 	},
+	"AI Chat": {
+		"model-picker": ["Model Picker", "Pick the model that answers: grouped, searchable, with what each is good at, its context size and a cost hint.", "src/chat/ModelPicker.ts"],
+		"conversation-list": ["Conversation List", "Chats by Today, Yesterday and earlier, with search, pinning, projects, rename in place, share and delete.", "src/chat/ConversationList.ts"],
+		"voice-input": ["Voice Input", "Talk instead of typing: tap or hold the mic, a live level meter and transcript, then send or cancel.", "src/chat/VoiceInput.ts"],
+		"context-meter": ["Context Meter", "How full a chat's context window is, where the tokens go, and a new chat with a summary near the limit.", "src/chat/ContextMeter.ts"],
+		"prompt-suggestions": ["Prompt Suggestions", "Prompts to start an empty chat from, as cards.", "src/chat/PromptSuggestions.ts"],
+		"share-conversation": ["Share Conversation", "A read-only link to a chat as it is now, to copy, update or delete.", "src/chat/ShareConversation.ts"],
+		"read-aloud": ["Read Aloud", "A reply spoken by the browser's voice, skipping code, with Stop.", "src/chat/ReadAloud.ts"],
+	},
 	"Team Chat": {
 		"workspace-rail": ["Workspace Rail", "The narrow strip of workspaces and places at a chat app's edge, and the same places as a phone's tab bar.", "src/kit/WorkspaceRail.ts"],
 		"channel-sidebar": ["Channel Sidebar", "Channels and DMs in sections you fold and reorder, with unread, mention, muted and presence states.", "src/kit/ChannelSidebar.ts"],
