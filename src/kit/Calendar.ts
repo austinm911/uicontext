@@ -98,6 +98,8 @@ const CalendarModel = Schema.Struct({
 	expanded: Schema.NullOr(Schema.String),
 	/** a sentence for screen readers about the last move */
 	said: Schema.String,
+	/** the day the month's one tab stop is on; arrow keys move it */
+	focusDay: Schema.optional(Schema.NullOr(Schema.String)),
 })
 type CalendarModel = typeof CalendarModel.Type
 
@@ -115,6 +117,8 @@ export const CalendarMessage = UiSchema.TaggedEnum({
 	EndedDrag: {},
 	ClickedCreate: { day: Schema.String },
 	ToggledDay: { day: Schema.String },
+	PressedDayKey: { day: Schema.String, key: Schema.String },
+	FocusedDay: { day: Schema.String },
 	ClickedDismissRefusal: { request: Schema.String },
 	RefusedEdits: { requests: Schema.Array(Schema.String) },
 })
@@ -499,6 +503,8 @@ const styles = stylex.create({
 })
 
 const Chip = Html.ref("Calendar.chip", "button")
+const DayHead = Html.ref("Calendar.day", "button")
+const DAY_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"])
 const CHIP_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"])
 const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 } as Record<string, number>
 
@@ -593,6 +599,17 @@ export const Calendar = Html.component({
 					? $.model
 					: $.emit(CalendarEvents.RequestedCreate({ values: { [date.key]: day } })),
 			ToggledDay: ({ day }) => $.evolve({ expanded: model.expanded === day ? null : day }),
+			// the month is one tab stop: arrows move a day or a week, Home and End to the week's ends
+			PressedDayKey: ({ day, key }) => {
+				const start = Math.min(6, Math.max(0, Math.trunc(props.weekStart ?? 0)))
+				const weekday = (new Date(`${day}T00:00:00Z`).getUTCDay() - start + 7) % 7
+				const step = key === "Home" ? -weekday : key === "End" ? 6 - weekday : (by[key] ?? 0)
+				const next = shiftDay(day, step)
+				const shown = MONTH.test(props.month) ? weeksOf(props.month, start).flat() : []
+				if (step === 0 || !shown.includes(next)) return $.model
+				return $.evolve({ focusDay: next }).run(HtmlCommand.focus(DayHead.at(next), () => Component.noop))
+			},
+			FocusedDay: ({ day }) => (model.focusDay === day ? $.model : $.evolve({ focusDay: day })),
 			ClickedDismissRefusal: ({ request }) =>
 				$.evolve({
 					dismissed: [...model.dismissed.slice(-49), request],
@@ -628,6 +645,8 @@ export const Calendar = Html.component({
 		const marks = chipFields(props, date)
 		const perDay = Math.max(1, Math.trunc(props.perDay ?? 3))
 		const canCreate = props.create !== undefined && props.readOnly === undefined
+		const shownDays = weeks.flat()
+		const tabDay = [model.focusDay, today, `${month}-01`].find((d) => d !== null && d !== undefined && shownDays.includes(d)) ?? shownDays[0]
 		const tipFields = visibleFields(props.fields, viewOf(props.view, "calendar")).filter((f) => f.key !== date.key)
 		const refused = refusals(model.pending, props.records, props.outcomes).filter((r) => !model.dismissed.includes(r.request))
 		// the fields' glyphs lead and the title takes the rest, so a narrow day still reads the title
@@ -803,13 +822,23 @@ export const Calendar = Html.component({
 											.children(
 												canCreate
 													? h.button
+															.ref(DayHead.at(day))
 															.attrs({
 																type: "button",
+																tabindex: day === tabDay ? "0" : "-1",
 																"aria-label": `${props.create} on ${dayLabel.format(d)}`,
+																"aria-keyshortcuts": "ArrowLeft ArrowRight ArrowUp ArrowDown Home End",
 																title: props.create,
 																...sx(styles.dayHead),
 															})
 															.on("click", CalendarMessage.ClickedCreate({ day }))
+															.on("focus", CalendarMessage.FocusedDay({ day }))
+															.on(
+																"keydown",
+																({ key, alt, ctrl, meta, shift }) =>
+																	DAY_KEYS.has(key) && !alt && !ctrl && !meta && !shift ? CalendarMessage.PressedDayKey({ day, key }) : undefined,
+																{ preventDefault: true },
+															)
 															.children(number, h.span.attrs({ "aria-hidden": "true", ...sx(styles.plus) }).children("+"))
 													: h.div.attrs(sx(styles.dayHead, styles.dayHeadStatic)).children(number),
 												records.length > 0 &&

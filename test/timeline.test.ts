@@ -167,7 +167,8 @@ describe("Timeline", () => {
 		expect(html).toContain('role="grid"')
 		expect(html).toContain('aria-label="Project 1: Dec 1 to Dec 10"')
 		expect(html).toContain('aria-label="Project 3: no dates. Press an arrow key to schedule it"')
-		expect(html.match(/tabindex="0"/gu)?.length).toBe(1)
+		// the grid is one stop; the scale radio group is the other
+		expect(html.match(/tabindex="0"/gu)?.length).toBe(2)
 	})
 
 	it("links an undated row title and keeps grid keyboard navigation", async () => {
@@ -180,7 +181,7 @@ describe("Timeline", () => {
 		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Timeline, entries))
 		expect(html).toMatch(/<a [^>]*href="\/projects\/p3"[^>]*tabindex="-1"[^>]*>Project 3<\/a>/u)
 		expect(html).not.toMatch(/<a [^>]*>Project 1<\/a>/u)
-		expect(html.match(/tabindex="0"/gu)).toHaveLength(1)
+		expect(html.match(/tabindex="0"/gu)).toHaveLength(2)
 
 		const story = Story.start(Timeline, entries)
 		story.send(TimelineMessage.FocusedBar({ item: "p3" }))

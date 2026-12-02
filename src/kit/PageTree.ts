@@ -7,6 +7,7 @@ import { Can } from "../domain/Permission.ts"
 import { Menu, type MenuEntry } from "../Menu.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { pageRow } from "./pageTree.stylex.ts"
 
 // PageTree: the pages of a workspace as a tree in the sidebar, in sections: Favorites (pages the
 // person starred, with their subpages), Workspace (pages everyone shares) and Private (the person's
@@ -367,6 +368,15 @@ const focusRow = (key: string) => HtmlCommand.focus(Row.at(key), silent)
 const OpenRowMenu = Command.make("PageTree.OpenRowMenu", { args: { id: Schema.String } }, ({ id }) =>
 	Effect.sync(() => {
 		const trigger = document.getElementById(id)?.querySelector<HTMLElement>("button")
+		// the menu gives focus back to its button, which is out of the Tab order: send it on to the row
+		if (trigger !== null && trigger !== undefined && trigger.dataset["rowFocus"] === undefined) {
+			trigger.dataset["rowFocus"] = ""
+			trigger.addEventListener("focus", (event) => {
+				if (event.relatedTarget instanceof Element && event.relatedTarget.closest("[role=menu]") !== null) {
+					trigger.closest<HTMLElement>("[role=treeitem]")?.focus()
+				}
+			})
+		}
 		trigger?.focus()
 		trigger?.click()
 		return Component.noop
@@ -544,7 +554,8 @@ const styles = stylex.create({
 		paddingInlineStart: { default: space.md, "@media (hover: none)": 0 },
 		borderRadius: radius.sm,
 		backgroundImage: { default: `linear-gradient(to right, transparent, ${color.hover} ${space.md})`, "@media (hover: none)": "none" },
-		opacity: { default: 0, [stylex.when.ancestor(":hover")]: 1, ":focus-within": 1, ":has([data-popup-open])": 1, "@media (hover: none)": 1 },
+		// its own row hovered, not the section around it, which would show every row's at once
+		opacity: { default: 0, [stylex.when.ancestor(":hover", pageRow)]: 1, ":focus-within": 1, ":has([data-popup-open])": 1, "@media (hover: none)": 1 },
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
@@ -858,7 +869,7 @@ export const PageTree = Html.component({
 						drop === "before" && styles.dropBefore,
 						drop === "after" && styles.dropAfter,
 						drop === "inside" && styles.dropInside,
-						stylex.defaultMarker(),
+						pageRow,
 					),
 				})
 				.style(indent(row.level))
@@ -927,7 +938,8 @@ export const PageTree = Html.component({
 									h.span.attrs({ id: menuId, ...sx(styles.contents) }).children(
 										Menu(h, {
 											key: row.key,
-											props: { label: `Actions for ${label}`, entries: pageMenuEntries(props, page, index, byId), iconOnly: true, icon: "⋯", emphasis: "ghost", size: "xs" },
+											// the row opens it with Shift+F10, so the tree stays one Tab stop
+											props: { label: `Actions for ${label}`, entries: pageMenuEntries(props, page, index, byId), iconOnly: true, icon: "⋯", emphasis: "ghost", size: "xs", tabbable: false },
 											onEmit: {
 												Picked: ({ value }) => PageTreeMessage.PickedRowAction({ key: row.key, action: value }),
 												Toggled: () => undefined,

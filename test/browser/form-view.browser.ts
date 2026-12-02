@@ -123,3 +123,16 @@ it("validates on submit, focuses the first invalid field, then submits and thank
 	await until(() => root.querySelector('[data-form-state="open"]') !== null, "a fresh form")
 	expect(root.querySelector<HTMLInputElement>('input[name="title"]')!.value).toBe("")
 })
+
+it("says nothing when Tab passes an empty required field", async () => {
+	const mounted = mount(Host, {}, { height: 1400 })
+	dispose = mounted.dispose
+	const root = mounted.root
+	const title = await find<HTMLInputElement>(root, 'input[name="title"]')
+	title.focus()
+	await userEvent.tab()
+	await userEvent.tab()
+	expect(document.activeElement).not.toBe(title)
+	expect(title.getAttribute("aria-invalid")).toBeNull()
+	expect(root.textContent).not.toContain("Summary is required.")
+})

@@ -117,6 +117,10 @@ export const TimelineModel = Schema.Struct({
 	drag: Schema.NullOr(Drag),
 	/** how many times Today was pressed: each press scrolls today into view again */
 	reveal: Schema.Number,
+	/** the dates each move replaced, newest last, for Mod+Z */
+	undo: Schema.optional(Schema.Array(Schema.Struct({ item: Schema.String, start: Value, end: Value }))),
+	/** what the last move or undo did, read out */
+	said: Schema.optional(Schema.String),
 })
 export type TimelineModel = typeof TimelineModel.Type
 
@@ -124,6 +128,7 @@ export const TimelineMessage = UiSchema.TaggedEnum({
 	ClickedToday: {},
 	ClickedShift: { by: Schema.Literals([1, -1]) },
 	ChoseScale: { scale: Scale },
+	ArrowedScale: { scale: Scale },
 	ClickedSchedule: { item: Schema.String },
 	FocusedBar: { item: Schema.String },
 	PressedKey: { key: Schema.String, shift: Schema.Boolean, alt: Schema.Boolean },
@@ -135,6 +140,7 @@ export const TimelineMessage = UiSchema.TaggedEnum({
 	ClickedDismiss: { request: Schema.String },
 	RefusedEdits: { requests: Schema.Array(Schema.String) },
 	CompletedFocus: { found: Schema.Boolean },
+	PressedUndo: {},
 })
 export type TimelineMessage = typeof TimelineMessage.Type
 
@@ -244,6 +250,7 @@ const Place = Mount.make(
 )
 
 const Bar = Html.ref("Timeline.bar", "div")
+const ScaleButton = Html.ref("Timeline.scale", "button")
 
 /** Scrolls the timeline sideways so today's line sits a third of the way in; again on each Today press. */
 const centerToday = (line: HTMLElement) => {
@@ -390,7 +397,13 @@ const styles = stylex.create({
 		isolation: "isolate",
 		containerType: "inline-size",
 	},
-	scroller: { flexGrow: 1, minHeight: 0, overflow: "auto", outline: { default: "none", ":focus": "2px solid transparent" } },
+	scroller: {
+		flexGrow: 1,
+		minHeight: 0,
+		overflow: "auto",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
 	canvas: { position: "relative", width: "max-content", minWidth: "100%" },
 	head: {
 		position: "sticky",
@@ -664,27 +677,41 @@ export const Timeline = Html.component({
 		const keys = timelineDates(props)
 		const rows = rowsOf(props)
 
-		/** asks for new dates, one request per date that changed */
-		const setDates = (itemId: string, start: number, end: number) => {
+		const shownDate = (item: Item, key: string) => {
+			const shown = shownEdit(pending, props.outcomes, item, key)
+			return shown._tag === "Pending" ? shown.value : readValue(item, key)
+		}
+		const spoken = (value: Value | undefined) => (typeof value === "string" && value !== "" ? formatDate(value.slice(0, 10), props.locale) : "no date")
+
+		/** asks for new dates, one request per date that changed; an undo passes the history it leaves */
+		const writeDates = (itemId: string, start: Value, end: Value, undo?: NonNullable<TimelineModel["undo"]>) => {
 			const item = rows.find((i) => i.id === itemId)
 			if (item === undefined || lockedReason(props, item) !== undefined) return $.evolve({ drag: null })
 			let seq = model.seq
 			const next: Array<Edit> = []
-			for (const [key, day] of [
+			const before = { start: shownDate(item, keys.start) ?? null, end: shownDate(item, keys.end) ?? null }
+			for (const [key, value] of [
 				[keys.start, start],
 				[keys.end, end],
 			] as const) {
-				const shown = shownEdit(pending, props.outcomes, item, key)
-				const current = shown._tag === "Pending" ? shown.value : readValue(item, key)
-				const value = isoOf(day)
-				if (sameValue(current, value) || (typeof current === "string" && current.slice(0, 10) === value)) continue
+				const current = before[key === keys.start ? "start" : "end"]
+				if (sameValue(current, value) || (typeof current === "string" && typeof value === "string" && current.slice(0, 10) === value.slice(0, 10))) continue
 				next.push({ request: `${model.nonce}.${seq}`, item: itemId, key, value })
 				seq++
 			}
-			let step = $.evolve({ drag: null, seq, pending: [...pending, ...next] })
+			if (next.length === 0) return $.evolve({ drag: null })
+			const said = `${undo === undefined ? "" : "Undid: "}${recordName(item)}, ${spoken(start)} to ${spoken(end)}.`
+			let step = $.evolve({
+				drag: null,
+				seq,
+				pending: [...pending, ...next],
+				undo: undo ?? [...(model.undo ?? []), { item: itemId, ...before }].slice(-50),
+				said,
+			})
 			for (const e of next) step = step.emit(TimelineEvents.RequestedEdit(e))
 			return step
 		}
+		const setDates = (itemId: string, start: number, end: number) => writeDates(itemId, isoOf(start), isoOf(end))
 
 		/** a first span for a row with no dates: from today (or the range's first day), as long as a column */
 		const schedule = (itemId: string) => {
@@ -721,6 +748,11 @@ export const Timeline = Html.component({
 				return $.emit(TimelineEvents.RequestedRange({ from: isoOf(first + by * span), to: isoOf(last + by * span) }))
 			},
 			ChoseScale: ({ scale }) => ((props.scale ?? "week") === scale ? $.model : $.emit(TimelineEvents.RequestedScale({ scale }))),
+			// the scale is a radio group: one tab stop, arrows pick and move focus along
+			ArrowedScale: ({ scale }) => {
+				const focus = HtmlCommand.focus(ScaleButton.at(scale), () => Component.noop)
+				return (props.scale ?? "week") === scale ? $.run(focus) : $.emit(TimelineEvents.RequestedScale({ scale })).run(focus)
+			},
 			ClickedSchedule: ({ item }) => {
 				const row = rows.find((i) => i.id === item)
 				return row === undefined || lockedReason(props, row) !== undefined || spanOf(model, props, row) !== null
@@ -728,6 +760,11 @@ export const Timeline = Html.component({
 					: schedule(item)
 			},
 			FocusedBar: ({ item }) => (model.focus === item ? $.model : $.evolve({ focus: item })),
+			// Mod+Z puts back the dates the last move replaced
+			PressedUndo: () => {
+				const last = (model.undo ?? []).at(-1)
+				return last === undefined ? $.model : writeDates(last.item, last.start, last.end, (model.undo ?? []).slice(0, -1))
+			},
 			PressedKey: ({ key, shift, alt }) => {
 				const at = Math.max(
 					0,
@@ -999,23 +1036,33 @@ export const Timeline = Html.component({
 						.children(h.span.attrs({ "aria-hidden": "true" }).children("›")),
 				),
 				h.div.attrs({ role: "radiogroup", "aria-label": "Scale", ...sx(styles.group, styles.segments) }).children(
-					...scales.map(([value, label]) =>
+					...scales.map(([value, label], index) =>
 						h.button
 							.key(value)
+							.ref(ScaleButton.at(value))
 							.attrs({
 								type: "button",
 								role: "radio",
 								"aria-checked": scale === value ? "true" : "false",
+								tabindex: scale === value ? "0" : "-1",
 								...sx(styles.tool, styles.segment, scale === value && styles.segmentOn),
 							})
 							.on("click", TimelineMessage.ChoseScale({ scale: value }))
+							.on(
+								"keydown",
+								({ key }) => {
+									const step = key === "ArrowRight" || key === "ArrowDown" ? 1 : key === "ArrowLeft" || key === "ArrowUp" ? -1 : 0
+									return step === 0 ? undefined : TimelineMessage.ArrowedScale({ scale: scales[(index + step + scales.length) % scales.length]![0] })
+								},
+								{ preventDefault: true },
+							)
 							.children(label),
 					),
 				),
 			)
 		return h.div.attrs(sx(styles.root)).children(
 			toolbar,
-			h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(refused.at(-1)?.message ?? ""),
+			h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(refused.at(-1)?.message ?? model.said ?? ""),
 			...refused.slice(-2).map((r) =>
 				h.div
 					.key(r.request)
@@ -1051,10 +1098,12 @@ export const Timeline = Html.component({
 						})
 						.on(
 							"keydown",
-							({ key, shift, alt, editable }) =>
-								!editable && KEYS.has(key) && (key !== "Escape" || model.drag !== null)
-									? TimelineMessage.PressedKey({ key, shift, alt })
-									: undefined,
+							({ key, shift, alt, ctrl, meta, editable }) =>
+								!editable && (ctrl || meta) && !shift && !alt && key.toLowerCase() === "z"
+									? TimelineMessage.PressedUndo()
+									: !editable && !ctrl && !meta && KEYS.has(key) && (key !== "Escape" || model.drag !== null)
+										? TimelineMessage.PressedKey({ key, shift, alt })
+										: undefined,
 							{ preventDefault: true },
 						)
 						.children(

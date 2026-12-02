@@ -1245,17 +1245,22 @@ const Control = (
 				options.length === 0
 					? h.p.attrs({ role: "status", ...sx(styles.noMatch) }).children(`No ${field.relation?.target?.toLowerCase() ?? "records"} match “${draft.trim()}”.`)
 					: h.ul.attrs({ ...group(single ? "radiogroup" : "group"), id: listId, ...sx(styles.options) }).children(
-							...options.map((option) => {
+							...options.map((option, index) => {
 								const on = picked.includes(option.value)
+								// one pick: a radio group, one tab stop with arrows between; many: each box its own stop
+								const tabbable = !single || on || (picked.length === 0 && index === 0)
+								const button = h.button
+									.ref(ChoiceRef.at(`${asked.key}:${option.value}`))
+									.attrs({
+										type: "button",
+										role: single ? "radio" : "checkbox",
+										"aria-checked": on ? "true" : "false",
+										"aria-disabled": locked ? "true" : undefined,
+										tabindex: tabbable ? "0" : "-1",
+										...sx(styles.option),
+									})
 								return h.li.key(option.value).children(
-									h.button
-										.attrs({
-											type: "button",
-											role: single ? "radio" : "checkbox",
-											"aria-checked": on ? "true" : "false",
-											"aria-disabled": locked ? "true" : undefined,
-											...sx(styles.option),
-										})
+									(single ? button.on("keydown", arrows(option.value), { preventDefault: true }) : button)
 										.on("click", FormViewMessage.ToggledChoice({ field: asked.key, choice: option.value }))
 										.children(
 											h.span.attrs(sx(styles.box, on && styles.boxOn, single && styles.boxRound)).children(on && Tick(h, styles.chipMark)),
@@ -1481,7 +1486,7 @@ export const FormView = Html.component({
 			const index = pressed === "Home" ? 0 : pressed === "End" ? values.length - 1 : forward ? (at + 1) % values.length : back ? (at - 1 + values.length) % values.length : at
 			const next = values[index]!
 			const all = shownNow($.props, $.model)
-			const value = asked.field.kind === "rating" ? Number(next) : next
+			const value = asked.field.kind === "rating" ? Number(next) : asked.field.kind === "relation" ? [next] : next
 			return $.evolve({ form: rulesFor(all).change(stateOf($.model, all), field, value) }).run(
 				HtmlCommand.focus(ChoiceRef.at(`${field}:${next}`), silent),
 			)
@@ -1489,7 +1494,10 @@ export const FormView = Html.component({
 		LeftField: ($, { field }) => {
 			const all = shownNow($.props, $.model)
 			if (!all.some((a) => a.key === field) || !fillable(phaseOf($.model, $.props))) return $.model
-			return $.evolve({ form: rulesFor(all).blur(stateOf($.model, all), field) })
+			// tabbing past an empty field says nothing: "Answer this question" waits for a submit
+			const state = stateOf($.model, all)
+			if (heldEmpty(state.values[field])) return $.model
+			return $.evolve({ form: rulesFor(all).blur(state, field) })
 		},
 		ChangedDraft: ($, { field, text }) => {
 			const { [field]: _, ...rejected } = $.model.form.rejected

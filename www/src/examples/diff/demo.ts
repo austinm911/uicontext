@@ -126,7 +126,18 @@ export const PullRequestReview = Html.component({
 						h.textarea
 							.attrs({ "aria-label": here.length === 0 ? "Comment" : "Reply", placeholder: here.length === 0 ? "Leave a comment…" : "Reply…", ...sx(styles.box) })
 							.value(model.draft)
-							.on("input", ({ value }) => Message.UpdatedDraft({ text: value })),
+							.on("input", ({ value }) => Message.UpdatedDraft({ text: value }))
+							// Mod+Enter posts and Escape closes, as in every other comment box here
+							.on(
+								"keydown",
+								({ key, ctrl, meta }) =>
+									key === "Enter" && (ctrl || meta) && model.draft.trim() !== ""
+										? Message.ClickedPost()
+										: key === "Escape"
+											? Message.ClickedClose()
+											: undefined,
+								{ preventDefault: true },
+							),
 						h.div.attrs(sx(styles.row)).children(
 							Button(h, { size: "sm", emphasis: "ghost" }).on("click", Message.ClickedClose()).children("Close"),
 							Button(h, { size: "sm", tone: "primary" })
