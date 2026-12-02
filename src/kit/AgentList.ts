@@ -51,11 +51,11 @@ const styles = stylex.create({
 	face: { paddingTop: 2 },
 	text: { display: "flex", flexDirection: "column", gap: 1, minWidth: 0 },
 	top: { display: "flex", alignItems: "baseline", gap: space.sm, minWidth: 0 },
-	name: { flexShrink: 1, minWidth: "4ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.base, fontWeight: 500, letterSpacing: "-0.005em" },
+	name: { flexShrink: 1, minWidth: "min(10ch, max-content)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.base, fontWeight: 500, letterSpacing: "-0.005em" },
 	unreadName: { fontWeight: 600 },
 	role: {
-		// the role keeps up to 40% of the line; the name gives way first, but never below a few letters
-		flexShrink: 0, maxWidth: "40%", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+		// the role keeps up to 40% of the line and gives way before the name, which keeps ~10 letters
+		flexShrink: 4, maxWidth: "40%", minWidth: "3ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
 		paddingInline: space.sm, borderRadius: radius.full, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, lineHeight: "18px",
 	},
 	stamp: { flexShrink: 0, marginInlineStart: "auto", paddingInlineStart: space.xs, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
