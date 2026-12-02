@@ -6,6 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Can } from "../domain/Permission.ts"
 import { Menu, type MenuEntry } from "../Menu.ts"
 import { sx } from "../Sx.ts"
+import { showToast, ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { pageRow } from "./pageTree.stylex.ts"
 
@@ -59,6 +60,11 @@ export const PageTreeProps = Schema.Struct({
 	can: Schema.optional(Can(["create", "rename", "move", "delete"])),
 	/** this tree's id for agents, unique on the page; `page-tree:<label>` by default */
 	agentId: Schema.optional(Schema.String),
+	/**
+	 * after each move, a toast saying where the page went, with id `moved:<page>`: give it Undo through
+	 * the Toaster's `action`, and ask for the `reverseMove` you kept. Mod+Z on a row undoes too.
+	 */
+	undoToast: Schema.optional(Schema.Boolean),
 })
 export type PageTreeProps = typeof PageTreeProps.Type
 
@@ -147,6 +153,19 @@ export interface PageMove {
 	readonly parent: string | null
 	readonly section: PageSection
 	readonly before: string | null
+}
+
+/**
+ * The move that puts a page back where it is now: its parent (or the top of its section) and the
+ * sibling it sits before. Work it out before applying `move`, keep it, and ask for it to undo.
+ */
+export const reverseMove = (pages: ReadonlyArray<TreePage>, page: string): PageMove => {
+	const found = pages.find((p) => p.id === page)
+	const parent = found === undefined ? null : parentOf(found)
+	const section = sectionOf(pages, page)
+	const siblings = pages.filter((p) => parentOf(p) === parent && (parent !== null || (p.section ?? "workspace") === section))
+	const at = siblings.findIndex((p) => p.id === page)
+	return { page, parent, section, before: siblings[at + 1]?.id ?? null }
 }
 
 /** Why a move can't happen, or undefined when it can. */
@@ -278,6 +297,10 @@ const PageTreeModel = Schema.Struct({
 	following: Schema.NullOr(Schema.String),
 	/** the page being dragged, so a row it can't go into shows no drop place */
 	dragging: Schema.NullOr(Schema.String),
+	/** the moves that put pages back, newest last, for Mod+Z */
+	undo: Schema.optional(Schema.Array(Schema.Struct({ page: Schema.String, parent: Schema.NullOr(Schema.String), section: PageSection, before: Schema.NullOr(Schema.String) }))),
+	/** what the last move or undo did, read out */
+	said: Schema.optional(Schema.String),
 })
 type PageTreeModel = typeof PageTreeModel.Type
 
@@ -445,6 +468,7 @@ const PageTreeAgent = Agent.contract({
 
 const styles = stylex.create({
 	tree: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0 },
+	live: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	section: { display: "flex", flexDirection: "column", gap: space.px, minWidth: 0 },
 	head: { position: "relative", display: "flex", alignItems: "center", gap: space.xs, minHeight: 26 },
 	heading: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: "inherit", fontWeight: "inherit" },
@@ -632,6 +656,7 @@ export const PageTree = Html.component({
 	model: PageTreeModel,
 	message: PageTreeMessage,
 	events: PageTreeEvents,
+	reads: { toast: { owner: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, drop: null, dragging: null, renaming: null }),
 }).make({
 	init: () => ({ expanded: [], shut: [], closed: [], focus: null, renaming: null, drop: null, typed: "", following: null, dragging: null }),
@@ -641,22 +666,32 @@ export const PageTree = Html.component({
 		const rowOf = (key: string) => allRows(props, $.model).find((r) => r.key === key)
 		const open = (page: TreePage) =>
 			page.href === undefined ? $.emit(PageTreeEvents.RequestedOpen({ page: page.id })) : $.model
-		const requestMove = (move: PageMove, follow: string | null) => {
-			if (!may(props, "move") || moveProblem(props.pages, move) !== undefined) return $.evolve({ drop: null, dragging: null })
+		const requestMove = (move: PageMove, follow: string | null, undoing = false) => {
+			if (!may(props, "move") || moveProblem(props.pages, move) !== undefined) return $.evolve({ drop: null, dragging: null, ...(undoing ? { undo: ($.model.undo ?? []).slice(0, -1) } : {}) })
 			const before = props.pages.find((p) => p.id === move.page)
 			const same =
 				before !== undefined &&
 				parentOf(before) === move.parent &&
 				(move.parent !== null || sectionOf(props.pages, move.page) === move.section) &&
 				movePage(props.pages, move).every((p, i) => p.id === props.pages[i]?.id)
-			if (same) return $.evolve({ drop: null, dragging: null })
+			// already there (the toast's Undo, say): an undo still leaves the stack
+			if (same) return $.evolve({ drop: null, dragging: null, ...(undoing ? { undo: ($.model.undo ?? []).slice(0, -1) } : {}) })
 			const into = move.parent === null ? null : `${move.section}:${[...ancestorsOf(props.pages, move.parent).toReversed(), move.parent].join("/")}`
-			return $.evolve({
+			const name = (id: string | null) => (id === null ? undefined : props.pages.find((p) => p.id === id)?.title || "Untitled")
+			const where = move.parent === null ? `${sectionTitles[move.section]}` : `“${name(move.parent)}”`
+			const said = `${undoing ? "Moved back" : "Moved"} “${name(move.page)}” to ${where}.`
+			const undo = undoing ? ($.model.undo ?? []).slice(0, -1) : [...($.model.undo ?? []), reverseMove(props.pages, move.page)].slice(-30)
+			const step = $.evolve({
 				drop: null,
 				dragging: null,
 				following: follow,
+				undo,
+				said,
 				...(into === null ? {} : opened($.model, into)),
 			}).emit(PageTreeEvents.RequestedMove(move))
+			return props.undoToast !== true || undoing
+				? step
+				: step.send(ToastProvider, showToast({ id: `moved:${move.page}`, title: said }))
 		}
 		switch (message._tag) {
 			case "ClickedSection":
@@ -720,6 +755,11 @@ export const PageTree = Html.component({
 						return may(props, "rename")
 							? $.evolve({ renaming: { key: row.key, draft: page.title } }).run(HtmlCommand.select(RenameInput, silent))
 							: $.model
+					// puts back the last page moved here
+					case "Mod+Z": {
+						const last = ($.model.undo ?? []).at(-1)
+						return last === undefined ? $.model : requestMove(last, last.page, true)
+					}
 					case "Shift+F10":
 					case "ContextMenu":
 						return $.run(OpenRowMenu.make({ id: `page-menu-${row.key}` }))
@@ -861,7 +901,7 @@ export const PageTree = Html.component({
 					"aria-expanded": row.expandable ? String(row.expanded) : undefined,
 					"aria-current": current ? "page" : undefined,
 					"aria-label": label,
-					"aria-keyshortcuts": movable ? "F2 Shift+F10 Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight" : "F2 Shift+F10",
+					"aria-keyshortcuts": movable ? "F2 Shift+F10 Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Control+Z Meta+Z" : "F2 Shift+F10",
 					"data-page": page.id,
 					...sx(
 						styles.row,
@@ -893,6 +933,7 @@ export const PageTree = Html.component({
 				const { key, shift, alt, ctrl, meta } = press
 				if (alt && !ctrl && !meta && !shift && key.startsWith("Arrow")) return PageTreeMessage.PressedRowKey({ key: row.key, press: `Alt+${key}` })
 				if (shift && key === "F10") return PageTreeMessage.PressedRowKey({ key: row.key, press: "Shift+F10" })
+				if ((ctrl || meta) && !alt && !shift && key.toLowerCase() === "z") return PageTreeMessage.PressedRowKey({ key: row.key, press: "Mod+Z" })
 				if (ctrl || meta || alt) return undefined
 				if (key === " " || key === "Tab" || key === "Escape" || (shift && key.length > 1)) return undefined
 				if (key === "Enter" && page.href !== undefined) return undefined
@@ -966,6 +1007,7 @@ export const PageTree = Html.component({
 				)
 		}
 		return h.div.attrs({ "data-page-tree": "", ...sx(styles.tree) }).children(
+			h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(model.said ?? ""),
 			...sections.map((section) => {
 				const closed = model.closed.includes(section)
 				const rows = visibleRows(props, model, section)
