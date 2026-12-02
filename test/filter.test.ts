@@ -16,6 +16,7 @@ import {
 	matches,
 	type SavedView,
 } from "../src/kit/Filter.ts"
+import { viewOf } from "../src/domain/Record.ts"
 import type { Item, Property } from "../src/kit/Property.ts"
 
 // K-FILTER: the matcher on plain data, the bar's events, and its agent contract.
@@ -88,14 +89,14 @@ describe("matches", () => {
 })
 
 const views: ReadonlyArray<SavedView> = [
-	{ id: "all", label: "All", filter: { conditions: [], match: "all" }, shared: true },
-	{ id: "mine", label: "Mine", filter: { conditions: [{ key: "status", op: "is", value: ["todo"] }], match: "all" } },
+	{ id: "all", label: "All", view: viewOf({ filter: { conditions: [], match: "all" } }), shared: true },
+	{ id: "mine", label: "Mine", view: viewOf({ filter: { conditions: [{ key: "status", op: "is", value: ["todo"] }], match: "all" } }) },
 ]
 
 const props = (extra: Partial<FilterBarProps> = {}): FilterBarProps => ({
 	label: "Tasks",
 	properties,
-	filter: views[1]!.filter,
+	filter: views[1]!.view.filter,
 	views,
 	view: "mine",
 	...extra,
@@ -141,12 +142,127 @@ describe("FilterBar logic", () => {
 		const changed: Filter = { match: "any", conditions: [{ key: "flagged", op: "is", value: true }] }
 		const s = Story.start(FilterBar, props({ filter: changed }))
 		s.send(FilterBarMessage.ClickedSaveView())
-		s.emitted(FilterBarEvents.RequestedSaveView({ view: "mine", label: "Mine", filter: changed }))
+		s.emitted(FilterBarEvents.RequestedSaveView({ view: "mine", label: "Mine", config: viewOf({ filter: changed }) }))
 		s.send(FilterBarMessage.UpdatedViewName({ name: " Flagged " })).send(FilterBarMessage.SubmittedNewView({}))
-		s.emitted(FilterBarEvents.RequestedSaveView({ view: null, label: "Flagged", filter: changed }))
+		s.emitted(FilterBarEvents.RequestedSaveView({ view: null, label: "Flagged", config: viewOf({ filter: changed }) }))
 		s.send(FilterBarMessage.ClickedResetView())
-		s.emitted(FilterBarEvents.ChangedFilter({ filter: views[1]!.filter }))
+		s.emitted(FilterBarEvents.ChangedFilter({ filter: views[1]!.view.filter }))
 	})
+
+	it("saves the whole view: current with this filter", () => {
+		const changed: Filter = { match: "all", conditions: [{ key: "flagged", op: "is", value: true }] }
+		const current = { layout: "board" as const, groupBy: "status", sort: [{ key: "due", direction: "asc" as const }] }
+		const s = Story.start(FilterBar, props({ filter: changed, current }))
+		s.send(FilterBarMessage.ClickedSaveView())
+		s.emitted(
+			FilterBarEvents.RequestedSaveView({
+				view: "mine",
+				label: "Mine",
+				config: viewOf({ ...current, filter: changed }),
+			}),
+		)
+		s.send(FilterBarMessage.SubmittedNewView({ label: "Flagged board" }))
+		s.emitted(
+			FilterBarEvents.RequestedSaveView({
+				view: null,
+				label: "Flagged board",
+				config: viewOf({ ...current, filter: changed }),
+			}),
+		)
+	})
+
+	it("counts the rest of the view as unsaved changes when it's passed as current", () => {
+		const mine = views[1]!
+		const html = (p: FilterBarProps) =>
+			Effect.runPromise(
+				HtmlServer.renderToHtml(
+					Html.component({ name: "Bar", model: Schema.Struct({}), message: Schema.Never }).make({
+						init: () => ({}),
+						update: ($) => $.model,
+						view: (h) =>
+							FilterBar(h, {
+								props: p,
+								onEmit: {
+									ChangedFilter: () => undefined,
+									SelectedView: () => undefined,
+									RequestedSaveView: () => undefined,
+									RequestedDeleteView: () => undefined,
+								},
+							}),
+					}),
+					{},
+				),
+			).then((r) => r.html)
+		return Promise.all([
+			html(props({ current: mine.view })),
+			html(props({ current: { ...mine.view, layout: "board" } })),
+			html(props({ current: { ...mine.view, sort: [{ key: "due", direction: "desc" }] } })),
+		]).then(([unchanged, relaid, resorted]) => {
+			expect(unchanged).not.toContain("unsaved changes")
+			expect(relaid).toContain("unsaved changes")
+			expect(resorted).toContain("unsaved changes")
+		})
+	})
+
+	it("edits values of the new kinds: stars, linked records, and computed fields by their result", () =>
+		Effect.runPromise(
+			HtmlServer.renderToHtml(
+				Html.component({ name: "Kinds", model: Schema.Struct({}), message: Schema.Never }).make({
+					init: () => ({}),
+					update: ($) => $.model,
+					view: (h) =>
+						h.div.children(
+							...(
+								[
+									[{ key: "fit", label: "Fit", kind: "rating", max: 5 }, { key: "fit", op: "gte", value: 3 }],
+									[
+										{
+											key: "company",
+											label: "Company",
+											kind: "relation",
+											options: [
+												{ value: "c1", label: "Northwind Labs" },
+												{ value: "c2", label: "Bluefin Freight" },
+											],
+										},
+										{ key: "company", op: "hasAny", value: ["c1"] },
+									],
+									[{ key: "email", label: "Email", kind: "email" }, { key: "email", op: "contains", value: null }],
+									[{ key: "files", label: "Files", kind: "attachment" }, { key: "files", op: "contains", value: null }],
+									[
+										{ key: "weighted", label: "Weighted", kind: "formula", formula: "x", result: "number" },
+										{ key: "weighted", op: "gt", value: 1000 },
+									],
+								] as const
+							).map(([field, condition], i) =>
+								FilterBar(h, {
+									key: String(i),
+									props: {
+										label: field.label,
+										properties: [field as Property],
+										filter: { match: "all", conditions: [condition] },
+									},
+									onEmit: {
+										ChangedFilter: () => undefined,
+										SelectedView: () => undefined,
+										RequestedSaveView: () => undefined,
+										RequestedDeleteView: () => undefined,
+									},
+								}),
+							),
+						),
+				}),
+				{},
+			),
+		).then(({ html }) => {
+			expect(html).toContain('role="radiogroup" aria-label="Fit stars"')
+			expect(html).toContain('aria-label="3 of 5"')
+			expect(html).toContain("Northwind Labs")
+			expect(html).toContain("Bluefin Freight")
+			expect(html).toContain('type="email"')
+			expect(html).toContain('placeholder="File name"')
+			expect(html).toContain('aria-label="Edit filter: Weighted &gt; 1,000"')
+		}))
 
 	it("changes nothing in views while they're locked", () => {
 		const s = Story.start(FilterBar, props({ locked: "Views are locked" }))
@@ -168,7 +284,7 @@ const Page = Html.component({
 	model: Schema.Struct({ filter: Filter, saved: Schema.Array(Schema.String) }),
 	message: PageMessage,
 }).make({
-	init: ($) => ({ filter: views.find((v) => v.id === $.props.view)!.filter, saved: [] }),
+	init: ($) => ({ filter: views.find((v) => v.id === $.props.view)!.view.filter, saved: [] }),
 	update: {
 		ChangedFilterPage: ($, { filter }) => $.evolve({ filter }),
 		SavedViewPage: ($, { view }) => $.evolve({ saved: (s) => [...s, view ?? "new"] }),

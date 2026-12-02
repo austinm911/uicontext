@@ -1,10 +1,12 @@
-import { UiSchema } from "@effect/ui"
+import { Command, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { Outcome } from "../../src/domain/Outcome.ts"
-import { emptyFilter, FilterBar, type Filter } from "../../src/kit/Filter.ts"
+import { encodeView, Property, View, viewOf } from "../../src/domain/Record.ts"
+import { FieldEditor } from "../../src/kit/FieldEditor.ts"
+import { emptyFilter, FilterBar, type Filter, ViewToolbar } from "../../src/kit/Filter.ts"
 import { find, mount, until } from "./harness.ts"
 
 const Message = UiSchema.TaggedEnum({
@@ -32,8 +34,8 @@ const Host = Html.component({
 					properties: [{ key: "name", label: "Name", kind: "text" }],
 					filter,
 					views: [
-						{ id: "all", label: "All projects", filter: emptyFilter, shared: true },
-						model.outcome?._tag === "Accepted" ? { id: "saved", label: model.saved, filter } : null,
+						{ id: "all", label: "All projects", view: viewOf({ filter: emptyFilter }), shared: true },
+						model.outcome?._tag === "Accepted" ? { id: "saved", label: model.saved, view: viewOf({ filter }) } : null,
 					].filter((view) => view !== null),
 					view: model.outcome?._tag === "Accepted" ? "saved" : "all",
 					outcome: h.props.trackSave ? model.outcome : undefined,
@@ -106,4 +108,181 @@ it("keeps a refused draft open and closes only when the retry succeeds", async (
 	expect(document.activeElement).toBe(trigger)
 	await userEvent.click(trigger)
 	expect(input.value).toBe("")
+})
+
+// --- the View Toolbar ----------------------------------------------------------------------------------
+
+const toolbarFields: ReadonlyArray<Property> = [
+	{
+		key: "stage",
+		label: "Stage",
+		kind: "select",
+		options: [
+			{ value: "lead", label: "Lead" },
+			{ value: "won", label: "Won" },
+		],
+	},
+	{ key: "value", label: "Value", kind: "number" },
+	{ key: "fit", label: "Fit", kind: "rating" },
+]
+
+const ToolbarMessage = UiSchema.TaggedEnum({
+	RequestedViewToolbar: { view: View },
+	RequestedEditFieldToolbar: { key: Schema.NullOr(Schema.String) },
+})
+
+const ToolbarHost = Html.component({
+	name: "ToolbarHost",
+	props: Schema.Struct({ withViews: Schema.Boolean }),
+	model: Schema.Struct({ view: View, editing: Schema.String }),
+	message: ToolbarMessage,
+}).make({
+	init: () => ({ view: viewOf({ layout: "table" }), editing: "" }),
+	update: {
+		RequestedViewToolbar: ($, { view }) => $.evolve({ view }),
+		RequestedEditFieldToolbar: ($, { key }) => $.evolve({ editing: key ?? "new" }),
+	},
+	view: (h, model) =>
+		h.div.children(
+			ViewToolbar(h, {
+				props: {
+					label: "Deals",
+					fields: toolbarFields,
+					view: model.view,
+					...(h.props.withViews
+						? { views: [{ id: "all", label: "All deals", view: viewOf({ layout: "table" }), shared: true }], active: "all" }
+						: {}),
+					layouts: ["table", "board", "calendar"],
+					can: ["editFields"],
+				},
+				onEmit: {
+					RequestedView: ({ view }) => ToolbarMessage.RequestedViewToolbar({ view }),
+					SelectedView: () => undefined,
+					RequestedSaveView: () => undefined,
+					RequestedDeleteView: () => undefined,
+					RequestedEditField: ({ key }) => ToolbarMessage.RequestedEditFieldToolbar({ key }),
+				},
+			}),
+			h.output.attrs({ "data-editing": model.editing }).children(encodeView(model.view)),
+		),
+})
+
+const shownView = (root: HTMLElement) => JSON.parse(root.querySelector("output")?.textContent ?? "{}") as View
+const visible = (element: Element) => element.getClientRects().length > 0
+const buttonIn = (root: ParentNode, name: RegExp) =>
+	[...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => visible(b) && name.test(b.textContent ?? ""))
+const menuItem = async (name: string) => {
+	const pick = () =>
+		[...document.querySelectorAll<HTMLElement>('[role^="menuitem"]')].find((i) => visible(i) && i.textContent?.includes(name))
+	await until(() => pick() !== undefined, `the menu item ${name}`)
+	return pick()!
+}
+
+it("switches the layout from the segmented control, and from a menu when narrow", async () => {
+	const wide = mount(ToolbarHost, { withViews: false }, { width: 900 })
+	dispose = wide.dispose
+	await until(() => [...wide.root.querySelectorAll('[role="radio"]')].some(visible), "the segmented control shows")
+	const board = [...wide.root.querySelectorAll<HTMLElement>('[role="radio"]')].find((r) => r.textContent?.includes("Board"))!
+	await userEvent.click(board)
+	await until(() => shownView(wide.root).layout === "board", "the host shows the board")
+	await wide.dispose()
+
+	const narrow = mount(ToolbarHost, { withViews: false }, { width: 390 })
+	dispose = narrow.dispose
+	await until(() => buttonIn(narrow.root, /Table/) !== undefined, "the layout menu shows")
+	expect([...narrow.root.querySelectorAll('[role="radio"]')].some(visible)).toBe(false)
+	await userEvent.click(buttonIn(narrow.root, /Table/)!)
+	await userEvent.click(await menuItem("Calendar"))
+	await until(() => shownView(narrow.root).layout === "calendar", "the menu picks a layout")
+})
+
+it("sorts, hides a field and asks for a new field from its menus", async () => {
+	const mounted = mount(ToolbarHost, { withViews: true }, { width: 1100 })
+	dispose = mounted.dispose
+	await until(() => buttonIn(mounted.root, /^Sort/) !== undefined, "the Sort menu")
+	await userEvent.click(buttonIn(mounted.root, /^Sort/)!)
+	await userEvent.click(await menuItem("Value"))
+	await until(() => shownView(mounted.root).sort[0]?.key === "value", "sorted by value")
+	await userEvent.keyboard("{Escape}")
+	await until(() => buttonIn(mounted.root, /^Sort: Value/) !== undefined, "the button shows the sort")
+	// the saved view now has unsaved changes
+	await find(mounted.root, '[aria-label="unsaved changes"]')
+	await userEvent.click(buttonIn(mounted.root, /^Fields/)!)
+	await userEvent.click(await menuItem("Fit"))
+	await until(() => shownView(mounted.root).hidden.includes("fit"), "Fit is hidden")
+	await userEvent.click(await menuItem("New field"))
+	await until(() => mounted.root.querySelector("output")?.dataset["editing"] === "new", "asks for a new field")
+})
+
+// --- the Field Editor ----------------------------------------------------------------------------------
+
+const EditorMessage = UiSchema.TaggedEnum({
+	RequestedSaveFieldEditor: { request: Schema.String, field: Property },
+	RequestedCloseFieldEditor: {},
+	CompletedAnswer: { request: Schema.String, refused: Schema.NullOr(Schema.String) },
+})
+
+// the app answers after a moment: a field named Region is refused, any other is accepted
+const Answer = Command.make(
+	"Answer",
+	{ args: { request: Schema.String, refused: Schema.NullOr(Schema.String) } },
+	(args) => Effect.sleep("400 millis").pipe(Effect.as(EditorMessage.CompletedAnswer(args))),
+)
+
+const EditorHost = Html.component({
+	name: "EditorHost",
+	model: Schema.Struct({ open: Schema.Boolean, outcome: Schema.NullOr(Outcome), saved: Schema.String }),
+	message: EditorMessage,
+}).make({
+	init: () => ({ open: true, outcome: null, saved: "" }),
+	update: {
+		RequestedSaveFieldEditor: ($, { request, field }) =>
+			$.evolve({ outcome: { _tag: "Pending", request }, saved: `${field.key}:${field.kind}` }).run(
+				Answer.make({ request, refused: field.label === "Region" ? "Someone just added Region." : null }),
+			),
+		RequestedCloseFieldEditor: ($) => $.evolve({ open: false }),
+		CompletedAnswer: ($, { request, refused }) =>
+			$.evolve({
+				outcome: refused === null ? { _tag: "Accepted", request } : { _tag: "Refused", request, reason: refused },
+			}),
+	},
+	view: (h, model) =>
+		h.div.children(
+			FieldEditor(h, {
+				props: { open: model.open, field: null, fields: toolbarFields, outcome: model.outcome },
+				onEmit: {
+					RequestedSaveField: (e) => EditorMessage.RequestedSaveFieldEditor(e),
+					RequestedDeleteField: () => undefined,
+					RequestedClose: () => EditorMessage.RequestedCloseFieldEditor(),
+				},
+			}),
+			h.output.attrs({ "data-open": String(model.open) }).children(model.saved),
+		),
+})
+
+it("creates a field: checks the name, is busy while pending, shows a refusal, closes when accepted", async () => {
+	const mounted = mount(EditorHost, {})
+	dispose = mounted.dispose
+	const dialog = await find<HTMLDialogElement>(mounted.root, "dialog")
+	await until(() => dialog.open, "the editor is open")
+	const name = await find<HTMLInputElement>(dialog, 'input[placeholder="Field name"]')
+	const submit = await find<HTMLButtonElement>(dialog, 'button[type="submit"]')
+	const output = await find(mounted.root, "output")
+	await userEvent.click(submit)
+	await until(() => dialog.textContent?.includes("Give the field a name.") === true, "the name is required")
+	await userEvent.fill(name, "value")
+	await userEvent.click(submit)
+	await until(() => dialog.textContent?.includes("There's already a field named value.") === true, "names differ")
+	await userEvent.fill(name, "Region")
+	await userEvent.keyboard("{Enter}")
+	await until(() => output.textContent === "region:text", "the host gets the field")
+	await until(() => submit.textContent === "Saving…", "busy while pending")
+	await until(() => dialog.querySelector('[role="alert"]')?.textContent === "Someone just added Region.", "the refusal shows")
+	expect(dialog.open).toBe(true)
+	expect(name.value).toBe("Region")
+	await userEvent.fill(name, "Sales region")
+	await userEvent.click(submit)
+	await until(() => output.textContent === "salesRegion:text", "the retry goes out")
+	await until(() => output.dataset["open"] === "false", "accepted closes the editor")
+	await until(() => !dialog.open, "the dialog closes")
 })

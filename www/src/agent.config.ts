@@ -28,7 +28,9 @@ export const allow: AllowList = {
 		"ErrorBanner.*",
 		"FileEditor.*",
 		"FileTree.*",
+		"FieldEditor.*",
 		"FilterBar.*",
+		"FormView.*",
 		"Gallery.*",
 		"Gate.*",
 		"Inbox.*",
@@ -59,6 +61,7 @@ export const allow: AllowList = {
 		"ToolRules.*",
 		"UsageLimit.*",
 		"Vault.*",
+		"ViewToolbar.*",
 		"WorkflowCanvas.*",
 	],
 }
