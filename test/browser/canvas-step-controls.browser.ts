@@ -109,12 +109,13 @@ it.each(["light", "dark"] as const)("keeps a protected step selectable and a sib
 		)
 		await page.getByRole("button", { name: "Actions for 4. Write record" }).click()
 		await page.getByRole("menuitem", { name: "Delete" }).click()
-		// the dialog moves focus to its first button as it opens; take it from there. Look the confirm
-		// button up after that, so a re-render while it opens can't leave a stale element behind.
-		await until(
-			() => document.activeElement instanceof HTMLButtonElement && document.activeElement.closest("dialog:popover-open") !== null,
-			"focus moves into the confirmation",
-		)
+		// the dialog moves focus to its first button in its first frame, after the browser's own focus
+		// on showing it; take it from there once that frame has run (the starting style is gone). Look
+		// the confirm button up after that, so a re-render while it opens can't leave a stale element.
+		await until(() => {
+			const open = document.querySelector("dialog:popover-open")
+			return open !== null && open.querySelector("[data-starting-style]") === null && open.contains(document.activeElement)
+		}, "the confirmation has opened, with focus inside")
 		const confirm = await find<HTMLButtonElement>(root, 'dialog:popover-open button:last-child')
 		expect(confirm.textContent?.trim()).toBe("Delete")
 		confirm.focus()

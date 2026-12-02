@@ -239,6 +239,39 @@ const styles = stylex.create({
 	stillEntry: { cursor: "default" },
 })
 
+// A pointer at rest doesn't take the highlight from the keyboard. When a menu or a list of options
+// (the editor's `/` menu, a picker's) opens, or a key moves the highlight, under a still pointer, the
+// browser reports the pointer entering (or leaving) the row now under it, and the list would
+// highlight that row over the one the keys chose. After a key, those reports are dropped until the
+// pointer really moves. It runs wherever this module loads.
+const ROWS = '[data-menu-popup] [data-menu-item], [role="listbox"] [role="option"]'
+const ignoreRestingPointer = (view: Window) => {
+	let keyed = false
+	let x = Number.NaN
+	let y = Number.NaN
+	view.addEventListener("keydown", () => (keyed = true), { capture: true, passive: true })
+	view.addEventListener(
+		"mousemove",
+		(event) => {
+			if (event.clientX !== x || event.clientY !== y) keyed = false
+			x = event.clientX
+			y = event.clientY
+		},
+		{ capture: true, passive: true },
+	)
+	const drop = (event: MouseEvent) => {
+		if (!keyed || !(event.target instanceof Element) || event.target.closest(ROWS) === null) return
+		// a real move reports where the pointer went; a pointer this page hasn't seen move is at rest
+		const moved = !Number.isNaN(x) && (event.clientX !== x || event.clientY !== y)
+		if (moved) keyed = false
+		else event.stopPropagation()
+	}
+	// the window hears the capture phase before the document, where the host hands items their handlers
+	view.addEventListener("mouseenter", drop, { capture: true })
+	view.addEventListener("mouseleave", drop, { capture: true })
+}
+if (typeof window !== "undefined") ignoreRestingPointer(window)
+
 /** Whether any row needs the indicator column, so every label lines up with it. */
 const checkable = (entries: ReadonlyArray<MenuEntry>) => entries.some((e) => e._tag === "Checkbox" || e._tag === "Radio")
 
@@ -399,7 +432,9 @@ export const Menu = Html.component({
 								.popup(h.div)
 								.attrs(sx(motionStyles.popup, styles.popup))
 								.children(
-									...(menu.mounted
+									// rows from the render that opens it, so focus lands on one at once and a key pressed
+									// right after opening reaches the menu
+									...(menu.mounted || model.open
 										? Rows(h, menu, props.entries as ReadonlyArray<FlatEntry>, gutter, (entry) =>
 												KitMenu(h, {
 													key: entry.value,
@@ -431,7 +466,7 @@ export const Menu = Html.component({
 																		.popup(h.div)
 																		.attrs(sx(motionStyles.popup, styles.popup))
 																		.children(
-																			...(submenu.mounted
+																			...(submenu.mounted || model.submenu === entry.value
 																				? Rows(h, submenu, entry.entries, checkable(entry.entries))
 																				: []),
 																		),
