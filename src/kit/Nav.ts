@@ -1,6 +1,6 @@
 import { Component, Mount, UiSchema, type View } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
-import { Menu, Tooltip } from "@effect/ui-kit"
+import { Menu, Tooltip, TooltipProvider } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -1095,7 +1095,8 @@ export const Nav = Html.component({
 						)
 				}
 
-				return h.nav.attrs({ "aria-label": props.label, ...sx(styles.nav) }).children(
+				// one tooltip group: after the first add button's tip, the next ones show at once
+				return TooltipProvider(h, { props: {}, view: () => h.nav.attrs({ "aria-label": props.label, ...sx(styles.nav) }).children(
 					...props.sections.map((section) => {
 						const closed = model.closed.includes(section.id)
 						const rows = visibleRows(props, model, section)
@@ -1224,7 +1225,7 @@ export const Nav = Html.component({
 									}),
 								),
 						),
-				)
+				) })
 			},
 		})
 	},
