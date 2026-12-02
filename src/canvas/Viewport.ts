@@ -1043,12 +1043,10 @@ const styles = stylex.create({
 	layer: { position: "absolute", inset: 0, pointerEvents: "none" },
 	shape: { position: "absolute", boxSizing: "border-box", transformOrigin: "center" },
 	clip: { overflow: "hidden" },
-	ellipse: { borderRadius: "50%" },
 	textBody: { whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 },
 	sticky: { boxSizing: "border-box", padding: 16, boxShadow: "0 1px 2px rgb(0 0 0 / 0.12), 0 6px 16px -6px rgb(0 0 0 / 0.25)", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" },
 	svg: { position: "absolute", overflow: "visible", pointerEvents: "none" },
 	hit: { pointerEvents: "stroke" },
-	hitFill: { pointerEvents: "all" },
 	componentSet: { outlineWidth: 1, outlineStyle: "dashed", outlineColor: canvasColor.component, outlineOffset: 0, borderRadius: 4 },
 	image: { backgroundSize: "cover", backgroundPosition: "center" },
 	overlay: { position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none" },
@@ -1114,7 +1112,10 @@ const styles = stylex.create({
 		borderWidth: 2,
 		borderStyle: "solid",
 		borderColor: color.panel,
-		borderRadius: "14px 14px 14px 2px",
+		borderStartStartRadius: 14,
+		borderStartEndRadius: 14,
+		borderEndEndRadius: 14,
+		borderEndStartRadius: 2,
 		translate: "0 -100%",
 		color: "#fff",
 		fontFamily: "inherit",
@@ -1214,7 +1215,6 @@ const dyn = stylex.create({
 	dots: (backgroundImage: string, backgroundSize: string, backgroundPosition: string) => ({ backgroundImage, backgroundSize, backgroundPosition }),
 	image: (backgroundImage: string) => ({ backgroundImage }),
 	tint: (backgroundColor: string) => ({ backgroundColor }),
-	scale: (scale: string) => ({ scale }),
 	at: (transform: string) => ({ transform }),
 	max: (maxWidth: string) => ({ maxWidth }),
 })
@@ -1737,7 +1737,7 @@ export const CanvasViewport = Html.component({
 					})
 						.on("input", ({ value }) => CanvasViewportMessage.UpdatedDraft({ text: value }))
 						.on("blur", () => CanvasViewportMessage.FinishedDraft())
-						.on("keydown", ({ key, meta, ctrl }) => CanvasViewportMessage.PressedDraftKey({ key, mod: meta || ctrl }))
+						.on("keydown", ({ key, meta, ctrl }) => key === "Escape" || (key === "Enter" && (meta || ctrl)) ? CanvasViewportMessage.PressedDraftKey({ key, mod: meta || ctrl }) : undefined, { preventDefault: true })
 				})(),
 			),
 			h.div.key("chrome").attrs({ "data-canvas-ui": "", ...sx(styles.chrome) }).children(
