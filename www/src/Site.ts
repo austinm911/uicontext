@@ -1,12 +1,19 @@
 import { Command, Component, Head, Mount, Route, Router, UiSchema } from "@effect/ui"
 import type { View } from "@effect/ui"
 import { Html, HtmlHead } from "@effect/ui/html"
-import { Effect, Queue, Schema, Stream } from "effect"
+import { Effect, Option, Queue, Schema, Stream } from "effect"
+import { type CommandItem, CommandMenu } from "../../src/kit/CommandMenu.ts"
+import { blocks } from "../../scripts/blocks.ts"
+import { starters } from "../../scripts/starters.ts"
 import { AiInterfaces, aiInterfaceLinks } from "./AiInterfaces.ts"
-import { BlocksCatalog, blockOf, blocksHref, starterOf } from "./BlockCatalog.ts"
+import { BlocksCatalog, blockHref, blockOf, blocksHref, starterOf } from "./BlockCatalog.ts"
 import { Catalog } from "./Catalog.ts"
-import { componentIndex, componentOf, previewOf } from "./components.ts"
-import { ComponentDocument, DocsLayout, DocsNav, Intro, Installation, aiInterfacesHref, componentLinks, installationLinks, preloadComponentDocument } from "./Docs.ts"
+import { categories, componentHref, componentIndex, componentOf, previewOf } from "./components.ts"
+import {
+	ComponentDocument, DocsLayout, DocsNav, Intro, Installation, aiInterfacesHref, componentLinks, docPages, installationLinks, introLinks,
+	preloadComponentDocument,
+} from "./Docs.ts"
+import { examplesOf } from "./examples/index.ts"
 import { Icon } from "./icons.ts"
 import { absolute, ogImage, pageAt, repository, siteDescription, siteName, siteUrl } from "./pages.ts"
 import { preloadPreview } from "./Preview.ts"
@@ -15,6 +22,7 @@ const Blocks = Component.lazy("Blocks", () => import("./Blocks.ts").then((module
 const StarterDetail = Component.lazy("StarterDetail", () => import("./Starters.ts").then((module) => module.StarterDetail))
 const StandaloneBlock = Component.lazy("StandaloneBlock", () => import("./Blocks.ts").then((module) => module.StandaloneBlock))
 const StandaloneStarter = Component.lazy("StandaloneStarter", () => import("./Starters.ts").then((module) => module.StandaloneStarter))
+const Landing = Component.lazy("Landing", () => import("./Landing.ts").then((module) => module.Landing))
 
 export const SiteRoute = Route.union({
 	Home: Route.make("/"),
@@ -35,9 +43,15 @@ export const SiteRoute = Route.union({
  * module arrives. The browser entry waits for this before it hydrates.
  */
 export const preloadRoute = async (route: typeof SiteRoute.Type): Promise<void> => {
+	if (route._tag === "Home") return Landing.preload()
 	if (route._tag === "Component") {
 		const item = componentOf(route.params.slug)
-		if (item !== undefined) await Promise.all([preloadPreview(previewOf(item.slug)), preloadComponentDocument(item.slug)])
+		if (item !== undefined) {
+			await Promise.all([
+				examplesOf(item.slug) === undefined ? preloadPreview(previewOf(item.slug)) : undefined,
+				preloadComponentDocument(item.slug),
+			])
+		}
 		return
 	}
 	if (route._tag !== "Block" && route._tag !== "BlockPreview") return
@@ -54,7 +68,12 @@ export const preloadRoute = async (route: typeof SiteRoute.Type): Promise<void> 
 const Appearance = Schema.Literals(["light", "dark"])
 type Appearance = typeof Appearance.Type
 const Message = UiSchema.TaggedEnum({
-	ChangedRoute: { route: SiteRoute }, ToggledAppearance: {}, ClickedMenu: {}, ToggledMenu: { open: Schema.Boolean }, ClickedMenuLink: {},
+	ChangedRoute: { route: SiteRoute },
+	ToggledAppearance: {},
+	ClickedMenu: {},
+	ToggledMenu: { open: Schema.Boolean },
+	ClickedMenuLink: {},
+	PickedSearchResult: { href: Schema.String },
 })
 export const appearanceKey = "uicontext-appearance"
 
@@ -87,6 +106,27 @@ const CloseOnLink = Mount.makeStream("Site.CloseOnLink", {}, (node: HTMLElement)
 		),
 	).pipe(Stream.map(() => Message.ClickedMenuLink())),
 )
+
+const words = (text: string) => text.toLowerCase().split(/\W+/u).filter((word) => word.length > 3)
+
+/** Every page the header search finds: the docs, each component by its group, and the blocks. */
+const searchCommands: ReadonlyArray<CommandItem> = [
+	...docPages.map(({ href, label }) => ({ id: href, label, group: "Docs" })),
+	...categories.flatMap(({ title, items }) => items.map(({ slug, title: name, description }) => ({
+		id: componentHref(slug),
+		label: name,
+		group: "Components",
+		hint: title,
+		keywords: [slug, ...words(description)],
+	}))),
+	{ id: blocksHref, label: "All blocks and templates", group: "Blocks" },
+	...Object.entries({ ...starters, ...blocks }).map(([slug, { title, description }]) => ({
+		id: blockHref(slug),
+		label: title,
+		group: "Blocks",
+		keywords: words(description),
+	})),
+]
 
 const site = { "@type": "WebSite", "@id": `${siteUrl}/#website`, name: siteName, url: `${siteUrl}/`, description: siteDescription }
 const source = {
@@ -151,6 +191,9 @@ const pageHead = (route: typeof SiteRoute.Type) => {
 	].filter((entry) => entry !== null)
 }
 
+const Brand = <M>(h: Html.H<M>) =>
+	h.a.attrs({ href: "/", class: "site-brand" }).children(h.span.attrs({ class: "wordmark-icon", "aria-hidden": "true" }), "UiContext")
+
 export const Site = Html.component({
 	name: "Site",
 	props: Schema.Struct({ route: SiteRoute }),
@@ -168,6 +211,11 @@ export const Site = Html.component({
 		ToggledMenu: ($, { open }) => $.evolve({ menu: open }),
 		ClickedMenuLink: ($) => $.evolve({ menu: false }),
 		ToggledAppearance: ($) => $.run(ToggleAppearance.make().pipe(Command.asNoop)),
+		PickedSearchResult: ($, { href }) =>
+			Option.match(SiteRoute.parse(href), {
+				onNone: () => $.model,
+				onSome: (route) => $.evolve({ menu: false }).run(Router.push(SiteRoute, route).pipe(Command.asNoop)),
+			}),
 	},
 	head: ({ model: { route } }) => pageHead(route),
 	view: (h, { route, menu }): View.Content<typeof Message.Type> => {
@@ -176,12 +224,12 @@ export const Site = Html.component({
 		const starter = route._tag === "Block" || route._tag === "BlockPreview" ? starterOf(route.params.slug) : undefined
 		const block = route._tag === "Block" || route._tag === "BlockPreview" ? blockOf(route.params.slug) : undefined
 		const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
-			result._tag === "Failure" ? "Couldn’t load this block. Reload to retry." : "Loading block…",
+			result._tag === "Failure" ? "Couldn’t load this page. Reload to retry." : "Loading…",
 		)
 		const content = (): View.Content<typeof Message.Type> => {
 			switch (route._tag) {
-				case "Home":
-				case "Docs": return DocsLayout(h, "/docs", [Intro(h)], [["how-it-works", "How it works"], ["what-you-get", "What’s in the registry"]])
+				case "Home": return Landing(h, { fallback })
+				case "Docs": return DocsLayout(h, "/docs", [Intro(h)], introLinks)
 				case "Installation": return DocsLayout(h, current, [Installation(h)], installationLinks)
 				case "AiInterfaces": return DocsLayout(h, current, [AiInterfaces(h)], aiInterfaceLinks)
 				case "Components": return DocsLayout(h, current, [Catalog(h, { props: {} })])
@@ -197,9 +245,17 @@ export const Site = Html.component({
 					if (block !== undefined) return StandaloneBlock(h, { key: block.slug, props: { slug: block.slug }, fallback })
 					break
 			}
-			return h.div.attr("class", "not-found").children(h.h1.children("Page not found"), h.a.attr("href", componentIndex).children("Browse components"))
+			return h.div.attr("class", "not-found").children(
+				h.p.attr("class", "not-found-code").children("404"),
+				h.h1.children("Page not found"),
+				h.p.children("The page you’re looking for moved or never existed."),
+				h.div.attr("class", "inline-links").children(
+					h.a.attrs({ href: componentIndex, class: "pill-link pill-link--primary" }).children("Browse components"),
+					h.a.attrs({ href: "/", class: "pill-link" }).children("Home"),
+				),
+			)
 		}
-		const docsActive = route._tag === "Home" || route._tag === "Docs" || route._tag === "Installation" || route._tag === "AiInterfaces"
+		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "AiInterfaces"
 		const componentsActive = route._tag === "Components" || route._tag === "Component"
 		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview"
 		const mainLinks = () => [
@@ -207,7 +263,7 @@ export const Site = Html.component({
 			h.a.key("components").attrs({ href: componentIndex, "aria-current": componentsActive ? "page" : undefined }).children("Components"),
 			h.a.key("blocks").attrs({ href: blocksHref, "aria-current": blocksActive ? "page" : undefined }).children("Blocks"),
 		]
-		return h.div.attr("class", "site").children(
+		return h.div.attr("class", route._tag === "Home" ? "site site--home" : "site").children(
 			h.a.attrs({ href: "#main", class: "skip-link" }).children("Skip to content"),
 			// On phones the header keeps the brand and icons; the sections and every docs page sit in this
 			// sheet (a native popover: light dismiss, Escape, the top layer). Following a link closes it.
@@ -232,14 +288,34 @@ export const Site = Html.component({
 				),
 			h.header.attr("class", "site-header").children(
 				h.div.attr("class", "site-header-inner").children(
-					h.a.attrs({ href: "/", class: "site-brand" }).children(h.span.attrs({ class: "wordmark-icon", "aria-hidden": "true" }), "UiContext"),
+					Brand(h),
 					h.nav.attrs({ "aria-label": "Main navigation", class: "site-nav" }).children(mainLinks()),
 					h.div.attr("class", "site-utilities").children(
-						h.a.attrs({ href: `${componentIndex}#component-search`, class: "site-icon-action", "aria-label": "Search components" }).children(Icon(h, "search", 17)),
-						h.a.attrs({ href: github, class: "github-link" }).children("GitHub", Icon(h, "diagonal", 13)),
-						h.button.attrs({ type: "button", class: "appearance-toggle" }).on("click", Message.ToggledAppearance()).children(
-							h.span.attr("class", "when-light").children(Icon(h, "moon"), h.span.attr("class", "visually-hidden").children("Switch to dark mode")),
-							h.span.attr("class", "when-dark").children(Icon(h, "sun"), h.span.attr("class", "visually-hidden").children("Switch to light mode")),
+						h.div.attr("class", "site-search").children(
+							Icon(h, "search", 15),
+							CommandMenu(h, {
+								key: "site-search",
+								props: {
+									commands: searchCommands,
+									agentId: "site-search",
+									label: "Search documentation",
+									placeholder: "Search docs, components and blocks…",
+									trigger: "Search documentation…",
+									// a page whose example is a command menu keeps ⌘K for that example
+									shortcut: !(route._tag === "Component" && route.params.slug === "command-menu"),
+								},
+								onEmit: {
+									RequestedCommand: ({ id }) => Message.PickedSearchResult({ href: id }),
+									Searched: () => undefined,
+									Opened: () => undefined,
+									Closed: () => undefined,
+								},
+							}),
+						),
+						h.a.attrs({ href: github, class: "site-icon-action github-link", "aria-label": "UiContext on GitHub", title: "GitHub" }).children(Icon(h, "github", 17)),
+						h.button.attrs({ type: "button", class: "site-icon-action appearance-toggle" }).on("click", Message.ToggledAppearance()).children(
+							h.span.attr("class", "when-light").children(Icon(h, "moon", 17), h.span.attr("class", "visually-hidden").children("Switch to dark mode")),
+							h.span.attr("class", "when-dark").children(Icon(h, "sun", 17), h.span.attr("class", "visually-hidden").children("Switch to light mode")),
 						),
 						h.button.attrs({
 							type: "button", class: "site-icon-action site-menu-button", "aria-label": "Open menu",
@@ -250,8 +326,31 @@ export const Site = Html.component({
 			),
 			h.main.attrs({ id: "main", tabindex: "-1" }).children(content()),
 			h.footer.attr("class", "site-footer").children(
-				h.a.attr("href", "/").children("UiContext"),
-				h.a.attr("href", `${github}/blob/main/LICENSE`).children("MIT"),
+				h.div.attr("class", "site-footer-inner").children(
+					h.div.attr("class", "site-footer-brand").children(
+						Brand(h),
+						h.p.children("Components and app templates for Effect UI and StyleX. Open source under the MIT license."),
+					),
+					h.nav.attrs({ "aria-label": "Footer", class: "site-footer-links" }).children(
+						h.div.children(
+							h.h2.children("Docs"),
+							docPages.map(({ href, label }) => h.a.key(href).attr("href", href).children(label)),
+						),
+						h.div.children(
+							h.h2.children("Build"),
+							h.a.attr("href", componentHref("table")).children("Data Grid"),
+							h.a.attr("href", componentHref("thread")).children("Thread"),
+							h.a.attr("href", componentHref("runs")).children("Run History"),
+							h.a.attr("href", blocksHref).children("Templates"),
+						),
+						h.div.children(
+							h.h2.children("Project"),
+							h.a.attr("href", github).children("GitHub"),
+							h.a.attr("href", `${github}/blob/main/LICENSE`).children("MIT license"),
+							h.a.attr("href", "/llms.txt").children("llms.txt"),
+						),
+					),
+				),
 			),
 		)
 	},
