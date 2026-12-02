@@ -20,8 +20,8 @@ const App = Html.component({
 			props: {
 				agentId: "consumer-table",
 				label: "Workflows",
-				properties: [],
-				items: archived.includes("row") ? [] : [{ id: "row", title: "Daily digest", values: {} }],
+				fields: [],
+				records: archived.includes("row") ? [] : [{ id: "row", title: "Daily digest", values: {} }],
 				actions: [{ id: "archive", label: "Archive selected", consequential: true }],
 			},
 			onEmit: {
@@ -29,9 +29,9 @@ const App = Html.component({
 				RequestedEdit: () => undefined,
 				RequestedOpen: () => undefined,
 				RequestedCreate: () => undefined,
-				RequestedSort: () => undefined,
+				RequestedReorder: () => undefined,
+				RequestedView: () => undefined,
 				RequestedCellAction: () => undefined,
-				ResizedColumn: () => undefined,
 				RequestedAddColumn: () => undefined,
 				RequestedColumnAction: () => undefined,
 				Selected: () => undefined,
