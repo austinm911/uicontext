@@ -16,6 +16,11 @@ export type CodeFormat = "css" | "jsx"
 const px = (n: number) => `${Math.round(n * 100) / 100}px`
 const hex = (p: Paint) => toHex6(parseHex(p.color) ?? { r: 0, g: 0, b: 0, a: 1 })
 const colorValue = (p: Paint) => (p.opacity ?? 1) < 1 || (parseHex(p.color)?.a ?? 1) < 1 ? toCss(p.color, p.opacity ?? 1) : hex(p)
+/** "#000000 10%": how a shadow's color reads in a spec. */
+const shadowColor = (c: string) => {
+	const rgb = parseHex(c) ?? { r: 0, g: 0, b: 0, a: 1 }
+	return rgb.a < 1 ? `${toHex6(rgb)} ${Math.round(rgb.a * 100)}%` : toHex6(rgb)
+}
 const tokenVar = (token: string) => `var(--${token.replaceAll("/", "-")})`
 
 /** The layer's styles as CSS declarations, tokens as custom properties. */
@@ -112,7 +117,7 @@ export const InspectPanel = <M>(h: Html.H<M>, options: {
 	const parent = options.parent ?? null
 	const x = parent === null ? s.x : s.x - parent.x
 	const y = parent === null ? s.y : s.y - parent.y
-	const paintRow = (label: string, paints: ReadonlyArray<Paint>) => paints.filter((p) => p.visible !== false).map((p, i) => [
+	const paintRow = (label: string, paints: ReadonlyArray<Paint>) => paints.filter((p) => p.visible !== false).flatMap((p, i) => [
 		h.dt.key(`${label}-${i}-t`).attrs(sx(styles.term)).children(i === 0 ? label : ""),
 		h.dd.key(`${label}-${i}-d`).attrs(sx(styles.value)).children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.chip, dyn.fill(toCss(p.color, p.opacity ?? 1))) }),
@@ -132,10 +137,10 @@ export const InspectPanel = <M>(h: Html.H<M>, options: {
 			(s.rotation ?? 0) !== 0 && spec("Rotation", `${s.rotation}°`),
 			s.layout !== undefined && spec("Layout", `${s.layout.direction === "row" ? "Row" : "Column"}, gap ${px(s.layout.gap)}, padding ${s.layout.padding.map(px).join(" ")}`),
 			s.kind !== "text" && paintRow("Fill", s.fills ?? []),
-			s.kind === "text" && paintRow("Colour", s.fills ?? []),
+			s.kind === "text" && paintRow("Color", s.fills ?? []),
 			paintRow("Stroke", s.strokes ?? []),
 			s.font !== undefined && spec("Type", `${s.font.family} ${s.font.weight}, ${px(s.font.size)}/${s.font.lineHeight}`),
-			(s.effects ?? []).filter((e) => e.visible !== false).map((e) => spec(e.kind === "blur" ? "Blur" : "Shadow", e.kind === "blur" ? px(e.blur) : `${px(e.x)} ${px(e.y)} ${px(e.blur)} ${px(e.spread)} ${toCss(e.color)}`)),
+			(s.effects ?? []).filter((e) => e.visible !== false).flatMap((e) => spec(e.kind === "blur" ? "Blur" : "Shadow", e.kind === "blur" ? px(e.blur) : `${px(e.x)} ${px(e.y)} ${px(e.blur)} ${px(e.spread)} · ${shadowColor(e.color)}`)),
 		),
 		h.div.attrs(sx(styles.codeHead)).children(
 			SegmentedControl(h, { key: "code", label: "Code", size: "sm", value: options.format, options: [{ value: "css", label: "CSS" }, { value: "jsx", label: "Component" }], onPick: (v) => options.onFormat(v as CodeFormat) }),

@@ -4,7 +4,7 @@ import { Effect, Queue, Stream } from "effect"
 // A drag on one element, as messages: where the pointer is inside the element (0 to 1 on each
 // axis, clamped) and how far it has moved since the press, in CSS pixels. The pointer is captured
 // on press, so the drag keeps tracking outside the element, and moves are folded into one message
-// per animation frame. The inspector's scrub labels and the colour picker's square and sliders use it.
+// per animation frame. The inspector's scrub labels and the color picker's square and sliders use it.
 
 export interface DragPoint {
 	readonly phase: "start" | "move" | "end"

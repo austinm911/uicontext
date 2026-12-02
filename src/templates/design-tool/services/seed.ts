@@ -5,7 +5,7 @@ import type { Collaborator, ColorToken, DesignFile, DesignPage, NumberToken, Pin
 
 // The sample file: "Habit app — v2", a habit tracker's screens on three pages. Cover holds the
 // title card; Flows the onboarding and home screens with a prototype between them; Components the
-// Button with its variant × size grid, the habit card and the avatar. Colours come from tokens with
+// Button with its variant × size grid, the habit card and the avatar. Colors come from tokens with
 // light and dark values. Three collaborators are in the file and have left comments.
 
 const fill = (id: string, color: string, token?: string): ReadonlyArray<Paint> => [{ id: `${id}-fill`, color, ...(token !== undefined && { token }) }]

@@ -141,7 +141,7 @@ describe("history", () => {
 	})
 })
 
-describe("colour", () => {
+describe("color", () => {
 	it("round-trips hex, HSV and HSL", () => {
 		const c = parseHex("#3D7EFF")!
 		expect(toHex(hsvToRgb(rgbToHsv(c)))).toBe("#3D7EFF")

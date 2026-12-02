@@ -13,7 +13,7 @@ import type { AlignEdge, EffectKind, LayoutAlign, Paint, ShapeEffect, Sizing, Te
 
 // The inspector's controls, as view functions an app lays out in its properties panel: sections,
 // the align and distribute bar, the nine-point alignment grid, the padding box, fixed / hug / fill
-// sizing, stackable paint lists (fills, strokes, effects) with the colour picker in a popover, and
+// sizing, stackable paint lists (fills, strokes, effects) with the color picker in a popover, and
 // type controls. Each takes the current values and says what the person asked for through
 // callbacks that return the caller's messages; numbers are NumberScrubbers, so they scrub, step and
 // take maths.
@@ -55,7 +55,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 	},
 	iconOn: { backgroundColor: color.selected, color: color.fg },
-	bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xxs },
+	bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0 },
 	sep: { width: 1, height: 16, marginInline: space.xs, backgroundColor: color.line },
 	nine: {
 		display: "grid",
@@ -347,7 +347,7 @@ export interface PaintListOptions<M> {
 	readonly title: string
 	/** in paint order: the last is on top */
 	readonly paints: ReadonlyArray<Paint> | null
-	/** the paint whose colour picker is open */
+	/** the paint whose color picker is open */
 	readonly open: string | null
 	readonly swatches?: ReadonlyArray<ColorSwatch>
 	readonly tokens?: ReadonlyArray<ColorSwatch>
@@ -364,7 +364,7 @@ export interface PaintListOptions<M> {
 }
 
 /**
- * Stacked paints, top first as people read them: a swatch that opens the colour picker, the hex or
+ * Stacked paints, top first as people read them: a swatch that opens the color picker, the hex or
  * token name, opacity, show and hide, and remove. Null paints mean the selection differs: one click
  * on + replaces them.
  */
@@ -381,7 +381,7 @@ export const PaintList = <M>(h: Html.H<M>, options: PaintListOptions<M>) => {
 						const popover = `${options.id}-${paint.id}-picker`
 						const visible = paint.visible !== false
 						return h.div.key(paint.id).attrs(sx(styles.paint, !visible && styles.paintHidden)).children(
-							PopoverTrigger(h, { target: popover, style: styles.chipButton }).attrs({ "aria-label": `${options.title} colour ${paintLabel(paint)}` }).children(
+							PopoverTrigger(h, { target: popover, style: styles.chipButton }).attrs({ "aria-label": `${options.title} color ${paintLabel(paint)}` }).children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.chip) }).children(h.span.attrs(sx(styles.chipFill, dyn.fill(toCss(paint.color, paint.opacity ?? 1))))),
 								h.span.attrs(sx(styles.chipText, paint.token !== undefined && styles.token)).children(paintLabel(paint)),
 							),
@@ -399,7 +399,7 @@ export const PaintList = <M>(h: Html.H<M>, options: PaintListOptions<M>) => {
 								id: popover,
 								open: options.open === paint.id,
 								onToggle: (open) => options.onOpen(open ? paint.id : null),
-								label: `${options.title} colour`,
+								label: `${options.title} color`,
 								placement: "bottom-start",
 								style: styles.picker,
 								children: [options.open === paint.id && ColorPicker(h, {

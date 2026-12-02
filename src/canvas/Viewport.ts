@@ -52,7 +52,7 @@ export type CanvasMode = typeof CanvasMode.Type
 export const CanvasPeer = Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
-	/** their colour, as CSS: "#e5484d" */
+	/** their color, as CSS: "#e5484d" */
 	color: Schema.String,
 	/** where their pointer is, in world units; null when it's off the canvas */
 	cursor: Schema.optional(Schema.NullOr(Schema.Struct({ x: Schema.Number, y: Schema.Number }))),
@@ -354,10 +354,9 @@ const Track = Mount.makeStream("CanvasViewport.Track", {}, (node: HTMLElement) =
 				let hovered = false
 				const enter = () => { hovered = true }
 				const exit = () => { hovered = false }
-				const active = () => {
-					const focused = document.activeElement
-					return node.contains(focused) || ((focused === document.body || focused === null) && hovered)
-				}
+				// keys reach the canvas while it has focus, or while the pointer is over it and no field
+				// has the caret: shortcuts work with the inspector focused, as people expect
+				const active = () => node.contains(document.activeElement) || hovered
 				const handled = (e: KeyboardEvent) => {
 					const mod = e.metaKey || e.ctrlKey
 					if (e.key === " " || e.key === "Backspace" || e.key === "Delete" || e.key.startsWith("Arrow") || e.key === "Escape" || e.key === "Enter") return true

@@ -101,7 +101,7 @@ const styles = stylex.create({
 	meta: { fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
 	spacer: { flexGrow: 1 },
 	faces: { display: "flex", alignItems: "center" },
-	face: { marginInlineStart: -6, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.panel}` },
+	face: { display: "inline-flex", marginInlineStart: { default: -4, ":first-child": 0 }, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.panel}` },
 	body: { position: "relative", display: "grid", gridTemplateColumns: "200px minmax(0, 1fr)", minHeight: 0 },
 	bodyComments: { gridTemplateColumns: "200px minmax(0, 1fr) 300px" },
 	bodyPhone: { gridTemplateColumns: "minmax(0, 1fr)" },

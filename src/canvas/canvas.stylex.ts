@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
 
-// The colours of canvas chrome: the selection blue, the guide and measurement reds, the component
+// The colors of canvas chrome: the selection blue, the guide and measurement reds, the component
 // purple, and the canvas behind the frames. They're the category's shared language, so people read
 // them at a glance; a theme can still replace them.
 

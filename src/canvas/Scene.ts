@@ -16,7 +16,7 @@ export const ShapeKind = Schema.Literals([
 ])
 export type ShapeKind = typeof ShapeKind.Type
 
-/** A fill or stroke colour; `token` names the variable it comes from ("color/accent"). */
+/** A fill or stroke color; `token` names the variable it comes from ("color/accent"). */
 export const Paint = Schema.Struct({
 	id: Schema.String,
 	color: Schema.String,

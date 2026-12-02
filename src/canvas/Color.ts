@@ -1,4 +1,4 @@
-// Colour conversions for the colour picker and inspectors: hex, RGB, HSV (the picker's square and
+// Color conversions for the color picker and inspectors: hex, RGB, HSV (the picker's square and
 // hue slider) and HSL. Hex is the stored form: #RRGGBB, or #RRGGBBAA with alpha. Pure functions.
 
 export interface Rgba { readonly r: number; readonly g: number; readonly b: number; readonly a: number }
@@ -58,14 +58,14 @@ export const hslToRgb = ({ h, s, l, a }: Hsla): Rgba => {
 	return hsvToRgb({ h, s: v === 0 ? 0 : 2 * (1 - l / v), v, a })
 }
 
-/** The colour as CSS: rgb(… / alpha). */
+/** The color as CSS: rgb(… / alpha). */
 export const toCss = (hex: string, opacity = 1) => {
 	const c = parseHex(hex)
 	if (c === null) return hex
 	return `rgb(${Math.round(c.r)} ${Math.round(c.g)} ${Math.round(c.b)} / ${Math.round(c.a * opacity * 1000) / 1000})`
 }
 
-/** Relative luminance: whether light or dark text reads on this colour. */
+/** Relative luminance: whether light or dark text reads on this color. */
 export const isLight = (hex: string) => {
 	const c = parseHex(hex)
 	if (c === null) return true

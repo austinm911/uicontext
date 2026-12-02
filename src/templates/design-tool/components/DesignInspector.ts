@@ -124,7 +124,7 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 			h.p.attrs(sx(styles.kind)).children(kindLabel),
 			one !== null && h.p.attrs(sx(styles.name, (one.kind === "component" || one.kind === "instance") && styles.componentName)).children(one.kind === "instance" && options.mainName !== undefined ? options.mainName : one.name),
 			one?.kind === "instance" && options.variants !== undefined && h.div.attrs(sx(styles.variants)).children(
-				options.variants.map(([prop, values]) => [
+				options.variants.flatMap(([prop, values]) => [
 					h.label.key(`${prop}-l`).attrs({ for: `variant-${prop}` }).children(prop[0]!.toUpperCase() + prop.slice(1)),
 					h.select.key(`${prop}-s`).attrs({ id: `variant-${prop}`, ...sx(styles.select) })
 						.on("change", ({ value }) => on.variant(prop, value))
@@ -191,7 +191,7 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 		}),
 		PaintList(h, {
 			id: "fills",
-			title: texts.length === shapes.length ? "Text colour" : "Fill",
+			title: texts.length === shapes.length ? "Text color" : "Fill",
 			paints: paints("fills"),
 			open: options.openPaint?.startsWith("fills:") === true ? options.openPaint.slice(6) : null,
 			swatches: options.swatches,

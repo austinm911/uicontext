@@ -8,16 +8,16 @@ import { hslToRgb, hsvToRgb, parseHex, rgbToHsl, rgbToHsv, toHex, toHex6 } from 
 import { dragMount, type DragPoint } from "./Drag.ts"
 
 // ColorPicker: a saturation and brightness square, hue and alpha sliders, the value as hex, RGB or
-// HSL, the screen eyedropper where the browser has one, and swatches: the document's colours and
+// HSL, the screen eyedropper where the browser has one, and swatches: the document's colors and
 // the design tokens, which keep their name when picked. Every part works from the keyboard: the
 // square and sliders are sliders (arrows step 1%, Shift 10%), and the fields take typed values.
 //
-// The caller owns the colour (#RRGGBB, or #RRGGBBAA with alpha). Dragging reports each step with
+// The caller owns the color (#RRGGBB, or #RRGGBBAA with alpha). Dragging reports each step with
 // `live: true` and the release with `live: false`.
 
 export const ColorSwatch = Schema.Struct({
 	color: Schema.String,
-	/** a token's name, "color/accent", or a colour's description */
+	/** a token's name, "color/accent", or a color's description */
 	name: Schema.String,
 })
 export type ColorSwatch = typeof ColorSwatch.Type
@@ -26,7 +26,7 @@ export const ColorPickerProps = Schema.Struct({
 	value: Schema.String,
 	/** the token the value comes from, if any: its swatch shows picked */
 	token: Schema.optional(Schema.NullOr(Schema.String)),
-	/** colours already in the document */
+	/** colors already in the document */
 	swatches: Schema.optional(Schema.Array(ColorSwatch)),
 	/** design tokens, by name */
 	tokens: Schema.optional(Schema.Array(ColorSwatch)),
@@ -40,7 +40,7 @@ type Format = typeof Format.Type
 
 const ColorPickerModel = Schema.Struct({
 	format: Format,
-	/** the hue to keep while the colour is grey, so the square doesn't jump to red */
+	/** the hue to keep while the color is grey, so the square doesn't jump to red */
 	hue: Schema.Number,
 	/** a field being typed in: which, and its text */
 	draft: Schema.NullOr(Schema.Struct({ field: Schema.String, text: Schema.String })),
@@ -67,7 +67,7 @@ type ColorPickerMessage = typeof ColorPickerMessage.Type
 
 export const ColorPickerEvents = UiSchema.TaggedEnum({
 	RequestedColor: { color: Schema.String, live: Schema.Boolean },
-	/** a token was picked: store its name with the colour */
+	/** a token was picked: store its name with the color */
 	RequestedToken: { token: Schema.String, color: Schema.String },
 })
 
@@ -101,7 +101,7 @@ const hsvOf = (value: string, hue: number) => {
 
 const pct = (n: number) => Math.round(n * 100)
 
-/** The text each field shows for a colour. */
+/** The text each field shows for a color. */
 const fieldsOf = (value: string, format: Format): ReadonlyArray<{ readonly field: string; readonly label: string; readonly text: string }> => {
 	const rgb = parseHex(value) ?? { r: 0, g: 0, b: 0, a: 1 }
 	if (format === "hex") return [{ field: "hex", label: "Hex", text: toHex6(rgb).slice(1) }]
@@ -118,7 +118,7 @@ const fieldsOf = (value: string, format: Format): ReadonlyArray<{ readonly field
 	]
 }
 
-/** The colour a typed field asks for, or null when the text isn't one. */
+/** The color a typed field asks for, or null when the text isn't one. */
 const fromField = (value: string, field: string, text: string): string | null => {
 	const rgb = parseHex(value) ?? { r: 0, g: 0, b: 0, a: 1 }
 	const n = Number(text.trim().replace(/%$/u, ""))
@@ -354,7 +354,7 @@ export const ColorPicker = Html.component({
 				.on("input", ({ value }) => ColorPickerMessage.UpdatedField({ field: f.field, text: value }))
 				.on("blur", () => ColorPickerMessage.CommittedField())
 				.on("keydown", ({ key }) => (key === "Enter" ? ColorPickerMessage.CommittedField() : undefined), { preventDefault: true })
-		return h.div.attrs({ role: "group", "aria-label": "Colour", ...sx(styles.root) }).children(
+		return h.div.attrs({ role: "group", "aria-label": "Color", ...sx(styles.root) }).children(
 			h.div.attrs({
 				role: "slider",
 				tabindex: "0",
@@ -368,7 +368,7 @@ export const ColorPicker = Html.component({
 			h.div.attrs(sx(styles.row)).children(
 				h.button.attrs({
 					type: "button",
-					"aria-label": "Pick a colour from the screen",
+					"aria-label": "Pick a color from the screen",
 					title: model.noEyedropper ? "This browser can't pick from the screen" : "Pick from the screen",
 					"aria-pressed": model.picking ? "true" : "false",
 					...sx(styles.eyedropper, model.picking && styles.eyedropperOn) }).disabled(model.noEyedropper).on("click", ColorPickerMessage.ClickedEyedropper()).children(
@@ -393,7 +393,7 @@ export const ColorPicker = Html.component({
 				),
 			),
 			h.div.attrs(sx(styles.fields)).children(
-				h.select.attrs({ "aria-label": "Colour format", ...sx(styles.select) })
+				h.select.attrs({ "aria-label": "Color format", ...sx(styles.select) })
 					.on("change", ({ value }) => ColorPickerMessage.PickedFormat({ format: value === "rgb" ? "rgb" : value === "hsl" ? "hsl" : "hex" }))
 					.children(
 						(["hex", "rgb", "hsl"] as const).map((f) => h.option.key(f).attrs({ value: f }).selected(model.format === f).children(f === "hex" ? "Hex" : f.toUpperCase())),
@@ -401,7 +401,7 @@ export const ColorPicker = Html.component({
 				h.div.attrs(sx(styles.inputs)).children(fields.map(field)),
 				showAlpha ? field({ field: "a", label: "Opacity", text: `${pct(rgb.a)}%` }) : h.span(),
 			),
-			(p.swatches ?? []).length > 0 && h.div.attrs({ role: "group", "aria-label": "Document colours", ...sx(styles.swatches) }).children(
+			(p.swatches ?? []).length > 0 && h.div.attrs({ role: "group", "aria-label": "Document colors", ...sx(styles.swatches) }).children(
 				(p.swatches ?? []).map((s) => h.button.key(s.color + s.name).attrs({
 					type: "button", title: s.name, "aria-label": s.name, "aria-pressed": s.color.toUpperCase() === p.value.toUpperCase() ? "true" : "false",
 					...sx(styles.swatch, styles.checker, dyn.alpha(`linear-gradient(${s.color}, ${s.color})`), s.color.toUpperCase() === p.value.toUpperCase() && styles.swatchOn),

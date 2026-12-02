@@ -261,7 +261,7 @@ const styles = stylex.create({
 	fileMeta: { fontSize: font.xs, color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	spacer: { flexGrow: 1 },
 	faces: { display: "flex", alignItems: "center" },
-	face: { marginInlineStart: -6, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.panel}` },
+	face: { display: "inline-flex", marginInlineStart: { default: -4, ":first-child": 0 }, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.panel}` },
 	body: { position: "relative", display: "grid", gridTemplateColumns: "240px minmax(0, 1fr) 272px", minHeight: 0 },
 	bodyTablet: { gridTemplateColumns: "minmax(0, 1fr) 248px" },
 	bodyPhone: { gridTemplateColumns: "minmax(0, 1fr)" },
@@ -807,7 +807,7 @@ export const FilePageNoDeps = Html.component({
 					h.p.attrs(sx(styles.sectionLabel)).children("Components"),
 					m.pages.flatMap((pg) => (pg.id === m.page ? m.canvas.shapes : pg.shapes).filter((s) => s.componentSet === true || (s.kind === "component" && (s.parent ?? null) === null)))
 						.map((s) => h.button.key(s.id).attrs({ type: "button", ...sx(styles.assetButton) }).on("click", FilePageMessage.ClickedAsset({ id: s.id })).children(s.componentSet === true ? `❖ ${s.name}` : `◇ ${s.name}`)),
-					h.p.attrs(sx(styles.sectionLabel)).children("Colour"),
+					h.p.attrs(sx(styles.sectionLabel)).children("Color"),
 					SegmentedControl(h, { key: "token-mode", label: "Token mode", size: "sm", fullWidth: true, value: m.tokenMode, options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }], onPick: (mode) => FilePageMessage.PickedTokenMode({ mode: mode === "dark" ? "dark" : "light" }) }),
 					file.colors.map((t) => h.div.key(t.name).attrs(sx(styles.token)).children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.chip, dyn.fill(t[m.tokenMode])) }), h.span.children(t.name), h.span.attrs(sx(styles.tokenValue)).children(t[m.tokenMode]),
@@ -878,7 +878,7 @@ export const FilePageNoDeps = Html.component({
 		const rightPanel = h.aside.key("right").attrs({ "aria-label": "Properties", ...sx(styles.right, phone && styles.rightSheet) }).children(
 			!phone && h.div.attrs(sx(styles.rightHead)).children(SegmentedControl(h, {
 				key: "right-tab", label: "Right panel", size: "sm", fullWidth: true, value: m.right,
-				options: [{ value: "design", label: m.mode === "inspect" ? "Inspect" : m.mode === "prototype" ? "Prototype" : "Design" }, { value: "comments", label: "Comments" }, { value: "history", label: "History" }],
+				options: [{ value: "design", label: "Properties" }, { value: "comments", label: "Comments" }, { value: "history", label: "History" }],
 				onPick: (tab) => FilePageMessage.PickedRightTab({ tab: tab === "comments" ? "comments" : tab === "history" ? "history" : "design" }),
 			})),
 			m.right === "design" && designPanel(),

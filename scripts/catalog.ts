@@ -144,6 +144,15 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	},
 	Canvas: {
 		"canvas-viewport": ["Canvas", "An infinite canvas: pan and zoom, shapes, selection with resize and rotate handles, smart guides, drawing tools, cursors and comment pins.", "src/canvas/Viewport.ts", "src/canvas/Editor.ts"],
+		"canvas-model": ["Canvas Model", "The scene, camera, snapping and undo behind every canvas, as pure functions you test and run on a server.", "src/canvas/Scene.ts", "src/canvas/Camera.ts", "src/canvas/Snap.ts", "src/canvas/History.ts", "src/canvas/Editor.ts"],
+		"tool-palette": ["Tool Palette", "The floating toolbar of a canvas, with tool flyouts and a design, prototype and inspect switch.", "src/canvas/ToolPalette.ts"],
+		"layer-tree": ["Layer Tree", "A canvas's layers by stacking order: type icons, hide and lock, rename, and drag to reorder or nest.", "src/canvas/LayerTree.ts"],
+		"number-scrubber": ["Number Scrubber", "A number field you drag by its label, step with the arrow keys, or type maths into, with a Mixed state.", "src/canvas/NumberScrubber.ts"],
+		"color-picker": ["Color Picker", "Pick a color from a square and sliders, as hex, RGB or HSL, with the eyedropper, swatches and tokens.", "src/canvas/ColorPicker.ts"],
+		"inspector-controls": ["Inspector Controls", "The properties panel's controls: align and distribute, alignment grid, padding, sizing, fills, strokes, effects and type.", "src/canvas/Inspector.ts"],
+		"style-panel": ["Style Panel", "A whiteboard's quick styles: color, fill, line, size, connector route and note color.", "src/canvas/StylePanel.ts"],
+		"inspect-panel": ["Inspect Panel", "A layer's specs and its code as CSS or a component, with copy, for handoff.", "src/canvas/InspectPanel.ts"],
+		"version-history": ["Version History", "A file's named versions and autosaves, to preview and restore.", "src/canvas/VersionHistory.ts"],
 	},
 	Workspace: {
 		session: ["Sign-in", "Sign in, accept an invitation and manage sessions.", "src/kit/Session.ts"],
