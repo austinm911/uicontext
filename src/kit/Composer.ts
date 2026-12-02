@@ -57,6 +57,8 @@ const ComposerMessage = UiSchema.TaggedEnum({
 	DraggedFilesIn: {},
 	DraggedFilesOut: {},
 	ClickedRemoveFile: { index: Schema.Number },
+	/** an image's thumbnail couldn't be drawn (a damaged or unsupported file): show its tile instead */
+	FailedPreview: { file: Schema.String },
 	PressedMentionKey: { key: Schema.String },
 	PickedMention: { actor: Schema.String },
 	PickedCommand: { name: Schema.String },
@@ -631,6 +633,8 @@ export const Composer = Html.component({
 		},
 		DraggedFilesIn: ($) => (isSending($.model) || $.model.dropping === true ? $.model : $.evolve({ dropping: true })),
 		DraggedFilesOut: ($) => ($.model.dropping === true ? $.evolve({ dropping: false }) : $.model),
+		FailedPreview: ($, { file }) =>
+			$.evolve({ files: (files) => files.map((f) => (f.id === file ? { ...f, preview: null } : f)) }),
 		ClickedRemoveFile: ($, { index }) => {
 			if (isSending($.model) || index < 0 || index >= $.model.files.length) return $.model
 			const files = $.model.files.filter((_, i) => i !== index)
@@ -777,6 +781,7 @@ export const Composer = Html.component({
 								file.preview !== null
 									? h.img
 										.attrs({ src: file.preview, alt: "", width: "40", height: "40", ...sx(styles.thumb) })
+										.on("error", () => ComposerMessage.FailedPreview({ file: file.id }))
 										.onMount(ReleasePreview({ url: file.preview }))
 									: h.span.attrs({ "aria-hidden": "true", ...sx(styles.fileTile) }).children(extensionOf(file.name)),
 								h.span.attrs(sx(styles.fileText)).children(

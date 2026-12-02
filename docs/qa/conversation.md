@@ -105,6 +105,15 @@ beside the session's scratch notes; the behaviour they checked is covered by the
 - 390: the 20px remove dot on file cards was a tiny target → 40px hit area
   (src/kit/Composer.ts:327).
 - Demo stamped messages with `new Date()` in `update` → fixed times.
+- Review found the sent bubble empty after "Draft the release notes", Shift+Enter, "and attach the
+  changelog", a .txt and Send. Reproduced here, the bubble showed the text but on one line and
+  without the file: messages had no place for attachments. Fix: `ThreadMessage.attachments` show as
+  chips (kind, name, size, a link with `href`) under the text; a message with only files shows just
+  the chips; a person's single line breaks are kept (src/kit/Thread.ts). The demo passes `Sent.files`.
+  Re-run: "Draft the release notes / and attach the changelog" with "TXT CHANGELOG.txt 21 B".
+  Test: test/thread-attachments.test.ts.
+- A damaged image showed a broken-image icon as its thumbnail → it falls back to the file tile
+  ("PNG"); a real image keeps its thumbnail. Test: test/browser/composer-files.browser.ts.
 - New example: slash commands, files and a busy agent.
 - Tests: test/browser/composer-files.browser.ts (paste, drop, send with files; slash command; IME
   Enter; Escape stops), test/browser/composer-outcome.browser.ts.
@@ -134,7 +143,11 @@ beside the session's scratch notes; the behaviour they checked is covered by the
 
 - Chips and picker cells 26–36px on touch → 36–44px. Large counts read "1.2K"; the label keeps the
   exact number.
-- Not done: arrow keys inside the picker grid.
+- Keyboard: Enter on "Add a reaction" opens the grid with focus on the reader's own reaction (🎉);
+  → 👀, → ✅, ↓ 🤔 (six to a row), ← 💯, ↑ 👀, End 👎, Home 👍, ← at the start stays. The grid
+  is one Tab stop; Enter on 🎉 took it back (2 → 1), the popover closed and focus returned to the
+  trigger. Before, arrows did nothing and every emoji was a Tab stop. Fix: a mount that roves
+  focus over the grid (src/kit/Reactions.ts:178). Test: test/browser/reactions-keyboard.browser.ts.
 
 ## Question
 
@@ -220,7 +233,5 @@ beside the session's scratch notes; the behaviour they checked is covered by the
 
 ## Not done
 
-- Reactions picker arrow keys.
-- Composer image thumbnails show a broken image for an invalid file; no fallback tile.
 - Agent identity in Tool Confirmation (which agent is asking) needs the agent layer to know it.
 - A screen for the actions allowed "until you reload" (the queue can list and forget them).

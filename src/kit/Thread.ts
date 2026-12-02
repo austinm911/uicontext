@@ -45,9 +45,23 @@ export const MessageAction = Schema.Struct({
 })
 export type MessageAction = typeof MessageAction.Type
 
+/** A file sent with a message: shown as a chip under its text, a link when it has `href`. */
+export const MessageAttachment = Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+	/** in bytes */
+	size: Schema.optional(Schema.Number),
+	/** the media type: "image/png", "text/plain" */
+	type: Schema.optional(Schema.String),
+	href: Schema.optional(Schema.String),
+})
+export type MessageAttachment = typeof MessageAttachment.Type
+
 /** A thread message: the domain's Message (actor, body, ISO `at`), plus what the viewer may do to it. */
 export const ThreadMessage = Schema.Struct({
 	...Message.fields,
+	/** files sent with it, shown under its text */
+	attachments: Schema.optional(Schema.Array(MessageAttachment)),
 	/** what the viewer may do to this message (ThreadView only) */
 	actions: Schema.optional(Schema.Array(MessageAction)),
 	/** an agent's reasoning: "Thought for 12s", collapsed, above the reply; `thinking` while it still thinks */
@@ -127,6 +141,28 @@ const iconOf = (action: MessageAction): MessageActionIcon | undefined =>
 	action.icon ?? (Schema.is(MessageActionIcon)(action.id) ? action.id : undefined)
 
 const styles = stylex.create({
+	attachments: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, marginBlockStart: space.xs, padding: 0, listStyle: "none" },
+	attachment: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.sm,
+		maxInlineSize: "16rem",
+		minBlockSize: 32,
+		paddingInline: space.sm,
+		borderRadius: radius.md,
+		backgroundColor: color.panel,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		color: color.fg,
+		fontSize: font.xs,
+		textDecoration: "none",
+	},
+	attachmentLink: {
+		backgroundColor: { default: color.panel, ":hover": color.hover },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	attachmentKind: { flexShrink: 0, color: color.muted, fontWeight: 600, letterSpacing: "0.02em" },
+	attachmentName: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 500 },
+	attachmentSize: { flexShrink: 0, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	thread: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	// holds the list and its live region without adding a box to the layout
 	frame: { display: "contents" },
@@ -313,11 +349,45 @@ const header = <M>(h: Html.H<M>, actor: Actor, m: Pick<ThreadMessage, "at" | "on
 	)
 
 /** A message's own content: reasoning, then the reply; "Thinking…" while an agent has nothing yet. */
+/** "12 KB" */
+const sizeOf = (bytes: number) =>
+	bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
+
+/** "PDF", "TXT": the file's extension as a small label, or its kind from the media type */
+const kindOf = (a: MessageAttachment) =>
+	(/\.([a-z0-9]{1,4})$/iu.exec(a.name)?.[1] ?? a.type?.split("/")[1] ?? "file").slice(0, 4).toUpperCase()
+
+const Attachments = <M>(h: Html.H<M>, attachments: ReadonlyArray<MessageAttachment>) =>
+	attachments.length > 0 &&
+	h.ul.attrs({ "aria-label": "Attachments", ...sx(styles.attachments) }).children(
+		...attachments.map((a) => {
+			const label = [h.span.attrs({ "aria-hidden": "true", ...sx(styles.attachmentKind) }).children(kindOf(a)),
+				h.span.attrs(sx(styles.attachmentName)).children(a.name),
+				a.size !== undefined && h.span.attrs(sx(styles.attachmentSize)).children(sizeOf(a.size))]
+			return h.li.key(a.id).children(
+				a.href === undefined
+					? h.span.attrs(sx(styles.attachment)).children(...label)
+					: h.a.attrs({ href: a.href, ...sx(styles.attachment, styles.attachmentLink) }).children(...label),
+			)
+		}),
+	)
+
+/**
+ * A person's line breaks are kept, as chat expects: a single newline becomes a Markdown line break.
+ * Text with a code fence is left as written, so code keeps its own lines.
+ */
+const keepLineBreaks = (m: ThreadMessage) =>
+	m.actor.kind === "person" && !m.body.includes("```") ? m.body.replaceAll(/([^\n])\n(?!\n)/gu, "$1  \n") : m.body
+
 const content = <M, R = never>(h: Html.H<M>, m: ThreadMessage, body?: View.Input<M, R>) => {
 	const thinking = m.reasoning?.thinking === true || (m.body.trim() === "" && m.actor.kind !== "person" && body === undefined)
+	const files = m.attachments ?? []
 	return [
 		m.reasoning !== undefined && m.reasoning.thinking !== true && Reasoning(h, m.reasoning),
-		thinking ? Thinking(h) : (body ?? Prose(h, m.body, { style: styles.prose, views: replyViews(m.id) })),
+		thinking
+			? Thinking(h)
+			: (body ?? (m.body.trim() === "" && files.length > 0 ? false : Prose(h, keepLineBreaks(m), { style: styles.prose, views: replyViews(m.id) }))),
+		Attachments(h, files),
 	]
 }
 

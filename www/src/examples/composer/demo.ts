@@ -23,7 +23,11 @@ const members: ReadonlyArray<Actor> = [
 ]
 
 const Message = UiSchema.TaggedEnum({
-	SentMessage: { text: Schema.String, request: Schema.optional(Schema.String) },
+	SentMessage: {
+		text: Schema.String,
+		files: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String, size: Schema.Number, type: Schema.String })),
+		request: Schema.optional(Schema.String),
+	},
 	RequestedStopScout: {},
 })
 
@@ -36,12 +40,19 @@ export const AskAgent = Html.component({
 	init: () => ({ sent: [], outcome: null, running: true }),
 	update: {
 		// The app accepts the message: the composer clears its draft once `outcome` names the request
-		SentMessage: ($, { text, request }) =>
+		SentMessage: ($, { text, files, request }) =>
 			$.evolve({
 				// a real app stamps the time where it stores the message; the example counts minutes
 				sent: (sent) => [
 					...sent,
-					{ id: `m${sent.length + 1}`, actor: me, at: `2026-12-01T09:${String(40 + sent.length).padStart(2, "0")}:00Z`, body: text },
+					{
+						id: `m${sent.length + 1}`,
+						actor: me,
+						at: `2026-12-01T09:${String(40 + sent.length).padStart(2, "0")}:00Z`,
+						body: text,
+						// the files sent with it show as chips; a real app links each to where it uploaded it
+						attachments: files,
+					},
 				],
 				outcome: request === undefined ? null : { _tag: "Accepted", request },
 			}),
@@ -65,7 +76,8 @@ export const AskAgent = Html.component({
 				},
 				onEmit: {
 					// `mentions` lists who the message names, to notify them or start the agent
-					Sent: ({ text, request }) => Message.SentMessage({ text, request }),
+					Sent: ({ text, files, request }) =>
+						Message.SentMessage({ text, files: (files ?? []).map(({ id, name, size, type }) => ({ id, name, size, type })), request }),
 					Attached: () => undefined,
 					RequestedStop: () => Message.RequestedStopScout(),
 				},

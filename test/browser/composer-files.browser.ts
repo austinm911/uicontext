@@ -107,3 +107,15 @@ it("stops a running agent with Escape in an empty field", async () => {
 	await userEvent.keyboard("{Escape}")
 	await until(() => output.dataset["stops"] === "1", "Escape asks to stop")
 })
+
+it("shows a file tile in place of an image preview that can't be drawn", async () => {
+	const { root, field } = await setup()
+	field.focus()
+	const pasted = new DataTransfer()
+	pasted.items.add(new File(["not really a png"], "broken.png", { type: "image/png" }))
+	field.dispatchEvent(new ClipboardEvent("paste", { clipboardData: pasted, bubbles: true, cancelable: true }))
+	const card = await find(root, 'li[title="broken.png"]')
+	await until(() => card.querySelector("img") === null, "the broken thumbnail gives way")
+	expect(card.textContent).toContain("PNG")
+	expect(card.textContent).toContain("broken.png")
+})

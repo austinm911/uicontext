@@ -271,6 +271,7 @@ New: **Step Picker** (`src/kit/StepPicker.ts`), a searchable catalog of apps and
 | --- | --- | --- |
 | Agent Tools | two components with one `agentId` both render; the later one is `id#2` to agents until the first leaves, and the console warns | give each its own `agentId` |
 | Tool Confirmation | `ConfirmRequest` gains `expiresAt`; the dialog counts down, drops message tags from its wording and colours Allow as a danger when the step can't be undone; mounted twice, only the first mount asks | nothing |
+| Thread | new `attachments` on a message, shown as chips; a person's single line breaks are kept | pass the files a message was sent with |
 | Thread | `ThreadView` copies a message itself and edits your own message in place; `RequestedAction` carries `body` for `edit`; new `branch: { index, count }` on a message | store `body` when `action` is `edit` |
 | Streaming Text | new `onRetry` and `key`; code blocks show their language and Copy | pass `key` (the message id) when a page shows several replies |
 | Steps and Tool Calls | new `error`, `onRetry(step)` and `detail(step)` | show a failure's reason in `error`; put an Approval in `detail` |
