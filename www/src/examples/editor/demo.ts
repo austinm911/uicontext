@@ -135,6 +135,7 @@ export const SpecPage = Html.component({
 				Editor(h, {
 					props: {
 						id: "spec-body",
+						pageTitle: "spec",
 						label: "Spec",
 						blocks: model.blocks,
 						mentions: true,

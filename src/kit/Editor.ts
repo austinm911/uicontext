@@ -169,6 +169,8 @@ export const EditorProps = Schema.Struct({
 	activeComment: Schema.optional(Schema.NullOr(Schema.String)),
 	/** block menu keys picked lately (newest first), shown as "Recent" in the `/` menu */
 	recent: Schema.optional(Schema.Array(Schema.String)),
+	/** the `id` of the PageTitle above this body: ArrowUp on the first line goes back into the title */
+	pageTitle: Schema.optional(Schema.String),
 })
 export type EditorProps = typeof EditorProps.Type
 
@@ -1484,6 +1486,7 @@ export const Editor = Html.component({
 							comments: comments.map((c) => ({ id: c.id, range: c.range, active: c.id === p.activeComment })),
 							bubblesId: ids.bubbles,
 							databasesId: ids.databases,
+							...(p.pageTitle === undefined ? {} : { pageTitle: p.pageTitle }),
 						}).pipe(Mount.map(reportToMessage)),
 					),
 				// the app's database views, which the editor places over their blocks

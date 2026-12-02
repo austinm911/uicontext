@@ -479,6 +479,7 @@ export const PagePageNoDeps = Html.component({
 							key: page.id,
 							props: {
 								id: editorId(page.id),
+								pageTitle: page.id,
 								label: `${page.title || "Untitled"} content`,
 								blocks: page.blocks,
 								mentions: true,

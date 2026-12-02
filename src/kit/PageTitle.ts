@@ -689,6 +689,8 @@ export const PageTitle = Html.component({
 					? h.textarea
 							.attrs({
 								rows: "1",
+								// the body's editor finds the title by this, for ArrowUp from its first line
+								"data-page-title": p.id,
 								"aria-label": "Page title",
 								placeholder: p.placeholder ?? "Untitled",
 								spellcheck: "true",

@@ -6,6 +6,7 @@ import { userEvent } from "vitest/browser"
 import { Block, paragraph } from "../../src/kit/Blocks.ts"
 import { CommandMenu } from "../../src/kit/CommandMenu.ts"
 import { Editor } from "../../src/kit/Editor.ts"
+import { PageTitle } from "../../src/kit/PageTitle.ts"
 import { caretAtEnd, find, mount, until } from "./harness.ts"
 
 // An editor on a page that also has a global Mod+K command menu, written in by real typing: the
@@ -109,5 +110,56 @@ describe("writing a page on a page with a command menu", () => {
 		await until(() => !held().includes("Owner"), "undo takes the paste out")
 		expect(held()).toContain("paragraph:Start the spec<https://example.com/spec>")
 		expect(held()).toContain("heading1:Plan")
+	})
+})
+
+const TitledHost = Html.component({
+	name: "TitledHost",
+	model: Schema.Struct({ blocks: Schema.Array(Block) }),
+	message: HostMessage,
+}).make({
+	init: () => ({ blocks: [paragraph("b1", "First line of the body"), paragraph("b2", "Second")] }),
+	update: { Edited: ($, { blocks }) => $.evolve({ blocks }) },
+	view: (h, model) =>
+		h.div.children(
+			PageTitle(h, {
+				props: { id: "plan", title: "Launch plan", icon: null, cover: null, body: "plan-body" },
+				onEmit: { RequestedTitle: () => undefined, RequestedIcon: () => undefined, RequestedCover: () => undefined },
+			}),
+			Editor(h, {
+				key: "body",
+				props: { id: "plan-body", label: "Page", blocks: model.blocks, pageTitle: "plan" },
+				onEmit: {
+					Changed: ({ blocks }) => HostMessage.Edited({ blocks }),
+					ChoseCommand: () => undefined,
+					QueriedMention: () => undefined,
+					RequestedAction: () => undefined,
+					OpenedLink: () => undefined,
+					OpenedMention: () => undefined,
+					OpenedComment: () => undefined,
+					Blurred: () => undefined,
+					RequestedUpload: () => undefined,
+				},
+			}),
+		),
+})
+
+describe("moving between the title and the body", () => {
+	it("ArrowUp on the body's first line goes into the title, and Enter at the title's end comes back", async () => {
+		const mounted = mount(TitledHost, {})
+		dispose = mounted.dispose
+		const editor = await find(mounted.root, '[role="textbox"][contenteditable="true"]')
+		const title = await find<HTMLTextAreaElement>(mounted.root, 'textarea[data-page-title="plan"]')
+		const second = editor.querySelector('[data-block="b2"] [data-text]')!
+		editor.focus()
+		caretAtEnd(second)
+		// from the second block, ArrowUp only moves up a line
+		await userEvent.keyboard("{ArrowUp}")
+		expect(document.activeElement).toBe(editor)
+		await userEvent.keyboard("{ArrowUp}")
+		await until(() => document.activeElement === title, "focus moves into the title")
+		expect(title.selectionStart).toBe(title.value.length)
+		await userEvent.keyboard("{Enter}")
+		await until(() => document.activeElement === editor, "Enter at the title's end goes back into the body")
 	})
 })

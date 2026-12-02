@@ -129,6 +129,8 @@ export const EditorArgs = Schema.Struct({
 	bubblesId: Schema.String,
 	/** where the app's database views are: elements with `data-database-for`, placed over their blocks */
 	databasesId: Schema.String,
+	/** the PageTitle above the body (its `id`): ArrowUp on the first line goes into its title */
+	pageTitle: Schema.optional(Schema.String),
 })
 export type EditorArgs = typeof EditorArgs.Type
 
@@ -1561,8 +1563,27 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		return false
 	}
 
+	/** ArrowUp on the first line of the first block: up into the page's title, caret at its end. */
+	const upIntoTitle = (event: KeyboardEvent) => {
+		if (args.pageTitle === undefined || event.key !== "ArrowUp" || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return false
+		const sel = read()
+		const first = doc[0]
+		if (sel === null || !isCollapsed(sel) || first === undefined || sel.focus.block !== first.id || blockSel.length > 0) return false
+		const caret = caretRect(sel)
+		const box = (containerOf(first.id) ?? nodes.get(first.id)?.el)?.getBoundingClientRect()
+		// the caret is on the block's first line when it sits within one line of the block's top
+		if (caret === null || box === undefined || caret.top - box.top > caret.height * 0.75) return false
+		const title = document.querySelector<HTMLTextAreaElement>(`textarea[data-page-title="${CSS.escape(args.pageTitle)}"]`)
+		if (title === null) return false
+		event.preventDefault()
+		title.focus()
+		title.setSelectionRange(title.value.length, title.value.length)
+		return true
+	}
+
 	on<KeyboardEvent>(root, "keydown", (event) => {
 		if (event.isComposing || composing) return
+		if (upIntoTitle(event)) return
 		const mod = isMac() ? event.metaKey : event.ctrlKey
 		const key = event.key
 		if (blockSel.length > 0 && blockKey(event, mod)) return
@@ -1964,7 +1985,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		rearrange(moveBlocksTo(doc, top.length > 0 ? top : ids, before), "move")
 	})
 	on<KeyboardEvent>(document, "keydown", (event) => {
-		if (drag !== null && event.key === "Escape") endDrag()
+		if (drag !== null && event.key === "Escape" && !event.defaultPrevented) endDrag()
 	})
 	on<MouseEvent>(document, "mousedown", (event) => {
 		// a press outside the editor and its parts lets go of the chosen blocks
