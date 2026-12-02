@@ -181,3 +181,8 @@ Verified with Story tests (test/filter.test.ts, test/view-toolbar.test.ts: 22/22
 - src/templates/tables/pages/tables/TablePage.ts and src/templates/issue-tracker/pages/IssuesPage.ts: `RequestedRenameView` maps to their existing SaveView with the saved config; `RequestedShareView` is ignored, since they don't grant shareViews.
 - www/src/sections/ViewToolbar.ts: handles rename and share.
 - docs/migration.md: not yet written. New required `onEmit` handlers `RequestedRenameView` and `RequestedShareView` on ViewToolbar are a breaking change to note.
+
+## Full-suite follow-ups
+
+- `test/browser/calendar.browser.ts`: PageDown on a focused record did nothing, because the record's own key handler kept the key from the calendar. The record now pages the month itself (`src/kit/Calendar.ts:678`).
+- `test/browser/filter.browser.ts`: Sort is a panel now; the test adds a level from "Add a sort".
