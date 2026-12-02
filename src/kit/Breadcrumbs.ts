@@ -49,8 +49,9 @@ export const foldTrail = <A>(trail: ReadonlyArray<A>, max: number): ReadonlyArra
 const styles = stylex.create({
 	nav: { minWidth: 0 },
 	list: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 0, margin: 0, padding: 0, listStyle: "none" },
-	// a step above keeps its icon and a few letters before it folds into an ellipsis
-	item: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 64 },
+	// a step above keeps its icon and a few letters before it folds into an ellipsis; on a phone it
+	// gives up more, so a long trail never runs off the screen
+	item: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: "min(64px, 12vw)" },
 	// the page itself keeps the room; the steps above shrink first
 	itemLast: { flexShrink: 0.25, minWidth: 0, maxWidth: "min(50vw, 320px)" },
 	step: {
@@ -59,7 +60,7 @@ const styles = stylex.create({
 		gap: space.sm,
 		minWidth: 0,
 		maxWidth: 180,
-		height: 26,
+		height: { default: 26, "@media (pointer: coarse)": 36 },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
