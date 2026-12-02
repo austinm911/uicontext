@@ -294,6 +294,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 	},
 	checkList: {
+		containerType: "inline-size",
 		display: "flex",
 		flexDirection: "column",
 		gap: space.xxs,
@@ -308,7 +309,9 @@ const styles = stylex.create({
 	// status, name, then what applies to it: a grid, so a Re-run never wraps under the status
 	check: {
 		display: "grid",
-		gridTemplateColumns: "auto minmax(0, 1fr) auto",
+		gridTemplateColumns: { default: "auto minmax(0, 1fr) auto", "@container (max-width: 400px)": "auto minmax(0, 1fr)" },
+		// on a phone what applies to a check goes under its name, so the name keeps its width
+		gridTemplateAreas: { default: "'status name meta'", "@container (max-width: 400px)": "'status name' '. meta'" },
 		alignItems: "center",
 		columnGap: space.md,
 		minHeight: 36,
@@ -317,15 +320,15 @@ const styles = stylex.create({
 		borderRadius: radius.sm,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	checkMeta: { display: "flex", alignItems: "center", gap: space.sm },
-	checkStatus: { flexShrink: 0, minInlineSize: 76 },
+	checkMeta: { gridArea: "meta", display: "flex", alignItems: "center", gap: space.sm },
+	checkStatus: { gridArea: "status", flexShrink: 0, minInlineSize: 76 },
 	checkLink: {
 		color: color.fg,
 		textDecorationLine: { default: "none", ":hover": "underline" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		borderRadius: radius.sm,
 	},
-	checkName: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
+	checkName: { gridArea: "name", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
 	checkDesc: { fontSize: font.xs, color: color.faint, overflowWrap: "anywhere" },
 	required: { fontSize: font.xs, color: color.faint },
 	reviewers: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
