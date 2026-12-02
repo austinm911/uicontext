@@ -33,7 +33,11 @@ export const PersonalAssistantMessage = UiSchema.TaggedEnum({
 	RequestedOpenPage: { page: Page },
 })
 
-const PersonalAssistantProps = Schema.Struct({ route: Schema.optional(PersonalAssistantRoute) })
+const PersonalAssistantProps = Schema.Struct({
+	route: Schema.optional(PersonalAssistantRoute),
+	/** who is signed in, for the sidebar; the sample person when left out */
+	account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
+})
 const PersonalAssistantModel = Schema.Struct({ route: PersonalAssistantRoute, now: Schema.String })
 type PersonalAssistantModel = typeof PersonalAssistantModel.Type
 
@@ -84,7 +88,7 @@ export const PersonalAssistantNoDeps = Html.component({
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(TemplateFrame(h, {
 			app: { name: "Lumen", mark: "L", href: todayHref },
 			agentId: "personal-assistant-shell",
-			account: { name: person.name, meta: "Personal" },
+			account: h.props.account ?? { name: person.name, meta: "Personal" },
 			current: route._tag === "NotFound" ? undefined : route._tag,
 			sections: [{
 				items: [
