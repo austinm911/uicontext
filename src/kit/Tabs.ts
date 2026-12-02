@@ -69,18 +69,31 @@ export const Tabs = <
 >(
 	h: Html.H<M>,
 	options: {
+		/** The tab list's accessible name: "Views". */
 		readonly label: string
+		/** The selected tab's value, or null for none. The caller keeps it. */
 		readonly value: V | null
+		/** The tabs, each with a value, a label and an optional glyph. */
 		readonly items: ReadonlyArray<TabItem<V>>
+		/** The message for a tab the person selected, by click or arrow keys. */
 		readonly onSelect: (value: V) => M
+		/** Draws the panel for a tab's value. */
 		readonly panel: (value: V) => P
+		/** `shared` keeps one panel mounted across tabs, for tabs that change the data of one continuing view; otherwise each tab has its own panel. */
 		readonly panelMode?: "shared" | undefined
+		/** Controls at the end of the tab row, such as a filter or a New button. */
 		readonly actions?: A
+		/** Content between the tab row and the panels, such as a toolbar. */
 		readonly beforePanels?: B
+		/** StyleX styles for the root. */
 		readonly style?: Style
+		/** StyleX styles for the row that holds the tabs and actions. */
 		readonly toolbarStyle?: Style
+		/** StyleX styles for the tab list. */
 		readonly listStyle?: Style
+		/** StyleX styles for every tab. */
 		readonly tabStyle?: Style
+		/** StyleX styles for the selected tab, applied last. */
 		readonly currentStyle?: Style
 	},
 ) =>

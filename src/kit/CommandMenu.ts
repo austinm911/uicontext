@@ -40,9 +40,11 @@ export const CommandItem = Schema.Struct({
 export type CommandItem = typeof CommandItem.Type
 
 export const CommandMenuProps = Schema.Struct({
+	/** every command the menu can run or open, flat; a command with a `parent` lives on that command's page */
 	commands: Schema.Array(CommandItem),
 	/** the menu's accessible name */
 	label: Schema.optional(Schema.String),
+	/** the search field's placeholder */
 	placeholder: Schema.optional(Schema.String),
 	/** what the commands act on, shown above the input: "ENG-12 Fix sign-in" */
 	context: Schema.optional(Schema.NullOr(Schema.String)),
@@ -52,6 +54,7 @@ export const CommandMenuProps = Schema.Struct({
 	shortcut: Schema.optional(Schema.Boolean),
 	/** a button that opens it, with this label ("Search"), for people who don't know Mod+K */
 	trigger: Schema.optional(Schema.String),
+	/** this menu's id for agents, unique on the page */
 	agentId: Schema.optional(Schema.String),
 })
 export type CommandMenuProps = typeof CommandMenuProps.Type
@@ -77,10 +80,13 @@ const CommandMenuMessage = UiSchema.TaggedEnum({
 })
 
 export const CommandMenuEvents = UiSchema.TaggedEnum({
+	/** a command was run, by Enter, a click or an agent: the app does it */
 	RequestedCommand: { id: Schema.String },
 	/** the query changed: the app may add results for it (people, issues, pages) */
 	Searched: { query: Schema.String },
+	/** the menu opened */
 	Opened: {},
+	/** the menu closed, after a command ran or on Escape */
 	Closed: {},
 })
 

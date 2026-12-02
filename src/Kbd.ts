@@ -155,11 +155,13 @@ const styles = stylex.create({
 })
 
 export interface KbdOptions {
+	/** The keycap's size; `md` by default. */
 	readonly size?: "sm" | "md"
 	/** "inherit" takes the color of what it sits on, for a keycap inside a button */
 	readonly tone?: "default" | "inherit"
 	/** ⌘ ⌥ ⇧ on a Mac, Ctrl Alt Shift elsewhere; true by default */
 	readonly mac?: boolean
+	/** StyleX styles applied after the keycap’s own. */
 	readonly style?: Style
 }
 

@@ -73,12 +73,17 @@ const styles = stylex.create({
 export interface SwitchOptions<M> {
 	/** names the switch among others in the same view; needed for more than one */
 	readonly key?: string
+	/** Whether it's on. The caller keeps it and passes back what `onToggle` asks for. */
 	readonly checked: boolean
+	/** Can't be pressed or focused, and is skipped when its form submits. */
 	readonly disabled?: boolean
+	/** Must be on before its form submits. */
 	readonly required?: boolean
-	/** the form field: an on switch submits `value` ("on" by default) under `name` */
+	/** the form field's name: an on switch submits its `value` under it */
 	readonly name?: string
+	/** What an on switch submits under `name`; `on` by default. */
 	readonly value?: string
+	/** The track's size; `md` by default. */
 	readonly size?: "sm" | "md"
 	/** the visible label beside the switch; leave it out inside a FormField */
 	readonly label?: string
@@ -88,6 +93,7 @@ export interface SwitchOptions<M> {
 	readonly onToggle: (checked: boolean) => M
 	/** a FormField's attributes: its label names the switch, its description and error describe it */
 	readonly field?: FieldControlAttrs
+	/** StyleX styles applied after the switch’s own. */
 	readonly style?: Style
 }
 

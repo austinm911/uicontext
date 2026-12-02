@@ -39,6 +39,7 @@ export const AppShellProps = Schema.Struct({
 	panelHeader: Schema.optional(Schema.Boolean),
 	/** widths to start from, in px: a person's saved ones */
 	sidebarWidth: Schema.optional(Schema.Number),
+	/** the end panel's width to start from, in px; 380 by default */
 	panelWidth: Schema.optional(Schema.Number),
 	/** start with the sidebar collapsed */
 	collapsed: Schema.optional(Schema.Boolean),
@@ -69,9 +70,13 @@ const ShellMessage = UiSchema.TaggedEnum({
 })
 
 export const AppShellEvents = UiSchema.TaggedEnum({
+	/** the sidebar was collapsed or expanded: save it to start from next time */
 	ToggledSidebar: { collapsed: Schema.Boolean },
+	/** a drag or the arrow keys on its edge finished resizing the sidebar: save the width */
 	ResizedSidebar: { width: Schema.Number },
+	/** the end panel was resized: save the width */
 	ResizedPanel: { width: Schema.Number },
+	/** the panel's close button or Escape asked to close it: set `panelOpen` to false */
 	RequestedClosePanel: {},
 })
 
@@ -560,9 +565,13 @@ export type AppShellSlot<M> = View.Input<M, unknown>
 
 /** What a parent passes the shell. */
 export interface AppShellOptions<M, S extends AppShellSlots<M> = AppShellSlots<M>> {
+	/** Names the shell among others in the same view; needed only for more than one. */
 	readonly key?: string
+	/** The shell's props: its names, widths and whether the panel shows. */
 	readonly props: AppShellProps
+	/** The parent's message for each event, by name or from one function. */
 	readonly onEmit: AppShellOnEmit<M>
+	/** What goes in the sidebar, the main area, the end panel and the banner. */
 	readonly slots: S
 }
 

@@ -94,13 +94,27 @@ export const layout = stylex.create({
 /** The window: a sidebar, and the page in an inset panel. */
 export const AppFrame = <M, S extends View.Children<M>, P extends View.Children<M>>(
 	h: Html.H<M>,
-	options: { readonly sidebar: S; readonly page: P },
+	options: {
+		/** What runs down the left of the window, usually `NavSection`s of `NavItem`s. */
+		readonly sidebar: S
+		/** The current page, drawn in the inset panel. */
+		readonly page: P
+	},
 ) => h.div.attrs(sx(layout.frame)).children(options.sidebar, h.main.attrs(sx(layout.main)).children(options.page))
 
 /** A link in the sidebar. */
 export const NavItem = <M>(
 	h: Html.H<M>,
-	options: { readonly href: string; readonly label: string; readonly icon: string; readonly active: boolean },
+	options: {
+		/** Where the link goes. */
+		readonly href: string
+		/** The link's text. */
+		readonly label: string
+		/** A short mark before the label, such as an emoji or a character. */
+		readonly icon: string
+		/** Whether this link is the current page; it's highlighted and announced as current. */
+		readonly active: boolean
+	},
 ) =>
 	h.a
 		.attrs({
@@ -113,7 +127,12 @@ export const NavItem = <M>(
 /** A titled group of sidebar links. */
 export const NavSection = <M, C extends View.Children<M>>(
 	h: Html.H<M>,
-	options: { readonly title?: string; readonly children: C },
+	options: {
+		/** A small heading over the group. Leave it out for an untitled group. */
+		readonly title?: string
+		/** The group's links. */
+		readonly children: C
+	},
 ) =>
 	h.div
 		.attrs(sx(layout.navSection))
@@ -122,21 +141,36 @@ export const NavSection = <M, C extends View.Children<M>>(
 /** A page: its header bar, then its body. */
 export const Page = <M, H extends View.Children<M>, B extends View.Children<M>>(
 	h: Html.H<M>,
-	options: { readonly header: H; readonly body: B; readonly style?: Style },
+	options: {
+		/** What the header bar shows, such as `Crumbs` and actions. */
+		readonly header: H
+		/** The page's content, under the header. */
+		readonly body: B
+		/** StyleX styles for the page, applied after its own. */
+		readonly style?: Style
+	},
 ) =>
 	h.section
 		.attrs(sx(layout.page, options.style))
 		.children(h.header.attrs(sx(layout.header)).children(options.header), options.body)
 
-/** Breadcrumbs for a page header: "Team › Issues". */
+/** Breadcrumbs for a page header: "Team › Issues", with the current page, the last, in full color. */
 export const Crumbs = <M>(h: Html.H<M>, crumbs: ReadonlyArray<string>) =>
 	crumbs.flatMap((crumb, i) => [
-		i > 0 && h.span.attrs(sx(layout.headerSeparator)).children("›"),
-		h.span.attrs(sx(i === 0 ? layout.headerTitle : layout.headerCrumb)).children(crumb),
+		i > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(layout.headerSeparator) }).children("›"),
+		h.span.attrs(sx(i === crumbs.length - 1 ? layout.headerTitle : layout.headerCrumb)).children(crumb),
 	])
 
 /** Nothing here yet, and what to do about it. */
-export const EmptyState = <M>(h: Html.H<M>, options: { readonly title: string; readonly hint?: string }) =>
+export const EmptyState = <M>(
+	h: Html.H<M>,
+	options: {
+		/** What's missing, in a few words: "No projects yet". */
+		readonly title: string
+		/** What will fill it, or what to do next. */
+		readonly hint?: string
+	},
+) =>
 	h.div
 		.attrs(sx(layout.empty))
 		.children(

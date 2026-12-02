@@ -58,6 +58,7 @@ const styles = stylex.create({
 })
 
 export interface DialogOptions<M, C extends View.Children<M>> {
+	/** Whether the dialog shows. The caller keeps it. */
 	readonly open: boolean
 	/** sent for Escape and backdrop clicks; the Model closes the dialog, or keeps it open */
 	readonly onClose: M
@@ -65,11 +66,15 @@ export interface DialogOptions<M, C extends View.Children<M>> {
 	readonly label?: string
 	/** the ids of the elements that name and describe it, in place of `label` */
 	readonly labelledBy?: string
+	/** The id of the element that describes it, such as DialogHeader's description. */
 	readonly describedBy?: string
 	/** an alertdialog: it interrupts to ask for an answer (a confirmation), rather than holding a task */
 	readonly alert?: boolean
+	/** The dialog's width; `md` by default. */
 	readonly size?: "sm" | "md" | "lg"
+	/** What the dialog holds: usually DialogHeader, the body and DialogFooter. */
 	readonly children: C
+	/** StyleX styles applied after the dialog's own. */
 	readonly style?: Style
 }
 
@@ -122,9 +127,13 @@ export const Dialog = <M, C extends View.Children<M>>(h: Html.H<M>, options: Dia
 export const DialogHeader = <M>(
 	h: Pick<Html.H<M>, "header" | "h2" | "p">,
 	options: {
+		/** The dialog's title, which names it. */
 		readonly title: string
+		/** The title's id, for the dialog's `labelledBy`. */
 		readonly titleId?: string
+		/** A sentence under the title on what the dialog is for. */
 		readonly description?: string
+		/** The description's id, for the dialog's `describedBy`. */
 		readonly descriptionId?: string
 	},
 ) =>

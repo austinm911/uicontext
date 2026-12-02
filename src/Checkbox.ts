@@ -85,13 +85,17 @@ const styles = stylex.create({
 export interface CheckboxOptions<M> {
 	/** names the checkbox among others in the same view; needed for more than one */
 	readonly key?: string
+	/** Whether it's ticked. The caller keeps it and passes back what `onToggle` asks for. */
 	readonly checked: boolean
 	/** some of what it stands for is ticked: shown as a dash, announced as mixed */
 	readonly indeterminate?: boolean
+	/** Can't be pressed or focused, and is skipped when its form submits. */
 	readonly disabled?: boolean
+	/** Must be ticked before its form submits. */
 	readonly required?: boolean
-	/** the form field: a ticked checkbox submits `value` ("on" by default) under `name` */
+	/** the form field's name: a ticked checkbox submits its `value` under it */
 	readonly name?: string
+	/** What a ticked box submits under `name`; `on` by default. */
 	readonly value?: string
 	/** the visible label beside the box; leave it out inside a FormField */
 	readonly label?: string
@@ -101,6 +105,7 @@ export interface CheckboxOptions<M> {
 	readonly onToggle: (checked: boolean) => M
 	/** a FormField's attributes: its label names the box, its description and error describe it */
 	readonly field?: FieldControlAttrs
+	/** StyleX styles applied after the checkbox’s own. */
 	readonly style?: Style
 }
 

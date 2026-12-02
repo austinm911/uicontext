@@ -76,11 +76,13 @@ export interface BadgeOptions {
 	readonly tone?: Tone
 	/** soft (a faint wash, the default), outline (a hairline) or solid (filled, for counts that must stand out) */
 	readonly emphasis?: BadgeEmphasis
+	/** The text size and padding; `md` by default. */
 	readonly size?: "sm" | "md"
 	/** fully rounded, for counts */
 	readonly pill?: boolean
 	/** a small dot before the text in the tone's color */
 	readonly dot?: boolean
+	/** StyleX styles applied after the badge’s own. */
 	readonly style?: Style
 }
 

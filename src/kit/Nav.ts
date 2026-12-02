@@ -92,6 +92,7 @@ export type NavSection = typeof NavSection.Type
 export const NavProps = Schema.Struct({
 	/** the navigation's accessible name: "Workspace" */
 	label: Schema.String,
+	/** the sidebar's sections, each a titled tree of items */
 	sections: Schema.Array(NavSection),
 	/** the item for the page shown now */
 	current: Schema.optional(Schema.NullOr(Schema.String)),
@@ -99,6 +100,7 @@ export const NavProps = Schema.Struct({
 	expanded: Schema.optional(Schema.Array(Schema.String)),
 	/** sections closed at first */
 	closed: Schema.optional(Schema.Array(Schema.String)),
+	/** this navigation's id for agents, unique on the page */
 	agentId: Schema.optional(Schema.String),
 })
 export type NavProps = typeof NavProps.Type
@@ -157,7 +159,9 @@ const NavMessage = UiSchema.TaggedEnum({
 export const NavEvents = UiSchema.TaggedEnum({
 	/** an item without a link was activated, or an agent opened one */
 	RequestedOpen: { id: Schema.String, link: Schema.String },
+	/** an action from an item's menu was chosen: the app does it */
 	RequestedAction: { id: Schema.String, action: Schema.String, link: Schema.String },
+	/** a section's add button was pressed: the app creates an item there */
 	RequestedAdd: { section: Schema.String },
 	/**
 	 * `into` an item (or null: the section's top level). `before` is set only in a reorderable section:
@@ -172,6 +176,7 @@ export const NavEvents = UiSchema.TaggedEnum({
 	},
 	/** opened: load its children (for `link`) if they aren't there yet */
 	Expanded: { id: Schema.String, link: Schema.String },
+	/** an item was closed */
 	Collapsed: { id: Schema.String, link: Schema.String },
 })
 

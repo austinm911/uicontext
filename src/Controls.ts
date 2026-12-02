@@ -103,5 +103,10 @@ export const field = stylex.create({
 /** A label above its control. */
 export const Field = <M, C extends View.Children<M>>(
 	h: Html.H<M>,
-	options: { readonly label: string; readonly children: C },
+	options: {
+		/** The label's text. */
+		readonly label: string
+		/** The control it labels, such as an input with `field.input`; clicking the label focuses it. */
+		readonly children: C
+	},
 ) => h.label.attrs(sx(field.label)).children(options.label, options.children)

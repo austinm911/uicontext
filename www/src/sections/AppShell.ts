@@ -202,6 +202,12 @@ const sectionsOf = (model: Model): ReadonlyArray<NavSection> => {
 	]
 }
 
+/** The label of an item's action, as its menu shows it: "Move to trash". */
+const actionLabelOf = (model: Model, id: string, action: string) =>
+	sectionsOf(model)
+		.flatMap((s) => s.items)
+		.find((i) => i.id === id)?.actions?.find((a) => a.id === action)?.label ?? action
+
 const labelOf = (model: Model, id: string) =>
 	sectionsOf(model)
 		.flatMap((s) => s.items)
@@ -239,10 +245,10 @@ export const AppShellSection = Html.component({
 				? $.evolve({ pagesLoading: true }).run(LoadPages.make({}))
 				: $.model,
 		CompletedLoadPages: ($) => $.evolve({ pagesLoaded: true, pagesLoading: false }),
-		RequestedNavAction: ($, { id, action }) => $.evolve({ note: `Asked for “${action}” on ${labelOf($.model, id)}.` }),
+		RequestedNavAction: ($, { id, action }) => $.evolve({ note: `${actionLabelOf($.model, id, action)}: ${labelOf($.model, id)}. The app would do it now.` }),
 		RequestedNavMove: ($, { id, into, before }) =>
 			into === "p-notes" && id === "p-handbook"
-				? $.evolve({ note: "Refused: Handbook can't go under Meeting notes (a pretend rule)." })
+				? $.evolve({ note: "Handbook can't go inside Meeting notes." })
 				: $.evolve({
 						moved: (moved) => (id.startsWith("f-") ? moved : { ...moved, [id]: into }),
 						// `before` is the sibling it goes before (null: last); without it, the order stays

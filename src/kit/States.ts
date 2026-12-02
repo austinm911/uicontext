@@ -112,6 +112,7 @@ export interface SkeletonOptions {
 	readonly shape?: "text" | "rows" | "block"
 	/** how many lines or rows; 3 by default */
 	readonly count?: number
+	/** StyleX styles applied after the placeholder's own. */
 	readonly style?: Style
 }
 
@@ -154,6 +155,7 @@ export interface EmptyOptions<C> {
 	readonly actions?: C
 	/** a heading level for the title when the empty state stands for a whole page */
 	readonly heading?: "h2" | "h3" | "p"
+	/** StyleX styles applied after the empty state's own. */
 	readonly style?: Style
 }
 
@@ -261,6 +263,7 @@ export const ErrorBannerMessage = UiSchema.TaggedEnum({
 export const ErrorBannerEvents = UiSchema.TaggedEnum({
 	/** the person asked for the next step of this rejection */
 	RequestedAction: { rejection: Schema.String },
+	/** the person dismissed the banner; stop passing this rejection */
 	RequestedDismiss: { rejection: Schema.String },
 })
 

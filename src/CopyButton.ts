@@ -44,8 +44,11 @@ const styles = stylex.create({
 export const CopyButton = Html.component({
 	name: "CopyButton",
 	props: Schema.Struct({
+		/** The text that goes on the clipboard. */
 		value: Schema.String,
+		/** The button's visible text, such as "Copy". */
 		label: Schema.String,
+		/** A fuller name for assistive technology when several copy buttons share a label: "Copy API key". */
 		accessibleName: Schema.optionalKey(Schema.String),
 	}),
 	model: Schema.Struct({

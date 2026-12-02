@@ -176,7 +176,16 @@ export const AgentMark = <M>(h: Html.H<M>, size = 16) =>
  */
 export const Avatar = <M>(
 	h: Html.H<M>,
-	who: { readonly id: string; readonly name: string; readonly agent?: boolean; readonly image?: string | undefined },
+	who: {
+		/** A stable id, which picks the color, so one person keeps theirs everywhere. */
+		readonly id: string
+		/** The full name: the initials come from it, and it labels the avatar. */
+		readonly name: string
+		/** Draws an agent: a rounded square with the agent mark. */
+		readonly agent?: boolean
+		/** A picture's URL, shown instead of the initials. */
+		readonly image?: string | undefined
+	},
 	size = 18,
 ) => {
 	let hash = 0

@@ -69,12 +69,25 @@ export const Preview = Html.component({
 						RegistryButton(h).disabled(true).children("Unavailable"),
 					])
 				case "button-family":
-					return row([
-						Button(h, { tone: "primary" }).children("Save changes"),
-						Button(h).children("Cancel"),
-						Button(h, { emphasis: "ghost" }).children("Details"),
-						Toggle(h, { pressed: toggled }).on("click", Message.Toggled()).children("Pin"),
-					])
+					return h.div.attr("class", "preview-stack").children(
+						row([
+							Button(h, { tone: "primary" }).children("Save changes"),
+							Button(h).children("Cancel"),
+							Button(h, { emphasis: "ghost" }).children("Details"),
+							Toggle(h, { pressed: !toggled }).on("click", Message.Toggled()).children("Pin"),
+						]),
+						row([
+							Button(h, { tone: "success", emphasis: "soft" }).children("Approve"),
+							Button(h, { tone: "warning", emphasis: "soft" }).children("Snooze"),
+							Button(h, { tone: "info", emphasis: "outline" }).children("Learn more"),
+							Button(h, { tone: "danger" }).children("Delete"),
+						]),
+						row([
+							Button(h, { size: "sm" }).children("Small"),
+							Button(h, { size: "md" }).children("Medium"),
+							Button(h, { size: "lg" }).children("Large"),
+						]),
+					)
 				case "dialog":
 					return row([
 						Button(h).on("click", Message.DialogChanged({ open: true })).children("Open dialog"),

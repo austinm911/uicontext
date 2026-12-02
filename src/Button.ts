@@ -118,14 +118,17 @@ const tones = {
 export const inkPrimary = stylex.createTheme(buttonPrimary, { tone: color.fg, onTone: color.panel, toneText: color.fg })
 
 export interface ButtonOptions {
+	/** Height, padding and text size; `md` by default. */
 	readonly size?: Size
-	/** a meaning, or "primary": the main action, accent unless the app sets `inkPrimary` */
+	/** What it means, or `primary` for the main action, in the accent color unless the app sets `inkPrimary`; `neutral` by default. */
 	readonly tone?: Tone | "primary"
+	/** How loud it is: filled, tinted, outlined or bare. A neutral button is outlined and any other tone is solid by default. */
 	readonly emphasis?: Emphasis
-	/** a square button with only an icon; give it an aria-label */
+	/** A square button with only an icon; give it an `aria-label`. */
 	readonly iconOnly?: boolean
+	/** What pressing it does in a form: `submit` sends the form and `reset` clears it; `button` by default. */
 	readonly type?: "button" | "submit" | "reset"
-	/** overrides, as StyleX styles */
+	/** StyleX styles applied after the button's own. */
 	readonly style?: Style
 }
 
@@ -152,7 +155,13 @@ export const Button = <M>(h: Html.H<M>, options: ButtonOptions = {}) =>
  *
  *   Toggle(h, { pressed: model.bold }).on("click", Msg.ToggledBold()).children("B")
  */
-export const Toggle = <M>(h: Html.H<M>, options: ButtonOptions & { readonly pressed: boolean }) =>
+export const Toggle = <M>(
+	h: Html.H<M>,
+	options: ButtonOptions & {
+		/** Whether it's on. The caller keeps it and flips it on click. */
+		readonly pressed: boolean
+	},
+) =>
 	h.button.attrs({
 		type: "button",
 		"aria-pressed": options.pressed ? "true" : "false",

@@ -54,6 +54,6 @@ export const IssueCommands = Html.component({
 					Closed: () => undefined,
 				},
 			}),
-			h.p.attrs({ role: "status", ...sx(styles.ran) }).children(ran === null ? "Press ⌘K, or click the button." : `Ran “${ran}”`),
+			h.p.attrs({ role: "status", ...sx(styles.ran) }).children(ran === null ? "Press ⌘K, or click the button." : `Ran “${commands.find((command) => command.id === ran)?.label ?? ran}”`),
 		),
 })

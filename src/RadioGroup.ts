@@ -90,7 +90,9 @@ export interface RadioGroupOptions<M> {
 	readonly id: string
 	/** names the group among others in the same view; needed for more than one */
 	readonly key?: string
+	/** The picked option's value, or null when none is picked yet. The caller keeps it. */
 	readonly value: string | null
+	/** The choices, each with a value, a label and an optional description. */
 	readonly options: ReadonlyArray<RadioOption>
 	/** what a pick asks for: the value to store and pass back as `value` */
 	readonly onPick: (value: string) => M
@@ -98,13 +100,17 @@ export interface RadioGroupOptions<M> {
 	readonly label?: string
 	/** the accessible name when there's no visible label */
 	readonly ariaLabel?: string
+	/** Stacked or in a row; arrow keys move along either way; `vertical` by default. */
 	readonly orientation?: "vertical" | "horizontal"
+	/** No option can be picked or focused. */
 	readonly disabled?: boolean
+	/** An option must be picked before its form submits. */
 	readonly required?: boolean
 	/** the form field: the picked value submits under `name` */
 	readonly name?: string
 	/** a FormField's attributes: its label names the group, its description and error describe it */
 	readonly field?: FieldControlAttrs
+	/** StyleX styles applied after the group’s own. */
 	readonly style?: Style
 }
 

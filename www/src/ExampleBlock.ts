@@ -7,6 +7,7 @@ import { CodeLines } from "./Code.ts"
 import { CopyIcon } from "./Copy.ts"
 import { examplesOf, previews } from "./examples/index.ts"
 import { displaySource, sources } from "./examples/sources.ts"
+import { WithStill } from "./examples/stills.ts"
 import { highlight } from "./Highlight.ts"
 import { TrackIndicator } from "./Motion.ts"
 import { PreviewTheme, previewThemes, themeLabels } from "./Themes.ts"
@@ -106,7 +107,9 @@ export const ExampleBlock = Html.component({
 			),
 			h.div.attrs({ id: panelId("preview"), role: "tabpanel", "aria-labelledby": tabId("preview"), class: "example-panel", hidden: tab === "preview" ? undefined : "" }).children(
 				h.div.attrs({ ...themed, class: `example-stage ${themed.class ?? ""}`, "data-copy-skip": "", "data-example": current.id }).children(
-					h.div.attr("class", "example-stage-inner").children(previews[current.id](h, { key: current.id, fallback })),
+					h.div.attr("class", "example-stage-inner").children(
+						WithStill(h, current.id, previews[current.id](h, { key: current.id, fallback })),
+					),
 				),
 			),
 			h.div.attrs({ id: panelId("code"), role: "tabpanel", "aria-labelledby": tabId("code"), class: "example-panel example-code", hidden: tab === "code" ? undefined : "" }).children(

@@ -90,17 +90,31 @@ export const Anchor = Mount.makeStream("Popover.Anchor", { args: { id: Schema.St
 )
 
 /** The button that opens the popover with this id. Style it with `buttonStyle` from Button.ts. */
-export const PopoverTrigger = <M>(h: Html.H<M>, options: { readonly target: string; readonly style?: Style }) =>
+export const PopoverTrigger = <M>(
+	h: Html.H<M>,
+	options: {
+		/** The id of the popover it opens and closes. */
+		readonly target: string
+		/** StyleX styles for the button, such as `buttonStyle()`. */
+		readonly style?: Style
+	},
+) =>
 	h.button.attrs({ type: "button", popovertarget: options.target, ...sx(options.style) })
 
 export interface PopoverOptions<M, C extends View.Children<M>> {
+	/** The popover's id, which its PopoverTrigger names as `target`. */
 	readonly id: string
+	/** Whether it shows. The caller keeps it and follows `onToggle`. */
 	readonly open: boolean
 	/** the browser opened or closed it (its trigger, Escape, a click outside); the Model follows */
 	readonly onToggle: (open: boolean) => M
+	/** Where it opens beside its trigger; `bottom-start` by default. */
 	readonly placement?: Placement
+	/** The popover's accessible name, when its content has no heading. */
 	readonly label?: string
+	/** What the popover holds. */
 	readonly children: C
+	/** StyleX styles applied after the popover's own. */
 	readonly style?: Style
 }
 

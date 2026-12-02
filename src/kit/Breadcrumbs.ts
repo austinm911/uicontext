@@ -23,6 +23,7 @@ export const BreadcrumbStep = Schema.Struct({
 export type BreadcrumbStep = typeof BreadcrumbStep.Type
 
 export const BreadcrumbsProps = Schema.Struct({
+	/** the steps from the top to the current page, which is last */
 	trail: Schema.Array(BreadcrumbStep),
 	/** the landmark's name: "Breadcrumb" */
 	label: Schema.optional(Schema.String),
