@@ -101,40 +101,75 @@ export const AgentRegistry: Context.Reference<AgentRegistryShape> = Context.Refe
 
 /**
  * A live registry. Ids should be unique on the page. When two mounted components declare the same
- * one, the later gets the first free `id#2`, `id#3`, … in mount order, and the console names the id
- * to change. Both stay on the page and reachable to agents: a clash is a bug in the app's ids, never
- * a reason to blank a component or break hydration.
+ * one, the later gets the first free `id#2`, `id#3`, … in mount order. Both stay on the page and
+ * reachable to agents: a clash is a bug in the app's ids, never a reason to blank a component or
+ * break hydration.
+ *
+ * A component that moves in the tree mounts again before its old self unmounts, so a clash is only
+ * reported once it outlasts `settle` (a short timeout by default), and when the holder of an id
+ * leaves, the next in line takes the plain id back. The suffixed id keeps working for an agent that
+ * already holds it.
  */
 export const makeRegistry = (
-	options: { readonly warn?: ((message: string) => void) | undefined } = {},
+	options: {
+		readonly warn?: ((message: string) => void) | undefined
+		/** runs `check` once a move would have finished; the warning waits for it */
+		readonly settle?: ((check: () => void) => void) | undefined
+	} = {},
 ): AgentRegistryShape => {
-	const entries = new Map<string, AgentEntry>()
+	/** one mounted component: the id it has now, which changes when it takes its plain id back */
+	type Slot = { id: string; entry: AgentEntry }
+	const slots = new Map<string, Slot>()
+	/** a suffixed id that was given its plain id back → the id it has now */
+	const aliases = new Map<string, string>()
 	const warned = new Set<string>()
 	const warn = options.warn ?? ((message: string) => console.warn(message))
+	const settle = options.settle ?? ((check: () => void) => void setTimeout(check, 100))
 	const free = (id: string) => {
-		if (!entries.has(id)) return id
+		if (!slots.has(id)) return id
 		let n = 2
-		while (entries.has(`${id}#${n}`)) n += 1
+		while (slots.has(`${id}#${n}`) || aliases.has(`${id}#${n}`)) n += 1
 		return `${id}#${n}`
 	}
+	const heirOf = (base: string) =>
+		[...slots.keys()]
+			.filter((id) => id.startsWith(`${base}#`))
+			.sort((a, b) => Number(a.slice(base.length + 1)) - Number(b.slice(base.length + 1)))[0]
 	return {
 		register: (entry) => {
-			const id = free(entry.id)
-			if (id !== entry.id && !warned.has(entry.id)) {
-				warned.add(entry.id)
-				warn(
-					`Two components declare the agent id "${entry.id}" (${entries.get(entry.id)?.component} and ${entry.component}). ` +
-						`Agents see the later one as "${id}". Give each its own agentId.`,
-				)
+			const base = entry.id
+			const id = free(base)
+			const slot: Slot = { id, entry: id === base ? entry : { ...entry, id } }
+			slots.set(id, slot)
+			if (id !== base) {
+				settle(() => {
+					const first = slots.get(base)
+					if (first === undefined || slots.get(slot.id) !== slot || slot.id === base || warned.has(base)) return
+					warned.add(base)
+					warn(
+						`Two components declare the agent id "${base}" (${first.entry.component} and ${entry.component}). ` +
+							`Agents see the later one as "${slot.id}". Give each its own agentId.`,
+					)
+				})
 			}
-			const stored: AgentEntry = id === entry.id ? entry : { ...entry, id }
-			entries.set(id, stored)
 			return () => {
-				if (entries.get(id) === stored) entries.delete(id)
+				if (slots.get(slot.id) !== slot) return
+				slots.delete(slot.id)
+				for (const [alias, to] of aliases) if (to === slot.id) aliases.delete(alias)
+				if (slot.id !== base) return
+				// the next in line takes the plain id back; its old id still reaches it
+				const next = heirOf(base)
+				const heir = next === undefined ? undefined : slots.get(next)
+				if (next === undefined || heir === undefined) return
+				slots.delete(next)
+				heir.id = base
+				heir.entry = { ...heir.entry, id: base }
+				slots.set(base, heir)
+				aliases.set(next, base)
 			}
 		},
-		list: () => [...entries.values()],
-		get: (id) => entries.get(id),
+		list: () => [...slots.values()].map((slot) => slot.entry),
+		get: (id) => (slots.get(id) ?? slots.get(aliases.get(id) ?? ""))?.entry,
 	}
 }
 

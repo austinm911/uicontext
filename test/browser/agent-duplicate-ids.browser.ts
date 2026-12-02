@@ -42,7 +42,7 @@ it("hydrates two components with one agent id, and both keep working", async () 
 	root.innerHTML = rendered.html
 	document.body.append(root)
 	const warnings: Array<string> = []
-	const registry = Agent.makeRegistry({ warn: (m) => warnings.push(m) })
+	const registry = Agent.makeRegistry({ warn: (m) => warnings.push(m), settle: (check) => setTimeout(check, 0) })
 	const fiber = HtmlHydrate.hydrateEffect(Page, {}, root, rendered.state).pipe(
 		Effect.andThen(Effect.never),
 		Effect.scoped,
@@ -52,7 +52,7 @@ it("hydrates two components with one agent id, and both keep working", async () 
 	try {
 		await until(() => registry.list().length === 2, "both counters registered")
 		expect(registry.list().map((e) => e.id)).toEqual(["votes", "votes#2"])
-		expect(warnings).toHaveLength(1)
+		await until(() => warnings.length === 1, "the clash is reported once")
 		const buttons = root.querySelectorAll("button")
 		expect(buttons).toHaveLength(2)
 		buttons[1]!.click()
