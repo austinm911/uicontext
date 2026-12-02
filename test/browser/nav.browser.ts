@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
-import { commands, userEvent } from "vitest/browser"
+import { commands, page, userEvent } from "vitest/browser"
 import { Nav, NavItem } from "../../src/kit/Nav.ts"
 import { find, mount, until } from "./harness.ts"
 
@@ -71,7 +71,46 @@ const order = (root: ParentNode) =>
 	)
 const moves = (root: ParentNode) => root.querySelector("output")?.textContent ?? ""
 
+const LabelHost = Html.component({
+	name: "NavLabelHost",
+	model: Schema.Struct({}),
+	message: Schema.Never,
+}).make({
+	init: () => ({}),
+	update: ({ model }) => model,
+	view: (h) => Nav(h, {
+		props: {
+			label: "Workspace",
+			current: "memory",
+			expanded: ["tasks"],
+			sections: [{ id: "main", items: [
+				{ id: "home", label: "Home", href: "#home", glyph: { _tag: "Text", text: "◎" } },
+				{ id: "tasks", label: "Tasks", href: "#tasks", glyph: { _tag: "Text", text: "☰" }, hasChildren: true, attention: true, count: 2, countLabel: "unread" },
+				{ id: "memory", label: "Memory", href: "#memory", glyph: { _tag: "Text", text: "≡" } },
+			] }],
+		},
+		onEmit: () => undefined,
+	}),
+})
+
 describe("K-NAV in the browser", () => {
+	it("names links from labels and retains attention, counts, and state", async () => {
+		const mounted = mount(LabelHost, {}, { width: 280, height: 400 })
+		dispose = mounted.dispose
+		const home = await find<HTMLAnchorElement>(mounted.root, 'a[href="#home"]')
+		const memory = await find<HTMLAnchorElement>(mounted.root, 'a[href="#memory"]')
+		const tasks = await find<HTMLAnchorElement>(mounted.root, 'a[href="#tasks"]')
+
+		await expect.element(page.getByRole("treeitem", { name: "Home", exact: true })).toHaveAttribute("href", "#home")
+		await expect.element(page.getByRole("treeitem", { name: "Memory", exact: true })).toHaveAttribute("href", "#memory")
+		await expect.element(page.getByRole("treeitem", { name: /^Tasks\s*,\s*needs you\s*,\s*2 unread$/u })).toHaveAttribute("href", "#tasks")
+		expect(home.textContent).toContain("◎")
+		expect(memory.textContent).toContain("≡")
+		expect(tasks.textContent).toContain("☰")
+		expect(memory.getAttribute("aria-current")).toBe("page")
+		expect(tasks.getAttribute("aria-expanded")).toBe("true")
+	})
+
 	it("puts an item before another by dragging it to that row's top edge, and inside by its middle", async () => {
 		const mounted = mount(Host, {}, { width: 280, height: 400 })
 		dispose = mounted.dispose
