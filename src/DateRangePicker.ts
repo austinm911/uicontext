@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { DateField } from "./DateField.ts"
 import { sx } from "./Sx.ts"
 import { color, font, motion, radius, space } from "./tokens.stylex.ts"
-import { anchorToField, calendarIconPath, chevronPath, focusById, fromCalendarDay, pickerStyles, toCalendarDay } from "./dates/CalendarParts.ts"
+import { anchorToField, calendarIconPath, chevronPath, focusById, fromCalendarDay, pickerStyles, sheetBackdrop, toCalendarDay, todayMark } from "./dates/CalendarParts.ts"
 import {
 	addMonths,
 	boundsOf,
@@ -382,7 +382,7 @@ export const DateRangePicker = Html.component({
 			p.description === undefined ? null : h.p.attrs({ id: `${id}-description`, ...sx(styles.description) }).children(p.description),
 			p.error == null ? null : h.p.attrs({ role: "status", ...sx(styles.error) }).children(p.error),
 			h.div
-				.attrs({ id: popoverId, role: "dialog", "aria-label": p.label, ...sx(pickerStyles.popover) })
+				.attrs({ id: popoverId, role: "dialog", "aria-label": p.label, ...sx(pickerStyles.popover, sheetBackdrop) })
 				.popover("auto", model.open)
 				.on("toggle", ({ open }) => DateRangePickerMessage.ToggledPopover({ open }))
 				.onMount(anchorToField(id))
@@ -459,7 +459,7 @@ export const DateRangePicker = Html.component({
 																	const outside = DateTime.getPartUtc(date, "month") !== DateTime.getPartUtc(shown.month, "month")
 																	return shown.cell({ element: h.td.attrs(sx(pickerStyles.cell)), date }).children(
 																		shown.day({
-																			element: h.button.attrs(sx(pickerStyles.day, pickerStyles.rangeDay, outside && calendar.months.length > 1 && pickerStyles.copy)),
+																			element: h.button.attrs(sx(pickerStyles.day, todayMark, pickerStyles.rangeDay, outside && calendar.months.length > 1 && pickerStyles.copy)),
 																			date,
 																			unavailable: isUnavailable(iso, p.unavailable),
 																		}).children(String(DateTime.getPartUtc(date, "day"))),

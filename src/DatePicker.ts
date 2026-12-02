@@ -12,7 +12,9 @@ import {
 	chevronPath,
 	fromCalendarDay,
 	pickerStyles,
+	sheetBackdrop,
 	toCalendarDay,
+	todayMark,
 } from "./dates/CalendarParts.ts"
 import {
 	boundsOf,
@@ -266,7 +268,7 @@ export const DatePicker = Html.component({
 				slots: { end: trigger },
 			}),
 			h.div
-				.attrs({ id: popoverId, role: "dialog", "aria-label": p.label, ...sx(pickerStyles.popover) })
+				.attrs({ id: popoverId, role: "dialog", "aria-label": p.label, ...sx(pickerStyles.popover, sheetBackdrop) })
 				.popover("auto", model.open)
 				.on("toggle", ({ open }) => DatePickerMessage.ToggledCalendar({ open }))
 				.onMount(anchorToField(id))
@@ -347,7 +349,7 @@ export const DatePicker = Html.component({
 													...week.map((date) => {
 														const iso = fromCalendarDay(date)
 														return shown.cell({ element: h.td.attrs(sx(pickerStyles.cell)), date }).children(
-															shown.day({ element: h.button.attrs(sx(pickerStyles.day)), date, unavailable: isUnavailable(iso, p.unavailable) }).children(String(DateTime.getPartUtc(date, "day"))),
+															shown.day({ element: h.button.attrs(sx(pickerStyles.day, todayMark)), date, unavailable: isUnavailable(iso, p.unavailable) }).children(String(DateTime.getPartUtc(date, "day"))),
 														)
 													}),
 												),

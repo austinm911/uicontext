@@ -2,6 +2,7 @@ import { Command, Component, Mount } from "@effect/ui"
 import * as stylex from "@stylexjs/stylex"
 import { DateTime, Effect, Schema, Stream } from "effect"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import type { Style } from "../Sx.ts"
 import type { IsoDate } from "./DateMath.ts"
 
 // What the date pickers share: the popover that holds a calendar (a dropdown on a wide screen, a
@@ -55,9 +56,6 @@ export const pickerStyles = stylex.create({
 		transitionDuration: { default: motion.exit, ":popover-open": { default: motion.enter, [phone]: motion.drawer } },
 		transitionTimingFunction: { default: motion.easeOut, [phone]: motion.easeDrawer },
 		transitionBehavior: "allow-discrete",
-		"::backdrop": {
-			backgroundColor: { default: "transparent", [phone]: "rgb(0 0 0 / 0.4)" },
-		},
 	},
 	sheetHeader: {
 		display: { default: "none", [phone]: "flex" },
@@ -173,18 +171,6 @@ export const pickerStyles = stylex.create({
 		transitionProperty: "transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
-		// today's mark: a dot under the number
-		"::after": {
-			content: "''",
-			position: "absolute",
-			insetInlineStart: "50%",
-			bottom: 5,
-			inlineSize: 4,
-			blockSize: 4,
-			marginInlineStart: -2,
-			borderRadius: radius.full,
-			backgroundColor: { default: "transparent", ":is([data-today]:not([data-selected]))": color.info, ":is([data-today][data-selected])": color.accentFg },
-		},
 	},
 	// a range: a band from the first day to the last, the ends solid
 	rangeDay: {
@@ -298,6 +284,34 @@ export const pickerStyles = stylex.create({
 		transitionTimingFunction: motion.easeOut,
 	},
 })
+
+// Conditions inside a pseudo-element compile, but StyleX's types don't take them yet, so these two
+// sit in their own group, typed as plain styles.
+const pseudo = stylex.create({
+	backdrop: {
+		"::backdrop": {
+			backgroundColor: { default: "transparent", [phone]: "rgb(0 0 0 / 0.4)" },
+		},
+	},
+	today: {
+		// today's mark: a dot under the number
+		"::after": {
+			content: "''",
+			position: "absolute",
+			insetInlineStart: "50%",
+			bottom: 5,
+			inlineSize: 4,
+			blockSize: 4,
+			marginInlineStart: -2,
+			borderRadius: radius.full,
+			backgroundColor: { default: "transparent", ":is([data-today]:not([data-selected]))": color.info, ":is([data-today][data-selected])": color.accentFg },
+		},
+	},
+})
+/** The dimmed page behind the phone sheet. */
+export const sheetBackdrop = pseudo.backdrop as unknown as Style
+/** Today's dot under a day's number. */
+export const todayMark = pseudo.today as unknown as Style
 
 /**
  * Anchors a popover to the field with `data-field-control` set to `field`, and moves focus into it
