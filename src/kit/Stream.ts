@@ -1,6 +1,7 @@
-import type { Html, Markdown } from "@effect/ui/html"
+import { UiSchema } from "@effect/ui"
+import { Html, type Markdown } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Option } from "effect"
+import { Option, Schema } from "effect"
 import { buttonStyle } from "../Button.ts"
 import { CopyButton } from "../CopyButton.ts"
 import type { Actor } from "../domain/Actor.ts"
@@ -87,8 +88,12 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: "rotate(0deg)", [stylex.when.ancestor("[open]")]: "rotate(90deg)" },
 	},
+	thinkingSmall: { minHeight: 0, lineHeight: "inherit", fontSize: "inherit" },
 	thoughts: {
 		margin: 0,
+		maxHeight: "18rem",
+		overflowY: "auto",
+		overscrollBehavior: "contain",
 		paddingInlineStart: space.lg,
 		borderInlineStartWidth: 2,
 		borderInlineStartStyle: "solid",
@@ -127,6 +132,44 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		fontFamily: font.mono,
 	},
+	codeName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	codeLines: { color: color.faint },
+	codeTools: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0 },
+	codeTool: {
+		display: "inline-flex",
+		alignItems: "center",
+		height: { default: 28, "@media (pointer: coarse)": 40 },
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", ":hover": color.hover, ":is([aria-pressed=true])": color.selected },
+		color: { default: color.muted, ":hover": color.fg, ":is([aria-pressed=true])": color.fg, ":disabled": color.faint },
+		fontFamily: font.sans,
+		fontSize: font.xs,
+		fontWeight: 500,
+		cursor: { default: "pointer", ":disabled": "not-allowed" },
+		transitionProperty: "background-color, color",
+		transitionDuration: motion.fast,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	codeWrap: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+	// the folded block fades out at its last shown line
+	codeFolded: { maskImage: "linear-gradient(to bottom, black 70%, transparent)" },
+	codeFold: {
+		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
+		borderWidth: 0,
+		borderTopWidth: 1,
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: color.muted,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		fontWeight: 500,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
 	codePre: {
 		margin: 0,
 		paddingBlock: space.md,
@@ -137,26 +180,126 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		lineHeight: 1.6,
 		tabSize: 2,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
 	},
 })
 
-/** A code block with its language and a Copy button; `key` tells several on one page apart. */
-export const CodeBlock = <M>(h: Html.H<M>, options: { readonly key: string; readonly code: string; readonly language?: string | undefined }) =>
-	h.figure.attrs({ "aria-label": options.language === undefined ? "Code" : `${options.language} code`, ...sx(styles.code) }).children(
-		h.figcaption.attrs(sx(styles.codeBar)).children(
-			h.span.children(options.language ?? "code"),
-			CopyButton(h, { key: options.key, props: { value: options.code, label: "Copy", accessibleName: options.language === undefined ? "Copy code" : `Copy ${options.language} code` } }),
-		),
-		h.pre.attrs(sx(styles.codePre)).children(h.code.attrs({ "data-language": options.language }).children(options.code)),
-	)
+/** Code longer than this folds to its first lines, with a button to show the rest. */
+export const CODE_FOLD_LINES = 30
+const FOLDED_LINES = 16
+
+const CodeBlockMessage = UiSchema.TaggedEnum({ ToggledWrap: {}, ToggledFold: {}, ClickedRun: {} })
+
+export const CodeBlockEvents = UiSchema.TaggedEnum({
+	/** the person pressed the block's run button (`runLabel`): run or preview `code` */
+	RequestedRun: { code: Schema.String, language: Schema.NullOr(Schema.String) },
+})
 
 /**
- * Markdown views for a reply: code blocks get their language and a Copy button. `key` names the
- * message, so the copy buttons of different messages never share a key.
+ * A code block in a reply: its language and length, Wrap, Copy, and a Run or Preview button when
+ * the app can run that language. Long code folds to its first lines with a button for the rest, and
+ * wide lines scroll inside the block, or wrap.
  */
-export const replyViews = <M>(key: string): Partial<Markdown.Views<M>> => ({
-	CodeBlock: (h, block, index) =>
-		CodeBlock(h, { key: `${key}:code:${index}`, code: block.value, language: Option.getOrUndefined(block.language) }),
+export const CodeBlockView = Html.component({
+	name: "CodeBlock",
+	props: Schema.Struct({
+		code: Schema.String,
+		language: Schema.optional(Schema.String),
+		/** the run button's label ("Run", "Preview"); no button when left out */
+		runLabel: Schema.optional(Schema.String),
+		/** still being written: no fold, and no run until it's whole */
+		streaming: Schema.optional(Schema.Boolean),
+	}),
+	model: Schema.Struct({ wrap: Schema.Boolean, unfolded: Schema.Boolean }),
+	message: CodeBlockMessage,
+	events: CodeBlockEvents,
+}).make({
+	init: () => ({ wrap: false, unfolded: false }),
+	update: {
+		ToggledWrap: ($) => $.evolve({ wrap: (wrap) => !wrap }),
+		ToggledFold: ($) => $.evolve({ unfolded: (unfolded) => !unfolded }),
+		ClickedRun: ($) =>
+			$.props.streaming === true ? $.model : $.emit(CodeBlockEvents.RequestedRun({ code: $.props.code, language: $.props.language ?? null })),
+	},
+	view: (h, model) => {
+		const { code, language, runLabel } = h.props
+		const lines = code.split("\n")
+		const foldable = lines.length > CODE_FOLD_LINES && h.props.streaming !== true
+		const folded = foldable && !model.unfolded
+		const shown = folded ? lines.slice(0, FOLDED_LINES).join("\n") : code
+		const name = language ?? "code"
+		return h.figure.attrs({ "aria-label": language === undefined ? "Code" : `${language} code`, ...sx(styles.code) }).children(
+			h.figcaption.attrs(sx(styles.codeBar)).children(
+				h.span.attrs(sx(styles.codeName)).children(
+					name,
+					lines.length > 1 && h.span.attrs(sx(styles.codeLines)).children(` · ${lines.length.toLocaleString("en-US")} lines`),
+				),
+				h.span.attrs(sx(styles.codeTools)).children(
+					h.button
+						.attrs({ type: "button", "aria-pressed": model.wrap ? "true" : "false", title: model.wrap ? "Scroll long lines" : "Wrap long lines", ...sx(styles.codeTool) })
+						.on("click", CodeBlockMessage.ToggledWrap())
+						.children("Wrap"),
+					runLabel !== undefined &&
+						h.button
+							.attrs({ type: "button", "aria-label": `${runLabel} ${name}`, ...sx(styles.codeTool) })
+							.disabled(h.props.streaming === true)
+							.on("click", CodeBlockMessage.ClickedRun())
+							.children(runLabel),
+					CopyButton(h, { props: { value: code, label: "Copy", accessibleName: language === undefined ? "Copy code" : `Copy ${language} code` } }),
+				),
+			),
+			h.pre.attrs({ tabindex: "0", "aria-label": `${name} code`, ...sx(styles.codePre, model.wrap && styles.codeWrap, folded && styles.codeFolded) })
+				.children(h.code.attrs({ "data-language": language }).children(shown)),
+			foldable &&
+				h.button
+					.attrs({ type: "button", "aria-expanded": folded ? "false" : "true", ...sx(styles.codeFold) })
+					.on("click", CodeBlockMessage.ToggledFold())
+					.children(folded ? `Show all ${lines.length.toLocaleString("en-US")} lines` : "Show less"),
+		)
+	},
+})
+
+export interface CodeBlockOptions<M> {
+	/** tells several on one page apart */
+	readonly key: string
+	readonly code: string
+	readonly language?: string | undefined
+	/** still being written */
+	readonly streaming?: boolean | undefined
+	/** a Run or Preview button for this code: its label, and the message it sends */
+	readonly run?: { readonly label: string; readonly message: M } | undefined
+}
+
+/** A code block with its language, Wrap, Copy and an optional Run; `key` tells several on one page apart. */
+export const CodeBlock = <M>(h: Html.H<M>, options: CodeBlockOptions<M>) =>
+	CodeBlockView(h, {
+		key: options.key,
+		props: {
+			code: options.code,
+			...(options.language === undefined ? {} : { language: options.language }),
+			...(options.run === undefined ? {} : { runLabel: options.run.label }),
+			...(options.streaming === true ? { streaming: true } : {}),
+		},
+		onEmit: { RequestedRun: () => options.run?.message },
+	})
+
+export interface ReplyViewOptions<M> {
+	/** the text is still arriving: code blocks stay unfolded */
+	readonly streaming?: boolean | undefined
+	/** a Run or Preview button for code the app can run: its label and message, or undefined for none */
+	readonly run?: ((code: string, language: string | undefined) => { readonly label: string; readonly message: M } | undefined) | undefined
+}
+
+/**
+ * Markdown views for a reply: code blocks get their language, Wrap, Copy and, with `run`, a Run or
+ * Preview button. `key` names the message, so the blocks of different messages never share a key.
+ */
+export const replyViews = <M>(key: string, options: ReplyViewOptions<M> = {}): Partial<Markdown.Views<M>> => ({
+	CodeBlock: (h, block, index) => {
+		const language = Option.getOrUndefined(block.language)
+		return CodeBlock(h, { key: `${key}:code:${index}`, code: block.value, language, streaming: options.streaming, run: options.run?.(block.value, language) })
+	},
 })
 
 /**
@@ -188,18 +331,23 @@ export interface ReasoningOptions {
 	readonly text?: string | undefined
 }
 
-/** An agent's reasoning: "Thinking…" while it thinks, then "Thought for Ns", collapsed, to open. */
+/**
+ * An agent's reasoning: "Thinking…" while it thinks, then "Thought for Ns", collapsed, to open. With
+ * `text` while it still thinks, the disclosure opens on the thoughts as they arrive.
+ */
 export const Reasoning = <M>(h: Html.H<M>, options: ReasoningOptions) => {
-	if (options.thinking === true) return h.div.attrs(sx(styles.reasoning)).children(Thinking(h))
-	const label = options.seconds === undefined ? "Thought" : thoughtFor(options.seconds)
+	const thinking = options.thinking === true
 	const text = options.text?.trim() ?? ""
+	if (thinking && text === "") return h.div.attrs(sx(styles.reasoning)).children(Thinking(h))
+	const label = options.seconds === undefined ? "Thought" : thoughtFor(options.seconds)
+	const chevron = h.svg.attrs({ viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true", ...sx(styles.chevron) })
+		.children(h.path.attrs({ d: "M4.5 2.5 8 6l-3.5 3.5", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }))
 	return text === ""
 		? h.div.attrs(sx(styles.reasoning)).children(h.span.attrs(sx(styles.summary)).children(label))
 		: h.details.attrs(sx(styles.reasoning, stylex.defaultMarker())).children(
-			h.summary.attrs(sx(styles.summary)).children(
-				label,
-				h.svg.attrs({ viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true", ...sx(styles.chevron) })
-					.children(h.path.attrs({ d: "M4.5 2.5 8 6l-3.5 3.5", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" })),
+			h.summary.attrs({ "aria-busy": thinking ? "true" : undefined, ...sx(styles.summary) }).children(
+				thinking ? h.span.attrs(sx(styles.thinking, styles.thinkingSmall)).children("Thinking…") : label,
+				chevron,
 			),
 			h.p.attrs(sx(styles.thoughts)).children(text),
 		)
