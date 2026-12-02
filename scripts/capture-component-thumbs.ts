@@ -8,7 +8,9 @@ import { catalog } from "./catalog.ts"
 const output = "www/public/thumbs"
 const width = 480
 const height = 300
-const slugs = Object.values(catalog).flatMap((group) => Object.keys(group))
+// pass slugs to refresh only those: bun scripts/capture-component-thumbs.ts menu sheet
+const only = process.argv.slice(2)
+const slugs = Object.values(catalog).flatMap((group) => Object.keys(group)).filter((slug) => only.length === 0 || only.includes(slug))
 const server = await preview({ configFile: false, root: "www", preview: { host: "127.0.0.1", port: 0 } })
 
 try {
@@ -33,7 +35,7 @@ try {
 				if (box === null) throw new Error(`The ${slug} example is hidden.`)
 				// frame the example's content with some room around it, at the card's proportions, inside the stage
 				const content = await stage.evaluate((node) => {
-					const rects = [...node.querySelectorAll(".example-stage-inner *")].map((child) => child.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0)
+					const rects = [...node.querySelectorAll(".example-stage-inner *")].filter((child) => child.childElementCount === 0).map((child) => child.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0)
 					const left = Math.min(...rects.map((r) => r.left)), top = Math.min(...rects.map((r) => r.top))
 					const right = Math.max(...rects.map((r) => r.right)), bottom = Math.max(...rects.map((r) => r.bottom))
 					return { x: left + scrollX, y: top + scrollY, width: right - left, height: bottom - top }
