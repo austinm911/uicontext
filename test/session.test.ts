@@ -285,6 +285,8 @@ describe("session routes", () => {
 			signUp: "/api/auth/sign-up",
 			signOut: "/api/auth/sign-out",
 			invitation: "/api/auth/invitation",
+			signInLink: "/api/auth/sign-in-link",
+			passkey: "/api/auth/passkey",
 		})
 		expect(resolveAuthPaths(undefined)).toBe(defaultAuthPaths)
 		expect(resolveAuthPaths("/auth/")).toEqual(authPathsUnder("/auth"))
