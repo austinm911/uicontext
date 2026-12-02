@@ -1,0 +1,14 @@
+import { Query } from "@effect/ui"
+import { Effect, Schema } from "effect"
+import { Catalog, ChatSettings, SettingsTag } from "../domain/Chat.ts"
+import { Chats } from "../services/Chats.ts"
+
+/** The person's settings, and the models they can pick from. */
+export class GetSettings extends Query.Service<GetSettings>()("ai-chat/GetSettings", {
+	success: Schema.Struct({ settings: ChatSettings, ...Catalog.fields }),
+	staleTime: "5 minutes",
+	tags: [SettingsTag],
+}) {
+	static readonly layer = this.toLayer(Chats.useSync((chats) => () =>
+		Effect.all({ settings: chats.settings, models: chats.models })))
+}

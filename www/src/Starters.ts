@@ -13,6 +13,7 @@ import type { WorkflowRoute } from "../../src/templates/automation-builder/route
 
 // Each template's root with its own in-memory router, loaded when its page opens.
 const templates = {
+	"ai-chat": Component.lazy("AiChat", () => import("../../src/templates/ai-chat/App.ts").then((m) => m.AiChat)),
 	"issue-tracker": Component.lazy("IssueTracker", () => import("../../src/templates/issue-tracker/App.ts").then((m) => m.IssueTracker)),
 	"doc-workspace": Component.lazy("DocWorkspace", () => import("../../src/templates/doc-workspace/App.ts").then((m) => m.DocWorkspace)),
 	"automation-builder": Component.lazy("AutomationBuilder", () => import("../../src/templates/automation-builder/App.ts").then((m) => m.AutomationBuilder)),
