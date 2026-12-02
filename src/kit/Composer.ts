@@ -10,6 +10,7 @@ import { Avatar } from "../Glyph.ts"
 import { Kbd } from "../Kbd.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { emojiMatches, emojiQuery, insertEmoji } from "./Emoji.ts"
 import { insertMention, mentionMatches, mentionQuery, mentionSegments, mentionsIn } from "./Mention.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
@@ -20,6 +21,11 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 // into Stop until the person writes again; while it's busy, a message is queued instead (where the
 // product queues). When the person can't send (a usage limit, no access), the composer says why
 // instead of failing on send.
+//
+// In a chat, "#" offers the channels in `channels` and ":" offers emoji by name (":tada" → 🎉), Up in
+// an empty field asks to edit the person's last message (`RequestedEditLast`), and `Drafted` reports
+// the text as it changes, so the app can keep a draft per channel and hand it back as `initialDraft`.
+// In a thread, `broadcast` adds a checkbox that sends the reply to the channel too.
 
 /** A file the person attached: plain facts about it, and a preview URL for an image. */
 export const ComposerFile = Schema.Struct({
@@ -32,6 +38,10 @@ export const ComposerFile = Schema.Struct({
 	preview: Schema.NullOr(Schema.String),
 })
 export type ComposerFile = typeof ComposerFile.Type
+
+/** A channel "#" offers: its id, and the name people type. */
+export const ComposerChannel = Schema.Struct({ id: Schema.String, name: Schema.String })
+export type ComposerChannel = typeof ComposerChannel.Type
 
 /** A file the browser handed over, with its thumbnail URL when it's an image. */
 const IncomingFile = Schema.Struct({ file: Schema.instanceOf(File), preview: Schema.NullOr(Schema.String) })
@@ -61,6 +71,10 @@ const ComposerMessage = UiSchema.TaggedEnum({
 	FailedPreview: { file: Schema.String },
 	PressedMentionKey: { key: Schema.String },
 	PickedMention: { actor: Schema.String },
+	PickedChannel: { name: Schema.String },
+	PickedEmoji: { emoji: Schema.String },
+	PressedEditLastKey: {},
+	ToggledBroadcast: { checked: Schema.Boolean },
 	PickedCommand: { name: Schema.String },
 	ClickedStop: {},
 	/** Escape in an empty field while the agent runs */
@@ -81,6 +95,8 @@ export const ComposerEvents = UiSchema.TaggedEnum({
 		files: Schema.optional(Schema.Array(ComposerFile)),
 		/** the slash command the message starts with, from `commands`: "summarize" */
 		command: Schema.optional(Schema.String),
+		/** in a thread with `broadcast`: send the reply to the channel too */
+		broadcast: Schema.optional(Schema.Boolean),
 	},
 	/**
 	 * The attachments changed: picked, pasted, dropped or removed. `files` is the list now, and
@@ -93,6 +109,10 @@ export const ComposerEvents = UiSchema.TaggedEnum({
 	},
 	/** the person pressed Stop while the agent was running */
 	RequestedStop: {},
+	/** Up in an empty field: open the person's last message for editing */
+	RequestedEditLast: {},
+	/** the text changed, by typing, a pick or a send that emptied it: keep it as the draft */
+	Drafted: { text: Schema.String },
 })
 
 const narrow = "@container composer (max-width: 420px)"
@@ -221,6 +241,11 @@ const styles = stylex.create({
 	optionActive: { backgroundColor: { default: color.selected, ":hover": color.selected } },
 	optionName: { flexGrow: 1, minWidth: 0, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	optionKind: { color: color.faint, fontSize: font.xs },
+	optionGlyph: { display: "grid", placeItems: "center", flexShrink: 0, width: 22, height: 22, color: color.muted, fontSize: 16, lineHeight: 1 },
+	broadcast: { display: "inline-flex", alignItems: "center", gap: space.sm, minWidth: 0, minBlockSize: { default: 28, "@media (pointer: coarse)": 40 },
+		color: color.muted, fontSize: font.sm, cursor: "pointer" },
+	broadcastBox: { flexShrink: 0, width: 15, height: 15, margin: 0, accentColor: color.accent, cursor: "pointer" },
+	broadcastLabel: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	mentionFoot: {
 		display: "flex",
 		alignItems: "center",
@@ -350,6 +375,9 @@ type ComposerProps = {
 	readonly mentionables?: ReadonlyArray<Actor> | undefined
 	readonly commands?: ReadonlyArray<ComposerCommand> | undefined
 	readonly attachments?: boolean | undefined
+	readonly channels?: ReadonlyArray<ComposerChannel> | undefined
+	readonly emoji?: boolean | undefined
+	readonly broadcast?: string | undefined
 }
 
 const ComposerModel = Schema.Struct({
@@ -363,6 +391,8 @@ const ComposerModel = Schema.Struct({
 	fileSequence: Schema.optional(Schema.Number),
 	/** files are being dragged over the composer */
 	dropping: Schema.optional(Schema.Boolean),
+	/** the thread reply goes to the channel too */
+	broadcast: Schema.optional(Schema.Boolean),
 	submission: Schema.optional(Schema.Struct({
 		nonce: Schema.String,
 		sequence: Schema.Number,
@@ -467,6 +497,68 @@ const mentionChoices = (model: ComposerModel, props: ComposerProps) => {
 	if (model.mention === null || (props.mentionables ?? []).length === 0) return []
 	const query = mentionQuery(model.draft, model.caret)
 	return query === null ? [] : mentionMatches(props.mentionables ?? [], query)
+}
+
+/** The "#query" just before the caret, or null. */
+const channelQuery = (draft: string, caret?: number | null) =>
+	/(?:^|\s)#([\p{L}\p{N}_-]*)$/u.exec(draft.slice(0, caret ?? draft.length))?.[1] ?? null
+
+/** The channels "#" offers at the caret: names that start with what's typed, then names that hold it. */
+const channelChoices = (model: ComposerModel, props: ComposerProps): ReadonlyArray<ComposerChannel> => {
+	const channels = props.channels ?? []
+	if (model.mention === null || channels.length === 0) return []
+	const query = channelQuery(model.draft, model.caret)
+	if (query === null) return []
+	const q = query.toLowerCase()
+	return [...channels.filter((c) => c.name.toLowerCase().startsWith(q)), ...channels.filter((c) => !c.name.toLowerCase().startsWith(q) && c.name.toLowerCase().includes(q))].slice(0, 6)
+}
+
+/** The emoji ":" offers at the caret. */
+const emojiChoices = (model: ComposerModel, props: ComposerProps) => {
+	if (model.mention === null || props.emoji !== true) return []
+	const query = emojiQuery(model.draft, model.caret)
+	return query === null ? [] : emojiMatches(query, 6)
+}
+
+/** The draft with "#query" before the caret replaced by "#name ". */
+const insertChannel = (draft: string, caret: number | null | undefined, name: string) => {
+	const at = Math.min(caret ?? draft.length, draft.length)
+	const before = draft.slice(0, at).replace(/#([\p{L}\p{N}_-]*)$/u, `#${name} `)
+	const after = draft.slice(at)
+	return { text: before + (after.startsWith(" ") ? after.slice(1) : after), caret: before.length }
+}
+
+type Typeahead =
+	| { readonly kind: "command"; readonly items: ReadonlyArray<ComposerCommand> }
+	| { readonly kind: "mention"; readonly items: ReadonlyArray<Actor> }
+	| { readonly kind: "channel"; readonly items: ReadonlyArray<ComposerChannel> }
+	| { readonly kind: "emoji"; readonly items: ReadonlyArray<{ readonly emoji: string; readonly name: string }> }
+
+/** What the typeahead offers at the caret: commands, people, channels or emoji, whichever is being typed. */
+const typeahead = (model: ComposerModel, props: ComposerProps): Typeahead | null => {
+	const commands = commandChoices(model, props)
+	if (commands.length > 0) return { kind: "command", items: commands }
+	const mentions = mentionChoices(model, props)
+	if (mentions.length > 0) return { kind: "mention", items: mentions }
+	const channels = channelChoices(model, props)
+	if (channels.length > 0) return { kind: "channel", items: channels }
+	const emoji = emojiChoices(model, props)
+	if (emoji.length > 0) return { kind: "emoji", items: emoji }
+	return null
+}
+
+/** The draft after picking the typeahead's `index`th choice. */
+const pickChoice = (model: ComposerModel, choices: Typeahead, index: number) => {
+	switch (choices.kind) {
+		case "command":
+			return insertCommand(model.draft, model.caret, choices.items[index]!)
+		case "mention":
+			return insertMention(model.draft, model.caret, choices.items[index]!)
+		case "channel":
+			return insertChannel(model.draft, model.caret, choices.items[index]!.name)
+		case "emoji":
+			return insertEmoji(model.draft, model.caret, choices.items[index]!.emoji)
+	}
 }
 
 /** The slash commands that match what's typed, while the caret is still in a leading "/word". */
@@ -582,6 +674,16 @@ export const Composer = Html.component({
 		mentionables: Schema.optional(Schema.Array(Actor)),
 		/** what "/" offers at the start of a message; `Sent.command` names the one used */
 		commands: Schema.optional(Schema.Array(ComposerCommand)),
+		/** what "#" offers: the channels a message can link to */
+		channels: Schema.optional(Schema.Array(ComposerChannel)),
+		/** Up in an empty field asks to edit the last message (`RequestedEditLast`) */
+		editLast: Schema.optional(Schema.Boolean),
+		/** ":" offers emoji by name */
+		emoji: Schema.optional(Schema.Boolean),
+		/** the text the field starts with: the draft the app kept from `Drafted` (read once, as it mounts) */
+		initialDraft: Schema.optional(Schema.String),
+		/** in a thread: the label of a checkbox that sends the reply to the channel too, "Also send to #general" */
+		broadcast: Schema.optional(Schema.String),
 		/** show the keyboard hints beside the send button (on by default where there's room) */
 		hints: Schema.optional(Schema.Boolean),
 		/**
@@ -602,7 +704,7 @@ export const Composer = Html.component({
 	}),
 }).make({
 	init: ($) => ({
-		draft: "",
+		draft: $.props.initialDraft ?? "",
 		caret: null,
 		mode: $.props.modes?.[0]?.id ?? null,
 		files: [],
@@ -620,7 +722,26 @@ export const Composer = Html.component({
 		]
 	},
 	update: {
-		ChangedDraft: ($, { text, caret }) => isSending($.model) ? $.model : $.evolve({ draft: text, caret: caret ?? null, mention: 0 }),
+		ChangedDraft: ($, { text, caret }) =>
+			isSending($.model) ? $.model : $.evolve({ draft: text, caret: caret ?? null, mention: 0 }).emit(ComposerEvents.Drafted({ text })),
+		PressedEditLastKey: ($) => $.model.draft === "" && !isSending($.model) ? $.emit(ComposerEvents.RequestedEditLast()) : $.model,
+		ToggledBroadcast: ($, { checked }) => $.evolve({ broadcast: checked }),
+		PickedChannel: ($, { name }) => {
+			if (isSending($.model)) return $.model
+			const next = insertChannel($.model.draft, $.model.caret, name)
+			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
+				.emit(ComposerEvents.Drafted({ text: next.text }))
+				.run(HtmlCommand.focus(Draft, silent))
+				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
+		},
+		PickedEmoji: ($, { emoji }) => {
+			if (isSending($.model)) return $.model
+			const next = insertEmoji($.model.draft, $.model.caret, emoji)
+			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
+				.emit(ComposerEvents.Drafted({ text: next.text }))
+				.run(HtmlCommand.focus(Draft, silent))
+				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
+		},
 		MovedCaret: ($, { caret }) => $.model.caret === caret ? $.model : $.evolve({ caret }),
 		ChangedMode: ($, { mode }) => isSending($.model) ? $.model : $.evolve({ mode }),
 		PickedFiles: ($, { files }) => {
@@ -650,18 +771,17 @@ export const Composer = Html.component({
 				.run(HtmlCommand.focus(Draft, silent))
 		},
 		PressedMentionKey: ($, { key }) => {
-			const commands = commandChoices($.model, $.props)
-			const choices = commands.length > 0 ? commands : mentionChoices($.model, $.props)
-			if (choices.length === 0) return $.model
-			const index = Math.min($.model.mention ?? 0, choices.length - 1)
+			const choices = typeahead($.model, $.props)
+			if (choices === null) return $.model
+			const count = choices.items.length
+			const index = Math.min($.model.mention ?? 0, count - 1)
 			if (key === "ArrowDown" || key === "ArrowUp") {
-				return $.evolve({ mention: (index + (key === "ArrowDown" ? 1 : -1) + choices.length) % choices.length })
+				return $.evolve({ mention: (index + (key === "ArrowDown" ? 1 : -1) + count) % count })
 			}
 			if (key === "Escape") return $.evolve({ mention: null })
-			const next = commands.length > 0
-				? insertCommand($.model.draft, $.model.caret, commands[index]!)
-				: insertMention($.model.draft, $.model.caret, mentionChoices($.model, $.props)[index]!)
+			const next = pickChoice($.model, choices, index)
 			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
+				.emit(ComposerEvents.Drafted({ text: next.text }))
 				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
 		},
 		PickedCommand: ($, { name }) => {
@@ -695,9 +815,12 @@ export const Composer = Html.component({
 				...(mentions === undefined ? {} : { mentions }),
 				...(files.length === 0 ? {} : { files }),
 				...(command === undefined ? {} : { command }),
+				...($.props.broadcast === undefined ? {} : { broadcast: $.model.broadcast === true }),
 			}
 			if (submission === undefined) {
-				return $.evolve({ draft: "", caret: null, files: [] }).emit(ComposerEvents.Sent(sent))
+				return $.evolve({ draft: "", caret: null, files: [], broadcast: false })
+					.emit(ComposerEvents.Sent(sent))
+					.emit(ComposerEvents.Drafted({ text: "" }))
 			}
 			const request = `${submission.nonce}.${submission.sequence}`
 			return $.evolve({
@@ -709,7 +832,8 @@ export const Composer = Html.component({
 			if (outcome._tag === "Pending" || submission?.request !== outcome.request) return $.model
 			const settled = { ...submission, request: null, refusal: refusalOf(outcome) }
 			return outcome._tag === "Accepted"
-				? $.evolve({ draft: "", caret: null, files: [], submission: { ...settled, accepted: outcome.request } })
+				? $.evolve({ draft: "", caret: null, files: [], broadcast: false, submission: { ...settled, accepted: outcome.request } })
+					.emit(ComposerEvents.Drafted({ text: "" }))
 				: $.evolve({ submission: settled })
 		},
 	},
@@ -718,16 +842,20 @@ export const Composer = Html.component({
 		const sending = isSending(model)
 		const refusal = model.submission?.refusal
 		const mentionables = h.props.mentionables ?? []
-		const commands = commandChoices(model, h.props)
-		const mentions = commands.length > 0 ? [] : mentionChoices(model, h.props)
-		const choices = commands.length > 0 ? commands : mentions
+		const ahead = typeahead(model, h.props)
+		const commands = ahead?.kind === "command" ? ahead.items : []
+		const mentions = ahead?.kind === "mention" ? ahead.items : []
+		const channelItems = ahead?.kind === "channel" ? ahead.items : []
+		const emojiItems = ahead?.kind === "emoji" ? ahead.items : []
+		const choices = ahead?.items ?? []
 		const active = Math.min(model.mention ?? 0, Math.max(0, choices.length - 1))
 		const listId = h.id("mentions")
 		const fieldId = h.id("field")
 		const stop = showsStop(model, h.props)
 		const segments = mentionables.length === 0 ? [] : mentionSegments(model.draft, mentionables)
 		const hasChips = segments.some((s) => s._tag === "Mention")
-		const suggests = mentionables.length > 0 || (h.props.commands ?? []).length > 0
+		const suggests = mentionables.length > 0 || (h.props.commands ?? []).length > 0 || (h.props.channels ?? []).length > 0 || h.props.emoji === true
+		const heading = ahead === null ? "" : { command: "Commands", mention: "Mention", channel: "Channels", emoji: "Emoji" }[ahead.kind]
 		const accepts = h.props.attachments === true && !blocked
 		const option = (key: string, i: number) =>
 			h.button.key(key).attrs({
@@ -755,8 +883,8 @@ export const Composer = Html.component({
 				model.dropping === true && h.div.key("drop").attrs({ "aria-hidden": "true", ...sx(styles.dropHint) }).children("Drop to attach"),
 				choices.length > 0 &&
 					h.div.key("mentions").attrs(sx(styles.mentions)).popover("manual", true).onMount(AnchorTo({ anchor: fieldId })).children(
-						h.div.attrs({ "aria-hidden": "true", ...sx(styles.mentionHead) }).children(commands.length > 0 ? "Commands" : "Mention"),
-						h.div.attrs({ id: listId, role: "listbox", "aria-label": commands.length > 0 ? "Commands" : "People and agents" }).children(
+						h.div.attrs({ "aria-hidden": "true", ...sx(styles.mentionHead) }).children(heading),
+						h.div.attrs({ id: listId, role: "listbox", "aria-label": ahead?.kind === "mention" ? "People and agents" : heading }).children(
 							...commands.map((c, i) =>
 								option(`/${c.name}`, i)
 									.on("mousedown", ComposerMessage.PickedCommand({ name: c.name }), { preventDefault: true })
@@ -772,6 +900,22 @@ export const Composer = Html.component({
 										Avatar(h, { id: a.id, name: a.name, agent: a.kind !== "person" }, 22),
 										h.span.attrs(sx(styles.optionName)).children(a.name),
 										h.span.attrs(sx(styles.optionKind)).children(a.kind === "person" ? "" : "Agent"),
+									),
+							),
+							...channelItems.map((c, i) =>
+								option(`#${c.id}`, i)
+									.on("mousedown", ComposerMessage.PickedChannel({ name: c.name }), { preventDefault: true })
+									.children(
+										h.span.attrs({ "aria-hidden": "true", ...sx(styles.optionGlyph) }).children("#"),
+										h.span.attrs(sx(styles.optionName)).children(c.name),
+									),
+							),
+							...emojiItems.map((e, i) =>
+								option(`:${e.name}`, i)
+									.on("mousedown", ComposerMessage.PickedEmoji({ emoji: e.emoji }), { preventDefault: true })
+									.children(
+										h.span.attrs({ "aria-hidden": "true", ...sx(styles.optionGlyph) }).children(e.emoji),
+										h.span.attrs(sx(styles.optionName)).children(`:${e.name}:`),
 									),
 							),
 						),
@@ -839,6 +983,8 @@ export const Composer = Html.component({
 								? undefined
 								: choices.length > 0 && ["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].includes(key)
 									? ComposerMessage.PressedMentionKey({ key })
+									: key === "ArrowUp" && model.draft === "" && h.props.editLast === true
+										? ComposerMessage.PressedEditLastKey()
 									: key === "Enter" && !shift
 										? ComposerMessage.SubmittedDraft()
 										: key === "Escape" && stop
@@ -875,6 +1021,14 @@ export const Composer = Html.component({
 								.on("change", ({ files }) => ComposerMessage.PickedFiles({
 									files: incoming(files),
 								})),
+						),
+					h.props.broadcast !== undefined && !blocked &&
+						h.label.key("broadcast").attrs(sx(styles.broadcast)).children(
+							h.input.attrs({ type: "checkbox", ...sx(styles.broadcastBox) })
+								.disabled(sending)
+								.checked(model.broadcast === true)
+								.on("change", ({ checked }) => ComposerMessage.ToggledBroadcast({ checked })),
+							h.span.attrs(sx(styles.broadcastLabel)).children(h.props.broadcast),
 						),
 					blocked && h.span.attrs({ role: "status", ...sx(styles.reason) }).children(h.props.disabledReason ?? ""),
 					sending && h.span.key("progress").attrs({ role: "status", ...sx(styles.progress) })

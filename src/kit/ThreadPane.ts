@@ -10,7 +10,9 @@ import { color, font, motion, space } from "../tokens.stylex.ts"
 // K-THREAD-PANE: a reply thread opened beside a channel. Where there's room it's a panel at the
 // channel's side: focus moves to its heading when it opens and goes back to what opened it when it
 // closes, and Escape or the close button asks to close. Where the space it sits in is narrower than
-// `breakpoint` (a phone), it opens as a bottom Sheet instead, a modal that keeps focus inside.
+// `breakpoint` (a phone), it opens as a bottom Sheet instead, a modal that keeps focus inside, or
+// with `compactAs: "screen"` as a screen of its own that fills the row, with a Back button (hide the
+// channel beside it while it's open, as a phone app shows one screen at a time).
 //
 // It measures the element it's placed in, so put it in the same row as the channel:
 //
@@ -114,6 +116,8 @@ const styles = stylex.create({
 	subtitle: { fontSize: font.sm, color: color.faint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	content: { display: "grid", gridTemplateRows: "minmax(0, 1fr)", flexGrow: 1, minHeight: 0 },
 	composer: { padding: space.lg, paddingBlockStart: space.sm },
+	screen: { width: "100%", borderInlineStartWidth: 0, animationName: { default: stylex.keyframes({ from: { transform: "translateX(24px)", opacity: 0 } }), "@media (prefers-reduced-motion: reduce)": stylex.keyframes({ from: { opacity: 0 } }) } },
+	back: { marginInlineStart: `calc(-1 * ${space.sm})` },
 	sheetBody: { display: "flex", flexDirection: "column", gap: space.md, minHeight: "50dvh" },
 	x: { width: 14, height: 14 },
 })
@@ -121,6 +125,10 @@ const styles = stylex.create({
 const CloseIcon = <M>(h: Html.H<M>) =>
 	h.svg.attrs({ viewBox: "0 0 14 14", "aria-hidden": "true", ...sx(styles.x) })
 		.children(h.path.attrs({ d: "M3.5 3.5l7 7M10.5 3.5l-7 7", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", fill: "none" }))
+
+const BackIcon = <M>(h: Html.H<M>) =>
+	h.svg.attrs({ viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": "true" })
+		.children(h.path.attrs({ d: "M10 3.5 5.5 8l4.5 4.5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", fill: "none" }))
 
 export const ThreadPane = Html.component({
 	name: "ThreadPane",
@@ -133,6 +141,8 @@ export const ThreadPane = Html.component({
 		subtitle: Schema.optional(Schema.String),
 		/** below this width (in CSS pixels) of the space it sits in, the pane is a bottom Sheet; 720 by default */
 		breakpoint: Schema.optional(Schema.Number),
+		/** what it becomes below the breakpoint: a bottom sheet (the default), or a screen of its own */
+		compactAs: Schema.optional(Schema.Literals(["sheet", "screen"])),
 	}),
 	model: Schema.Struct({ compact: Schema.Boolean }),
 	message: ThreadPaneMessage,
@@ -146,7 +156,7 @@ export const ThreadPane = Html.component({
 	// menu, a popup, a composer stopping an agent) or a modal dialog's Escape is left alone. As a
 	// sheet, the Sheet handles its own Escape.
 	subscriptions: ($) =>
-		$.props.open && !$.model.compact
+		$.props.open && (!$.model.compact || $.props.compactAs === "screen")
 			? [
 					HtmlSubscription.onDocument("keydown", ({ key, defaultPrevented, modal, composing }) =>
 						key === "Escape" && !defaultPrevented && !modal && !composing ? ThreadPaneMessage.PressedEscape() : undefined,
@@ -160,11 +170,12 @@ export const ThreadPane = Html.component({
 	},
 	view: (h, model) => {
 		const { open, title, subtitle } = h.props
+		const screen = model.compact && h.props.compactAs === "screen"
 		return h.div
 			.attrs({ "data-thread-pane": "", ...sx(styles.host) })
 			.onMount(WatchWidth({ breakpoint: h.props.breakpoint ?? 720 }))
 			.children(
-				open && model.compact &&
+				open && model.compact && !screen &&
 					Sheet(h, {
 						key: "sheet",
 						open: true,
@@ -174,17 +185,21 @@ export const ThreadPane = Html.component({
 						onRequestedClose: ThreadPaneMessage.ClickedClose(),
 						children: [h.div.attrs(sx(styles.sheetBody)).children(h.div.attrs(sx(styles.content)).children(h.slots.content), h.slots.composer)],
 					}),
-				open && !model.compact &&
+				open && (!model.compact || screen) &&
 					h.aside.key("pane")
-						.attrs({ "aria-labelledby": h.id("title"), ...sx(styles.pane) })
+						.attrs({ "aria-labelledby": h.id("title"), ...sx(styles.pane, screen && styles.screen) })
 						.onMount(HoldFocus({}))
 						.children(
 							h.header.attrs(sx(styles.header)).children(
+								screen && h.button
+									.attrs({ type: "button", "aria-label": "Back", title: "Back", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true }), styles.back) })
+									.on("click", ThreadPaneMessage.ClickedClose())
+									.children(BackIcon(h)),
 								h.div.attrs(sx(styles.headings)).children(
 									h.h2.attrs({ id: h.id("title"), tabindex: "-1", "data-pane-heading": "", ...sx(styles.title) }).children(title),
 									subtitle !== undefined && h.span.attrs(sx(styles.subtitle)).children(subtitle),
 								),
-								h.button
+								!screen && h.button
 									.attrs({ type: "button", "aria-label": "Close thread", title: "Close", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 									.on("click", ThreadPaneMessage.ClickedClose())
 									.children(CloseIcon(h)),

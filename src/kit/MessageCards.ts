@@ -1,0 +1,256 @@
+import type { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { sx } from "../Sx.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import type { MessageAttachment } from "./Thread.ts"
+
+// Message cards: what sits under a message's text in a channel. Files as cards (an image as a
+// thumbnail), a pasted link's preview, and an app's card: a build that passed or failed, a standup
+// to answer, with its fields and buttons. Each is a view function; the app decides what a card's
+// button does.
+
+/** A link's preview under the message that pasted it. */
+export const LinkPreview = Schema.Struct({
+	url: Schema.String,
+	title: Schema.String,
+	/** the site's name: "Figma", "GitHub" */
+	site: Schema.String,
+	description: Schema.optional(Schema.String),
+	/** a picture's URL */
+	image: Schema.optional(Schema.String),
+})
+export type LinkPreview = typeof LinkPreview.Type
+
+export const AppCardTone = Schema.Literals(["neutral", "success", "danger", "warning", "info"])
+export type AppCardTone = typeof AppCardTone.Type
+
+/** An app's card in a message: a title with a tone, short fields, and buttons. */
+export const AppCard = Schema.Struct({
+	title: Schema.String,
+	tone: Schema.optional(AppCardTone),
+	/** a line under the title */
+	text: Schema.optional(Schema.String),
+	fields: Schema.optional(Schema.Array(Schema.Struct({ label: Schema.String, value: Schema.String }))),
+	/** buttons: their ids reach the app as the message's action */
+	actions: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String, primary: Schema.optional(Schema.Boolean) }))),
+	/** a quiet line at the bottom: "Ran in 4m 12s" */
+	footer: Schema.optional(Schema.String),
+})
+export type AppCard = typeof AppCard.Type
+
+const styles = stylex.create({
+	list: { display: "flex", flexWrap: "wrap", gap: space.sm, margin: 0, padding: 0, listStyle: "none", minWidth: 0 },
+	file: {
+		boxSizing: "border-box",
+		display: "flex",
+		alignItems: "center",
+		gap: space.md,
+		inlineSize: "min(100%, 20rem)",
+		minWidth: 0,
+		padding: space.md,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: { default: color.line, ":hover": color.lineStrong },
+		borderRadius: radius.lg,
+		backgroundColor: color.panel,
+		color: color.fg,
+		textDecoration: "none",
+		transitionProperty: "border-color",
+		transitionDuration: motion.fast,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	tile: {
+		display: "grid",
+		placeItems: "center",
+		flexShrink: 0,
+		inlineSize: 36,
+		blockSize: 36,
+		borderRadius: radius.md,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		color: color.muted,
+		fontSize: 10,
+		fontWeight: 700,
+		letterSpacing: "0.02em",
+	},
+	pdf: { color: color.danger },
+	doc: { color: color.info },
+	sheet: { color: color.success },
+	text: { display: "grid", minWidth: 0, lineHeight: 1.35 },
+	// a long file name keeps its start and its extension: "quarterly-report-…-final.pdf"
+	name: { display: "flex", minWidth: 0, fontSize: font.sm, fontWeight: 500 },
+	nameHead: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	nameTail: { flexShrink: 0, whiteSpace: "pre" },
+	meta: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
+	image: {
+		display: "block",
+		overflow: "hidden",
+		maxInlineSize: "min(100%, 22rem)",
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.raised,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	img: { display: "block", inlineSize: "100%", blockSize: "auto", maxBlockSize: 260, objectFit: "cover", aspectRatio: "16 / 10" },
+	caption: { display: "block", paddingInline: space.md, paddingBlock: space.sm, fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	// a link's preview: a rule on the start edge, the site, the title as a link, and a line of text
+	link: {
+		display: "grid",
+		gridTemplateColumns: "minmax(0, 1fr) auto",
+		gap: space.md,
+		maxInlineSize: "34rem",
+		paddingInlineStart: space.lg,
+		paddingBlock: space.xxs,
+		borderInlineStartWidth: 3,
+		borderInlineStartStyle: "solid",
+		borderInlineStartColor: color.lineStrong,
+	},
+	linkText: { display: "grid", gap: space.xxs, minWidth: 0 },
+	site: { fontSize: font.xs, fontWeight: 600, color: color.muted },
+	title: {
+		fontSize: font.sm,
+		fontWeight: 600,
+		color: color.info,
+		textDecoration: { default: "none", ":hover": "underline" },
+		overflowWrap: "anywhere",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		borderRadius: radius.sm,
+	},
+	description: { margin: 0, fontSize: font.sm, lineHeight: 1.45, color: color.muted, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
+	thumb: { inlineSize: 72, blockSize: 72, borderRadius: radius.md, objectFit: "cover", backgroundColor: color.raised },
+	card: {
+		display: "grid",
+		gap: space.md,
+		maxInlineSize: "34rem",
+		padding: space.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderInlineStartWidth: 3,
+		borderRadius: radius.lg,
+		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
+	},
+	neutral: { borderInlineStartColor: color.lineStrong },
+	success: { borderInlineStartColor: color.success },
+	danger: { borderInlineStartColor: color.danger },
+	warning: { borderInlineStartColor: color.warning },
+	info: { borderInlineStartColor: color.info },
+	cardHead: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
+	cardTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg, overflowWrap: "anywhere" },
+	cardText: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
+	fields: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(9rem, 1fr))", gap: space.md, margin: 0 },
+	field: { display: "grid", gap: space.xxs, minWidth: 0 },
+	fieldLabel: { fontSize: font.xs, color: color.faint },
+	fieldValue: { margin: 0, fontSize: font.sm, fontWeight: 500, color: color.fg, overflowWrap: "anywhere", fontVariantNumeric: "tabular-nums" },
+	actions: { display: "flex", flexWrap: "wrap", gap: space.sm },
+	action: {
+		minBlockSize: { default: 30, "@media (pointer: coarse)": 40 },
+		paddingInline: space.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.lineStrong,
+		borderRadius: radius.md,
+		backgroundColor: { default: color.panel, ":hover": color.hover },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontWeight: 500,
+		cursor: "pointer",
+		transform: { default: "none", ":active": "scale(0.97)" },
+		transitionProperty: "background-color, transform",
+		transitionDuration: motion.fast,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	primary: { borderColor: color.accent, backgroundColor: { default: color.accent, ":hover": color.accent }, color: color.accentFg },
+	footer: { fontSize: font.xs, color: color.faint },
+	dot: { inlineSize: 8, blockSize: 8, flexShrink: 0, borderRadius: radius.full, backgroundColor: color.neutral },
+	dotSuccess: { backgroundColor: color.success },
+	dotDanger: { backgroundColor: color.danger },
+	dotWarning: { backgroundColor: color.warning },
+	dotInfo: { backgroundColor: color.info },
+})
+
+/** "1.4 MB", "820 KB", "12 B". */
+export const fileSize = (bytes: number) =>
+	bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+
+const extension = (name: string) => {
+	const dot = name.lastIndexOf(".")
+	return dot <= 0 ? "" : name.slice(dot + 1).toLowerCase()
+}
+
+/** A file name split so its end survives truncation: the head ellipsizes, the last 8 characters stay. */
+const MiddleName = <M>(h: Html.H<M>, name: string) => {
+	const keep = Math.min(name.length, 8)
+	return h.span.attrs({ title: name, ...sx(styles.name) }).children(
+		h.span.attrs(sx(styles.nameHead)).children(name.slice(0, name.length - keep)),
+		h.span.attrs(sx(styles.nameTail)).children(name.slice(name.length - keep)),
+	)
+}
+
+const isImage = (a: MessageAttachment) => a.type?.startsWith("image/") === true && a.href !== undefined
+
+/** Files sent with a message: an image as a picture, anything else as a card with its kind and size. */
+export const AttachmentCards = <M>(h: Html.H<M>, attachments: ReadonlyArray<MessageAttachment>) =>
+	attachments.length > 0 && h.ul.attrs({ "aria-label": "Files", ...sx(styles.list) }).children(
+		...attachments.map((a) => {
+			if (isImage(a)) {
+				return h.li.key(a.id).children(h.a.attrs({ href: a.href, target: "_blank", rel: "noreferrer", "aria-label": `${a.name}, image`, ...sx(styles.image) }).children(
+					h.img.attrs({ src: a.href, alt: "", loading: "lazy", ...sx(styles.img) }),
+					h.span.attrs(sx(styles.caption)).children(a.name),
+				))
+			}
+			const ext = extension(a.name)
+			const tone = ext === "pdf" ? styles.pdf : ["doc", "docx", "md", "txt"].includes(ext) ? styles.doc : ["csv", "xls", "xlsx"].includes(ext) ? styles.sheet : null
+			const body = [
+				h.span.attrs({ "aria-hidden": "true", ...sx(styles.tile, tone) }).children((ext === "" ? "file" : ext).slice(0, 4).toUpperCase()),
+				h.span.attrs(sx(styles.text)).children(
+					MiddleName(h, a.name),
+					h.span.attrs(sx(styles.meta)).children([ext === "" ? "File" : ext.toUpperCase(), a.size === undefined ? null : fileSize(a.size)].filter((p) => p !== null).join(" · ")),
+				),
+			]
+			return h.li.key(a.id).children(a.href === undefined
+				? h.span.attrs(sx(styles.file)).children(...body)
+				: h.a.attrs({ href: a.href, download: a.name, ...sx(styles.file) }).children(...body))
+		}),
+	)
+
+/** A pasted link's preview: the site, the title as a link, a line of description and a thumbnail. */
+export const LinkCard = <M>(h: Html.H<M>, link: LinkPreview) =>
+	h.div.attrs(sx(styles.link)).children(
+		h.div.attrs(sx(styles.linkText)).children(
+			h.span.attrs(sx(styles.site)).children(link.site),
+			h.a.attrs({ href: link.url, target: "_blank", rel: "noreferrer", ...sx(styles.title) }).children(link.title),
+			link.description !== undefined && h.p.attrs(sx(styles.description)).children(link.description),
+		),
+		link.image !== undefined && h.img.attrs({ src: link.image, alt: "", width: "72", height: "72", loading: "lazy", ...sx(styles.thumb) }),
+	)
+
+type ButtonBuilder<M> = Html.Element<M, never, Html.Events, HTMLButtonElement, "button">
+
+/** An app's card. `action` binds each button's press: it gets the button and the action's id. */
+export const AppCardView = <M>(h: Html.H<M>, card: AppCard, action: (button: ButtonBuilder<M>, id: string) => ButtonBuilder<M>) => {
+	const tone = card.tone ?? "neutral"
+	return h.section.attrs({ "aria-label": card.title, ...sx(styles.card, styles[tone]) }).children(
+		h.div.attrs(sx(styles.cardHead)).children(
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, tone === "success" && styles.dotSuccess, tone === "danger" && styles.dotDanger,
+				tone === "warning" && styles.dotWarning, tone === "info" && styles.dotInfo) }),
+			h.h4.attrs(sx(styles.cardTitle)).children(card.title),
+		),
+		card.text !== undefined && h.p.attrs(sx(styles.cardText)).children(card.text),
+		(card.fields ?? []).length > 0 && h.dl.attrs(sx(styles.fields)).children(
+			...(card.fields ?? []).map((f) => h.div.key(f.label).attrs(sx(styles.field)).children(
+				h.dt.attrs(sx(styles.fieldLabel)).children(f.label),
+				h.dd.attrs(sx(styles.fieldValue)).children(f.value),
+			)),
+		),
+		(card.actions ?? []).length > 0 && h.div.attrs(sx(styles.actions)).children(
+			...(card.actions ?? []).map((a) => action(h.button.key(a.id).attrs({ type: "button", ...sx(styles.action, a.primary === true && styles.primary) }), a.id).children(a.label)),
+		),
+		card.footer !== undefined && h.span.attrs(sx(styles.footer)).children(card.footer),
+	)
+}
