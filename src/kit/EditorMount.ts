@@ -99,6 +99,8 @@ export const EditorArgs = Schema.Struct({
 	placeholder: Schema.String,
 	emptyPlaceholder: Schema.String,
 	menuOpen: Schema.Boolean,
+	/** the trigger the component drew the menu for: while it differs from the Mount's, the menu is on its way */
+	trigger: Schema.NullOr(Trigger),
 	slash: Schema.Boolean,
 	mentions: Schema.Boolean,
 	/** a selection to put back, once per nonce (after a menu or toolbar edit); `slash` opens the block menu at it */
@@ -137,7 +139,8 @@ export type EditorReport =
 	  }
 	| { readonly _tag: "Selected"; readonly selection: Range | null }
 	| { readonly _tag: "Triggered"; readonly trigger: Trigger | null }
-	| { readonly _tag: "PressedMenuKey"; readonly key: MenuKey }
+	/** with the document as the person sees it, which the app may not have sent back yet */
+	| { readonly _tag: "PressedMenuKey"; readonly key: MenuKey; readonly blocks: ReadonlyArray<Block> }
 	| { readonly _tag: "PressedShortcut"; readonly shortcut: "link" | "toolbar" | "escape" }
 	| { readonly _tag: "OpenedLink"; readonly href: string }
 	| { readonly _tag: "OpenedMention"; readonly mention: MentionRef }
@@ -689,14 +692,22 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	const openBlockMenu = (id: string) => {
 		setHovered(id)
 		showGutter(true)
-		requestAnimationFrame(() => {
-			placeGutter()
-			const trigger = blockMenuTrigger()
-			if (trigger === null) return
-			// as Enter on the handle would: the menu opens with its first item active
-			trigger.focus({ preventScroll: true })
-			trigger.click()
-		})
+		// at once, so a key pressed right after reaches the menu rather than the text
+		const trigger = blockMenuTrigger()
+		if (trigger === null) return
+		trigger.focus({ preventScroll: true })
+		trigger.click()
+		// then into the menu, on its first item, as opening it from the keyboard would
+		let frames = 0
+		const land = () => {
+			const item = gutter()?.querySelector<HTMLElement>('[role="menu"] [role^="menuitem"]') ?? null
+			if (item === null) {
+				if (frames++ < 30) requestAnimationFrame(land)
+				return
+			}
+			if (document.activeElement === trigger) item.focus()
+		}
+		requestAnimationFrame(land)
 	}
 
 	// ---- database views, comment bubbles: the app's elements, placed over and beside the blocks ----
@@ -1419,7 +1430,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			}
 			return stop()
 		}
-		if (key.length === 1 && !mod && !event.altKey) {
+		// a shortcut with any modifier (Meta+/ off a Mac, Ctrl+/ on one) isn't typing
+		if (key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) {
 			// typing goes back to the text, at the end of the last chosen block
 			const last = chosen.at(-1)
 			clearBlocks()
@@ -1435,10 +1447,14 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const mod = isMac() ? event.metaKey : event.ctrlKey
 		const key = event.key
 		if (blockSel.length > 0 && blockKey(event, mod)) return
-		if (trigger !== null && args.menuOpen && !mod && (key === "ArrowDown" || key === "ArrowUp" || key === "Enter" || key === "Tab" || key === "Escape")) {
+		// The menu's keys go to the menu whenever there is a trigger the component hasn't caught up with
+		// yet: on a slow machine Enter can arrive before the menu is drawn, and the component, which
+		// has every earlier report in order, picks what the person typed for (or makes the new line).
+		const menuShown = trigger !== null && (args.menuOpen || JSON.stringify(args.trigger) !== JSON.stringify(trigger))
+		if (menuShown && !mod && (key === "ArrowDown" || key === "ArrowUp" || key === "Enter" || key === "Tab" || key === "Escape")) {
 			event.preventDefault()
 			if (key === "Escape") setTrigger(null)
-			report({ _tag: "PressedMenuKey", key })
+			report({ _tag: "PressedMenuKey", key, blocks: doc })
 			return
 		}
 		if (args.handles && !mod && event.key.length === 1 && blockSel.length === 0) {

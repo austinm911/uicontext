@@ -32,6 +32,7 @@ import {
 	offsetText,
 	paragraph,
 	plainText,
+	pressEnter,
 	Range,
 	rangeHasMark,
 	rangeHref,
@@ -195,7 +196,8 @@ export const EditorMessage = UiSchema.TaggedEnum({
 	EditedBlocks: { blocks: Schema.Array(Block), selection: Schema.NullOr(Range), change: Schema.optional(EditorChangeToken) },
 	MovedSelection: { selection: Schema.NullOr(Range) },
 	Triggered: { trigger: Schema.NullOr(Trigger) },
-	PressedMenuKey: { key: MenuKey },
+	/** `blocks`: the document as the person sees it, when the app hasn't sent the latest edit back yet */
+	PressedMenuKey: { key: MenuKey, blocks: Schema.optional(Schema.Array(Block)) },
 	PressedShortcut: { shortcut: Schema.Literals(["link", "toolbar", "escape"]) },
 	ClickedLink: { href: Schema.String },
 	ClickedMention: { mention: MentionRef },
@@ -974,7 +976,7 @@ const reportToMessage = (report: EditorReport): EditorMessage => {
 		case "Triggered":
 			return EditorMessage.Triggered({ trigger: report.trigger })
 		case "PressedMenuKey":
-			return EditorMessage.PressedMenuKey({ key: report.key })
+			return EditorMessage.PressedMenuKey({ key: report.key, blocks: report.blocks })
 		case "PressedShortcut":
 			return EditorMessage.PressedShortcut({ shortcut: report.shortcut })
 		case "OpenedLink":
@@ -1041,19 +1043,21 @@ export const Editor = Html.component({
 			const key = recentKey(item)
 			return [key, ...$.model.recent.filter((k) => k !== key)].slice(0, 5)
 		}
-		const pick = (index: number) => {
+		// the menu edits the document the person sees: a key can come before the app sends the
+		// latest typing back, and the `/query` must go with it
+		const pick = (index: number, blocks: ReadonlyArray<Block> = p.blocks) => {
 			const trigger = $.model.trigger
 			const item = menuItems(p, trigger, recentList())[index]
 			if (trigger === null || item === undefined || !editable(p)) return $.evolve({ trigger: null })
 			if (item._tag === "Mention") {
 				const { detail: _, ...ref } = item.option
-				const edit = insertMention(p.blocks, triggerRange(trigger), ref)
+				const edit = insertMention(blocks, triggerRange(trigger), ref)
 				return $.evolve({ trigger: null, select: putBack({ anchor: edit.caret, focus: edit.caret }), nonce: (n) => n + 1 }).emit(
 					changed(edit.blocks),
 				)
 			}
 			if (item._tag === "Command") {
-				const cleared = deleteRange(p.blocks, triggerRange(trigger))
+				const cleared = deleteRange(blocks, triggerRange(trigger))
 				return $.evolve({
 					trigger: null,
 					select: putBack({ anchor: cleared.caret, focus: cleared.caret }),
@@ -1063,7 +1067,7 @@ export const Editor = Html.component({
 					.emit(changed(cleared.blocks))
 					.emit(EditorEvents.ChoseCommand({ id: p.id, command: item.command.id, block: trigger.block }))
 			}
-			const edit = applyBlockType(p.blocks, trigger, item.item.type)
+			const edit = applyBlockType(blocks, trigger, item.item.type)
 			return $.evolve({
 				trigger: null,
 				select: putBack({ anchor: edit.caret, focus: edit.caret }),
@@ -1106,9 +1110,19 @@ export const Editor = Html.component({
 				// the Mount keeps the active option in view
 				const reveal = (active: number) => $.evolve({ active })
 				if (message.key === "Escape") return $.evolve({ trigger: null })
-				if (message.key === "ArrowDown") return reveal(count === 0 ? 0 : ($.model.active + 1) % count)
-				if (message.key === "ArrowUp") return reveal(count === 0 ? 0 : ($.model.active - 1 + count) % count)
-				return count === 0 ? $.evolve({ trigger: null }) : pick($.model.active)
+				const trigger = $.model.trigger
+				// nothing matches (the menu was never shown): Enter makes the new line it would have made
+				if (count === 0) {
+					if (message.key !== "Enter" || trigger === null || !editable(p)) return $.evolve({ trigger: null })
+					const end = triggerRange(trigger).focus
+					const edit = pressEnter(message.blocks ?? p.blocks, { anchor: end, focus: end })
+					return $.evolve({ trigger: null, select: putBack({ anchor: edit.caret, focus: edit.caret }), nonce: (n) => n + 1 }).emit(
+						changed(edit.blocks),
+					)
+				}
+				if (message.key === "ArrowDown") return reveal(($.model.active + 1) % count)
+				if (message.key === "ArrowUp") return reveal(($.model.active - 1 + count) % count)
+				return pick($.model.active, message.blocks ?? p.blocks)
 			}
 			case "HoveredBlock":
 				return $.model.hovered === message.block ? $.model : $.evolve({ hovered: message.block })
@@ -1367,6 +1381,7 @@ export const Editor = Html.component({
 							placeholder: p.placeholder ?? "Type '/' for commands",
 							emptyPlaceholder: p.emptyPlaceholder ?? "Write something, or press '/' for commands…",
 							menuOpen,
+							trigger: model.trigger,
 							slash: true,
 							mentions: p.mentions === true,
 							select: model.select,

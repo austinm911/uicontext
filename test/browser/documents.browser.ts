@@ -93,13 +93,18 @@ describe("block handles from the keyboard", () => {
 	it("opens the block menu with Mod+/ and turns the block into a heading", async () => {
 		const { held, caretIn } = await setupDoc()
 		caretIn("three")
-		await userEvent.keyboard("{Control>}/{/Control}")
-		await userEvent.keyboard("{Meta>}/{/Meta}")
-		await find(document, '[role="menu"]')
+		// the other platform's Mod+/ first: a shortcut never counts as typing
+		const mac = /Mac|iPhone|iPad/u.test(navigator.platform)
+		await userEvent.keyboard(mac ? "{Control>}/{/Control}" : "{Meta>}/{/Meta}")
+		await userEvent.keyboard(mac ? "{Meta>}/{/Meta}" : "{Control>}/{/Control}")
+		const active = () => document.activeElement
+		await until(() => active()?.closest('[role="menu"]') !== null, "the menu has focus")
 		// Turn into, then Heading 1 in its submenu
 		await userEvent.keyboard("{Home}{Enter}")
-		await find(document, '[role="menuitemradio"]')
-		await userEvent.keyboard("h{Enter}")
+		await until(() => active()?.getAttribute("role") === "menuitemradio", "the submenu has focus")
+		await userEvent.keyboard("h")
+		await until(() => active()?.textContent === "Heading 1", "Heading 1 is highlighted")
+		await userEvent.keyboard("{Enter}")
 		await until(() => held().endsWith("heading1:Three"), "the block is a heading")
 	})
 })

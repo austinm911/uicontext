@@ -131,6 +131,24 @@ describe("the block menu and the `/` menu", () => {
 		expect(bl[0]).toMatchObject({ _tag: "Type", item: { type: "bulleted" }, match: [0, 9] })
 	})
 
+	it("picks from the document the person sees, even before the app has sent the typing back", () =>
+		story({ ...props, blocks: [line("x", "")] }, (s) => {
+			// the app still holds an empty line; the Mount has "/bl" in it, and Enter comes with it
+			s.send(EditorMessage.Triggered({ trigger: { kind: "slash", block: "x", from: 0, query: "bl" } }))
+			s.send(EditorMessage.PressedMenuKey({ key: "Enter", blocks: [line("x", "/bl")] })).emitted(
+				EditorEvents.Changed({ id: "page", blocks: [{ id: "x", type: "bulleted", content: [] }] }),
+			)
+			// nothing matches: Enter makes the new line the person pressed it for
+			s.send(EditorMessage.Triggered({ trigger: { kind: "slash", block: "x", from: 0, query: "zzz" } }))
+			s.send(EditorMessage.PressedMenuKey({ key: "Enter", blocks: [line("x", "/zzz")] }))
+			const made = s.current.emitted[0]
+			expect(made?._tag === "Changed" ? made.blocks.map((b) => b.content.map((i) => i.text).join("")) : []).toEqual(["/zzz", ""])
+			s.emitted(made!)
+			expect(s.model.trigger).toBeNull()
+			expect(s.model.select?.range.anchor.offset).toBe(0)
+			expect(s.model.select?.range.anchor.block).not.toBe("x")
+		}))
+
 	it("shows the items picked lately first, under Recent, until something is typed", () => {
 		const items = menuItems(props, { kind: "slash", block: "a", from: 0, query: "" }, ["t:todo", "t:quote"])
 		expect(items.slice(0, 2).map((i) => [i.group, i.key])).toEqual([
