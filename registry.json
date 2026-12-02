@@ -4581,6 +4581,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/Toast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Toast.ts"
+        },
+        {
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
