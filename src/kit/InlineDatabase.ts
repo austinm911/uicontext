@@ -117,7 +117,7 @@ const styles = stylex.create({
 		gap: space.sm,
 		minWidth: 0,
 		maxWidth: "100%",
-		height: 30,
+		height: { default: 30, "@media (pointer: coarse)": 40 },
 		paddingInline: space.xs,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -330,7 +330,10 @@ export const InlineDatabase = Html.component({
 								.attrs({ id: titleId, type: "text", "aria-label": "Database name", ...sx(styles.titleInput) })
 								.value(model.draft)
 								.on("input", ({ value }) => InlineDatabaseMessage.UpdatedTitleDraft({ value }))
-								.on("keydown", ({ key }) => (key === "Enter" || key === "Escape" ? InlineDatabaseMessage.PressedTitleKey({ key }) : undefined))
+								.on("keydown", ({ key }) => (key === "Enter" || key === "Escape" ? InlineDatabaseMessage.PressedTitleKey({ key }) : undefined), {
+									// Enter would otherwise go on to click the title button that takes focus back, and reopen the field
+									preventDefault: true,
+								})
 								.on("blur", InlineDatabaseMessage.BlurredTitle())
 						: h.h3
 								.attrs({ id: titleId, ...sx(styles.heading) })
@@ -351,14 +354,15 @@ export const InlineDatabase = Html.component({
 							Menu(h, {
 								props: {
 									label: current?.label ?? "Views",
-									entries: p.views.map((v) => ({ _tag: "Item" as const, value: v.id, label: v.id === p.view ? `${v.label} ✓` : v.label })),
+									// the views are one choice: the menu marks the one shown, for sight and for screen readers
+									entries: [{ _tag: "Radio" as const, group: "view", value: p.view, options: p.views.map((v) => ({ value: v.id, label: v.label })) }],
 									emphasis: "ghost",
 									size: "sm",
 								},
 								onEmit: {
-									Picked: ({ value }) => InlineDatabaseMessage.PickedViewMenu({ view: value }),
+									Picked: () => undefined,
 									Toggled: () => undefined,
-									PickedRadio: () => undefined,
+									PickedRadio: ({ value }) => InlineDatabaseMessage.PickedViewMenu({ view: value }),
 								},
 							}),
 						),

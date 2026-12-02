@@ -86,3 +86,17 @@ on a large tree).
 | Read-only, dark theme | no controls; readable | — |
 
 Not done: ArrowUp from the body's first line doesn't return to the title (the editor doesn't know the title).
+
+## Inline Database (`src/kit/InlineDatabase.ts`)
+
+| Interaction | Result before | Fix |
+| --- | --- | --- |
+| Tab to the views, ArrowRight ×2, End, Home | switches views as focus moves; wraps | — |
+| Click the title, type, Enter | **the field reopened at once**: Enter went on to click the title button that took focus back | Enter and Escape are cancelled in the field's keydown |
+| Enter on the title button, type `X`, Enter; Escape | renames, focus back on the title; Escape keeps the old name | — |
+| Six views in a 416px column | views fold into one menu (container query) | — |
+| 390px, tap the views menu, tap "By stage" | the shown view was marked by a "✓" typed into its label | a radio group: `menuitemradio` with `aria-checked` |
+| 390px touch sizes | title 30px | title 40px on coarse pointers |
+| Loading and empty views | the last view stays dimmed while loading; an empty view says so and offers New ticket | — |
+
+Not fixed: the views menu trigger is the shared Menu button, 28px tall on touch (the Button family's sizes).
