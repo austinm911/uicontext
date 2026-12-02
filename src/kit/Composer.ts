@@ -324,7 +324,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 1,
 		// a 20px dot looks right on the card; a finger gets 40px around it
-		"::after": { content: '""', position: "absolute", inset: { default: -4, "@media (pointer: coarse)": -10 } },
+		"::after": { content: '""', position: "absolute", inset: -10 },
 	},
 	// a round ink button with an arrow, the shape people know from chat apps; Stop takes its place
 	send: {
