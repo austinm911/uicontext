@@ -21,7 +21,8 @@ export async function run({ page }) {
 	const archive = { id, action: "ClickedAction", input: { action: "archive" }, target: { selected: ["row"] } }
 	const request = execute([archive])
 	const dialog = page.getByRole("alertdialog")
-	await dialog.waitFor()
+	// the top-layer <dialog> is a frame with no box of its own: wait for what it shows
+	await dialog.getByRole("heading", { level: 2 }).waitFor()
 	const title = await dialog.getByRole("heading", { level: 2 }).textContent()
 	if (title !== "Archive selected") {
 		await dialog.getByRole("button", { name: "Deny" }).click()
