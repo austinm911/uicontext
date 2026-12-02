@@ -70,6 +70,8 @@ const styles = stylex.create({
 	emptyActions: { display: "flex", gap: space.md, marginTop: space.sm },
 	banner: {
 		display: "flex",
+		// the actions drop under the sentence when the banner is too narrow for both
+		flexWrap: "wrap",
 		alignItems: "flex-start",
 		gap: space.lg,
 		paddingBlock: space.lg,
@@ -94,10 +96,10 @@ const styles = stylex.create({
 	markWarning: { backgroundColor: color.warning },
 	markInfo: { backgroundColor: color.info },
 	markNeutral: { backgroundColor: color.muted },
-	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
+	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, flexBasis: "14rem", minWidth: 0 },
 	sentence: { margin: 0, fontWeight: 500 },
 	nextStep: { margin: 0, color: color.muted },
-	actions: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0 },
+	actions: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, marginInlineStart: "auto" },
 	link: { textDecoration: "none" },
 })
 

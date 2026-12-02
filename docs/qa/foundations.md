@@ -207,3 +207,14 @@ Tests: `test/search.test.ts` (“lists recent searches in an empty field…”).
 | Docs | usage showed only `createAppTheme` | Themes usage adds the appearance picker and `ChangeScheme`; App Setup usage says where `schemeScript` goes |
 
 Tests: `test/browser/scheme.browser.ts`, `test/app-theme.test.ts`. Migration noted in `docs/migration.md` (“Foundations pass”).
+
+## states (Empty State, Skeleton, Error Banner)
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Error banner at 300px | Sentence squeezed into a narrow column beside its button | The banner wraps: the actions drop under the sentence, aligned to the end. `src/kit/States.ts` |
+| Failed → Try again | Skeleton while retrying (`aria-busy`), then the banner again; announced as an alert | — |
+| No access → Request access | Announced politely (status), neutral tone, says who to ask | — |
+| Empty → Run now | Empty state names the next action | — |
+| Docs | Gallery only | `states/` folder: one panel cycling loading, empty, failed and no access, with working actions |
+| App Bootstrap sign-in: submit empty, then a bad email | The browser's own bubble, no inline error | Not fixed here: the sign-in form belongs to the Sign-in item (another family) |
