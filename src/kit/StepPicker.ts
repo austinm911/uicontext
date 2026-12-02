@@ -1,7 +1,7 @@
-import { Component, UiSchema } from "@effect/ui"
+import { Component, Mount, UiSchema } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
@@ -55,6 +55,8 @@ export const StepPickerProps = Schema.Struct({
 	recent: Schema.optional(Schema.Array(Schema.String)),
 	/** `loading` shows placeholder rows while the catalog loads */
 	status: Schema.optional(Schema.Literals(["loading", "ready"])),
+	/** move focus to the search box when it appears, as when a step was just added */
+	autoFocus: Schema.optional(Schema.Boolean),
 	/** the search box's label; "Search apps" by default */
 	label: Schema.optional(Schema.String),
 	/** the id agents know this picker by; `step-picker` by default */
@@ -173,6 +175,12 @@ const activeOf = (m: StepPickerModel, p: StepPickerProps) => {
 	return enabled.find((o) => o.key === m.active) ?? enabled[0]
 }
 
+/** Focuses the search box as the picker appears. */
+const FocusSearch = Mount.make("StepPicker.FocusSearch", { args: { focus: Schema.Boolean } }, (node: HTMLInputElement, args) =>
+	Effect.sync(() => {
+		if (args.focus) node.focus({ preventScroll: true })
+	}).pipe(Effect.as(Component.noop)),
+)
 const OptionRef = Html.ref("StepPicker.option", "li")
 const SearchRef = Html.ref("StepPicker.search", "input")
 const silent = () => Component.noop
@@ -544,6 +552,7 @@ export const StepPicker = Html.component({
 						),
 					h.input
 						.ref(SearchRef)
+						.onMount(FocusSearch({ focus: p.autoFocus === true }))
 						.attrs({
 							type: "search",
 							role: "combobox",

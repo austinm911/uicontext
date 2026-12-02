@@ -421,6 +421,8 @@ const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: ReadonlyMap<st
 			},
 		}),
 		can: ["test", "connect", "rename", "change"],
+		// a step just added opens on the catalog, ready to type
+		...(step.app === "" ? { autoFocus: true } : {}),
 		outcome: model.connecting === step.id ? { _tag: "Pending", request: "connect" } : null,
 	}
 }

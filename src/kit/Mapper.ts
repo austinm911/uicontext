@@ -168,6 +168,8 @@ export const StepConfiguratorProps = Schema.Struct({
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	/** the id agents know this step by; `step:<id>` by default */
 	agentId: Schema.optional(Schema.String),
+	/** move focus to the catalog's search when it shows, as for a step just added */
+	autoFocus: Schema.optional(Schema.Boolean),
 })
 export type StepConfiguratorProps = typeof StepConfiguratorProps.Type
 
@@ -1616,6 +1618,7 @@ export const StepConfigurator = Html.component({
 										...(catalog.recent === undefined ? {} : { recent: catalog.recent }),
 										agentId: `${p.agentId ?? `step:${p.id}`}:picker`,
 										label: catalog.for === "trigger" ? "Search triggers" : "Search apps",
+										autoFocus: model.changing || p.autoFocus === true,
 									},
 									onEmit: {
 										Picked: ({ app, event }) => StepConfiguratorMessage.PickedStepPicker({ app, event }),

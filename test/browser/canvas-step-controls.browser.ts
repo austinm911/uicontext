@@ -73,7 +73,7 @@ it.each(["light", "dark"] as const)("keeps a protected step selectable and a sib
 		await expect.element(step).toHaveAttribute("aria-pressed", "true")
 		expect(read()).toEqual([{ _tag: "RequestedSelect", step: "fixed" }])
 		expect(root.querySelector('button[aria-label="Move 3. List members"]')).toBeNull()
-		expect(root.querySelector('button[aria-label="Remove 3. List members"]')).toBeNull()
+		expect(root.querySelector('button[aria-label="Actions for 3. List members"]')).toBeNull()
 		const row = await find<HTMLLIElement>(root, 'li:has(button[aria-label="Action 3. List members"])')
 		expect(row.draggable).toBe(false)
 		const picture = await find<HTMLImageElement>(row, "img")
@@ -107,7 +107,8 @@ it.each(["light", "dark"] as const)("keeps a protected step selectable and a sib
 		expect(read().filter((event) => event._tag === "RequestedMove").at(-1)).toEqual(
 			{ _tag: "RequestedMove", path: "root", from: 1, to: 2 },
 		)
-		await page.getByRole("button", { name: "Remove 4. Write record" }).click()
+		await page.getByRole("button", { name: "Actions for 4. Write record" }).click()
+		await page.getByRole("menuitem", { name: "Delete" }).click()
 		const confirm = await find<HTMLButtonElement>(root, 'dialog:popover-open button:last-child')
 		// the dialog moves focus to its first button as it opens; take it from there
 		await until(
@@ -126,9 +127,10 @@ it.each(["light", "dark"] as const)("keeps a protected step selectable and a sib
 it.each(["light", "dark"] as const)("blocks an open removal confirmation after a step locks in %s", async (appearance) => {
 	const { root, dispose } = mount(Host, { appearance, locked: false })
 	try {
-		await page.getByRole("button", { name: "Remove 3. List members" }).click()
-		const dialog = page.getByRole("dialog", { name: "Remove “3. List members”?" })
-		const confirm = dialog.getByRole("button", { name: "Remove", exact: true })
+		await page.getByRole("button", { name: "Actions for 3. List members" }).click()
+		await page.getByRole("menuitem", { name: "Delete" }).click()
+		const dialog = page.getByRole("dialog", { name: "Delete “3. List members”?" })
+		const confirm = dialog.getByRole("button", { name: "Delete", exact: true })
 		await expect.element(confirm).toBeEnabled()
 		const button = await find<HTMLButtonElement>(root, "#lock")
 		button.click()
