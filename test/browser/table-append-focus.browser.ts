@@ -40,8 +40,8 @@ const Host = Html.component({
 				props: {
 					label: "Projects",
 					title: { label: "Name", editable: true },
-					items: [{ id: "project", title: "First project", values: { stage: "draft", priority: "high" } }],
-					properties: model.added
+					records: [{ id: "project", title: "First project", values: { stage: "draft", priority: "high" } }],
+					fields: model.added
 						? [
 								{ key: "stage", label: "Stage", kind: "text" },
 								{ key: "priority", label: "Priority", kind: "text" },
@@ -55,9 +55,9 @@ const Host = Html.component({
 					RequestedOpen: () => undefined,
 					RequestedAction: () => undefined,
 					RequestedCreate: () => undefined,
-					RequestedSort: () => undefined,
+					RequestedView: () => undefined,
+					RequestedReorder: () => undefined,
 					RequestedCellAction: () => undefined,
-					ResizedColumn: () => undefined,
 					RequestedColumnAction: () => undefined,
 					Selected: () => undefined,
 				},

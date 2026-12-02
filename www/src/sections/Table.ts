@@ -2,16 +2,20 @@ import { Command, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
-import { Item, Outcome, type Property, Sort, Value } from "../../../src/kit/Property.ts"
+import { Button } from "../../../src/Button.ts"
+import { type FieldShortcut, View, type ViewInput, viewOf } from "../../../src/domain/Record.ts"
+import { Item, Outcome, type Property, Value } from "../../../src/kit/Property.ts"
+import { collectionKeymap, KeymapLegend } from "../../../src/kit/RecordKeys.ts"
 import { Table } from "../../../src/kit/Table.ts"
+import { SegmentedControl } from "../../../src/SegmentedControl.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, radius } from "../../../src/tokens.stylex.ts"
+import { Toaster } from "../../../src/Toast.ts"
+import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
-import { editedRows, people } from "./List.ts"
 
-// K-TABLE with two thousand rows: typed columns, an editable title, a computed column, and a
-// column an agent fills. A pretend server answers each edit after a moment and refuses one rule
-// (a negative budget); "Run agent" fills a cell after a pause.
+// The Data Grid over a CRM base: five hundred companies with a field of every kind. A pretend
+// server answers each edit after a moment and refuses one rule (a won company can't be marked
+// lost), so the cell goes back and a toast says why. "Run agent" fills a cell after a pause.
 
 const TableSectionMessage = UiSchema.TaggedEnum({
 	RequestedEditTable: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
@@ -22,12 +26,13 @@ const TableSectionMessage = UiSchema.TaggedEnum({
 		value: Value,
 		refused: Schema.NullOr(Schema.String),
 	},
-	RequestedSortTable: { sort: Schema.NullOr(Sort) },
+	RequestedViewTable: { view: View },
 	RequestedCellActionTable: { item: Schema.String, key: Schema.String },
 	CompletedAgentRun: { item: Schema.String, key: Schema.String },
 	RequestedActionTable: { action: Schema.String, items: Schema.Array(Schema.String) },
-	RequestedCreateTable: { group: Schema.optional(Schema.NullOr(Schema.String)) },
+	RequestedCreateTable: { group: Schema.optional(Schema.String) },
 	ChoseTableGrouping: { group: Schema.String },
+	ClickedShowAllFields: {},
 	ClickedTableLoading: {},
 	ClickedTableReadOnly: {},
 })
@@ -43,128 +48,231 @@ const AnswerEditTable = Command.make(
 			refused: Schema.NullOr(Schema.String),
 		},
 	},
-	(args) => Effect.sleep("500 millis").pipe(Effect.as(TableSectionMessage.CompletedAnswerEditTable(args))),
+	(args) => Effect.sleep("450 millis").pipe(Effect.as(TableSectionMessage.CompletedAnswerEditTable(args))),
 )
 
 const RunAgent = Command.make("RunAgent", { args: { item: Schema.String, key: Schema.String } }, (args) =>
 	Effect.sleep("1400 millis").pipe(Effect.as(TableSectionMessage.CompletedAgentRun(args))),
 )
 
-const properties: ReadonlyArray<Property> = [
+// --- the sample base -------------------------------------------------------------------------------
+
+const owners = [
+	["maya", "Maya Okafor"],
+	["jonas", "Jonas Lindqvist"],
+	["priya", "Priya Raman"],
+	["theo", "Theo Marchetti"],
+	["ana", "Ana Ribeiro"],
+] as const
+
+const contactNames = [
+	"Mina Park",
+	"Owen Diaz",
+	"Leah Whitford",
+	"Samir Haddad",
+	"Clara Novak",
+	"Dev Malhotra",
+	"Ines Carvalho",
+	"Tomás Herrera",
+	"Hana Sato",
+	"Elliot Brandt",
+	"Rosa Delgado",
+	"Kofi Mensah",
+	"Freya Holm",
+	"Arjun Iyer",
+	"Lucia Moretti",
+	"Ben Adler",
+]
+
+const fields: ReadonlyArray<Property> = [
 	{
 		key: "stage",
 		label: "Stage",
 		kind: "select",
+		description: "Where the account is in the pipeline",
 		options: [
-			{ value: "idea", label: "Idea", tone: "gray" },
-			{ value: "planned", label: "Planned", tone: "indigo" },
-			{ value: "building", label: "Building", tone: "yellow" },
-			{ value: "launched", label: "Launched", tone: "green" },
-			{ value: "paused", label: "Paused", tone: "red" },
+			{ value: "lead", label: "Lead", tone: "gray" },
+			{ value: "qualified", label: "Qualified", tone: "blue" },
+			{ value: "trial", label: "Trial", tone: "purple" },
+			{ value: "negotiation", label: "Negotiation", tone: "orange" },
+			{ value: "won", label: "Won", tone: "green" },
+			{ value: "lost", label: "Lost", tone: "red" },
 		],
 	},
-	{ key: "owner", label: "Owner", kind: "person", empty: "", options: people },
 	{
-		key: "tags",
-		label: "Tags",
-		kind: "multiSelect",
-		options: [
-			{ value: "web", label: "Web", tone: "blue" },
-			{ value: "mobile", label: "Mobile", tone: "green" },
-			{ value: "api", label: "API", tone: "orange" },
-		],
+		key: "owner",
+		label: "Owner",
+		kind: "person",
+		options: owners.map(([value, label]) => ({
+			value,
+			label,
+			glyph: { _tag: "Person" as const, id: value, name: label, agent: false },
+		})),
 	},
-	{ key: "due", label: "Due", kind: "date" },
-	{ key: "budget", label: "Budget", kind: "number" },
-	{ key: "days", label: "Days left", kind: "number", readOnly: "Computed from Due" },
-	{ key: "summary", label: "Summary", kind: "text" },
-	{ key: "site", label: "Site", kind: "url" },
-	{ key: "shipped", label: "Shipped", kind: "checkbox" },
+	{ key: "arr", label: "ARR", kind: "number", format: { style: "currency", currency: "USD", decimals: 0 } },
+	{ key: "probability", label: "Win probability", kind: "number", format: { style: "percent", decimals: 0 } },
+	{ key: "rating", label: "Rating", kind: "rating", max: 5 },
+	{ key: "website", label: "Website", kind: "url" },
+	{ key: "email", label: "Email", kind: "email" },
+	{ key: "phone", label: "Phone", kind: "phone" },
+	{ key: "files", label: "Contract files", kind: "attachment" },
+	{
+		key: "contact",
+		label: "Primary contact",
+		kind: "relation",
+		relation: { target: "Contacts", multiple: false },
+		options: contactNames.map((label, i) => ({ value: `ct${i + 1}`, label })),
+	},
+	{
+		key: "deals",
+		label: "Open deals",
+		kind: "rollup",
+		result: "number",
+		format: { style: "integer" },
+		rollup: { relation: "deals", field: "status", aggregate: "count" },
+	},
+	{
+		key: "health",
+		label: "Health",
+		kind: "formula",
+		result: "text",
+		formula: 'if(prop("Win probability") > 0.6, "Healthy", if(prop("ARR") > 0, "Watch", "At risk"))',
+	},
+	{ key: "summary", label: "Account summary", kind: "text" },
+	{ key: "renewal", label: "Renewal", kind: "date" },
+	{ key: "champion", label: "Champion", kind: "checkbox" },
 ]
 
-const names = [
-	"Checkout redesign",
-	"Onboarding emails",
-	"Search ranking",
-	"Partner API",
-	"Billing migration",
-	"Mobile offline mode",
-	"Status page",
-	"Usage dashboard",
-	"Data export",
+const companyNames = [
+	"Northwind Labs",
+	"Bluefin Freight",
+	"Harbor & Pine",
+	"Quartzline Health",
+	"Copperleaf Studio",
+	"Meridian Analytics",
+	"Alder Robotics",
+	"Saltmarsh Foods",
+	"Brightwater Energy",
+	"Kestrel Logistics",
+	"Juniper Learning",
+	"Ironbark Supply",
+	"Lumen Optics",
+	"Fernhill Insurance",
+	"Tidewell Marine",
+	"Granite Peak Legal",
+	"Oriole Payments",
+	"Cobalt Ridge Mining",
+	"Willowmere Hotels",
+	"Pinecrest Clinics",
 ]
 
 const summaries = [
-	"Rebuilds the checkout in three steps; the payment step is the risk.",
-	"Five emails over two weeks, each tied to a setup step.",
-	"Ranks by recency and team; needs an index rebuild.",
+	"Expanding to three regions next quarter; procurement wants a security review first.",
+	"Champion moved teams. New sponsor is the VP of Operations.",
+	"Pilot with the data team went well; asking for SSO before rollout.",
 ]
 
-const rows = (count: number): ReadonlyArray<Item> =>
+const stages = ["lead", "qualified", "trial", "negotiation", "won", "lost"]
+const files = ["master-services-agreement.pdf", "order-form-2026.pdf", "security-review.docx", "pricing.xlsx"]
+
+const slug = (name: string) =>
+	name
+		.toLowerCase()
+		.replace(/&/gu, "and")
+		.replace(/[^a-z0-9]+/gu, "-")
+		.replace(/^-|-$/gu, "")
+
+const companies = (count: number): ReadonlyArray<Item> =>
 	Array.from({ length: count }, (_, i) => {
 		const n = i + 1
-		const kind = i % 6
+		const base = companyNames[i % companyNames.length]!
+		const name = i < companyNames.length ? base : `${base} ${["West", "East", "North", "South", "Europe", "APAC"][Math.floor(i / companyNames.length) % 6]!}`
+		const stage = stages[(i * 7) % stages.length]!
+		const site = slug(base)
+		const probability = stage === "won" ? 1 : stage === "lost" ? 0 : ((i * 13) % 9) / 10 + 0.1
 		const summary =
-			kind === 0 || kind === 3
-				? { value: summaries[i % 3]!, cell: { setBy: { label: "Summary agent", agent: true } } }
-				: kind === 1
+			i % 5 === 0
+				? { value: summaries[i % 3]!, cell: { setBy: { label: "Account agent", agent: true } } }
+				: i % 5 === 1
 					? { value: null, cell: { action: { id: "run", label: "Run agent" } } }
-					: kind === 2
+					: i % 5 === 2
 						? {
 								value: summaries[(i + 1) % 3]!,
-								cell: {
-									setBy: { label: "Summary agent", agent: true },
-									status: "outdated" as const,
-									note: "Inputs changed",
-								},
+								cell: { setBy: { label: "Account agent", agent: true }, status: "outdated" as const, note: "New call notes" },
 							}
-						: kind === 4
-							? {
-									value: null,
-									cell: { status: "error" as const, note: "No credits left", action: { id: "run", label: "Retry" } },
-								}
-							: { value: "Written by hand.", cell: { note: "Edited by a person: automatic runs skip this cell" } }
+						: i % 5 === 3
+							? { value: null, cell: { status: "error" as const, note: "No credits left", action: { id: "run", label: "Retry" } } }
+							: { value: "Renewal owner confirmed on the last call.", cell: { note: "Edited by a person: automatic runs skip this cell" } }
 		return {
-			id: `p${n}`,
-			title: `${names[i % names.length]!}${i >= names.length ? ` ${Math.floor(i / names.length) + 1}` : ""}`,
+			id: `co${n}`,
+			prefix: `CO-${n}`,
+			title: name,
 			values: {
-				stage: ["idea", "planned", "building", "launched", "paused"][(i * 3) % 5]!,
-				owner: people[i % people.length]!.value,
-				tags: [["web"], ["api", "web"], [], ["mobile"]][i % 4]!,
-				due: `2026-12-${String((i % 28) + 1).padStart(2, "0")}`,
-				budget: ((i * 37) % 90) * 500 + 1500,
-				days: (i % 28) + 2,
+				stage,
+				owner: owners[i % owners.length]![0],
+				arr: i % 11 === 6 ? null : ((i * 37) % 90) * 2500 + 12000,
+				probability,
+				rating: (i * 3) % 6,
+				website: i % 4 === 3 ? null : `https://${site}.example.com`,
+				email: `accounts@${site}.example.com`,
+				phone: `+1 (415) 555-${String(1000 + ((i * 271) % 9000)).padStart(4, "0")}`,
+				files: i % 3 === 0 ? [] : files.slice(i % 2, (i % 2) + 1 + (i % 3)).map((f) => `https://files.example.com/${site}/${f}`),
+				contact: i % 9 === 4 ? null : `ct${(i % contactNames.length) + 1}`,
+				deals: (i * 5) % 4,
+				health: probability > 0.6 ? "Healthy" : probability > 0 ? "Watch" : "At risk",
 				summary: summary.value,
-				site: i % 3 === 0 ? `https://example.com/p/${n}` : null,
-				shipped: i % 5 === 0,
+				renewal: `2027-${String((i % 12) + 1).padStart(2, "0")}-${String((i % 27) + 1).padStart(2, "0")}`,
+				champion: i % 3 === 1,
 			},
 			cells: Object.fromEntries(
 				[
 					["summary", summary.cell],
+					// a formula that can't compute for this row
+					i % 17 === 8 && ["health", { status: "error", note: "Division by zero: ARR is empty" }],
 					i % 7 === 0 && ["owner", { setBy: { label: "Imported from the CSV", agent: false } }],
-					i === 3 && ["budget", { locked: "Only Ada can edit Budget" }],
+					i === 3 && ["arr", { locked: "Only Maya can edit ARR" }],
 				].filter((e) => e !== false),
 			),
 		}
 	})
 
-const tableItems = rows(2000)
-const tableItemsById = new Map(tableItems.map((i) => [i.id, i]))
-const tableRows = editedRows(tableItems)
+const sample = companies(500)
+const sampleById = new Map(sample.map((i) => [i.id, i]))
 
-/** The Model's `edited` with one row changed, starting from its current state; an unknown id changes nothing. */
+/** The sample with the demo's edits applied; the same array while nothing changed. */
+const rowsOf = (() => {
+	let last: { edited: unknown; added: unknown; rows: ReadonlyArray<Item> } | null = null
+	return (edited: Readonly<Record<string, Item>>, added: ReadonlyArray<Item>) => {
+		if (last !== null && last.edited === edited && last.added === added) return last.rows
+		const rows = [...sample.map((i) => edited[i.id] ?? i), ...added.map((i) => edited[i.id] ?? i)]
+		last = { edited, added, rows }
+		return rows
+	}
+})()
+
 const editRow = (
 	model: { readonly edited: Readonly<Record<string, Item>>; readonly added: ReadonlyArray<Item> },
 	item: string,
 	change: (row: Item) => Item,
 ): Readonly<Record<string, Item>> => {
-	const row = model.edited[item] ?? tableItemsById.get(item) ?? model.added.find((i) => i.id === item)
+	const row = model.edited[item] ?? sampleById.get(item) ?? model.added.find((i) => i.id === item)
 	return row === undefined ? model.edited : { ...model.edited, [item]: change(row) }
+}
+
+const shortcuts: ReadonlyArray<FieldShortcut & { readonly label: string }> = [
+	{ key: "s", field: "stage", label: "Stage" },
+	{ key: "o", field: "owner", label: "Owner" },
+]
+
+const initialView: ViewInput = {
+	sort: [],
+	hidden: ["phone", "renewal"],
+	widths: { title: 210, summary: 260, probability: 140, deals: 140 },
 }
 
 const styles = stylex.create({
 	frame: {
-		height: 460,
+		height: 500,
 		overflow: "hidden",
 		borderRadius: radius.lg,
 		borderWidth: 1,
@@ -172,6 +280,10 @@ const styles = stylex.create({
 		borderColor: color.line,
 		backgroundColor: color.panel,
 	},
+	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
+	spacer: { flexGrow: 1 },
+	status: { color: color.muted, fontSize: font.sm },
+	keys: { maxWidth: 560 },
 })
 
 export const TableSection = Html.component({
@@ -182,18 +294,30 @@ export const TableSection = Html.component({
 		/** the rows the person added, after the sample's, as first made */
 		added: Schema.Array(Item),
 		outcomes: Schema.Array(Outcome),
-		sort: Schema.NullOr(Sort),
+		view: View,
 		ran: Schema.String,
 		loading: Schema.Boolean,
 		readOnly: Schema.Boolean,
-		group: Schema.String,
 	}),
 	message: TableSectionMessage,
 }).make({
-	init: () => ({ edited: {}, added: [], outcomes: [], sort: null, ran: "", loading: false, readOnly: false, group: "" }),
+	init: () => ({
+		edited: {},
+		added: [],
+		outcomes: [],
+		view: viewOf(initialView),
+		ran: "",
+		loading: false,
+		readOnly: false,
+	}),
 	update: {
 		RequestedEditTable: ($, { request, item, key, value }) => {
-			const refused = key === "budget" && typeof value === "number" && value < 0 ? "A budget can't be negative." : null
+			const row = $.model.edited[item] ?? sampleById.get(item) ?? $.model.added.find((i) => i.id === item)
+			// the server's one rule
+			const refused =
+				key === "stage" && value === "lost" && row?.values.stage === "won"
+					? "A won company can't be marked Lost; reopen its deal first."
+					: null
 			return $.run(AnswerEditTable.make({ request, item, key, value, refused }))
 		},
 		CompletedAnswerEditTable: ($, { request, item, key, value, refused }) =>
@@ -211,7 +335,7 @@ export const TableSection = Html.component({
 						outcomes: (o) => [...o.slice(-20), { _tag: "Accepted" as const, request }],
 					})
 				: $.evolve({ outcomes: (o) => [...o.slice(-20), { _tag: "Refused" as const, request, reason: refused }] }),
-		RequestedSortTable: ($, { sort }) => $.evolve({ sort }),
+		RequestedViewTable: ($, { view }) => $.evolve({ view }),
 		RequestedCellActionTable: ($, { item, key }) =>
 			$.evolve({
 				edited: editRow($.model, item, (i) => ({ ...i, cells: { ...i.cells, [key]: { status: "generating" as const } } })),
@@ -221,102 +345,117 @@ export const TableSection = Html.component({
 				edited: editRow($.model, item, (i) => ({
 					...i,
 					values: { ...i.values, [key]: summaries[i.title.length % 3]! },
-					cells: {
-						...i.cells,
-						[key]: { setBy: { label: "Summary agent", agent: true }, changed: "Summary agent" },
-					},
+					cells: { ...i.cells, [key]: { setBy: { label: "Account agent", agent: true }, changed: "Account agent" } },
 				})),
 			}),
-		RequestedActionTable: ($, { action, items }) => $.evolve({ ran: `${action} on ${items.length} rows` }),
+		RequestedActionTable: ($, { action, items }) =>
+			$.evolve({ ran: items.length === 0 ? action : `${action} on ${items.length} ${items.length === 1 ? "company" : "companies"}` }),
 		RequestedCreateTable: ($, { group }) =>
 			$.evolve({
 				added: (added) => [
 					...added,
 					{
-						id: `new${tableItems.length + added.length}`,
+						id: `new${sample.length + added.length}`,
+						prefix: `CO-${sample.length + added.length + 1}`,
 						title: "",
-						values: group === undefined || group === null || $.model.group === "" ? {} : { [$.model.group]: group },
+						values: group === undefined || $.model.view.groupBy === null ? {} : { [$.model.view.groupBy]: group },
 					},
 				],
-				ran: group === undefined || group === null ? "Added a row at the end" : `Added a row in ${group}`,
+				ran: group === undefined ? "Added a company at the end" : `Added a company in ${group === "" ? "the empty group" : group}`,
 			}),
-		ChoseTableGrouping: ($, { group }) => $.evolve({ group }),
+		ChoseTableGrouping: ($, { group }) => $.evolve({ view: (v) => ({ ...v, groupBy: group === "" ? null : group }) }),
+		ClickedShowAllFields: ($) => $.evolve({ view: (v) => ({ ...v, hidden: [] }) }),
 		ClickedTableLoading: ($) => $.evolve({ loading: (l) => !l }),
 		ClickedTableReadOnly: ($) => $.evolve({ readOnly: (r) => !r }),
 	},
 	view: (h, model) =>
 		Section(h, {
-			title: "Table",
+			title: "Data Grid",
 			kit: "K-TABLE",
-			note: "A grid: arrows move between cells and the header, Enter or F2 edits, typing starts an edit, Delete clears, Tab saves and moves on, Mod+C copies, and pasting tab-separated text fills a block. Click a header to sort. Press Shift+F10 on a focused header to open column actions. Resize by dragging a column edge or pressing Alt+Left or Alt+Right on the header. ✦ marks a cell an agent filled. A negative budget is refused and the cell goes back.",
+			note: "A CRM base of 500 companies with a field of every kind. Arrows, j and k move; x selects; Space peeks; s and o change Stage and Owner on the focused or selected rows. Enter or F2 edits, typing starts an edit, Delete clears, Tab saves and moves on, Mod+C copies, and pasting tab-separated text fills a block. Click a header to sort (Shift+click adds a second key), drag a column edge to resize, and use a header's menu to hide a field: each asks for a new view. Rollups and formulas are read-only; one formula fails on some rows. Marking a won company Lost is refused: the old value comes back and a toast says why.",
 			children: [
-				h.div.attrs(sx(gallery.row)).children(
-					h.label.attrs(sx(gallery.note)).children(
-						"Group by ",
-						h.select
-							.value(model.group)
-							.on("change", ({ value }) => TableSectionMessage.ChoseTableGrouping({ group: value }))
-							.children(
-								h.option.attrs({ value: "" }).children("Nothing"),
-								h.option.attrs({ value: "stage" }).children("Stage"),
-								h.option.attrs({ value: "owner" }).children("Owner"),
-							),
-					),
-					h.button
-						.attrs({ type: "button" })
+				h.div.attrs(sx(styles.toolbar)).children(
+					SegmentedControl(h, {
+						label: "Group by",
+						size: "sm",
+						value: model.view.groupBy ?? "",
+						options: [
+							{ value: "", label: "No grouping" },
+							{ value: "stage", label: "Stage" },
+							{ value: "owner", label: "Owner" },
+						],
+						onPick: (group) => TableSectionMessage.ChoseTableGrouping({ group }),
+					}),
+					model.view.hidden.length > 0 &&
+						Button(h, { size: "sm", emphasis: "ghost" })
+							.on("click", TableSectionMessage.ClickedShowAllFields())
+							.children(`Show ${model.view.hidden.length} hidden ${model.view.hidden.length === 1 ? "field" : "fields"}`),
+					h.span.attrs(sx(styles.spacer)),
+					Button(h, { size: "sm", emphasis: "outline" })
 						.on("click", TableSectionMessage.ClickedTableLoading())
 						.children(model.loading ? "Show rows" : "Show loading"),
-					h.button
-						.attrs({ type: "button" })
+					Button(h, { size: "sm", emphasis: "outline" })
 						.on("click", TableSectionMessage.ClickedTableReadOnly())
 						.children(model.readOnly ? "Make editable" : "View as a viewer"),
-					model.ran !== "" && h.span.attrs(sx(gallery.note)).children(`Requested: ${model.ran}`),
 				),
-				h.div.attrs(sx(styles.frame)).children(
-					Table(h, {
-						props: {
-							label: "Projects",
-							groupBy: model.group === "" ? null : model.group,
-							agentId: "gallery-projects",
-							items: tableRows(model.edited, model.added),
-							properties,
-							title: { label: "Project", editable: true, width: 160 },
-							sort: model.sort,
-							actions: [
-								{ id: "duplicate", label: "Duplicate" },
-								{ id: "trash", label: "Delete", tone: "danger", consequential: true },
-							],
-							create: "Add a project",
-							openable: true,
-							resizable: true,
-							addColumn: "Add a field",
-							columnActions: [
-								{ id: "edit", label: "Edit field" },
-								{ id: "hide", label: "Hide field" },
-								{ id: "delete", label: "Delete field", tone: "danger", consequential: true },
-							],
-							loading: model.loading,
-							outcomes: model.outcomes,
-							readOnly: model.readOnly ? "You can view this table, not edit it." : undefined,
-						},
-						onEmit: {
-							RequestedEdit: (e) => TableSectionMessage.RequestedEditTable(e),
-							RequestedSort: ({ sort }) => TableSectionMessage.RequestedSortTable({ sort }),
-							RequestedCellAction: ({ item, key }) => TableSectionMessage.RequestedCellActionTable({ item, key }),
-							RequestedAction: ({ action, items }) => TableSectionMessage.RequestedActionTable({ action, items }),
-							RequestedCreate: ({ group }) => TableSectionMessage.RequestedCreateTable({ group }),
-							RequestedOpen: ({ item }) =>
-								TableSectionMessage.RequestedActionTable({ action: `open ${item}`, items: [item] }),
-							ResizedColumn: () => undefined,
-							RequestedAddColumn: () => TableSectionMessage.RequestedActionTable({ action: "add a field", items: [] }),
-							RequestedColumnAction: ({ key, action }) =>
-								TableSectionMessage.RequestedActionTable({ action: `${action} ${key}`, items: [] }),
-							Selected: () => undefined,
-						},
-					}),
+				model.ran !== "" && h.p.attrs({ role: "status", ...sx(gallery.note, styles.status) }).children(`Requested: ${model.ran}`),
+				Toaster(h, {
+					children: [
+						h.div.attrs(sx(styles.frame)).children(
+							Table(h, {
+								props: {
+									label: "Companies",
+									agentId: "gallery-companies",
+									records: rowsOf(model.edited, model.added),
+									fields,
+									view: model.view,
+									shortcuts,
+									title: { label: "Company", editable: true },
+									actions: [
+										{ id: "assign", label: "Assign owner" },
+										{ id: "archive", label: "Archive", tone: "danger", consequential: true },
+									],
+									create: "Add a company",
+									openable: true,
+									resizable: true,
+									hideable: true,
+									addColumn: "Add a field",
+									columnActions: [
+										{ id: "edit", label: "Edit field" },
+										{ id: "delete", label: "Delete field", tone: "danger", consequential: true },
+									],
+									loading: model.loading,
+									outcomes: model.outcomes,
+									readOnly: model.readOnly ? "You can view this base, not edit it." : undefined,
+								},
+								onEmit: {
+									RequestedEdit: (e) => TableSectionMessage.RequestedEditTable(e),
+									RequestedView: ({ view }) => TableSectionMessage.RequestedViewTable({ view }),
+									RequestedCellAction: ({ item, key }) => TableSectionMessage.RequestedCellActionTable({ item, key }),
+									RequestedAction: ({ action, items }) => TableSectionMessage.RequestedActionTable({ action, items }),
+									RequestedCreate: ({ group }) =>
+										TableSectionMessage.RequestedCreateTable(group === undefined ? {} : { group }),
+									RequestedOpen: ({ item }) =>
+										TableSectionMessage.RequestedActionTable({ action: `Open ${item}`, items: [] }),
+									RequestedReorder: () => undefined,
+									RequestedAddColumn: () => TableSectionMessage.RequestedActionTable({ action: "Add a field", items: [] }),
+									RequestedColumnAction: ({ key, action }) =>
+										TableSectionMessage.RequestedActionTable({ action: `${action} ${key}`, items: [] }),
+									Selected: () => undefined,
+								},
+							}),
+						),
+					],
+				}),
+				h.div.attrs(sx(styles.keys)).children(
+					KeymapLegend(
+						h,
+						collectionKeymap(shortcuts).map((entry) =>
+							entry.keys.includes("enter") ? { keys: ["enter", "F2"], does: "Edit the cell; on a read-only title, open the record" } : entry,
+						),
+						"Data Grid keyboard shortcuts",
+					),
 				),
 			],
 		}),
 })
-
-/** What agents may do in this section: collected into the docs' allow list (agent.config.ts). */

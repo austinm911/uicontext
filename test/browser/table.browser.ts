@@ -21,8 +21,8 @@ const Host = Html.component({
 				props: {
 					label: "Projects",
 					title: { label: "Name", editable: true },
-					items: [{ id: "p1", title: "First project", values: { stage: "draft" } }],
-					properties: [{ key: "stage", label: "Stage", kind: "text" }],
+					records: [{ id: "p1", title: "First project", values: { stage: "draft" } }],
+					fields: [{ key: "stage", label: "Stage", kind: "text" }],
 					addColumn: h.props.addColumn,
 					columnActions: [
 						{ id: "edit", label: "Edit field" },
@@ -34,9 +34,9 @@ const Host = Html.component({
 					RequestedOpen: () => undefined,
 					RequestedAction: () => undefined,
 					RequestedCreate: () => undefined,
-					RequestedSort: () => HostMessage.Heard({ event: "sort" }),
+					RequestedView: () => HostMessage.Heard({ event: "sort" }),
+					RequestedReorder: () => undefined,
 					RequestedCellAction: () => undefined,
-					ResizedColumn: () => undefined,
 					RequestedAddColumn: () => HostMessage.Heard({ event: "add-column" }),
 					RequestedColumnAction: ({ key, action }) => HostMessage.Heard({ event: `${key}:${action}` }),
 					Selected: () => undefined,
