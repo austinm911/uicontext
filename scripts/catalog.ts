@@ -50,6 +50,14 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		kbd: ["Kbd", "Keyboard keys and shortcuts such as ⌘K.", "src/Kbd.ts"],
 		badge: ["Badge", "A short label in neutral or toned soft, outline and solid styles.", "src/Badge.ts"],
 	},
+	Forms: {
+		"date-field": ["Date Field", "A date typed part by part in the reader's order, with arrow keys, paste, min and max, and an error that says what's wrong.", "src/DateField.ts"],
+		"date-picker": ["Date Picker", "A date field with a calendar: keyboard navigation, month and year jumps, typed words like “next fri”, and a sheet on phones.", "src/DatePicker.ts"],
+		"date-range-picker": ["Date Range Picker", "Pick a start and an end on two months, or a preset such as Last 7 days, with an optional comparison period.", "src/DateRangePicker.ts"],
+		"time-picker": ["Time Picker", "A time typed part by part or as “930p”, on the reader's 12 or 24-hour clock, with a list of times at a step.", "src/TimePicker.ts"],
+		"date-time-picker": ["Date and Time Picker", "A day, a time and a time zone together, with daylight-saving changes handled and the time in the reader's own zone.", "src/DateTimePicker.ts"],
+		"time-zone-picker": ["Time Zone Picker", "Find a time zone by city, name, abbreviation or offset, with the reader's own zone first.", "src/TimeZonePicker.ts"],
+	},
 	Overlays: {
 		dialog: ["Dialog", "A modal window with a title, a description and actions.", "src/Dialog.ts"],
 		menu: ["Menu", "A dropdown menu of actions, checkbox and radio items, shortcuts and submenus.", "src/Menu.ts"],

@@ -3,12 +3,13 @@
 // (its exported `…Options` interface), what agents may do through each component's contract, and
 // the files and packages the item installs.
 //
-// `bun scripts/api-reference.ts` writes www/src/generated/api.ts; `--check` fails when it's stale.
+// `bun scripts/api-reference.ts` writes www/src/generated/ (not committed): install, dev, typecheck, test
+// and build run it, and the dev server reruns it when the source changes.
 import { parse } from "@babel/parser"
 import type * as T from "@babel/types"
 import { traverseFast } from "@babel/types"
-import { readFileSync, writeFileSync } from "node:fs"
-import { posix } from "node:path"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { dirname, posix } from "node:path"
 import { catalog } from "./catalog.ts"
 
 export interface ApiRow {
@@ -528,11 +529,7 @@ export const renderDocumented = (api: Readonly<Record<string, ApiItem>>) =>
 if (import.meta.main) {
 	const api = buildApi()
 	const files = [[output, renderApi(api)], [indexOutput, renderDocumented(api)]] as const
-	for (const [file, text] of files) {
-		if (process.argv.includes("--check")) {
-			if (readFileSync(file, "utf8") !== text) throw new Error(`${file} is out of date. Run bun run api:generate.`)
-		} else {
-			writeFileSync(file, text)
-		}
-	}
+	mkdirSync(dirname(output), { recursive: true })
+	// write only what changed, so a dev server watching these files doesn't reload for nothing
+	for (const [file, text] of files) if (!existsSync(file) || readFileSync(file, "utf8") !== text) writeFileSync(file, text)
 }
