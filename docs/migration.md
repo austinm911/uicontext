@@ -207,3 +207,16 @@ toasts and popups drawn above an open dialog stay visible and usable. Its option
 | Dialog | `KeepLayerEscape` is gone: Escape inside a menu or popover above the dialog closes only that layer by itself | remove it from your own dialogs |
 | Status | `ConfirmDialog` takes `key`, `"confirm"` by default | pass a `key` for a second confirmation in the same view |
 | Menu, Sheet, Toast | new `MenuPreview`, `SheetPreview` and `ToastPreview` draw each overlay as it looks open, with no behaviour, for docs pages and pictures | nothing |
+
+## Component sweep
+
+| Component | Change | What to do |
+| --- | --- | --- |
+| Calendar | under 520px wide, days show dots and the month's records are listed by day under the grid | nothing |
+| Field Editor | new `inline` draws the editor as a panel in the page instead of a dialog; color swatches are one Tab stop moved with the arrow keys | pass `inline: true` to place it in a page or side panel |
+| Peek | new `PeekFields` draws a record's note and fields as the peek shows them | nothing |
+| Comments | new `mac`, true by default, shows the send shortcut as ⌘↵ or Ctrl+↵ | pass `mac: false` on other platforms |
+| View Toolbar | the count names what it counts: "48 records", "12 of 48 records" | nothing |
+| Approval, Artifact, Comments, Computer, Diff, Inline AI, Terminal, Form View, Members | cards clip their corners with `overflow: clip`, so a grid or flex parent short of room no longer squeezes them to their borders | remove wrappers you added to keep them full height |
+| Avatar, Diff, Pull Request, Cite, Activity | small marks with names are `role="img"`; the App Shell sidebar is an `aside` | update tests that query these by element |
+| Document Blocks | bulleted and numbered blocks render as `ul` and `ol` lists | nothing |
