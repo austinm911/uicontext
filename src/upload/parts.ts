@@ -12,8 +12,8 @@ import { ShowThumbnail } from "./Receive.ts"
 
 const styles = stylex.create({
 	thumb: { position: "relative", display: "grid", flexShrink: 0, overflow: "hidden", borderRadius: radius.md },
-	tile: { gridArea: "1 / 1", width: "100%", height: "100%" },
-	image: { gridArea: "1 / 1", width: "100%", height: "100%", objectFit: "cover", backgroundColor: color.raised },
+	tile: { gridRow: 1, gridColumn: 1, width: "100%", height: "100%" },
+	image: { gridRow: 1, gridColumn: 1, width: "100%", height: "100%", objectFit: "cover", backgroundColor: color.raised },
 	size: (px: string) => ({ width: px, height: px }),
 	track: { position: "relative", display: "block", height: 4, overflow: "hidden", borderRadius: radius.full, backgroundColor: color.hover },
 	fill: {

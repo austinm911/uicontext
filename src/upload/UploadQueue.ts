@@ -167,7 +167,6 @@ const styles = stylex.create({
 	// on a narrow queue the name needs the room more than the word does
 	retryWord: { display: { default: "inline", "@container upload-queue (max-width: 420px)": "none" } },
 	live: { position: "absolute", width: 1, height: 1, margin: -1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
-	empty: { margin: 0, paddingBlock: space.xl, color: color.muted, fontSize: font.sm, textAlign: "center" },
 })
 
 const Icon = <M>(h: Html.H<M>, d: string, size = 14) =>

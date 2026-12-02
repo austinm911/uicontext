@@ -19,7 +19,6 @@ export const example = {
 
 const styles = stylex.create({
 	form: { display: "grid", gap: space.lg, inlineSize: "min(100%, 26rem)" },
-	pair: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: space.lg },
 	foot: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	note: { margin: 0, color: color.muted, fontSize: font.sm },
 })
