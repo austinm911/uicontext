@@ -439,6 +439,8 @@ export const make = <S extends Schema.Struct<Fields>>(schema: S, options: FormOp
 		const failed = new Set<string>()
 		const pending = new Set<string>()
 		const passed = new Set<string>()
+		// an async check's answer shows as soon as it comes, as the server's errors do: it was asked for
+		const answered = new Set<string>()
 		for (const name of names) {
 			const value = state.values[name] as unknown
 			if (optional.has(name) && isEmpty(value)) continue
@@ -489,6 +491,7 @@ export const make = <S extends Schema.Struct<Fields>>(schema: S, options: FormOp
 			if (AsyncResult.isSuccess(check) && !check.waiting) {
 				if (check.value.length === 0) passed.add(name)
 				for (const message of check.value) problems.push({ path: name, message, authored: true })
+				if (check.value.length > 0) answered.add(name)
 			} else if (!AsyncResult.isFailure(check)) pending.add(name)
 		}
 		for (const [path, message] of Object.entries(state.rejected)) {
@@ -499,7 +502,7 @@ export const make = <S extends Schema.Struct<Fields>>(schema: S, options: FormOp
 		const field = (path: Path): FieldState => {
 			const errors = errorsAt(path)
 			const top = path.split(".")[0] as Name
-			const show = errors.length > 0 && (shows(state, path) || state.rejected[path] !== undefined)
+			const show = errors.length > 0 && (shows(state, path) || state.rejected[path] !== undefined || answered.has(path))
 			return {
 				path,
 				value: getAt(state.values, path),
@@ -515,7 +518,7 @@ export const make = <S extends Schema.Struct<Fields>>(schema: S, options: FormOp
 		const seen = new Set<string>()
 		const errors: Array<FormError> = []
 		for (const p of problems) {
-			if (seen.has(p.path) || !(shows(state, p.path) || state.rejected[p.path] !== undefined)) continue
+			if (seen.has(p.path) || !(shows(state, p.path) || state.rejected[p.path] !== undefined || answered.has(p.path))) continue
 			seen.add(p.path)
 			errors.push({ path: p.path, label: labels[p.path] ?? `${labelOf(p.path)}${rowOf(state.values, p.path)}`, message: p.message })
 		}

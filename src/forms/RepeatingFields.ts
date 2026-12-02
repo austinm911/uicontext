@@ -188,6 +188,7 @@ const ManageRows = Mount.makeStream("RepeatingFields.ManageRows", { args: { noun
 					if (target?.closest("[data-rows-add]") != null) addArmed = performance.now()
 				}
 
+				let moved: { readonly id: string; readonly to: number; readonly shownAt: number } | null = null
 				const keydown = (event: KeyboardEvent) => {
 					arm(event)
 					const handle = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>("[data-row-handle]") : null
@@ -195,12 +196,15 @@ const ManageRows = Mount.makeStream("RepeatingFields.ManageRows", { args: { noun
 					event.preventDefault()
 					const id = handle.dataset["rowHandle"]!
 					const all = rows()
-					const from = all.findIndex((row) => row.dataset["rowId"] === id)
+					// a key repeated before the rows redraw counts from where the last press put the row
+					const shown = all.findIndex((row) => row.dataset["rowId"] === id)
+					const from = moved !== null && moved.id === id && moved.shownAt === shown ? moved.to : shown
 					const to = from + (event.key === "ArrowUp" ? -1 : 1)
 					if (from < 0 || to < 0 || to >= all.length) {
 						say(to < 0 ? "Already first" : "Already last")
 						return
 					}
+					moved = { id, to, shownAt: shown }
 					say(`Moved ${noun} ${from + 1} to position ${to + 1} of ${all.length}`)
 					Queue.offerUnsafe(queue, { id, to })
 				}
