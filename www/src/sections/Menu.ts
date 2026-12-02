@@ -1,0 +1,110 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { Menu, type MenuEntry } from "../../../src/Menu.ts"
+import { sx } from "../../../src/Sx.ts"
+import { color, font } from "../../../src/tokens.stylex.ts"
+import { gallery, Section } from "../Section.ts"
+
+const styles = stylex.create({
+	status: { margin: 0, fontSize: font.sm, color: color.muted },
+})
+
+const Message = UiSchema.TaggedEnum({
+	Picked: { value: Schema.String },
+	Toggled: { value: Schema.String, checked: Schema.Boolean },
+	PickedRadio: { group: Schema.String, value: Schema.String },
+})
+
+export const MenuSection = Html.component({
+	name: "MenuSection",
+	model: Schema.Struct({
+		last: Schema.String,
+		pinned: Schema.Boolean,
+		subscribed: Schema.Boolean,
+		sort: Schema.String,
+		density: Schema.String,
+	}),
+	message: Message,
+}).make({
+	init: () => ({ last: "", pinned: true, subscribed: false, sort: "updated", density: "comfortable" }),
+	update: {
+		Picked: ($, { value }) => $.evolve({ last: value }),
+		Toggled: ($, { value, checked }) =>
+			value === "pinned" ? $.evolve({ pinned: checked }) : value === "subscribed" ? $.evolve({ subscribed: checked }) : $.model,
+		PickedRadio: ($, { group, value }) => (group === "sort" ? $.evolve({ sort: value }) : $.evolve({ density: value })),
+	},
+	view: (h, model) => {
+		const issue: ReadonlyArray<MenuEntry> = [
+			{ _tag: "Item", value: "rename", label: "Rename", shortcut: "r" },
+			{ _tag: "Item", value: "duplicate", label: "Duplicate", shortcut: "mod+d" },
+			{ _tag: "Item", value: "copy-link", label: "Copy link", shortcut: "mod+shift+c" },
+			{
+				_tag: "Submenu",
+				value: "move",
+				label: "Move to",
+				entries: [
+					{ _tag: "Label", label: "Projects" },
+					{ _tag: "Item", value: "move:billing", label: "Billing" },
+					{ _tag: "Item", value: "move:onboarding", label: "Onboarding" },
+					{ _tag: "Item", value: "move:mobile", label: "Mobile app" },
+				],
+			},
+			{ _tag: "Separator" },
+			{ _tag: "Checkbox", value: "pinned", label: "Pinned", checked: model.pinned },
+			{ _tag: "Checkbox", value: "subscribed", label: "Subscribed", checked: model.subscribed },
+			{ _tag: "Item", value: "archive", label: "Archive", disabled: true },
+			{ _tag: "Separator" },
+			{ _tag: "Item", value: "delete", label: "Delete", tone: "danger", shortcut: "mod+backspace" },
+		]
+		const view: ReadonlyArray<MenuEntry> = [
+			{
+				_tag: "Radio",
+				group: "sort",
+				label: "Sort by",
+				value: model.sort,
+				options: [
+					{ value: "updated", label: "Last updated" },
+					{ value: "created", label: "Created" },
+					{ value: "priority", label: "Priority" },
+				],
+			},
+			{ _tag: "Separator" },
+			{
+				_tag: "Radio",
+				group: "density",
+				label: "Density",
+				value: model.density,
+				options: [
+					{ value: "compact", label: "Compact" },
+					{ value: "comfortable", label: "Comfortable" },
+				],
+			},
+		]
+		const on = {
+			Picked: ({ value }: { readonly value: string }) => Message.Picked({ value }),
+			Toggled: ({ value, checked }: { readonly value: string; readonly checked: boolean }) => Message.Toggled({ value, checked }),
+			PickedRadio: ({ group, value }: { readonly group: string; readonly value: string }) => Message.PickedRadio({ group, value }),
+		}
+		return Section(h, {
+			title: "Menu",
+			note: "The arrow keys move through the items and typing jumps to one. Enter or Space picks; checkbox and radio items stay open so you can pick again. The right arrow opens a submenu and the left arrow closes it. Escape closes the menu and puts focus back on its button.",
+			children: [
+				h.div.attrs(sx(gallery.row)).children(
+					Menu(h, { key: "issue", props: { label: "Issue actions", entries: issue }, onEmit: on }),
+					Menu(h, { key: "view", props: { label: "View", entries: view, emphasis: "ghost" }, onEmit: on }),
+					Menu(h, {
+						key: "more",
+						props: { label: "More actions", iconOnly: true, size: "sm", align: "end", entries: issue.slice(0, 3) },
+						onEmit: on,
+					}),
+					Menu(h, { key: "disabled", props: { label: "Disabled", disabled: true, entries: issue }, onEmit: on }),
+				),
+				h.p.attrs({ role: "status", ...sx(styles.status) }).children(
+					model.last === "" ? `Sorted by ${model.sort}, ${model.density} rows.` : `Picked “${model.last}”. Sorted by ${model.sort}.`,
+				),
+			],
+		})
+	},
+})

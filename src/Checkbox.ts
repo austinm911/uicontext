@@ -1,0 +1,146 @@
+import type { Html } from "@effect/ui/html"
+import { Checkbox as KitCheckbox } from "@effect/ui-kit"
+import * as stylex from "@stylexjs/stylex"
+import type { FieldControlAttrs } from "./FormControls.ts"
+import { type Style, sx } from "./Sx.ts"
+import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+
+// Checkbox: a box that is ticked, unticked, or mixed (some of the things it stands for are ticked).
+// It's a real button with role="checkbox", so Space toggles it and Tab reaches it; Enter does
+// nothing, as with a native checkbox, and a name submits it with its form. The caller owns the value:
+// pass `checked` (and `indeterminate`), and store what `onToggle` asks for.
+//
+//   Checkbox(h, { checked: model.terms, label: "I accept the terms", onToggle: (checked) => Msg.ToggledTerms({ checked }) })
+//
+// Inside a FormField, leave `label` out and pass the field's attributes as `field`: the field's label
+// names it and its description and error describe it.
+
+const draw = stylex.keyframes({ from: { strokeDashoffset: 14 }, to: { strokeDashoffset: 0 } })
+
+const styles = stylex.create({
+	row: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.md,
+		minBlockSize: 28,
+		color: color.fg,
+		fontSize: font.base,
+		lineHeight: 1.4,
+		cursor: "pointer",
+		userSelect: "none",
+	},
+	rowDisabled: { color: color.muted, cursor: "not-allowed" },
+	box: {
+		boxSizing: "border-box",
+		display: "inline-grid",
+		placeItems: "center",
+		flexShrink: 0,
+		width: 16,
+		height: 16,
+		margin: 0,
+		padding: 0,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: {
+			default: color.controlLine,
+			":is([data-checked], [data-indeterminate])": color.accent,
+			':is([aria-invalid="true"]):not([data-checked]):not([data-indeterminate])': color.danger,
+		},
+		borderRadius: `calc(${radius.sm} - 2px)`,
+		backgroundColor: {
+			default: color.panel,
+			":is([data-checked], [data-indeterminate])": color.accent,
+		},
+		color: color.accentFg,
+		cursor: { default: "pointer", ":disabled": "not-allowed" },
+		opacity: { default: 1, ":disabled": 0.5 },
+		transitionProperty: "background-color, border-color, box-shadow",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+	},
+	// a soft halo on hover, so the small box reads as pressable
+	hover: {
+		boxShadow: {
+			default: "none",
+			":hover:not(:disabled)": `0 0 0 3px color-mix(in srgb, ${color.fg} 6%, transparent)`,
+		},
+	},
+	indicator: { display: "contents" },
+	mark: { width: 12, height: 12, overflow: "visible" },
+	stroke: {
+		fill: "none",
+		stroke: "currentColor",
+		strokeWidth: 2,
+		strokeLinecap: "round",
+		strokeLinejoin: "round",
+		strokeDasharray: "14",
+		animationName: draw,
+		animationDuration: motion.base,
+		animationTimingFunction: motion.ease,
+	},
+})
+
+export interface CheckboxOptions<M> {
+	/** names the checkbox among others in the same view; needed for more than one */
+	readonly key?: string
+	readonly checked: boolean
+	/** some of what it stands for is ticked: shown as a dash, announced as mixed */
+	readonly indeterminate?: boolean
+	readonly disabled?: boolean
+	readonly required?: boolean
+	/** the form field: a ticked checkbox submits `value` ("on" by default) under `name` */
+	readonly name?: string
+	readonly value?: string
+	/** the visible label beside the box; leave it out inside a FormField */
+	readonly label?: string
+	/** the accessible name when there's no visible label (a row's selection box) */
+	readonly ariaLabel?: string
+	/** what a press asks for: the value to store and pass back as `checked` */
+	readonly onToggle: (checked: boolean) => M
+	/** a FormField's attributes: its label names the box, its description and error describe it */
+	readonly field?: FieldControlAttrs
+	readonly style?: Style
+}
+
+/** The tick, or the dash of a mixed checkbox. */
+const Mark = <M>(h: Html.H<M>, indeterminate: boolean) =>
+	h.svg.attrs({ viewBox: "0 0 12 12", "aria-hidden": "true", ...sx(styles.mark) }).children(
+		h.path.attrs({ d: indeterminate ? "M2.5 6h7" : "M2.25 6.25l2.5 2.5 5-5.5", ...sx(styles.stroke) }),
+	)
+
+export const Checkbox = <M>(h: Html.H<M>, options: CheckboxOptions<M>) =>
+	KitCheckbox(h, {
+		...(options.key === undefined ? {} : { key: options.key }),
+		props: {
+			checked: options.checked,
+			indeterminate: options.indeterminate === true,
+			disabled: options.disabled === true,
+			required: options.required === true,
+			...(options.name === undefined ? {} : { name: options.name }),
+			...(options.value === undefined ? {} : { value: options.value }),
+		},
+		onEmit: { Toggled: ({ checked }) => options.onToggle(checked) },
+		view: (checkbox) => {
+			const box = checkbox
+				.root(h.button)
+				.attrs({
+					...options.field,
+					"aria-label": options.ariaLabel,
+					...sx(styles.box, styles.hover, options.label === undefined && options.style),
+				})
+				.children(
+					(checkbox.checked || checkbox.indeterminate) &&
+						checkbox
+							.indicator(h.span.key(checkbox.indeterminate ? "dash" : "tick"))
+							.attrs(sx(styles.indicator))
+							.children(Mark(h, checkbox.indeterminate)),
+				)
+			return options.label === undefined
+				? box
+				: h.label
+						.attrs(sx(styles.row, checkbox.disabled && styles.rowDisabled, options.style))
+						.children(box, h.span.children(options.label))
+		},
+	})

@@ -1,0 +1,190 @@
+import type { Html } from "@effect/ui/html"
+import { RadioGroup as KitRadioGroup } from "@effect/ui-kit"
+import * as stylex from "@stylexjs/stylex"
+import type { FieldControlAttrs } from "./FormControls.ts"
+import { type Style, sx } from "./Sx.ts"
+import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+
+// Segmented Control: a compact row of two to eight mutually exclusive choices, such as List and
+// Board, or Day, Week and Month, with a raised indicator that slides to the picked one. It is a
+// radio group: one Tab stop, the arrow keys move and pick, and screen readers hear "radio, 2 of 3".
+// The caller owns the value: pass `value`, store what `onPick` asks for.
+//
+//   SegmentedControl(h, { label: "View", value: model.view, options: [{ value: "list", label: "List" },
+//     { value: "board", label: "Board" }], onPick: (value) => Msg.PickedView({ value }) })
+//
+// The segments share the width equally, so the indicator's place and size come from the picked
+// segment's index alone: no measuring, no inline styles, and it slides even before scripts run.
+
+export interface Segment {
+	readonly value: string
+	readonly label: string
+	/** a short glyph before the label, such as "☰"; hidden from screen readers */
+	readonly icon?: string
+	readonly disabled?: boolean
+}
+
+const styles = stylex.create({
+	root: {
+		boxSizing: "border-box",
+		position: "relative",
+		display: "inline-grid",
+		gridAutoFlow: "column",
+		gridAutoColumns: "minmax(0, 1fr)",
+		alignItems: "stretch",
+		padding: 2,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.md,
+		backgroundColor: color.raised,
+		isolation: "isolate",
+		maxInlineSize: "100%",
+	},
+	full: { display: "grid", inlineSize: "100%" },
+	md: { height: 32 },
+	sm: { height: 28 },
+	indicator: {
+		position: "absolute",
+		zIndex: -1,
+		insetBlock: 2,
+		insetInlineStart: 2,
+		boxSizing: "border-box",
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.lineStrong,
+		borderRadius: radius.sm,
+		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
+		transitionProperty: "translate",
+		transitionDuration: motion.slow,
+		transitionTimingFunction: motion.ease,
+		pointerEvents: "none",
+	},
+	segment: {
+		display: "inline-flex",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: space.sm,
+		minInlineSize: 0,
+		margin: 0,
+		paddingInline: space.lg,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: "transparent",
+		color: { default: color.muted, ":hover:not(:disabled)": color.fg, ":is([data-checked])": color.fg },
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontWeight: 500,
+		lineHeight: 1,
+		whiteSpace: "nowrap",
+		cursor: { default: "pointer", ":disabled": "not-allowed" },
+		opacity: { default: 1, ":disabled": 0.5 },
+		transitionProperty: "color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -1,
+	},
+	segmentSm: { paddingInline: space.md, fontSize: font.xs },
+	text: { overflow: "hidden", textOverflow: "ellipsis" },
+	icon: { flexShrink: 0, fontSize: font.sm, lineHeight: 1 },
+})
+
+// The indicator's width for each number of segments, and its offset for each place: one segment
+// width per place, as `translate` percentages are of the indicator's own width.
+const widths = stylex.create({
+	1: { width: "calc(100% - 4px)" },
+	2: { width: "calc((100% - 4px) / 2)" },
+	3: { width: "calc((100% - 4px) / 3)" },
+	4: { width: "calc((100% - 4px) / 4)" },
+	5: { width: "calc((100% - 4px) / 5)" },
+	6: { width: "calc((100% - 4px) / 6)" },
+	7: { width: "calc((100% - 4px) / 7)" },
+	8: { width: "calc((100% - 4px) / 8)" },
+})
+const places = stylex.create({
+	0: { translate: "0 0" },
+	1: { translate: { default: "100% 0", ":dir(rtl)": "-100% 0" } },
+	2: { translate: { default: "200% 0", ":dir(rtl)": "-200% 0" } },
+	3: { translate: { default: "300% 0", ":dir(rtl)": "-300% 0" } },
+	4: { translate: { default: "400% 0", ":dir(rtl)": "-400% 0" } },
+	5: { translate: { default: "500% 0", ":dir(rtl)": "-500% 0" } },
+	6: { translate: { default: "600% 0", ":dir(rtl)": "-600% 0" } },
+	7: { translate: { default: "700% 0", ":dir(rtl)": "-700% 0" } },
+})
+
+/** The most segments a control lays out. */
+export const MAX_SEGMENTS = 8
+
+/** Where the indicator sits: the picked segment's place, or nowhere when nothing is picked. */
+export const indicatorPlace = (segments: ReadonlyArray<{ readonly value: string }>, value: string | null) => {
+	const index = value === null ? -1 : segments.findIndex((segment) => segment.value === value)
+	return index < 0 || index >= MAX_SEGMENTS ? undefined : index
+}
+
+export interface SegmentedControlOptions<M> {
+	/** names the control among others in the same view; needed for more than one */
+	readonly key?: string
+	readonly value: string | null
+	/** two to eight segments */
+	readonly options: ReadonlyArray<Segment>
+	/** what a pick asks for: the value to store and pass back as `value` */
+	readonly onPick: (value: string) => M
+	/** the accessible name of the group, such as "View"; leave it out inside a FormField */
+	readonly label?: string
+	readonly size?: "sm" | "md"
+	/** stretch to the container's width */
+	readonly fullWidth?: boolean
+	readonly disabled?: boolean
+	/** the form field: the picked value submits under `name` */
+	readonly name?: string
+	/** a FormField's attributes (with `group: true`): its label names the control */
+	readonly field?: FieldControlAttrs
+	readonly style?: Style
+}
+
+export const SegmentedControl = <M>(h: Html.H<M>, options: SegmentedControlOptions<M>) => {
+	const segments = options.options.slice(0, MAX_SEGMENTS)
+	const count = Math.max(1, segments.length) as keyof typeof widths
+	const place = indicatorPlace(segments, options.value)
+	const size = options.size ?? "md"
+	return KitRadioGroup(h, {
+		...(options.key === undefined ? {} : { key: options.key }),
+		props: {
+			value: options.value,
+			items: segments.map((segment) => ({ value: segment.value, disabled: segment.disabled === true })),
+			disabled: options.disabled === true,
+			...(options.name === undefined ? {} : { name: options.name }),
+		},
+		onEmit: { Picked: ({ value }) => options.onPick(value) },
+		view: (radioGroup) =>
+			radioGroup
+				.root(h.div)
+				.attrs({
+					id: options.field?.id,
+					"aria-label": options.label,
+					"aria-labelledby": options.field?.["aria-labelledby"],
+					"aria-describedby": options.field?.["aria-describedby"],
+					"aria-orientation": "horizontal",
+					...sx(styles.root, styles[size], options.fullWidth === true && styles.full, options.style),
+				})
+				.children(
+					place !== undefined &&
+						h.span.key("indicator").attrs({
+							"aria-hidden": "true",
+							...sx(styles.indicator, widths[count], places[place as keyof typeof places]),
+						}),
+					...segments.map((segment) =>
+						radioGroup
+							.radio({ element: h.button, value: segment.value })
+							.attrs(sx(styles.segment, size === "sm" && styles.segmentSm))
+							.children(
+								segment.icon !== undefined &&
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(segment.icon),
+								h.span.attrs(sx(styles.text)).children(segment.label),
+							),
+					),
+				),
+	})
+}

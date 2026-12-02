@@ -1,0 +1,439 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Menu as KitMenu, type MenuItem as KitMenuItem } from "@effect/ui-kit"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { buttonStyle } from "./Button.ts"
+import { formatKeys } from "./Kbd.ts"
+import { sx } from "./Sx.ts"
+import { color, font, radius, shadow, space } from "./tokens.stylex.ts"
+
+// Menu: a button that opens a list of actions: plain items, checkbox items, a radio group, labels,
+// separators, shortcuts and one level of submenus. The arrow keys move through it, typing jumps to an
+// item, Enter or Space picks, a right arrow opens a submenu and a left arrow closes it, and Escape
+// closes the menu with focus back on its button. The menu owns only whether it's open; the caller
+// owns every value in it and hears what was asked:
+//
+//   Menu(h, {
+//     props: { label: "Options", entries: [
+//       { _tag: "Item", value: "rename", label: "Rename", shortcut: "mod+r" },
+//       { _tag: "Checkbox", value: "pinned", label: "Pinned", checked: model.pinned },
+//       { _tag: "Separator" },
+//       { _tag: "Item", value: "delete", label: "Delete", tone: "danger" },
+//     ] },
+//     onEmit: { Picked: ({ value }) => ..., Toggled: ({ value, checked }) => ..., PickedRadio: ({ group, value }) => ... },
+//   })
+//
+// Values name items across the whole menu, submenus included, so each is used once.
+
+const ItemFields = {
+	value: Schema.String,
+	label: Schema.String,
+	/** shown on the right and announced as the item's shortcut: "mod+r", "⌘⇧P" */
+	shortcut: Schema.optional(Schema.String),
+	disabled: Schema.optional(Schema.Boolean),
+}
+
+/** An action. */
+export const MenuAction = Schema.TaggedStruct("Item", {
+	...ItemFields,
+	/** "danger" for an action that destroys something */
+	tone: Schema.optional(Schema.Literal("danger")),
+})
+/** A setting turned on or off from the menu; picking it leaves the menu open. */
+export const MenuCheckbox = Schema.TaggedStruct("Checkbox", { ...ItemFields, checked: Schema.Boolean })
+/** One choice among several, under an optional label; picking one leaves the menu open. */
+export const MenuRadio = Schema.TaggedStruct("Radio", {
+	group: Schema.String,
+	label: Schema.optional(Schema.String),
+	value: Schema.NullOr(Schema.String),
+	options: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String, disabled: Schema.optional(Schema.Boolean) })),
+})
+export const MenuSeparator = Schema.TaggedStruct("Separator", {})
+/** A heading over the items that follow it. */
+export const MenuLabel = Schema.TaggedStruct("Label", { label: Schema.String })
+
+const FlatEntry = Schema.Union([MenuAction, MenuCheckbox, MenuRadio, MenuSeparator, MenuLabel])
+/** An item that opens a menu of its own, beside this one. */
+export const MenuSubmenu = Schema.TaggedStruct("Submenu", {
+	value: Schema.String,
+	label: Schema.String,
+	disabled: Schema.optional(Schema.Boolean),
+	entries: Schema.Array(FlatEntry),
+})
+
+export const MenuEntry = Schema.Union([MenuAction, MenuCheckbox, MenuRadio, MenuSeparator, MenuLabel, MenuSubmenu])
+export type MenuEntry = typeof MenuEntry.Type
+type FlatEntry = typeof FlatEntry.Type
+
+export const MenuProps = Schema.Struct({
+	/** the button's text, and its accessible name */
+	label: Schema.String,
+	entries: Schema.Array(MenuEntry),
+	/** show only an icon on the button (the label still names it): "⋯" by default */
+	iconOnly: Schema.optional(Schema.Boolean),
+	icon: Schema.optional(Schema.String),
+	/** outline (the default) or ghost, as Button's */
+	emphasis: Schema.optional(Schema.Literals(["outline", "ghost"])),
+	size: Schema.optional(Schema.Literals(["sm", "md"])),
+	/** which edge of the button the menu lines up with */
+	align: Schema.optional(Schema.Literals(["start", "end"])),
+	disabled: Schema.optional(Schema.Boolean),
+})
+export type MenuProps = typeof MenuProps.Type
+
+const MenuModel = Schema.Struct({ open: Schema.Boolean, submenu: Schema.NullOr(Schema.String) })
+
+export const MenuMessage = UiSchema.TaggedEnum({
+	RequestedOpenMenu: {},
+	RequestedCloseMenu: {},
+	RequestedOpenSubmenu: { value: Schema.String },
+	RequestedCloseSubmenu: { value: Schema.String },
+	PickedMenuItem: { value: Schema.String, checked: Schema.optional(Schema.Boolean) },
+})
+
+export const MenuEvents = UiSchema.TaggedEnum({
+	/** an action was picked */
+	Picked: { value: Schema.String },
+	/** a checkbox item asks for `checked` */
+	Toggled: { value: Schema.String, checked: Schema.Boolean },
+	/** a radio item asks for `value` in its group */
+	PickedRadio: { group: Schema.String, value: Schema.String },
+})
+
+// A radio option's value in the kit's list: its group and its value, so two groups can share values.
+const radioValue = (group: string, value: string) => `radio:${group}:${value}`
+
+/** What the kit's menu lists for `entries`, in drawing order: every pickable row, and nothing else. */
+export const itemsOf = (entries: ReadonlyArray<MenuEntry>): ReadonlyArray<KitMenuItem> =>
+	entries.flatMap((entry): ReadonlyArray<KitMenuItem> => {
+		switch (entry._tag) {
+			case "Item":
+			case "Submenu":
+				return [{ value: entry.value, label: entry.label, disabled: entry.disabled === true }]
+			case "Checkbox":
+				return [{ value: entry.value, label: entry.label, disabled: entry.disabled === true, checked: entry.checked }]
+			case "Radio":
+				return entry.options.map((option) => ({
+					value: radioValue(entry.group, option.value),
+					label: option.label,
+					disabled: option.disabled === true,
+					checked: option.value === entry.value,
+				}))
+			default:
+				return []
+		}
+	})
+
+/** What a pick of the kit's `value` means, looked up in every menu: the event to emit, if any. */
+export const eventOf = (
+	entries: ReadonlyArray<MenuEntry>,
+	value: string,
+	checked: boolean | undefined,
+): typeof MenuEvents.Type | undefined => {
+	for (const entry of entries) {
+		switch (entry._tag) {
+			case "Item":
+				if (entry.value === value && entry.disabled !== true) return MenuEvents.Picked({ value })
+				break
+			case "Checkbox":
+				if (entry.value === value && entry.disabled !== true) {
+					return MenuEvents.Toggled({ value, checked: checked ?? !entry.checked })
+				}
+				break
+			case "Radio": {
+				const option = entry.options.find((o) => radioValue(entry.group, o.value) === value)
+				if (option !== undefined && option.disabled !== true) {
+					return option.value === entry.value ? undefined : MenuEvents.PickedRadio({ group: entry.group, value: option.value })
+				}
+				break
+			}
+			case "Submenu": {
+				const inner = eventOf(entry.entries, value, checked)
+				if (inner !== undefined) return inner
+				break
+			}
+		}
+	}
+	return undefined
+}
+
+const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
+
+const styles = stylex.create({
+	chevron: { width: 12, height: 12, flexShrink: 0, marginInlineEnd: -2, color: color.faint },
+	triggerOpen: { backgroundColor: color.hover },
+	// the browser's popover box, reset: the popup inside carries the look
+	positioner: {
+		margin: 0,
+		padding: 0,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		overflow: "visible",
+		outline: { default: "none", ":focus": "2px solid transparent" },
+	},
+	popup: {
+		// opens with a short fade and lift from the trigger
+		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "160ms",
+		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+		transformOrigin: "var(--transform-origin, top left)",
+		boxSizing: "border-box",
+		margin: 0,
+		minWidth: 220,
+		maxWidth: 320,
+		maxHeight: "var(--available-height, 480px)",
+		overflowY: "auto",
+		padding: space.xs,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.lg,
+		backgroundColor: color.overlay,
+		color: color.fg,
+		boxShadow: shadow.lg,
+		outline: { default: "none", ":focus": "2px solid transparent" },
+	},
+	separator: {
+		height: 1,
+		marginBlock: space.xs,
+		marginInline: `calc(-1 * ${space.xs})`,
+		borderWidth: 0,
+		backgroundColor: color.line,
+	},
+	label: { paddingInline: space.md, paddingTop: space.sm, paddingBottom: space.xs, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	entry: {
+		boxSizing: "border-box",
+		display: "flex",
+		alignItems: "center",
+		gap: space.md,
+		width: "100%",
+		height: 32,
+		paddingInline: space.md,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover, ":is([data-popup-open])": color.hover },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.base,
+		textAlign: "start",
+		cursor: { default: "pointer", ":is([data-disabled])": "not-allowed" },
+		opacity: { default: 1, ":is([data-disabled])": 0.5 },
+		outline: { default: "none", ":focus": "2px solid transparent" },
+		userSelect: "none",
+	},
+	danger: { color: color.danger },
+	gutter: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 16, flexShrink: 0, color: color.fg },
+	entryLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	shortcut: { flexShrink: 0, color: color.faint, fontFamily: "inherit", fontSize: font.xs, letterSpacing: "0.04em" },
+	more: { flexShrink: 0, color: color.faint, fontSize: font.base, lineHeight: 1 },
+	mark: { width: 12, height: 12 },
+	stroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" },
+	dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: "currentColor" },
+})
+
+/** Whether any row needs the indicator column, so every label lines up with it. */
+const checkable = (entries: ReadonlyArray<MenuEntry>) => entries.some((e) => e._tag === "Checkbox" || e._tag === "Radio")
+
+type KitMenuParts<M> = Parameters<Parameters<typeof KitMenu<M>>[1]["view"]>[0]
+
+const Tick = <M>(h: Html.H<M>) =>
+	h.svg.attrs({ viewBox: "0 0 12 12", "aria-hidden": "true", ...sx(styles.mark) }).children(
+		h.path.attrs({ d: "M2.25 6.25l2.5 2.5 5-5.5", ...sx(styles.stroke) }),
+	)
+
+/** The rows of one menu, drawn with that menu's parts. */
+const Rows = <M>(
+	h: Html.H<M>,
+	menu: KitMenuParts<M>,
+	entries: ReadonlyArray<FlatEntry>,
+	gutter: boolean,
+	submenu?: (entry: typeof MenuSubmenu.Type) => ReturnType<typeof KitMenu<M>>,
+) => {
+	const shortcut = (keys: string | undefined) =>
+		keys !== undefined && h.kbd.attrs({ "aria-hidden": "true", ...sx(styles.shortcut) }).children(formatKeys(keys))
+	const blank = gutter && h.span.attrs({ "aria-hidden": "true", ...sx(styles.gutter) })
+	return (entries as ReadonlyArray<MenuEntry>).map((entry, index) => {
+		switch (entry._tag) {
+			case "Separator":
+				return menu.separator(h.div.key(`separator-${index}`)).attrs(sx(styles.separator))
+			case "Label":
+				return h.div.key(`label-${index}`).attrs({ role: "presentation", ...sx(styles.label) }).children(entry.label)
+			case "Item":
+				return menu
+					.item({ element: h.div, value: entry.value })
+					.attrs({
+						"aria-keyshortcuts": entry.shortcut === undefined ? undefined : ariaShortcut(entry.shortcut),
+						...sx(styles.entry, entry.tone === "danger" && styles.danger),
+					})
+					.children(blank, h.span.attrs(sx(styles.entryLabel)).children(entry.label), shortcut(entry.shortcut))
+			case "Checkbox":
+				return menu
+					.checkboxItem({ element: h.div, value: entry.value })
+					.attrs({
+						"aria-keyshortcuts": entry.shortcut === undefined ? undefined : ariaShortcut(entry.shortcut),
+						...sx(styles.entry),
+					})
+					.children(
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.gutter) }).children(
+							menu.checkboxItemIndicator({ element: h.span, value: entry.value })?.children(Tick(h)),
+						),
+						h.span.attrs(sx(styles.entryLabel)).children(entry.label),
+						shortcut(entry.shortcut),
+					)
+			case "Radio":
+				return menu
+					.radioGroup(h.div.key(`radio-${entry.group}`))
+					.attrs({ "aria-label": entry.label ?? entry.group })
+					.children(
+						entry.label !== undefined &&
+							h.div.attrs({ "aria-hidden": "true", ...sx(styles.label) }).children(entry.label),
+						...entry.options.map((option) => {
+							const value = radioValue(entry.group, option.value)
+							return menu
+								.radioItem({ element: h.div, value })
+								.attrs(sx(styles.entry))
+								.children(
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.gutter) }).children(
+										menu.radioItemIndicator({ element: h.span, value })?.attrs(sx(styles.dot)),
+									),
+									h.span.attrs(sx(styles.entryLabel)).children(option.label),
+								)
+						}),
+					)
+			case "Submenu":
+				return submenu?.(entry) ?? null
+		}
+	})
+}
+
+/** "mod+k" as `aria-keyshortcuts` writes it: "Meta+K" (it names keys, not symbols). */
+export const ariaShortcut = (keys: string) =>
+	formatKeys(keys, { mac: false })
+		.split("+")
+		.map((key) => ({ Ctrl: "Control", "⌘": "Meta", Win: "Meta", Esc: "Escape", "↵": "Enter" })[key] ?? key)
+		.join("+")
+
+/**
+ * A menu button. Its component name differs from the kit's `Menu` it draws, so the two never read
+ * each other as a parent menu.
+ */
+export const Menu = Html.component({
+	name: "MenuButton",
+	props: MenuProps,
+	model: MenuModel,
+	message: MenuMessage,
+	events: MenuEvents,
+}).make({
+	init: () => ({ open: false, submenu: null }),
+	update: {
+		RequestedOpenMenu: ($) => ($.props.disabled === true || $.model.open ? $.model : $.evolve({ open: true })),
+		RequestedCloseMenu: ($) => ($.model.open ? $.evolve({ open: false, submenu: null }) : $.model),
+		RequestedOpenSubmenu: ($, { value }) => ($.model.open ? $.evolve({ submenu: value }) : $.model),
+		RequestedCloseSubmenu: ($, { value }) => ($.model.submenu === value ? $.evolve({ submenu: null }) : $.model),
+		PickedMenuItem: ($, { value, checked }) => {
+			const event = eventOf($.props.entries, value, checked)
+			if (event === undefined) return $.model
+			// an action closes every menu; a checkbox or a radio item leaves them open to pick again
+			return event._tag === "Picked" ? $.evolve({ open: false, submenu: null }).emit(event) : $.emit(event)
+		},
+	},
+	view: (h, model) => {
+		const props = h.props
+		const events = {
+			Picked: ({ value, checked }: { readonly value: string; readonly checked?: boolean | undefined }) =>
+				MenuMessage.PickedMenuItem({ value, checked }),
+			Highlighted: () => undefined,
+			RequestedQuery: () => undefined,
+			Settled: () => undefined,
+		}
+		const gutter = checkable(props.entries)
+		return KitMenu(h, {
+			props: {
+				open: model.open,
+				items: itemsOf(props.entries),
+				disabled: props.disabled === true,
+				side: "bottom",
+				align: props.align ?? "start",
+				sideOffset: 4,
+			},
+			onEmit: {
+				...events,
+				RequestedOpen: () => MenuMessage.RequestedOpenMenu(),
+				RequestedClose: () => MenuMessage.RequestedCloseMenu(),
+			},
+			view: (menu) =>
+				h.div.children(
+					menu
+						.trigger({ element: h.button })
+						.attrs({
+							"aria-label": props.iconOnly === true ? props.label : undefined,
+							...sx(
+								...buttonStyle({
+									size: props.size ?? "md",
+									emphasis: props.emphasis ?? "outline",
+									iconOnly: props.iconOnly === true,
+								}),
+								model.open && styles.triggerOpen,
+							),
+						})
+						.children(
+							...(props.iconOnly === true
+								? [h.span.attrs({ "aria-hidden": "true" }).children(props.icon ?? "⋯")]
+								: [props.label, h.svg.attrs({ viewBox: "0 0 12 12", "aria-hidden": "true", ...sx(styles.chevron) }).children(h.path.attrs({ d: "M3 4.75l3 3 3-3", ...sx(styles.stroke) }))]),
+						),
+					menu
+						.positioner(h.div)
+						.attrs(sx(styles.positioner))
+						.children(
+							menu
+								.popup(h.div)
+								.attrs(sx(styles.popup))
+								.children(
+									...(menu.mounted
+										? Rows(h, menu, props.entries as ReadonlyArray<FlatEntry>, gutter, (entry) =>
+												KitMenu(h, {
+													key: entry.value,
+													props: {
+														open: model.submenu === entry.value,
+														items: itemsOf(entry.entries),
+														parentItem: entry.value,
+													},
+													onEmit: {
+														...events,
+														RequestedOpen: () => MenuMessage.RequestedOpenSubmenu({ value: entry.value }),
+														RequestedClose: () => MenuMessage.RequestedCloseSubmenu({ value: entry.value }),
+													},
+													view: (submenu) =>
+														h.div.key(`submenu-${entry.value}`).children(
+															menu
+																.item({ element: submenu.submenuTrigger(h.div), value: entry.value })
+																.attrs(sx(styles.entry))
+																.children(
+																	gutter && h.span.attrs({ "aria-hidden": "true", ...sx(styles.gutter) }),
+																	h.span.attrs(sx(styles.entryLabel)).children(entry.label),
+																	h.span.attrs({ "aria-hidden": "true", ...sx(styles.more) }).children("›"),
+																),
+															submenu
+																.positioner(h.div)
+																.attrs(sx(styles.positioner))
+																.children(
+																	submenu
+																		.popup(h.div)
+																		.attrs(sx(styles.popup))
+																		.children(
+																			...(submenu.mounted
+																				? Rows(h, submenu, entry.entries, checkable(entry.entries))
+																				: []),
+																		),
+																),
+														),
+												}),
+											)
+										: []),
+								),
+						),
+				),
+		})
+	},
+})

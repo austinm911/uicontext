@@ -26,6 +26,19 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		popover: ["Popover", "A native popover with browser-managed light dismissal.", "src/Popover.ts"],
 		picker: ["Picker", "A searchable, keyboard-operable option picker.", "src/Picker.ts"],
 	},
+	Primitives: {
+		checkbox: ["Checkbox", "A controlled checkbox with a mixed state, a label, and form field wiring.", "src/Checkbox.ts"],
+		switch: ["Switch", "An on and off toggle for settings that apply at once.", "src/Switch.ts"],
+		"radio-group": ["Radio Group", "One choice among a few visible options, with arrow-key navigation.", "src/RadioGroup.ts"],
+		"segmented-control": ["Segmented Control", "A compact row of exclusive choices with a sliding indicator.", "src/SegmentedControl.ts"],
+		kbd: ["Kbd", "Keyboard keys and combinations such as ⌘K, spoken in words to screen readers.", "src/Kbd.ts"],
+		badge: ["Badge", "A short neutral or toned label in soft, outline, and solid styles.", "src/Badge.ts"],
+	},
+	Overlays: {
+		menu: ["Menu", "A dropdown menu of actions, checkbox and radio items, shortcuts, and submenus.", "src/Menu.ts"],
+		sheet: ["Sheet", "A side or bottom panel over the page that a swipe dismisses on touch screens.", "src/Sheet.ts"],
+		toast: ["Toast", "Short notifications with an optional action, announced politely and paused on hover.", "src/Toast.ts"],
+	},
 	"Navigation & Records": {
 		"page-header": ["Page Header", "A page title, description, breadcrumb, and action area.", "src/PageHeader.ts"],
 		"app-shell": ["App Shell", "A responsive workspace shell with navigation and content slots.", "src/kit/AppShell.ts"],

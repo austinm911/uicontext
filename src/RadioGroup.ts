@@ -1,0 +1,159 @@
+import type { Html } from "@effect/ui/html"
+import { RadioGroup as KitRadioGroup } from "@effect/ui-kit"
+import * as stylex from "@stylexjs/stylex"
+import type { FieldControlAttrs } from "./FormControls.ts"
+import { type Style, sx } from "./Sx.ts"
+import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+
+// Radio Group: pick exactly one of a few options that all stay in view (use a Select for a long list,
+// a Segmented Control for a compact switch between views). The group is one Tab stop; the arrow keys
+// move between options and pick as they go, Space picks, and a name submits the value with its
+// form. The caller owns the value: pass `value`, store what `onPick` asks for.
+//
+//   RadioGroup(h, { id: "plan", label: "Plan", value: model.plan, options: plans,
+//     onPick: (value) => Msg.PickedPlan({ value }) })
+//
+// Inside a FormField (with `group: true`), leave `label` out and pass `field`.
+
+export interface RadioOption {
+	readonly value: string
+	readonly label: string
+	/** a line under the label, read out with the option */
+	readonly description?: string
+	readonly disabled?: boolean
+}
+
+const styles = stylex.create({
+	group: { display: "flex", flexDirection: "column", gap: space.xs, minInlineSize: 0 },
+	horizontal: { flexDirection: "row", flexWrap: "wrap", columnGap: space.xl },
+	legend: { marginBlockEnd: space.xs, fontWeight: 500, fontSize: font.sm, color: color.fg },
+	// a row of options still has its name on a line of its own
+	legendRow: { flexBasis: "100%", marginBlockEnd: 0 },
+	option: {
+		display: "grid",
+		gridTemplateColumns: "16px minmax(0, 1fr)",
+		columnGap: space.md,
+		rowGap: space.xxs,
+		alignItems: "center",
+		minBlockSize: 28,
+		paddingBlock: space.xxs,
+		color: color.fg,
+		fontSize: font.base,
+		lineHeight: 1.4,
+		cursor: "pointer",
+		userSelect: "none",
+	},
+	optionDisabled: { color: color.muted, cursor: "not-allowed" },
+	contents: { display: "contents", cursor: "inherit" },
+	description: { gridColumn: "2", color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
+	radio: {
+		boxSizing: "border-box",
+		display: "inline-grid",
+		placeItems: "center",
+		width: 16,
+		height: 16,
+		margin: 0,
+		padding: 0,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: { default: color.controlLine, ":is([data-checked])": color.accent },
+		borderRadius: radius.full,
+		backgroundColor: { default: color.panel, ":is([data-checked])": color.accent },
+		cursor: { default: "pointer", ":disabled": "not-allowed" },
+		opacity: { default: 1, ":disabled": 0.5 },
+		boxShadow: {
+			default: "none",
+			":hover:not(:disabled)": `0 0 0 3px color-mix(in srgb, ${color.fg} 6%, transparent)`,
+		},
+		transitionProperty: "background-color, border-color, box-shadow",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+	},
+	invalid: { borderColor: { default: color.danger, ":is([data-checked])": color.accent } },
+	dot: {
+		width: 6,
+		height: 6,
+		borderRadius: radius.full,
+		backgroundColor: color.accentFg,
+		scale: { default: 1, ":is([data-starting-style])": 0.4, ":is([data-ending-style])": 0.4 },
+		opacity: { default: 1, ":is([data-starting-style])": 0, ":is([data-ending-style])": 0 },
+		transitionProperty: "scale, opacity",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+})
+
+export interface RadioGroupOptions<M> {
+	/** the group's id; each option's description is identified from it */
+	readonly id: string
+	/** names the group among others in the same view; needed for more than one */
+	readonly key?: string
+	readonly value: string | null
+	readonly options: ReadonlyArray<RadioOption>
+	/** what a pick asks for: the value to store and pass back as `value` */
+	readonly onPick: (value: string) => M
+	/** a visible name above the options; leave it out inside a FormField */
+	readonly label?: string
+	/** the accessible name when there's no visible label */
+	readonly ariaLabel?: string
+	readonly orientation?: "vertical" | "horizontal"
+	readonly disabled?: boolean
+	readonly required?: boolean
+	/** the form field: the picked value submits under `name` */
+	readonly name?: string
+	/** a FormField's attributes: its label names the group, its description and error describe it */
+	readonly field?: FieldControlAttrs
+	readonly style?: Style
+}
+
+export const RadioGroup = <M>(h: Html.H<M>, options: RadioGroupOptions<M>) => {
+	const labelId = `${options.id}-legend`
+	const invalid = options.field?.["aria-invalid"] === "true"
+	return KitRadioGroup(h, {
+		...(options.key === undefined ? {} : { key: options.key }),
+		props: {
+			value: options.value,
+			items: options.options.map((option) => ({ value: option.value, disabled: option.disabled === true })),
+			disabled: options.disabled === true,
+			required: options.required === true,
+			invalid,
+			...(options.name === undefined ? {} : { name: options.name }),
+		},
+		onEmit: { Picked: ({ value }) => options.onPick(value) },
+		view: (radioGroup) =>
+			radioGroup
+				.root(h.div)
+				.attrs({
+					id: options.field?.id ?? options.id,
+					"aria-labelledby": options.field?.["aria-labelledby"] ?? (options.label === undefined ? undefined : labelId),
+					"aria-describedby": options.field?.["aria-describedby"],
+					"aria-label": options.ariaLabel,
+					"aria-orientation": options.orientation === "horizontal" ? "horizontal" : undefined,
+					...sx(styles.group, options.orientation === "horizontal" && styles.horizontal, options.style),
+				})
+				.children(
+					options.label !== undefined && h.div.attrs({ id: labelId, ...sx(styles.legend, options.orientation === "horizontal" && styles.legendRow) }).children(options.label),
+					...options.options.map((option) => {
+						const descriptionId = option.description === undefined ? undefined : `${options.id}-${option.value}-description`
+						const disabled = options.disabled === true || option.disabled === true
+						return h.div
+							.key(option.value)
+							.attrs(sx(styles.option, disabled && styles.optionDisabled))
+							.children(
+								// the label holds the radio and its text only, so the description isn't read twice
+								h.label.attrs(sx(styles.contents)).children(
+									radioGroup
+										.radio({ element: h.button, value: option.value })
+										.attrs({ "aria-describedby": descriptionId, ...sx(styles.radio, invalid && styles.invalid) })
+										.children(radioGroup.indicator({ element: h.span, value: option.value })?.attrs(sx(styles.dot))),
+									h.span.children(option.label),
+								),
+								descriptionId !== undefined &&
+									h.span.attrs({ id: descriptionId, ...sx(styles.description) }).children(option.description),
+							)
+					}),
+				),
+	})
+}

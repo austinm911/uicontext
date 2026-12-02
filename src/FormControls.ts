@@ -13,7 +13,20 @@ const chevron =
 
 const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0 },
+	// a checkbox or a switch beside its label: the control in one column, the text in the other
+	inline: {
+		gridTemplateColumns: "auto minmax(0, 1fr)",
+		columnGap: space.md,
+		rowGap: space.xxs,
+		alignItems: "center",
+	},
+	inlineEnd: { gridTemplateColumns: "minmax(0, 1fr) auto", columnGap: space.xl },
+	inlineControl: { gridColumn: "1", gridRow: "1", display: "flex", alignItems: "center", minBlockSize: 20 },
+	inlineEndControl: { gridColumn: "2" },
+	inlineText: { gridColumn: "2" },
+	inlineEndText: { gridColumn: "1" },
 	label: { fontWeight: 500, fontSize: font.sm, color: color.fg },
+	inlineLabel: { gridRow: "1", fontWeight: 400, fontSize: font.base, lineHeight: 1.4, cursor: "pointer" },
 	description: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm, overflowWrap: "anywhere" },
 	empty: { position: "absolute", margin: 0, width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" },
@@ -78,43 +91,76 @@ export const Select = <M>(h: Pick<Html.H<M>, "select">, options: ControlOptions 
 export const Textarea = <M>(h: Pick<Html.H<M>, "textarea">, options: ControlOptions = {}) =>
 	h.textarea.attrs(controlAttrs(options, styles.textarea))
 
-interface FieldOptions {
+export interface FieldOptions {
 	readonly id: string
 	readonly label: string
 	readonly description?: string
 	readonly error?: string
+	/**
+	 * where the label sits: above the control (text fields, selects, a radio group), or beside it, with
+	 * the control first (a checkbox) or last (a switch in a settings row)
+	 */
+	readonly layout?: "stacked" | "inline" | "inline-end"
+	/**
+	 * the control is a group of controls (a radio group, a segmented control): a group can't be the
+	 * target of a `<label for>`, so the label names it through `aria-labelledby` instead
+	 */
+	readonly group?: boolean
 	readonly style?: Style
 }
 
-type FieldControlAttrs = {
+/** What a field hands its control: spread it on a native control, or pass it as a control's `field`. */
+export type FieldControlAttrs = {
 	readonly id: string
 	readonly "aria-describedby": string | undefined
 	readonly "aria-invalid": "true" | undefined
+	/** set for a group, which its label names by id */
+	readonly "aria-labelledby"?: string | undefined
 }
 
-/** Pass the field's attributes to the native control to connect its label, hint and error. */
+/**
+ * A label, an optional description and an error around one control, wired together: the label names
+ * the control, and the description and the error describe it. Spread the attributes it hands over on
+ * a native input, select or textarea, or pass them as the `field` of a Checkbox, Switch, Radio Group
+ * or Segmented Control.
+ *
+ *   FormField(h, { id: "email", label: "Email" }, (attrs) => Input(h).attrs(attrs))
+ *   FormField(h, { id: "digest", label: "Weekly digest", layout: "inline-end" }, (field) =>
+ *     Switch(h, { checked: model.digest, onToggle: (checked) => Msg.ToggledDigest({ checked }), field }))
+ *   FormField(h, { id: "plan", label: "Plan", group: true }, (field) =>
+ *     RadioGroup(h, { id: "plan", value: model.plan, options, onPick: (value) => Msg.PickedPlan({ value }), field }))
+ */
 export const FormField = <M, C extends View.Input<M, unknown>>(
 	h: Pick<Html.H<M>, "div" | "label" | "p">,
-	{ id, label, description, error, style }: FieldOptions,
+	{ id, label, description, error, layout = "stacked", group = false, style }: FieldOptions,
 	control: (attrs: FieldControlAttrs) => C,
 ) => {
 	const descriptionId = description ? `${id}-description` : undefined
 	const errorId = error ? `${id}-error` : undefined
 	const describedBy = [descriptionId, errorId].filter(Boolean).join(" ")
-	return h.div.attrs(sx(styles.field, style)).children(
-		h.label.attrs({ for: id, ...sx(styles.label) }).children(label),
-		control({
-			id,
-			"aria-describedby": describedBy || undefined,
-			"aria-invalid": errorId === undefined ? undefined : "true",
-		}),
+	const labelId = `${id}-label`
+	const inline = layout !== "stacked"
+	const end = layout === "inline-end"
+	const text = inline && (end ? styles.inlineEndText : styles.inlineText)
+	const labelStyle = sx(styles.label, inline && styles.inlineLabel, text)
+	const rendered = control({
+		id,
+		"aria-describedby": describedBy || undefined,
+		"aria-invalid": errorId === undefined ? undefined : "true",
+		...(group ? { "aria-labelledby": labelId } : {}),
+	})
+	return h.div.attrs(sx(styles.field, inline && styles.inline, end && styles.inlineEnd, style)).children(
+		group
+			? h.div.attrs({ id: labelId, ...labelStyle }).children(label)
+			: h.label.attrs({ for: id, id: labelId, ...labelStyle }).children(label),
+		inline ? h.div.attrs(sx(styles.inlineControl, end && styles.inlineEndControl)).children(rendered) : rendered,
 		descriptionId === undefined
 			? null
-			: h.p.attrs({ id: descriptionId, ...sx(styles.description) }).children(description),
+			: h.p.attrs({ id: descriptionId, ...sx(styles.description, text) }).children(description),
 		h.p.attrs({
 			id: `${id}-error`,
 			role: "status",
-			...sx(errorId === undefined ? styles.empty : styles.error),
+			...sx(errorId === undefined ? styles.empty : styles.error, errorId !== undefined && text),
 		}).children(error),
 	)
 }
