@@ -195,6 +195,9 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 				? Preview(h, { key: item.slug, props: { slug: previewOf(item.slug), item: item.slug } })
 				: ExampleBlock(h, { key: folder.demo.file, props: { slug: item.slug, name: folder.demo.name }, fallback }),
 		),
+		item.slug === "themes"
+			? h.p.attr("class", "inline-links").children(h.a.attrs({ href: "/themes", class: "pill-link pill-link--primary" }).children("Make your own in the theme editor"))
+			: null,
 		ComponentReference(h, { key: `${item.slug}:install`, props: { slug: item.slug, part: "install" }, fallback }),
 		folder?.usage === undefined ? null : Section(h, "usage", "Usage", [usageSource(folder.usage)(h, { key: folder.usage, fallback })]),
 		examples.length === 0 ? null : Section(h, "examples", "Examples", examples.map((example) =>

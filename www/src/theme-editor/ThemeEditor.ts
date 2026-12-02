@@ -433,6 +433,7 @@ const styles = stylex.create({
 	ratio: { fontVariantNumeric: "tabular-nums", color: color.fg, textAlign: "end" },
 	picker: { padding: space.sm, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.raised },
 	link: {
+		justifySelf: "start",
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",
@@ -466,6 +467,7 @@ const styles = stylex.create({
 	modeCellOpen: { boxShadow: `0 0 0 2px ${color.panel}, 0 0 0 3.5px ${color.focusRing}` },
 	modeSet: { position: "absolute", top: 3, right: 3, width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.accent, boxShadow: `0 0 0 1.5px ${color.panel}` },
 	radii: { display: "flex", gap: space.sm, alignItems: "end" },
+	rounded: (value: string) => ({ borderRadius: value }),
 	radiusSample: { width: 22, height: 22, borderWidth: 1.5, borderStyle: "solid", borderColor: color.lineStrong, backgroundColor: color.raised },
 	report: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	check: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", gap: space.md, minWidth: 0 },
@@ -533,17 +535,16 @@ const styles = stylex.create({
 	steps: { display: "grid", gap: space.lg, margin: 0, paddingInlineStart: space.xl, color: color.fg, fontSize: font.sm },
 	step: { display: "grid", gap: space.sm, minWidth: 0 },
 	code: { fontFamily: font.mono, fontSize: "0.92em" },
-	visuallyHidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 // ---- view ------------------------------------------------------------------------------------------
 
 type H = Html.H<ThemeEditorMessage>
 
-const Section = <C extends View.Children<ThemeEditorMessage>>(h: H, title: string, children: C) =>
+const Section = <C extends View.Input<ThemeEditorMessage, unknown>>(h: H, title: string, children: C) =>
 	h.section.attrs({ "aria-label": title, ...sx(styles.section) }).children(h.h2.attrs(sx(styles.sectionTitle)).children(title), children)
 
-const Group = <C extends View.Children<ThemeEditorMessage>>(h: H, label: string, children: C) =>
+const Group = <C extends View.Input<ThemeEditorMessage, unknown>>(h: H, label: string, children: C) =>
 	h.div.attrs(sx(styles.group)).children(h.p.attrs(sx(styles.groupLabel)).children(label), children)
 
 const Picker = (h: H, model: ThemeEditorModel, target: ColorTarget, value: string, swatches: ReadonlyArray<{ readonly color: string; readonly name: string }> = []) =>
@@ -732,7 +733,7 @@ const Controls = (h: H, model: ThemeEditorModel, tokens: Tokens, report: Readonl
 				model.modes
 					? h.div.attrs({ id: "theme-modes", ...sx(styles.group) }).children(
 						h.div.attrs(sx(styles.modesTable)).children(
-							h.span.attrs(sx(styles.visuallyHidden)).children("Token"),
+							h.span.attrs({ "aria-hidden": "true" }),
 							h.span.attrs(sx(styles.modeHead)).children("Light"),
 							h.span.attrs(sx(styles.modeHead)).children("Dark"),
 							modeTokens.flatMap(({ token, label }) => [
@@ -776,7 +777,7 @@ const Controls = (h: H, model: ThemeEditorModel, tokens: Tokens, report: Readonl
 				),
 				h.div.attrs({ "aria-hidden": "true", ...sx(styles.radii) }).children(
 					(["sm", "md", "lg", "xl"] as const).map((size) =>
-						h.span.key(size).attrs({ style: `border-radius: ${tokens.radius[size]}`, ...sx(styles.radiusSample) }),
+						h.span.key(size).attrs(sx(styles.radiusSample, styles.rounded(tokens.radius[size]))),
 					),
 				),
 			),
@@ -791,7 +792,7 @@ const Controls = (h: H, model: ThemeEditorModel, tokens: Tokens, report: Readonl
 					(["System", "Open fonts"] as const).map((group) =>
 						h.optgroup.key(group).attrs({ label: group }).children(
 							FontChoice.literals.filter((f) => fonts[f].group === group).map((f) =>
-								h.option.key(f).attrs({ value: f, selected: spec.font === f }).children(fonts[f].label),
+								h.option.key(f).attrs({ value: f, selected: spec.font === f ? "" : undefined }).children(fonts[f].label),
 							),
 						),
 					),

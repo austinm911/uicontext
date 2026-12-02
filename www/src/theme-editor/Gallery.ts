@@ -134,7 +134,7 @@ const Message = UiSchema.TaggedEnum({
 	UpdatedSeats: { value: Schema.String },
 })
 
-const Card = <M, C extends View.Children<M>>(h: Html.H<M>, title: string, children: C, bare = false) =>
+const Card = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, title: string, children: C, bare = false) =>
 	h.section.attrs({ "aria-label": title, ...sx(bare ? styles.bare : styles.card) }).children(h.h3.attrs(sx(styles.label)).children(title), children)
 
 export const ThemeGallery = Html.component({
