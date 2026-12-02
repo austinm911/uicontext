@@ -147,6 +147,8 @@ export const displaySource = (source: string) =>
 		.replaceAll('"../../../../registry/app-setup/base.css"', '"./base.css"')
 		.replaceAll('"../../../../registry/', '"./ui/uicontext/')
 		.replaceAll('"../_shared/', '"./')
+		// the docs' own metadata (title, order) isn't part of the example people copy
+		.replace(/\n*^export const example = \{[^}]*\}\n?/mu, "\n")
 		.replace(/\n+$/u, "")
 
 /** The name a file's Code tab shows: "sizes.ts", "issues.ts". */
