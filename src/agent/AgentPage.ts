@@ -1,5 +1,5 @@
 import { Cause, Context, Effect, Exit, Layer, Schema } from "effect"
-import { type AgentEntry, AgentError, AgentRegistry, type Json, jsonSchemaOf as json, makeRegistry } from "./Agent.ts"
+import { type AgentEntry, AgentError, AgentRegistry, inputProblem, type Json, jsonSchemaOf as json, makeRegistry } from "./Agent.ts"
 import * as WebMcp from "./WebMcp.ts"
 
 // The page's agent layer: the mounted contracts become three fixed WebMCP tools (`page_snapshot`,
@@ -213,7 +213,7 @@ export const makeTools = (options: {
 
 	const decode = <A, I>(schema: Schema.Codec<A, I>, input: unknown) =>
 		Schema.decodeUnknownEffect(schema)(input).pipe(
-			Effect.mapError((issue) => new AgentError({ reason: "invalid-input", message: String(issue).slice(0, 300) })),
+			Effect.mapError((issue) => new AgentError({ reason: "invalid-input", message: inputProblem(issue) })),
 		)
 
 	const taskEnvelope = Schema.Struct({ input: Schema.Json, target: Schema.Json })

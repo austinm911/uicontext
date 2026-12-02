@@ -200,6 +200,12 @@ export interface ContractSpec<Model, Props, Msg extends { readonly _tag: string 
 	readonly timeout?: Duration.Input
 }
 
+/** A decode failure as an agent reads it: what was expected and where, without the error's wrapper. */
+export const inputProblem = (issue: unknown): string => {
+	const text = typeof issue === "object" && issue !== null && "message" in issue ? String(issue.message) : String(issue)
+	return `The input doesn't fit: ${text.replace(/^SchemaError\(([\s\S]*)\)$/u, "$1")}`.slice(0, 300)
+}
+
 /** A Schema as the JSON Schema a tool's `inputSchema` takes, with its definitions inline. */
 export const jsonSchemaOf = (schema: Schema.Top): Json => {
 	const document = Schema.toJsonSchemaDocument(Schema.toCodecJson(schema as Schema.Codec<unknown>))
@@ -268,7 +274,7 @@ export const contract =
 						const fields = typeof input === "object" && input !== null ? input : {}
 						const message = yield* decodeMessage({ ...fields, _tag: action }).pipe(
 							Effect.mapError(
-								(issue) => new AgentError({ reason: "invalid-input", message: String(issue).slice(0, 300) }),
+								(issue) => new AgentError({ reason: "invalid-input", message: inputProblem(issue) }),
 							),
 						)
 						// Every check, against the state right now. `run` repeats them: a person may take a while
