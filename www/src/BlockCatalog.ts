@@ -1,6 +1,6 @@
 import type { Html } from "@effect/ui/html"
 import { Schema } from "effect"
-import { blocks } from "../../scripts/blocks.ts"
+import { blockCategories, blocks } from "../../scripts/blocks.ts"
 import { starters } from "../../scripts/starters.ts"
 import { Icon } from "./icons.ts"
 
@@ -62,6 +62,9 @@ export const BlocksCatalog = <M>(h: Html.H<M>) => {
 			),
 		),
 		group("starters", "App templates", starters, true, "Whole apps with routes, an app shell, typed services with sample data, and agent tools. Swap in your backend and delete what you don’t need."),
-		group("individual-screens", "Individual screens", blocks),
+		h.div.attrs({ id: "individual-screens", class: "blocks-screens" }).children(
+			Object.entries(blockCategories).map(([category, { title, intro }]) =>
+				group(`screens-${category}`, title, Object.fromEntries(Object.entries(blocks).filter(([, entry]) => entry.category === category)), false, intro)),
+		),
 	)
 }
