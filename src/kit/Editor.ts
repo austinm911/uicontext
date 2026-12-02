@@ -22,6 +22,7 @@ import {
 	deleteRange,
 	ensureLine,
 	fromMarkdown,
+	insertImage,
 	insertMention,
 	isCollapsed,
 	isTextBlock,
@@ -47,7 +48,7 @@ import {
 	updateBlock,
 } from "./Blocks.ts"
 import { blockStyles, BlocksView, isPerson } from "./EditorBlocks.ts"
-import { AttachEditor, EditorChangeToken, type EditorReport, EditorSync, Trigger } from "./EditorMount.ts"
+import { AttachEditor, EditorChangeToken, type EditorReport, EditorSync, ImageFile, Trigger } from "./EditorMount.ts"
 
 export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
 
@@ -211,6 +212,7 @@ export const EditorMessage = UiSchema.TaggedEnum({
 	HoveredBlock: { block: Schema.String },
 	ChoseBlocks: { blocks: Schema.Array(Schema.String) },
 	ClickedComment: { comment: Schema.String },
+	AddedImage: { block: Schema.String, file: ImageFile },
 	// people
 	MovedFocus: { within: Schema.Boolean },
 	HoveredItem: { index: Schema.Number },
@@ -257,6 +259,19 @@ export const EditorEvents = UiSchema.TaggedEnum({
 	Blurred: { id: Schema.String },
 	/** a comment's highlight or bubble was clicked: show its thread */
 	OpenedComment: { id: Schema.String, comment: Schema.String },
+	/**
+	 * A picture was pasted, dropped or chosen. Its block shows the local `preview` while uploading;
+	 * store the file (fetch it from `preview`), then send the block back with its address and without
+	 * `uploading`. A refused upload: remove the block, or keep it with a caption saying why.
+	 */
+	RequestedUpload: {
+		id: Schema.String,
+		block: Schema.String,
+		name: Schema.String,
+		size: Schema.Number,
+		type: Schema.String,
+		preview: Schema.String,
+	},
 })
 
 // ---------------------------------------------------------------------------
@@ -288,6 +303,7 @@ export const blockItems: ReadonlyArray<BlockItem> = [
 	{ type: "callout", label: "Callout", description: "Make writing stand out.", hint: "!", glyph: "💡", keywords: ["note", "info", "tip", "warning"] },
 	{ type: "code", label: "Code", description: "Capture a code snippet.", hint: "```", key: "8", glyph: "</>", keywords: ["snippet", "pre"] },
 	{ type: "divider", label: "Divider", description: "Visually divide blocks.", hint: "---", glyph: "—", keywords: ["hr", "line", "separator", "rule"] },
+	{ type: "image", label: "Image", description: "Upload or paste a picture.", glyph: "▣", keywords: ["picture", "photo", "screenshot", "img", "upload"] },
 ]
 
 type MenuItem =
@@ -444,6 +460,7 @@ export const applyBlockType = (blocks: ReadonlyArray<Block>, trigger: Trigger, t
 	const block = cleared.blocks[index]
 	if (block === undefined) return cleared
 	const empty = isTextBlock(block) && contentLength(block.content) === 0
+	if (type === "image") return insertImage(cleared.blocks, block.id, undefined)
 	if (type === "divider") {
 		const next = paragraph(newBlockId())
 		const divider: Block = { id: empty ? block.id : newBlockId(), type: "divider", content: [] }
@@ -579,6 +596,8 @@ const styles = stylex.create({
 	layer: { position: "absolute", inset: 0, pointerEvents: "none" },
 	popover: {
 		boxSizing: "border-box",
+		// never wider than a phone screen, less its margins
+		maxInlineSize: "calc(100vw - 16px)",
 		margin: 0,
 		padding: 0,
 		borderWidth: 1,
@@ -654,7 +673,7 @@ const styles = stylex.create({
 		padding: space.xs,
 		borderRadius: radius.lg,
 		// on a phone the toolbar scrolls sideways rather than running off the screen
-		maxInlineSize: "calc(100vw - 16px)",
+		maxInlineSize: "100%",
 		overflowX: "auto",
 		scrollbarWidth: "none",
 	},
@@ -990,12 +1009,18 @@ const previewBlocks = (type: BlockType): ReadonlyArray<Block> => {
 			return [{ id: "a", type: "code", content: [{ text: "const ok = checks.every(Boolean)" }] }]
 		case "divider":
 			return [line("a", "Above the line"), { id: "b", type: "divider", content: [] }, line("c", "Below it")]
+		case "image":
+			return [{ id: "a", type: "image", content: [{ text: "The new onboarding flow" }], image: { src: PREVIEW_PICTURE, width: 4, height: 3 } }]
 		default:
 			return [line("a", "Plain text, the way you'd write it.")]
 	}
 }
 
-const turnable = blockItems.filter((i) => i.type !== "divider")
+const turnable = blockItems.filter((i) => i.type !== "divider" && i.type !== "image")
+
+/** A soft gradient that stands in for a picture in the `/` menu's preview. */
+const PREVIEW_PICTURE =
+	"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'><defs><linearGradient id='g' x2='1' y2='1'><stop offset='0' stop-color='%23c7d2fe'/><stop offset='1' stop-color='%23fbcfe8'/></linearGradient></defs><rect width='4' height='3' fill='url(%23g)'/></svg>"
 
 const reportToMessage = (report: EditorReport): EditorMessage => {
 	switch (report._tag) {
@@ -1021,6 +1046,8 @@ const reportToMessage = (report: EditorReport): EditorMessage => {
 			return EditorMessage.ChoseBlocks({ blocks: report.blocks })
 		case "OpenedComment":
 			return EditorMessage.ClickedComment({ comment: report.comment })
+		case "AddedImage":
+			return EditorMessage.AddedImage({ block: report.block, file: report.file })
 	}
 }
 
@@ -1261,6 +1288,8 @@ export const Editor = Html.component({
 				return showToolbar($.model, p) ? $.run(HtmlCommand.focus(TurnSelect, silent)) : $.model
 			case "ClickedLink":
 				return $.emit(EditorEvents.OpenedLink({ id: p.id, href: message.href }))
+			case "AddedImage":
+				return $.emit(EditorEvents.RequestedUpload({ id: p.id, block: message.block, ...message.file }))
 			case "ClickedMention":
 				return $.emit(EditorEvents.OpenedMention({ id: p.id, mention: message.mention }))
 			case "MovedFocus":
@@ -1603,7 +1632,7 @@ export const Editor = Html.component({
 						model.toolbar === "link"
 							? h.form
 									// the editor checks the address itself: a bare domain is fine, a script isn't
-									.attrs({ novalidate: true, ...sx(styles.linkForm) })
+									.attrs({ novalidate: "", ...sx(styles.linkForm) })
 									.on("submit", EditorMessage.SubmittedLink())
 									.children(
 										h.div.attrs(sx(styles.linkRow)).children(

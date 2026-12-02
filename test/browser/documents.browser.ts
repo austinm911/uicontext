@@ -33,6 +33,7 @@ const Doc = Html.component({
 					OpenedMention: () => undefined,
 					OpenedComment: () => undefined,
 					Blurred: () => undefined,
+					RequestedUpload: () => undefined,
 				},
 			}),
 			h.output.children(model.blocks.map((b) => `${b.type}:${plainText(b.content)}`).join(" | ")),

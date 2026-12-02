@@ -500,6 +500,7 @@ export const PagePageNoDeps = Html.component({
 								OpenedMention: ({ mention }) => (mention.kind === "page" ? PagePageMessage.OpenedMention({ page: mention.id }) : undefined),
 								OpenedComment: ({ comment }) => PagePageMessage.OpenedComment({ comment }),
 								Blurred: () => undefined,
+								RequestedUpload: () => undefined,
 							},
 							slots: {
 								databases: databases.map((block) => {

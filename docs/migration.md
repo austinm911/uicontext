@@ -299,3 +299,13 @@ New: **Step Picker** (`src/kit/StepPicker.ts`), a searchable catalog of apps and
 | Account Menu | new `detail` on a workspace; long lists scroll | nothing |
 | Search | new `recent` lists recent searches before anything is typed | pass `recent` from `RequestedSearch` |
 | Tabs | one row that scrolls instead of wrapping | nothing |
+## Documents and collaboration
+
+| Component | Change | What to do |
+| --- | --- | --- |
+| Editor | new `image` block type (`Block.image`: `src`, `alt`, `width`, `height`, `uploading`), offered as "Image" in the `/` menu; a pasted, dropped or chosen picture becomes one | handle the new `RequestedUpload` event: store the file (fetch it from `preview`), then send the block back with its `src` and without `uploading` |
+| Editor | a caret in a link shows a card to open, edit or remove it; Mod+K there edits the whole link; an address the editor can't link keeps the form open with an error | nothing |
+| Editor | a code block's language is a list in its corner; Enter after two empty lines at the end leaves the code | nothing |
+| Editor | pasting onto an empty line keeps the pasted blocks' types, and a `<b style="font-weight:normal">` wrapper isn't bold | nothing |
+| Document Blocks | a toggle renders as `details` and `summary` with its nested blocks inside, so readers can open it | style toggles by `details`/`summary` instead of hidden siblings |
+| Blocks | `updateBlock` removes any field passed as `undefined` (it took only `color` off before) | nothing |

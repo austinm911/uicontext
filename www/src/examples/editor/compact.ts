@@ -50,6 +50,7 @@ export const IssueDescription = Html.component({
 					OpenedMention: () => undefined,
 					OpenedComment: () => undefined,
 					Blurred: () => undefined,
+					RequestedUpload: () => undefined,
 				},
 			}),
 		),

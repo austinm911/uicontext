@@ -159,6 +159,7 @@ export const InlineAiSection = Html.component({
 								OpenedMention: () => undefined,
 								OpenedComment: () => undefined,
 								Blurred: () => undefined,
+								RequestedUpload: () => undefined,
 							},
 							slots: {
 								aside: InlineAi(h, {

@@ -36,6 +36,7 @@ const Host = Html.component({
 					OpenedMention: () => undefined,
 					OpenedComment: () => undefined,
 					Blurred: () => undefined,
+					RequestedUpload: () => undefined,
 				},
 			}),
 			// what the app holds: each block's type and text
@@ -127,6 +128,7 @@ const RevisionsHost = Html.component({
 					OpenedMention: () => undefined,
 					OpenedComment: () => undefined,
 					Blurred: () => undefined,
+					RequestedUpload: () => undefined,
 				},
 			}),
 			h.output.attrs({
@@ -306,5 +308,42 @@ describe("K-EDITOR in the browser", () => {
 		await userEvent.keyboard(`{${mod}>}{Shift>}z{/Shift}{/${mod}}`)
 		await until(() => held() === "paragraph:Start more", "redo reaches the app")
 		await until(() => editor.textContent === "Start more", "the editor shows the redone text")
+	})
+
+	it("links a bare domain from Mod+K, says when an address can't be linked, and edits the link the caret is in", async () => {
+		const { editor, held, root } = await setup()
+		editor.focus()
+		caretAtEnd(editor)
+		const mod = /Mac|iPhone|iPad/u.test(navigator.platform) ? "Meta" : "Control"
+		await userEvent.keyboard("{Shift>}{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}{/Shift}")
+		await userEvent.keyboard(`{${mod}>}k{/${mod}}`)
+		const input = await find<HTMLInputElement>(root, 'input[name="href"]')
+		await until(() => document.activeElement === input, "focus moves to the link form")
+		await userEvent.keyboard("javascript:alert(1){Enter}")
+		await find(root, '[role="alert"]')
+		expect(input.getAttribute("aria-invalid")).toBe("true")
+		await userEvent.clear(input)
+		await userEvent.keyboard("example.com/spec{Enter}")
+		await until(() => editor.querySelector("a")?.getAttribute("href") === "https://example.com/spec", "the bare domain is linked over https")
+		expect(held()).toBe("paragraph:Start")
+		// a caret inside the link shows its card: open, edit and remove
+		await userEvent.keyboard("{ArrowLeft}{ArrowRight}")
+		const remove = await find<HTMLButtonElement>(root, '[role="toolbar"] button:nth-of-type(3)')
+		expect(remove.textContent).toBe("Remove")
+		await userEvent.click(remove)
+		await until(() => editor.querySelector("a") === null, "the link is removed")
+	})
+
+	it("takes a pasted picture as an image block with a local preview, and asks the app to upload it", async () => {
+		const { editor, held } = await setup()
+		editor.focus()
+		caretAtEnd(editor)
+		const transfer = new DataTransfer()
+		transfer.items.add(new File([new Uint8Array([137, 80, 78, 71])], "chart.png", { type: "image/png" }))
+		editor.dispatchEvent(new ClipboardEvent("paste", { clipboardData: transfer, bubbles: true, cancelable: true }))
+		await until(() => held() === "paragraph:Start | image:", "the image block reaches the app")
+		const img = editor.querySelector<HTMLImageElement>("[data-type=image] img")
+		expect(img?.src.startsWith("blob:")).toBe(true)
+		expect(editor.textContent).toContain("Uploading")
 	})
 })

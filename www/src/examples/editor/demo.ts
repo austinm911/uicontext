@@ -154,6 +154,7 @@ export const SpecPage = Html.component({
 						OpenedMention: () => undefined,
 						OpenedComment: ({ comment }) => Message.OpenedComment({ comment }),
 						Blurred: () => undefined,
+						RequestedUpload: () => undefined,
 					},
 					slots: {
 						databases: model.blocks

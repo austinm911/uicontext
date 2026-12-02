@@ -23,6 +23,8 @@ export const BlockType = Schema.Literals([
 	"callout",
 	"code",
 	"divider",
+	/** a picture, with its caption as the block's text */
+	"image",
 	/** an object the app links in: a page, file, issue or view; shown as a card */
 	"embed",
 	/** a view of a collection of records, which the app draws (`embed` names the collection) */
@@ -62,6 +64,20 @@ export const Embed = Schema.Struct({
 })
 export type Embed = typeof Embed.Type
 
+/** An image block's picture. */
+export const BlockImage = Schema.Struct({
+	/** the picture's address; while it uploads, a local preview */
+	src: Schema.String,
+	/** what the picture shows, for people who can't see it */
+	alt: Schema.optional(Schema.String),
+	/** the picture's natural size, so the page keeps its place while it loads */
+	width: Schema.optional(Schema.Number),
+	height: Schema.optional(Schema.Number),
+	/** the app is still storing it: shown dimmed, with "Uploading…" */
+	uploading: Schema.optional(Schema.Boolean),
+})
+export type BlockImage = typeof BlockImage.Type
+
 export const Block = Schema.Struct({
 	id: Schema.String,
 	type: BlockType,
@@ -76,6 +92,8 @@ export const Block = Schema.Struct({
 	language: Schema.optional(Schema.String),
 	/** embed; a database block's collection */
 	embed: Schema.optional(Embed),
+	/** image; without one, the block offers to add a picture */
+	image: Schema.optional(BlockImage),
 	/** a color the person gave the block: its text, or a callout's background */
 	color: Schema.optional(OptionTone),
 })
@@ -131,6 +149,7 @@ export interface BlockExtra {
 	readonly collapsed?: boolean | undefined
 	readonly language?: string | undefined
 	readonly embed?: Embed | undefined
+	readonly image?: BlockImage | undefined
 	readonly color?: BlockColor | undefined
 }
 
@@ -142,6 +161,7 @@ export const makeBlock = (id: string, type: BlockType, content: ReadonlyArray<In
 	if (extra.collapsed !== undefined) block.collapsed = extra.collapsed
 	if (extra.language !== undefined) block.language = extra.language
 	if (extra.embed !== undefined) block.embed = extra.embed
+	if (extra.image !== undefined) block.image = extra.image
 	if (extra.color !== undefined) block.color = extra.color
 	return block
 }
@@ -400,6 +420,14 @@ export const pressEnter = (blocks: ReadonlyArray<Block>, range: Range, makeId: M
 	}
 	const offset = cleared.caret.offset
 	const length = contentLength(block.content)
+	if (block.type === "image") {
+		// Enter in a caption starts a line of text below the picture, with what followed the caret
+		const next = makeBlock(makeId(), "paragraph", slice(block.content, offset), { indent: block.indent })
+		return {
+			blocks: replaceAt(cleared.blocks, index, 1, withContent(block, slice(block.content, 0, offset)), next),
+			caret: { block: next.id, offset: 0 },
+		}
+	}
 	if (length === 0 && block.type !== "paragraph") {
 		const stepped: Block =
 			indentOf(block) > 0 && isListLike(block.type)
@@ -444,6 +472,12 @@ export const backspaceAtStart = (blocks: ReadonlyArray<Block>, id: string): Edit
 		}
 		return { blocks: rest, caret: { block: previous.id, offset: isTextBlock(previous) ? contentLength(previous.content) : 0 } }
 	}
+	if (block.type === "image") {
+		// an empty caption: Backspace takes the picture away, leaving an empty line; a caption with
+		// text stays as it is
+		if (contentLength(block.content) > 0) return { blocks, caret: at }
+		return { blocks: replaceAt(blocks, index, 1, makeBlock(block.id, "paragraph", [], { indent: block.indent })), caret: at }
+	}
 	if (block.type !== "paragraph") {
 		const { checked: _c, collapsed: _t, language: _l, ...rest } = block
 		return { blocks: replaceAt(blocks, index, 1, { ...rest, type: "paragraph" }), caret: at }
@@ -452,6 +486,11 @@ export const backspaceAtStart = (blocks: ReadonlyArray<Block>, id: string): Edit
 	const previous = blocks[index - 1]
 	if (previous === undefined) return { blocks, caret: at }
 	if (!isTextBlock(previous)) return { blocks: replaceAt(blocks, index - 1, 1), caret: at }
+	// text doesn't join a picture's caption: an empty line goes away, and the caret moves to the caption
+	if (previous.type === "image") {
+		const end = { block: previous.id, offset: contentLength(previous.content) }
+		return contentLength(block.content) === 0 ? { blocks: replaceAt(blocks, index, 1), caret: end } : { blocks, caret: end }
+	}
 	const offset = contentLength(previous.content)
 	return {
 		blocks: replaceAt(blocks, index - 1, 2, withContent(previous, [...previous.content, ...block.content])),
@@ -469,6 +508,8 @@ export const deleteAtEnd = (blocks: ReadonlyArray<Block>, id: string): Edit => {
 	}
 	const offset = contentLength(block.content)
 	if (!isTextBlock(next)) return { blocks: replaceAt(blocks, index + 1, 1), caret: { block: id, offset } }
+	// a caption doesn't join the line above, and a line doesn't join a caption
+	if (next.type === "image" || block.type === "image") return { blocks, caret: { block: id, offset } }
 	return {
 		blocks: replaceAt(blocks, index, 2, withContent(block, [...block.content, ...next.content])),
 		caret: { block: id, offset },
@@ -510,7 +551,8 @@ export const setType = (
 ): ReadonlyArray<Block> => {
 	const index = indexOf(blocks, id)
 	const block = blocks[index]
-	if (block === undefined) return blocks
+	// a picture stays a picture: turning it into text would lose it
+	if (block === undefined || block.type === "image" || type === "image") return blocks
 	const content =
 		type === "divider" || type === "embed" || type === "database"
 			? []
@@ -525,6 +567,30 @@ export const setType = (
 		color: block.color,
 	})
 	return replaceAt(blocks, index, 1, next)
+}
+
+/**
+ * A picture's address the editor will show: web addresses, the app's own paths, local previews
+ * (`blob:`) and inline images. Nothing that runs.
+ */
+export const imageSrc = (src: string): string | undefined => {
+	const trimmed = src.trim()
+	if (/^(?:https?:\/\/|\/(?!\/)|blob:)/iu.test(trimmed)) return trimmed
+	if (/^data:image\/(?:png|jpe?g|gif|webp|avif|svg\+xml)[;,]/iu.test(trimmed)) return trimmed
+	return undefined
+}
+
+/** A picture's block, at an empty line or after `at`; the caret goes to its caption. */
+export const insertImage = (blocks: ReadonlyArray<Block>, at: string, image: BlockImage | undefined, makeId: MakeId = newBlockId): Edit => {
+	const index = indexOf(blocks, at)
+	const block = blocks[index]
+	const picture = makeBlock(makeId(), "image", [], { image, indent: block?.indent })
+	if (block === undefined) return { blocks: [...blocks, picture], caret: { block: picture.id, offset: 0 } }
+	const empty = isTextBlock(block) && block.type !== "image" && contentLength(block.content) === 0
+	return {
+		blocks: [...blocks.slice(0, empty ? index : index + 1), picture, ...blocks.slice(index + 1)],
+		caret: { block: picture.id, offset: 0 },
+	}
 }
 
 /** Changes one block's fields: checked, collapsed, language, color; `undefined` takes a field off. */
@@ -655,6 +721,16 @@ export const replaceRange = (
 		}
 	}
 	const fresh = replacement.map((b) => ({ ...b, id: makeId() }))
+	// on an empty line (a heading left after deleting everything, say) the pasted blocks keep their
+	// own types; the first takes the line's id
+	if (contentLength(head) === 0 && contentLength(tail) === 0) {
+		const placed = [{ ...fresh[0]!, id: block.id }, ...fresh.slice(1)]
+		const last = placed.at(-1)!
+		return {
+			blocks: replaceAt(cleared.blocks, index, 1, ...placed),
+			caret: { block: last.id, offset: isTextBlock(last) ? contentLength(last.content) : 0 },
+		}
+	}
 	// as every editor does: pasted paragraphs join the line at the caret, the first one to the text
 	// before it and the last one to the text after it; other blocks stand on their own
 	const joinsHead = fresh[0]!.type === "paragraph" && isTextBlock(fresh[0]!)
@@ -899,6 +975,9 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 			case "divider":
 				lines.push("---")
 				break
+			case "image":
+				lines.push(block.image === undefined ? "" : `${pad}![${escapeMarkdown(plainText(block.content) || (block.image.alt ?? ""))}](${block.image.src})`)
+				break
 			case "embed":
 			case "database":
 				lines.push(
@@ -1014,12 +1093,17 @@ export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): Reado
 		const trimmed = line.trim()
 		const nest = indent > 0 ? { indent } : {}
 		const heading = /^(#{1,6})\s+(.*)$/u.exec(trimmed)
+		const picture = /^!\[([^\]]*)\]\(([^)\s]+)\)$/u.exec(trimmed)
+		const pictureSrc = picture === null ? undefined : imageSrc(picture[2]!)
 		const task = /^[-*+]\s+\[([ xX])\]\s+(.*)$/u.exec(trimmed)
 		const bullet = /^[-*+]\s+(.*)$/u.exec(trimmed)
 		const numbered = /^\d+[.)]\s+(.*)$/u.exec(trimmed)
 		if (/^(?:-{3,}|\*{3,}|_{3,})$/u.test(trimmed)) {
 			flush()
 			out.push({ id: makeId(), type: "divider", content: [] })
+		} else if (pictureSrc !== undefined) {
+			flush()
+			out.push(makeBlock(makeId(), "image", parseInline(picture![1]!), { image: { src: pictureSrc }, indent: indent > 0 ? indent : undefined }))
 		} else if (heading !== null) {
 			flush()
 			const level = Math.min(3, heading[1]!.length)
@@ -1087,6 +1171,9 @@ export const markTags: ReadonlyMap<string, Mark> = new Map([
 const children = (node: HtmlNodeLike) => Array.from(node.childNodes)
 const attr = (node: HtmlNodeLike, name: string) => node.getAttribute?.(name) ?? null
 
+/** Whether an element's style turns bold off. */
+const unbolded = (node: HtmlNodeLike) => /font-weight\s*:\s*(?:normal|[1-5]00)\b/u.test((attr(node, "style") ?? "").toLowerCase())
+
 const styleMarks = (node: HtmlNodeLike): ReadonlyArray<Mark> => {
 	const style = (attr(node, "style") ?? "").toLowerCase()
 	const out: Array<Mark> = []
@@ -1135,8 +1222,26 @@ export const fromHtml = (root: HtmlNodeLike, makeId: MakeId = newBlockId): Reado
 			return
 		}
 		if (tag === "IMG") {
-			const alt = attr(node, "alt")
-			if (alt !== null && alt.trim() !== "") line.push({ text: alt })
+			const src = imageSrc(attr(node, "src") ?? "")
+			const alt = (attr(node, "alt") ?? "").trim()
+			if (src === undefined) {
+				if (alt !== "") line.push({ text: alt })
+				return
+			}
+			const keep = lineBlock
+			flush()
+			const width = Number(attr(node, "width"))
+			const height = Number(attr(node, "height"))
+			out.push(
+				makeBlock(makeId(), "image", [], {
+					image: {
+						src,
+						...(alt === "" ? {} : { alt }),
+						...(width > 0 && height > 0 ? { width, height } : {}),
+					},
+				}),
+			)
+			lineBlock = keep
 			return
 		}
 		if (BLOCK_TAGS.has(tag)) {
@@ -1144,7 +1249,9 @@ export const fromHtml = (root: HtmlNodeLike, makeId: MakeId = newBlockId): Reado
 			return
 		}
 		const mark = markTags.get(tag)
-		const next = [...marks, ...(mark === undefined ? [] : [mark]), ...styleMarks(node)]
+		const styled = [...marks, ...(mark === undefined ? [] : [mark]), ...styleMarks(node)]
+		// a `<b style="font-weight:normal">` wrapper, as some apps put around everything they copy, isn't bold
+		const next = unbolded(node) ? styled.filter((m) => m !== "bold") : styled
 		const link = tag === "A" ? safeHref(attr(node, "href") ?? "") : href
 		for (const child of children(node)) walkInline(child, next, link, pre)
 	}

@@ -16,6 +16,8 @@ const blocks = [
 	makeBlock("r3", "numbered", [text("Acknowledge the page.")]),
 	makeBlock("r4", "numbered", [text("Post in the incident channel what you see.")]),
 	makeBlock("r5", "numbered", [text("Hand over at 9:00 with a written summary.")]),
+	makeBlock("r7", "toggle", [text("Who to call when the database is down")], { collapsed: true }),
+	makeBlock("r8", "paragraph", [text("Page the platform lead, then post the status in the incident channel.")], { indent: 1 }),
 	makeBlock("r6", "callout", [text("Locked by Priya Nair. Ask an owner to change it.")], { color: "gray" }),
 ]
 
@@ -39,9 +41,10 @@ export const LockedPage = Html.component({
 					OpenedMention: () => undefined,
 					OpenedComment: () => undefined,
 					Blurred: () => undefined,
+					RequestedUpload: () => undefined,
 				},
 			}),
 		),
 })
 
-export const example = { title: "Read-only", description: "With `readOnly`, a page shows its blocks without editing, for a locked page or a viewer.", order: 2 }
+export const example = { title: "Read-only", description: "With `readOnly`, a page shows its blocks without editing, for a locked page or a viewer.", order: 3 }

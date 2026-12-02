@@ -18,7 +18,9 @@ import {
 	fromText,
 	hiddenBlocks,
 	idsIn,
+	imageSrc,
 	indentBlocks,
+	insertImage,
 	inlineShortcut,
 	insertText,
 	isCollapsed,
@@ -33,6 +35,7 @@ import {
 	type MentionRef,
 	newBlockId,
 	numbering,
+	plainText,
 	offsetText,
 	ordered,
 	pressEnter,
@@ -150,6 +153,18 @@ export type EditorReport =
 	/** whole blocks chosen with Escape, Shift+click or the handle; empty when back to text */
 	| { readonly _tag: "SelectedBlocks"; readonly blocks: ReadonlyArray<string> }
 	| { readonly _tag: "OpenedComment"; readonly comment: string }
+	/** a picture was pasted, dropped or chosen: the app stores it and sends back its address */
+	| { readonly _tag: "AddedImage"; readonly block: string; readonly file: ImageFile }
+
+/** A picture the person added, for the app to store: plain facts, and a local preview to read it from. */
+export const ImageFile = Schema.Struct({
+	name: Schema.String,
+	size: Schema.Number,
+	type: Schema.String,
+	/** an object URL the app can fetch the picture from while it uploads */
+	preview: Schema.String,
+})
+export type ImageFile = typeof ImageFile.Type
 
 /** Copied blocks, so a paste inside an editor keeps marks and structure. */
 export const BLOCKS_MIME = "application/x-editor-blocks+json"
@@ -363,6 +378,43 @@ const drawBlock = (block: Block, first: boolean, number: number | undefined, hid
 			button.textContent = "▶"
 			box.append(button)
 			node.append(box)
+			break
+		}
+		case "image": {
+			const frame = el("span", classOf(blockStyles.pictureFrame))
+			frame.contentEditable = "false"
+			const src = block.image === undefined ? undefined : imageSrc(block.image.src)
+			if (block.image === undefined || src === undefined) {
+				// no picture yet: choose a file, or paste or drop one here
+				const pick = el("span", classOf(blockStyles.picturePick))
+				const button = el("label", classOf(blockStyles.pickButton))
+				const input = el("input", classOf(blockStyles.pickInput))
+				input.type = "file"
+				input.accept = "image/*"
+				input.dataset.action = "image-file"
+				button.append(input, "Choose an image")
+				const hint = el("span")
+				hint.textContent = "or paste or drop one"
+				pick.append(button, hint)
+				frame.append(pick)
+			} else {
+				const img = el("img", classOf(blockStyles.picture, block.image.uploading === true && blockStyles.uploading))
+				img.src = src
+				img.alt = block.image.alt ?? plainText(block.content)
+				img.draggable = false
+				if (block.image.width !== undefined && block.image.height !== undefined) {
+					img.width = block.image.width
+					img.height = block.image.height
+				}
+				frame.append(img)
+				if (block.image.uploading === true) {
+					const label = el("span", classOf(blockStyles.uploadingLabel))
+					label.setAttribute("role", "status")
+					label.textContent = "Uploading…"
+					frame.append(label)
+				}
+			}
+			node.append(frame)
 			break
 		}
 		case "callout": {
@@ -886,6 +938,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			if (contentLength(block.content) === 0) {
 				if (empty) text = args.emptyPlaceholder
 				else if (block.type === "paragraph") text = id === caret ? args.placeholder : undefined
+				else if (block.type === "image") text = id === caret && block.image !== undefined ? "Add a caption" : undefined
 				else text = typePlaceholder[block.type]
 			}
 			if (text === undefined || text === "") delete container.dataset.placeholder
@@ -919,6 +972,36 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		pendingMarks = null
 		emit()
 		follow()
+	}
+
+	/**
+	 * Pictures become image blocks after `at` (or fill it, when it's an image block with no picture
+	 * yet), shown at once from a local preview; the app stores each and sends back its address.
+	 */
+	const addImages = (files: ReadonlyArray<File>, at: string) => {
+		const images = files.filter((file) => file.type.startsWith("image/"))
+		if (images.length === 0) return false
+		let blocks = doc
+		let after = at
+		const added: Array<{ readonly block: string; readonly file: File; readonly preview: string }> = []
+		for (const file of images) {
+			const preview = URL.createObjectURL(file)
+			const image = { src: preview, uploading: true }
+			const target = blocks.find((b) => b.id === after)
+			if (target?.type === "image" && target.image === undefined) {
+				blocks = blocks.map((b) => (b.id === target.id ? { ...b, image } : b))
+			} else {
+				const edit = insertImage(blocks, after, image)
+				blocks = edit.blocks
+				after = edit.caret.block
+			}
+			added.push({ block: after, file, preview })
+		}
+		apply({ blocks, caret: { block: after, offset: 0 } }, "paste")
+		for (const { block, file, preview } of added) {
+			report({ _tag: "AddedImage", block, file: { name: file.name, size: file.size, type: file.type, preview } })
+		}
+		return true
 	}
 
 	const restore = (from: Array<Snapshot>, to: Array<Snapshot>) => {
@@ -1602,6 +1685,13 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	})
 
 	on<Event>(root, "change", (event) => {
+		const input = event.target as HTMLInputElement | null
+		if (input?.dataset.action === "image-file") {
+			const id = blockElementOf(input)?.dataset.block
+			if (id !== undefined) addImages(Array.from(input.files ?? []), id)
+			input.value = ""
+			return
+		}
 		const select = event.target as HTMLSelectElement | null
 		if (select?.dataset.action !== "language") return
 		const id = blockElementOf(select)?.dataset.block
@@ -1657,6 +1747,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const sel = read()
 		if (data === null || sel === null) return
 		event.preventDefault()
+		// a picture (a screenshot, a copied image file) becomes an image block
+		if (addImages(Array.from(data.files), sel.focus.block)) return
 		const block = byId.get(sel.anchor.block)
 		const text = data.getData("text/plain")
 		if (block?.type === "code") return apply(insertText(doc, sel, text), "paste")
@@ -1697,8 +1789,19 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	on<ClipboardEvent>(root, "copy", (event) => copy(event, false))
 	on<ClipboardEvent>(root, "cut", (event) => copy(event, true))
 	on<DragEvent>(root, "dragstart", (event) => event.preventDefault())
+	// files dragged in from outside may land here
+	on<DragEvent>(root, "dragover", (event) => {
+		if (event.dataTransfer?.types.includes("Files") === true) event.preventDefault()
+	})
 	on<DragEvent>(root, "drop", (event) => {
 		event.preventDefault()
+		const files = Array.from(event.dataTransfer?.files ?? [])
+		if (files.length > 0) {
+			const over = event.target as Node | null
+			const target = (over === null ? null : blockElementOf(over))?.dataset.block ?? read()?.focus.block ?? doc.at(-1)?.id
+			if (target !== undefined) addImages(files, target)
+			return
+		}
 		const text = event.dataTransfer?.getData("text/plain") ?? ""
 		const sel = read()
 		if (text === "" || sel === null) return

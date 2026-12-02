@@ -1,0 +1,55 @@
+# QA log: Documents and Collaboration
+
+Every item was driven in Chrome through Playwright scripts (real key presses, clipboard events,
+file inputs, taps at 390px with touch, dark theme), with the app's blocks or events printed beside
+the component so each result is a value, not a screenshot. Widths tried: 390, 768, 900–1280.
+
+## Editor (`src/kit/Editor.ts`, `EditorMount.ts`, `EditorBlocks.ts`, `Blocks.ts`)
+
+| Interaction | Result before | Fix |
+| --- | --- | --- |
+| Type, Enter, `# `, `- `, `1. `, `[] `, `> `, `---`, ```` ``` ```` | all convert; Enter continues lists, ends headings and quotes | — |
+| Tab / Shift+Tab on a list item; empty item Enter (outdent, then text) | correct | — |
+| Backspace at start of `b` in `1. a / 1. b` | becomes text, second Backspace joins | — |
+| `**bold**`, `` `code` ``, `_it_`, `~~gone~~` typed inline | marks applied, markers removed | — |
+| Undo ×5, redo ×3 across block operations | walks back and forth | — |
+| Select text, Mod+K, type `example.com/spec`, Enter | **nothing linked**: the `type=url` form's own validation blocked submit | `novalidate`; the editor checks with `safeHref` (Editor.ts link form) |
+| Mod+K, `javascript:alert(1)`, Enter | silently dropped | form stays open, input `aria-invalid`, "Enter a web or email address, like example.com." (`SubmittedLink`, `linkError`) |
+| Caret inside a link | no way to see, edit or remove the link without reselecting it | link card under the caret: open (emits `OpenedLink`), Edit, Remove; Mod+K edits the whole link (`linkAt` in Blocks.ts, `caretLink` in Editor.ts, below-caret placement in EditorMount `place`) |
+| Selected text while the link form has focus | selection disappears | the range stays marked (`held` while `toolbar === "link"`) |
+| Remove after Escape from the link form | removed the stale range | `linkRange` cleared on submit and Escape |
+| Code block: choose a language | impossible (label only) | language list in the block's corner (`codeLanguages`, `change` handler in EditorMount) |
+| Enter, Enter, Enter at the end of code | added blank lines forever: no way out by keyboard | Enter after two empty lines at the end leaves the code onto a paragraph (`pressEnter`) |
+| Tab in code | inserts two spaces | — |
+| Paste rich HTML copied from a doc app (`<b style="font-weight:normal">` wrapper) | **everything bold** | wrapper ignored (`unbolded` in `fromHtml`) |
+| Select all, Backspace, paste Markdown | first pasted line took the leftover heading's type; last line took a leftover to-do's type | pasting onto an empty line keeps the pasted blocks' types (`replaceRange`) |
+| Paste HTML checklist, table, Markdown lists/quote/fence, plain lines | checklist → to-dos, table rows → tab-separated lines, Markdown → blocks | — |
+| Paste a URL over selected text | links it | — |
+| Paste or drop an image file | **ignored** | image block with a local preview, "Uploading…", and `RequestedUpload` for the app (`addImages` in EditorMount) |
+| `/image` | not offered | "Image" block: "Choose an image" file input, "or paste or drop one" |
+| Caption: type, Enter, Backspace at its start, Backspace on an empty caption, Backspace at the start of the line below | Enter would have turned the picture into text | Enter starts a paragraph; Backspace keeps a captioned picture, removes an empty one, and the line below doesn't merge into the caption (`pressEnter`, `backspaceAtStart`, `deleteAtEnd`, `setType`) |
+| Paste `<img>` from a web page | alt text only | image block for `https`, app paths, `blob:` and inline images; scripts refused (`imageSrc`) |
+| Slash menu: open, filter `tog`, Enter; Enter in toggle → child | correct | — |
+| `@an` mention, `[[road` page link, Backspace into a mention | inserts chips; Backspace removes the whole chip | — |
+| Comment on a selection | highlight and bubble appear | — |
+| Escape → choose block, Alt+Shift+Down, Mod+D (with toggle children), Backspace, undo | correct | — |
+| IME: composition steps, commit, Enter during composition, undo | composed text stays one edit; Enter confirms instead of splitting | — |
+| 1,000 pasted blocks: paste, type, Enter, undo | paste 203 ms; typing 17 ms median, 20 ms p90 per key on a loaded machine | — |
+| 390px touch: tap, `/` menu, select text | menu fits; toolbar 2px past the screen edge, tools 28px tall | popovers capped at `100vw - 16px`, toolbar scrolls sideways, tools 40px on coarse pointers |
+| Drop line under the last block at rest | a 3px dot always visible | hidden until a drag (`styles.drop`, `display` set by the mount) |
+| Dark theme, images example at 390px | readable | — |
+
+Tests: `test/blocks-writing.test.ts` (links, code exit, language, paste onto empty lines, bold
+wrapper, images, read-only toggles), `test/browser/editor.browser.ts` (Mod+K with a bare domain,
+refused address, link card remove; pasted picture).
+
+Not done: tables (the block model has no table; a pasted table becomes tab-separated lines).
+Resizing pictures and embedding a picture by link.
+
+## Document Blocks (`BlocksView` in `src/kit/EditorBlocks.ts`)
+
+| Interaction | Result before | Fix |
+| --- | --- | --- |
+| Read-only page with a collapsed toggle: click, Enter, Tab + Space | **could not be opened**: an `aria-hidden` arrow and hidden siblings | toggles render as `details`/`summary` with their nested blocks inside; the arrow turns when open |
+| Image blocks | — | `figure` with `img` (lazy, sized) and `figcaption` |
+| Code block language | raw id ("ts") | language name ("TypeScript") |
