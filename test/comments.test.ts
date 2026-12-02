@@ -80,17 +80,70 @@ describe("Comments logic", () => {
 		expect(s.model.drafts[":new"]).toBe("the secret is 42")
 	})
 
-	it("edits and deletes only the reader's own comments", () => {
+	it("edits and deletes only the reader's own comments, asking before a delete", () => {
 		const s = Story.start(Comments, props())
 		s.send(CommentsMessage.ClickedEdit({ comment: "c1" }))
 		expect(s.model.editing).toBeNull()
 		s.send(CommentsMessage.ClickedEdit({ comment: "c2" }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.resolve(HtmlCommand.Select, { found: true })
 		s.send(CommentsMessage.UpdatedEditDraft({ text: "Agreed, and fixed." })).send(CommentsMessage.SavedEdit())
-		s.emitted(CommentsEvents.RequestedEdit({ comment: "c2", body: "Agreed, and fixed." }))
+		const edit = s.model.changes[0]!.request
+		s.emitted(CommentsEvents.RequestedEdit({ request: edit, comment: "c2", body: "Agreed, and fixed." }))
 		s.send(CommentsMessage.ClickedDelete({ comment: "c1" }))
 		expect(s.current.emitted).toEqual([])
+		expect(s.model.deleting).toBeNull()
 		s.send(CommentsMessage.ClickedDelete({ comment: "c2" }))
-		s.emitted(CommentsEvents.RequestedDelete({ comment: "c2" }))
+		expect(s.model.deleting).toBe("c2")
+		s.resolve(HtmlCommand.Focus, { found: true })
+		expect(s.current.emitted).toEqual([])
+		s.send(CommentsMessage.CanceledDelete())
+		expect(s.model.deleting).toBeNull()
+		s.send(CommentsMessage.ClickedDelete({ comment: "c2" }))
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.send(CommentsMessage.ConfirmedDelete({ comment: "c2" }))
+		const remove = s.model.changes.at(-1)!.request
+		expect(remove).not.toBe(edit)
+		s.emitted(CommentsEvents.RequestedDelete({ request: remove, comment: "c2" }))
+	})
+
+	it("gives a refused edit back to the editor", () => {
+		const s = Story.start(Comments, props())
+		s.send(CommentsMessage.EditedComment({ comment: "c2", body: "Agreed, shipping Friday." }))
+		const request = s.model.changes[0]!.request
+		s.emitted(CommentsEvents.RequestedEdit({ request, comment: "c2", body: "Agreed, shipping Friday." }))
+		s.props(props({ outcomes: [{ _tag: "Refused", request, reason: "The thread is locked." }] }))
+		s.send(CommentsMessage.ClickedEditAgain({ request }))
+		expect(s.model.editing).toEqual({ comment: "c2", draft: "Agreed, shipping Friday." })
+		expect(s.model.changes).toEqual([])
+	})
+
+	it("retries a refused comment with a new request", () => {
+		const s = Story.start(Comments, props())
+		s.send(CommentsMessage.PostedComment({ thread: "t1", body: "Ship it" }))
+		const first = s.model.pending[0]!.request
+		s.emitted(CommentsEvents.RequestedPost({ request: first, thread: "t1", body: "Ship it", mentions: [] }))
+		s.props(props({ outcomes: [{ _tag: "Refused", request: first, reason: "Try again in a moment." }] }))
+		s.send(CommentsMessage.UpdatedDraft({ box: "t1", text: "half-typed" }))
+		s.send(CommentsMessage.ClickedRetry({ request: first }))
+		const second = s.model.pending.at(-1)!.request
+		expect(second).not.toBe(first)
+		expect(s.model.pending.map((p) => p.request)).toEqual([second])
+		expect(s.model.drafts.t1).toBe("half-typed")
+		s.emitted(CommentsEvents.RequestedPost({ request: second, thread: "t1", body: "Ship it", mentions: [] }))
+	})
+
+	it("reacts only with `react` in `can`, and folds a long thread", () => {
+		const s = Story.start(Comments, props())
+		s.send(CommentsMessage.PickedReaction({ comment: "c1", emoji: "👍", on: true }))
+		s.emitted(CommentsEvents.RequestedReaction({ comment: "c1", emoji: "👍", on: true }))
+		const readOnly = Story.start(Comments, props({ can: [] }))
+		readOnly.send(CommentsMessage.PickedReaction({ comment: "c1", emoji: "👍", on: true }))
+		readOnly.send(CommentsMessage.ClickedResolve({ thread: "t1", resolved: true }))
+		readOnly.send(CommentsMessage.PostedComment({ thread: "t1", body: "hi" }))
+		expect(readOnly.current.emitted).toEqual([])
+		s.send(CommentsMessage.ClickedShowReplies({ thread: "t1" }))
+		expect(s.model.unfolded).toEqual(["t1"])
 	})
 
 	it("resolves a thread and stops a streaming reply", () => {

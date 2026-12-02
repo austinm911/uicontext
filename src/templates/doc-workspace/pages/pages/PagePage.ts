@@ -578,6 +578,8 @@ export const PagePageNoDeps = Html.component({
 								outcomes: model.outcomes,
 								now,
 								timeZone: "UTC",
+								can: ["comment", "resolve"],
+								empty: "",
 							},
 							onEmit: {
 								RequestedPost: ({ request, thread, body }) => PagePageMessage.PostedComment({ request, thread, body }),
@@ -585,6 +587,7 @@ export const PagePageNoDeps = Html.component({
 								RequestedDelete: ({ comment }) => PagePageMessage.DeletedComment({ comment }),
 								RequestedResolve: ({ thread, resolved }) => PagePageMessage.ResolvedThread({ thread, resolved }),
 								RequestedStop: () => undefined,
+								RequestedReaction: () => undefined,
 							},
 						}),
 						model.draft === null && threads.length === 0 && h.p.attrs(sx(styles.empty)).children("Select text and choose Comment to start a discussion."),

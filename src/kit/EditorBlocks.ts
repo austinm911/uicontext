@@ -167,6 +167,23 @@ export const blockStyles = stylex.create({
 		color: color.faint,
 		userSelect: "none",
 	},
+	// the live editor's language list: reads as the label until hovered or focused
+	codeLanguage: {
+		appearance: "none",
+		marginBlock: "-2px",
+		marginInline: "-6px",
+		paddingBlock: "2px",
+		paddingInline: "6px",
+		minBlockSize: { default: 0, "@media (pointer: coarse)": 32 },
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", ":hover": color.hover, ":focus-visible": color.hover },
+		color: { default: color.faint, ":hover": color.fg, ":focus-visible": color.fg },
+		fontFamily: "inherit",
+		fontSize: "inherit",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
 	divider: { minHeight: 0, paddingBlock: "10px", cursor: "default" },
 	rule: {
 		height: 1,
@@ -453,6 +470,37 @@ const inlineView = <M>(h: Html.H<M>, inline: Inline) => {
 const contentView = <M>(h: Html.H<M>, block: Block) =>
 	h.span.attrs(sx(...textStyle(block))).children(...block.content.map((inline) => inlineView(h, inline)))
 
+/** The languages a code block offers, as stored and as shown. */
+export const codeLanguages: ReadonlyArray<readonly [string, string]> = [
+	["", "Plain text"],
+	["bash", "Shell"],
+	["c", "C"],
+	["cpp", "C++"],
+	["csharp", "C#"],
+	["css", "CSS"],
+	["diff", "Diff"],
+	["go", "Go"],
+	["graphql", "GraphQL"],
+	["html", "HTML"],
+	["java", "Java"],
+	["js", "JavaScript"],
+	["json", "JSON"],
+	["kotlin", "Kotlin"],
+	["markdown", "Markdown"],
+	["php", "PHP"],
+	["python", "Python"],
+	["ruby", "Ruby"],
+	["rust", "Rust"],
+	["sql", "SQL"],
+	["swift", "Swift"],
+	["ts", "TypeScript"],
+	["yaml", "YAML"],
+]
+
+
+/** A language's name to show: "ts" is TypeScript. */
+export const languageName = (language: string) => codeLanguages.find(([value]) => value === language)?.[1] ?? language
+
 /**
  * Blocks as plain elements: the editor's static copy before it goes live, and the read-only view of
  * a document. Links are real links; nothing is HTML from the content.
@@ -523,7 +571,8 @@ export const BlocksView = <M>(
 				return h.pre
 					.attrs({ ...attrs, "data-language": block.language })
 					.children(
-						block.language !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.codeLabel) }).children(block.language),
+						block.language !== undefined &&
+							h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.codeLabel) }).children(languageName(block.language)),
 						h.code.attrs(sx(...textStyle(block))).children(block.content.map((i) => i.text).join("")),
 					)
 			case "bulleted":

@@ -36,6 +36,8 @@ import {
 	Range,
 	rangeHasMark,
 	rangeHref,
+	linkAt,
+	safeHref,
 	revision,
 	setLink,
 	setType,
@@ -180,6 +182,8 @@ const EditorModel = Schema.Struct({
 	toolbar: Toolbar,
 	linkDraft: Schema.String,
 	linkRange: Schema.NullOr(Range),
+	/** the address in the link form isn't one the editor can link */
+	linkError: Schema.Boolean,
 	select: Schema.NullOr(Schema.Struct({ range: Range, nonce: Schema.Number, slash: Schema.optional(Schema.Boolean) })),
 	nonce: Schema.Number,
 	/** the block the gutter is beside */
@@ -217,6 +221,8 @@ export const EditorMessage = UiSchema.TaggedEnum({
 	UpdatedLinkDraft: { value: Schema.String },
 	SubmittedLink: {},
 	ClickedRemoveLink: {},
+	ClickedEditLink: {},
+	ClickedOpenLink: {},
 	PressedToolbarEscape: {},
 	ChoseTurnInto: { type: BlockType },
 	ClickedAction: { action: Schema.String },
@@ -641,14 +647,25 @@ const styles = stylex.create({
 	itemDescription: { fontSize: font.xs, color: color.faint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	hint: { flexShrink: 0, fontSize: font.xs, color: color.faint, fontFamily: font.mono, fontVariantLigatures: "none" },
 	empty: { paddingBlock: space.md, paddingInline: space.lg, fontSize: font.sm, color: color.faint },
-	toolbar: { display: "flex", alignItems: "center", gap: space.xxs, padding: space.xs, borderRadius: radius.lg },
+	toolbar: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.xxs,
+		padding: space.xs,
+		borderRadius: radius.lg,
+		// on a phone the toolbar scrolls sideways rather than running off the screen
+		maxInlineSize: "calc(100vw - 16px)",
+		overflowX: "auto",
+		scrollbarWidth: "none",
+	},
 	tool: {
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
 		gap: space.xs,
-		minWidth: 28,
-		height: 28,
+		flexShrink: 0,
+		minWidth: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -684,10 +701,19 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	linkForm: { display: "flex", alignItems: "center", gap: space.xs, padding: space.xxs },
+	linkForm: { display: "flex", flexDirection: "column", gap: space.xxs, padding: space.xxs, maxInlineSize: "calc(100vw - 16px)" },
+	linkRow: { display: "flex", alignItems: "center", gap: space.xs },
+	linkInputInvalid: { borderColor: { default: color.danger, ":focus": color.danger } },
+	linkError: { margin: 0, paddingInline: space.sm, paddingBottom: space.xs, fontSize: font.xs, color: color.danger },
+	toolStrong: { fontWeight: 500 },
+	linkHref: { maxInlineSize: 260, justifyContent: "flex-start", color: color.muted },
+	linkHrefText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm },
+	linkIcon: { inlineSize: 14, blockSize: 14, flexShrink: 0 },
 	linkInput: {
 		boxSizing: "border-box",
 		width: 240,
+		minWidth: 0,
+		flexShrink: 1,
 		height: 28,
 		paddingInline: space.sm,
 		borderWidth: 1,
@@ -802,6 +828,8 @@ const styles = stylex.create({
 	// where a dragged block lands
 	drop: {
 		position: "absolute",
+		// hidden until a drag shows it where the blocks would land
+		display: "none",
 		zIndex: 3,
 		width: 0,
 		height: 3,
@@ -1000,6 +1028,19 @@ const handlesOn = (props: EditorProps) => props.handles ?? props.compact !== tru
 
 const partId = (props: EditorProps, part: string) => `editor-${props.id.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}-${part}`
 
+/** The link the caret rests in, when nothing is selected: its card offers open, edit and remove. */
+const caretLink = (model: EditorModel, props: EditorProps) =>
+	model.live &&
+	editable(props) &&
+	model.focused &&
+	model.trigger === null &&
+	props.aside !== true &&
+	model.toolbar === "auto" &&
+	model.selection !== null &&
+	isCollapsed(model.selection)
+		? linkAt(props.blocks, model.selection.focus)
+		: undefined
+
 const showToolbar = (model: EditorModel, props: EditorProps) =>
 	model.live &&
 	editable(props) &&
@@ -1026,6 +1067,7 @@ export const Editor = Html.component({
 		toolbar: "auto" as const,
 		linkDraft: "",
 		linkRange: null,
+		linkError: false,
 		select: null,
 		nonce: 0,
 		hovered: null,
@@ -1082,7 +1124,21 @@ export const Editor = Html.component({
 			)
 		}
 		const formatted = (blocks: ReadonlyArray<Block>, range: Range) =>
-			$.evolve({ toolbar: "auto", select: putBack(range), nonce: (n) => n + 1 }).emit(changed(blocks))
+			$.evolve({ toolbar: "auto", linkRange: null, linkError: false, select: putBack(range), nonce: (n) => n + 1 }).emit(changed(blocks))
+		// what Mod+K and the Link button edit: the selection, or the whole link the caret is in
+		const linkTarget = (): Range | null => {
+			const range = $.model.selection
+			if (range === null) return null
+			if (!isCollapsed(range)) return range
+			return linkAt(p.blocks, range.focus)?.range ?? null
+		}
+		const openLinkForm = () => {
+			const range = linkTarget()
+			if (range === null || !editable(p)) return $.model
+			return $.evolve({ toolbar: "link", linkDraft: rangeHref(p.blocks, range) ?? "", linkRange: range, linkError: false }).run(
+				HtmlCommand.focus(LinkInput, silent),
+			)
+		}
 		switch (message._tag) {
 			case "WentLive":
 				return $.evolve({ live: true })
@@ -1201,13 +1257,7 @@ export const Editor = Html.component({
 				return pick(message.index)
 			case "PressedShortcut":
 				if (message.shortcut === "escape") return $.evolve({ toolbar: "hidden", trigger: null })
-				if (message.shortcut === "link") {
-					const range = $.model.selection
-					if (range === null || isCollapsed(range) || !editable(p)) return $.model
-					return $.evolve({ toolbar: "link", linkDraft: rangeHref(p.blocks, range) ?? "", linkRange: range }).run(
-						HtmlCommand.focus(LinkInput, silent),
-					)
-				}
+				if (message.shortcut === "link") return openLinkForm()
 				return showToolbar($.model, p) ? $.run(HtmlCommand.focus(TurnSelect, silent)) : $.model
 			case "ClickedLink":
 				return $.emit(EditorEvents.OpenedLink({ id: p.id, href: message.href }))
@@ -1224,31 +1274,34 @@ export const Editor = Html.component({
 				if (range === null || isCollapsed(range) || !editable(p)) return $.model
 				return formatted(toggleMark(p.blocks, range, message.mark), range)
 			}
-			case "ClickedLinkButton": {
+			case "ClickedLinkButton":
+			case "ClickedEditLink":
+				return openLinkForm()
+			case "ClickedOpenLink": {
 				const range = $.model.selection
-				if (range === null || isCollapsed(range)) return $.model
-				return $.evolve({ toolbar: "link", linkDraft: rangeHref(p.blocks, range) ?? "", linkRange: range }).run(
-					HtmlCommand.focus(LinkInput, silent),
-				)
+				const link = range === null ? undefined : linkAt(p.blocks, range.focus)
+				return link === undefined ? $.model : $.emit(EditorEvents.OpenedLink({ id: p.id, href: link.href }))
 			}
 			case "UpdatedLinkDraft":
-				return $.evolve({ linkDraft: message.value })
+				return $.evolve({ linkDraft: message.value, linkError: false })
 			case "SubmittedLink": {
 				const range = $.model.linkRange
 				if (range === null || !editable(p)) return $.evolve({ toolbar: "auto" })
 				const href = $.model.linkDraft.trim()
+				// an address the editor can't link (a script, a typo) keeps the form open and says so
+				if (href !== "" && safeHref(href) === undefined) return $.evolve({ linkError: true })
 				return formatted(setLink(p.blocks, range, href === "" ? undefined : href), range)
 			}
 			case "ClickedRemoveLink": {
-				const range = $.model.linkRange ?? $.model.selection
+				const range = $.model.linkRange ?? linkTarget()
 				if (range === null || !editable(p)) return $.evolve({ toolbar: "auto" })
-				return formatted(setLink(p.blocks, range, undefined), range)
+				return formatted(setLink(p.blocks, range, undefined), isCollapsed(range) ? range : { anchor: range.focus, focus: range.focus })
 			}
 			case "PressedToolbarEscape": {
 				const range = $.model.linkRange ?? $.model.selection
 				return range === null
-					? $.evolve({ toolbar: "auto" })
-					: $.evolve({ toolbar: "auto", select: putBack(range), nonce: (n) => n + 1 })
+					? $.evolve({ toolbar: "auto", linkRange: null, linkError: false })
+					: $.evolve({ toolbar: "auto", linkRange: null, linkError: false, select: putBack(range), nonce: (n) => n + 1 })
 			}
 			case "ChoseTurnInto": {
 				const range = $.model.selection
@@ -1334,7 +1387,8 @@ export const Editor = Html.component({
 		const comments = (p.comments ?? []).filter((c) => c.resolved !== true)
 		const activeItem = items[model.active]
 		const optionId = (i: number) => `${ids.menu}-${i}`
-		const toolbarOpen = showToolbar(model, p)
+		const card = caretLink(model, p)
+		const toolbarOpen = showToolbar(model, p) || card !== undefined
 		const range = model.selection
 		const pressed = (mark: Mark) => range !== null && !isCollapsed(range) && rangeHasMark(p.blocks, range, mark)
 		const keep = { preventDefault: true } as const
@@ -1389,7 +1443,8 @@ export const Editor = Html.component({
 							slash: true,
 							mentions: p.mentions === true,
 							select: model.select,
-							held: p.held ?? null,
+							// the text being linked stays marked while focus is in the link form
+							held: p.held ?? (model.toolbar === "link" ? model.linkRange : null),
 							menuId: ids.menu,
 							toolbarId: ids.toolbar,
 							asideId: ids.aside,
@@ -1547,30 +1602,65 @@ export const Editor = Html.component({
 					.children(
 						model.toolbar === "link"
 							? h.form
-									.attrs(sx(styles.linkForm))
+									// the editor checks the address itself: a bare domain is fine, a script isn't
+									.attrs({ novalidate: true, ...sx(styles.linkForm) })
 									.on("submit", EditorMessage.SubmittedLink())
 									.children(
-										h.input
-											.ref(LinkInput)
-											.attrs({
-												type: "url",
-												name: "href",
-												"aria-label": "Link address",
-												placeholder: "Paste or type a link…",
-												autocomplete: "url",
-												...sx(styles.linkInput),
-											})
-											.value(model.linkDraft)
-											.on("input", ({ value }) => EditorMessage.UpdatedLinkDraft({ value })),
-										h.button.attrs({ type: "submit", ...sx(styles.tool) }).children("Link"),
-										model.linkRange !== null &&
-											rangeHref(p.blocks, model.linkRange) !== undefined &&
+										h.div.attrs(sx(styles.linkRow)).children(
+											h.input
+												.ref(LinkInput)
+												.attrs({
+													type: "url",
+													name: "href",
+													"aria-label": "Link address",
+													"aria-invalid": model.linkError ? "true" : undefined,
+													"aria-describedby": model.linkError ? `${ids.toolbar}-error` : undefined,
+													placeholder: "Paste or type a link…",
+													autocomplete: "url",
+													...sx(styles.linkInput, model.linkError && styles.linkInputInvalid),
+												})
+												.value(model.linkDraft)
+												.on("input", ({ value }) => EditorMessage.UpdatedLinkDraft({ value })),
 											h.button
-												.attrs({ type: "button", ...sx(styles.tool) })
-												.on("click", EditorMessage.ClickedRemoveLink())
-												.children("Remove"),
+												.attrs({ type: "submit", ...sx(styles.tool, styles.toolStrong) })
+												.children(model.linkRange !== null && rangeHref(p.blocks, model.linkRange) !== undefined ? "Save" : "Link"),
+											model.linkRange !== null &&
+												rangeHref(p.blocks, model.linkRange) !== undefined &&
+												h.button
+													.attrs({ type: "button", ...sx(styles.tool) })
+													.on("click", EditorMessage.ClickedRemoveLink())
+													.children("Remove"),
+										),
+										model.linkError &&
+											h.p
+												.attrs({ id: `${ids.toolbar}-error`, role: "alert", ...sx(styles.linkError) })
+												.children("Enter a web or email address, like example.com."),
 									)
-							: h.div.attrs(sx(styles.toolbar)).children(
+							: card !== undefined
+								? h.div.attrs(sx(styles.toolbar)).children(
+										h.button
+											.attrs({ type: "button", title: `Open ${card.href}`, "aria-label": `Open ${card.href}`, ...sx(styles.tool, styles.linkHref) })
+											.on("mousedown", () => EditorMessage.HeldSelection(), keep)
+											.on("click", EditorMessage.ClickedOpenLink())
+											.children(
+												h.svg
+													.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", ...sx(styles.linkIcon) })
+													.children(h.path.attr("d", "M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5")),
+												h.span.attrs(sx(styles.linkHrefText)).children(card.href.replace(/^https?:\/\//u, "").replace(/^mailto:/u, "")),
+											),
+										h.span.attrs({ role: "separator", ...sx(styles.sep) }),
+										h.button
+											.attrs({ type: "button", ...sx(styles.tool) })
+											.on("mousedown", () => EditorMessage.HeldSelection(), keep)
+											.on("click", EditorMessage.ClickedEditLink())
+											.children("Edit"),
+										h.button
+											.attrs({ type: "button", ...sx(styles.tool) })
+											.on("mousedown", () => EditorMessage.HeldSelection(), keep)
+											.on("click", EditorMessage.ClickedRemoveLink())
+											.children("Remove"),
+									)
+								: h.div.attrs(sx(styles.toolbar)).children(
 									...(p.actions ?? []).map((action) =>
 										h.button
 											.key(action.id)

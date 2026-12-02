@@ -1,19 +1,26 @@
 import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import { Story, TestHost } from "@effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import {
 	applyDecisions,
+	ChangedFiles,
+	ChangedFilesEvents,
+	ChangedFilesMessage,
+	computeDiff,
 	Decision,
+	DIFF_PAGE,
 	diff,
 	Diff,
 	DiffEvents,
 	DiffMessage,
 	diffLines,
 	diffWords,
+	fileTree,
 	hunks,
 	InlineDiff,
+	visibleRows,
 } from "../src/kit/Diff.ts"
 import { agentPage, renderHtml, run, serverHtml } from "./kitHarness.ts"
 
@@ -97,7 +104,7 @@ describe("K-DIFF", () => {
 					s.send(DiffMessage.ClickedAccept({ hunk: "nope" }))
 					s.send(DiffMessage.ClickedRejectAll()).emitted(DiffEvents.DecidedAll({ id: "d", decision: "rejected" }))
 					s.send(DiffMessage.ClickedExpand({ gap: 1 }))
-					expect(s.model.expanded).toEqual([1])
+					expect(s.model.revealed["1"]?.start).toBeGreaterThan(1000)
 					const stale = yield* Story.make(Diff, { id: "d", before, after, perHunk: true, stale: true })
 					stale.send(DiffMessage.ClickedAccept({ hunk: "1-1" }))
 				}),
@@ -156,4 +163,142 @@ describe("K-DIFF's agent contract", () => {
 				expect((yield* p.snapshot()).components[0].state.decisions).toEqual({ "1-1": "accepted" })
 			}),
 		))
+})
+
+describe("K-DIFF at scale", () => {
+	const long = (n: number, f: (i: number) => string) => Array.from({ length: n }, (_, i) => f(i)).join("\n")
+
+	it("diffs a long file with a small edit, or with every line changed, quickly and correctly", () => {
+		const before = long(5000, (i) => `const value${i} = compute(${i})`)
+		const edited = before.replace("value2500 ", "value2500b ")
+		let t = performance.now()
+		const one = diffLines(before, edited)
+		expect(one.filter((l) => l.op !== "equal")).toHaveLength(2)
+		expect(performance.now() - t).toBeLessThan(2000)
+		t = performance.now()
+		const all = diffLines(before, long(5000, (i) => `let other${i} = 0`))
+		expect(all.filter((l) => l.op === "delete")).toHaveLength(5000)
+		expect(performance.now() - t).toBeLessThan(8000)
+		// matching the common start and end keeps the edit script exact
+		const changes = diff([1, 2, 3, 4, 5], [1, 2, 9, 4, 5])
+		expect(changes.map((c) => c.op)).toEqual(["equal", "equal", "delete", "insert", "equal", "equal"])
+	})
+
+	it("keeps a recent result instead of diffing again", () => {
+		const a = computeDiff("x\ny", "x\nz")
+		expect(computeDiff("x\ny", "x\nz")).toBe(a)
+	})
+
+	it("draws 500 lines, then more on request, and waits to diff a very large file", async () => {
+		const after = long(1200, (i) => `row ${i}`)
+		const html = await renderHtml(Diff, { id: "big", before: "", after })
+		expect(html).toContain("700 more lines in this change")
+		expect(html).toContain("Show 500 more")
+		const waiting = await renderHtml(Diff, { id: "huge", before: long(3000, (i) => `a${i}`), after: long(3000, (i) => `b${i}`) })
+		expect(waiting).toContain("Load the diff")
+		expect(waiting).not.toContain("<del")
+		await Effect.runPromise(
+			Effect.scoped(
+				Effect.gen(function* () {
+					const s = yield* Story.make(Diff, { id: "big", before: "", after })
+					s.send(DiffMessage.ClickedShowMore())
+					expect(s.model.limit).toBe(DIFF_PAGE * 2)
+					s.send(DiffMessage.ClickedShowAll())
+					expect(visibleRows({ id: "big", before: "", after }, s.model, false).rest).toBe(0)
+				}),
+			),
+		)
+	})
+
+	it("opens a fold 20 lines up or down, or all at once", () =>
+		Effect.runPromise(
+			Effect.scoped(
+				Effect.gen(function* () {
+					const before = long(100, (i) => `line ${i}`)
+					const after = before.replace("line 10\n", "line ten\n").replace("line 90\n", "line ninety\n")
+					const props = { id: "f", before, after, context: 3 }
+					const s = yield* Story.make(Diff, props)
+					const folds = () => visibleRows(props, s.model, false).rows.filter((r) => r._tag === "Fold")
+					// before the first change, between the two, and after the last
+					expect(folds().map((f) => (f._tag === "Fold" ? f.hidden : 0))).toEqual([7, 73, 6])
+					s.send(DiffMessage.ClickedExpandDown({ gap: 1 }))
+					expect(folds()[1]).toMatchObject({ hidden: 53 })
+					s.send(DiffMessage.ClickedExpandUp({ gap: 1 }))
+					expect(folds()[1]).toMatchObject({ hidden: 33 })
+					s.send(DiffMessage.ClickedExpand({ gap: 1 }))
+					expect(folds()).toHaveLength(2)
+				}),
+			),
+		))
+})
+
+describe("K-DIFF line comments", () => {
+	const props = { id: "c", before, after, context: 2, can: ["comment" as const], comments: [{ id: "t1", side: "after" as const, line: 2, count: 3 }] }
+
+	it("shows a marker with its count, and asks to comment on a line", async () => {
+		const html = await renderHtml(Diff, props)
+		expect(html).toContain('aria-label="3 comments on line 2"')
+		expect(html).toContain('aria-label="Comment on line 2"')
+		expect(html).toContain('aria-label="Comment on removed line 2"')
+		await Effect.runPromise(
+			Effect.scoped(
+				Effect.gen(function* () {
+					const s = yield* Story.make(Diff, props)
+					s.send(DiffMessage.ClickedAddComment({ side: "after", line: 2 })).emitted(DiffEvents.RequestedComment({ id: "c", side: "after", line: 2 }))
+					s.send(DiffMessage.ClickedComment({ comment: "t1" })).emitted(DiffEvents.OpenedComment({ id: "c", comment: "t1" }))
+					s.send(DiffMessage.ClickedComment({ comment: "nope" }))
+					const readOnly = yield* Story.make(Diff, { ...props, can: [] })
+					readOnly.send(DiffMessage.ClickedAddComment({ side: "after", line: 2 }))
+				}),
+			),
+		)
+	})
+
+	it("lets one comment button take Tab, and moves it with the arrows", () =>
+		Effect.runPromise(
+			Effect.scoped(
+				Effect.gen(function* () {
+					const s = yield* Story.make(Diff, props)
+					s.send(DiffMessage.PressedCommentKey({ key: "ArrowDown", side: "before", line: 2 })).resolve(HtmlCommand.Focus, { found: true })
+					expect(s.model.cursor).toBe("after:2")
+					s.send(DiffMessage.PressedCommentKey({ key: "End", side: "after", line: 2 })).resolve(HtmlCommand.Focus, { found: true })
+					expect(s.model.cursor).toBe("after:14")
+				}),
+			),
+		))
+})
+
+describe("ChangedFiles", () => {
+	it("groups files by folder, folding a folder of one folder into its name", () => {
+		const tree = fileTree([
+			{ path: "src/billing/checkout.ts", before: "", after: "" },
+			{ path: "src/billing/metrics.ts", before: "", after: "" },
+			{ path: "README.md", before: "", after: "" },
+		])
+		expect(tree.files.map((f) => f.path)).toEqual(["README.md"])
+		expect(tree.folders.map((f) => f.name)).toEqual(["src/billing"])
+		expect(tree.folders[0]!.files).toHaveLength(2)
+	})
+
+	it("lists each file with its open comments, and asks to switch layouts", async () => {
+		const files = [
+			{ path: "src/a.ts", before: "a", after: "b", comments: [{ id: "x", side: "after" as const, line: 1, count: 2 }] },
+			{ path: "src/b.ts", before: "", after: "new", status: "added" as const },
+		]
+		const html = await renderHtml(ChangedFiles, { id: "pr", files })
+		expect(html).toContain("2 files")
+		expect(html).toContain('aria-label="2 open comments"')
+		expect(html).toContain('aria-pressed="true"')
+		await Effect.runPromise(
+			Effect.scoped(
+				Effect.gen(function* () {
+					const s = yield* Story.make(ChangedFiles, { id: "pr", files })
+					s.send(ChangedFilesMessage.ClickedLayout({ layout: "split" })).emitted(ChangedFilesEvents.RequestedLayout({ id: "pr", layout: "split" }))
+					s.send(ChangedFilesMessage.ClickedLayout({ layout: "unified" }))
+					s.send(ChangedFilesMessage.ClickedFile({ path: "nope" }))
+					expect(s.model.selected).toBeNull()
+				}),
+			),
+		)
+	})
 })

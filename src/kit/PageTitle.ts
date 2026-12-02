@@ -1,7 +1,7 @@
 import { Command, Component, Mount, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Schema, Stream } from "effect"
+import { Effect, Random, Schema, Stream } from "effect"
 import { Can } from "../domain/Permission.ts"
 import { Popover } from "../Popover.ts"
 import { type Style, sx } from "../Sx.ts"
@@ -31,6 +31,28 @@ export const pageIcons: ReadonlyArray<string> = [
 	"🗓️", "⏱️", "🌱", "🌊", "🔥", "⭐", "🎨", "🧩", "🏷️", "📣", "🤝", "👋",
 ]
 
+/** Names for the built-in icons: their accessible names, and what the picker's filter matches. */
+export const iconNames: ReadonlyMap<string, string> = new Map([
+	["📄", "page document"], ["📝", "memo note write"], ["📘", "blue book"], ["📗", "green book"], ["📕", "red book"],
+	["📒", "ledger notebook"], ["🗂️", "dividers index"], ["📁", "folder"], ["📌", "pin pushpin"], ["📍", "location pin"],
+	["🧭", "compass"], ["🗺️", "map"], ["🚀", "rocket launch"], ["🎯", "target goal"], ["✅", "check done"],
+	["🧪", "test tube experiment"], ["🛠️", "tools build"], ["⚙️", "gear settings"], ["🔒", "lock private"], ["🔑", "key access"],
+	["💡", "light bulb idea"], ["🧠", "brain"], ["📊", "bar chart"], ["📈", "chart up growth"], ["🗓️", "calendar"],
+	["⏱️", "stopwatch timer"], ["🌱", "seedling plant"], ["🌊", "wave water"], ["🔥", "fire"], ["⭐", "star"],
+	["🎨", "palette art design"], ["🧩", "puzzle piece"], ["🏷️", "label tag"], ["📣", "megaphone announce"], ["🤝", "handshake"],
+	["👋", "wave hello"],
+])
+
+/** The icons whose name or character matches what was typed in the picker's filter. */
+export const filterIcons = (icons: ReadonlyArray<string>, query: string): ReadonlyArray<string> => {
+	const q = query.trim().toLowerCase()
+	if (q === "") return icons
+	return icons.filter((icon) => icon === q || (iconNames.get(icon) ?? "").split(" ").some((word) => word.startsWith(q)))
+}
+
+/** The icon grid's columns: arrow keys move by one, Up and Down by a row. */
+const ICON_COLUMNS = 8
+
 export const PageTitleProps = Schema.Struct({
 	/** unique on the page */
 	id: Schema.String,
@@ -40,6 +62,8 @@ export const PageTitleProps = Schema.Struct({
 	icon: Schema.optional(Schema.NullOr(Schema.String)),
 	/** an image address, or "gradient:<name>" for a built-in gradient; null for none */
 	cover: Schema.optional(Schema.NullOr(Schema.String)),
+	/** where an image cover sits vertically, from 0 (its top) to 100 (its bottom); 50 by default */
+	coverPosition: Schema.optional(Schema.Number),
 	/** what an empty title shows; "Untitled" by default */
 	placeholder: Schema.optional(Schema.String),
 	/** the page's body: the `id` of the Editor that Enter at the end of the title goes on to */
@@ -60,7 +84,18 @@ export const PageTitleProps = Schema.Struct({
 export type PageTitleProps = typeof PageTitleProps.Type
 
 const Picker = Schema.Literals(["icon", "cover"])
-const PageTitleModel = Schema.Struct({ picker: Schema.NullOr(Picker) })
+const PageTitleModel = Schema.Struct({
+	picker: Schema.NullOr(Picker),
+	/** what's typed in the icon picker's filter */
+	iconQuery: Schema.String,
+	/** what's typed in the cover picker's link field, and whether it was tried and refused */
+	coverLink: Schema.String,
+	coverLinkRefused: Schema.Boolean,
+	/** moving an image cover: where it sits now, and where a drag started */
+	reposition: Schema.NullOr(
+		Schema.Struct({ position: Schema.Number, grab: Schema.NullOr(Schema.Struct({ y: Schema.Number, from: Schema.Number })) }),
+	),
+})
 
 const PageTitleMessage = UiSchema.TaggedEnum({
 	UpdatedTitle: { value: Schema.String },
@@ -70,6 +105,20 @@ const PageTitleMessage = UiSchema.TaggedEnum({
 	ToggledPicker: { picker: Picker, open: Schema.Boolean },
 	PickedIcon: { icon: Schema.NullOr(Schema.String) },
 	PickedCover: { cover: Schema.NullOr(Schema.String) },
+	UpdatedIconQuery: { value: Schema.String },
+	PressedIconKey: { icon: Schema.String, key: Schema.String },
+	PressedIconQueryKey: { key: Schema.String },
+	ClickedRandomIcon: {},
+	CompletedRandomIcon: { index: Schema.Number },
+	UpdatedCoverLink: { value: Schema.String },
+	SubmittedCoverLink: {},
+	ClickedReposition: {},
+	PressedCover: { y: Schema.Number },
+	MovedCoverPointer: { y: Schema.Number },
+	ReleasedCover: {},
+	PressedCoverKey: { key: Schema.String },
+	ClickedSavePosition: {},
+	ClickedCancelPosition: {},
 })
 
 export const PageTitleEvents = UiSchema.TaggedEnum({
@@ -77,8 +126,8 @@ export const PageTitleEvents = UiSchema.TaggedEnum({
 	RequestedTitle: { id: Schema.String, title: Schema.String },
 	/** the person picked an icon, or removed it (null) */
 	RequestedIcon: { id: Schema.String, icon: Schema.NullOr(Schema.String) },
-	/** the person picked a cover, or removed it (null) */
-	RequestedCover: { id: Schema.String, cover: Schema.NullOr(Schema.String) },
+	/** the person picked a cover, or removed it (null); after a reposition, `position` is where it sits (0–100) */
+	RequestedCover: { id: Schema.String, cover: Schema.NullOr(Schema.String), position: Schema.optional(Schema.Number) },
 })
 
 const may = (props: PageTitleProps) => props.can === undefined || props.can.includes("edit")
@@ -99,6 +148,26 @@ const FocusBody = Command.make("PageTitle.FocusBody", { args: { editor: Schema.S
 		}
 		return Component.noop
 	}),
+)
+
+/** Picks an icon at random: randomness belongs in a Command, not in `update`. */
+const PickRandomIcon = Command.make("PageTitle.PickRandomIcon", { args: { count: Schema.Number } }, ({ count }) =>
+	Random.nextIntBetween(0, Math.max(0, count - 1)).pipe(Effect.map((index) => PageTitleMessage.CompletedRandomIcon({ index }))),
+)
+
+/** Moves focus to an icon in the picker's grid. */
+const FocusIcon = Command.make("PageTitle.FocusIcon", { args: { grid: Schema.String, index: Schema.Number } }, ({ grid, index }) =>
+	Effect.sync(() => {
+		document.getElementById(grid)?.querySelectorAll<HTMLElement>("button")[index]?.focus()
+		return Component.noop
+	}),
+)
+
+const clamp = (n: number) => Math.min(100, Math.max(0, Math.round(n)))
+
+/** Takes focus as it appears: the cover, once "Reposition" turns it into a slider. */
+const FocusOnMount = Mount.make("PageTitle.FocusOnMount", { args: {} }, (node: HTMLElement) =>
+	Effect.sync(() => node.focus({ preventScroll: true })).pipe(Effect.as(Component.noop)),
 )
 
 /** Keeps the field showing the title, also when the page was drawn on the server first. */
@@ -153,7 +222,30 @@ const styles = stylex.create({
 		transitionDuration: motion.base,
 		transitionTimingFunction: motion.ease,
 	},
-	coverActionsShown: { opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: 1 } },
+	// a phone has no hover: its controls show at rest
+	coverActionsShown: { opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: 1, "@media (hover: none)": 1 } },
+	coverActionsOn: { opacity: 1 },
+	coverMoving: {
+		cursor: { default: "grab", ":active": "grabbing" },
+		touchAction: "none",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
+	moveHint: {
+		position: "absolute",
+		top: "50%",
+		left: "50%",
+		translate: "-50% -50%",
+		paddingBlock: space.xs,
+		paddingInline: space.md,
+		borderRadius: radius.full,
+		backgroundColor: `color-mix(in srgb, ${color.panel} 88%, transparent)`,
+		boxShadow: shadow.sm,
+		color: color.muted,
+		fontSize: font.sm,
+		whiteSpace: "nowrap",
+		pointerEvents: "none",
+	},
 	column: {
 		boxSizing: "border-box",
 		width: "100%",
@@ -193,12 +285,12 @@ const styles = stylex.create({
 		transitionDuration: motion.base,
 		transitionTimingFunction: motion.ease,
 	},
-	toolsShown: { opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: 1 } },
+	toolsShown: { opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: 1, "@media (hover: none)": 1 } },
 	tool: {
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
-		height: 28,
+		height: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -237,6 +329,7 @@ const styles = stylex.create({
 		"::placeholder": { color: `color-mix(in srgb, ${color.faint} 55%, transparent)` },
 	},
 	titleRead: { overflowWrap: "anywhere" },
+	titleEmpty: { color: `color-mix(in srgb, ${color.faint} 55%, transparent)` },
 	properties: {
 		display: "grid",
 		gridTemplateColumns: { default: "minmax(110px, 160px) minmax(0, 1fr)", "@media (max-width: 640px)": "minmax(88px, 112px) minmax(0, 1fr)" },
@@ -254,9 +347,45 @@ const styles = stylex.create({
 	propertyValue: { minHeight: 30, display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, minWidth: 0, margin: 0, color: color.fg },
 	picker: { width: 300, padding: space.md },
 	pickerHead: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: space.sm, color: color.muted, fontSize: font.xs, fontWeight: 500 },
+	pickerActions: { display: "flex", gap: space.xxs },
+	filter: {
+		boxSizing: "border-box",
+		width: "100%",
+		height: { default: 30, "@media (pointer: coarse)": 40 },
+		marginBottom: space.sm,
+		paddingInline: space.sm,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: { default: color.line, ":focus": color.focusRing, ":is([aria-invalid=true])": color.danger },
+		borderRadius: radius.sm,
+		backgroundColor: color.panel,
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		outline: "none",
+	},
+	noMatch: { margin: 0, paddingBlock: space.md, color: color.faint, fontSize: font.sm, textAlign: "center" },
+	linkForm: { display: "flex", gap: space.xs, marginTop: space.md },
+	linkInput: { marginBottom: 0, flexGrow: 1, minWidth: 0 },
+	use: {
+		flexShrink: 0,
+		height: { default: 30, "@media (pointer: coarse)": 40 },
+		paddingInline: space.md,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: color.hover, ":hover": color.lineStrong },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	linkError: { margin: 0, marginTop: space.xs, color: color.danger, fontSize: font.xs },
 	icons: { display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: space.xxs },
+	emojiOn: { backgroundColor: color.selected },
+	swatchOn: { boxShadow: `inset 0 0 0 2px ${color.focusRing}` },
 	emoji: {
-		height: 32,
+		height: { default: 32, "@media (pointer: coarse)": 36 },
 		borderWidth: 0,
 		borderRadius: radius.sm,
 		backgroundColor: { default: "transparent", ":hover": color.hover },
@@ -280,7 +409,7 @@ const styles = stylex.create({
 	},
 	swatchImage: { display: "block", width: "100%", height: "100%", objectFit: "cover" },
 	remove: {
-		height: 24,
+		height: { default: 24, "@media (pointer: coarse)": 36 },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -292,6 +421,9 @@ const styles = stylex.create({
 	},
 })
 
+// where an image cover sits: set per page, so a dynamic style
+const coverPlace = stylex.create({ cover: (position: string) => ({ objectPosition: position }) })
+
 const Glyph = <M>(h: Html.H<M>, d: string) =>
 	h.svg
 		.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.35", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(styles.toolIcon) })
@@ -300,13 +432,18 @@ const Glyph = <M>(h: Html.H<M>, d: string) =>
 const SMILE = "M8 14.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM5.75 9.5s.75 1.25 2.25 1.25 2.25-1.25 2.25-1.25M6 6.25h.01M10 6.25h.01"
 const IMAGE = "M2.5 3.5h11v9h-11zM2.5 10.5l3-3 3 3 2-2 3 3M10.25 6.25h.01"
 
-const CoverView = <M>(h: Html.H<M>, cover: string) => {
+const CoverView = <M>(h: Html.H<M>, cover: string, position: number) => {
 	const look = coverOf(cover)
 	if (look === null) return h.div.attrs(sx(styles.coverFill))
 	return "gradient" in look
 		? h.div.attrs(sx(styles.coverFill, gradients[look.gradient], styles.coverTint))
-		: h.div.attrs(sx(styles.coverFill)).children(h.img.attrs({ src: look.src, alt: "", ...sx(styles.coverImage) }))
+		: h.div
+				.attrs(sx(styles.coverFill))
+				.children(h.img.attrs({ src: look.src, alt: "", draggable: "false", ...sx(styles.coverImage, coverPlace.cover(`center ${position}%`)) }))
 }
+
+/** A drag of this many pixels moves an image cover by its whole height. */
+const DRAG_SPAN = 200
 
 export const PageTitle = Html.component({
 	name: "PageTitle",
@@ -315,7 +452,8 @@ export const PageTitle = Html.component({
 	message: PageTitleMessage,
 	events: PageTitleEvents,
 }).make({
-	init: () => ({ picker: null }),
+	init: () => ({ picker: null, iconQuery: "", coverLink: "", coverLinkRefused: false, reposition: null }),
+	restore: (model) => ({ ...model, picker: null, reposition: null }),
 	update: {
 		UpdatedTitle: ($, { value }) =>
 			may($.props) ? $.emit(PageTitleEvents.RequestedTitle({ id: $.props.id, title: value.replaceAll(/\n/gu, " ") })) : $.model,
@@ -339,35 +477,162 @@ export const PageTitle = Html.component({
 			return $.emit(PageTitleEvents.RequestedCover({ id: $.props.id, cover: covers[at] ?? null }))
 		},
 		ToggledPicker: ($, { picker, open }) =>
-			open ? $.evolve({ picker }) : $.model.picker === picker ? $.evolve({ picker: null }) : $.model,
-		PickedIcon: ($, { icon }) => $.evolve({ picker: null }).emit(PageTitleEvents.RequestedIcon({ id: $.props.id, icon })),
-		PickedCover: ($, { cover }) => $.evolve({ picker: null }).emit(PageTitleEvents.RequestedCover({ id: $.props.id, cover })),
+			open
+				? $.evolve({ picker, iconQuery: "", coverLink: "", coverLinkRefused: false })
+				: $.model.picker === picker
+					? $.evolve({ picker: null })
+					: $.model,
+		PickedIcon: ($, { icon }) =>
+			may($.props) ? $.evolve({ picker: null }).emit(PageTitleEvents.RequestedIcon({ id: $.props.id, icon })) : $.model,
+		PickedCover: ($, { cover }) =>
+			may($.props) ? $.evolve({ picker: null, reposition: null }).emit(PageTitleEvents.RequestedCover({ id: $.props.id, cover })) : $.model,
+		UpdatedIconQuery: ($, { value }) => $.evolve({ iconQuery: value }),
+		PressedIconQueryKey: ($, { key }) => {
+			const shown = filterIcons($.props.icons ?? pageIcons, $.model.iconQuery)
+			if (key === "Enter" && shown[0] !== undefined && may($.props))
+				return $.evolve({ picker: null }).emit(PageTitleEvents.RequestedIcon({ id: $.props.id, icon: shown[0] }))
+			if (key === "ArrowDown" && shown.length > 0) return $.run(FocusIcon.make({ grid: `${$.props.id}-icon-grid`, index: 0 }))
+			return $.model
+		},
+		PressedIconKey: ($, { icon, key }) => {
+			const shown = filterIcons($.props.icons ?? pageIcons, $.model.iconQuery)
+			const at = shown.indexOf(icon)
+			const step: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: ICON_COLUMNS, ArrowUp: -ICON_COLUMNS }
+			const next =
+				key === "Home" ? 0 : key === "End" ? shown.length - 1 : step[key] === undefined ? -1 : at + step[key]
+			if (next < 0 || next >= shown.length) return $.model
+			return $.run(FocusIcon.make({ grid: `${$.props.id}-icon-grid`, index: next }))
+		},
+		ClickedRandomIcon: ($) => $.run(PickRandomIcon.make({ count: ($.props.icons ?? pageIcons).length })),
+		CompletedRandomIcon: ($, { index }) => {
+			const icon = ($.props.icons ?? pageIcons)[index]
+			return icon === undefined || !may($.props)
+				? $.model
+				: $.evolve({ picker: null }).emit(PageTitleEvents.RequestedIcon({ id: $.props.id, icon }))
+		},
+		UpdatedCoverLink: ($, { value }) => $.evolve({ coverLink: value, coverLinkRefused: false }),
+		SubmittedCoverLink: ($) => {
+			const link = $.model.coverLink.trim()
+			const look = coverOf(link)
+			if (look === null || !("src" in look)) return $.evolve({ coverLinkRefused: true })
+			return may($.props)
+				? $.evolve({ picker: null, coverLink: "", coverLinkRefused: false }).emit(
+						PageTitleEvents.RequestedCover({ id: $.props.id, cover: link, position: 50 }),
+					)
+				: $.model
+		},
+		ClickedReposition: ($) =>
+			may($.props) ? $.evolve({ reposition: { position: $.props.coverPosition ?? 50, grab: null } }) : $.model,
+		PressedCover: ($, { y }) => {
+			const r = $.model.reposition
+			return r === null ? $.model : $.evolve({ reposition: { position: r.position, grab: { y, from: r.position } } })
+		},
+		MovedCoverPointer: ($, { y }) => {
+			const r = $.model.reposition
+			if (r === null || r.grab === null) return $.model
+			// dragging the image down shows more of its top
+			return $.evolve({ reposition: { grab: r.grab, position: clamp(r.grab.from - ((y - r.grab.y) / DRAG_SPAN) * 100) } })
+		},
+		ReleasedCover: ($) => {
+			const r = $.model.reposition
+			return r === null || r.grab === null ? $.model : $.evolve({ reposition: { position: r.position, grab: null } })
+		},
+		PressedCoverKey: ($, { key }) => {
+			const r = $.model.reposition
+			if (r === null) return $.model
+			if (key === "Escape") return $.evolve({ reposition: null })
+			if (key === "Enter") {
+				const cover = $.props.cover ?? null
+				return $.evolve({ reposition: null }).emit(PageTitleEvents.RequestedCover({ id: $.props.id, cover, position: r.position }))
+			}
+			const delta = key === "ArrowUp" ? 5 : key === "ArrowDown" ? -5 : key === "PageUp" ? 25 : key === "PageDown" ? -25 : 0
+			return delta === 0 ? $.model : $.evolve({ reposition: { position: clamp(r.position + delta), grab: null } })
+		},
+		ClickedSavePosition: ($) => {
+			const r = $.model.reposition
+			if (r === null || !may($.props)) return $.evolve({ reposition: null })
+			return $.evolve({ reposition: null }).emit(
+				PageTitleEvents.RequestedCover({ id: $.props.id, cover: $.props.cover ?? null, position: r.position }),
+			)
+		},
+		ClickedCancelPosition: ($) => $.evolve({ reposition: null }),
 	},
 	view: (h, model) => {
 		const p = h.props
 		const edit = may(p)
 		const icon = p.icon ?? null
 		const cover = p.cover ?? null
+		const look = cover === null ? null : coverOf(cover)
+		const image = look !== null && "src" in look
+		const repositioning = model.reposition !== null && image && edit
+		const position = repositioning ? model.reposition!.position : (p.coverPosition ?? 50)
 		const iconPicker = h.id("icons")
 		const coverPicker = h.id("covers")
+		const linkError = h.id("cover-link-error")
 		const width = { maxWidth: `${(p.width ?? 720) + 112}px` }
-		const icons = p.icons ?? pageIcons
+		const icons = filterIcons(p.icons ?? pageIcons, model.iconQuery)
 		const covers = p.covers ?? coverGradients.map((g) => `gradient:${g}`)
 		return h.header.attrs({ ...sx(styles.header, stylex.defaultMarker()) }).children(
 			cover !== null &&
-				h.div.attrs(sx(styles.cover)).children(
-					CoverView(h, cover),
-					edit &&
-						h.div.attrs(sx(styles.coverActions, styles.coverActionsShown)).children(
-							h.button
-								.attrs({ type: "button", popovertarget: coverPicker, ...sx(styles.tool, styles.onCover) })
-								.children("Change cover"),
-							h.button
-								.attrs({ type: "button", ...sx(styles.tool, styles.onCover) })
-								.on("click", PageTitleMessage.PickedCover({ cover: null }))
-								.children("Remove"),
-						),
-				),
+				(repositioning
+					? h.div.attrs(sx(styles.cover)).children(
+							h.div
+								.attrs({
+									role: "slider",
+									tabindex: "0",
+									"aria-label": "Cover position",
+									"aria-valuemin": "0",
+									"aria-valuemax": "100",
+									"aria-valuenow": String(position),
+									"aria-valuetext": `${position}% from the top`,
+									...sx(styles.coverFill, styles.coverMoving),
+								})
+								.onMount(FocusOnMount())
+								.on("pointerdown", ({ y }) => PageTitleMessage.PressedCover({ y }), { capturePointer: true })
+								.on("pointermove", ({ y }) => PageTitleMessage.MovedCoverPointer({ y }))
+								.on("pointerup", PageTitleMessage.ReleasedCover())
+								.on("pointercancel", PageTitleMessage.ReleasedCover())
+								.on(
+									"keydown",
+									({ key }) =>
+										["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Enter", "Escape"].includes(key)
+											? PageTitleMessage.PressedCoverKey({ key })
+											: undefined,
+									{ preventDefault: true },
+								)
+								.children(
+									CoverView(h, cover, position),
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.moveHint) }).children("Drag the image, or use the arrow keys"),
+								),
+							h.div.attrs(sx(styles.coverActions, styles.coverActionsOn)).children(
+								h.button
+									.attrs({ type: "button", ...sx(styles.tool, styles.onCover) })
+									.on("click", PageTitleMessage.ClickedSavePosition())
+									.children("Save position"),
+								h.button
+									.attrs({ type: "button", ...sx(styles.tool, styles.onCover) })
+									.on("click", PageTitleMessage.ClickedCancelPosition())
+									.children("Cancel"),
+							),
+						)
+					: h.div.attrs(sx(styles.cover)).children(
+							CoverView(h, cover, position),
+							edit &&
+								h.div.attrs(sx(styles.coverActions, styles.coverActionsShown)).children(
+									h.button
+										.attrs({ type: "button", popovertarget: coverPicker, ...sx(styles.tool, styles.onCover) })
+										.children("Change cover"),
+									image &&
+										h.button
+											.attrs({ type: "button", ...sx(styles.tool, styles.onCover) })
+											.on("click", PageTitleMessage.ClickedReposition())
+											.children("Reposition"),
+									h.button
+										.attrs({ type: "button", ...sx(styles.tool, styles.onCover) })
+										.on("click", PageTitleMessage.PickedCover({ cover: null }))
+										.children("Remove cover"),
+								),
+						)),
 			h.div.attrs(sx(styles.column)).style(width).children(
 				icon !== null &&
 					(cover !== null
@@ -403,14 +668,18 @@ export const PageTitle = Html.component({
 							.on(
 								"keydown",
 								({ key, shift, ctrl, meta, alt, selectionStart }) => {
-									if (shift || ctrl || meta || alt || p.body === undefined) return undefined
+									if (ctrl || meta || alt) return undefined
+									// a title is one line: Enter never adds a break, and goes on into the body when there is one
 									if (key === "Enter") return PageTitleMessage.PressedTitleKey({ key, atEnd: true })
+									if (shift || p.body === undefined) return undefined
 									const atEnd = (selectionStart ?? 0) >= p.title.length
 									return key === "ArrowDown" && atEnd ? PageTitleMessage.PressedTitleKey({ key, atEnd }) : undefined
 								},
 								{ preventDefault: true },
 							)
-					: h.h1.attrs(sx(styles.title, styles.titleRead)).children(p.title === "" ? (p.placeholder ?? "Untitled") : p.title),
+					: h.h1
+							.attrs(sx(styles.title, styles.titleRead, p.title === "" && styles.titleEmpty))
+							.children(p.title === "" ? (p.placeholder ?? "Untitled") : p.title),
 				p.record !== undefined &&
 					h.dl.attrs({ "aria-label": "Properties", ...sx(styles.properties) }).children(
 						...p.record.fields.flatMap((field) => [
@@ -439,21 +708,50 @@ export const PageTitle = Html.component({
 					children: [
 						h.div.attrs(sx(styles.pickerHead)).children(
 							"Icon",
-							icon !== null &&
+							h.span.attrs(sx(styles.pickerActions)).children(
 								h.button
 									.attrs({ type: "button", ...sx(styles.remove) })
-									.on("click", PageTitleMessage.PickedIcon({ icon: null }))
-									.children("Remove"),
-						),
-						h.div.attrs(sx(styles.icons)).children(
-							...icons.map((emoji) =>
-								h.button
-									.key(emoji)
-									.attrs({ type: "button", "aria-label": emoji, "aria-pressed": emoji === icon ? "true" : "false", ...sx(styles.emoji) })
-									.on("click", PageTitleMessage.PickedIcon({ icon: emoji }))
-									.children(emoji),
+									.on("click", PageTitleMessage.ClickedRandomIcon())
+									.children("Random"),
+								icon !== null &&
+									h.button
+										.attrs({ type: "button", ...sx(styles.remove) })
+										.on("click", PageTitleMessage.PickedIcon({ icon: null }))
+										.children("Remove"),
 							),
 						),
+						h.input
+							.attrs({ type: "search", "aria-label": "Filter icons", placeholder: "Filter…", autocomplete: "off", ...sx(styles.filter) })
+							.value(model.iconQuery)
+							.on("input", ({ value }) => PageTitleMessage.UpdatedIconQuery({ value }))
+							.on("keydown", ({ key }) => (key === "Enter" || key === "ArrowDown" ? PageTitleMessage.PressedIconQueryKey({ key }) : undefined), {
+								preventDefault: true,
+							}),
+						icons.length === 0
+							? h.p.attrs(sx(styles.noMatch)).children(`No icon matches “${model.iconQuery.trim()}”`)
+							: h.div.attrs({ id: `${p.id}-icon-grid`, role: "group", "aria-label": "Icons", ...sx(styles.icons) }).children(
+									...icons.map((emoji) =>
+										h.button
+											.key(emoji)
+											.attrs({
+												type: "button",
+												"aria-label": iconNames.get(emoji) ?? emoji,
+												title: iconNames.get(emoji),
+												"aria-pressed": emoji === icon ? "true" : "false",
+												...sx(styles.emoji, emoji === icon && styles.emojiOn),
+											})
+											.on("click", PageTitleMessage.PickedIcon({ icon: emoji }))
+											.on(
+												"keydown",
+												({ key }) =>
+													["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"].includes(key)
+														? PageTitleMessage.PressedIconKey({ icon: emoji, key })
+														: undefined,
+												{ preventDefault: true },
+											)
+											.children(emoji),
+									),
+								),
 					],
 				}),
 			edit &&
@@ -475,12 +773,34 @@ export const PageTitle = Html.component({
 										type: "button",
 										"aria-label": look !== null && "gradient" in look ? `${look.gradient} gradient` : "Image",
 										"aria-pressed": c === cover ? "true" : "false",
-										...sx(styles.swatch, look !== null && "gradient" in look && gradients[look.gradient]),
+										...sx(styles.swatch, look !== null && "gradient" in look && gradients[look.gradient], c === cover && styles.swatchOn),
 									})
 									.on("click", PageTitleMessage.PickedCover({ cover: c }))
 									.children(look !== null && "src" in look && h.img.attrs({ src: look.src, alt: "", ...sx(styles.swatchImage) }))
 							}),
 						),
+						h.form
+							.attrs({ novalidate: true, ...sx(styles.linkForm) })
+							.on("submit", PageTitleMessage.SubmittedCoverLink())
+							.children(
+								h.input
+									.attrs({
+										type: "url",
+										"aria-label": "Image link",
+										placeholder: "Paste an image link…",
+										autocomplete: "off",
+										"aria-invalid": model.coverLinkRefused ? "true" : undefined,
+										"aria-describedby": model.coverLinkRefused ? linkError : undefined,
+										...sx(styles.filter, styles.linkInput),
+									})
+									.value(model.coverLink)
+									.on("input", ({ value }) => PageTitleMessage.UpdatedCoverLink({ value })),
+								h.button.attrs({ type: "submit", ...sx(styles.use) }).children("Use"),
+							),
+						model.coverLinkRefused &&
+							h.p
+								.attrs({ id: linkError, role: "alert", ...sx(styles.linkError) })
+								.children("Use a link that starts with https:// and points to an image."),
 					],
 				}),
 		)
@@ -490,6 +810,6 @@ export const PageTitle = Html.component({
 const IconButton = <M>(h: Html.H<M>, icon: string, edit: boolean, picker: string, place: Style) =>
 	edit
 		? h.button
-				.attrs({ type: "button", popovertarget: picker, "aria-label": `Page icon ${icon}, change it`, ...sx(styles.icon, place) })
+				.attrs({ type: "button", popovertarget: picker, "aria-label": `Change icon (${iconNames.get(icon)?.split(" ")[0] ?? icon})`, ...sx(styles.icon, place) })
 				.children(icon)
-		: h.span.attrs({ role: "img", "aria-label": "Page icon", ...sx(styles.icon, place) }).children(icon)
+		: h.span.attrs({ role: "img", "aria-label": `Page icon: ${iconNames.get(icon)?.split(" ")[0] ?? icon}`, ...sx(styles.icon, place) }).children(icon)

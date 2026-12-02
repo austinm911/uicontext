@@ -376,7 +376,8 @@ const continued = (type: BlockType): BlockType =>
 
 /**
  * Enter. Splits the block at the caret; lists continue, headings and quotes end. An empty list item
- * steps out (outdents, then becomes text). In code, Enter is a new line.
+ * steps out (outdents, then becomes text). In code, Enter is a new line, and
+ * Enter after two empty lines at the end leaves the code.
  */
 export const pressEnter = (blocks: ReadonlyArray<Block>, range: Range, makeId: MakeId = newBlockId): Edit => {
 	const cleared = isCollapsed(range) ? { blocks, caret: ordered(blocks, range).from } : deleteRange(blocks, range)
@@ -387,7 +388,16 @@ export const pressEnter = (blocks: ReadonlyArray<Block>, range: Range, makeId: M
 		const next = paragraph(makeId())
 		return { blocks: replaceAt(cleared.blocks, index + 1, 0, next), caret: { block: next.id, offset: 0 } }
 	}
-	if (block.type === "code") return insertText(cleared.blocks, { anchor: cleared.caret, focus: cleared.caret }, "\n")
+	if (block.type === "code") {
+		// two empty lines at the end, then Enter: out of the code, onto a new line of text
+		const text = offsetText(block.content)
+		if (isCollapsed(range) && cleared.caret.offset === text.length && text.endsWith("\n\n")) {
+			const next = paragraph(makeId())
+			const trimmed = withContent(block, slice(block.content, 0, text.length - 2))
+			return { blocks: replaceAt(cleared.blocks, index, 1, trimmed, { ...next, ...(block.indent === undefined ? {} : { indent: block.indent }) }), caret: { block: next.id, offset: 0 } }
+		}
+		return insertText(cleared.blocks, { anchor: cleared.caret, focus: cleared.caret }, "\n")
+	}
 	const offset = cleared.caret.offset
 	const length = contentLength(block.content)
 	if (length === 0 && block.type !== "paragraph") {
@@ -517,16 +527,19 @@ export const setType = (
 	return replaceAt(blocks, index, 1, next)
 }
 
-/** Changes one block's fields: checked, collapsed, language, color (undefined takes the color off). */
+/** Changes one block's fields: checked, collapsed, language, color; `undefined` takes a field off. */
 export const updateBlock = (
 	blocks: ReadonlyArray<Block>,
 	id: string,
-	change: Partial<Pick<Block, "checked" | "collapsed" | "language" | "color">>,
+	change: { readonly [K in "checked" | "collapsed" | "language" | "color"]?: Block[K] | undefined },
 ): ReadonlyArray<Block> =>
 	blocks.map((b) => {
 		if (b.id !== id) return b
-		const next: Draft<Block> = { ...b, ...change }
-		if ("color" in change && change.color === undefined) delete next.color
+		const next: Draft<Block> = { ...b }
+		for (const [key, value] of Object.entries(change) as ReadonlyArray<[keyof typeof change, unknown]>) {
+			if (value === undefined) delete next[key]
+			else Object.assign(next, { [key]: value })
+		}
 		return next
 	})
 
@@ -542,6 +555,29 @@ export const rangeHref = (blocks: ReadonlyArray<Block>, range: Range) => {
 	const runs = blocksIn(blocks, range).flatMap((b) => b.content)
 	const first = runs[0]?.href
 	return first !== undefined && runs.every((i) => i.href === first) ? first : undefined
+}
+
+/**
+ * The link the caret is in, and the whole run of text it covers: what the link card edits or
+ * removes when nothing is selected. A caret at either edge of a link counts as in it.
+ */
+export const linkAt = (blocks: ReadonlyArray<Block>, point: Point): { readonly href: string; readonly range: Range } | undefined => {
+	const block = blocks.find((b) => b.id === point.block)
+	if (block === undefined || !isTextBlock(block)) return undefined
+	const spans: Array<{ href: string; from: number; to: number }> = []
+	let at = 0
+	for (const inline of block.content) {
+		const length = inlineLength(inline)
+		const last = spans.at(-1)
+		if (inline.href !== undefined) {
+			if (last !== undefined && last.href === inline.href && last.to === at) last.to = at + length
+			else spans.push({ href: inline.href, from: at, to: at + length })
+		}
+		at += length
+	}
+	const span = spans.find((s) => point.offset >= s.from && point.offset <= s.to)
+	if (span === undefined) return undefined
+	return { href: span.href, range: { anchor: { block: block.id, offset: span.from }, focus: { block: block.id, offset: span.to } } }
 }
 
 const formatRange = (blocks: ReadonlyArray<Block>, range: Range, f: (inline: Inline) => Inline) => {

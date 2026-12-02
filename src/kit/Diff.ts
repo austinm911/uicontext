@@ -1,7 +1,7 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, Mount, UiSchema } from "@effect/ui"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Queue, Schema, Stream } from "effect"
 import { contract } from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
@@ -28,17 +28,42 @@ export interface Change<T> {
 	readonly value: T
 }
 
-/** Myers' O(ND) diff over two token lists. Past `limit` edits it gives up and replaces the whole. */
+/**
+ * Myers' O(ND) diff over two token lists. The common start and end are matched first, so a small
+ * edit in a long file costs only the edit; two sides with nothing in common are a replacement at
+ * once. Past `limit` edits it gives up and replaces the rest whole.
+ */
 export const diff = <T>(a: ReadonlyArray<T>, b: ReadonlyArray<T>, limit = 4000): ReadonlyArray<Change<T>> => {
+	let head = 0
+	while (head < a.length && head < b.length && a[head] === b[head]) head += 1
+	let tail = 0
+	while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail += 1
+	const prefix = a.slice(0, head).map((value) => ({ op: "equal" as const, value }))
+	const suffix = a.slice(a.length - tail).map((value) => ({ op: "equal" as const, value }))
+	const middle = myers(a.slice(head, a.length - tail), b.slice(head, b.length - tail), limit)
+	return prefix.length === 0 && suffix.length === 0 ? middle : [...prefix, ...middle, ...suffix]
+}
+
+const replaced = <T>(a: ReadonlyArray<T>, b: ReadonlyArray<T>): ReadonlyArray<Change<T>> => [
+	...a.map((value) => ({ op: "delete" as const, value })),
+	...b.map((value) => ({ op: "insert" as const, value })),
+]
+
+const myers = <T>(a: ReadonlyArray<T>, b: ReadonlyArray<T>, limit: number): ReadonlyArray<Change<T>> => {
 	const n = a.length
 	const m = b.length
+	if (n === 0 || m === 0) return replaced(a, b)
+	// nothing in common: every token changed, and the search would only prove it slowly
+	const seen = new Set(a)
+	if (!b.some((token) => seen.has(token))) return replaced(a, b)
 	const max = Math.min(n + m, limit)
 	const offset = max + 1
 	const v = new Int32Array(2 * max + 3)
+	// each frontier keeps only the diagonals it can reach, -d-1 to d+1: memory grows with the edits, not the file
 	const trace: Array<Int32Array> = []
-	let found = false
-	for (let d = 0; d <= max && !found; d += 1) {
-		trace.push(v.slice())
+	let last = -1
+	for (let d = 0; d <= max && last < 0; d += 1) {
+		trace.push(v.slice(offset - d - 1, offset + d + 2))
 		for (let k = -d; k <= d; k += 2) {
 			let x = k === -d || (k !== d && v[offset + k - 1]! < v[offset + k + 1]!) ? v[offset + k + 1]! : v[offset + k - 1]! + 1
 			let y = x - k
@@ -48,24 +73,22 @@ export const diff = <T>(a: ReadonlyArray<T>, b: ReadonlyArray<T>, limit = 4000):
 			}
 			v[offset + k] = x
 			if (x >= n && y >= m) {
-				found = true
+				last = d
 				break
 			}
 		}
 	}
-	if (!found) {
-		return [...a.map((value) => ({ op: "delete" as const, value })), ...b.map((value) => ({ op: "insert" as const, value }))]
-	}
-	trace.push(v.slice())
+	if (last < 0) return replaced(a, b)
 	// walk back through the saved frontiers
 	const out: Array<Change<T>> = []
 	let x = n
 	let y = m
-	for (let d = trace.length - 2; d >= 0; d -= 1) {
+	for (let d = last; d >= 0; d -= 1) {
 		const frontier = trace[d]!
+		const at = (k: number) => frontier[k + d + 1]!
 		const k = x - y
-		const prevK = k === -d || (k !== d && frontier[offset + k - 1]! < frontier[offset + k + 1]!) ? k + 1 : k - 1
-		const prevX = d === 0 ? 0 : frontier[offset + prevK]!
+		const prevK = k === -d || (k !== d && at(k - 1) < at(k + 1)) ? k + 1 : k - 1
+		const prevX = d === 0 ? 0 : at(prevK)
 		const prevY = prevX - prevK
 		while (x > prevX && y > prevY) {
 			x -= 1
@@ -255,8 +278,16 @@ export const applyDecisions = (
 // Views
 // ---------------------------------------------------------------------------
 
+// the diff's own width decides its density: side by side folds to one column when it can't fit
+/** Below this width, side by side shows as one column. */
+export const SPLIT_MIN = 600
+const tiny = "@container diff (max-width: 420px)"
+const coarse = "@media (pointer: coarse)"
+
 const styles = stylex.create({
 	frame: {
+		containerName: "diff",
+		containerType: "inline-size",
 		display: "flex",
 		flexDirection: "column",
 		borderWidth: 1,
@@ -267,22 +298,43 @@ const styles = stylex.create({
 		boxShadow: shadow.sm,
 		overflow: "clip",
 		fontSize: font.sm,
+		minWidth: 0,
 	},
 	head: {
 		display: "flex",
 		alignItems: "center",
-		gap: space.md,
+		flexWrap: "wrap",
+		columnGap: space.md,
+		rowGap: space.xs,
 		minHeight: 44,
 		boxSizing: "border-box",
 		paddingBlock: space.sm,
-		paddingInline: space.lg,
-		borderBottomWidth: 1,
-		borderBottomStyle: "solid",
-		borderBottomColor: color.line,
+		paddingInline: { default: space.lg, [tiny]: space.md },
 		backgroundColor: color.panel,
 	},
+	headRule: { borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	fold: {
+		display: "inline-flex",
+		alignItems: "center",
+		justifyContent: "center",
+		flexShrink: 0,
+		width: { default: 24, [coarse]: 40 },
+		height: { default: 24, [coarse]: 40 },
+		marginInlineStart: { default: -4, [coarse]: -12 },
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: color.muted,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	chevron: { transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
+	chevronFolded: { transform: "rotate(-90deg)" },
 	title: {
 		margin: 0,
+		minWidth: 0,
+		flexShrink: 1,
 		fontFamily: font.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.sm,
@@ -291,10 +343,15 @@ const styles = stylex.create({
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
+		direction: "rtl",
+		textAlign: "start",
 	},
+	// keeps a path's start readable when the title is cut from the left
+	titleText: { direction: "ltr", unicodeBidi: "isolate" },
 	counts: {
 		display: "inline-flex",
 		gap: space.sm,
+		flexShrink: 0,
 		fontFamily: font.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
@@ -303,15 +360,17 @@ const styles = stylex.create({
 	},
 	plus: { color: color.success },
 	minus: { color: color.danger },
+	stale: { color: color.danger, fontSize: font.xs, fontWeight: 500 },
 	spacer: { flexGrow: 1 },
+	actions: { display: "inline-flex", gap: space.xs, marginInlineStart: "auto" },
 	body: { overflowX: "auto" },
 	table: { width: "100%", borderCollapse: "collapse", tableLayout: "fixed" },
 	// code reads character by character here: `===` must not become one glyph
-	mono: { fontFamily: font.mono, fontSize: font.sm, lineHeight: 1.6, fontVariantLigatures: "none" },
+	mono: { fontFamily: font.mono, fontSize: { default: font.sm, [tiny]: font.xs }, lineHeight: 1.6, fontVariantLigatures: "none" },
 	prose: { fontFamily: font.sans, fontSize: font.base, lineHeight: 1.6 },
 	num: {
-		width: 44,
-		paddingInline: space.sm,
+		position: "relative",
+		paddingInline: { default: space.sm, [tiny]: space.xs },
 		textAlign: "end",
 		color: `color-mix(in srgb, ${color.faint} 70%, transparent)`,
 		userSelect: "none",
@@ -322,8 +381,8 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 		lineHeight: "20.8px",
 	},
-	sign: { width: 18, textAlign: "center", userSelect: "none", verticalAlign: "top", color: color.faint },
-	code: { paddingInlineEnd: space.lg, whiteSpace: "pre-wrap", overflowWrap: "anywhere", verticalAlign: "top" },
+	sign: { position: "relative", textAlign: "center", userSelect: "none", verticalAlign: "top", color: color.faint },
+	code: { paddingInlineEnd: { default: space.lg, [tiny]: space.sm }, whiteSpace: "pre-wrap", overflowWrap: "anywhere", verticalAlign: "top" },
 	added: { backgroundColor: `color-mix(in srgb, ${color.success} 8%, transparent)` },
 	removed: { backgroundColor: `color-mix(in srgb, ${color.danger} 7%, transparent)` },
 	addedWord: {
@@ -340,7 +399,7 @@ const styles = stylex.create({
 		color: "inherit",
 	},
 	plain: { textDecoration: "none", color: "inherit", backgroundColor: "transparent" },
-	colNum: { width: 48 },
+	colNum: { width: { default: 48, [tiny]: 34 } },
 	colSign: { width: 20 },
 	hunkCell: {
 		padding: 0,
@@ -351,11 +410,12 @@ const styles = stylex.create({
 	hunkHead: {
 		display: "flex",
 		alignItems: "center",
+		flexWrap: "wrap",
 		gap: space.sm,
 		minHeight: 36,
 		boxSizing: "border-box",
 		paddingBlock: space.xs,
-		paddingInline: space.lg,
+		paddingInline: { default: space.lg, [tiny]: space.md },
 		backgroundColor: color.raised,
 		color: color.faint,
 		fontFamily: font.mono,
@@ -367,31 +427,101 @@ const styles = stylex.create({
 	rejected: { color: color.muted },
 	dim: { opacity: 0.45 },
 	gap: {
-		paddingBlock: space.sm,
-		paddingInline: space.lg,
+		paddingBlock: 0,
+		paddingInline: { default: space.lg, [tiny]: space.md },
 		color: color.faint,
 		fontSize: font.xs,
+		fontFamily: font.sans,
 		backgroundColor: color.raised,
 	},
+	gapRow: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: space.md, minHeight: 32 },
 	more: {
-		padding: 0,
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.xs,
+		minHeight: { default: 28, [coarse]: 40 },
+		paddingInline: space.xs,
 		borderWidth: 0,
-		backgroundColor: "transparent",
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
 		color: { default: color.muted, ":hover": color.fg },
 		fontFamily: "inherit",
 		fontSize: "inherit",
 		fontWeight: 500,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		transitionProperty: "color",
+		transitionProperty: "color, background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
-	same: { padding: space.lg, color: color.faint },
+	gapCount: { fontVariantNumeric: "tabular-nums" },
+	same: { margin: 0, padding: space.lg, color: color.faint },
+	large: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, margin: 0, padding: space.lg, color: color.muted },
 	inline: { whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.6 },
-	splitCell: { width: "50%" },
 	empty: { backgroundColor: color.raised },
+	// a line's comment button: shown on the row's hover or focus, always on touch
+	addComment: {
+		position: "absolute",
+		insetBlockStart: 0,
+		insetInlineEnd: 0,
+		display: "inline-flex",
+		alignItems: "center",
+		justifyContent: "center",
+		width: 20,
+		height: 20.8,
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: color.info,
+		color: color.panel,
+		cursor: "pointer",
+		opacity: { default: 0, ":focus-visible": 1, [coarse]: 0.7 },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 1,
+	},
+	row: {},
+	rowHover: { opacity: { default: null, ":hover": 1 } },
+	markers: { display: "inline-flex", gap: space.xs, marginInlineStart: space.sm, verticalAlign: "top" },
+	marker: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: 3,
+		height: 20,
+		paddingInline: space.sm,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.lineStrong,
+		borderRadius: radius.full,
+		backgroundColor: { default: color.panel, ":hover": color.hover },
+		color: color.muted,
+		fontFamily: font.sans,
+		fontSize: font.xs,
+		fontWeight: 500,
+		fontVariantNumeric: "tabular-nums",
+		cursor: "pointer",
+		verticalAlign: "top",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	markerOpen: { borderColor: color.info, color: color.info },
+	markerResolved: { opacity: 0.6 },
+	threadCell: {
+		paddingBlock: space.md,
+		paddingInline: { default: space.lg, [tiny]: space.sm },
+		borderBlockWidth: 1,
+		borderBlockStyle: "solid",
+		borderBlockColor: color.line,
+		backgroundColor: color.raised,
+		fontFamily: font.sans,
+		fontSize: font.base,
+		whiteSpace: "normal",
+	},
 })
+
+const rowStyles = stylex.create({
+	// reveals the row's comment button while the pointer is over it
+	row: { "--diff-add-opacity": { default: "0", ":hover": "1", ":focus-within": "1" } },
+})
+const addVisible = stylex.create({ on: { opacity: { default: "var(--diff-add-opacity)", ":focus-visible": 1, [coarse]: 0.7 } } })
 
 const wordsView = <M>(h: Html.H<M>, changes: ReadonlyArray<Change<string>>) =>
 	changes.map((c) =>
@@ -428,9 +558,40 @@ const lineText = <M>(h: Html.H<M>, line: DiffLine, noteEnd: boolean) => {
 	return h.span.children(...content)
 }
 
+const Chevron = <M>(h: Html.H<M>, folded: boolean) =>
+	h.svg
+		.attrs({ width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true", ...sx(styles.chevron, folded && styles.chevronFolded) })
+		.children(h.path.attrs({ d: "M3 4.5 6 7.5 9 4.5", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+
+const CommentGlyph = <M>(h: Html.H<M>) =>
+	h.svg
+		.attrs({ width: "11", height: "11", viewBox: "0 0 16 16", "aria-hidden": "true" })
+		.children(h.path.attrs({ d: "M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round" }))
+
 // ---------------------------------------------------------------------------
 // The component
 // ---------------------------------------------------------------------------
+
+export const DiffSide = Schema.Literals(["before", "after"])
+export type DiffSide = typeof DiffSide.Type
+
+/** A discussion on one line of a change. */
+export const DiffComment = Schema.Struct({
+	id: Schema.String,
+	/** which text the line number counts in: `after` for added and unchanged lines, `before` for removed ones */
+	side: DiffSide,
+	/** 1-based */
+	line: Schema.Number,
+	/** how many comments the thread has, shown on its marker; 1 by default */
+	count: Schema.optional(Schema.Number),
+	/** a resolved thread's marker is quieter */
+	resolved: Schema.optional(Schema.Boolean),
+})
+export type DiffComment = typeof DiffComment.Type
+
+/** One line of a change: a side and a 1-based line number. */
+export const DiffLineRef = Schema.Struct({ side: DiffSide, line: Schema.Number })
+export type DiffLineRef = typeof DiffLineRef.Type
 
 export const DiffProps = Schema.Struct({
 	/** this diff's id for agents, unique on the page; `diff:<id>` by default */
@@ -445,9 +606,9 @@ export const DiffProps = Schema.Struct({
 	title: Schema.optional(Schema.String),
 	/** code (monospace, line numbers) or text (prose, no numbers) */
 	kind: Schema.optional(Schema.Literals(["code", "text"])),
-	/** `unified` shows one column, `split` shows before and after side by side; `unified` by default */
+	/** `unified` shows one column, `split` shows before and after side by side (one column when the box is narrow); `unified` by default */
 	layout: Schema.optional(Schema.Literals(["unified", "split"])),
-	/** unchanged lines shown around each change */
+	/** unchanged lines shown around each change; 3 by default */
 	context: Schema.optional(Schema.Number),
 	/** offers accept and reject per hunk and for all */
 	perHunk: Schema.optional(Schema.Boolean),
@@ -457,10 +618,34 @@ export const DiffProps = Schema.Struct({
 	final: Schema.optional(Schema.Boolean),
 	/** the change is no longer current: decisions are closed */
 	stale: Schema.optional(Schema.Boolean),
+	/** a button on the header folds the diff away, for a list of files */
+	collapsible: Schema.optional(Schema.Boolean),
+	/** lines (both sides together) past which the diff waits for "Load the diff"; 4,000 by default */
+	largeLines: Schema.optional(Schema.Number),
+	/** discussions on lines: a marker with its count on each */
+	comments: Schema.optional(Schema.Array(DiffComment)),
+	/** the line whose thread shows under it, in the `thread` slot */
+	openComment: Schema.optional(Schema.NullOr(DiffLineRef)),
+	/** "comment" offers a button on each line to start a discussion */
+	can: Schema.optional(Schema.Array(Schema.Literals(["comment"]))),
 })
 export type DiffProps = typeof DiffProps.Type
 
-const DiffModel = Schema.Struct({ expanded: Schema.Array(Schema.Number) })
+const Reveal = Schema.Struct({ start: Schema.Number, end: Schema.Number })
+
+const DiffModel = Schema.Struct({
+	/** unchanged lines opened in each fold, by its index: from its start and from its end */
+	revealed: Schema.Record(Schema.String, Reveal),
+	/** how many lines are drawn before "Show more" */
+	limit: Schema.Number,
+	/** a large diff the person asked to see */
+	loaded: Schema.Boolean,
+	folded: Schema.Boolean,
+	/** the line whose comment button takes Tab: `${side}:${line}` */
+	cursor: Schema.NullOr(Schema.String),
+	/** the diff's box is too narrow for side by side (measured) */
+	narrow: Schema.Boolean,
+})
 type DiffModel = typeof DiffModel.Type
 
 export const DiffMessage = UiSchema.TaggedEnum({
@@ -468,22 +653,215 @@ export const DiffMessage = UiSchema.TaggedEnum({
 	ClickedReject: { hunk: Schema.String },
 	ClickedAcceptAll: {},
 	ClickedRejectAll: {},
+	/** shows every unchanged line of a fold */
 	ClickedExpand: { gap: Schema.Number },
+	/** shows more unchanged lines above the next change */
+	ClickedExpandUp: { gap: Schema.Number },
+	/** shows more unchanged lines below the change before */
+	ClickedExpandDown: { gap: Schema.Number },
+	ClickedShowMore: {},
+	ClickedShowAll: {},
+	ClickedLoad: {},
+	ClickedFold: {},
+	ClickedAddComment: { side: DiffSide, line: Schema.Number },
+	ClickedComment: { comment: Schema.String },
+	PressedCommentKey: { key: Schema.String, side: DiffSide, line: Schema.Number },
+	MeasuredWidth: { narrow: Schema.Boolean },
 })
+
+/** Reports whether the diff's box is too narrow for side by side, as it resizes. */
+const MeasureWidth = Mount.makeStream("Diff.MeasureWidth", {}, (node: HTMLElement) =>
+	Stream.callback<boolean>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const observer = new ResizeObserver(() => {
+					Queue.offerUnsafe(queue, node.getBoundingClientRect().width < SPLIT_MIN)
+				})
+				observer.observe(node)
+				return observer
+			}),
+			(observer) => Effect.sync(() => observer.disconnect()),
+		),
+	).pipe(
+		Stream.changes,
+		Stream.map((narrow) => DiffMessage.MeasuredWidth({ narrow })),
+	),
+)
 
 export const DiffEvents = UiSchema.TaggedEnum({
 	/** the person accepted or rejected one hunk */
 	Decided: { id: Schema.String, hunk: Schema.String, decision: Decision },
 	/** the person accepted or rejected every hunk at once */
 	DecidedAll: { id: Schema.String, decision: Decision },
+	/** start a discussion on a line: open a comment box there (`openComment` and the `thread` slot) */
+	RequestedComment: { id: Schema.String, side: DiffSide, line: Schema.Number },
+	/** a line's comment marker was clicked: show its thread */
+	OpenedComment: { id: Schema.String, comment: Schema.String },
 })
 
-const computed = (props: DiffProps) => {
-	const lines = diffLines(props.before, props.after)
-	return { lines, hunks: hunks(lines, props.context ?? 3) }
+/** Lines drawn at first, and added by each "Show more". */
+export const DIFF_PAGE = 500
+/** Unchanged lines one "Show more above" or "below" opens. */
+export const EXPAND_STEP = 20
+
+// Diffing is the expensive part and a view runs often (every hover, every agent snapshot): keep the
+// last few results, keyed by the exact texts.
+type Computed = { readonly lines: ReadonlyArray<DiffLine>; readonly hunks: ReadonlyArray<Hunk>; readonly added: number; readonly removed: number }
+const memo: Array<{ readonly before: string; readonly after: string; readonly context: number; readonly value: Computed }> = []
+export const computeDiff = (before: string, after: string, context = 3): Computed => {
+	const hit = memo.find((m) => m.context === context && m.before === before && m.after === after)
+	if (hit !== undefined) return hit.value
+	const lines = diffLines(before, after)
+	let added = 0
+	let removed = 0
+	for (const l of lines) {
+		if (l.op === "insert") added += 1
+		else if (l.op === "delete") removed += 1
+	}
+	const value = { lines, hunks: hunks(lines, context), added, removed }
+	memo.unshift({ before, after, context, value })
+	if (memo.length > 16) memo.pop()
+	return value
 }
 
+const computed = (props: DiffProps) => computeDiff(props.before, props.after, props.context ?? 3)
+
+const lineCount = (text: string) => (text === "" ? 0 : (text.match(/\n/gu)?.length ?? 0) + (text.endsWith("\n") ? 0 : 1))
+
+/** The diff is past `largeLines` and the person hasn't asked to see it. */
+const waiting = (props: DiffProps, model: DiffModel) =>
+	!model.loaded && lineCount(props.before) + lineCount(props.after) > (props.largeLines ?? 4000)
+
 const open = (props: DiffProps) => props.perHunk === true && props.stale !== true
+const canComment = (props: DiffProps) => (props.can ?? []).includes("comment")
+
+/** What the table draws, in order: lines (or pairs of lines side by side), hunk heads and folds. */
+type Row =
+	| { readonly _tag: "Line"; readonly key: string; readonly line: DiffLine; readonly dim: boolean }
+	| { readonly _tag: "Pair"; readonly key: string; readonly left: DiffLine | null; readonly right: DiffLine | null; readonly dim: boolean }
+	| { readonly _tag: "Head"; readonly key: string; readonly hunk: Hunk }
+	| {
+			readonly _tag: "Fold"
+			readonly key: string
+			readonly gap: number
+			readonly hidden: number
+			readonly up: boolean
+			readonly down: boolean
+			/** the first line after the fold, and the last before it, for labels */
+			readonly next: number | undefined
+			readonly previous: number | undefined
+	  }
+
+const pairUp = (body: ReadonlyArray<DiffLine>, dim: boolean, prefix: string): ReadonlyArray<Row> => {
+	const rows: Array<Row> = []
+	let i = 0
+	let j = 0
+	while (i < body.length) {
+		const line = body[i]!
+		if (line.op === "equal") {
+			rows.push({ _tag: "Pair", key: `${prefix}:${j++}`, left: line, right: line, dim })
+			i += 1
+			continue
+		}
+		const dels: Array<DiffLine> = []
+		const ins: Array<DiffLine> = []
+		while (i < body.length && body[i]!.op === "delete") dels.push(body[i++]!)
+		while (i < body.length && body[i]!.op === "insert") ins.push(body[i++]!)
+		for (let n = 0; n < Math.max(dels.length, ins.length); n += 1) {
+			rows.push({ _tag: "Pair", key: `${prefix}:${j++}`, left: dels[n] ?? null, right: ins[n] ?? null, dim })
+		}
+	}
+	return rows
+}
+
+const lineRows = (body: ReadonlyArray<DiffLine>, dim: boolean, prefix: string, split: boolean): ReadonlyArray<Row> =>
+	split ? pairUp(body, dim, prefix) : body.map((line, j) => ({ _tag: "Line" as const, key: `${prefix}:${j}`, line, dim }))
+
+const numberOf = (line: DiffLine | undefined) => line?.after ?? line?.before
+
+/** Every row of the diff with folds open as the person left them, before the page limit. */
+const allRows = (props: DiffProps, model: DiffModel, split: boolean): ReadonlyArray<Row> => {
+	const { lines, hunks: all } = computed(props)
+	const decisions = props.decisions ?? {}
+	const rows: Array<Row> = []
+	const lineIndex = new Map(lines.map((l, i) => [l, i]))
+	const fold = (gap: number, hidden: ReadonlyArray<DiffLine>, first: boolean, last: boolean) => {
+		if (hidden.length === 0) return
+		const reveal = model.revealed[String(gap)] ?? { start: 0, end: 0 }
+		const start = first ? 0 : Math.min(reveal.start, hidden.length)
+		const end = last ? 0 : Math.min(reveal.end, hidden.length - start)
+		if (start + end >= hidden.length || (reveal.start >= hidden.length && !first) || (reveal.end >= hidden.length && !last)) {
+			rows.push(...lineRows(hidden, false, `gap${gap}`, split))
+			return
+		}
+		rows.push(...lineRows(hidden.slice(0, start), false, `gap${gap}s`, split))
+		rows.push({
+			_tag: "Fold",
+			key: `fold:${gap}`,
+			gap,
+			hidden: hidden.length - start - end,
+			// before the first change there's only a change below; after the last, only one above
+			up: !last,
+			down: !first,
+			next: numberOf(hidden[hidden.length - end]) ?? numberOf(lines[(lineIndex.get(hidden.at(-1)!) ?? 0) + 1]),
+			previous: numberOf(hidden[start - 1]) ?? numberOf(lines[(lineIndex.get(hidden[0]!) ?? 0) - 1]),
+		})
+		rows.push(...lineRows(hidden.slice(hidden.length - end), false, `gap${gap}e`, split))
+	}
+	let cursor = 0
+	all.forEach((hunk, n) => {
+		const start = lineIndex.get(hunk.lines[0]!) ?? 0
+		fold(n, lines.slice(cursor, start), n === 0, false)
+		if (props.perHunk === true || all.length > 1) rows.push({ _tag: "Head", key: `head:${hunk.key}`, hunk })
+		rows.push(...lineRows(hunk.lines, decisions[hunk.key] === "rejected", hunk.key, split))
+		cursor = start + hunk.lines.length
+	})
+	if (all.length > 0) fold(all.length, lines.slice(cursor), false, true)
+	return rows
+}
+
+const isLineRow = (row: Row) => row._tag === "Line" || row._tag === "Pair"
+
+/** The rows drawn now: everything up to the page limit, and how many lines wait past it. */
+export const visibleRows = (props: DiffProps, model: DiffModel, split: boolean) => {
+	const rows = allRows(props, model, split)
+	let count = 0
+	let cut = rows.length
+	for (let i = 0; i < rows.length; i += 1) {
+		if (!isLineRow(rows[i]!)) continue
+		count += 1
+		if (count > model.limit) {
+			cut = i
+			break
+		}
+	}
+	const shown = rows.slice(0, cut)
+	const rest = rows.slice(cut).filter(isLineRow).length
+	return { rows: shown, rest }
+}
+
+const lineKey = (ref: DiffLineRef) => `${ref.side}:${ref.line}`
+
+/** Where a unified row's comments and new comments go: the after text, or the before text for a removed line. */
+const unifiedRef = (line: DiffLine): DiffLineRef | null =>
+	line.op === "delete" ? (line.before === undefined ? null : { side: "before", line: line.before }) : line.after === undefined ? null : { side: "after", line: line.after }
+
+/** The lines that take a comment, in reading order: what arrows move through. */
+const commentTargets = (props: DiffProps, model: DiffModel): ReadonlyArray<DiffLineRef> => {
+	const out: Array<DiffLineRef> = []
+	for (const row of visibleRows(props, model, props.layout === "split" && !model.narrow).rows) {
+		if (row._tag === "Line") {
+			const ref = unifiedRef(row.line)
+			if (ref !== null) out.push(ref)
+		} else if (row._tag === "Pair") {
+			if (row.left?.before !== undefined) out.push({ side: "before", line: row.left.before })
+			if (row.right?.after !== undefined) out.push({ side: "after", line: row.right.after })
+		}
+	}
+	return out
+}
+
+const CommentCursor = Html.ref("Diff.commentCursor", "button")
 
 const DiffAgent = contract({
 	component: "Diff",
@@ -495,6 +873,7 @@ const DiffAgent = contract({
 			hunks: Schema.Array(
 				Schema.Struct({ key: Schema.String, added: Schema.Number, removed: Schema.Number, decision: Schema.NullOr(Schema.String), preview: Schema.String }),
 			),
+			comments: Schema.Array(Schema.Struct({ id: Schema.String, side: Schema.String, line: Schema.Number, count: Schema.Number })),
 			stale: Schema.Boolean,
 		}),
 		from: (_model, props) => ({
@@ -510,6 +889,7 @@ const DiffAgent = contract({
 						.slice(0, 4)
 						.join("\n"),
 				})),
+			comments: (props.comments ?? []).map((c) => ({ id: c.id, side: c.side, line: c.line, count: c.count ?? 1 })),
 			stale: props.stale === true,
 		}),
 	},
@@ -531,6 +911,11 @@ const DiffAgent = contract({
 		},
 		ClickedAcceptAll: { description: "Accept every change", enabled: (_model, props) => open(props) },
 		ClickedRejectAll: { description: "Reject every change", enabled: (_model, props) => open(props) },
+		ClickedAddComment: {
+			description: "Start a discussion on a line: side `after` for added and unchanged lines, `before` for removed ones",
+			enabled: (_model, props) => canComment(props),
+		},
+		ClickedComment: { description: "Open a line's discussion by its comment id", enabled: (_model, props) => (props.comments ?? []).length > 0 },
 	},
 })
 
@@ -577,14 +962,24 @@ const FinalDiffAgent = contract({
 	},
 })
 
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`
+
+const revealIn = (model: DiffModel, gap: number, change: (r: { readonly start: number; readonly end: number }) => { readonly start: number; readonly end: number }) => ({
+	...model.revealed,
+	[String(gap)]: change(model.revealed[String(gap)] ?? { start: 0, end: 0 }),
+})
+
 export const Diff = Html.component({
 	name: "Diff",
 	props: DiffProps,
 	model: DiffModel,
 	message: DiffMessage,
 	events: DiffEvents,
+	slots: ["thread"],
+	// folds, pages and loads are cheap to redo and depend on texts that may change while away
+	restore: (model) => ({ ...model, cursor: null, narrow: false }),
 }).make({
-	init: () => ({ expanded: [] }),
+	init: () => ({ revealed: {}, limit: DIFF_PAGE, loaded: false, folded: false, cursor: null, narrow: false }),
 	subscriptions: ($) => [$.props.final === true ? FinalDiffAgent($) : DiffAgent($)],
 	update: {
 		ClickedAccept: ($, { hunk }) =>
@@ -597,192 +992,689 @@ export const Diff = Html.component({
 				: $.model,
 		ClickedAcceptAll: ($) => (open($.props) ? $.emit(DiffEvents.DecidedAll({ id: $.props.id, decision: "accepted" })) : $.model),
 		ClickedRejectAll: ($) => (open($.props) ? $.emit(DiffEvents.DecidedAll({ id: $.props.id, decision: "rejected" })) : $.model),
-		ClickedExpand: ($, { gap }) => $.evolve({ expanded: (e) => [...e, gap] }),
+		ClickedExpand: ($, { gap }) => $.evolve({ revealed: revealIn($.model, gap, () => ({ start: Number.MAX_SAFE_INTEGER, end: 0 })) }),
+		ClickedExpandUp: ($, { gap }) => $.evolve({ revealed: revealIn($.model, gap, (r) => ({ start: r.start, end: r.end + EXPAND_STEP })) }),
+		ClickedExpandDown: ($, { gap }) => $.evolve({ revealed: revealIn($.model, gap, (r) => ({ start: r.start + EXPAND_STEP, end: r.end })) }),
+		ClickedShowMore: ($) => $.evolve({ limit: (n) => n + DIFF_PAGE }),
+		ClickedShowAll: ($) => $.evolve({ limit: Number.MAX_SAFE_INTEGER }),
+		ClickedLoad: ($) => $.evolve({ loaded: true }),
+		MeasuredWidth: ($, { narrow }) => $.evolve({ narrow }),
+		ClickedFold: ($) => ($.props.collapsible === true ? $.evolve({ folded: (f) => !f }) : $.model),
+		ClickedAddComment: ($, ref) =>
+			canComment($.props) ? $.evolve({ cursor: lineKey(ref) }).emit(DiffEvents.RequestedComment({ id: $.props.id, ...ref })) : $.model,
+		ClickedComment: ($, { comment }) =>
+			($.props.comments ?? []).some((c) => c.id === comment) ? $.emit(DiffEvents.OpenedComment({ id: $.props.id, comment })) : $.model,
+		// one comment button takes Tab; the arrows move it from line to line
+		PressedCommentKey: ($, { key, side, line }) => {
+			const targets = commentTargets($.props, $.model)
+			const here = targets.findIndex((t) => t.side === side && t.line === line)
+			const to =
+				key === "ArrowDown" ? here + 1 : key === "ArrowUp" ? here - 1 : key === "Home" ? 0 : key === "End" ? targets.length - 1 : -1
+			const target = targets[to]
+			if (key !== "ArrowDown" && key !== "ArrowUp" && key !== "Home" && key !== "End") return $.model
+			return target === undefined ? $.model : $.evolve({ cursor: lineKey(target) }).run(HtmlCommand.focus(CommentCursor, () => Component.noop))
+		},
 	},
 	view: (h, model) => {
 		const p = h.props
 		const code = p.kind !== "text"
-		const split = p.layout === "split"
+		const split = p.layout === "split" && !model.narrow
 		const noteEnd = newlineDiffers(p.before, p.after)
-		const { lines, hunks: all } = computed(p)
-		const added = lines.filter((l) => l.op === "insert").length
-		const removed = lines.filter((l) => l.op === "delete").length
+		const pending = waiting(p, model)
+		const diffed = pending ? null : computed(p)
 		const decisions = p.decisions ?? {}
 		const small = { size: "sm" as const }
-		const cols = code ? 4 : 2
+		const commenting = canComment(p) && p.stale !== true
+		const comments = new Map<string, Array<DiffComment>>()
+		for (const c of p.comments ?? []) comments.set(lineKey(c), [...(comments.get(lineKey(c)) ?? []), c])
+		const opened = p.openComment === undefined || p.openComment === null ? null : lineKey(p.openComment)
+		const targets = commenting && diffed !== null ? commentTargets(p, model) : []
+		const cursor = targets.some((t) => lineKey(t) === model.cursor) ? model.cursor : targets[0] === undefined ? null : lineKey(targets[0])
 
-		const unifiedRow = (line: DiffLine, dim: boolean, key: string) =>
-			h.tr
+		const addButton = (ref: DiffLineRef) => {
+			if (!commenting) return false
+			const current = lineKey(ref) === cursor
+			const button = h.button
+				.attrs({
+					type: "button",
+					tabindex: current ? "0" : "-1",
+					"aria-label": `Comment on ${ref.side === "before" ? "removed " : ""}line ${ref.line}`,
+					title: "Comment on this line",
+					...sx(styles.addComment, addVisible.on),
+				})
+				.on("click", DiffMessage.ClickedAddComment(ref))
+				.on(
+					"keydown",
+					({ key }) => (key === "ArrowDown" || key === "ArrowUp" || key === "Home" || key === "End" ? DiffMessage.PressedCommentKey({ key, ...ref }) : undefined),
+					{ preventDefault: ({ key }: { readonly key: string }) => key === "ArrowDown" || key === "ArrowUp" || key === "Home" || key === "End" },
+				)
+				.children("+")
+			return current ? button.ref(CommentCursor) : button
+		}
+
+		const markers = (ref: DiffLineRef | null) => {
+			if (ref === null) return false
+			const here = comments.get(lineKey(ref)) ?? []
+			if (here.length === 0) return false
+			return h.span.attrs(sx(styles.markers)).children(
+				...here.map((c) => {
+					const count = c.count ?? 1
+					return h.button
+						.key(c.id)
+						.attrs({
+							type: "button",
+							"aria-label": `${plural(count, "comment")} on line ${c.line}${c.resolved === true ? ", resolved" : ""}`,
+							"aria-expanded": opened === lineKey(c) ? "true" : "false",
+							...sx(styles.marker, opened === lineKey(c) && styles.markerOpen, c.resolved === true && styles.markerResolved),
+						})
+						.on("click", DiffMessage.ClickedComment({ comment: c.id }))
+						.children(CommentGlyph(h), String(count))
+				}),
+			)
+		}
+
+		const threadRow = (keys: ReadonlyArray<string>, key: string, cols: number) =>
+			opened !== null &&
+			keys.includes(opened) &&
+			h.tr.key(`thread:${key}`).children(h.td.attrs({ colspan: String(cols), ...sx(styles.threadCell) }).children(h.slots.thread))
+
+		const unifiedRow = (line: DiffLine, dim: boolean, key: string) => {
+			const ref = unifiedRef(line)
+			return h.tr
 				.key(key)
-				.attrs(sx(line.op === "insert" && styles.added, line.op === "delete" && styles.removed, dim && styles.dim))
+				.attrs(sx(rowStyles.row, line.op === "insert" && styles.added, line.op === "delete" && styles.removed, dim && styles.dim))
 				.children(
 					code && h.td.attrs(sx(styles.num)).children(line.before === undefined ? "" : String(line.before)),
 					code && h.td.attrs(sx(styles.num)).children(line.after === undefined ? "" : String(line.after)),
 					h.td
-						.attrs({ "aria-hidden": "true", ...sx(styles.sign, line.op === "insert" && styles.plus, line.op === "delete" && styles.minus) })
-						.children(line.op === "insert" ? "+" : line.op === "delete" ? "−" : ""),
-					h.td.attrs(sx(styles.code)).children(lineText(h, line, noteEnd)),
-				)
-
-		// split: removed lines on the left, added on the right, paired in order
-		const splitRows = (body: ReadonlyArray<DiffLine>, dim: boolean, prefix: string) => {
-			const rows: Array<readonly [DiffLine | null, DiffLine | null]> = []
-			let i = 0
-			while (i < body.length) {
-				const line = body[i]!
-				if (line.op === "equal") {
-					rows.push([line, line])
-					i += 1
-					continue
-				}
-				const dels: Array<DiffLine> = []
-				const ins: Array<DiffLine> = []
-				while (i < body.length && body[i]!.op === "delete") dels.push(body[i++]!)
-				while (i < body.length && body[i]!.op === "insert") ins.push(body[i++]!)
-				for (let j = 0; j < Math.max(dels.length, ins.length); j += 1) rows.push([dels[j] ?? null, ins[j] ?? null])
-			}
-			const side = (line: DiffLine | null, which: "before" | "after") => [
-				code && h.td.attrs(sx(styles.num, line === null && styles.empty)).children(line?.[which] === undefined ? "" : String(line[which])),
-				h.td
-					.attrs(
-						sx(
-							styles.code,
-							styles.splitCell,
-							line === null && styles.empty,
-							line?.op === "insert" && styles.added,
-							line?.op === "delete" && styles.removed,
+						.attrs(sx(styles.sign, line.op === "insert" && styles.plus, line.op === "delete" && styles.minus))
+						.children(
+							h.span.attrs({ "aria-hidden": "true" }).children(line.op === "insert" ? "+" : line.op === "delete" ? "−" : ""),
+							ref !== null && addButton(ref),
 						),
-					)
-					.children(line === null ? "" : lineText(h, line, noteEnd)),
-			]
-			return rows.map(([left, right], j) =>
-				h.tr
-					.key(`${prefix}:${j}`)
-					.attrs(sx(dim && styles.dim))
-					.children(...side(left, "before"), ...side(right, "after")),
-			)
+					h.td.attrs(sx(styles.code)).children(lineText(h, line, noteEnd), markers(ref), line.op === "equal" && line.before !== line.after && markers(line.before === undefined ? null : { side: "before", line: line.before })),
+				)
 		}
 
-		const hunkHeader = (hunk: Hunk) => {
+		const splitSide = (line: DiffLine | null, which: DiffSide) => {
+			const n = line?.[which]
+			const ref = line === null || n === undefined ? null : { side: which, line: n }
+			const tint = line?.op === "insert" ? styles.added : line?.op === "delete" ? styles.removed : line === null ? styles.empty : null
+			return [
+				code && h.td.attrs(sx(styles.num, tint)).children(n === undefined ? "" : String(n)),
+				h.td
+					.attrs(sx(styles.sign, tint, line?.op === "insert" && styles.plus, line?.op === "delete" && styles.minus))
+					.children(
+						h.span.attrs({ "aria-hidden": "true" }).children(line?.op === "insert" ? "+" : line?.op === "delete" ? "−" : ""),
+						ref !== null && addButton(ref),
+					),
+				h.td.attrs(sx(styles.code, tint)).children(line === null ? "" : lineText(h, line, noteEnd), markers(ref)),
+			]
+		}
+
+		const hunkHeader = (hunk: Hunk, cols: number) => {
 			const decision = decisions[hunk.key]
 			return h.tr.key(`head:${hunk.key}`).children(
 				h.td.attrs({ colspan: String(cols), ...sx(styles.hunkCell) }).children(
 					h.div.attrs(sx(styles.hunkHead)).children(
-					h.span.children(`@@ −${hunk.beforeStart} +${hunk.afterStart} @@`),
-					h.span.attrs(sx(styles.spacer)),
-					decision !== undefined &&
-						h.span
-							.attrs({ role: "status", ...sx(styles.decided, decision === "accepted" ? styles.accepted : styles.rejected) })
-							.children(decision === "accepted" ? "✓ Accepted" : "Rejected"),
-					open(p) &&
-						h.button
-							.attrs({ type: "button", "aria-label": `Reject the change at line ${hunk.afterStart}`, ...sx(...buttonStyle({ ...small, emphasis: "ghost" })) })
-							.disabled(decision === "rejected")
-							.on("click", DiffMessage.ClickedReject({ hunk: hunk.key }))
-							.children("Reject"),
-					open(p) &&
-						h.button
-							.attrs({
-								type: "button",
-								"aria-label": `Accept the change at line ${hunk.afterStart}`,
-								...sx(...buttonStyle({ ...small, tone: "success", emphasis: "soft" })),
-							})
-							.disabled(decision === "accepted")
-							.on("click", DiffMessage.ClickedAccept({ hunk: hunk.key }))
-							.children("Accept"),
+						h.span.children(`@@ −${hunk.beforeStart} +${hunk.afterStart} @@`),
+						h.span.attrs(sx(styles.spacer)),
+						decision !== undefined &&
+							h.span
+								.attrs({ role: "status", ...sx(styles.decided, decision === "accepted" ? styles.accepted : styles.rejected) })
+								.children(decision === "accepted" ? "✓ Accepted" : "Rejected"),
+						open(p) &&
+							h.button
+								.attrs({ type: "button", "aria-label": `Reject the change at line ${hunk.afterStart}`, ...sx(...buttonStyle({ ...small, emphasis: "ghost" })) })
+								.disabled(decision === "rejected")
+								.on("click", DiffMessage.ClickedReject({ hunk: hunk.key }))
+								.children("Reject"),
+						open(p) &&
+							h.button
+								.attrs({
+									type: "button",
+									"aria-label": `Accept the change at line ${hunk.afterStart}`,
+									...sx(...buttonStyle({ ...small, tone: "success", emphasis: "soft" })),
+								})
+								.disabled(decision === "accepted")
+								.on("click", DiffMessage.ClickedAccept({ hunk: hunk.key }))
+								.children("Accept"),
 					),
 				),
 			)
 		}
 
-		// unchanged stretches between hunks fold, and open on request
-		const rows: Array<ReturnType<typeof unifiedRow>> = []
-		let cursor = 0
-		const lineIndex = new Map(lines.map((l, i) => [l, i]))
-		all.forEach((hunk, n) => {
-			const start = lineIndex.get(hunk.lines[0]!) ?? 0
-			if (start > cursor) {
-				const hidden = lines.slice(cursor, start)
-				if (model.expanded.includes(n)) rows.push(...(split ? splitRows(hidden, false, `gap${n}`) : hidden.map((l, j) => unifiedRow(l, false, `gap${n}:${j}`))))
-				else {
-					rows.push(
-						h.tr.key(`gap:${n}`).children(
-							h.td
-								.attrs({ colspan: String(cols), ...sx(styles.gap) })
-								.children(
-									h.button
-										.attrs({ type: "button", ...sx(styles.more) })
-										.on("click", DiffMessage.ClickedExpand({ gap: n }))
-										.children(`Show ${hidden.length} unchanged ${hidden.length === 1 ? "line" : "lines"}`),
-								),
-						),
-					)
-				}
-			}
-			const dim = decisions[hunk.key] === "rejected"
-			if (p.perHunk === true || all.length > 1) rows.push(hunkHeader(hunk))
-			rows.push(...(split ? splitRows(hunk.lines, dim, hunk.key) : hunk.lines.map((l, j) => unifiedRow(l, dim, `${hunk.key}:${j}`))))
-			cursor = start + hunk.lines.length
-		})
-		const tail = lines.length - cursor
-		if (all.length > 0 && tail > 0) {
-			const last = all.length
-			if (model.expanded.includes(last)) {
-				const hidden = lines.slice(cursor)
-				rows.push(...(split ? splitRows(hidden, false, "tail") : hidden.map((l, j) => unifiedRow(l, false, `tail:${j}`))))
-			} else {
-				rows.push(
-					h.tr.key("gap:tail").children(
-						h.td
-							.attrs({ colspan: String(cols), ...sx(styles.gap) })
+		const foldRow = (row: Extract<Row, { _tag: "Fold" }>, cols: number) => {
+			const many = row.hidden > EXPAND_STEP
+			const arrow = (d: string) => h.span.attrs({ "aria-hidden": "true" }).children(d)
+			return h.tr.key(row.key).children(
+				h.td.attrs({ colspan: String(cols), ...sx(styles.gap) }).children(
+					h.div.attrs(sx(styles.gapRow)).children(
+						many &&
+							row.down &&
+							h.button
+								.attrs({
+									type: "button",
+									"aria-label": `Show ${EXPAND_STEP} more lines after line ${row.previous ?? 0}`,
+									...sx(styles.more),
+								})
+								.on("click", DiffMessage.ClickedExpandDown({ gap: row.gap }))
+								.children(arrow("↓"), `${EXPAND_STEP} more`),
+						many &&
+							row.up &&
+							h.button
+								.attrs({
+									type: "button",
+									"aria-label": `Show ${EXPAND_STEP} more lines before line ${row.next ?? 1}`,
+									...sx(styles.more),
+								})
+								.on("click", DiffMessage.ClickedExpandUp({ gap: row.gap }))
+								.children(arrow("↑"), `${EXPAND_STEP} more`),
+						h.button
+							.attrs({ type: "button", ...sx(styles.more) })
+							.on("click", DiffMessage.ClickedExpand({ gap: row.gap }))
 							.children(
-								h.button
-									.attrs({ type: "button", ...sx(styles.more) })
-									.on("click", DiffMessage.ClickedExpand({ gap: last }))
-									.children(`Show ${tail} unchanged ${tail === 1 ? "line" : "lines"}`),
+								many
+									? `Show all ${plural(row.hidden, "unchanged line")}`
+									: `Show ${plural(row.hidden, "unchanged line")}`,
+							),
+					),
+				),
+			)
+		}
+
+		const table = (asSplit: boolean) => {
+			const cols = asSplit ? (code ? 6 : 4) : code ? 4 : 2
+			const { rows, rest } = visibleRows(p, model, asSplit)
+			const out = rows.flatMap((row) => {
+				switch (row._tag) {
+					case "Head":
+						return [hunkHeader(row.hunk, cols)]
+					case "Fold":
+						return [foldRow(row, cols)]
+					case "Line": {
+						const ref = unifiedRef(row.line)
+						const keys = ref === null ? [] : [lineKey(ref)]
+						if (row.line.op === "equal" && row.line.before !== undefined) keys.push(lineKey({ side: "before", line: row.line.before }))
+						return [unifiedRow(row.line, row.dim, row.key), threadRow(keys, row.key, cols)]
+					}
+					case "Pair": {
+						const keys = [
+							row.left?.before === undefined ? null : lineKey({ side: "before", line: row.left.before }),
+							row.right?.after === undefined ? null : lineKey({ side: "after", line: row.right.after }),
+						].filter((k): k is string => k !== null)
+						return [
+							h.tr
+								.key(row.key)
+								.attrs(sx(rowStyles.row, row.dim && styles.dim))
+								.children(...splitSide(row.left, "before"), ...splitSide(row.right, "after")),
+							threadRow(keys, row.key, cols),
+						]
+					}
+				}
+			})
+			return h.table
+				.key(asSplit ? "split" : "unified")
+				.attrs(sx(styles.table, code ? styles.mono : styles.prose))
+				.children(
+					h.colgroup.children(
+						...(asSplit
+							? [code && h.col.attrs(sx(styles.colNum)), h.col.attrs(sx(styles.colSign)), h.col, code && h.col.attrs(sx(styles.colNum)), h.col.attrs(sx(styles.colSign)), h.col]
+							: [code && h.col.attrs(sx(styles.colNum)), code && h.col.attrs(sx(styles.colNum)), h.col.attrs(sx(styles.colSign)), h.col]),
+					),
+					h.tbody.children(
+						...out,
+						rest > 0 &&
+							h.tr.key("more").children(
+								h.td.attrs({ colspan: String(cols), ...sx(styles.gap) }).children(
+									h.div.attrs(sx(styles.gapRow)).children(
+										h.span.attrs(sx(styles.gapCount)).children(`${plural(rest, "more line")} in this change`),
+										h.button
+											.attrs({ type: "button", ...sx(styles.more) })
+											.on("click", DiffMessage.ClickedShowMore())
+											.children(`Show ${Math.min(rest, DIFF_PAGE).toLocaleString("en-US")} more`),
+										rest > DIFF_PAGE &&
+											h.button.attrs({ type: "button", ...sx(styles.more) }).on("click", DiffMessage.ClickedShowAll()).children("Show all"),
+									),
+								),
 							),
 					),
 				)
-			}
 		}
 
-		return h.section.attrs({ "aria-label": p.title ?? "Changes", ...sx(styles.frame) }).children(
-			h.header.attrs(sx(styles.head)).children(
-				p.title !== undefined && h.h3.attrs(sx(styles.title)).children(p.title),
-				h.span
-					.attrs(sx(styles.counts))
-					.children(
-						h.span.attrs({ role: "img", "aria-label": `${added} added`, ...sx(styles.plus) }).children(`+${added}`),
-						h.span.attrs({ role: "img", "aria-label": `${removed} removed`, ...sx(styles.minus) }).children(`−${removed}`),
+		const folded = p.collapsible === true && model.folded
+		const bodyId = `diff-${p.id.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}-body`
+		const multi = (diffed?.hunks.length ?? 0) > 1
+		const frame = h.section.attrs({ "aria-label": p.title ?? "Changes", ...sx(styles.frame) })
+		return (p.layout === "split" ? frame.onMount(MeasureWidth()) : frame).children(
+			h.header.attrs(sx(styles.head, !folded && styles.headRule)).children(
+				p.collapsible === true &&
+					h.button
+						.attrs({
+							type: "button",
+							"aria-expanded": folded ? "false" : "true",
+							"aria-controls": bodyId,
+							"aria-label": `${folded ? "Show" : "Hide"} ${p.title ?? "the changes"}`,
+							...sx(styles.fold),
+						})
+						.on("click", DiffMessage.ClickedFold())
+						.children(Chevron(h, folded)),
+				p.title !== undefined && h.h3.attrs({ title: p.title, ...sx(styles.title) }).children(h.span.attrs(sx(styles.titleText)).children(p.title)),
+				diffed !== null &&
+					h.span
+						.attrs(sx(styles.counts))
+						.children(
+							h.span.attrs({ role: "img", "aria-label": `${diffed.added} added`, ...sx(styles.plus) }).children(`+${diffed.added.toLocaleString("en-US")}`),
+							h.span.attrs({ role: "img", "aria-label": `${diffed.removed} removed`, ...sx(styles.minus) }).children(`−${diffed.removed.toLocaleString("en-US")}`),
+						),
+				p.stale === true && h.span.attrs(sx(styles.stale)).children("No longer current"),
+				open(p) &&
+					multi &&
+					!folded &&
+					h.span.attrs(sx(styles.actions)).children(
+						h.button
+							.attrs({ type: "button", ...sx(...buttonStyle({ ...small, emphasis: "ghost" })) })
+							.on("click", DiffMessage.ClickedRejectAll())
+							.children("Reject all"),
+						h.button
+							.attrs({ type: "button", ...sx(...buttonStyle({ ...small, tone: "success", emphasis: "soft" })) })
+							.on("click", DiffMessage.ClickedAcceptAll())
+							.children("Accept all"),
 					),
-				p.stale === true && h.span.attrs(sx(styles.minus)).children("No longer current"),
-				h.span.attrs(sx(styles.spacer)),
-				open(p) &&
-					all.length > 1 &&
-					h.button
-						.attrs({ type: "button", ...sx(...buttonStyle({ ...small, emphasis: "ghost" })) })
-						.on("click", DiffMessage.ClickedRejectAll())
-						.children("Reject all"),
-				open(p) &&
-					all.length > 1 &&
-					h.button
-						.attrs({ type: "button", ...sx(...buttonStyle({ ...small, tone: "success", emphasis: "soft" })) })
-						.on("click", DiffMessage.ClickedAcceptAll())
-						.children("Accept all"),
 			),
-			all.length === 0
-				? h.p.attrs(sx(styles.same)).children("No changes.")
-				: h.div.attrs(sx(styles.body)).children(
-						h.table
-							.attrs(sx(styles.table, code ? styles.mono : styles.prose))
-							.children(
-								h.colgroup.children(
-									...(split
-										? [code && h.col.attrs(sx(styles.colNum)), h.col, code && h.col.attrs(sx(styles.colNum)), h.col]
-										: [code && h.col.attrs(sx(styles.colNum)), code && h.col.attrs(sx(styles.colNum)), h.col.attrs(sx(styles.colSign)), h.col]),
-								),
-								h.tbody.children(...rows),
+			!folded &&
+				(diffed === null
+					? h.p.attrs({ id: bodyId, ...sx(styles.large) }).children(
+							`A large change: ${plural(lineCount(p.before) + lineCount(p.after), "line")} on both sides.`,
+							h.button.attrs({ type: "button", ...sx(...buttonStyle(small)) }).on("click", DiffMessage.ClickedLoad()).children("Load the diff"),
+						)
+					: diffed.hunks.length === 0
+						? h.p.attrs({ id: bodyId, ...sx(styles.same) }).children("No changes.")
+						: h.div
+								.attrs({ id: bodyId, ...sx(styles.body) })
+								.children(table(split))),
+		)
+	},
+})
+
+// ---------------------------------------------------------------------------
+// Changed files
+// ---------------------------------------------------------------------------
+
+/** One file of a change set. */
+export const ChangedFile = Schema.Struct({
+	/** "src/checkout.ts" */
+	path: Schema.String,
+	before: Schema.String,
+	after: Schema.String,
+	/** added, removed or renamed; modified by default */
+	status: Schema.optional(Schema.Literals(["added", "removed", "modified", "renamed"])),
+	/** the path it had before a rename */
+	from: Schema.optional(Schema.String),
+	/** discussions on its lines */
+	comments: Schema.optional(Schema.Array(DiffComment)),
+})
+export type ChangedFile = typeof ChangedFile.Type
+
+/** A line of one file, for the open thread. */
+export const FileLineRef = Schema.Struct({ path: Schema.String, side: DiffSide, line: Schema.Number })
+export type FileLineRef = typeof FileLineRef.Type
+
+export const ChangedFilesProps = Schema.Struct({
+	/** this view's id for agents, unique on the page; `files:<id>` by default */
+	agentId: Schema.optional(Schema.String),
+	/** names this change set in the events it sends */
+	id: Schema.String,
+	/** what the set is: "Changes in #482" */
+	label: Schema.optional(Schema.String),
+	files: Schema.Array(ChangedFile),
+	/** one column or side by side, for every file (controlled: the switch sends `RequestedLayout`) */
+	layout: Schema.optional(Schema.Literals(["unified", "split"])),
+	/** unchanged lines around each change; 3 by default */
+	context: Schema.optional(Schema.Number),
+	/** "comment" offers a button on each line */
+	can: Schema.optional(Schema.Array(Schema.Literals(["comment"]))),
+	/** the line whose thread shows under it, in the `thread` slot */
+	openComment: Schema.optional(Schema.NullOr(FileLineRef)),
+})
+export type ChangedFilesProps = typeof ChangedFilesProps.Type
+
+const ChangedFilesModel = Schema.Struct({
+	/** the file the tree last jumped to */
+	selected: Schema.NullOr(Schema.String),
+	/** the tree, on a narrow screen */
+	treeOpen: Schema.Boolean,
+})
+
+export const ChangedFilesMessage = UiSchema.TaggedEnum({
+	ClickedFile: { path: Schema.String },
+	ClickedLayout: { layout: Schema.Literals(["unified", "split"]) },
+	ToggledTree: {},
+	RequestedCommentFile: { path: Schema.String, side: DiffSide, line: Schema.Number },
+	OpenedCommentFile: { path: Schema.String, comment: Schema.String },
+})
+
+export const ChangedFilesEvents = UiSchema.TaggedEnum({
+	/** the person switched between one column and side by side */
+	RequestedLayout: { id: Schema.String, layout: Schema.Literals(["unified", "split"]) },
+	/** start a discussion on a file's line: open a comment box there with `openComment` */
+	RequestedComment: { id: Schema.String, path: Schema.String, side: DiffSide, line: Schema.Number },
+	/** a comment marker was clicked: show its thread */
+	OpenedComment: { id: Schema.String, path: Schema.String, comment: Schema.String },
+})
+
+const treeNarrow = "@container files (max-width: 760px)"
+
+const fileStyles = stylex.create({
+	frame: {
+		containerName: "files",
+		containerType: "inline-size",
+		display: "grid",
+		gridTemplateColumns: { default: "minmax(200px, 240px) minmax(0, 1fr)", [treeNarrow]: "minmax(0, 1fr)" },
+		alignItems: "start",
+		gap: space.xl,
+		minWidth: 0,
+	},
+	bar: {
+		gridColumn: "1 / -1",
+		display: "flex",
+		alignItems: "center",
+		flexWrap: "wrap",
+		gap: space.md,
+		fontSize: font.sm,
+		color: color.muted,
+	},
+	barTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	treeToggle: { display: { default: "none", [treeNarrow]: "inline-flex" } },
+	tree: {
+		position: { default: "sticky", [treeNarrow]: "static" },
+		insetBlockStart: space.md,
+		maxHeight: { default: "calc(100dvh - 32px)", [treeNarrow]: "none" },
+		overflowY: "auto",
+		margin: 0,
+		padding: space.xs,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.lg,
+		backgroundColor: color.panel,
+		listStyle: "none",
+		fontSize: font.sm,
+	},
+	treeHidden: { display: { default: "block", [treeNarrow]: "none" } },
+	list: { margin: 0, padding: 0, listStyle: "none" },
+	nested: { paddingInlineStart: space.lg },
+	folder: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.sm,
+		minHeight: 28,
+		paddingInline: space.sm,
+		color: color.muted,
+		fontFamily: font.mono,
+		fontVariantLigatures: "none",
+		fontSize: font.xs,
+		overflowWrap: "anywhere",
+	},
+	file: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.sm,
+		width: "100%",
+		minHeight: { default: 30, "@media (pointer: coarse)": 40 },
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: color.fg,
+		fontFamily: font.mono,
+		fontVariantLigatures: "none",
+		fontSize: font.xs,
+		textAlign: "start",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
+	fileOn: { backgroundColor: color.selected },
+	fileName: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	status: { flexShrink: 0, width: 12, fontWeight: 600, textAlign: "center" },
+	statusAdded: { color: color.success },
+	statusRemoved: { color: color.danger },
+	statusModified: { color: color.warning },
+	statusRenamed: { color: color.info },
+	badge: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: 3,
+		flexShrink: 0,
+		color: color.info,
+		fontFamily: font.sans,
+		fontSize: font.xs,
+		fontVariantNumeric: "tabular-nums",
+	},
+	stat: { flexShrink: 0, fontVariantNumeric: "tabular-nums" },
+	files: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0 },
+	anchor: { scrollMarginTop: space.xl, outline: "none", minWidth: 0 },
+	from: { margin: 0, paddingInline: space.lg, paddingBlock: space.xs, fontSize: font.xs, color: color.faint, fontFamily: font.mono },
+	segmented: {
+		display: "inline-flex",
+		marginInlineStart: "auto",
+		padding: 2,
+		borderRadius: radius.md,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+	},
+	segment: {
+		minHeight: { default: 26, "@media (pointer: coarse)": 40 },
+		paddingInline: space.md,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: "transparent",
+		color: { default: color.muted, ":hover": color.fg },
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		fontWeight: 500,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	segmentOn: { backgroundColor: color.panel, color: color.fg, boxShadow: shadow.sm },
+})
+
+type TreeNode = { readonly name: string; readonly path: string; readonly folders: Array<TreeNode>; readonly files: Array<ChangedFile> }
+
+/** Files grouped by folder, with a folder of one folder folded into its name: "src/kit". */
+export const fileTree = (files: ReadonlyArray<ChangedFile>): TreeNode => {
+	const root: TreeNode = { name: "", path: "", folders: [], files: [] }
+	for (const file of files) {
+		const parts = file.path.split("/")
+		let node = root
+		for (const part of parts.slice(0, -1)) {
+			let next = node.folders.find((f) => f.name === part)
+			if (next === undefined) {
+				next = { name: part, path: node.path === "" ? part : `${node.path}/${part}`, folders: [], files: [] }
+				node.folders.push(next)
+			}
+			node = next
+		}
+		node.files.push(file)
+	}
+	const squash = (node: TreeNode): TreeNode => {
+		const folders = node.folders.map(squash)
+		if (node.name !== "" && node.files.length === 0 && folders.length === 1) {
+			const only = folders[0]!
+			return { ...only, name: `${node.name}/${only.name}` }
+		}
+		return { ...node, folders }
+	}
+	return squash(root)
+}
+
+const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1)
+const SelectedFile = Html.ref("ChangedFiles.selected", "div")
+
+const openThreads = (file: ChangedFile) => (file.comments ?? []).filter((c) => c.resolved !== true).reduce((n, c) => n + (c.count ?? 1), 0)
+
+const ChangedFilesAgent = contract({
+	component: "ChangedFiles",
+	message: ChangedFilesMessage,
+	id: (props: ChangedFilesProps) => props.agentId ?? `files:${props.id}`,
+	label: (_model: typeof ChangedFilesModel.Type, props) => props.label ?? "Changed files",
+	snapshot: {
+		schema: Schema.Struct({
+			layout: Schema.String,
+			files: Schema.Array(Schema.Struct({ path: Schema.String, status: Schema.String, added: Schema.Number, removed: Schema.Number, comments: Schema.Number })),
+		}),
+		from: (_model, props) => ({
+			layout: props.layout ?? "unified",
+			files: props.files.map((f) => {
+				const d = computeDiff(f.before, f.after, props.context ?? 3)
+				return { path: f.path, status: f.status ?? "modified", added: d.added, removed: d.removed, comments: openThreads(f) }
+			}),
+		}),
+	},
+	choices: (_model, props) => props.files.map((f) => ({ value: f.path, label: f.path })),
+	actions: {
+		ClickedFile: { description: "Jump to a file by its path" },
+		ClickedLayout: { description: "Show the files in one column (unified) or side by side (split)" },
+	},
+})
+
+/**
+ * Every file of a change, with a tree to jump between them: each file's status, size and open
+ * discussions. The tree sits beside the files, and above them in a narrow box behind a button.
+ */
+export const ChangedFiles = Html.component({
+	name: "ChangedFiles",
+	props: ChangedFilesProps,
+	model: ChangedFilesModel,
+	message: ChangedFilesMessage,
+	events: ChangedFilesEvents,
+	slots: ["thread"],
+}).make({
+	init: () => ({ selected: null, treeOpen: false }),
+	subscriptions: ($) => [ChangedFilesAgent($)],
+	update: {
+		ClickedFile: ($, { path }) =>
+			$.props.files.some((f) => f.path === path)
+				? $.evolve({ selected: path, treeOpen: false }).run(HtmlCommand.focus(SelectedFile, () => Component.noop))
+				: $.model,
+		ClickedLayout: ($, { layout }) => ((($.props.layout ?? "unified") === layout) ? $.model : $.emit(ChangedFilesEvents.RequestedLayout({ id: $.props.id, layout }))),
+		ToggledTree: ($) => $.evolve({ treeOpen: (o) => !o }),
+		RequestedCommentFile: ($, { path, side, line }) => $.emit(ChangedFilesEvents.RequestedComment({ id: $.props.id, path, side, line })),
+		OpenedCommentFile: ($, { path, comment }) => $.emit(ChangedFilesEvents.OpenedComment({ id: $.props.id, path, comment })),
+	},
+	view: (h, model) => {
+		const p = h.props
+		const layout = p.layout ?? "unified"
+		const sizes = new Map(p.files.map((f) => [f.path, computeDiff(f.before, f.after, p.context ?? 3)] as const))
+		let added = 0
+		let removed = 0
+		for (const d of sizes.values()) {
+			added += d.added
+			removed += d.removed
+		}
+		const statusGlyph = (file: ChangedFile) => {
+			const status = file.status ?? "modified"
+			const letter = { added: "A", removed: "D", modified: "M", renamed: "R" }[status]
+			const tone = { added: fileStyles.statusAdded, removed: fileStyles.statusRemoved, modified: fileStyles.statusModified, renamed: fileStyles.statusRenamed }[status]
+			return h.span.attrs({ title: status, "aria-label": status, role: "img", ...sx(fileStyles.status, tone) }).children(letter)
+		}
+		const fileRow = (file: ChangedFile) => {
+			const d = sizes.get(file.path)
+			const threads = openThreads(file)
+			return h.li.key(file.path).children(
+				h.button
+					.attrs({
+						type: "button",
+						title: file.path,
+						"aria-current": model.selected === file.path ? "true" : undefined,
+						...sx(fileStyles.file, model.selected === file.path && fileStyles.fileOn),
+					})
+					.on("click", ChangedFilesMessage.ClickedFile({ path: file.path }))
+					.children(
+						statusGlyph(file),
+						h.span.attrs(sx(fileStyles.fileName)).children(baseName(file.path)),
+						threads > 0 &&
+							h.span
+								.attrs({ "aria-label": plural(threads, "open comment"), role: "img", ...sx(fileStyles.badge) })
+								.children(CommentGlyph(h), String(threads)),
+						d !== undefined &&
+							h.span.attrs({ "aria-hidden": "true", ...sx(fileStyles.stat) }).children(
+								h.span.attrs(sx(styles.plus)).children(`+${d.added}`),
+								" ",
+								h.span.attrs(sx(styles.minus)).children(`−${d.removed}`),
 							),
+					),
+			)
+		}
+		const branch = (node: TreeNode): ReadonlyArray<ReturnType<typeof fileRow>> => [
+			...node.folders.map((folder) =>
+				h.li.key(`dir:${folder.path}`).children(
+					h.div.attrs(sx(fileStyles.folder)).children(h.span.attrs({ "aria-hidden": "true" }).children("▾"), `${folder.name}/`),
+					h.ul.attrs({ role: "group", ...sx(fileStyles.list, fileStyles.nested) }).children(...branch(folder)),
+				),
+			),
+			...node.files.map(fileRow),
+		]
+		const navId = `files-${p.id.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}-tree`
+		return h.div.attrs({ role: "region", "aria-label": p.label ?? "Changed files", ...sx(fileStyles.frame) }).children(
+			h.div.attrs(sx(fileStyles.bar)).children(
+				h.h2.attrs(sx(fileStyles.barTitle)).children(plural(p.files.length, "file"), " changed"),
+				h.span.attrs(sx(styles.counts)).children(
+					h.span.attrs({ role: "img", "aria-label": `${added} lines added`, ...sx(styles.plus) }).children(`+${added.toLocaleString("en-US")}`),
+					h.span.attrs({ role: "img", "aria-label": `${removed} lines removed`, ...sx(styles.minus) }).children(`−${removed.toLocaleString("en-US")}`),
+				),
+				h.button
+					.attrs({ type: "button", "aria-expanded": model.treeOpen ? "true" : "false", "aria-controls": navId, ...sx(...buttonStyle({ size: "sm", emphasis: "outline" }), fileStyles.treeToggle) })
+					.on("click", ChangedFilesMessage.ToggledTree())
+					.children(model.treeOpen ? "Hide files" : "Show files"),
+				h.div.attrs({ role: "group", "aria-label": "Layout", ...sx(fileStyles.segmented) }).children(
+					...(["unified", "split"] as const).map((l) =>
+						h.button
+							.key(l)
+							.attrs({ type: "button", "aria-pressed": layout === l ? "true" : "false", ...sx(fileStyles.segment, layout === l && fileStyles.segmentOn) })
+							.on("click", ChangedFilesMessage.ClickedLayout({ layout: l }))
+							.children(l === "unified" ? "Unified" : "Split"),
+					),
+				),
+			),
+			h.nav
+				.attrs({ id: navId, "aria-label": "Files", ...sx(fileStyles.tree, !model.treeOpen && fileStyles.treeHidden) })
+				.children(h.ul.attrs({ role: "list", ...sx(fileStyles.list) }).children(...branch(fileTree(p.files)))),
+			p.files.length === 0
+				? h.p.attrs(sx(styles.same)).children("No files changed.")
+				: h.div.attrs(sx(fileStyles.files)).children(
+						...p.files.map((file) => {
+							const anchor = h.div.key(file.path).attrs({ tabindex: "-1", "aria-label": file.path, role: "group", ...sx(fileStyles.anchor) })
+							return (model.selected === file.path ? anchor.ref(SelectedFile) : anchor).children(
+									Diff(h, {
+										key: file.path,
+										props: {
+											id: file.path,
+											agentId: `${p.agentId ?? `files:${p.id}`}:${file.path}`,
+											title: file.status === "renamed" && file.from !== undefined ? `${file.from} → ${file.path}` : file.path,
+											before: file.before,
+											after: file.after,
+											layout,
+											context: p.context ?? 3,
+											collapsible: true,
+											comments: file.comments ?? [],
+											can: p.can ?? [],
+											openComment:
+												p.openComment !== undefined && p.openComment !== null && p.openComment.path === file.path
+													? { side: p.openComment.side, line: p.openComment.line }
+													: null,
+										},
+										onEmit: {
+											RequestedComment: ({ side, line }) => ChangedFilesMessage.RequestedCommentFile({ path: file.path, side, line }),
+											OpenedComment: ({ comment }) => ChangedFilesMessage.OpenedCommentFile({ path: file.path, comment }),
+										},
+										slots: {
+											thread: p.openComment !== undefined && p.openComment !== null && p.openComment.path === file.path ? h.slots.thread : false,
+										},
+									}),
+								)
+						}),
 					),
 		)
 	},

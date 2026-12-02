@@ -201,10 +201,11 @@ export const CommentsSection = Html.component({
 						},
 						onEmit: {
 							RequestedPost: (e) => Message.RequestedPostSection(e),
-							RequestedEdit: (e) => Message.RequestedEditSection(e),
-							RequestedDelete: (e) => Message.RequestedDeleteSection(e),
+							RequestedEdit: ({ comment, body }) => Message.RequestedEditSection({ comment, body }),
+							RequestedDelete: ({ comment }) => Message.RequestedDeleteSection({ comment }),
 							RequestedResolve: (e) => Message.RequestedResolveSection(e),
 							RequestedStop: (e) => Message.RequestedStopSection(e),
+							RequestedReaction: () => undefined,
 						},
 					}),
 				),

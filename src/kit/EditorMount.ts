@@ -53,6 +53,7 @@ import {
 import {
 	blockStyle,
 	blockStyles,
+	codeLanguages,
 	blockTag,
 	classOf,
 	isPerson,
@@ -373,13 +374,24 @@ const drawBlock = (block: Block, first: boolean, number: number | undefined, hid
 			break
 		}
 		case "code": {
-			if (block.language !== undefined) {
-				const label = el("span", classOf(blockStyles.codeLabel))
-				label.contentEditable = "false"
-				label.setAttribute("aria-hidden", "true")
-				label.textContent = block.language
-				node.append(label)
+			// the language, chosen from a list in the block's corner
+			const label = el("span", classOf(blockStyles.codeLabel))
+			label.contentEditable = "false"
+			const select = el("select", classOf(blockStyles.codeLanguage))
+			select.dataset.action = "language"
+			select.setAttribute("aria-label", "Code language")
+			const known = codeLanguages.some(([value]) => value === block.language)
+			const options: ReadonlyArray<readonly [string, string]> =
+				block.language === undefined || known ? codeLanguages : [...codeLanguages, [block.language, block.language]]
+			for (const [value, name] of options) {
+				const option = el("option")
+				option.value = value
+				option.textContent = name
+				option.selected = value === (block.language ?? "")
+				select.append(option)
 			}
+			label.append(select)
+			node.append(label)
 			break
 		}
 		default:
@@ -1010,9 +1022,14 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		}
 		const toolbar = openPart(args.toolbarId)
 		if (toolbar !== null && selection !== null) {
-			const r = domRange(selection)
-			const rect = r?.getBoundingClientRect()
-			if (rect !== undefined) position(toolbar, rect, "above", false)
+			// a caret in a link gets the link's card below it; a selection gets the toolbar above it
+			if (isCollapsed(selection)) {
+				const rect = caretRect(selection)
+				if (rect !== null) position(toolbar, rect, "below", false)
+			} else {
+				const rect = domRange(selection)?.getBoundingClientRect()
+				if (rect !== undefined) position(toolbar, rect, "above", false)
+			}
 		}
 		const aside = openPart(args.asideId)
 		const anchor = args.held ?? selection
@@ -1584,6 +1601,15 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		clearBlocks()
 	})
 
+	on<Event>(root, "change", (event) => {
+		const select = event.target as HTMLSelectElement | null
+		if (select?.dataset.action !== "language") return
+		const id = blockElementOf(select)?.dataset.block
+		if (id === undefined || !byId.has(id)) return
+		const language = select.value === "" ? undefined : select.value
+		apply({ blocks: updateBlock(doc, id, { language }), caret: { block: id, offset: 0 } }, "format", false)
+	})
+
 	on<MouseEvent>(root, "click", (event) => {
 		const target = event.target as Element | null
 		if (target === null) return
@@ -1596,6 +1622,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			report({ _tag: "OpenedComment", comment: comment.id })
 		}
 		const action = target.closest<HTMLElement>("[data-action]")
+		// the language list answers in `change`
+		if (action?.dataset.action === "language") return
 		if (action !== null && root.contains(action)) {
 			const id = blockElementOf(action)?.dataset.block
 			const block = id === undefined ? undefined : byId.get(id)
@@ -1774,7 +1802,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 				const origin = wrap.getBoundingClientRect()
 				const r = target.getBoundingClientRect()
 				const y = before === null ? r.bottom + 1 : r.top - 1
-				line.style.removeProperty("display")
+				line.style.setProperty("display", "block")
 				line.style.setProperty("top", `${Math.round(y - origin.top - 1)}px`)
 				line.style.setProperty("left", `${Math.round(r.left - origin.left)}px`)
 				line.style.setProperty("width", `${Math.round(r.width)}px`)

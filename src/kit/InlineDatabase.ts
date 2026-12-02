@@ -3,6 +3,7 @@ import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Can } from "../domain/Permission.ts"
+import { Menu } from "../Menu.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 
@@ -43,6 +44,10 @@ export const InlineDatabaseProps = Schema.Struct({
 	can: Schema.optional(Can(["edit", "create"])),
 	/** the add button's words: "New task" */
 	create: Schema.optional(Schema.String),
+	/** the records are on their way: the view says so instead of looking empty */
+	loading: Schema.optional(Schema.Boolean),
+	/** what to say when `count` is 0, in place of the view: "No tasks in this view yet" */
+	empty: Schema.optional(Schema.String),
 })
 export type InlineDatabaseProps = typeof InlineDatabaseProps.Type
 
@@ -54,6 +59,7 @@ const InlineDatabaseMessage = UiSchema.TaggedEnum({
 	PressedTitleKey: { key: Schema.String },
 	BlurredTitle: {},
 	ClickedView: { view: Schema.String },
+	PickedViewMenu: { view: Schema.String },
 	PressedViewKey: { view: Schema.String, key: Schema.String },
 	ClickedOpen: {},
 	ClickedCreate: {},
@@ -74,6 +80,9 @@ export const InlineDatabaseEvents = UiSchema.TaggedEnum({
 const may = (props: InlineDatabaseProps, action: "edit" | "create") => props.can === undefined || props.can.includes(action)
 
 const TitleInput = Html.ref("InlineDatabase.title", "input")
+const TitleButton = Html.ref("InlineDatabase.titleButton", "button")
+/** Below this width the views fold into one menu, so none hides off the edge. */
+const narrow = "@container inline-database (max-width: 520px)"
 const ViewTab = Html.ref("InlineDatabase.view", "button")
 const silent = () => Component.noop
 
@@ -85,6 +94,8 @@ const icons: Record<DatabaseLayout, string> = {
 	calendar: "M2.5 4h11v9h-11zM2.5 7h11M5.5 2.5v3M10.5 2.5v3",
 }
 
+const sweep = stylex.keyframes({ from: { translate: "-100% 0" }, to: { translate: "340% 0" } })
+
 const styles = stylex.create({
 	frame: {
 		position: "relative",
@@ -95,6 +106,8 @@ const styles = stylex.create({
 		pointerEvents: "auto",
 		boxSizing: "border-box",
 		minWidth: 0,
+		containerType: "inline-size",
+		containerName: "inline-database",
 	},
 	heading: { margin: 0, marginInlineStart: `calc(-1 * ${space.xs})`, minWidth: 0, flexShrink: 0, maxWidth: "60%", fontSize: "inherit" },
 	header: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.xs, minHeight: 32 },
@@ -136,8 +149,9 @@ const styles = stylex.create({
 	},
 	count: { color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	spacer: { flexGrow: 1 },
+	viewMenu: { display: { default: "none", [narrow]: "flex" }, minWidth: 0 },
 	tabs: {
-		display: "flex",
+		display: { default: "flex", [narrow]: "none" },
 		alignItems: "center",
 		gap: space.xxs,
 		minWidth: 0,
@@ -149,7 +163,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.sm,
 		flexShrink: 0,
-		height: 28,
+		height: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -173,8 +187,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		gap: space.xs,
-		height: 28,
-		minWidth: 28,
+		height: { default: 28, "@media (pointer: coarse)": 40 },
+		minWidth: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -191,7 +205,44 @@ const styles = stylex.create({
 		color: { default: color.accentFg, ":hover": color.accentFg },
 		paddingInline: space.md,
 	},
-	body: { minWidth: 0, overflowX: "auto", borderRadius: radius.md },
+	body: { position: "relative", minWidth: 0, overflowX: "auto", borderRadius: radius.md },
+	// a thin bar that sweeps over the view's top edge while records load
+	loading: {
+		position: "absolute",
+		zIndex: 1,
+		insetInline: 0,
+		top: 0,
+		height: 2,
+		overflow: "hidden",
+		backgroundColor: color.line,
+	},
+	sweep: {
+		position: "absolute",
+		insetBlock: 0,
+		width: "30%",
+		backgroundColor: color.info,
+		animationName: sweep,
+		animationDuration: { default: "1.1s", "@media (prefers-reduced-motion: reduce)": "0s" },
+		animationIterationCount: "infinite",
+		animationTimingFunction: motion.ease,
+	},
+	busy: { opacity: 0.55, transitionProperty: "opacity", transitionDuration: motion.base },
+	empty: {
+		display: "flex",
+		flexDirection: "column",
+		alignItems: "center",
+		gap: space.sm,
+		paddingBlock: space.xl,
+		paddingInline: space.lg,
+		borderWidth: 1,
+		borderStyle: "dashed",
+		borderColor: color.line,
+		borderRadius: radius.md,
+		color: color.muted,
+		fontSize: font.sm,
+		textAlign: "center",
+	},
+	emptyText: { margin: 0 },
 })
 
 const LayoutIcon = <M>(h: Html.H<M>, layout: DatabaseLayout) =>
@@ -224,10 +275,12 @@ export const InlineDatabase = Html.component({
 				: $.model,
 		UpdatedTitleDraft: ($, { value }) => $.evolve({ draft: value }),
 		PressedTitleKey: ($, { key }) => {
-			if (key === "Escape") return $.evolve({ renaming: false })
+			// focus goes back to the title, not to the page's start
+			const back = HtmlCommand.focus(TitleButton, silent)
+			if (key === "Escape") return $.evolve({ renaming: false }).run(back)
 			if (key !== "Enter") return $.model
 			const title = $.model.draft.trim()
-			const step = $.evolve({ renaming: false })
+			const step = $.evolve({ renaming: false }).run(back)
 			return title === "" || title === $.props.title ? step : step.emit(InlineDatabaseEvents.RequestedTitle({ block: $.props.block, title }))
 		},
 		BlurredTitle: ($) => {
@@ -238,6 +291,10 @@ export const InlineDatabase = Html.component({
 		},
 		ClickedView: ($, { view }) =>
 			view === $.props.view ? $.model : $.emit(InlineDatabaseEvents.RequestedView({ block: $.props.block, view })),
+		PickedViewMenu: ($, { view }) =>
+			view === $.props.view || !$.props.views.some((v) => v.id === view)
+				? $.model
+				: $.emit(InlineDatabaseEvents.RequestedView({ block: $.props.block, view })),
 		PressedViewKey: ($, { view, key }) => {
 			// the views are one tab stop: the arrow keys move between them and show each
 			const views = $.props.views
@@ -256,6 +313,9 @@ export const InlineDatabase = Html.component({
 	view: (h, model) => {
 		const p = h.props
 		const titleId = h.id("title")
+		const panelId = h.id("panel")
+		const current = p.views.find((v) => v.id === p.view)
+		const loading = p.loading === true
 		return h.section
 			.attrs({
 				"data-database-for": p.block,
@@ -277,6 +337,7 @@ export const InlineDatabase = Html.component({
 								.children(
 									may(p, "edit")
 										? h.button
+												.ref(TitleButton)
 												.attrs({ type: "button", title: "Rename", ...sx(styles.titleButton) })
 												.on("click", InlineDatabaseMessage.ClickedTitle())
 												.children(h.span.attrs(sx(styles.titleText)).children(p.title))
@@ -284,6 +345,23 @@ export const InlineDatabase = Html.component({
 								),
 					p.count !== undefined && h.span.attrs(sx(styles.count)).children(String(p.count)),
 					h.span.attrs(sx(styles.spacer)),
+					// in a narrow column the views fold into one menu, so none is cut off
+					p.views.length > 1 &&
+						h.div.attrs(sx(styles.viewMenu)).children(
+							Menu(h, {
+								props: {
+									label: current?.label ?? "Views",
+									entries: p.views.map((v) => ({ _tag: "Item" as const, value: v.id, label: v.id === p.view ? `${v.label} ✓` : v.label })),
+									emphasis: "ghost",
+									size: "sm",
+								},
+								onEmit: {
+									Picked: ({ value }) => InlineDatabaseMessage.PickedViewMenu({ view: value }),
+									Toggled: () => undefined,
+									PickedRadio: () => undefined,
+								},
+							}),
+						),
 					h.div
 						.attrs({ role: "tablist", "aria-label": `${p.title} views`, ...sx(styles.tabs) })
 						.children(
@@ -295,6 +373,8 @@ export const InlineDatabase = Html.component({
 									.attrs({
 										type: "button",
 										role: "tab",
+										id: h.id("tab", v.id),
+										"aria-controls": panelId,
 										"aria-selected": on ? "true" : "false",
 										tabindex: on ? "0" : "-1",
 										...sx(styles.tab, on && styles.tabOn),
@@ -327,7 +407,27 @@ export const InlineDatabase = Html.component({
 								.children(p.create ?? "New"),
 					),
 				),
-				h.div.attrs({ role: "tabpanel", "aria-labelledby": titleId, ...sx(styles.body) }).children(h.slots.view),
+				h.div
+					.attrs({
+						id: panelId,
+						role: "tabpanel",
+						"aria-labelledby": current === undefined ? titleId : `${titleId} ${h.id("tab", current.id)}`,
+						"aria-busy": loading ? "true" : undefined,
+						...sx(styles.body),
+					})
+					.children(
+						loading && h.div.attrs({ role: "progressbar", "aria-label": `Loading ${p.title}`, ...sx(styles.loading) }).children(h.span.attrs(sx(styles.sweep))),
+						!loading && p.count === 0 && p.empty !== undefined
+							? h.div.attrs(sx(styles.empty)).children(
+									h.p.attrs(sx(styles.emptyText)).children(p.empty),
+									may(p, "create") &&
+										h.button
+											.attrs({ type: "button", ...sx(styles.ghost) })
+											.on("click", InlineDatabaseMessage.ClickedCreate())
+											.children(`+ ${p.create ?? "New"}`),
+								)
+							: h.div.attrs(sx(loading && styles.busy)).children(h.slots.view),
+					),
 			)
 	},
 })
