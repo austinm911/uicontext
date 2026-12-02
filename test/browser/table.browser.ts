@@ -9,7 +9,7 @@ import { find, mount, until } from "./harness.ts"
 const HostMessage = UiSchema.TaggedEnum({ Heard: { event: Schema.String } })
 const Host = Html.component({
 	name: "Host",
-	props: Schema.Struct({ addColumn: Schema.optional(Schema.String) }),
+	props: Schema.Struct({ addColumn: Schema.optional(Schema.String), cellAction: Schema.optional(Schema.Boolean) }),
 	model: Schema.Struct({ heard: Schema.Array(Schema.String) }),
 	message: HostMessage,
 }).make({
@@ -21,7 +21,12 @@ const Host = Html.component({
 				props: {
 					label: "Projects",
 					title: { label: "Name", editable: true },
-					records: [{ id: "p1", title: "First project", values: { stage: "draft" } }],
+					records: [{
+						id: "p1",
+						title: "First project",
+						values: { stage: "draft" },
+						cells: h.props.cellAction ? { stage: { action: { id: "run", label: "Run again" } } } : undefined,
+					}],
 					fields: [{ key: "stage", label: "Stage", kind: "text" }],
 					addColumn: h.props.addColumn,
 					columnActions: [
@@ -36,7 +41,7 @@ const Host = Html.component({
 					RequestedCreate: () => undefined,
 					RequestedView: () => HostMessage.Heard({ event: "sort" }),
 					RequestedReorder: () => undefined,
-					RequestedCellAction: () => undefined,
+					RequestedCellAction: ({ item, key, action }) => HostMessage.Heard({ event: `${item}:${key}:${action}` }),
 					RequestedAddColumn: () => HostMessage.Heard({ event: "add-column" }),
 					RequestedColumnAction: ({ key, action }) => HostMessage.Heard({ event: `${key}:${action}` }),
 					Selected: () => undefined,
@@ -145,5 +150,33 @@ describe("K-TABLE in the browser", () => {
 		const editor = await find<HTMLInputElement>(grid, nameEditor)
 		expect(editor.value).toBe("First project")
 		expect(output.textContent).toBe("add-column")
+	})
+
+	it.each([
+		{ name: "Enter", key: "{Enter}" },
+		{ name: "Space", key: " " },
+	])("activates the focused cell button once with $name", async ({ key }) => {
+		const mounted = mount(Host, { cellAction: true })
+		dispose = mounted.dispose
+		const grid = await find(mounted.root, 'table[role="grid"]')
+		const button = await find<HTMLButtonElement>(grid, 'td[aria-colindex="3"] button[tabindex="-1"]')
+		const cell = button.closest("td")!
+		const output = await find(mounted.root, "output")
+		const editor = 'input[aria-label="Stage"]'
+		expect(button.textContent).toBe("Run again")
+
+		button.focus()
+		await userEvent.keyboard(key)
+		await expect
+			.poll(() => ({ events: output.textContent, editing: grid.querySelector(editor) !== null }), { timeout: 3000 })
+			.toEqual({ events: "p1:stage:run", editing: false })
+		expect(document.activeElement).toBe(button)
+
+		cell.focus()
+		await userEvent.keyboard("{Control>}{Enter}{/Control}")
+		await until(() => output.textContent === "p1:stage:run p1:stage:run", "the cell shortcut still requests the action")
+		await userEvent.keyboard("{Enter}")
+		expect((await find<HTMLInputElement>(grid, editor)).value).toBe("draft")
+		expect(output.textContent).toBe("p1:stage:run p1:stage:run")
 	})
 })
