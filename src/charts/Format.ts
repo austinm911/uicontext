@@ -101,7 +101,7 @@ const tickOptions: Record<TimeUnit, Intl.DateTimeFormatOptions> = {
 	day: { month: "short", day: "numeric" },
 	week: { month: "short", day: "numeric" },
 	month: { month: "short" },
-	quarter: { month: "short", year: "2-digit" },
+	quarter: { month: "short" },
 	year: { year: "numeric" },
 }
 const fullOptions: Record<TimeUnit, Intl.DateTimeFormatOptions> = {
@@ -116,7 +116,7 @@ const fullOptions: Record<TimeUnit, Intl.DateTimeFormatOptions> = {
 /** A date for an axis tick: "Nov 30", "Dec", "2026". January ticks of a monthly axis add the year. */
 export const formatTick = (ms: number, unit: TimeUnit, locale?: string): string => {
 	const date = new Date(ms)
-	if (unit === "month" && date.getUTCMonth() === 0) return dateFormat(locale, { month: "short", year: "numeric" }).format(date)
+	if ((unit === "month" || unit === "quarter") && date.getUTCMonth() === 0) return dateFormat(locale, { month: "short", year: "numeric" }).format(date)
 	if (unit === "hour" && date.getUTCHours() === 0) return dateFormat(locale, { month: "short", day: "numeric" }).format(date)
 	return dateFormat(locale, tickOptions[unit]).format(date)
 }

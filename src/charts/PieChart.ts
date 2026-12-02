@@ -37,7 +37,7 @@ export const PieChartProps = Schema.Struct({
 export type PieChartProps = typeof PieChartProps.Type
 
 const PieChartMessage = UiSchema.TaggedEnum({
-	HoveredSlice: { id: Schema.String },
+	HoveredSlice: { id: Schema.String, x: Schema.Number, y: Schema.Number },
 	LeftChart: {},
 	PressedKey: { key: Schema.String },
 	ClickedSlice: { id: Schema.String },
@@ -59,6 +59,7 @@ export type PieChartEvents = typeof PieChartEvents.Type
 const PieChartModel = Schema.Struct({
 	active: Schema.NullOr(Schema.String),
 	keyboard: Schema.Boolean,
+	pointer: Schema.String,
 	hidden: Schema.Array(Schema.String),
 	table: Schema.Boolean,
 })
@@ -75,7 +76,7 @@ export const pieSlices = (data: ReadonlyArray<ChartDatum>): ReadonlyArray<ChartD
 	return [...clean.filter((d) => kept.has(d.id)), { id: "other", label: "Other", value: other, color: "quiet", index: most - 1 }]
 }
 
-const arc = (cx: number, cy: number, r: number, inner: number, a0: number, a1: number) => {
+const arc = (cx: number, cy: number, r: number, inner: number, a0: number, a1: number): string => {
 	const sweep = a1 - a0
 	if (sweep >= Math.PI * 2 - 1e-6) {
 		// a whole ring: two halves, since one arc can't start and end at the same point
@@ -94,10 +95,11 @@ const styles = stylex.create({
 		display: "grid",
 		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 420px)": "auto minmax(0, 1fr)" },
 		alignItems: "center",
-		justifyItems: { default: "center", "@container (min-width: 420px)": "start" },
+		// the legend takes the full track so long names shorten instead of widening the chart
+		justifyItems: "stretch",
 		gap: { default: space.lg, "@container (min-width: 420px)": space.xxl },
 	},
-	figure: { position: "relative", aspectRatio: "1", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 4, borderRadius: "50%", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" },
+	figure: { position: "relative", justifySelf: { default: "center", "@container (min-width: 420px)": "start" }, aspectRatio: "1", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 4, borderRadius: "50%", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" },
 	size: (size: string) => ({ inlineSize: size, maxInlineSize: "100%" }),
 	svg: { display: "block", inlineSize: "100%", blockSize: "100%", overflow: "visible" },
 	slice: {
@@ -140,9 +142,11 @@ export const PieChart = Html.component({
 	events: PieChartEvents,
 	restore: (model) => ({ ...model, active: null, keyboard: false }),
 }).make({
-	init: () => ({ active: null, keyboard: false, hidden: [], table: false }),
+	init: () => ({ active: null, keyboard: false, pointer: "", hidden: [], table: false }),
 	update: {
-		HoveredSlice: ($, { id }) => ($.model.active === id ? $.model : $.evolve({ active: id, keyboard: false }).emit(PieChartEvents.Highlighted({ id }))),
+		HoveredSlice: ($, { id, x, y }) =>
+			// a resting pointer reported again as the page changes under it is not a new hover
+			($.model.keyboard && $.model.pointer === `${x},${y}`) || $.model.active === id ? $.model : $.evolve({ active: id, keyboard: false, pointer: `${x},${y}` }).emit(PieChartEvents.Highlighted({ id })),
 		LeftChart: ($) => ($.model.active === null || $.model.keyboard ? $.model : $.evolve({ active: null }).emit(PieChartEvents.Highlighted({ id: null }))),
 		BlurredChart: ($) => ($.model.active === null ? $.model : $.evolve({ active: null, keyboard: false }).emit(PieChartEvents.Highlighted({ id: null }))),
 		PressedKey: ($, { key }) => {
@@ -217,8 +221,8 @@ export const PieChart = Html.component({
 			if (sweep === 0) return false
 			return h.path.key(d.id)
 				.attrs({ d: arc(r, r, r, inner, a0, a0 + sweep), ...sx(slotOf(d.color, d.index), styles.slice, model.active === d.id && styles.lift, active !== undefined && model.active !== d.id && styles.dim) })
-				.on("pointermove", PieChartMessage.HoveredSlice({ id: d.id }))
-				.on("pointerdown", PieChartMessage.HoveredSlice({ id: d.id }))
+				.on("pointermove", ({ x, y }) => PieChartMessage.HoveredSlice({ id: d.id, x, y }))
+				.on("pointerdown", ({ x, y }) => PieChartMessage.HoveredSlice({ id: d.id, x, y }))
 				.on("click", PieChartMessage.ClickedSlice({ id: d.id }))
 		})
 		const reading = active === undefined ? undefined : `${active.label}: ${formatValue(active.value, props.format, locale)}, ${share(active.value)} of ${formatValue(total, props.format, locale)}.`

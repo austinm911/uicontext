@@ -35,18 +35,3 @@ export const chart = stylex.defineVars({
 
 /** The color of the series being drawn. Each slot theme sets it for the marks inside. */
 export const series = stylex.defineVars({ color: "light-dark(#257de0, #338ced)" })
-
-export const slot1 = stylex.createTheme(series, { color: chart.s1 })
-export const slot2 = stylex.createTheme(series, { color: chart.s2 })
-export const slot3 = stylex.createTheme(series, { color: chart.s3 })
-export const slot4 = stylex.createTheme(series, { color: chart.s4 })
-export const slot5 = stylex.createTheme(series, { color: chart.s5 })
-export const slot6 = stylex.createTheme(series, { color: chart.s6 })
-export const slot7 = stylex.createTheme(series, { color: chart.s7 })
-export const slot8 = stylex.createTheme(series, { color: chart.s8 })
-export const slotQuiet = stylex.createTheme(series, { color: chart.quiet })
-export const step1 = stylex.createTheme(series, { color: chart.q1 })
-export const step2 = stylex.createTheme(series, { color: chart.q2 })
-export const step3 = stylex.createTheme(series, { color: chart.q3 })
-export const step4 = stylex.createTheme(series, { color: chart.q4 })
-export const step5 = stylex.createTheme(series, { color: chart.q5 })

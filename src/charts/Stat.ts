@@ -46,6 +46,7 @@ const styles = stylex.create({
 	root: {
 		containerType: "inline-size",
 		inlineSize: "100%",
+		boxSizing: "border-box",
 		position: "relative",
 		display: "grid",
 		gap: space.sm,

@@ -185,7 +185,7 @@ export const revenueAndCustomers: ReadonlyArray<ChartSeries> = (() => {
 	let customers = 3_820
 	const rows = weeks.map((x) => ({ x, revenue: Math.round((revenue *= 1 + (random() - 0.35) * 0.1)), customers: Math.round((customers *= 1.008 + random() * 0.01)) }))
 	return [
-		{ id: "revenue", label: "Revenue", mark: "bar", format: { style: "currency", currency: "USD" }, points: rows.map((r) => ({ x: r.x, y: r.revenue })) },
+		{ id: "revenue", label: "Revenue", mark: "bar", format: { style: "currency", currency: "USD", digits: 0 }, points: rows.map((r) => ({ x: r.x, y: r.revenue })) },
 		{ id: "customers", label: "Paying customers", mark: "line", axis: "end", format: { style: "number" }, points: rows.map((r) => ({ x: r.x, y: r.customers })) },
 	]
 })()

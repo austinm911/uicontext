@@ -40,6 +40,7 @@ const styles = stylex.create({
 		columnGap: space.lg,
 		rowGap: space.xs,
 		inlineSize: "100%",
+		boxSizing: "border-box",
 		paddingBlock: space.sm,
 		paddingInline: space.sm,
 		borderWidth: 0,
@@ -114,7 +115,7 @@ export const Funnel = <M>(h: Html.H<M>, options: FunnelOptions<M>) => {
 				: h.button.attrs({ type: "button", "aria-pressed": String(options.selected === step.id), ...sx(styles.row, styles.button, options.selected === step.id && styles.pressed) }).on("click", select(step.id)).children(...content)
 			return h.li.key(step.id).attrs(sx(styles.step)).children(
 				i > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.drop) }).children(
-					`${percent(step.fromBefore)} continued · ${formatValue((rates[i - 1]?.value ?? 0) - step.value, options.format, locale)} dropped`,
+					`${percent(step.fromBefore)} continued · ${formatValue(Math.max(0, (rates[i - 1]?.value ?? 0) - step.value), options.format, locale)} dropped`,
 				),
 				row,
 				i > 0 && h.span.attrs(sx(styles.srOnly)).children(`, ${percent(step.fromBefore)} of the step before`),

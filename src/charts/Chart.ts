@@ -88,6 +88,7 @@ const ChartModel = Schema.Struct({
 	active: Schema.NullOr(Schema.Number),
 	/** read with the keyboard, so it's announced */
 	keyboard: Schema.Boolean,
+	pointerX: Schema.Number,
 	pointerY: Schema.Number,
 	/** hidden series, when the app doesn't pass `hidden` */
 	hidden: Schema.Array(Schema.String),
@@ -332,7 +333,8 @@ const computeLayout = (props: ChartProps, width: number, hidden: ReadonlyArray<s
 	if (percent) [lo, hi] = [0, 1]
 
 	const tickCount = Math.max(2, Math.round((horizontal ? width : height) / (horizontal ? 110 : 56)))
-	const ticks = niceTicks(lo, hi, tickCount)
+	// all zeros: whole steps, not 0.25s
+	const ticks = lo === 0 && hi === 0 && format?.style !== "percent" ? niceTicks(0, Math.min(4, tickCount), tickCount) : niceTicks(lo, hi, tickCount)
 	const hasEnd = type === "combo" && props.series.some((s) => s.axis === "end")
 	const endTicks = hasEnd ? alignedTicks(Number.isFinite(endLo) ? endLo : 0, Number.isFinite(endHi) ? endHi : 0, Math.max(1, ticks.values.length - 1), needsZero(true)) : undefined
 	const label = tickFormatter(ticks.values, format, locale)
@@ -395,10 +397,12 @@ const computeLayout = (props: ChartProps, width: number, hidden: ReadonlyArray<s
 			xTicks.push({ at, label: formatTick(value, t.unit, locale), anchor: "middle" })
 		}
 	} else if (n > 0) {
-		const widest = Math.min(Math.max(...keys.map((_, i) => textWidth(keyLabel(i)))), 150) + 14
 		const room = plotRight - left
+		// dates are never cut short; names shorten to their band (to ~8 characters) before any are dropped
+		const natural = Math.max(...keys.map((_, i) => textWidth(keyLabel(i))))
+		const widest = (time ? natural : Math.min(natural, Math.max(room / n - 8, 56))) + 14
 		const every = Math.max(1, Math.ceil((n * widest) / Math.max(1, room)))
-		for (let i = n - 1; i >= 0; i -= every) xTicks.push({ at: position(i), label: fit(keyLabel(i), every * (room / n) - 10), anchor: "middle" })
+		for (let i = n - 1; i >= 0; i -= every) xTicks.push({ at: position(i), label: time ? keyLabel(i) : fit(keyLabel(i), every * (room / n) - 16), anchor: "middle" })
 		xTicks.reverse()
 	}
 	for (let i = 0; i < xTicks.length; i++) {
@@ -459,7 +463,12 @@ const computeLayout = (props: ChartProps, width: number, hidden: ReadonlyArray<s
 			}
 			for (let i = 0; i < n; i++) {
 				const y = row[i]
-				if (y === null || y === undefined || y === 0) continue
+				if (y === null || y === undefined) continue
+				if (y === 0) {
+					// nothing to draw, but a labelled bar still says it's zero
+					if (tipLabels) valueLabels.push({ key: `${s}-${i}`, x: scale(0) + 6, y: band.center(i), text: formatValue(0, tipFormat, locale) })
+					continue
+				}
 				const extent = extents?.[i]
 				const [a, b] = extent ?? [0, y]
 				const base = scale(y >= 0 ? a : b)
@@ -509,7 +518,9 @@ const computeLayout = (props: ChartProps, width: number, hidden: ReadonlyArray<s
 		}
 		const roomy = n <= plotWidth / 14
 		const present = points.filter((p): p is readonly [number, number] => p !== null)
-		const dots = (props.markers === true && roomy) || present.length === 1 ? present : undefined
+		// a reading with gaps on both sides has no line to sit on, so it gets a dot
+		const lone = points.filter((p, k): p is readonly [number, number] => p !== null && (points[k - 1] ?? null) === null && (points[k + 1] ?? null) === null)
+		const dots = (props.markers === true && roomy) || present.length === 1 ? present : lone.length > 0 ? lone : undefined
 		const last = [...points].reverse().find((p) => p !== null) ?? undefined
 		marks.push({ id: seriesDef.id, index: s, series: seriesDef, kind, line, ...(area === undefined ? {} : { area }), ...(dots === undefined ? {} : { dots }), end: kind === "line" && dots === undefined ? last : undefined, tops })
 	})
@@ -594,7 +605,6 @@ const tableOf = (props: ChartProps, layout: Layout, visibleTable: boolean): Tabl
 const styles = stylex.create({
 	axisTitle: { fill: color.muted, fontSize: font.xs, fontWeight: 500 },
 	valueLabel: { fill: color.fg, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
-	hit: { fill: "transparent" },
 	legendRow: { flexGrow: 1, minWidth: 0 },
 	top: { flexWrap: "wrap", rowGap: space.xs },
 })
@@ -610,14 +620,17 @@ export const Chart = Html.component({
 	// a measurement and a reading belong to the page as it was drawn, not to history
 	restore: (model) => ({ ...model, width: 0, active: null, keyboard: false }),
 }).make({
-	init: () => ({ width: 0, active: null, keyboard: false, pointerY: 0, hidden: [], table: false }),
+	init: () => ({ width: 0, active: null, keyboard: false, pointerX: -1, pointerY: 0, hidden: [], table: false }),
 	update: {
 		ResizedPlot: ($, { width }) => $.evolve({ width }),
 		MovedPointer: ($, { x, y }) => {
+			// the browser reports a resting pointer again when the page moves under it; that isn't the
+			// reader taking over from the keyboard
+			if ($.model.keyboard && x === $.model.pointerX && y === $.model.pointerY) return $.model
 			const layout = chartLayout($.props, $.model.width || fallbackWidth, hiddenOf($.props, $.model))
 			const inside = x >= layout.left - 8 && x <= layout.right + 8 && y >= 0 && y <= layout.height
 			const active = inside ? indexAt(layout, $.props.horizontal === true && $.props.type === "bar", x, y) : null
-			const step = $.evolve({ active, keyboard: false, pointerY: y })
+			const step = $.evolve({ active, keyboard: false, pointerX: x, pointerY: y })
 			return active === $.model.active ? step : step.emit(ChartEvents.Highlighted({ x: active === null ? null : layout.keys[active] ?? null }))
 		},
 		LeftPlot: ($) => ($.model.active === null || $.model.keyboard ? $.model : $.evolve({ active: null }).emit(ChartEvents.Highlighted({ x: null }))),

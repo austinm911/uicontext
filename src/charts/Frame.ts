@@ -5,7 +5,8 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
-import { chart, series, slot1, slot2, slot3, slot4, slot5, slot6, slot7, slot8, slotQuiet } from "./chart.stylex.ts"
+import { chart, series } from "./chart.stylex.ts"
+import { quietTheme, slotThemes } from "./slots.ts"
 import type { ChartColor, ChartStatus } from "./Data.ts"
 
 // What every chart shares: measuring its box and following the pointer, the legend, the tooltip,
@@ -100,11 +101,11 @@ export const fallbackWidth = 640
 // Colors
 // ---------------------------------------------------------------------------
 
-const slots = [slot1, slot2, slot3, slot4, slot5, slot6, slot7, slot8] as const
+const slots = slotThemes
 
 /** The slot theme for a series: its own color, or its place in the list, never its rank among what's shown. */
 export const slotOf = (chosen: ChartColor | undefined, index: number) =>
-	chosen === "quiet" ? slotQuiet : slots[((chosen ?? index + 1) - 1) % slots.length] ?? slot1
+	chosen === "quiet" ? quietTheme : slots[((chosen ?? index + 1) - 1) % slots.length] ?? slots[0]
 
 // ---------------------------------------------------------------------------
 // Keyboard
@@ -232,6 +233,7 @@ export const frameStyles = stylex.create({
 	keyEmpty: { backgroundColor: "transparent" },
 	legend: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xxs, margin: 0, padding: 0, listStyle: "none", minWidth: 0 },
 	legendItem: {
+		minWidth: 0,
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
@@ -251,6 +253,7 @@ export const frameStyles = stylex.create({
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
+	legendEntry: { display: "flex", minWidth: 0, maxInlineSize: "100%" },
 	legendStatic: { cursor: "default", transform: "none" },
 	legendOff: { color: color.faint },
 	legendLabel: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -260,6 +263,7 @@ export const frameStyles = stylex.create({
 	swatchOff: { backgroundColor: "transparent", boxShadow: `inset 0 0 0 1.5px ${series.color}`, opacity: 0.7 },
 	swatchLineOff: { opacity: 0.35 },
 	tableToggle: {
+		marginInlineStart: "auto",
 		flexShrink: 0,
 		minBlockSize: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
@@ -393,7 +397,7 @@ export const Legend = <M>(h: Html.H<M>, options: {
 				entry.value !== undefined && h.span.attrs(sx(frameStyles.legendValue)).children(entry.value),
 			]
 			const toggle = options.toggle
-			return h.li.key(entry.id).children(
+			return h.li.key(entry.id).attrs(sx(frameStyles.legendEntry)).children(
 				toggle === undefined
 					? h.span.attrs(sx(frameStyles.legendItem, frameStyles.legendStatic)).children(...content)
 					: h.button

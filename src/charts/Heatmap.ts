@@ -34,11 +34,11 @@ export type HeatmapProps = typeof HeatmapProps.Type
 
 const HeatmapMessage = UiSchema.TaggedEnum({
 	ResizedGrid: { width: Schema.Number },
-	HoveredDay: { index: Schema.Number },
+	HoveredDay: { date: Schema.String, x: Schema.Number, y: Schema.Number },
 	LeftGrid: {},
 	BlurredGrid: {},
 	PressedKey: { key: Schema.String },
-	ClickedDay: { index: Schema.Number },
+	ClickedDay: { date: Schema.String },
 	ClickedTableToggle: {},
 	ClickedRetry: {},
 })
@@ -52,9 +52,11 @@ export type HeatmapEvents = typeof HeatmapEvents.Type
 
 const HeatmapModel = Schema.Struct({
 	width: Schema.Number,
-	/** the day being read, as an index from the first day shown */
-	active: Schema.NullOr(Schema.Number),
+	/** the day being read, "2026-11-30": a date, so a resize that shows fewer weeks keeps it */
+	active: Schema.NullOr(Schema.String),
 	keyboard: Schema.Boolean,
+	/** where the pointer last was, "x,y", to tell a real move from one the page reports again */
+	pointer: Schema.String,
 	table: Schema.Boolean,
 })
 
@@ -139,6 +141,13 @@ const styles = stylex.create({
 const levelStyles = [styles.l0, styles.l1, styles.l2, styles.l3, styles.l4] as const
 const keyStyles = [styles.k0, styles.k1, styles.k2, styles.k3, styles.k4] as const
 
+/** The day's place in the grid, or null when it isn't shown. */
+const indexOf = (grid: Grid, date: string | null) => {
+	if (date === null) return null
+	const i = Math.round((msOf(date) - grid.first) / day)
+	return i >= 0 && i < grid.count ? i : null
+}
+
 const position = (grid: Grid, index: number) => {
 	const weekday = (new Date(grid.first + index * day).getUTCDay() + 6) % 7
 	const week = Math.floor(index / 7)
@@ -153,21 +162,22 @@ export const Heatmap = Html.component({
 	events: HeatmapEvents,
 	restore: (model) => ({ ...model, width: 0, active: null, keyboard: false }),
 }).make({
-	init: () => ({ width: 0, active: null, keyboard: false, table: false }),
+	init: () => ({ width: 0, active: null, keyboard: false, pointer: "", table: false }),
 	update: {
 		ResizedGrid: ($, { width }) => $.evolve({ width }),
-		HoveredDay: ($, { index }) => {
-			if ($.model.active === index) return $.model
-			const grid = gridOf($.props, $.model.width || fallbackWidth)
-			return $.evolve({ active: index, keyboard: false }).emit(HeatmapEvents.Highlighted({ date: isoOf(grid.first + index * day) }))
+		HoveredDay: ($, { date, x, y }) => {
+			// a resting pointer reported again as the page changes under it is not a new hover
+			if ($.model.keyboard && $.model.pointer === `${x},${y}`) return $.model
+			if ($.model.active === date) return $.model
+			return $.evolve({ active: date, keyboard: false, pointer: `${x},${y}` }).emit(HeatmapEvents.Highlighted({ date }))
 		},
 		LeftGrid: ($) => ($.model.active === null || $.model.keyboard ? $.model : $.evolve({ active: null }).emit(HeatmapEvents.Highlighted({ date: null }))),
 		BlurredGrid: ($) => ($.model.active === null ? $.model : $.evolve({ active: null, keyboard: false }).emit(HeatmapEvents.Highlighted({ date: null }))),
 		PressedKey: ($, { key }) => {
 			const grid = gridOf($.props, $.model.width || fallbackWidth)
-			const at = $.model.active
-			if (key === "Escape") return at === null ? $.model : $.evolve({ active: null, keyboard: false }).emit(HeatmapEvents.Highlighted({ date: null }))
-			if (key === "Enter" || key === " ") return at === null ? $.model : $.emit(HeatmapEvents.Selected({ date: isoOf(grid.first + at * day) }))
+			const at = indexOf(grid, $.model.active)
+			if (key === "Escape") return $.model.active === null ? $.model : $.evolve({ active: null, keyboard: false }).emit(HeatmapEvents.Highlighted({ date: null }))
+			if (key === "Enter" || key === " ") return $.model.active === null ? $.model : $.emit(HeatmapEvents.Selected({ date: $.model.active }))
 			const last = grid.count - 1
 			const from = at ?? last
 			const next = key === "ArrowRight" ? from + 7
@@ -181,12 +191,10 @@ export const Heatmap = Html.component({
 				: undefined
 			if (next === undefined) return $.model
 			const clamped = at === null ? last : Math.max(0, Math.min(last, next))
-			return $.evolve({ active: clamped, keyboard: true }).emit(HeatmapEvents.Highlighted({ date: isoOf(grid.first + clamped * day) }))
+			const date = isoOf(grid.first + clamped * day)
+			return $.evolve({ active: date, keyboard: true }).emit(HeatmapEvents.Highlighted({ date }))
 		},
-		ClickedDay: ($, { index }) => {
-			const grid = gridOf($.props, $.model.width || fallbackWidth)
-			return $.emit(HeatmapEvents.Selected({ date: isoOf(grid.first + index * day) }))
-		},
+		ClickedDay: ($, { date }) => $.emit(HeatmapEvents.Selected({ date })),
 		ClickedTableToggle: ($) => $.evolve({ table: (t) => !t, active: null }),
 		ClickedRetry: ($) => $.emit(HeatmapEvents.RequestedRetry()),
 	},
@@ -229,17 +237,19 @@ export const Heatmap = Html.component({
 			}
 			lastMonth = month
 		}
+		const activeIndex = indexOf(grid, model.active)
 		const cells = Array.from({ length: grid.count }, (_, i) => {
 			const { x, y } = position(grid, i)
-			const value = grid.values.get(isoOf(grid.first + i * day)) ?? 0
+			const iso = isoOf(grid.first + i * day)
+			const value = grid.values.get(iso) ?? 0
 			const level = levelOf(value, grid.thresholds)
 			return h.rect.key(String(i))
-				.attrs({ x: String(x), y: String(y), width: String(grid.cell), height: String(grid.cell), rx: "2", ...sx(styles.cell, levelStyles[level], model.active === i && styles.active) })
-				.on("pointermove", HeatmapMessage.HoveredDay({ index: i }))
-				.on("pointerdown", HeatmapMessage.HoveredDay({ index: i }))
-				.on("click", HeatmapMessage.ClickedDay({ index: i }))
+				.attrs({ x: String(x), y: String(y), width: String(grid.cell), height: String(grid.cell), rx: "2", ...sx(styles.cell, levelStyles[level], activeIndex === i && styles.active) })
+				.on("pointermove", ({ x, y }) => HeatmapMessage.HoveredDay({ date: iso, x, y }))
+				.on("pointerdown", ({ x, y }) => HeatmapMessage.HoveredDay({ date: iso, x, y }))
+				.on("click", HeatmapMessage.ClickedDay({ date: iso }))
 		})
-		const active = model.active
+		const active = activeIndex
 		const reading = active === null ? undefined : { date: formatTime(grid.first + active * day, "day", locale), value: read(grid.values.get(isoOf(grid.first + active * day)) ?? 0) }
 		const tip = reading !== undefined && active !== null && (() => {
 			const { x, y } = position(grid, active)
