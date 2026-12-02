@@ -93,18 +93,16 @@ async function exercise(page, baseURL, colorScheme, record) {
 		window.taskOutcome = context.executeTool(tool, { input, target }, { signal: controller.signal })
 			.then(() => "resolved", (error) => error.name)
 	}, { name, input, target })
-	// the top-layer <dialog> is a frame with no box of its own: wait for what it shows
-	const heading = dialog.getByRole("heading", { name: "Archive selected" })
-	await heading.waitFor()
+	await dialog.waitFor()
 	assert.match(await dialog.innerText(), /digest/u)
 	await page.evaluate(() => window.cancelTask())
 	assert.equal(await page.evaluate(() => window.taskOutcome), "AbortError")
-	await heading.waitFor({ state: "hidden" })
+	await dialog.waitFor({ state: "hidden" })
 	await row("Daily digest").waitFor()
 	record("agent-tools", "cancelling the browser tool removes its pending dialog without an archive")
 
 	const approved = execute(name, { input, target })
-	await heading.waitFor()
+	await dialog.waitFor()
 	// the modal hides the page from the accessibility tree, so find the row by its markup
 	const archiveTarget = page.locator('table[aria-label="Workflows"] tbody tr').filter({ hasText: "Daily digest" })
 	assert.equal(await archiveTarget.count(), 1)

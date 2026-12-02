@@ -19,6 +19,10 @@ import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 
 
 const styles = stylex.create({
+	// the <dialog> spans the viewport, so it has a box of its own and tools see it as shown; the kit
+	// zeroes its width and height inline, which a minimum size outweighs. Presses on it outside the
+	// window count as presses on the page behind.
+	portalFrame: { minWidth: "100%", minHeight: "100%" },
 	backdrop: {
 		position: "fixed",
 		inset: 0,
@@ -189,6 +193,7 @@ export const SheetPreview = <M, C extends View.Children<M>, F extends View.Child
 	return h.div
 		.attrs({
 			"aria-hidden": "true",
+			"data-still": "",
 			inert: "",
 			...sx(styles.frame, side === "right" && styles.viewportRight, side === "left" && styles.viewportLeft, options.style),
 		})
@@ -298,7 +303,7 @@ export const Sheet = <M, C extends View.Children<M>, F extends View.Children<M> 
 		view: (drawer) =>
 			h.div.children(
 				options.trigger?.(drawer),
-				drawer.portal(h.dialog)?.children(
+				drawer.portal(h.dialog)?.attrs({ "aria-modal": options.open ? "true" : undefined, ...sx(styles.portalFrame) }).children(
 					drawer.backdrop(h.div)?.attrs(sx(styles.backdrop)),
 					drawer
 						.viewport(h.div)

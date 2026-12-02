@@ -16,6 +16,11 @@ import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 
 const styles = stylex.create({
 	anchor: { display: "contents" },
+	// the <dialog> spans the viewport, so it has a box of its own and tools see it as shown; the kit
+	// zeroes its width and height inline, which a minimum size outweighs. Presses on it outside the
+	// window count as presses on the page behind.
+	frame: { minWidth: "100%", minHeight: "100%" },
+
 	backdrop: {
 		position: "fixed",
 		inset: 0,
@@ -145,6 +150,9 @@ export const Dialog = <M, C extends View.Children<M>>(h: Html.H<M>, options: Dia
 			dialog
 				.portal(h.dialog)
 				?.attrs({
+					// the page behind is hidden from screen readers and takes no presses while it's open
+					"aria-modal": options.open ? "true" : undefined,
+					...sx(styles.frame),
 					"aria-label": options.label,
 					"aria-labelledby": options.labelledBy,
 					"aria-describedby": options.describedBy,
