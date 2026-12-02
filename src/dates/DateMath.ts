@@ -616,7 +616,8 @@ export const zoneCity = (zone: TimeZoneId) => {
 	const parts = zone.split("/")
 	const last = (parts.at(-1) ?? zone).replaceAll("_", " ")
 	const city = renamed[last] ?? last
-	const region = parts.length > 2 ? parts[parts.length - 2]!.replaceAll("_", " ") : parts.length === 2 ? parts[0]!.replaceAll("_", " ") : ""
+	// the continent says little ("America"); a state or country inside it says more ("Indiana", "Argentina")
+	const region = parts.length > 2 ? parts[parts.length - 2]!.replaceAll("_", " ") : ""
 	return { city, region }
 }
 
