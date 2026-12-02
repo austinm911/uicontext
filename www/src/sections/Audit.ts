@@ -12,12 +12,12 @@ const all: ReadonlyArray<AuditEntry> = [
 		id: "e1",
 		at: "2026-11-29T16:02:00Z",
 		actor: { id: "scout", name: "Scout", kind: "agent" },
-		onBehalfOf: "Ana Lopez",
+		onBehalfOf: { id: "ana", name: "Ana Lopez", kind: "person" },
 		action: "Is working on",
 		target: { label: "Summarize the launch thread", href: "#session-1" },
 		place: "#design",
 		kind: "session",
-		outcome: { kind: "running" },
+		result: { status: "running" },
 		detail: "12 credits so far",
 		rowAction: "End session",
 	},
@@ -25,13 +25,13 @@ const all: ReadonlyArray<AuditEntry> = [
 		id: "e2",
 		at: "2026-11-29T15:47:00Z",
 		actor: { id: "scout", name: "Scout", kind: "agent" },
-		onBehalfOf: "Ben Okafor",
+		onBehalfOf: { id: "ben", name: "Ben Okafor", kind: "person" },
 		via: "MCP",
 		action: "Posted a reply to",
 		target: { label: "Customer question", href: "#thread-9" },
 		place: "#support",
 		kind: "session",
-		outcome: { kind: "done", label: "Approved by Ben" },
+		result: { status: "succeeded", label: "Approved by Ben" },
 	},
 	{
 		id: "e3",
@@ -40,7 +40,7 @@ const all: ReadonlyArray<AuditEntry> = [
 		action: "Called api.payments.example.com",
 		place: "#incidents",
 		kind: "network",
-		outcome: { kind: "refused", label: "Blocked", reason: "Not on the allowed hosts" },
+		result: { status: "refused", label: "Blocked", reason: "Not on the allowed hosts" },
 	},
 	{
 		id: "e4",
@@ -49,7 +49,7 @@ const all: ReadonlyArray<AuditEntry> = [
 		action: "Sent the weekly summary",
 		place: "#leads",
 		kind: "session",
-		outcome: { kind: "failed", reason: "The chat connection expired" },
+		result: { status: "failed", reason: "The chat connection expired" },
 	},
 	{
 		id: "e5",
@@ -57,7 +57,7 @@ const all: ReadonlyArray<AuditEntry> = [
 		actor: { id: "ben", name: "Ben Okafor", kind: "person" },
 		action: "Raised the monthly spend limit to $500",
 		kind: "settings",
-		outcome: { kind: "done" },
+		result: { status: "succeeded" },
 		detail: "was $300",
 	},
 	{
@@ -67,7 +67,7 @@ const all: ReadonlyArray<AuditEntry> = [
 		action: "Added an Ask first rule:",
 		target: { label: "“Anything that spends money”" },
 		kind: "settings",
-		outcome: { kind: "info", label: "Recorded" },
+		result: { status: "info", label: "Recorded" },
 	},
 ]
 
@@ -96,9 +96,9 @@ const filters: ReadonlyArray<AuditFilter> = [
 	{
 		id: "outcome",
 		label: "Outcome",
-		field: "outcome",
+		field: "status",
 		options: [
-			{ value: "done", label: "Done" },
+			{ value: "succeeded", label: "Done" },
 			{ value: "failed", label: "Failed" },
 			{ value: "refused", label: "Refused" },
 			{ value: "running", label: "Running" },
@@ -134,7 +134,7 @@ export const AuditSection = Html.component({
 				return e
 			}
 			const { rowAction: _, ...rest } = e
-			return { ...rest, outcome: { kind: "info", label: "Ended by you" } }
+			return { ...rest, result: { status: "info", label: "Ended by you" } }
 		})
 		return Section(h, {
 			title: "Audit log",

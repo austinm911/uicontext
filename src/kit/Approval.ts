@@ -3,6 +3,9 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { Actor } from "../domain/Actor.ts"
+import { Can } from "../domain/Permission.ts"
+import { formatTime } from "../domain/Time.ts"
 import { buttonStyle } from "../Button.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
@@ -31,7 +34,8 @@ export const ApprovalChoice = Schema.Struct({
 
 export const ApprovalState = Schema.Union([
 	Schema.TaggedStruct("Pending", {}),
-	Schema.TaggedStruct("Answered", { choice: Schema.String, by: Schema.String, at: Schema.String }),
+	/** `at` is an ISO timestamp, shown in the reader's locale and time zone */
+	Schema.TaggedStruct("Answered", { choice: Schema.String, actor: Actor, at: Schema.String }),
 	Schema.TaggedStruct("Expired", {}),
 	/** the step ended another way (stopped, superseded) */
 	Schema.TaggedStruct("Retired", { reason: Schema.String }),
@@ -99,7 +103,7 @@ type ApprovalProps = {
 	readonly title: string
 	readonly digest: string
 	readonly choices: ReadonlyArray<{ readonly id: string; readonly label: string }>
-	readonly canAnswer: boolean
+	readonly can: ReadonlyArray<"answer">
 	readonly state: typeof ApprovalState.Type
 }
 
@@ -122,7 +126,7 @@ const ApprovalAgent = Agent.contract({
 			description: "Answer the approval with one of its choices (see page_query)",
 			consequential: true,
 			target: (_model, props) => ({ digest: props.digest }),
-			enabled: (_model, props) => props.canAnswer && props.state._tag === "Pending",
+			enabled: (_model, props) => props.can.includes("answer") && props.state._tag === "Pending",
 			check: (_model, props, message: { readonly choice: string }) =>
 				props.choices.some((c) => c.id === message.choice)
 					? undefined
@@ -141,14 +145,18 @@ export const Approval = Html.component({
 		fields: Schema.Array(ApprovalField),
 		/** identifies this exact action (operation, target, payload); an answer applies only to it */
 		digest: Schema.String,
-		requester: Schema.Struct({ id: Schema.String, name: Schema.String, agent: Schema.optional(Schema.Boolean) }),
+		/** who asked: the agent (or person) that wants to take the action */
+		actor: Actor,
 		choices: Schema.Array(ApprovalChoice),
-		/** whether this person may answer; if not, `whoMayAnswer` says who can */
-		canAnswer: Schema.Boolean,
+		/** "answer" when this person may answer; without it, `whoMayAnswer` says who can */
+		can: Can(["answer"]),
 		whoMayAnswer: Schema.optional(Schema.String),
 		/** already formatted: "Expires in 30 minutes" */
 		expires: Schema.optional(Schema.String),
 		state: ApprovalState,
+		/** formats the answer's ISO time; the reader's own when left out */
+		locale: Schema.optional(Schema.String),
+		timeZone: Schema.optional(Schema.String),
 	}),
 	model: Schema.Struct({}),
 	message: ApprovalMessage,
@@ -158,12 +166,13 @@ export const Approval = Html.component({
 	subscriptions: ($) => [ApprovalAgent($)],
 	update: {
 		ClickedChoice: ($, { choice }) =>
-			$.props.canAnswer && $.props.state._tag === "Pending" && $.props.choices.some((c) => c.id === choice)
+			$.props.can.includes("answer") && $.props.state._tag === "Pending" && $.props.choices.some((c) => c.id === choice)
 				? $.emit(ApprovalEvents.Chose({ choice }))
 				: $.model,
 	},
 	view: (h) => {
-		const { title, fields, requester, choices, canAnswer, whoMayAnswer, expires, state } = h.props
+		const { title, fields, actor, choices, whoMayAnswer, expires, state } = h.props
+		const canAnswer = h.props.can.includes("answer")
 		const pending = state._tag === "Pending"
 		const answeredLabel =
 			state._tag === "Answered" ? (choices.find((c) => c.id === state.choice)?.label ?? state.choice) : null
@@ -174,8 +183,8 @@ export const Approval = Html.component({
 					h.div
 						.attrs(sx(styles.head))
 						.children(
-							Avatar(h, { id: requester.id, name: requester.name, agent: requester.agent === true }, 18),
-							`${requester.name} wants to`,
+							Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind !== "person" }, 18),
+							`${actor.name} wants to`,
 						),
 					h.h3.attrs(sx(styles.title)).children(title),
 				),
@@ -202,7 +211,7 @@ export const Approval = Html.component({
 							.attrs(sx(styles.outcome))
 							.children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
-								`${answeredLabel} · ${state.by}${state.at.trim() === "" ? "" : ` · ${state.at}`}`,
+								`${answeredLabel} · ${state.actor.name}${state.at.trim() === "" ? "" : ` · ${formatTime(state.at, h.props)}`}`,
 							),
 					state._tag === "Expired" && h.span.attrs(sx(styles.outcome)).children("Expired without an answer"),
 					state._tag === "Retired" && h.span.attrs(sx(styles.outcome)).children(state.reason),

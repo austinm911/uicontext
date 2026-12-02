@@ -3,6 +3,8 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
+import { allows, Can } from "../domain/Permission.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
@@ -100,15 +102,21 @@ export const ScopeSettingProps = Schema.Struct({
 	levels: Schema.NonEmptyArray(ScopeLevel),
 	/** radios for a few options, a select for many */
 	control: Schema.optional(Schema.Literals(["radio", "select"])),
-	canEdit: Schema.Boolean,
+	/** what the viewer may do here: "edit" changes the value at this level */
+	can: Can(["edit"]),
 	/** why it's read-only: "Only owners change this" */
 	readOnlyReason: Schema.optional(Schema.String),
 	/** what an agent's change is: consequential (the default) for settings that change what others get */
 	consequential: Schema.optional(Schema.Boolean),
-	pending: Schema.optional(Schema.Boolean),
-	error: Schema.optional(Schema.String),
+	/**
+	 * the app's answer to the last request: "inherit" for `RequestedInherit`, "value" for
+	 * `RequestedValue`. Pending shows "Saving…"; a refusal shows its reason.
+	 */
+	outcome: Schema.optional(Outcome),
 })
 export type ScopeSettingProps = typeof ScopeSettingProps.Type
+
+const canEdit = (props: ScopeSettingProps) => allows(props.can, "edit")
 
 export const ScopeSettingMessage = UiSchema.TaggedEnum({
 	ChoseInherit: {},
@@ -129,7 +137,7 @@ const optionLabel = (props: ScopeSettingProps, value: string | null) =>
 const here = (props: ScopeSettingProps) => props.levels.at(-1) as ScopeLevel
 
 const editable = (props: ScopeSettingProps) =>
-	props.canEdit && props.pending !== true && resolveScope(props.levels).enforcedBy === null
+	canEdit(props) && pendingOf(props.outcome) === null && resolveScope(props.levels).enforcedBy === null
 
 const valueProblem = (props: ScopeSettingProps, value: string) => {
 	const option = props.options.find((o) => o.value === value)
@@ -163,7 +171,7 @@ const ScopeSettingAgent = Agent.contract({
 				inherited:
 					resolved.inherited === null ? null : { value: resolved.inherited.value, from: resolved.inherited.from.label },
 				enforcedBy: resolved.enforcedBy?.label ?? null,
-				readOnly: props.canEdit ? null : (props.readOnlyReason ?? "Read-only"),
+				readOnly: canEdit(props) ? null : (props.readOnlyReason ?? "Read-only"),
 			}
 		},
 	},
@@ -180,7 +188,7 @@ const ScopeSettingAgent = Agent.contract({
 			enabled: (_model, props) => editable(props),
 			check: (_model, props, message: { readonly value: string }) => valueProblem(props, message.value),
 			settled: (_model, props, message: { readonly value: string }) =>
-				(here(props).value === message.value && props.pending !== true) || props.error !== undefined,
+				(here(props).value === message.value && pendingOf(props.outcome) === null) || refusalOf(props.outcome) !== null,
 		},
 		ChoseInherit: {
 			description: "Stop setting it here and take the inherited value. Target: { value, setHere }.",
@@ -190,7 +198,7 @@ const ScopeSettingAgent = Agent.contract({
 				return { value: resolved.value, setHere: resolved.setHere }
 			},
 			enabled: (_model, props) => editable(props) && props.levels.length > 1 && here(props).value !== undefined,
-			settled: (_model, props) => (here(props).value === undefined && props.pending !== true) || props.error !== undefined,
+			settled: (_model, props) => (here(props).value === undefined && pendingOf(props.outcome) === null) || refusalOf(props.outcome) !== null,
 		},
 	},
 })
@@ -412,7 +420,7 @@ export const ScopeSetting = Html.component({
 		return h.fieldset
 			.attrs({
 				"aria-describedby": describedBy,
-				"aria-busy": props.pending === true ? "true" : undefined,
+				"aria-busy": pendingOf(props.outcome) !== null ? "true" : undefined,
 				...sx(styles.root),
 			})
 			.children(
@@ -427,10 +435,10 @@ export const ScopeSetting = Html.component({
 						.attrs(sx(styles.note))
 						.children(`${resolved.enforcedBy.label} sets this for everything under it, so it can't change here.`),
 				resolved.enforcedBy === null &&
-					!props.canEdit &&
+					!canEdit(props) &&
 					h.p.attrs(sx(styles.note)).children(props.readOnlyReason ?? "You can't change this here."),
-				props.pending === true && h.p.attrs({ role: "status", ...sx(styles.note) }).children("Saving…"),
-				props.error !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(props.error),
+				pendingOf(props.outcome) !== null && h.p.attrs({ role: "status", ...sx(styles.note) }).children("Saving…"),
+				refusalOf(props.outcome) !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusalOf(props.outcome)),
 			)
 	},
 })

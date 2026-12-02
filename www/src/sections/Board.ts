@@ -105,9 +105,9 @@ export const BoardSection = Html.component({
 							const row = edited[item] ?? boardItemsById.get(item)
 							return row === undefined ? edited : { ...edited, [item]: { ...row, values: { ...row.values, [key]: value } } }
 						},
-						outcomes: (o) => [...o.slice(-20), { request, refused: null }],
+						outcomes: (o) => [...o.slice(-20), { _tag: "Accepted" as const, request }],
 					})
-				: $.evolve({ outcomes: (o) => [...o.slice(-20), { request, refused }] }),
+				: $.evolve({ outcomes: (o) => [...o.slice(-20), { _tag: "Refused" as const, request, reason: refused }] }),
 		RequestedReorderBoard: ($, { item, before }) =>
 			$.evolve({
 				order: (order) => {

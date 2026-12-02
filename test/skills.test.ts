@@ -124,7 +124,7 @@ describe("SkillLibrary", () => {
 				Locator.fire(root.get(Locator.inside(dialog, Locator.text("Remove", { exact: true }))), "click", {})
 				yield* TestHost.settle
 				expect(root.emitted).toEqual([SkillLibraryEvents.RequestedDelete({ id: "plugins", skill: "notes" })])
-				root.setProps({ ...plugin, pending: { action: "delete", skill: "notes" } })
+				root.setProps({ ...plugin, outcome: { _tag: "Pending", request: "delete:notes" } })
 				yield* TestHost.settle
 				const pending = root.get(row)
 				expect(Locator.textOf(pending)).toBe("Removing…")

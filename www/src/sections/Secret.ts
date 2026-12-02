@@ -11,6 +11,8 @@ import { gallery, Section } from "../Section.ts"
 // token shown once. Saving here only records the date: the typed value is dropped.
 
 const NOW = "2026-11-29T16:00:00Z"
+const ana = { id: "ana", name: "Ana", kind: "person" } as const
+const you = { id: "me", name: "you", kind: "person" } as const
 
 const Message = UiSchema.TaggedEnum({
 	SavedKey: {},
@@ -29,7 +31,7 @@ const items: ReadonlyArray<VaultItem> = [
 		id: "gh",
 		name: "GITHUB_TOKEN",
 		kind: "Token",
-		saved: { at: "2026-11-03T15:00:00Z", by: "Ana" },
+		saved: { at: "2026-11-03T15:00:00Z", actor: ana },
 		usedBy: "Used by 3 sessions",
 		removeWarning: "Sessions that use it fail until it's added again.",
 	},
@@ -39,7 +41,7 @@ const items: ReadonlyArray<VaultItem> = [
 		kind: "Login",
 		detail: "mail.example.com · ana@example.com",
 		saved: { at: "2026-10-01T09:00:00Z" },
-		agentNote: { by: "Scout", text: "Used to file the Monday report." },
+		agentNote: { actor: { id: "scout", name: "Scout", kind: "agent" }, body: "Used to file the Monday report." },
 		inputs: [{ name: "password", label: "New password for ana@example.com" }],
 	},
 	{
@@ -47,7 +49,7 @@ const items: ReadonlyArray<VaultItem> = [
 		name: "Team card",
 		kind: "Card",
 		detail: "Visa ending 4242",
-		saved: { at: "2026-09-12T12:00:00Z", by: "Ben" },
+		saved: { at: "2026-09-12T12:00:00Z", actor: { id: "ben", name: "Ben", kind: "person" } },
 		lockedReason: "Shared by Ben",
 	},
 ]
@@ -128,8 +130,8 @@ export const SecretSection = Html.component({
 							agentId: "gallery-secret-key",
 							label: "Model provider API key",
 							description: "Bring your own key. Sessions on this provider stop if it's removed; nothing falls back.",
-							saved: model.keySaved === null ? null : { at: model.keySaved, by: "you", hint: "ends in 9f3c" },
-							canRemove: true,
+							saved: model.keySaved === null ? null : { at: model.keySaved, actor: you, hint: "ends in 9f3c" },
+							can: ["edit", "remove"],
 							inputs: [{ name: "value", label: "API key", placeholder: "sk-…", pattern: String.raw`\S+` }],
 							timeZone: "UTC",
 						},
@@ -145,9 +147,9 @@ export const SecretSection = Html.component({
 							agentId: "gallery-secret-token",
 							label: "DEPLOY_TOKEN",
 							description: "Available while the environment is being prepared, then removed from the machine.",
-							saved: model.tokenRemoved ? null : { at: model.tokenSaved, by: "Ana" },
+							saved: model.tokenRemoved ? null : { at: model.tokenSaved, actor: ana },
 							usedBy: "Used by 2 setup scripts",
-							canRemove: true,
+							can: ["edit", "remove"],
 							removeWarning: "The 2 setup scripts that use it will fail until it's added again.",
 							timeZone: "UTC",
 						},
@@ -190,7 +192,7 @@ export const SecretSection = Html.component({
 								if (model.removed.includes(item.id)) {
 									return []
 								}
-								return [model.replaced.includes(item.id) ? { ...item, saved: { at: NOW, by: "you" } } : item]
+								return [model.replaced.includes(item.id) ? { ...item, saved: { at: NOW, actor: you } } : item]
 							}),
 							timeZone: "UTC",
 						},

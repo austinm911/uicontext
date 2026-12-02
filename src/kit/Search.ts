@@ -3,6 +3,8 @@ import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { allows, Can } from "../domain/Permission.ts"
+import { RunStatus } from "../domain/Run.ts"
 import { Button } from "../Button.ts"
 import { Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
@@ -43,7 +45,8 @@ export const SearchSource = Schema.Struct({
 export type SearchSource = typeof SearchSource.Type
 
 export const SearchAnswer = Schema.Struct({
-	status: Schema.Literals(["streaming", "done", "failed", "refused"]),
+	/** an answer is a run: it streams while running, then ends with a RunStatus word */
+	status: Schema.Literals(["streaming", ...RunStatus.pick(["succeeded", "failed", "refused"]).literals]),
 	/** Markdown, with `[n]` markers naming citations */
 	text: Schema.String,
 	citations: Schema.Array(Citation),
@@ -63,8 +66,8 @@ export const SearchProps = Schema.Struct({
 	/** the sources filtered to; none means all */
 	selected: Schema.optional(Schema.Array(Schema.String)),
 	answer: Schema.optional(Schema.NullOr(SearchAnswer)),
-	/** the asker may ask for an AI answer (plan, role and setting allowing) */
-	canAsk: Schema.optional(Schema.Boolean),
+	/** what the asker may do: "ask" asks for an AI answer (plan, role and setting allowing) */
+	can: Schema.optional(Can(["ask"])),
 	label: Schema.optional(Schema.String),
 	placeholder: Schema.optional(Schema.String),
 	/** shown before anything is typed */
@@ -180,7 +183,7 @@ const SearchAgent = Agent.contract({
 		ClickedAsk: {
 			description: "Ask for an AI answer to the current query, with sources",
 			enabled: (_model, props) =>
-				props.canAsk === true && props.query.trim() !== "" && props.answer?.status !== "streaming",
+				allows(props.can, "ask") && props.query.trim() !== "" && props.answer?.status !== "streaming",
 		},
 		ClickedStop: {
 			description: "Stop the answer being written",
@@ -389,8 +392,8 @@ export const Search = Html.component({
 										Button(h, { size: "sm", emphasis: "outline" })
 											.on("click", SearchMessage.ClickedStop())
 											.children("Stop"),
-									(answer.status === "done" || answer.status === "failed") &&
-										props.canAsk === true &&
+									(answer.status === "succeeded" || answer.status === "failed") &&
+										allows(props.can, "ask") &&
 										Button(h, { size: "sm", emphasis: "ghost" })
 											.on("click", SearchMessage.ClickedAsk())
 											.children("Ask again"),
@@ -406,7 +409,7 @@ export const Search = Html.component({
 										),
 									})
 									.children(answer.notice),
-							answer.status === "done" &&
+							answer.status === "succeeded" &&
 								answer.citations.length > 0 &&
 								h.details
 									.attrs(sx(styles.sourcesList))
@@ -415,7 +418,7 @@ export const Search = Html.component({
 										CiteList(h, { citations: answer.citations }),
 									),
 						)
-				: props.canAsk === true &&
+				: allows(props.can, "ask") &&
 					query !== "" &&
 					h.div.children(
 						Button(h, { size: "sm", emphasis: "outline" })

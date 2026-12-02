@@ -9,10 +9,11 @@ import { StepConfigurator } from "../../kit/Mapper.ts"
 import { RunDetail, RunHistory, RunStep, RunSummary } from "../../kit/Runs.ts"
 import { color, font, space } from "../../tokens.stylex.ts"
 import { Step, appOf, apps, configured, initialSteps, seedRuns, seedSteps, titleOf } from "./AutomationBuilder.data.ts"
-import { StarterIcon, StarterLink, StarterShell, starter } from "./StarterShell.ts"
+import { StarterIcon, StarterLink, StarterShell, sampleNow, starter, starterClock } from "./StarterShell.ts"
 
 const View = Schema.Literals(["Editor", "Run history"])
 const Message = UiSchema.TaggedEnum({
+	Ticked: { now: Schema.String },
 	Navigated: { view: View }, Selected: { step: Schema.String }, Added: { index: Schema.Number },
 	Moved: { from: Schema.Number, to: Schema.Number }, Removed: { step: Schema.String },
 	ChoseApp: { id: Schema.String, app: Schema.String }, ChoseEvent: { id: Schema.String, event: Schema.String },
@@ -36,14 +37,17 @@ const styles = stylex.create({
 export const AutomationBuilder = Html.component({
 	name: "AutomationBuilder",
 	model: Schema.Struct({
+		now: Schema.String,
 		view: View, selected: Schema.String, nextStep: Schema.Number, steps: Schema.Array(Step),
 		runs: Schema.Array(RunSummary), runSteps: Schema.Record(Schema.String, Schema.Array(RunStep)), selectedRun: Schema.String,
 	}),
 	message: Message,
 	restore: false,
 }).make({
-	init: () => ({ view: "Editor", selected: "contact", nextStep: 1, steps: initialSteps, runs: seedRuns, runSteps: seedSteps, selectedRun: "run-seed-2" }),
+	init: () => ({ now: sampleNow, view: "Editor", selected: "contact", nextStep: 1, steps: initialSteps, runs: seedRuns, runSteps: seedSteps, selectedRun: "run-seed-2" }),
+	subscriptions: () => [starterClock((now) => Message.Ticked({ now }))],
 	update: {
+		Ticked: ($, { now }) => $.evolve({ now }),
 		Navigated: ($, { view }) => $.evolve({ view }),
 		Selected: ($, { step }) => $.evolve({ selected: step }),
 		Added: ($, { index }) => {
@@ -72,7 +76,7 @@ export const AutomationBuilder = Html.component({
 			const id = `run-${$.model.runs.length + 1}`
 			const incomplete = $.model.steps.findIndex((step) => !configured(step))
 			const run: RunSummary = { id, title: "New lead intake", status: incomplete === -1 ? "succeeded" : "failed", trigger: "Test",
-				startedAt: new Date().toISOString(), can: [], reason: incomplete === -1 ? undefined : "Finish configuring the highlighted step." }
+				startedAt: $.model.now, can: [], reason: incomplete === -1 ? undefined : "Finish configuring the highlighted step." }
 			const steps = $.model.steps.map((step, index): RunStep => ({ id: step.id, title: titleOf(step),
 				status: incomplete === -1 || index < incomplete ? "succeeded" : index === incomplete ? "failed" : "skipped",
 				output: incomplete === -1 || index < incomplete ? JSON.stringify({ sample: true, value: step.mapping }, null, 2) : undefined,
@@ -115,7 +119,7 @@ export const AutomationBuilder = Html.component({
 							fields: active.event === "" ? [] : [{ id: "mapping", label: active.kind === "trigger" ? "Form" : active.app === "chat" ? "Channel" : "Email",
 								kind: "text", value: active.mapping, required: true }],
 							data: active.kind === "action" ? [{ step: "form", label: "1. New form submission", fields: [{ path: "email", label: "Email", sample: "iris@morrow.example" }] }] : [],
-							test: active.tested ? { state: "passed", output: '{ "sample": true }' } : { state: "untested", note: "Uses sample data in this starter." },
+							test: active.tested ? { status: "succeeded", output: '{ "sample": true }' } : { note: "Uses sample data in this starter." },
 						}, onEmit: {
 							RequestedApp: (event) => Message.ChoseApp(event), RequestedEvent: (event) => Message.ChoseEvent(event),
 							RequestedField: ({ id, value }) => Message.Mapped({ id, value }), RequestedTest: (event) => Message.TestedStep(event),

@@ -3,9 +3,10 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { Item, Property } from "../domain/Record.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
-import { formatValue, Item, Property, ValueView } from "./Property.ts"
+import { formatValue, ValueView } from "./Property.ts"
 import { Empty, Skeleton } from "./States.ts"
 
 // K-GALLERY: records as cards (a database's gallery view). Each card is the record's title, an

@@ -3,6 +3,8 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { Actor } from "../domain/Actor.ts"
+import { Can } from "../domain/Permission.ts"
 import { buttonStyle } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
@@ -42,8 +44,8 @@ type AskProps = {
 	readonly id: string
 	readonly question: string
 	readonly options?: ReadonlyArray<{ readonly value: string; readonly label: string }> | undefined
-	readonly answer?: { readonly value: string; readonly by: string } | null | undefined
-	readonly canAnswer: boolean
+	readonly answer?: { readonly value: string; readonly actor: Actor } | null | undefined
+	readonly can: ReadonlyArray<"answer">
 }
 
 const AskAgent = Agent.contract({
@@ -59,7 +61,7 @@ const AskAgent = Agent.contract({
 	actions: {
 		ChoseOption: {
 			description: "Answer with one of the options (see page_query)",
-			enabled: (_m, props) => props.canAnswer && (props.answer ?? null) === null && (props.options?.length ?? 0) > 0,
+			enabled: (_m, props) => props.can.includes("answer") && (props.answer ?? null) === null && (props.options?.length ?? 0) > 0,
 			check: (_m, props, message: { readonly value: string }) =>
 				(props.options ?? []).some((o) => o.value === message.value)
 					? undefined
@@ -67,11 +69,11 @@ const AskAgent = Agent.contract({
 		},
 		ChangedText: {
 			description: "Write a free-text answer",
-			enabled: (_m, props) => props.canAnswer && (props.answer ?? null) === null && (props.options?.length ?? 0) === 0,
+			enabled: (_m, props) => props.can.includes("answer") && (props.answer ?? null) === null && (props.options?.length ?? 0) === 0,
 		},
 		SubmittedText: {
 			description: "Send the written answer",
-			enabled: (model, props) => props.canAnswer && (props.answer ?? null) === null && model.text.trim() !== "",
+			enabled: (model, props) => props.can.includes("answer") && (props.answer ?? null) === null && model.text.trim() !== "",
 		},
 	},
 })
@@ -83,8 +85,10 @@ export const Ask = Html.component({
 		question: Schema.String,
 		/** choices to pick from; without them, the person types an answer */
 		options: Schema.optional(Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String }))),
-		answer: Schema.optional(Schema.NullOr(Schema.Struct({ value: Schema.String, by: Schema.String }))),
-		canAnswer: Schema.Boolean,
+		/** the answer once given, and who gave it */
+		answer: Schema.optional(Schema.NullOr(Schema.Struct({ value: Schema.String, actor: Actor }))),
+		/** "answer" when this person may answer */
+		can: Can(["answer"]),
 	}),
 	model: Schema.Struct({ text: Schema.String }),
 	message: AskMessage,
@@ -95,21 +99,22 @@ export const Ask = Html.component({
 	update: {
 		ChangedText: ($, { text }) => $.evolve({ text }),
 		ChoseOption: ($, { value }) =>
-			$.props.canAnswer && ($.props.answer ?? null) === null ? $.emit(AskEvents.Answered({ value })) : $.model,
+			$.props.can.includes("answer") && ($.props.answer ?? null) === null ? $.emit(AskEvents.Answered({ value })) : $.model,
 		SubmittedText: ($) => {
 			const value = $.model.text.trim()
-			return value === "" || !$.props.canAnswer ? $.model : $.evolve({ text: "" }).emit(AskEvents.Answered({ value }))
+			return value === "" || !$.props.can.includes("answer") ? $.model : $.evolve({ text: "" }).emit(AskEvents.Answered({ value }))
 		},
 	},
 	view: (h, model) => {
-		const { question, options, answer, canAnswer } = h.props
+		const { question, options, answer } = h.props
+		const canAnswer = h.props.can.includes("answer")
 		return h.section.attrs({ "aria-label": `Question: ${question}`, ...sx(styles.card) }).children(
 			h.p.attrs(sx(styles.question)).children(question),
 			(answer ?? null) !== null
 				? h.span
 						.attrs({ role: "status", ...sx(styles.answered) })
 						.children(
-							`${options?.find((o) => o.value === answer?.value)?.label ?? answer?.value ?? ""} · answered by ${answer?.by ?? ""}`,
+							`${options?.find((o) => o.value === answer?.value)?.label ?? answer?.value ?? ""} · answered by ${answer?.actor.name ?? ""}`,
 						)
 				: !canAnswer
 					? h.span.attrs(sx(styles.answered)).children("Waiting for an answer")

@@ -3,11 +3,13 @@ import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { Approval } from "../../../src/kit/Approval.ts"
 import { Ask } from "../../../src/kit/Ask.ts"
-import { Composer, ComposerSubmissionOutcome } from "../../../src/kit/Composer.ts"
+import { Composer } from "../../../src/kit/Composer.ts"
 import { ConversationViewport } from "../../../src/kit/ConversationViewport.ts"
 import { Checklist, Steps } from "../../../src/kit/Steps.ts"
 import { Stream } from "../../../src/kit/Stream.ts"
 import { type MessageAction, ThreadMessage, ThreadView } from "../../../src/kit/Thread.ts"
+import type { Actor } from "../../../src/domain/Actor.ts"
+import { Outcome } from "../../../src/domain/Outcome.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 
@@ -24,13 +26,15 @@ const Message = UiSchema.TaggedEnum({
 })
 
 // each message's actions: anyone may copy; Ada may delete her own
-const actionsFor = (authorId: string): ReadonlyArray<MessageAction> => [
+const actionsFor = (actorId: string): ReadonlyArray<MessageAction> => [
 	{ id: "copy", label: "Copy", consequential: false },
-	...(authorId === "u1" ? [{ id: "delete", label: "Delete", tone: "danger" as const }] : []),
+	...(actorId === "u1" ? [{ id: "delete", label: "Delete", tone: "danger" as const }] : []),
 ]
 
-const me = { id: "u1", name: "Ada Lovelace" }
-const agent = { id: "a1", name: "Scout", agent: true }
+const me: Actor = { id: "u1", name: "Ada Lovelace", kind: "person" }
+const agent: Actor = { id: "a1", name: "Scout", kind: "agent" }
+// the gallery's messages are on one morning; times are ISO and the thread formats them
+const at = (minute: number) => `2026-03-12T09:${String(minute).padStart(2, "0")}:00`
 const titles: Readonly<Record<string, string>> = {
 	thread: "Conversation",
 	"conversation-viewport": "Follow a conversation",
@@ -46,45 +50,45 @@ export const ConversationSection = Html.component({
 	props: Schema.Struct({ example: Schema.String }),
 	model: Schema.Struct({
 		messages: Schema.Array(ThreadMessage),
-		streaming: Schema.Literals(["streaming", "stopped", "done"]),
+		streaming: Schema.Literals(["streaming", "stopped", "succeeded"]),
 		approval: Schema.NullOr(Schema.String),
 		answer: Schema.NullOr(Schema.String),
 		refuseSend: Schema.Boolean,
-		submissionOutcome: Schema.NullOr(ComposerSubmissionOutcome),
+		outcome: Schema.NullOr(Outcome),
 	}),
 	message: Message,
 }).make({
 	init: ({ props }) => ({
 		messages: [
-			{ id: "m1", author: me, at: "9:41", text: "Find last year's conference receipt and **expense** it." },
+			{ id: "m1", actor: me, at: at(41), body: "Find last year's conference receipt and **expense** it." },
 			{
 				id: "m2",
-				author: agent,
-				at: "9:42",
-				text: "Found it in Gmail: the 2-day pass, `$749`. I'll log it once you approve the email.",
-				onBehalfOf: "Ada",
+				actor: agent,
+				at: at(42),
+				body: "Found it in Gmail: the 2-day pass, `$749`. I'll log it once you approve the email.",
+				onBehalfOf: me,
 			},
 			...(props.example === "conversation-viewport" ? [
-				{ id: "m3", author: me, at: "9:43", text: "Before you send it, please check which cost center covers the pass." },
-				{ id: "m4", author: agent, at: "9:44", text: "The events budget covers registration. I have the receipt and the cost center ready for review." },
+				{ id: "m3", actor: me, at: at(43), body: "Before you send it, please check which cost center covers the pass." },
+				{ id: "m4", actor: agent, at: at(44), body: "The events budget covers registration. I have the receipt and the cost center ready for review." },
 			] : []),
 		],
 		streaming: "streaming",
 		approval: null,
 		answer: null,
 		refuseSend: false,
-		submissionOutcome: null,
+		outcome: null,
 	}),
 	update: {
 		ToggledRefusal: ($) => $.evolve({ refuseSend: !$.model.refuseSend }),
 		Sent: ($, { text, request }) => {
 			if (request !== undefined && $.model.refuseSend) {
-				return $.evolve({ submissionOutcome: { request, refused: "The message couldn’t be sent. Try again." } })
+				return $.evolve({ outcome: { _tag: "Refused", request, reason: "The message couldn’t be sent. Try again." } })
 			}
 			return $.evolve({
-				messages: (m) => [...m, { id: `m${m.length + 1}`, author: me, at: "now", text }],
+				messages: (m) => [...m, { id: `m${m.length + 1}`, actor: me, at: at(45), body: text }],
 				streaming: "streaming",
-				submissionOutcome: request === undefined ? null : { request, refused: null },
+				outcome: request === undefined ? null : { _tag: "Accepted", request },
 			})
 		},
 		ClickedStop: ($) => $.evolve({ streaming: "stopped" }),
@@ -101,7 +105,7 @@ export const ConversationSection = Html.component({
 			Stream(h, {
 				status: model.streaming,
 				text: "I found the receipt and added it to the **Finance** sheet.",
-				stoppedBy: "Ada",
+				stoppedBy: { ...me, name: "Ada" },
 				onStop: Message.ClickedStop(),
 			})
 		const viewportExample = example === "conversation-viewport"
@@ -109,10 +113,10 @@ export const ConversationSection = Html.component({
 		const thread = (withPending: boolean) => ThreadView(h, {
 			key: "thread",
 			props: {
-				messages: model.messages.map((m) => ({ ...m, actions: actionsFor(m.author.id) })),
+				messages: model.messages.map((m) => ({ ...m, actions: actionsFor(m.actor.id) })),
 				me: me.id,
 				label: "Conversation",
-				pendingAuthor: withPending ? agent : undefined,
+				pendingActor: withPending ? agent : undefined,
 				agentId: "gallery-thread",
 			},
 			onEmit: { RequestedAction: ({ message, action }) => Message.RequestedAction({ message, action }) },
@@ -138,12 +142,12 @@ export const ConversationSection = Html.component({
 								{
 									id: "s1",
 									title: "Searched Gmail for “conference receipt 2025”",
-									status: "done",
+									status: "succeeded",
 									duration: "1.2s",
 									input: '{ "query": "conference receipt 2025" }',
 									result: "1 message: Receipt — 2-day pass, $749",
 								},
-								{ id: "s2", title: "Opened the Finance sheet", status: "done", duration: "0.8s" },
+								{ id: "s2", title: "Opened the Finance sheet", status: "succeeded", duration: "0.8s" },
 								{ id: "s3", title: "Email the receipt to finance", status: "waiting" },
 							],
 						}),
@@ -165,8 +169,8 @@ export const ConversationSection = Html.component({
 									{ value: "work", label: "Work card ••42" },
 									{ value: "personal", label: "Personal card ••07" },
 								],
-								answer: model.answer === null ? null : { value: model.answer, by: "Ada" },
-								canAnswer: true,
+								answer: model.answer === null ? null : { value: model.answer, actor: { ...me, name: "Ada" } },
+								can: ["answer"],
 							},
 							onEmit: { Answered: ({ value }) => Message.Answered({ value }) },
 						}),
@@ -186,18 +190,18 @@ export const ConversationSection = Html.component({
 									},
 								],
 								digest: "email:finance@example.com:sha256:7f3a",
-								requester: agent,
+								actor: agent,
 								choices: [
 									{ id: "not-now", label: "Not now" },
 									{ id: "always", label: "Always allow" },
 									{ id: "allow", label: "Allow", primary: true },
 								],
-								canAnswer: true,
+								can: ["answer"],
 								expires: "Expires in 30 minutes",
 								state:
 									model.approval === null
 										? { _tag: "Pending" }
-										: { _tag: "Answered", choice: model.approval, by: "Ada", at: "just now" },
+										: { _tag: "Answered", choice: model.approval, actor: { ...me, name: "Ada" }, at: at(46) },
 							},
 							onEmit: { Chose: ({ choice }) => Message.Chose({ choice }) },
 						}),
@@ -210,7 +214,7 @@ export const ConversationSection = Html.component({
 							key: "composer",
 							props: {
 								label: "Message the agent",
-								submissionOutcome: composerExample ? model.submissionOutcome : undefined,
+								outcome: composerExample ? model.outcome : undefined,
 								modes: composerExample ? [
 									{ id: "agent", label: "Agent" },
 									{ id: "ask", label: "Ask" },
@@ -220,8 +224,8 @@ export const ConversationSection = Html.component({
 							onEmit: { Sent: ({ text, request }) => Message.Sent({ text, request }), Attached: () => undefined },
 						}),
 					composerExample &&
-						model.submissionOutcome?.refused === null &&
-						h.p.attr("role", "status").children("Sent: ", model.messages.at(-1)?.text),
+						model.outcome?._tag === "Accepted" &&
+						h.p.attr("role", "status").children("Sent: ", model.messages.at(-1)?.body),
 				),
 			],
 		})

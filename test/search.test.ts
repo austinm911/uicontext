@@ -59,7 +59,7 @@ const Host = Html.component({
 					],
 					selected: model.sources,
 					answer: h.props.answer,
-					canAsk: true,
+					can: ["ask"],
 					agentId: "search",
 				},
 				onEmit: {
@@ -145,7 +145,7 @@ describe("K-SEARCH", () => {
 		expect(streaming).toContain(">Stop<")
 		const done = await ssr(Host, {
 			answer: {
-				status: "done",
+				status: "succeeded",
 				text: "They need a review [1].",
 				citations: [{ id: "r1", label: "1", title: "Security review process", href: "/p/1" }],
 			},

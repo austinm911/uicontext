@@ -216,9 +216,9 @@ export const ListSection = Html.component({
 							const row = edited[item] ?? listItemsById.get(item)
 							return row === undefined ? edited : { ...edited, [item]: { ...row, values: { ...row.values, [key]: value } } }
 						},
-						outcomes: (o) => [...o.slice(-20), { request, refused: null }],
+						outcomes: (o) => [...o.slice(-20), { _tag: "Accepted" as const, request }],
 					})
-				: $.evolve({ outcomes: (o) => [...o.slice(-20), { request, refused }] }),
+				: $.evolve({ outcomes: (o) => [...o.slice(-20), { _tag: "Refused" as const, request, reason: refused }] }),
 		RequestedActionList: ($, { action, items }) => $.evolve({ ran: `${action} on ${items.length} rows` }),
 		ChoseGrouping: ($, { group }) => $.evolve({ group }),
 		ClickedLoading: ($) => $.evolve({ loading: (l) => !l }),

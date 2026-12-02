@@ -1,6 +1,8 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
+import { Actor, ActorKind } from "../domain/Actor.ts"
+import { formatTime } from "../domain/Time.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { color, font, radius, space } from "../tokens.stylex.ts"
@@ -10,26 +12,18 @@ import { color, font, radius, space } from "../tokens.stylex.ts"
 // incidents". An agent never reads as a person: agents, routines and integrations get their own
 // mark and color. All words come from the caller, already in its language; this only arranges them.
 //
-//   Attribution(h, { action: "Sent", by: agent, onBehalfOf: ana, approvedBy: ben, at: "2026-11-29T10:00:00Z" })
-//   Attribution(h, { by: agent, compact: true })   // just the mark, for a table cell's corner
+//   Attribution(h, { action: "Sent", actor: agent, onBehalfOf: ana, approvedBy: ben, at: "2026-11-29T10:00:00Z" })
+//   Attribution(h, { actor: agent, compact: true })   // just the mark, for a table cell's corner
 //   AiMark(h)                                       // "AI", for a value a model wrote
 
-export const ActorKind = Schema.Literals(["person", "agent", "routine", "integration", "system"])
-export type ActorKind = typeof ActorKind.Type
-
-export const Actor = Schema.Struct({
-	id: Schema.String,
-	name: Schema.String,
-	kind: ActorKind,
-	/** a page about them, or the run, routine or integration */
-	href: Schema.optional(Schema.String),
-})
-export type Actor = typeof Actor.Type
+// The actor lives in the domain; these names stay for code that imports them from here.
+export { Actor, ActorKind }
 
 export const AttributionData = Schema.Struct({
 	/** what happened, as a past-tense verb: "Sent", "Posted", "Edited". Leave out for a plain byline. */
 	action: Schema.optional(Schema.String),
-	by: Actor,
+	/** who did it */
+	actor: Actor,
 	/** the person an agent or routine acted for */
 	onBehalfOf: Schema.optional(Actor),
 	/** the tool or place it went through: "the API", "#support", "MCP" */
@@ -116,16 +110,10 @@ const NameOf = <M>(h: Html.H<M>, actor: Actor) => {
 		: h.span.attrs(style).children(actor.name)
 }
 
-const formatAt = (iso: string, locale: string | undefined) => {
-	const date = new Date(iso)
-	if (Number.isNaN(date.getTime())) return iso
-	return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date)
-}
-
 /** The whole sentence, for a title or a screen reader. */
 export const attributionText = (a: AttributionData, words: AttributionWords = ENGLISH) =>
 	[
-		a.action === undefined ? a.by.name : `${a.action} ${words.by} ${a.by.name}`,
+		a.action === undefined ? a.actor.name : `${a.action} ${words.by} ${a.actor.name}`,
 		a.onBehalfOf !== undefined ? `${words.onBehalfOf} ${a.onBehalfOf.name}` : undefined,
 		a.via !== undefined ? `${words.via} ${a.via}` : undefined,
 	]
@@ -140,6 +128,8 @@ export interface AttributionOptions extends AttributionData {
 	readonly words?: AttributionWords
 	/** the locale for the time; the reader's when left out */
 	readonly locale?: string
+	/** the time zone for the time; the reader's when left out */
+	readonly timeZone?: string
 }
 
 /** An attribution line. A view function: it has no state and nothing to act on but its links. */
@@ -152,21 +142,21 @@ export const Attribution = <M>(h: Html.H<M>, options: AttributionOptions) => {
 				role: "img",
 				"aria-label": sentence,
 				title: sentence,
-				...sx(styles.compact, options.by.kind === "person" && styles.compactPerson),
+				...sx(styles.compact, options.actor.kind === "person" && styles.compactPerson),
 			})
-			.children(MARKS[options.by.kind] === "" ? (options.by.name[0] ?? "?").toUpperCase() : MARKS[options.by.kind])
+			.children(MARKS[options.actor.kind] === "" ? (options.actor.name[0] ?? "?").toUpperCase() : MARKS[options.actor.kind])
 	}
 	const dot = () => h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }).children("·")
 	return h.span
 		.attrs(sx(styles.line))
 		.children(
 			options.avatar === true &&
-				Avatar(h, { id: options.by.id, name: options.by.name, agent: options.by.kind !== "person" }, 16),
-			options.by.kind !== "person" &&
+				Avatar(h, { id: options.actor.id, name: options.actor.name, agent: options.actor.kind !== "person" }, 16),
+			options.actor.kind !== "person" &&
 				options.avatar !== true &&
-				h.span.attrs({ "aria-hidden": "true", ...sx(styles.agent) }).children(MARKS[options.by.kind]),
+				h.span.attrs({ "aria-hidden": "true", ...sx(styles.agent) }).children(MARKS[options.actor.kind]),
 			options.action !== undefined && `${options.action} ${words.by}`,
-			NameOf(h, options.by),
+			NameOf(h, options.actor),
 			options.onBehalfOf !== undefined && words.onBehalfOf,
 			options.onBehalfOf !== undefined && NameOf(h, options.onBehalfOf),
 			options.via !== undefined && `${words.via} ${options.via}`,
@@ -174,7 +164,7 @@ export const Attribution = <M>(h: Html.H<M>, options: AttributionOptions) => {
 			options.approvedBy !== undefined && words.approvedBy,
 			options.approvedBy !== undefined && NameOf(h, options.approvedBy),
 			options.at !== undefined && dot(),
-			options.at !== undefined && h.time.attrs({ datetime: options.at }).children(formatAt(options.at, options.locale)),
+			options.at !== undefined && h.time.attrs({ datetime: options.at }).children(formatTime(options.at, options)),
 			options.href !== undefined && dot(),
 			options.href !== undefined &&
 				h.a.attrs({ href: options.href, ...sx(styles.link) }).children(options.hrefLabel ?? "Open source"),

@@ -14,13 +14,14 @@ import { Steps } from "../../kit/Steps.ts"
 import { Thread } from "../../kit/Thread.ts"
 import { color, font, radius, shadow, space } from "../../tokens.stylex.ts"
 import { CodingSession, ReviewSnapshot, engineer, initialSessions, owner, sessionActivity, workingSnapshot } from "./CodingWorkspace.data.ts"
-import { StarterIcon, StarterLink, StarterShell, starter } from "./StarterShell.ts"
+import { StarterIcon, StarterLink, StarterShell, sampleNow, starter, starterClock } from "./StarterShell.ts"
 
 const Pane = Schema.Literals(["Changes", "Tests", "Terminal"])
 const ReviewAction = Schema.Literals(["fix", "approve"])
 const Target = Schema.Struct({ id: Schema.String, revision: Schema.Number })
 const Result = UiSchema.TaggedEnum({ Fixed: { snapshot: ReviewSnapshot }, Approved: {}, Refused: { reason: Schema.String } })
 const Message = UiSchema.TaggedEnum({
+	Ticked: { now: Schema.String },
 	SelectedSession: { id: Schema.String }, SelectedPane: { pane: Pane }, SelectedFile: { path: Schema.String },
 	OpenedNewSession: {}, ClosedNewSession: {}, DraftedRepository: { repo: Schema.String }, DraftedTask: { task: Schema.String }, SubmittedTask: {},
 	SessionStarted: { request: Schema.Number, session: CodingSession }, SessionRefused: { request: Schema.Number, reason: Schema.String },
@@ -37,7 +38,7 @@ export class StartCodingSession extends Command.Service<StartCodingSession>()("C
 		Message.SessionStarted({ request, session: {
 			id: `session-${request}`, title: task.split("\n")[0] ?? task, repo, branch: `work/session-${request}`,
 			revision: 0, state: "queued", snapshot: { files: [], tests: [], terminal: [] },
-			messages: [{ id: "task", author: owner, at: "Just now", text: task }],
+			messages: [{ id: "task", actor: owner, at: new Date().toISOString(), body: task }],
 		} }),
 	)))
 }
@@ -87,6 +88,7 @@ const feedback = (session: CodingSession) => {
 export const CodingWorkspaceApp = Html.component({
 	name: "CodingWorkspace",
 	model: Schema.Struct({
+		now: Schema.String,
 		sessions: Schema.Array(CodingSession), active: Schema.String, pane: Pane, file: Schema.String,
 		approval: Schema.NullOr(Target), errors: Schema.Record(Schema.String, Schema.String),
 		newSession: Schema.Boolean, request: Schema.Number, starting: Schema.NullOr(Schema.Number),
@@ -95,9 +97,11 @@ export const CodingWorkspaceApp = Html.component({
 	message: Message,
 	restore: false,
 }).make({
-	init: () => ({ sessions: initialSessions, active: "reminders", pane: "Changes", file: "", approval: null, errors: {},
+	init: () => ({ now: sampleNow, sessions: initialSessions, active: "reminders", pane: "Changes", file: "", approval: null, errors: {},
 		newSession: false, request: 0, starting: null, repoDraft: "", taskDraft: "", startError: null }),
+	subscriptions: () => [starterClock((now) => Message.Ticked({ now }))],
 	update: ($, message) => {
+		if (message._tag === "Ticked") return $.evolve({ now: message.now })
 		const active = $.model.sessions.find(({ id }) => id === $.model.active)
 		const start = (session: CodingSession, action: typeof ReviewAction.Type) => $.evolve({
 			sessions: (sessions) => sessions.map((row) => row.id === session.id
@@ -131,7 +135,7 @@ export const CodingWorkspaceApp = Html.component({
 			}
 			case "SessionRefused": return $.model.starting === message.request ? $.evolve({ starting: null, startError: message.reason }) : $.model
 			case "Noted": return $.evolve({ sessions: (sessions) => sessions.map((row) => row.id === $.model.active
-				? { ...row, messages: [...row.messages, { id: `note-${row.messages.length}`, author: owner, at: "Just now", text: message.text }] } : row) })
+				? { ...row, messages: [...row.messages, { id: `note-${row.messages.length}`, actor: owner, at: $.model.now, body: message.text }] } : row) })
 			case "RequestedFix": return active?.state === "review" && failing(active) > 0 ? start(active, "fix") : $.model
 			case "AskedToApprove": return active?.state === "review" && failing(active) === 0
 				? $.evolve({ approval: { id: active.id, revision: active.revision } }) : $.model
@@ -150,8 +154,8 @@ export const CodingWorkspaceApp = Html.component({
 						if (result._tag === "Approved") return { ...row, state: "approved" }
 						if (result._tag === "Refused") return { ...row, state: "review" }
 						return { ...row, snapshot: result.snapshot, state: "review", revision: row.revision + 1,
-							messages: [...row.messages, { id: `fix-${revision}`, author: engineer, at: "Just now",
-								text: "The revised patch is ready. Review the updated files and test results." }] }
+							messages: [...row.messages, { id: `fix-${revision}`, actor: engineer, at: $.model.now,
+								body: "The revised patch is ready. Review the updated files and test results." }] }
 					}),
 					errors: (errors) => ({ ...errors, [id]: result._tag === "Refused" ? result.reason : "" }),
 				})

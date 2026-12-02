@@ -3,13 +3,17 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { Actor } from "../domain/Actor.ts"
+import { Message } from "../domain/Message.ts"
+import { formatTime, type TimeFormat } from "../domain/Time.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
 
 // K-THREAD: messages from people and agents, in order, with who wrote each, edits, and attribution
-// ("on behalf of Ada"). The app passes the messages as data; a message still being written can be a
+// ("on behalf of Ada"). Messages are the domain's Message: an `actor`, a Markdown `body` and an ISO
+// `at`, formatted here with `locale` and `timeZone`. The app passes the messages as data; a message still being written can be a
 // Stream placed as the last item with `pending`.
 //
 // Two forms. `Thread` is a view function for a read-only thread. `ThreadView` is a component for a
@@ -27,17 +31,9 @@ export const MessageAction = Schema.Struct({
 })
 export type MessageAction = typeof MessageAction.Type
 
-export const ThreadAuthor = Schema.Struct({ id: Schema.String, name: Schema.String, agent: Schema.optional(Schema.Boolean) })
-
+/** A thread message: the domain's Message (actor, body, ISO `at`), plus what the viewer may do to it. */
 export const ThreadMessage = Schema.Struct({
-	id: Schema.String,
-	author: ThreadAuthor,
-	/** when, already formatted for the person (the app uses Intl) */
-	at: Schema.String,
-	text: Schema.String,
-	edited: Schema.optional(Schema.Boolean),
-	/** for an agent's message: who asked for it */
-	onBehalfOf: Schema.optional(Schema.String),
+	...Message.fields,
 	/** what the viewer may do to this message (ThreadView only) */
 	actions: Schema.optional(Schema.Array(MessageAction)),
 })
@@ -112,57 +108,59 @@ const styles = stylex.create({
 	danger: { color: { default: color.muted, ":hover": color.danger, ":focus-visible": color.danger } },
 })
 
-type Author = typeof ThreadAuthor.Type
+/** A message's time as the reader reads it: the time of day, in their locale and time zone. */
+const timeOf = (at: string, format: TimeFormat) => formatTime(at, format, { timeStyle: "short" })
 
 const row = <M, R = never>(
 	h: Html.H<M>,
 	m: ThreadMessage,
 	me: string | undefined,
+	format: TimeFormat,
 	tools: View.Input<M>,
 	body?: View.Input<M, R>,
 ) => {
-	const mine = me !== undefined && m.author.id === me
+	const mine = me !== undefined && m.actor.id === me
 	return h.li
 		.key(m.id)
 		.attrs(sx(styles.message, mine && styles.mineRow, stylex.defaultMarker()))
 		.children(
-			Avatar(h, { id: m.author.id, name: m.author.name, agent: m.author.agent === true }, 24),
+			Avatar(h, { id: m.actor.id, name: m.actor.name, agent: m.actor.kind !== "person" }, 24),
 			h.div
 				.attrs(sx(styles.body, mine && styles.mineBody))
 				.children(
 					h.div
 						.attrs(sx(styles.head, mine && styles.mineHead))
 						.children(
-							h.span.attrs(sx(styles.name)).children(m.author.name),
-							m.onBehalfOf !== undefined && h.span.attrs(sx(styles.meta)).children(`for ${m.onBehalfOf}`),
-							h.span.attrs(sx(styles.meta)).children(m.at),
+							h.span.attrs(sx(styles.name)).children(m.actor.name),
+							m.onBehalfOf !== undefined && h.span.attrs(sx(styles.meta)).children(`for ${m.onBehalfOf.name}`),
+							h.time.attrs({ datetime: m.at, ...sx(styles.meta) }).children(timeOf(m.at, format)),
 							m.edited === true && h.span.attrs(sx(styles.meta)).children("edited"),
 							tools,
 						),
-					h.div.attrs(sx(mine && styles.mine)).children(body ?? Prose(h, m.text)),
+					h.div.attrs(sx(mine && styles.mine)).children(body ?? Prose(h, m.body)),
 				),
 		)
 }
 
-const pendingHead = <M>(h: Html.H<M>, author: Author) => [
-	Avatar(h, { id: author.id, name: author.name, agent: author.agent === true }, 24),
+const pendingHead = <M>(h: Html.H<M>, actor: Actor) => [
+	Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind !== "person" }, 24),
 	h.div
 		.attrs(sx(styles.head, styles.body))
-		.children(h.span.attrs(sx(styles.name)).children(author.name)),
+		.children(h.span.attrs(sx(styles.name)).children(actor.name)),
 ]
 
 const threadList = <M, R = never, P = never>(
 	h: Html.H<M>,
 	label: string | undefined,
 	rows: View.Children<M, R>,
-	pendingAuthor: Author | undefined,
+	pendingActor: Actor | undefined,
 	pending: View.Input<M, P>,
 ) =>
 	h.ol.attrs({ "aria-label": label ?? "Messages", ...sx(styles.thread) }).children(
 		rows,
-		pendingAuthor !== undefined &&
+		pendingActor !== undefined &&
 			h.li.key("pending").attrs(sx(styles.message)).children(
-				...pendingHead(h, pendingAuthor),
+				...pendingHead(h, pendingActor),
 				h.div.attrs(sx(styles.body)).children(pending),
 			),
 	)
@@ -174,21 +172,24 @@ export const Thread = <M, P extends View.Children<M> = []>(
 		readonly messages: ReadonlyArray<ThreadMessage>
 		/** the signed-in person's id: their messages sit on a tinted background */
 		readonly me?: string
-		/** something still arriving (a Stream), shown last under its author */
-		readonly pending?: { readonly author: ThreadMessage["author"]; readonly children: P }
+		/** something still arriving (a Stream), shown last under its actor */
+		readonly pending?: { readonly actor: Actor; readonly children: P }
 		readonly label?: string
+		/** formats each message's ISO `at`; the reader's own when left out */
+		readonly locale?: string
+		readonly timeZone?: string
 	},
 ) =>
 	h.ol
 		.attrs({ "aria-label": options.label ?? "Messages", ...sx(styles.thread) })
 		.children(
-			...options.messages.map((m) => row(h, m, options.me, false)),
+			...options.messages.map((m) => row(h, m, options.me, { locale: options.locale, timeZone: options.timeZone }, false)),
 			options.pending !== undefined &&
 				h.li
 					.key("pending")
 					.attrs(sx(styles.message))
 					.children(
-						...pendingHead(h, options.pending.author),
+						...pendingHead(h, options.pending.actor),
 						h.div.attrs(sx(styles.body)).children(options.pending.children),
 					),
 		)
@@ -199,9 +200,12 @@ export const ThreadViewProps = Schema.Struct({
 	messages: Schema.Array(ThreadMessage),
 	me: Schema.optional(Schema.String),
 	label: Schema.optional(Schema.String),
-	/** who writes what's in the `pending` slot (a Stream); the slot shows only with an author */
-	pendingAuthor: Schema.optional(ThreadAuthor),
+	/** who writes what's in the `pending` slot (a Stream); the slot shows only with an actor */
+	pendingActor: Schema.optional(Actor),
 	agentId: Schema.optional(Schema.String),
+	/** formats each message's ISO `at`; the reader's own when left out */
+	locale: Schema.optional(Schema.String),
+	timeZone: Schema.optional(Schema.String),
 })
 export type ThreadViewProps = typeof ThreadViewProps.Type
 
@@ -235,9 +239,9 @@ const ThreadViewAgent = Agent.contract({
 			latest: Schema.Array(
 				Schema.Struct({
 					id: Schema.String,
-					author: Schema.String,
+					actor: Schema.String,
 					agent: Schema.Boolean,
-					text: Schema.String,
+					body: Schema.String,
 					actions: Schema.Array(Schema.String),
 				}),
 			),
@@ -247,24 +251,24 @@ const ThreadViewAgent = Agent.contract({
 			messages: props.messages.length,
 			latest: props.messages.slice(-SNAPSHOT_MESSAGES).map((m) => ({
 				id: m.id,
-				author: m.author.name,
-				agent: m.author.agent === true,
-				text: clip(m.text, SNAPSHOT_TEXT),
+				actor: m.actor.name,
+				agent: m.actor.kind !== "person",
+				body: clip(m.body, SNAPSHOT_TEXT),
 				actions: (m.actions ?? []).map((a) => a.id),
 			})),
 		}),
 	},
 	choices: (_model, props) =>
-		props.messages.map((m) => ({ value: m.id, label: `${m.author.name}: ${clip(m.text, 60)}` })),
+		props.messages.map((m) => ({ value: m.id, label: `${m.actor.name}: ${clip(m.body, 60)}` })),
 	actions: {
 		ClickedMessageAction: {
-			description: "Take one of a message's actions (see its actions), by message id and action id. Target: { id, author, text }",
+			description: "Take one of a message's actions (see its actions), by message id and action id. Target: { id, actor, body }",
 			enabled: (_model, props) => props.messages.some((m) => (m.actions ?? []).length > 0),
 			consequential: (_model, props, m: { readonly message: string; readonly action: string }) =>
 				actionOf(props, m.message, m.action)?.consequential !== false,
 			targetOf: (_model, props, m: { readonly message: string }) => {
 				const found = messageOf(props, m.message)
-				return { id: m.message, author: found?.author.name ?? null, text: found === undefined ? null : clip(found.text, SNAPSHOT_TEXT) }
+				return { id: m.message, actor: found?.actor.name ?? null, body: found === undefined ? null : clip(found.body, SNAPSHOT_TEXT) }
 			},
 			check: (_model, props, m: { readonly message: string; readonly action: string }) =>
 				messageOf(props, m.message) === undefined
@@ -305,7 +309,7 @@ const messageTools = <M>(
 ) => {
 	const actions = m.actions ?? []
 	return actions.length > 0 && h.span
-		.attrs({ role: "group", "aria-label": `Actions for ${m.author.name}'s message`, ...sx(styles.tools, mine && styles.mineTools) })
+		.attrs({ role: "group", "aria-label": `Actions for ${m.actor.name}'s message`, ...sx(styles.tools, mine && styles.mineTools) })
 		.children(...actions.map((a) => bind(
 			h.button.key(a.id).attrs({ type: "button", ...sx(styles.tool, a.tone === "danger" && styles.danger) }),
 			a.id,
@@ -322,10 +326,10 @@ export const ThreadView = Html.component({
 	view: (h) => threadList(
 		h,
 		h.props.label,
-		h.props.messages.map((m) => row(h, m, h.props.me, messageTools(h, m, (button, action) =>
+		h.props.messages.map((m) => row(h, m, h.props.me, h.props, messageTools(h, m, (button, action) =>
 			button.on("click", ThreadViewMessage.ClickedMessageAction({ message: m.id, action })),
-		m.author.id === h.props.me))),
-		h.props.pendingAuthor,
+		m.actor.id === h.props.me))),
+		h.props.pendingActor,
 		h.slots.pending,
 	),
 })
@@ -359,10 +363,10 @@ export const ThreadViewWithBodies = <M, R = never, P = never>(
 		h,
 		options.props.label,
 		options.props.messages.map((m) => row(
-			h, m, options.props.me, messageTools(h, m, (button, action) => parts.action(button, m.id, action), m.author.id === options.props.me),
+			h, m, options.props.me, options.props, messageTools(h, m, (button, action) => parts.action(button, m.id, action), m.actor.id === options.props.me),
 			options.renderBody(m),
 		)),
-		options.props.pendingAuthor,
+		options.props.pendingActor,
 		options.slots?.pending,
 	),
 })

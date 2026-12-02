@@ -8,11 +8,15 @@ import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { NoticeView, StatusBadge } from "./Status.ts"
+import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 
 // K-PR: a pull request an agent opened: its state, branch and base, the size of the change, checks,
 // review state, and under whose name it was opened. The one action is asking for a review; the app
 // owns the pull request and answers through props.
 
+// A check's status is the code host's own: passed, failed, pending (still running or not yet
+// started; the host doesn't say which) and skipped. It reports a check the host runs, not a run this
+// app performs, so it keeps the host's words rather than RunStatus.
 export const PullRequestCheck = Schema.Struct({
 	name: Schema.String,
 	status: Schema.Literals(["passed", "failed", "pending", "skipped"]),
@@ -30,7 +34,10 @@ export const PullRequestCardProps = Schema.Struct({
 	repository: Schema.optional(Schema.String),
 	head: Schema.optional(Schema.String),
 	base: Schema.optional(Schema.String),
-	/** pending: being opened; refused: the agent wasn't allowed to open it (see `reason`) */
+	/**
+	 * the pull request's lifecycle on the code host, not a run: pending (being opened), draft, open,
+	 * merged, closed, or refused (the agent wasn't allowed to open it; see `reason`)
+	 */
 	state: Schema.Literals(["pending", "draft", "open", "merged", "closed", "refused"]),
 	/** why it was refused or closed: "This repository isn't granted to the agent." */
 	reason: Schema.optional(Schema.String),
@@ -52,8 +59,8 @@ export const PullRequestCardProps = Schema.Struct({
 	can: Schema.Array(Schema.Literals(["review"])),
 	/** "Ask the agent to review", "Request review" */
 	reviewLabel: Schema.optional(Schema.String),
-	pending: Schema.optional(Schema.NullOr(Schema.Literals(["review"]))),
-	refusal: Schema.optional(Schema.NullOr(Schema.String)),
+	/** the app's answer to a review request; its request is "review" */
+	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	agentId: Schema.optional(Schema.String),
 })
 export type PullRequestCardProps = typeof PullRequestCardProps.Type
@@ -63,7 +70,7 @@ const PullRequestCardMessage = UiSchema.TaggedEnum({ ClickedReview: {} })
 export const PullRequestCardEvents = UiSchema.TaggedEnum({ RequestedReview: { id: Schema.String } })
 
 const canReview = (p: PullRequestCardProps) =>
-	p.can.includes("review") && (p.pending ?? null) === null && (p.state === "open" || p.state === "draft")
+	p.can.includes("review") && pendingOf(p.outcome) === null && (p.state === "open" || p.state === "draft")
 
 const checkCounts = (checks: ReadonlyArray<PullRequestCheck>) => ({
 	passed: checks.filter((c) => c.status === "passed").length,
@@ -95,7 +102,7 @@ const PullRequestCardAgent = Agent.contract({
 			checks: Schema.NullOr(Schema.String),
 			review: Schema.NullOr(Schema.String),
 			href: Schema.NullOr(Schema.String),
-			refusal: Schema.NullOr(Schema.String),
+			outcome: Schema.NullOr(Outcome),
 		}),
 		from: (_m: null, p: PullRequestCardProps) => ({
 			title: p.title,
@@ -105,7 +112,7 @@ const PullRequestCardAgent = Agent.contract({
 			checks: p.checks === undefined || p.checks.length === 0 ? null : checksSummary(p.checks).text,
 			review: p.review === undefined ? null : (p.review.text ?? p.review.state),
 			href: p.href ?? null,
-			refusal: p.refusal ?? null,
+			outcome: p.outcome ?? null,
 		}),
 	},
 	actions: { ClickedReview: { description: "Ask for a review of the pull request", enabled: (_m, p) => canReview(p) } },
@@ -305,7 +312,7 @@ export const PullRequestCard = Html.component({
 					),
 				),
 			p.note !== undefined && h.p.attrs(sx(styles.sub)).children(p.note),
-			(p.refusal ?? null) !== null && NoticeView(h, { tone: "danger", text: p.refusal ?? "" }),
+			refusalOf(p.outcome) !== null && NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" }),
 			(p.attribution !== undefined || p.owner !== undefined || p.can.includes("review")) &&
 				h.footer.attrs(sx(styles.foot)).children(
 					h.p
@@ -323,7 +330,7 @@ export const PullRequestCard = Html.component({
 						Button(h, { size: "sm" })
 							.disabled(!canReview(p))
 							.on("click", PullRequestCardMessage.ClickedReview())
-							.children(p.pending === "review" ? "Requesting…" : (p.reviewLabel ?? "Request review")),
+							.children(pendingOf(p.outcome) === "review" ? "Requesting…" : (p.reviewLabel ?? "Request review")),
 				),
 		)
 	},

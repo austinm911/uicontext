@@ -1,28 +1,29 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
+import type { Actor } from "../src/domain/Actor.ts"
 import { Stream } from "../src/kit/Stream.ts"
 import { Summary } from "../src/kit/Summary.ts"
 import { ThreadMessage, ThreadViewWithBodies } from "../src/kit/Thread.ts"
 import { sx } from "../src/Sx.ts"
 import { scheme } from "../src/themes.stylex.ts"
 
-const person = { id: "reader", name: "Reader" }
-const assistant = { id: "duet", name: "Duet", agent: true }
+const person: Actor = { id: "reader", name: "Reader", kind: "person" }
+const assistant: Actor = { id: "duet", name: "Duet", kind: "agent" }
 const briefs = new Map([["brief-B", "B"], ["brief-D", "D"]])
 const messages: ReadonlyArray<ThreadMessage> = [
-	{ id: "A", author: person, at: "8:28", text: "Plain reply A" },
+	{ id: "A", actor: person, at: "2026-03-12T08:28:00", body: "Plain reply A" },
 	{
 		id: "brief-B",
-		author: assistant,
-		at: "8:29",
-		text: "Original brief B snapshot",
-		onBehalfOf: "Reader",
+		actor: assistant,
+		at: "2026-03-12T08:29:00",
+		body: "Original brief B snapshot",
+		onBehalfOf: person,
 		actions: [{ id: "delete", label: "Delete", tone: "danger" }],
 	},
-	{ id: "C", author: person, at: "8:30", text: "Plain reply C" },
+	{ id: "C", actor: person, at: "2026-03-12T08:30:00", body: "Plain reply C" },
 	{
-		id: "brief-D", author: assistant, at: "8:31", text: "Original brief D snapshot",
+		id: "brief-D", actor: assistant, at: "2026-03-12T08:31:00", body: "Original brief D snapshot",
 		actions: [{ id: "delete", label: "Delete", tone: "danger" }],
 	},
 ]
@@ -57,7 +58,7 @@ export const ThreadBodyHost = Html.component({
 				messages: model.messages,
 				label: "Conversation",
 				agentId: "conversation",
-				pendingAuthor: assistant,
+				pendingActor: assistant,
 			},
 			renderBody: (message) => {
 				const brief = briefs.get(message.id)
@@ -67,10 +68,10 @@ export const ThreadBodyHost = Html.component({
 					props: {
 						id: message.id,
 						title: `Morning Brief ${brief}`,
-						status: "done",
+						status: "succeeded",
 						text: `Delivered brief ${brief}`,
 						sources: [],
-						canRegenerate: false,
+						can: ["stop"],
 					},
 					onEmit: {
 						RequestedGenerate: () => undefined,

@@ -174,7 +174,7 @@ const Page = Html.component({
 	update: {
 		RequestedEditList: ($, { request, item: id, key, value }) =>
 			$.props.refuse
-				? $.evolve({ outcomes: (o) => [...o, { request, refused: "That status isn't in this team's workflow." }] })
+				? $.evolve({ outcomes: (o) => [...o, { _tag: "Refused" as const, request, reason: "That status isn't in this team's workflow." }] })
 				: $.evolve({
 						items: (all) => all.map((i) => (i.id === id ? { ...i, values: { ...i.values, [key]: value } } : i)),
 					}),

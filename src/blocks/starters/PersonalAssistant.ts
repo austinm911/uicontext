@@ -14,11 +14,12 @@ import { Summary } from "../../kit/Summary.ts"
 import { ThreadMessage, ThreadViewWithBodies } from "../../kit/Thread.ts"
 import { color, font, radius, shadow, space } from "../../tokens.stylex.ts"
 import { AgendaEvent, Task, agenda, assistant, brief, initialMessages, person, proposals, tasks } from "./PersonalAssistant.data.ts"
-import { StarterIcon, StarterLink, StarterShell, starter } from "./StarterShell.ts"
+import { StarterIcon, StarterLink, StarterShell, sampleNow, starter, starterClock } from "./StarterShell.ts"
 
 const View = Schema.Literals(["Today", "Conversation", "Tasks", "Approvals"])
 const Target = Schema.Struct({ id: Schema.String, digest: Schema.String, choice: Schema.String })
 const Message = UiSchema.TaggedEnum({
+	Ticked: { now: Schema.String },
 	Navigated: { view: View }, Sent: { text: Schema.String }, Replied: { turn: Schema.Number, text: Schema.String },
 	AnswerRequested: Target.fields, Answered: { ...Target.fields, error: Schema.NullOr(Schema.String) },
 	ToggledTask: { id: Schema.String }, StartedTask: {}, CancelledTask: {}, DraftedTask: { title: Schema.String }, CreatedTask: {},
@@ -77,6 +78,7 @@ const pending: typeof ApprovalState.Type = { _tag: "Pending" }
 export const PersonalAssistantApp = Html.component({
 	name: "PersonalAssistant",
 	model: Schema.Struct({
+		now: Schema.String,
 		view: View, messages: Schema.Array(ThreadMessage), tasks: Schema.Array(Task), agenda: Schema.Array(AgendaEvent),
 		decisions: Schema.Record(Schema.String, ApprovalState), answering: Schema.NullOr(Target), error: Schema.NullOr(Schema.String),
 		turn: Schema.Number, replying: Schema.Boolean, nextTask: Schema.Number, taskDraft: Schema.String, addingTask: Schema.Boolean,
@@ -84,9 +86,11 @@ export const PersonalAssistantApp = Html.component({
 	message: Message,
 	restore: false,
 }).make({
-	init: () => ({ view: "Today", messages: initialMessages, tasks, agenda, decisions: {}, answering: null, error: null,
+	init: () => ({ now: sampleNow, view: "Today", messages: initialMessages, tasks, agenda, decisions: {}, answering: null, error: null,
 		turn: 0, replying: false, nextTask: 1, taskDraft: "", addingTask: false }),
+	subscriptions: () => [starterClock((now) => Message.Ticked({ now }))],
 	update: ($, message) => {
+		if (message._tag === "Ticked") return $.evolve({ now: message.now })
 		switch (message._tag) {
 			case "Navigated": return $.evolve({ view: message.view })
 			case "Sent": {
@@ -94,11 +98,11 @@ export const PersonalAssistantApp = Html.component({
 				if ($.model.replying || text === "") return $.model
 				const turn = $.model.turn + 1
 				return $.evolve({ turn, replying: true, messages: (messages) => [...messages, {
-					id: `person-${turn}`, author: person, at: "Just now", text,
+					id: `person-${turn}`, actor: person, at: $.model.now, body: text,
 				}] }).run(ReplyToAssistant.make({ turn, text, agenda: $.model.agenda, tasks: $.model.tasks }))
 			}
 			case "Replied": return !$.model.replying || message.turn !== $.model.turn ? $.model : $.evolve({ replying: false,
-				messages: (messages) => [...messages, { id: `assistant-${message.turn}`, author: assistant, at: "Just now", text: message.text }],
+				messages: (messages) => [...messages, { id: `assistant-${message.turn}`, actor: assistant, at: $.model.now, body: message.text }],
 			})
 			case "AnswerRequested": {
 				const { id, digest, choice } = message
@@ -113,7 +117,7 @@ export const PersonalAssistantApp = Html.component({
 				if (answer?.id !== id || answer.digest !== digest || answer.choice !== choice) return $.model
 				if (error !== null) return $.evolve({ answering: null, error })
 				return $.evolve({ answering: null,
-					decisions: (decisions) => ({ ...decisions, [id]: { _tag: "Answered", choice, by: person.name, at: "Just now" } }),
+					decisions: (decisions) => ({ ...decisions, [id]: { _tag: "Answered", choice, actor: person, at: $.model.now } }),
 					agenda: (agenda) => id === "prep-time" && choice === "approve"
 						? agenda.map((event) => event.id === "prep" ? { ...event, time: "10:30 AM" } : event) : agenda,
 				})
@@ -135,8 +139,8 @@ export const PersonalAssistantApp = Html.component({
 		const count = proposals.filter(({ id }) => model.decisions[id] === undefined).length
 		const outstanding = model.tasks.filter(({ done }) => !done).length
 		const action = (proposal: typeof proposals[number]) => Approval(h, {
-			key: proposal.id, props: { ...proposal, requester: assistant, state: model.decisions[proposal.id] ?? pending,
-				canAnswer: model.answering === null, whoMayAnswer: model.answering?.id === proposal.id ? "Recording your decision…" : undefined },
+			key: proposal.id, props: { ...proposal, actor: assistant, state: model.decisions[proposal.id] ?? pending,
+				can: model.answering === null ? ["answer"] : [], whoMayAnswer: model.answering?.id === proposal.id ? "Recording your decision…" : undefined },
 			onEmit: ({ choice }) => Message.AnswerRequested({ id: proposal.id, digest: proposal.digest, choice }),
 		})
 		const chat = model.view === "Today" || model.view === "Conversation"
@@ -159,11 +163,11 @@ export const PersonalAssistantApp = Html.component({
 								key: "assistant-viewport", props: { label: "Conversation history", maxHeight: 440 },
 								slots: { content: ThreadViewWithBodies(h, {
 									key: "assistant-thread", props: { messages: model.messages, label: "Assistant conversation", me: person.id,
-										pendingAuthor: model.replying ? assistant : undefined },
+										pendingActor: model.replying ? assistant : undefined },
 									onEmit: () => undefined,
 									slots: { pending: model.replying ? Stream(h, { status: "waiting", text: "", waitingLabel: "Preparing a reply…" }) : undefined },
 									renderBody: (message) => message.id === brief.id ? Summary(h, { key: brief.id, props: {
-										...brief, status: "done", sources: [], canRegenerate: false, canStop: false,
+										...brief, status: "succeeded", sources: [], can: [],
 									} }) : undefined,
 								}) },
 							}),

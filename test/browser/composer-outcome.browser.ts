@@ -3,10 +3,10 @@ import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
+import { Outcome } from "../../src/domain/Outcome.ts"
 import { Composer } from "../../src/kit/Composer.ts"
 import { find, mount, until } from "./harness.ts"
 
-const Outcome = Schema.Struct({ request: Schema.String, refused: Schema.NullOr(Schema.String) })
 const Message = UiSchema.TaggedEnum({
 	Sent: { text: Schema.String, queued: Schema.Boolean, request: Schema.optional(Schema.String) },
 	Refused: {},
@@ -33,13 +33,13 @@ const Host = Html.component({
 			$.evolve({ text, queued, sends: $.model.sends + 1, request: request ?? null, previous: $.model.request }),
 		Refused: ($) => $.model.request === null
 			? $.model
-			: $.evolve({ outcome: { request: $.model.request, refused: "The session is full. Edit your message or try again." } }),
+			: $.evolve({ outcome: { _tag: "Refused", request: $.model.request, reason: "The session is full. Edit your message or try again." } }),
 		Accepted: ($) => $.model.request === null
 			? $.model
-			: $.evolve({ outcome: { request: $.model.request, refused: null } }),
+			: $.evolve({ outcome: { _tag: "Accepted", request: $.model.request } }),
 		AcknowledgedPrevious: ($) => $.model.previous === null
 			? $.model
-			: $.evolve({ outcome: { request: $.model.previous, refused: null } }),
+			: $.evolve({ outcome: { _tag: "Accepted", request: $.model.previous } }),
 	},
 	view: (h, model) =>
 		h.div.attr("style", `color-scheme: ${h.props.scheme}`).children(
@@ -48,7 +48,7 @@ const Host = Html.component({
 					label: "Message the agent",
 					busy: true,
 					attachments: h.props.tracked,
-					submissionOutcome: h.props.tracked ? model.outcome : undefined,
+					outcome: h.props.tracked ? model.outcome : undefined,
 				},
 				onEmit: {
 					Sent: ({ text, queued, request }) => Message.Sent({ text, queued, request }),

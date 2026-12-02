@@ -3,6 +3,7 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { Outcome, refusalOf } from "../domain/Outcome.ts"
 import { buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
@@ -12,18 +13,11 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 // agent is busy, a message is queued instead (where the product queues). When the person can't send
 // (a usage limit, no access), the composer says why instead of failing on send.
 
-/** The app reports whether it accepted a correlated send request. */
-export const ComposerSubmissionOutcome = Schema.Struct({
-	request: Schema.String,
-	refused: Schema.NullOr(Schema.String),
-})
-export type ComposerSubmissionOutcome = typeof ComposerSubmissionOutcome.Type
-
 const ComposerMessage = UiSchema.TaggedEnum({
 	ChangedDraft: { text: Schema.String },
 	ChangedMode: { mode: Schema.String },
 	SubmittedDraft: {},
-	SettledSubmission: { outcome: ComposerSubmissionOutcome },
+	SettledSubmission: { outcome: Outcome },
 	PickedFiles: { names: Schema.Array(Schema.String) },
 })
 
@@ -220,28 +214,31 @@ export const Composer = Html.component({
 		modes: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String }))),
 		/** let the person attach files */
 		attachments: Schema.optional(Schema.Boolean),
-		/** Pass null on the first mount to retain the draft until the app reports a matching result. */
-		submissionOutcome: Schema.optional(Schema.NullOr(ComposerSubmissionOutcome)),
+		/**
+		 * The app's answer to the latest send (`Sent.request`). Pass null on the first mount to keep the
+		 * draft until the app accepts it; a refusal keeps the draft and shows the reason.
+		 */
+		outcome: Schema.optional(Schema.NullOr(Outcome)),
 	}),
 	model: ComposerModel,
 	message: ComposerMessage,
 	events: ComposerEvents,
 	restore: (model, props) => ({
 		...model,
-		submission: props.submissionOutcome === undefined ? undefined : initializeSubmission(),
+		submission: props.outcome === undefined ? undefined : initializeSubmission(),
 	}),
 }).make({
 	init: ($) => ({
 		draft: "",
 		mode: $.props.modes?.[0]?.id ?? null,
 		files: [],
-		submission: $.props.submissionOutcome === undefined ? undefined : initializeSubmission(),
+		submission: $.props.outcome === undefined ? undefined : initializeSubmission(),
 	}),
 	subscriptions: ($) => {
-		const outcome = $.props.submissionOutcome
+		const outcome = $.props.outcome
 		return [
 			ComposerAgent($),
-			outcome != null && outcome.request === $.model.submission?.request &&
+			outcome != null && outcome._tag !== "Pending" && outcome.request === $.model.submission?.request &&
 				Subscription.make("composer-submission", outcome.request, () =>
 					Stream.make(ComposerMessage.SettledSubmission({ outcome })),
 				),
@@ -265,9 +262,9 @@ export const Composer = Html.component({
 		},
 		SettledSubmission: ($, { outcome }) => {
 			const { submission } = $.model
-			if (submission?.request !== outcome.request) return $.model
-			const settled = { ...submission, request: null, refusal: outcome.refused }
-			return outcome.refused === null
+			if (outcome._tag === "Pending" || submission?.request !== outcome.request) return $.model
+			const settled = { ...submission, request: null, refusal: refusalOf(outcome) }
+			return outcome._tag === "Accepted"
 				? $.evolve({ draft: "", files: [], submission: { ...settled, accepted: outcome.request } })
 				: $.evolve({ submission: settled })
 		},

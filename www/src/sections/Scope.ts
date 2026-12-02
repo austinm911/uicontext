@@ -113,7 +113,7 @@ export const ScopeSection = Html.component({
 									{ value: "awake", label: "Always awake", lockedReason: "Needs the Business plan" },
 								],
 								levels: [{ ...org, value: "mention" }, { ...team, value: "auto" }, here(model.participation)],
-								canEdit: true,
+								can: ["edit"],
 							},
 							onEmit: {
 								RequestedInherit: () => Message.SetParticipation({ value: null }),
@@ -132,7 +132,7 @@ export const ScopeSection = Html.component({
 								],
 								levels: [{ ...org, value: "balanced" }, team, here(model.model)],
 								control: "select",
-								canEdit: true,
+								can: ["edit"],
 							},
 							onEmit: {
 								RequestedInherit: () => Message.SetModel({ value: null }),
@@ -153,7 +153,7 @@ export const ScopeSection = Html.component({
 									team,
 									{ id: "design", label: "#design", value: "on" },
 								],
-								canEdit: true,
+								can: ["edit"],
 							},
 						}),
 					),

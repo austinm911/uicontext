@@ -29,7 +29,7 @@ const tools: ToolRulesProps = {
 		{ id: "delete", name: "Delete repositories", mode: "block", lockedReason: "Blocked by your organization" },
 		{ id: "deps", name: "Install dependencies", mode: "ask", unavailable: { block: "Setup needs it" } },
 	],
-	canEdit: true,
+	can: ["edit"],
 	note: "Sending money always asks.",
 }
 
@@ -72,13 +72,13 @@ const plain: PlainRulesProps = {
 	precedence: "Ask first wins over Allow.",
 	maxLength: 40,
 	lists: [
-		{ id: "allow", label: "Allow", limit: 2, rules: [{ id: "a1", text: "Reply in threads", addedBy: "Ana" }] },
+		{ id: "allow", label: "Allow", limit: 2, rules: [{ id: "a1", text: "Reply in threads", actor: { id: "ana", name: "Ana", kind: "person" } }] },
 		{ id: "ask", label: "Ask first", limit: 2, rules: [] },
 	],
 	recent: [
-		{ id: "c1", text: "Post to #general", outcome: "Held for approval", list: "allow", suggestion: "Post in #general" },
+		{ id: "c1", text: "Post to #general", result: "Held for approval", list: "allow", suggestion: "Post in #general" },
 	],
-	canEdit: true,
+	can: ["edit"],
 }
 
 const PlainMessage = UiSchema.TaggedEnum({

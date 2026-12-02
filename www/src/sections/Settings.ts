@@ -60,7 +60,7 @@ export const SettingsPageSection = Html.component({
 	init: () => ({ items: start }),
 	update: {
 		RequestedSwitch: ($, { id, on }) =>
-			$.evolve({ items: (all) => all.map((i) => (i.id === id ? { ...i, on, error: undefined } : i)) }),
+			$.evolve({ items: (all) => all.map((i) => (i.id === id ? { ...i, on, outcome: undefined } : i)) }),
 		RequestedChoice: ($, { id, value }) =>
 			$.evolve({
 				items: (all) =>
@@ -68,8 +68,8 @@ export const SettingsPageSection = Html.component({
 						i.id !== id
 							? i
 							: value === "deep" && all.find((x) => x.id === "exports")?.on !== true
-								? { ...i, error: "Deep needs exports on (a pretend rule)." }
-								: { ...i, value, error: undefined },
+								? { ...i, outcome: { _tag: "Refused", request: id, reason: "Deep needs exports on (a pretend rule)." } }
+								: { ...i, value, outcome: undefined },
 					),
 			}),
 	},

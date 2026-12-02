@@ -9,7 +9,7 @@ import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { timeText } from "./Activity.ts"
-import { Actor } from "./Attribution.ts"
+import { Actor } from "../domain/Actor.ts"
 
 // K-INBOX: the things that changed or wait on the person, each linking to its object. Rows are
 // links (so opening one is a real navigation, middle-click included) in a list with one Tab stop:
@@ -41,7 +41,8 @@ export const InboxItem = Schema.Struct({
 	summary: Schema.String,
 	/** "ENG-12" */
 	prefix: Schema.optional(Schema.String),
-	by: Schema.optional(Actor),
+	/** who did it, shown before the row */
+	actor: Schema.optional(Actor),
 	/** the object's status or kind, before the title */
 	glyph: Schema.optional(Glyph),
 	/** a real link to the object */
@@ -82,6 +83,8 @@ export const InboxProps = Schema.Struct({
 	/** what an empty inbox says: "You're all caught up" */
 	empty: Schema.optional(Schema.String),
 	locale: Schema.optional(Schema.String),
+	/** the time zone times are shown in; the reader's when left out */
+	timeZone: Schema.optional(Schema.String),
 })
 export type InboxProps = typeof InboxProps.Type
 
@@ -499,11 +502,11 @@ export const Inbox = Html.component({
 					h.span
 						.attrs({ "aria-hidden": "true", ...sx(styles.who) })
 						.children(
-							item.by === undefined
+							item.actor === undefined
 								? item.glyph !== undefined && GlyphView(h, item.glyph)
-								: item.by.kind === "person"
-									? Avatar(h, { id: item.by.id, name: item.by.name }, 22)
-									: MARKS[item.by.kind],
+								: item.actor.kind === "person"
+									? Avatar(h, { id: item.actor.id, name: item.actor.name }, 22)
+									: MARKS[item.actor.kind],
 						),
 					h.a
 						.ref(Row.at(item.id))
@@ -520,7 +523,7 @@ export const Inbox = Html.component({
 							h.span
 								.attrs(sx(styles.line))
 								.children(
-									item.by !== undefined && item.glyph !== undefined && GlyphView(h, item.glyph, 14),
+									item.actor !== undefined && item.glyph !== undefined && GlyphView(h, item.glyph, 14),
 									item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
 									h.span.attrs(sx(styles.title, !item.read && styles.titleUnread)).children(item.title),
 								),
@@ -589,8 +592,8 @@ export const Inbox = Html.component({
 							.attrs({ datetime: item.at, ...sx(styles.time) })
 							.children(
 								isSnoozed && item.snoozedUntil !== undefined
-									? `Until ${timeText(item.snoozedUntil, undefined, props.locale)}`
-									: timeText(item.at, props.now, props.locale),
+									? `Until ${timeText(item.snoozedUntil, undefined, props.locale, props.timeZone)}`
+									: timeText(item.at, props.now, props.locale, props.timeZone),
 							),
 						!isSnoozed &&
 							(props.snoozeChoices ?? []).length > 0 &&
@@ -607,7 +610,7 @@ export const Inbox = Html.component({
 										.on("click", InboxMessage.ClickedSnooze({ item: item.id, until: c.until }))
 										.children(
 											c.label,
-											h.span.attrs(sx(styles.choiceWhen)).children(timeText(c.until, undefined, props.locale)),
+											h.span.attrs(sx(styles.choiceWhen)).children(timeText(c.until, undefined, props.locale, props.timeZone)),
 										),
 								),
 							}),

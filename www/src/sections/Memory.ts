@@ -1,7 +1,8 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
-import { MemoryCorrectionOutcome, MemoryEntry, MemoryViewer } from "../../../src/kit/Memory.ts"
+import { Outcome } from "../../../src/domain/Outcome.ts"
+import { MemoryEntry, MemoryViewer } from "../../../src/kit/Memory.ts"
 import { Section } from "../Section.ts"
 
 // K-MEMORY: what the agent remembers in a channel, with one entry it proposed. The section plays
@@ -65,21 +66,21 @@ export const MemorySection = Html.component({
 	model: Schema.Struct({
 		entries: Schema.Array(MemoryEntry),
 		on: Schema.Boolean,
-		correctionOutcome: Schema.NullOr(MemoryCorrectionOutcome),
+		outcome: Schema.NullOr(Outcome),
 	}),
 	message: Message,
 }).make({
-	init: () => ({ entries: seed, on: true, correctionOutcome: null }),
+	init: () => ({ entries: seed, on: true, outcome: null }),
 	update: {
 		Corrected: ($, { entry, text, request, baseRevision }) => {
 			if (request === undefined) return $.model
 			const current = $.model.entries.find((e) => e.id === entry)
 			if (current === undefined || current.readOnly !== undefined || current.revision !== baseRevision) {
-				return $.evolve({ correctionOutcome: { request, refused: "This memory changed. Review the latest version." } })
+				return $.evolve({ outcome: { _tag: "Refused", request, reason: "This memory changed. Review the latest version." } })
 			}
 			return $.evolve({
 				entries: (entries) => entries.map((e) => (e.id === entry ? { ...e, text, revision: request } : e)),
-				correctionOutcome: { request, refused: null },
+				outcome: { _tag: "Accepted", request },
 			})
 		},
 		Forgot: ($, { entry }) => $.evolve({ entries: (es) => es.filter((e) => e.id !== entry) }),
@@ -116,7 +117,7 @@ export const MemorySection = Html.component({
 							count: model.entries.filter((e) => e.state === "remembered" && e.readOnly === undefined).length,
 							description: "Channel notes and pending suggestions are removed for good. Workspace notes stay.",
 						},
-						correctionOutcome: model.correctionOutcome,
+						outcome: model.outcome,
 						empty: {
 							title: "Nothing remembered yet",
 							hint: "Ask the agent to remember something, or teach it in a thread.",

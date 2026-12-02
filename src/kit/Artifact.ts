@@ -23,6 +23,8 @@ import { Prose } from "./Prose.ts"
 //   state (deleted, changed since you opened it, pending edits), and its content: an image, a video,
 //   Markdown, a sandboxed frame for a hosted page, or the `body` slot (K-EDITOR, a table, a chart).
 
+// An artifact's status is the object's own lifecycle (is it there, can it be opened), not an
+// execution: the run that makes it has a RunStatus; this says what the file itself is now.
 export const ArtifactStatus = Schema.Literals(["generating", "ready", "draft", "failed", "blocked", "deleted", "unavailable"])
 export type ArtifactStatus = typeof ArtifactStatus.Type
 
@@ -300,7 +302,8 @@ export const ArtifactCardProps = Schema.Struct({
 	progress: Schema.optional(Schema.Number),
 	/** a thumbnail for the tile */
 	preview: Schema.optional(Schema.Struct({ src: Schema.String, alt: Schema.String })),
-	by: Schema.optional(AttributionData),
+	/** who made it, for whom, and how */
+	attribution: Schema.optional(AttributionData),
 	/** where it was made: a thread, a task, a run */
 	origin: Schema.optional(ArtifactOrigin),
 	actions: Schema.optional(Schema.Array(ArtifactAction)),
@@ -449,7 +452,7 @@ export const ArtifactCard = Html.component({
 					.children(p.notice !== undefined && (status === "failed" || status === "blocked") ? p.notice : word),
 			p.pinned === true && h.span.children("Pinned"),
 			p.detail !== undefined && h.span.children(p.detail),
-			p.by !== undefined && Attribution(h, { ...p.by, compact: true }),
+			p.attribution !== undefined && Attribution(h, { ...p.attribution, compact: true }),
 			p.origin !== undefined &&
 				(p.origin.href === undefined || safeHref(p.origin.href) === undefined
 					? h.span.children(p.origin.label)
@@ -529,7 +532,8 @@ export const ArtifactViewerProps = Schema.Struct({
 	content: Schema.optional(ArtifactContent),
 	/** unsaved edits: Save and Discard show, sent as `RequestedAction` "save" and "discard" */
 	pendingEdits: Schema.optional(Schema.Number),
-	by: Schema.optional(AttributionData),
+	/** who made it, for whom, and how */
+	attribution: Schema.optional(AttributionData),
 	origin: Schema.optional(ArtifactOrigin),
 })
 export type ArtifactViewerProps = typeof ArtifactViewerProps.Type
@@ -717,9 +721,9 @@ export const ArtifactViewer = Html.component({
 						...(p.notice.actions ?? []).map((a, i) => button(a, i === 0 ? "outline" : "ghost")),
 					),
 			content,
-			((p.pendingEdits ?? 0) > 0 || p.by !== undefined || p.origin !== undefined) &&
+			((p.pendingEdits ?? 0) > 0 || p.attribution !== undefined || p.origin !== undefined) &&
 				h.footer.attrs(sx(styles.footer)).children(
-					p.by !== undefined && Attribution(h, { ...p.by, compact: true }),
+					p.attribution !== undefined && Attribution(h, { ...p.attribution, compact: true }),
 					p.origin !== undefined &&
 						(p.origin.href === undefined || safeHref(p.origin.href) === undefined
 							? h.span.attrs(sx(styles.meta)).children(p.origin.label)

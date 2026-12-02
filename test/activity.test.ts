@@ -11,7 +11,7 @@ import {
 	groupEntries,
 	timeText,
 } from "../src/kit/Activity.ts"
-import type { Actor } from "../src/kit/Attribution.ts"
+import type { Actor } from "../src/domain/Actor.ts"
 import { agentPage, run } from "./kitHarness.ts"
 
 // K-ACTIVITY: grouping, wording, relative times, restore, and the server-rendered feed.
@@ -20,18 +20,18 @@ const ada: Actor = { id: "ada", name: "Ada", kind: "person" }
 const agent: Actor = { id: "scout", name: "Scout", kind: "agent" }
 
 const entries: ReadonlyArray<ActivityEntry> = [
-	{ id: "a", by: ada, action: "created the issue", at: "2026-11-29T10:00:00Z" },
-	{ id: "b", by: ada, action: "set the priority to", to: { label: "High" }, at: "2026-11-29T10:03:00Z" },
+	{ id: "a", actor: ada, action: "created the issue", at: "2026-11-29T10:00:00Z" },
+	{ id: "b", actor: ada, action: "set the priority to", to: { label: "High" }, at: "2026-11-29T10:03:00Z" },
 	{
 		id: "c",
-		by: agent,
+		actor: agent,
 		onBehalfOf: ada,
 		via: "team chat",
 		action: "added the label",
 		to: { label: "Bug" },
 		at: "2026-11-29T10:04:00Z",
 	},
-	{ id: "d", by: ada, action: "edited the description", restore: "Restore", at: "2026-11-29T10:05:00Z" },
+	{ id: "d", actor: ada, action: "edited the description", restore: "Restore", at: "2026-11-29T10:05:00Z" },
 ]
 
 describe("Activity", () => {
@@ -62,7 +62,7 @@ describe("Activity", () => {
 	it("renders the newest entries with a way to show earlier ones", async () => {
 		const many = Array.from({ length: 30 }, (_, i): ActivityEntry => ({
 			id: `e${i}`,
-			by: i % 2 === 0 ? ada : agent,
+			actor: i % 2 === 0 ? ada : agent,
 			action: `step ${i}`,
 			at: `2026-11-29T${String(i % 24).padStart(2, "0")}:00:00Z`,
 		}))
@@ -75,9 +75,9 @@ describe("Activity", () => {
 
 	it("renders each newest-first revision with its actor, value, and provenance", async () => {
 		const newest = [
-			{ id: "new", by: ada, action: "changed Status", to: { label: "Done" }, via: "Grid", at: "2026-11-29T10:03:00Z" },
-			{ id: "prior", by: ada, action: "changed Priority", to: { label: "High" }, via: "Grid", at: "2026-11-29T10:02:00Z" },
-			{ id: "old", by: ada, action: "created the record", at: "2026-11-29T10:00:00Z" },
+			{ id: "new", actor: ada, action: "changed Status", to: { label: "Done" }, via: "Grid", at: "2026-11-29T10:03:00Z" },
+			{ id: "prior", actor: ada, action: "changed Priority", to: { label: "High" }, via: "Grid", at: "2026-11-29T10:02:00Z" },
+			{ id: "old", actor: ada, action: "created the record", at: "2026-11-29T10:00:00Z" },
 		]
 		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Activity, {
 			label: "Revision history", entries: newest, shown: 2, order: "newest-first", presentation: "compact",
@@ -102,7 +102,7 @@ describe("Activity", () => {
 	})
 
 	it("reports the newest fifteen entries in the supplied order to the agent", () => run(Effect.gen(function* () {
-		const newest = Array.from({ length: 24 }, (_, i) => ({ id: `e${i}`, by: ada, action: `revision ${i}`, at: "2026-11-29T10:00:00Z" }))
+		const newest = Array.from({ length: 24 }, (_, i) => ({ id: `e${i}`, actor: ada, action: `revision ${i}`, at: "2026-11-29T10:00:00Z" }))
 		const page = yield* agentPage(Activity, { label: "Revisions", entries: newest, order: "newest-first", presentation: "compact" }, ["Activity.*"])
 		const snapshot = yield* page.snapshot()
 		expect(snapshot.components[0].state.latest.map((entry: { id: string }) => entry.id)).toEqual(newest.slice(0, 15).map(({ id }) => id))

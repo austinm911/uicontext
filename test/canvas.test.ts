@@ -74,7 +74,7 @@ describe("WorkflowCanvas", () => {
 				const restricted = {
 					...props,
 					steps: steps.map((step) =>
-						step.id === "a" ? { ...step, canMove: false } : step.id === "b" ? { ...step, canRemove: false } : step,
+						step.id === "a" ? { ...step, can: ["remove" as const] } : step.id === "b" ? { ...step, can: ["move" as const] } : step,
 					),
 				}
 				s.send({ _tag: "ClickedRemove", step: "b" })
@@ -125,8 +125,7 @@ const withLockedSteps = (items: ReadonlyArray<CanvasStep>, lock: "one" | "all" |
 		lock === "all" || (lock === "one" && step.id === "b")
 			? {
 					...step,
-					canMove: false,
-					canRemove: false,
+					can: [],
 					paths: step.paths?.map((path) => ({ ...path, steps: withLockedSteps(path.steps, lock) })),
 				}
 			: step,

@@ -88,7 +88,7 @@ type Cell = {
 	readonly notice?: string | undefined
 }
 const cells: ReadonlyArray<Cell> = [
-	{ name: "Acme Corp", status: "done", result: "Enterprise, logistics" },
+	{ name: "Acme Corp", status: "succeeded", result: "Enterprise, logistics" },
 	{ name: "Bluebird", status: "idle", result: "" },
 	{ name: "Cobalt Labs", status: "streaming", result: "" },
 	{ name: "Dune & Co", status: "stale", result: "Retail" },
@@ -225,10 +225,10 @@ export const InlineAiSection = Html.component({
 												id: `gallery-cell-${index}`,
 												variant: "cell",
 												label: `Industry for ${cell.name}`,
-												status: model.ran.includes(index) ? "done" : cell.status,
+												status: model.ran.includes(index) ? "succeeded" : cell.status,
 												result: model.ran.includes(index) ? "Software" : cell.result,
 												prompt: "The company's industry, in two words",
-												generatedAt: "Generated today",
+												generatedAt: "2026-11-29T10:00:00Z",
 												usage: "Uses 1 credit",
 												notice: cell.notice,
 											},

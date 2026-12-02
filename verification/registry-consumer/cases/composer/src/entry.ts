@@ -1,7 +1,8 @@
 import { UiSchema } from "@effect/ui"
 import { BrowserHost, Html } from "@effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
-import { Composer, ComposerSubmissionOutcome } from "./ui/uicontext/components/kit/Composer.ts"
+import { Outcome } from "./ui/uicontext/components/domain/Outcome.ts"
+import { Composer } from "./ui/uicontext/components/kit/Composer.ts"
 import "./base.css"
 
 const Message = UiSchema.TaggedEnum({
@@ -13,7 +14,7 @@ const App = Html.component({
 	name: "InstalledComposer",
 	model: Schema.Struct({
 		request: Schema.NullOr(Schema.String),
-		outcome: Schema.NullOr(ComposerSubmissionOutcome),
+		outcome: Schema.NullOr(Outcome),
 		text: Schema.String,
 	}),
 	message: Message,
@@ -23,11 +24,15 @@ const App = Html.component({
 		Submitted: ($, { request, text }) => $.evolve({ request, text }),
 		Resolved: ($, { refused }) => $.model.request === null
 			? $.model
-			: $.evolve({ outcome: { request: $.model.request, refused } }),
+			: $.evolve({
+				outcome: refused === null
+					? { _tag: "Accepted", request: $.model.request }
+					: { _tag: "Refused", request: $.model.request, reason: refused },
+			}),
 	},
 	view: (h, model) => h.div.children(
 		Composer(h, {
-			props: { label: "Message", submissionOutcome: model.outcome },
+			props: { label: "Message", outcome: model.outcome },
 			onEmit: {
 				Sent: ({ request, text }) => request === undefined ? undefined : Message.Submitted({ request, text }),
 				Attached: () => undefined,

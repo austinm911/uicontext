@@ -50,25 +50,25 @@ export const ProvenanceSection = Html.component({
 					CiteList(h, { citations }),
 					Attribution(h, {
 						action: "Sent",
-						by: agent,
+						actor: agent,
 						onBehalfOf: ana,
 						approvedBy: ben,
 						at: "2026-11-29T10:00:00Z",
 						href: "#thread",
 						hrefLabel: "Asked in #support",
 					}),
-					Attribution(h, { by: ana, via: "the API" }),
+					Attribution(h, { actor: ana, via: "the API" }),
 					Attribution(h, {
 						action: "Posted",
-						by: { id: "r1", name: "Monday incidents", kind: "routine" },
+						actor: { id: "r1", name: "Monday incidents", kind: "routine" },
 						avatar: true,
 					}),
 					h.div
 						.attrs(sx(gallery.row))
 						.children(
 							h.span.attrs(sx(gallery.label)).children("compact"),
-							Attribution(h, { by: agent, onBehalfOf: ana, compact: true }),
-							Attribution(h, { by: ana, compact: true }),
+							Attribution(h, { actor: agent, onBehalfOf: ana, compact: true }),
+							Attribution(h, { actor: ana, compact: true }),
 							AiMark(h),
 						),
 				),

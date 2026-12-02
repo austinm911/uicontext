@@ -33,7 +33,7 @@ const seed: ReadonlyArray<RunSummary> = [
 		title: "New lead to CRM",
 		status: "running",
 		trigger: "Webhook",
-		requester: "Ada Lovelace",
+		onBehalfOf: { id: "ada", name: "Ada Lovelace", kind: "person" },
 		startedAt: "2026-11-29T15:10:00Z",
 		group: "Version 12",
 		can: ["stop"],

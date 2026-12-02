@@ -7,6 +7,8 @@ import { buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { Tip } from "../Tip.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { Can } from "../domain/Permission.ts"
+import { formatTime } from "../domain/Time.ts"
 import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { InlineDiff } from "./Diff.ts"
 import { Prose } from "./Prose.ts"
@@ -23,6 +25,9 @@ import { Stream } from "./Stream.ts"
 // - `cell`: one table cell or property an AI fills: run, generating, generated (marked as AI), out of
 //   date when its inputs changed, failed, refused, or edited by a person.
 
+// Where a status describes the run that writes the answer, it uses the RunStatus words (waiting,
+// succeeded, failed, refused); the rest are the answer's own life in the document (proposed, kept,
+// discarded, stale, edited) and streaming, which is running with words arriving.
 export const InlineAiStatus = Schema.Literals([
 	/** nothing asked yet: the prompt is open (block), or a run button (cell) */
 	"idle",
@@ -31,7 +36,7 @@ export const InlineAiStatus = Schema.Literals([
 	/** an answer to keep or discard (block) */
 	"proposed",
 	/** generated and in place (cell, or an AI block's content) */
-	"done",
+	"succeeded",
 	"kept",
 	"discarded",
 	"failed",
@@ -69,11 +74,14 @@ export const InlineAiProps = Schema.Struct({
 	notice: Schema.optional(Schema.String),
 	/** what a run costs, said before it runs: "Uses 1 credit" */
 	usage: Schema.optional(Schema.String),
-	/** already formatted: "Generated 2 minutes ago" */
+	/** when it was generated, as an ISO timestamp: "Generated Nov 29, 10:00 AM" */
 	generatedAt: Schema.optional(Schema.String),
-	by: Schema.optional(AttributionData),
-	/** false: shows the answer but can't run, keep or retry (a viewer, a read-only cell) */
-	canRun: Schema.optional(Schema.Boolean),
+	locale: Schema.optional(Schema.String),
+	timeZone: Schema.optional(Schema.String),
+	/** who made it, for whom, and how */
+	attribution: Schema.optional(AttributionData),
+	/** what the viewer may do; without "run" it shows the answer but can't run, keep or retry (a viewer, a read-only cell). Everything when left out. */
+	can: Schema.optional(Can(["run"])),
 	/** the cell's field, for its accessible name */
 	label: Schema.optional(Schema.String),
 })
@@ -117,10 +125,12 @@ export const InlineAiEvents = UiSchema.TaggedEnum({
 })
 
 const running = (s: InlineAiStatus) => s === "waiting" || s === "streaming"
-const allowed = (p: InlineAiProps) => p.canRun !== false
+const allowed = (p: InlineAiProps) => p.can === undefined || p.can.includes("run")
+const generatedText = (p: InlineAiProps) =>
+	p.generatedAt === undefined ? undefined : `Generated ${formatTime(p.generatedAt, p)}`
 const keepOptions = (p: InlineAiProps) => (p.keepOptions !== undefined && p.keepOptions.length > 0 ? p.keepOptions : [{ id: "keep", label: "Keep" }])
 const retryable = (p: InlineAiProps) =>
-	allowed(p) && (p.status === "proposed" || p.status === "failed" || p.status === "done" || p.status === "stale" || p.status === "refused")
+	allowed(p) && (p.status === "proposed" || p.status === "failed" || p.status === "succeeded" || p.status === "stale" || p.status === "refused")
 const excerpt = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text)
 const fingerprint = (text: string) => {
 	let hash = 5381
@@ -437,8 +447,8 @@ type H = Html.H<InlineAiMessage>
 
 const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 	const busy = running(p.status)
-	const showAnswer = busy || p.status === "proposed" || p.status === "done" || ((p.status === "failed" || p.status === "refused") && p.result !== "")
-	const diffable = p.original !== undefined && p.original.trim() !== "" && (p.status === "proposed" || p.status === "done")
+	const showAnswer = busy || p.status === "proposed" || p.status === "succeeded" || ((p.status === "failed" || p.status === "refused") && p.result !== "")
+	const diffable = p.original !== undefined && p.original.trim() !== "" && (p.status === "proposed" || p.status === "succeeded")
 	const presets = p.presets ?? []
 	const canAsk = allowed(p) && !busy && p.status !== "kept" && p.status !== "discarded"
 	const showPresets = canAsk && model.draft === "" && presets.length > 0 && (p.status === "idle" || p.status === "failed")
@@ -503,7 +513,7 @@ const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 						return heading === null ? [button] : [h.div.key(`g:${heading}`).attrs(sx(styles.presetGroup)).children(heading), button]
 					}),
 				),
-			(p.status === "proposed" || p.status === "failed" || p.status === "done" || p.usage !== undefined || p.by !== undefined) &&
+			(p.status === "proposed" || p.status === "failed" || p.status === "succeeded" || p.usage !== undefined || p.attribution !== undefined) &&
 				p.status !== "idle" &&
 				h.div.attrs(sx(styles.footer)).children(
 					p.status === "proposed" &&
@@ -535,8 +545,8 @@ const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 							.attrs({ type: "button", "aria-pressed": model.showDiff ? "true" : "false", ...sx(styles.toggle) })
 							.on("click", InlineAiMessage.ToggledDiff())
 							.children(model.showDiff ? "Hide changes" : "Show changes"),
-					p.by !== undefined && Attribution(h, { ...p.by, compact: true }),
-					p.generatedAt !== undefined && h.span.attrs(sx(styles.meta)).children(p.generatedAt),
+					p.attribution !== undefined && Attribution(h, { ...p.attribution, compact: true }),
+					p.generatedAt !== undefined && h.span.attrs(sx(styles.meta)).children(generatedText(p)),
 					p.usage !== undefined && h.span.attrs(sx(styles.meta)).children(p.usage),
 				),
 			p.status === "idle" && p.usage !== undefined && h.div.attrs(sx(styles.footer)).children(h.span.attrs(sx(styles.meta)).children(p.usage)),
@@ -600,7 +610,7 @@ const cellView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 			default:
 				return [
 					h.span.attrs({ "aria-label": "Generated by AI", title: "Generated by AI", ...sx(styles.cellMark) }).children("✦"),
-					text(p.result, [p.generatedAt, p.prompt === undefined ? undefined : `Prompt: ${p.prompt}`].filter(Boolean).join(" · ") || undefined),
+					text(p.result, [generatedText(p), p.prompt === undefined ? undefined : `Prompt: ${p.prompt}`].filter(Boolean).join(" · ") || undefined),
 					regenerate("Regenerate"),
 				]
 		}

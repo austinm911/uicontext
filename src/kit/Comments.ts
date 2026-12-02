@@ -7,8 +7,10 @@ import { buttonStyle } from "../Button.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { Actor } from "../domain/Actor.ts"
+import { Message } from "../domain/Message.ts"
+import { isSettledOutcome, Outcome, outcomeFor, refusalOf } from "../domain/Outcome.ts"
 import { timeText } from "./Activity.ts"
-import { Actor } from "./Attribution.ts"
 import { Prose } from "./Prose.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
@@ -20,19 +22,13 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 // Threads resolve and reopen; a person edits and deletes their own comments, and deleting is
 // consequential. An agent's reply that is still streaming has a Stop.
 
+/** A comment is a Message (its actor, body, ISO time, and for an agent the person it acted for). */
 export const Comment = Schema.Struct({
-	id: Schema.String,
-	by: Actor,
-	/** Markdown */
-	body: Schema.String,
-	at: Schema.String,
-	edited: Schema.optional(Schema.Boolean),
+	...Message.fields,
 	/** the reader wrote it: they may edit and delete it */
 	mine: Schema.optional(Schema.Boolean),
 	/** an agent is still writing it */
 	streaming: Schema.optional(Schema.Boolean),
-	/** for an agent's comment: the person who asked ("for Ada") */
-	onBehalfOf: Schema.optional(Actor),
 })
 export type Comment = typeof Comment.Type
 
@@ -44,9 +40,6 @@ export const CommentThread = Schema.Struct({
 	comments: Schema.Array(Comment),
 })
 export type CommentThread = typeof CommentThread.Type
-
-export const PostOutcome = Schema.Struct({ request: Schema.String, refused: Schema.NullOr(Schema.String) })
-export type PostOutcome = typeof PostOutcome.Type
 
 export const CommentsProps = Schema.Struct({
 	label: Schema.String,
@@ -60,9 +53,12 @@ export const CommentsProps = Schema.Struct({
 	cannotComment: Schema.optional(Schema.String),
 	/** a box for a new thread at the end; true by default (one running thread, as an issue has) */
 	newThread: Schema.optional(Schema.Boolean),
-	outcomes: Schema.optional(Schema.Array(PostOutcome)),
+	/** the app's answer to each RequestedPost, by its request id */
+	outcomes: Schema.optional(Schema.Array(Outcome)),
 	now: Schema.optional(Schema.String),
 	locale: Schema.optional(Schema.String),
+	/** the time zone times are shown in; the reader's when left out */
+	timeZone: Schema.optional(Schema.String),
 })
 export type CommentsProps = typeof CommentsProps.Type
 
@@ -157,9 +153,9 @@ export const insertMention = (draft: string, caret: number | null | undefined, a
 const findComment = (props: CommentsProps, id: string) =>
 	props.threads.flatMap((t) => t.comments).find((c) => c.id === id)
 
-const livePending = (model: CommentsModel, outcomes: ReadonlyArray<PostOutcome> | undefined) =>
+const livePending = (model: CommentsModel, outcomes: ReadonlyArray<Outcome> | undefined) =>
 	model.pending.filter(
-		(p) => !model.dismissed.includes(p.request) && outcomes?.find((o) => o.request === p.request)?.refused !== null,
+		(p) => !model.dismissed.includes(p.request) && outcomeFor(outcomes, p.request)?._tag !== "Accepted",
 	)
 
 // --- the agent contract ----------------------------------------------------------------------------
@@ -179,7 +175,7 @@ const CommentsAgent = Agent.contract({
 					comments: Schema.Array(
 						Schema.Struct({
 							id: Schema.String,
-							by: Schema.String,
+							actor: Schema.String,
 							agent: Schema.Boolean,
 							body: Schema.String,
 							mine: Schema.Boolean,
@@ -198,8 +194,8 @@ const CommentsAgent = Agent.contract({
 				quote: t.quote ?? null,
 				comments: t.comments.slice(-8).map((c) => ({
 					id: c.id,
-					by: c.by.name,
-					agent: c.by.kind !== "person",
+					actor: c.actor.name,
+					agent: c.actor.kind !== "person",
 					body: c.body.slice(0, 400),
 					mine: c.mine === true,
 				})),
@@ -207,8 +203,8 @@ const CommentsAgent = Agent.contract({
 			mentionable: (props.mentionables ?? []).map((a) => ({ name: a.name, agent: a.kind !== "person" })),
 			cannotComment: props.cannotComment ?? null,
 			refused: model.pending.flatMap((p) => {
-				const refused = props.outcomes?.find((o) => o.request === p.request)?.refused
-				return refused === null || refused === undefined || model.dismissed.includes(p.request) ? [] : [refused]
+				const refused = refusalOf(outcomeFor(props.outcomes, p.request))
+				return refused === null || model.dismissed.includes(p.request) ? [] : [refused]
 			}),
 		}),
 	},
@@ -227,7 +223,7 @@ const CommentsAgent = Agent.contract({
 				!livePending(model, props.outcomes).some(
 					(p) =>
 						p.body === (message.body ?? "").trim() &&
-						props.outcomes?.find((o) => o.request === p.request) === undefined,
+						!isSettledOutcome(outcomeFor(props.outcomes, p.request)),
 				),
 		},
 		EditedComment: {
@@ -472,7 +468,7 @@ export const Comments = Html.component({
 		const actors = props.mentionables ?? []
 		// posts the app answered with a comment are done; refusals stay until dismissed
 		const pending = model.pending
-			.filter((p) => props.outcomes?.find((o) => o.request === p.request)?.refused !== null)
+			.filter((p) => outcomeFor(props.outcomes, p.request)?._tag !== "Accepted")
 			.slice(-20)
 
 		const post = (thread: string | null, text: string) => {
@@ -600,9 +596,9 @@ export const Comments = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const actors = props.mentionables ?? []
-		const outcomeOf = (request: string) => props.outcomes?.find((o) => o.request === request)
+		const outcomeOf = (request: string) => outcomeFor(props.outcomes, request)
 		const shownPending = model.pending.filter(
-			(p) => !model.dismissed.includes(p.request) && outcomeOf(p.request)?.refused !== null,
+			(p) => !model.dismissed.includes(p.request) && outcomeOf(p.request)?._tag !== "Accepted",
 		)
 
 		const bodyView = (text: string) =>
@@ -633,26 +629,26 @@ export const Comments = Html.component({
 
 		const commentView = (comment: Comment) => {
 			const editing = model.editing?.comment === comment.id
-			const agentLike = comment.by.kind !== "person"
+			const agentLike = comment.actor.kind !== "person"
 			return h.article
 				.key(comment.id)
-				.attrs({ "aria-label": `${comment.by.name}'s comment`, ...sx(stylex.defaultMarker(), styles.comment) })
+				.attrs({ "aria-label": `${comment.actor.name}'s comment`, ...sx(stylex.defaultMarker(), styles.comment) })
 				.children(
 					h.span
 						.attrs({ "aria-hidden": "true", ...sx(styles.markSlot) })
 						.children(
 							agentLike
-								? h.span.attrs(sx(styles.agentName)).children(MARKS[comment.by.kind])
-								: Avatar(h, { id: comment.by.id, name: comment.by.name }, 24),
+								? h.span.attrs(sx(styles.agentName)).children(MARKS[comment.actor.kind])
+								: Avatar(h, { id: comment.actor.id, name: comment.actor.name }, 24),
 						),
 					h.div.attrs(sx(styles.main)).children(
 						h.div.attrs(sx(styles.head)).children(
-							h.span.attrs(sx(styles.name, agentLike && styles.agentName)).children(comment.by.name),
+							h.span.attrs(sx(styles.name, agentLike && styles.agentName)).children(comment.actor.name),
 							comment.onBehalfOf !== undefined &&
 								h.span.attrs(sx(styles.meta)).children(`for ${comment.onBehalfOf.name}`),
 							h.time
 								.attrs({ datetime: comment.at, ...sx(styles.meta) })
-								.children(timeText(comment.at, props.now, props.locale)),
+								.children(timeText(comment.at, props.now, props.locale, props.timeZone)),
 							comment.edited === true && h.span.attrs(sx(styles.meta)).children("(edited)"),
 							comment.mine === true &&
 								!editing &&
@@ -719,8 +715,8 @@ export const Comments = Html.component({
 			const refused = model.pending
 				.filter((p) => p.thread === box && !model.dismissed.includes(p.request))
 				.flatMap((p) => {
-					const sentence = outcomeOf(p.request)?.refused
-					return sentence === null || sentence === undefined ? [] : [{ request: p.request, sentence }]
+					const sentence = refusalOf(outcomeOf(p.request))
+					return sentence === null ? [] : [{ request: p.request, sentence }]
 				})
 			return h.form
 				.key(`box:${box}`)
@@ -830,7 +826,7 @@ export const Comments = Html.component({
 		const open = props.threads.filter((t) => t.resolved !== true)
 		const resolved = props.threads.filter((t) => t.resolved === true)
 		const threadView = (thread: CommentThread) => {
-			const posting = shownPending.filter((p) => p.thread === thread.id && outcomeOf(p.request) === undefined)
+			const posting = shownPending.filter((p) => p.thread === thread.id && !isSettledOutcome(outcomeOf(p.request)))
 			if (thread.resolved === true) {
 				return h.section
 					.key(thread.id)
@@ -871,7 +867,7 @@ export const Comments = Html.component({
 				)
 		}
 
-		const newPosting = shownPending.filter((p) => p.thread === NEW && outcomeOf(p.request) === undefined)
+		const newPosting = shownPending.filter((p) => p.thread === NEW && !isSettledOutcome(outcomeOf(p.request)))
 		return h.div.attrs({ role: "region", "aria-label": props.label, ...sx(styles.root) }).children(
 			h.div
 				.attrs({ "aria-live": "polite", ...sx(styles.live) })

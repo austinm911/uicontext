@@ -1,6 +1,7 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "../Button.ts"
+import type { Actor } from "../domain/Actor.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, space } from "../tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
@@ -11,7 +12,9 @@ import { Prose } from "./Prose.ts"
 //
 //   Stream(h, { status: "streaming", text: frames.join(""), onStop: Msg.ClickedStop() })
 
-export type StreamStatus = "waiting" | "streaming" | "done" | "stopped" | "failed"
+// A reply is a run, so it ends in RunStatus's words (succeeded, stopped, failed); "streaming" is the one
+// state of its own: running, with text arriving.
+export type StreamStatus = "waiting" | "streaming" | "succeeded" | "stopped" | "failed"
 
 const styles = stylex.create({
 	message: { display: "flex", flexDirection: "column", gap: space.sm },
@@ -39,7 +42,7 @@ export interface StreamOptions<M> {
 	/** shown while nothing has arrived yet */
 	readonly waitingLabel?: string
 	/** for "stopped": who stopped it */
-	readonly stoppedBy?: string
+	readonly stoppedBy?: Actor
 	/** for "failed": why, in a sentence */
 	readonly failure?: string
 	/** send to stop it; omit when this person can't stop it */
@@ -50,7 +53,7 @@ export const Stream = <M>(h: Html.H<M>, options: StreamOptions<M>) => {
 	const running = options.status === "waiting" || options.status === "streaming"
 	const end =
 		options.status === "stopped"
-			? `Stopped${options.stoppedBy === undefined ? "" : ` by ${options.stoppedBy}`}`
+			? `Stopped${options.stoppedBy === undefined ? "" : ` by ${options.stoppedBy.name}`}`
 			: options.status === "failed"
 				? `Failed${options.failure === undefined ? "" : `: ${options.failure}`}`
 				: null

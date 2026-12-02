@@ -97,9 +97,9 @@ export const DetailSection = Html.component({
 												key !== "estimate" ? (i.values.points ?? null) : typeof value === "number" ? value * 2 : null,
 										},
 									},
-						outcomes: (o) => [...o.slice(-20), { request, refused: null }],
+						outcomes: (o) => [...o.slice(-20), { _tag: "Accepted" as const, request }],
 					})
-				: $.evolve({ outcomes: (o) => [...o.slice(-20), { request, refused }] }),
+				: $.evolve({ outcomes: (o) => [...o.slice(-20), { _tag: "Refused" as const, request, reason: refused }] }),
 		RequestedActionDetail: ($, { action }) =>
 			action === "restore" ? $.evolve({ state: "normal", ran: "Restored" }) : $.evolve({ ran: `Requested: ${action}` }),
 		ClickedDetailState: ($, { state }) => $.evolve({ state }),

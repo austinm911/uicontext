@@ -1,4 +1,5 @@
 import * as Agent from "../agent/Agent.ts"
+import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
@@ -26,8 +27,11 @@ export const SettingItem = Schema.Struct({
 	value: Schema.optional(Schema.String),
 	/** why it can't change here; absent when it can */
 	readOnly: Schema.optional(Schema.String),
-	pending: Schema.optional(Schema.Boolean),
-	error: Schema.optional(Schema.String),
+	/**
+	 * the app's answer to this row's last request (`RequestedSwitch` or `RequestedChoice`; its request
+	 * id is the row's id). Pending marks the row busy; a refusal shows its reason under it.
+	 */
+	outcome: Schema.optional(Outcome),
 })
 export type SettingItem = typeof SettingItem.Type
 
@@ -54,7 +58,7 @@ const valueOf = (item: SettingItem): string =>
 	item.options === undefined ? (item.on === true ? "on" : "off") : (item.value ?? "")
 
 const editable = (props: SettingListProps, item: SettingItem | undefined) =>
-	props.readOnly === undefined && item !== undefined && item.readOnly === undefined && item.pending !== true
+	props.readOnly === undefined && item !== undefined && item.readOnly === undefined && pendingOf(item.outcome) === null
 
 const targetOf = (props: SettingListProps, id: string) => {
 	const item = props.items.find((i) => i.id === id)
@@ -77,7 +81,7 @@ const problem = (props: SettingListProps, id: string, kind: "switch" | "choice",
 
 const settledAt = (props: SettingListProps, id: string, value: string) => {
 	const item = props.items.find((i) => i.id === id)
-	return item === undefined || (valueOf(item) === value && item.pending !== true) || item.error !== undefined
+	return item === undefined || (valueOf(item) === value && pendingOf(item.outcome) === null) || refusalOf(item.outcome) !== null
 }
 
 /** Agents read each row and can change one; it's consequential and names the row's current value. */
@@ -237,7 +241,8 @@ export const SettingList = Html.component({
 						.filter((s) => s !== "")
 						.join(" ")
 					const described = describedBy === "" ? undefined : describedBy
-					const busy = item.pending === true ? "true" : undefined
+					const busy = pendingOf(item.outcome) !== null ? "true" : undefined
+					const refusal = refusalOf(item.outcome)
 					return h.li
 						.key(item.id)
 						.attrs(sx(styles.row))
@@ -252,7 +257,7 @@ export const SettingList = Html.component({
 										h.p.attrs({ id: `${id}-o`, ...sx(styles.whenOff) }).children(item.whenOff),
 									item.readOnly !== undefined &&
 										h.p.attrs({ id: `${id}-r`, ...sx(styles.readOnly) }).children(item.readOnly),
-									item.error !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(item.error),
+									refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusal),
 								),
 							item.options === undefined
 								? h.input

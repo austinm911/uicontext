@@ -3,6 +3,7 @@ import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
+import { Outcome } from "../../src/domain/Outcome.ts"
 import { MemoryViewer } from "../../src/kit/Memory.ts"
 import { sx } from "../../src/Sx.ts"
 import { scheme } from "../../src/themes.stylex.ts"
@@ -14,7 +15,6 @@ const Correction = Schema.Struct({
 	request: Schema.optional(Schema.String),
 	baseRevision: Schema.optional(Schema.String),
 })
-const Outcome = Schema.Struct({ request: Schema.String, refused: Schema.NullOr(Schema.String) })
 const Message = UiSchema.TaggedEnum({
 	Correction: Correction.fields,
 	CompetingEdit: {},
@@ -44,9 +44,9 @@ const Host = Html.component({
 			$.evolve({ corrections: (all) => [...all, { entry, text, request, baseRevision }] }),
 		CompetingEdit: ($) => $.evolve({ entryText: "Competing note", revision: "revision-two" }),
 		StaleSuccess: ($) =>
-			$.evolve({ outcome: { request: $.model.corrections.at(-2)?.request ?? "old-request", refused: null } }),
+			$.evolve({ outcome: { _tag: "Accepted", request: $.model.corrections.at(-2)?.request ?? "old-request" } }),
 		Refused: ($) =>
-			$.evolve({ outcome: { request: $.model.corrections.at(-1)?.request ?? "", refused: "This memory changed." } }),
+			$.evolve({ outcome: { _tag: "Refused", request: $.model.corrections.at(-1)?.request ?? "", reason: "This memory changed." } }),
 		Accepted: ($) => {
 			const correction = $.model.corrections.at(-1)
 			return correction?.request === undefined
@@ -54,7 +54,7 @@ const Host = Html.component({
 				: $.evolve({
 						entryText: correction.text,
 						revision: "revision-three",
-						outcome: { request: correction.request, refused: null },
+						outcome: { _tag: "Accepted", request: correction.request },
 					})
 		},
 		Reset: ($) => $.evolve({ resets: (count) => count + 1 }),
@@ -76,7 +76,7 @@ const Host = Html.component({
 						: [{ id: "note", text: model.entryText, state: "remembered", revision: model.revision }],
 					can: ["correct", "reset"],
 					timeZone: "UTC",
-					correctionOutcome: model.outcome,
+					outcome: model.outcome,
 					resetScope: { count: 26 },
 				},
 				onEmit: {

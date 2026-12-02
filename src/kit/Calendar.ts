@@ -3,10 +3,10 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { Item, Property } from "../domain/Record.ts"
 import { sx } from "../Sx.ts"
 import { color, font, radius, space } from "../tokens.stylex.ts"
 import { titleOf } from "./Gallery.ts"
-import { Item, Property } from "./Property.ts"
 import { Empty } from "./States.ts"
 
 // K-CALENDAR: records on a month of days, by a date field (a database's calendar view). The month is

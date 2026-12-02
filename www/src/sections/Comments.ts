@@ -1,8 +1,9 @@
 import { Command, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Effect, Schema } from "effect"
-import type { Actor } from "../../../src/kit/Attribution.ts"
-import { Comments, CommentThread, PostOutcome } from "../../../src/kit/Comments.ts"
+import type { Actor } from "../../../src/domain/Actor.ts"
+import { Outcome } from "../../../src/domain/Outcome.ts"
+import { Comments, CommentThread } from "../../../src/kit/Comments.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 
@@ -20,13 +21,13 @@ const threads: ReadonlyArray<CommentThread> = [
 		comments: [
 			{
 				id: "c1",
-				by: alan,
+				actor: alan,
 				body: "Exports over 1,000 rows lose the last one. **Paging** is off by one, I think.",
 				at: "2026-11-29T09:10:00Z",
 			},
 			{
 				id: "c2",
-				by: ada,
+				actor: ada,
 				body: "Confirmed with a 1,001-row view. @Alan Turing can you take it?",
 				at: "2026-11-29T09:40:00Z",
 				mine: true,
@@ -38,13 +39,13 @@ const threads: ReadonlyArray<CommentThread> = [
 		id: "t2",
 		quote: "the writer is fine",
 		comments: [
-			{ id: "c3", by: alan, body: "Are we sure? CSV escaping changed last week.", at: "2026-11-29T10:05:00Z" },
+			{ id: "c3", actor: alan, body: "Are we sure? CSV escaping changed last week.", at: "2026-11-29T10:05:00Z" },
 		],
 	},
 	{
 		id: "t3",
 		resolved: true,
-		comments: [{ id: "c4", by: ada, body: "Is this a duplicate of ENG-2?", at: "2026-11-28T16:00:00Z", mine: true }],
+		comments: [{ id: "c4", actor: ada, body: "Is this a duplicate of ENG-2?", at: "2026-11-28T16:00:00Z", mine: true }],
 	},
 ]
 
@@ -88,7 +89,7 @@ export const CommentsSection = Html.component({
 	name: "CommentsSection",
 	model: Schema.Struct({
 		threads: Schema.Array(CommentThread),
-		outcomes: Schema.Array(PostOutcome),
+		outcomes: Schema.Array(Outcome),
 		seq: Schema.Number,
 	}),
 	message: Message,
@@ -99,16 +100,16 @@ export const CommentsSection = Html.component({
 		CompletedPost: ($, { request, thread, body, mentions }) => {
 			if (body.toLowerCase().includes("secret")) {
 				return $.evolve({
-					outcomes: (o) => [...o.slice(-20), { request, refused: "Comments can't contain secrets; use the vault." }],
+					outcomes: (o) => [...o.slice(-20), { _tag: "Refused" as const, request, reason: "Comments can't contain secrets; use the vault." }],
 				})
 			}
 			const id = `c${$.model.seq}`
-			const comment = { id, by: ada, body, at: "2026-11-29T11:59:00Z", mine: true }
+			const comment = { id, actor: ada, body, at: "2026-11-29T11:59:00Z", mine: true }
 			const target = thread ?? `t${$.model.seq}`
 			const reply = mentions.includes("scout")
 			const next = $.evolve({
 				seq: (s) => s + 2,
-				outcomes: (o) => [...o.slice(-20), { request, refused: null }],
+				outcomes: (o) => [...o.slice(-20), { _tag: "Accepted" as const, request }],
 				threads: (all) => {
 					const withComment =
 						thread === null
@@ -123,7 +124,7 @@ export const CommentsSection = Html.component({
 												...t.comments,
 												{
 													id: `c${$.model.seq + 1}`,
-													by: scout,
+													actor: scout,
 													onBehalfOf: ada,
 													body: "Looking at the paging code in `export/rows.ts`…",
 													at: "2026-11-29T11:59:30Z",

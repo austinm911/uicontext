@@ -108,9 +108,9 @@ export const TimelineSection = Html.component({
 			refused === null
 				? $.evolve({
 						items: (all) => all.map((i) => (i.id === item ? { ...i, values: { ...i.values, [key]: value } } : i)),
-						outcomes: (o) => [...o.slice(-20), { request, refused: null }],
+						outcomes: (o) => [...o.slice(-20), { _tag: "Accepted" as const, request }],
 					})
-				: $.evolve({ outcomes: (o) => [...o.slice(-20), { request, refused }] }),
+				: $.evolve({ outcomes: (o) => [...o.slice(-20), { _tag: "Refused" as const, request, reason: refused }] }),
 		ChoseScale: ($, { scale }) => $.evolve({ scale }),
 		ToggledMany: ($) =>
 			$.evolve({

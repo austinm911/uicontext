@@ -3,6 +3,9 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { Actor } from "../domain/Actor.ts"
+import { RunStatus } from "../domain/Run.ts"
+import { formatTime } from "../domain/Time.ts"
 import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { Avatar } from "../Glyph.ts"
@@ -13,7 +16,7 @@ import { Empty } from "./States.ts"
 import { StatusBadge, VisuallyHidden } from "./Status.ts"
 
 // K-AUDIT: a filterable record of agent and admin actions: when, who (and for whom), what, where,
-// and how it ended (done, failed, refused or held, with the reason).
+// and how it ended (succeeded, failed, refused or held, with the reason).
 //
 // - `AuditLog`: a native <table> with native select filters, "Load more", and an optional action
 //   per row ("End session"). Filters are controlled: the app owns the selection, so it can query
@@ -21,15 +24,21 @@ import { StatusBadge, VisuallyHidden } from "./Status.ts"
 //
 // Entries are what the app chose to record. Never put request bodies or secrets in them.
 
-export const AuditActorKind = Schema.Literals(["person", "agent", "routine", "integration", "system"])
+/**
+ * How an entry's action ended. An action is an execution, so it speaks the run status words; "info"
+ * is the one extra: an entry that records a fact (a setting was read, a policy applied) rather than
+ * something that ran.
+ */
+export const AuditStatus = Schema.Literals([...RunStatus.literals, "info"])
+export type AuditStatus = typeof AuditStatus.Type
 
 export const AuditEntry = Schema.Struct({
 	id: Schema.String,
 	/** ISO timestamp */
 	at: Schema.String,
-	actor: Schema.Struct({ id: Schema.String, name: Schema.String, kind: AuditActorKind }),
+	actor: Actor,
 	/** the person an agent or routine acted for */
-	onBehalfOf: Schema.optional(Schema.String),
+	onBehalfOf: Schema.optional(Actor),
 	/** the way in: "MCP", "the API", "a routine" */
 	via: Schema.optional(Schema.String),
 	/** what happened, as a phrase: "Posted a reply", "Changed the spend limit" */
@@ -40,8 +49,9 @@ export const AuditEntry = Schema.Struct({
 	target: Schema.optional(Schema.Struct({ label: Schema.String, href: Schema.optional(Schema.String) })),
 	/** where: "#design", "Q3 plan", "api.example.com" */
 	place: Schema.optional(Schema.String),
-	outcome: Schema.Struct({
-		kind: Schema.Literals(["done", "failed", "refused", "held", "running", "info"]),
+	result: Schema.Struct({
+		/** held for approval is "waiting" */
+		status: AuditStatus,
 		/** replaces the default word: "Approved by Ben", "Forwarded" */
 		label: Schema.optional(Schema.String),
 		/** why: "Outside the allowed hosts", "Over the spend limit" */
@@ -59,7 +69,7 @@ export const AuditFilter = Schema.Struct({
 	/** "Person", "Kind", "Channel", "Outcome" */
 	label: Schema.String,
 	/** which part of an entry it matches */
-	field: Schema.Literals(["actor", "actorKind", "kind", "place", "outcome"]),
+	field: Schema.Literals(["actor", "actorKind", "kind", "place", "status"]),
 	options: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
 })
 export type AuditFilter = typeof AuditFilter.Type
@@ -110,7 +120,7 @@ const fieldOf = (entry: AuditEntry, f: AuditFilter["field"]): string | undefined
 		case "place":
 			return entry.place
 		default:
-			return entry.outcome.kind
+			return entry.result.status
 	}
 }
 
@@ -127,30 +137,29 @@ export const filterAudit = (
 		}),
 	)
 
-const outcomeWords: Record<AuditEntry["outcome"]["kind"], { readonly label: string; readonly tone: Tone }> = {
-	done: { label: "Done", tone: "success" },
-	failed: { label: "Failed", tone: "danger" },
-	refused: { label: "Refused", tone: "warning" },
-	held: { label: "Held", tone: "info" },
+// an audit log's own words for each status: a finished action is "Done", one awaiting approval "Held"
+const statusWords: Record<AuditStatus, { readonly label: string; readonly tone: Tone }> = {
+	queued: { label: "Queued", tone: "neutral" },
 	running: { label: "Running", tone: "accent" },
+	waiting: { label: "Held", tone: "info" },
+	succeeded: { label: "Done", tone: "success" },
+	failed: { label: "Failed", tone: "danger" },
+	stopped: { label: "Stopped", tone: "neutral" },
+	skipped: { label: "Skipped", tone: "neutral" },
+	refused: { label: "Refused", tone: "warning" },
 	info: { label: "Recorded", tone: "neutral" },
 }
 
 /** "Nov 29, 4:02 PM", in the reader's time zone. */
-export const auditTime = (iso: string, timeZone?: string, locale?: string) => {
-	const options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }
-	if (timeZone !== undefined) {
-		options.timeZone = timeZone
-	}
-	return new Intl.DateTimeFormat(locale, options).format(new Date(iso))
-}
+export const auditTime = (iso: string, timeZone?: string, locale?: string) =>
+	formatTime(iso, { locale, timeZone }, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
 
 const entryOf = (props: AuditLogProps, id: string) => props.entries.find((e) => e.id === id)
 const selectedOf = (props: AuditLogProps) => props.selected ?? {}
 const SNAPSHOT_ROWS = 15
 
 /**
- * Agents read the latest entries (who, for whom, what, where, outcome), change filters, and load
+ * Agents read the latest entries (who, for whom, what, where, result), change filters, and load
  * more. A row action (ending a session) is consequential by default, naming the entry.
  */
 const AuditLogAgent = Agent.contract({
@@ -173,7 +182,7 @@ const AuditLogAgent = Agent.contract({
 					action: Schema.String,
 					target: Schema.NullOr(Schema.String),
 					place: Schema.NullOr(Schema.String),
-					outcome: Schema.String,
+					result: Schema.String,
 					reason: Schema.NullOr(Schema.String),
 					rowAction: Schema.NullOr(Schema.String),
 				}),
@@ -188,12 +197,12 @@ const AuditLogAgent = Agent.contract({
 				at: e.at,
 				actor: e.actor.name,
 				actorKind: e.actor.kind,
-				onBehalfOf: e.onBehalfOf ?? null,
+				onBehalfOf: e.onBehalfOf?.name ?? null,
 				action: e.action,
 				target: e.target?.label ?? null,
 				place: e.place ?? null,
-				outcome: e.outcome.label ?? outcomeWords[e.outcome.kind].label,
-				reason: e.outcome.reason ?? null,
+				result: e.result.label ?? statusWords[e.result.status].label,
+				reason: e.result.reason ?? null,
 				rowAction: e.rowAction ?? null,
 			})),
 		}),
@@ -221,13 +230,13 @@ const AuditLogAgent = Agent.contract({
 			enabled: (_model, props) => props.hasMore === true && props.loadingMore !== true,
 		},
 		ClickedRowAction: {
-			description: "Take an entry's row action (its rowAction, such as ending a session). Target: { id, rowAction, outcome }.",
+			description: "Take an entry's row action (its rowAction, such as ending a session). Target: { id, rowAction, result }.",
 			consequential: (_model, props) => props.rowActionConsequential !== false,
 			targetOf: (_model, props, message: { readonly id: string }) => {
 				const e = entryOf(props, message.id)
 				return e === undefined
 					? null
-					: { id: e.id, rowAction: e.rowAction ?? null, outcome: e.outcome.label ?? outcomeWords[e.outcome.kind].label }
+					: { id: e.id, rowAction: e.rowAction ?? null, result: e.result.label ?? statusWords[e.result.status].label }
 			},
 			enabled: (_model, props) => props.entries.some((e) => e.rowAction !== undefined),
 			check: (_model, props, message: { readonly id: string }) =>
@@ -402,7 +411,7 @@ export const AuditLog = Html.component({
 								),
 								h.tbody.children(
 									...props.entries.map((e, i) => {
-										const words = outcomeWords[e.outcome.kind]
+										const words = statusWords[e.result.status]
 										const td = sx(styles.td, i === last && styles.lastRow)
 										return h.tr.key(e.id).children(
 											h.td.attrs(td).children(
@@ -422,7 +431,7 @@ export const AuditLog = Html.component({
 																.attrs(sx(styles.sub))
 																.children(
 																	[
-																		e.onBehalfOf === undefined ? undefined : `for ${e.onBehalfOf}`,
+																		e.onBehalfOf === undefined ? undefined : `for ${e.onBehalfOf.name}`,
 																		e.via === undefined ? undefined : `via ${e.via}`,
 																	]
 																		.filter((p) => p !== undefined)
@@ -447,9 +456,9 @@ export const AuditLog = Html.component({
 												h.div
 													.attrs(sx(styles.outcome))
 													.children(
-														StatusBadge(h, { tone: words.tone, label: e.outcome.label ?? words.label }),
-														e.outcome.reason !== undefined &&
-															h.span.attrs(sx(styles.reason)).children(e.outcome.reason),
+														StatusBadge(h, { tone: words.tone, label: e.result.label ?? words.label }),
+														e.result.reason !== undefined &&
+															h.span.attrs(sx(styles.reason)).children(e.result.reason),
 													),
 											),
 											hasRowActions &&

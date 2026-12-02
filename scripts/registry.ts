@@ -96,7 +96,11 @@ const sourceFiles = readdirSync("src", { recursive: true, withFileTypes: true })
 const items = Object.values(catalog).flatMap((group) =>
 	Object.entries(group).map(([name, [title, description, ...roots]]) => makeItem(name, title, description, roots)),
 )
-items.push(makeItem("all", "Full UI Kit", "Every UiContext component, theme, and helper.", ["registry/button.ts", ...sourceFiles]))
+// The domain's schemas (actors, records, messages, run status, outcomes, permissions, time). Every
+// item that imports one installs the file with it; this item installs them all on their own.
+const domainFiles = sourceFiles.filter((path) => path.startsWith("src/domain/"))
+items.push(makeItem("domain", "Domain", "The shared schemas every piece speaks: actors, records, messages, run status, outcomes, permissions and time.", domainFiles))
+items.push(makeItem("all","Full UI Kit", "Every UiContext component, theme, and helper.", ["registry/button.ts", ...sourceFiles]))
 items.push(...Object.entries(blocks).map(([name, { title, description, source }]) =>
 	makeItem(name, title, description, [source], "registry:block"),
 ))

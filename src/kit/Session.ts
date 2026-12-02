@@ -5,6 +5,7 @@ import { Effect, Option, Redacted, Schema } from "effect"
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { AsyncResult } from "effect/reactivity"
 import { buttonStyle } from "../Button.ts"
+import { ActorKind, Member } from "../domain/Actor.ts"
 import { Field, field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
 import { color, font, space } from "../tokens.stylex.ts"
@@ -22,12 +23,14 @@ import { color, font, space } from "../tokens.stylex.ts"
 /** Refreshed whenever the session changes: sign-in, sign-up, sign-out. */
 export const SessionTag = Query.Tag("session")
 
+/**
+ * The signed-in Member, as /api/auth/me sends it. The route sends no `kind`: whoever signs in is a
+ * person, so it decodes to "person" and the result is an Actor like any other.
+ */
 export const SignedInMember = Schema.Struct({
-	id: Schema.String,
-	name: Schema.String,
+	...Member.fields,
+	kind: ActorKind.pipe(Schema.withDecodingDefaultKey(Effect.succeed("person" as const))),
 	email: Schema.String,
-	/** the app's own role code ("owner", "admin", "member", …) */
-	role: Schema.String,
 })
 export type SignedInMember = typeof SignedInMember.Type
 

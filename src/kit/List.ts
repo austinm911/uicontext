@@ -5,6 +5,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
+import { Outcome } from "../domain/Outcome.ts"
+import { Item, Property, Sort, Value } from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
 import { EmptyState } from "../Layout.ts"
 import { sx } from "../Sx.ts"
@@ -19,21 +21,16 @@ import {
 	groupItems,
 	inputText,
 	invalidValue,
-	Item,
-	ItemAction,
 	isEmpty,
-	Outcome,
+	ItemAction,
 	parseInput,
-	Property,
 	prunePending,
 	readValue,
 	refusals,
 	sameValue,
 	shownEdit,
-	Sort,
-	TITLE,
 	sortItems,
-	Value,
+	TITLE,
 	ValueView,
 } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"

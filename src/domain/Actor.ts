@@ -1,0 +1,30 @@
+import { Schema } from "effect"
+
+// Actor: whoever did something. One shape everywhere a thing is authored or performed: a comment's
+// author, an activity entry, an audit row, a thread message, an approval's requester and answerer.
+// The field that holds it is always `actor`; an agent acting for a person also carries
+// `onBehalfOf`, another Actor.
+
+export const ActorKind = Schema.Literals(["person", "agent", "routine", "integration", "system"])
+export type ActorKind = typeof ActorKind.Type
+
+export const Actor = Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+	kind: ActorKind,
+	/** a page about them, or the run, routine or integration */
+	href: Schema.optional(Schema.String),
+})
+export type Actor = typeof Actor.Type
+
+/** True for anything that isn't a person: agents, routines, integrations and the system. */
+export const isAgentLike = (actor: Pick<Actor, "kind">) => actor.kind !== "person"
+
+/** Someone (a person or an agent account) who belongs to a workspace, with the app's role code. */
+export const Member = Schema.Struct({
+	...Actor.fields,
+	email: Schema.optional(Schema.String),
+	/** the app's own role code ("owner", "admin", "member", …) */
+	role: Schema.String,
+})
+export type Member = typeof Member.Type

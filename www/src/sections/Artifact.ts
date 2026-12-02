@@ -16,8 +16,8 @@ const actions: ReadonlyArray<ArtifactAction> = [
 	{ id: "delete", label: "Delete", consequential: true, tone: "danger" },
 ]
 
-const by = {
-	by: { id: "a1", name: "Research agent", kind: "agent" as const },
+const attribution = {
+	actor: { id: "a1", name: "Research agent", kind: "agent" as const },
 	onBehalfOf: { id: "u1", name: "Ana", kind: "person" as const },
 }
 
@@ -73,7 +73,7 @@ export const ArtifactSection = Html.component({
 							title: "Q3 board deck",
 							href: "#deck",
 							detail: "12 slides",
-							by,
+							attribution,
 							origin: { label: "From: Board prep", href: "#task" },
 							actions,
 							status: model.deleted ? "deleted" : "ready",
@@ -201,7 +201,7 @@ export const ArtifactSection = Html.component({
 								text: "## This week\n\nRevenue grew **12%** to $1.4M. Support tickets fell to 312, the lowest since March.\n\n- New customers: 48\n- Churned: 3",
 							},
 							pendingEdits: model.edits,
-							by,
+							attribution,
 							origin: { label: "From: Monday metrics run", href: "#run" },
 						},
 						onEmit: {

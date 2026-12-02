@@ -64,7 +64,7 @@ Use `data-table` for a semantic, read-only collection and `table` for an interac
 
 Use `tabs` for panels within a page and `route-nav` for destinations with their own URLs. Tabs support separate kept-mounted panels for editors and a shared panel for views that update one grid. When updating a copied item, review its dependency files alongside the changes and keep your app’s token values where it customizes the theme.
 
-Edit and comment outcomes carry the same `request` string emitted by the component. Keep that string verbatim when replying, including when several views share the same outcome list.
+Edit and comment outcomes carry the same `request` string emitted by the component. Keep that string verbatim when replying, including when several views share the same outcome list. Every component that waits for the app's answer takes the domain's `Outcome`: pending, accepted, or refused with a reason. See [the migration table](docs/migration.md) for names that changed.
 
 ### Follow a conversation
 
@@ -72,7 +72,7 @@ Wrap a chronological transcript in `ConversationViewport` using its `content` sl
 
 ### Keep a message until the app accepts it
 
-Mount `Composer` with `submissionOutcome: null` to retain the draft during a send. The `Sent` event includes a `request` ID. When the app accepts the message or admits it to a queue, pass `{ request, refused: null }`. On refusal, pass `{ request, refused: "…" }` with a message the person can act on. The composer keeps the draft and file selection on refusal, then lets the person edit or retry. Keep the composer mounted for the same conversation and settle each request, including transport errors.
+Mount `Composer` with `outcome: null` to retain the draft during a send. The `Sent` event includes a `request` ID. When the app accepts the message or admits it to a queue, pass `{ _tag: "Accepted", request }`. On refusal, pass `{ _tag: "Refused", request, reason: "…" }` with a message the person can act on. The composer keeps the draft and file selection on refusal, then lets the person edit or retry. Keep the composer mounted for the same conversation and settle each request, including transport errors.
 
 ### Own editor state
 
@@ -84,7 +84,7 @@ Increment `sync.revision` and clear the acknowledgement for restores, component 
 
 ### Save memory corrections and confirm resets
 
-Pass `correctionOutcome: null` to keep the `MemoryViewer` editor open while the app saves. Put the displayed record's opaque revision in `entries[].revision`. The viewer captures it when the editor opens and returns it as `RequestedCorrect.baseRevision` beside a unique `request`. Use the base revision in the app's write. Return `{ request, refused: null }` when the saved entry is ready to display, or `{ request, refused: "…" }` to keep the draft and show the refusal.
+Pass `outcome: null` to keep the `MemoryViewer` editor open while the app saves. Put the displayed record's opaque revision in `entries[].revision`. The viewer captures it when the editor opens and returns it as `RequestedCorrect.baseRevision` beside a unique `request`. Use the base revision in the app's write. Return `{ _tag: "Accepted", request }` when the saved entry is ready to display, or `{ _tag: "Refused", request, reason: "…" }` to keep the draft and show the refusal.
 
 Keep the viewer mounted while paging within the same memory scope. The correction draft and its base revision stay with the original entry. When that entry leaves the view, the person can return to it or cancel the draft from the current page.
 

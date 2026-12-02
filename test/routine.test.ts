@@ -44,7 +44,7 @@ describe("RoutineCard", () => {
 				timeZone: "America/Los_Angeles",
 				showYear: true,
 				nextRun: future,
-				lastResults: [{ id: "last", at: past, outcome: "succeeded" }],
+				lastResults: [{ id: "last", at: past, status: "succeeded" }],
 				preview: { text: base.trigger.text, nextRuns: [past, future] },
 			})
 			yield* TestHost.settle
@@ -238,7 +238,7 @@ describe("RoutineCard", () => {
 			Effect.gen(function* () {
 				for (const props of [
 					{ ...base, readOnly: "Only the owner changes this routine" },
-					{ ...base, pending: "pause" as const },
+					{ ...base, outcome: { _tag: "Pending" as const, request: "pause" } },
 				]) {
 					const s = yield* Story.make(RoutineCard, props)
 					s.send({ _tag: "ClickedPause" }).send({ _tag: "ClickedTest" }).send({ _tag: "ClickedDelete" })
@@ -267,7 +267,7 @@ describe("RoutineCard", () => {
 					state: "paused",
 					pausedReason: "Paused after 3 failures in a row",
 					lastResults: [
-						{ id: "x1", at: "2026-11-28T14:00:00Z", outcome: "failed", reason: "Timed out", href: "/runs/x1" },
+						{ id: "x1", at: "2026-11-28T14:00:00Z", status: "failed", reason: "Timed out", href: "/runs/x1" },
 					],
 				})
 				expect(html).toContain("<article")

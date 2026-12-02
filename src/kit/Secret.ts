@@ -3,6 +3,9 @@ import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Redacted, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { Actor } from "../domain/Actor.ts"
+import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
+import { allows, Can } from "../domain/Permission.ts"
 import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
@@ -50,7 +53,8 @@ export type SecretInput = typeof SecretInput.Type
 export const SavedSecret = Schema.Struct({
 	/** ISO timestamp */
 	at: Schema.String,
-	by: Schema.optional(Schema.String),
+	/** who saved it */
+	actor: Schema.optional(Actor),
 	/** a hint the server keeps, such as "ends in 4f2a"; shown to people, never to agents */
 	hint: Schema.optional(Schema.String),
 })
@@ -72,7 +76,7 @@ export const savedDate = (iso: string, timeZone?: string, locale?: string) => {
 /** "Saved Nov 3, 2026 by Ana · ends in 4f2a" */
 export const savedText = (saved: SavedSecret, timeZone?: string, locale?: string) =>
 	[
-		`Saved ${savedDate(saved.at, timeZone, locale)}${saved.by === undefined ? "" : ` by ${saved.by}`}`,
+		`Saved ${savedDate(saved.at, timeZone, locale)}${saved.actor === undefined ? "" : ` by ${saved.actor.name}`}`,
 		saved.hint,
 	]
 		.filter((part) => part !== undefined)
@@ -440,10 +444,11 @@ export const SecretFieldProps = Schema.Struct({
 	usedBy: Schema.optional(Schema.String),
 	/** the inputs; one masked input named "value" by default */
 	inputs: Schema.optional(Schema.Array(SecretInput)),
-	/** may this person enter a value; true by default */
-	canEdit: Schema.optional(Schema.Boolean),
-	/** may this person remove the saved value */
-	canRemove: Schema.optional(Schema.Boolean),
+	/**
+	 * what this person may do: "edit" enters or replaces the value, "remove" removes the saved one.
+	 * Left out, they may edit and not remove.
+	 */
+	can: Schema.optional(Can(["edit", "remove"])),
 	/** why it can't be changed, when it can't: "Set by your admin" */
 	lockedReason: Schema.optional(Schema.String),
 	/** said in the remove confirm: "Sessions that use it fail until it's replaced." */
@@ -452,10 +457,12 @@ export const SecretFieldProps = Schema.Struct({
 	removeLabel: Schema.optional(Schema.String),
 	/** said under the input; "Saved straight to the vault. Nobody can view it after you save it." by default */
 	note: Schema.optional(Schema.String),
-	/** the value was sent and hasn't been sealed yet */
-	pending: Schema.optional(Schema.Boolean),
-	/** the last save or remove failed: "The secret was not saved. Try again." */
-	error: Schema.optional(Schema.String),
+	/**
+	 * the app's answer to the last request: "save" for `RequestedSave`, "remove" for
+	 * `RequestedRemove`. Pending shows "Saving securely…"; a refusal shows its reason ("The secret
+	 * was not saved. Try again.").
+	 */
+	outcome: Schema.optional(Outcome),
 	/** a countdown, formatted by the app: "Expires in 4:12" */
 	expires: Schema.optional(Schema.String),
 	/** the entry is over (expired, cancelled, used); this sentence replaces the form */
@@ -497,16 +504,18 @@ export const SecretFieldEvents = UiSchema.TaggedEnum({
 const DEFAULT_INPUT = (label: string): SecretInput => ({ name: "value", label })
 
 const inputsOf = (props: SecretFieldProps) => props.inputs ?? [DEFAULT_INPUT(props.saved === null ? "Value" : "New value")]
-const canEdit = (props: SecretFieldProps) => props.canEdit !== false && props.lockedReason === undefined
+const canEdit = (props: SecretFieldProps) =>
+	(props.can === undefined || allows(props.can, "edit")) && props.lockedReason === undefined
 const canRemove = (props: SecretFieldProps) =>
-	props.canRemove === true && props.lockedReason === undefined && props.saved !== null
+	allows(props.can, "remove") && props.lockedReason === undefined && props.saved !== null
+const fieldPending = (props: SecretFieldProps) => pendingOf(props.outcome) !== null
 
 /** What a person sees, in one word. Agents get the same. */
 export const secretState = (model: SecretFieldModel, props: SecretFieldProps) => {
 	if (props.closed !== undefined) {
 		return "closed"
 	}
-	if (props.pending === true) {
+	if (fieldPending(props)) {
 		return "saving"
 	}
 	if (model.mode === "removing" && props.saved !== null) {
@@ -535,17 +544,17 @@ const SecretFieldAgent = Agent.contract({
 			savedBy: Schema.NullOr(Schema.String),
 			usedBy: Schema.NullOr(Schema.String),
 			locked: Schema.NullOr(Schema.String),
-			error: Schema.NullOr(Schema.String),
+			refusal: Schema.NullOr(Schema.String),
 			closed: Schema.NullOr(Schema.String),
 		}),
 		from: (model, props) => ({
 			label: props.label,
 			state: secretState(model, props),
 			savedAt: props.saved?.at ?? null,
-			savedBy: props.saved?.by ?? null,
+			savedBy: props.saved?.actor?.name ?? null,
 			usedBy: props.usedBy ?? null,
 			locked: props.lockedReason ?? null,
-			error: props.error ?? null,
+			refusal: refusalOf(props.outcome),
 			closed: props.closed ?? null,
 		}),
 	},
@@ -557,15 +566,15 @@ const SecretFieldAgent = Agent.contract({
 				props.saved !== null &&
 				canEdit(props) &&
 				model.mode === "view" &&
-				props.pending !== true &&
+				!fieldPending(props) &&
 				props.closed === undefined,
 		},
 		ConfirmedRemove: {
 			description: "Remove the saved value. Name its label and savedAt as the target.",
 			consequential: true,
 			target: (_model, props) => ({ label: props.label, savedAt: props.saved?.at ?? null }),
-			enabled: (_model, props) => canRemove(props) && props.pending !== true,
-			settled: (_model, props) => props.saved === null || props.error !== undefined,
+			enabled: (_model, props) => canRemove(props) && !fieldPending(props),
+			settled: (_model, props) => props.saved === null || refusalOf(props.outcome) !== null,
 		},
 	},
 })
@@ -604,7 +613,7 @@ export const SecretField = Html.component({
 		},
 		ToggledReveal: ($) => $.evolve({ reveal: !$.model.reveal }),
 		SubmittedSecret: ($, { values }) => {
-			if (!canEdit($.props) || $.props.pending === true || $.props.closed !== undefined) {
+			if (!canEdit($.props) || fieldPending($.props) || $.props.closed !== undefined) {
 				return $.model
 			}
 			const empty = missing(inputsOf($.props), values)
@@ -622,7 +631,7 @@ export const SecretField = Html.component({
 		ClickedKeep: ($) =>
 			$.evolve({ mode: "view" }).run(HtmlCommand.focus(ReplaceButton, () => SecretFieldMessage.CompletedFocus())),
 		ConfirmedRemove: ($) =>
-			canRemove($.props) && $.props.pending !== true
+			canRemove($.props) && !fieldPending($.props)
 				? $.evolve({ mode: "view" }).emit(SecretFieldEvents.RequestedRemove())
 				: $.model,
 		CompletedFocus: ($) => $.model,
@@ -669,7 +678,8 @@ export const SecretField = Html.component({
 								.on("click", SecretFieldMessage.ClickedRemove())
 								.children(props.removeLabel ?? "Remove"),
 					),
-			props.error !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(props.error),
+			refusalOf(props.outcome) !== null &&
+				h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusalOf(props.outcome)),
 			props.closed !== undefined && h.p.attrs({ role: "status", ...sx(styles.closed) }).children(props.closed),
 			props.closed === undefined &&
 				state === "saving" &&
@@ -723,18 +733,19 @@ export const VaultItem = Schema.Struct({
 	/** "Used by 2 preflight scripts" */
 	usedBy: Schema.optional(Schema.String),
 	/** a note an agent left, shown as the agent's */
-	agentNote: Schema.optional(Schema.Struct({ by: Schema.String, text: Schema.String })),
+	agentNote: Schema.optional(Schema.Struct({ actor: Actor, body: Schema.String })),
 	/** the inputs a replacement asks for; one masked "value" by default */
 	inputs: Schema.optional(Schema.Array(SecretInput)),
-	canReplace: Schema.optional(Schema.Boolean),
-	canRemove: Schema.optional(Schema.Boolean),
+	/** what this person may do to it: "replace", "remove". Left out, both. */
+	can: Schema.optional(Can(["replace", "remove"])),
 	/** why it can't be changed: "Shared by Ana" */
 	lockedReason: Schema.optional(Schema.String),
 	removeWarning: Schema.optional(Schema.String),
-	/** a replacement or removal was sent and hasn't come back */
-	pending: Schema.optional(Schema.Boolean),
-	/** the last change to this item failed */
-	error: Schema.optional(Schema.String),
+	/**
+	 * the app's answer to this item's last request (`RequestedReplace` or `RequestedRemove`; its
+	 * request id is the item's id). Pending shows "Saving…"; a refusal shows its reason.
+	 */
+	outcome: Schema.optional(Outcome),
 })
 export type VaultItem = typeof VaultItem.Type
 
@@ -781,10 +792,12 @@ export const VaultEvents = UiSchema.TaggedEnum({
 })
 
 const itemOf = (props: VaultProps, id: string) => props.items.find((item) => item.id === id)
+const itemAllows = (item: VaultItem, action: "replace" | "remove") => item.can === undefined || allows(item.can, action)
+const itemPending = (item: VaultItem) => pendingOf(item.outcome) !== null
 const mayReplace = (item: VaultItem | undefined) =>
-	item !== undefined && item.canReplace !== false && item.lockedReason === undefined && item.pending !== true
+	item !== undefined && itemAllows(item, "replace") && item.lockedReason === undefined && !itemPending(item)
 const mayRemove = (item: VaultItem | undefined) =>
-	item !== undefined && item.canRemove !== false && item.lockedReason === undefined && item.pending !== true
+	item !== undefined && itemAllows(item, "remove") && item.lockedReason === undefined && !itemPending(item)
 
 /** Agents list the names and dates (never values), start a replacement for the person, and remove (consequential). */
 const VaultAgent = Agent.contract({
@@ -802,7 +815,7 @@ const VaultAgent = Agent.contract({
 					savedAt: Schema.String,
 					usedBy: Schema.NullOr(Schema.String),
 					locked: Schema.NullOr(Schema.String),
-					error: Schema.NullOr(Schema.String),
+					refusal: Schema.NullOr(Schema.String),
 				}),
 			),
 			replacing: Schema.NullOr(Schema.String),
@@ -816,7 +829,7 @@ const VaultAgent = Agent.contract({
 				savedAt: item.saved.at,
 				usedBy: item.usedBy ?? null,
 				locked: item.lockedReason ?? null,
-				error: item.error ?? null,
+				refusal: refusalOf(item.outcome),
 			})),
 			replacing: model.replacing,
 			confirmingRemove: model.removing,
@@ -843,7 +856,7 @@ const VaultAgent = Agent.contract({
 				mayRemove(itemOf(props, message.id)) ? undefined : `${message.id} can't be removed here.`,
 			settled: (_model, props, message: { readonly id: string }) => {
 				const item = itemOf(props, message.id)
-				return item === undefined || item.error !== undefined
+				return item === undefined || refusalOf(item.outcome) !== null
 			},
 		},
 	},
@@ -935,7 +948,7 @@ export const Vault = Html.component({
 							const rowId = `${base}-${item.id}`.replaceAll(/[^A-Za-z0-9_-]+/g, "-")
 							return h.li
 								.key(item.id)
-								.attrs({ "aria-labelledby": `${rowId}-name`, "aria-busy": item.pending === true ? "true" : undefined, ...sx(styles.item) })
+								.attrs({ "aria-labelledby": `${rowId}-name`, "aria-busy": itemPending(item) ? "true" : undefined, ...sx(styles.item) })
 								.children(
 									h.div
 										.attrs(sx(styles.itemRow))
@@ -961,7 +974,7 @@ export const Vault = Html.component({
 																.join(" · "),
 														),
 												),
-											item.pending === true
+											itemPending(item)
 												? h.span.attrs({ role: "status", ...sx(styles.status) }).children("Saving…")
 												: item.lockedReason !== undefined
 													? h.span.attrs(sx(styles.locked)).children(item.lockedReason)
@@ -970,13 +983,13 @@ export const Vault = Html.component({
 														h.div
 															.attrs(sx(styles.actions))
 															.children(
-																item.canReplace !== false &&
+																itemAllows(item, "replace") &&
 																	Button(h, { size: "sm" })
 																		.ref(ReplaceButton.at(item.id))
 																		.attrs({ "aria-label": `Replace ${item.name}` })
 																		.on("click", VaultMessage.ClickedReplace({ id: item.id }))
 																		.children("Replace"),
-																item.canRemove !== false &&
+																itemAllows(item, "remove") &&
 																	Button(h, { size: "sm", emphasis: "ghost", tone: "danger" })
 																		.attrs({ "aria-label": `Remove ${item.name}` })
 																		.on("click", VaultMessage.ClickedRemove({ id: item.id }))
@@ -986,8 +999,9 @@ export const Vault = Html.component({
 									item.agentNote !== undefined &&
 										h.p
 											.attrs(sx(styles.agentNote))
-											.children(h.span.attrs(sx(styles.agentName)).children(`${item.agentNote.by}: `), item.agentNote.text),
-									item.error !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(item.error),
+											.children(h.span.attrs(sx(styles.agentName)).children(`${item.agentNote.actor.name}: `), item.agentNote.body),
+									refusalOf(item.outcome) !== null &&
+										h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusalOf(item.outcome)),
 									replacing &&
 										entryForm(h, {
 											id: rowId,

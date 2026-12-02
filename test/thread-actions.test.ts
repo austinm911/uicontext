@@ -11,26 +11,27 @@ import {
 	ThreadViewMessage,
 	type ThreadViewProps,
 } from "../src/kit/Thread.ts"
+import type { Actor } from "../src/domain/Actor.ts"
 import { agentPage, renderHtml, run } from "./kitHarness.ts"
 import { ThreadBodyHost } from "./thread-body.fixture.ts"
 
 // K-THREAD with per-message actions (ThreadView): buttons per message, a request per click, and an
 // agent action that names the message it applies to.
 
-const ada = { id: "u1", name: "Ada" }
-const scout = { id: "a1", name: "Scout", agent: true }
+const ada: Actor = { id: "u1", name: "Ada", kind: "person" }
+const scout: Actor = { id: "a1", name: "Scout", kind: "agent" }
 const messages: ReadonlyArray<ThreadMessage> = [
 	{
 		id: "m1",
-		author: ada,
-		at: "9:41",
-		text: "Book the train.",
+		actor: ada,
+		at: "2026-03-12T09:41:00",
+		body: "Book the train.",
 		actions: [
 			{ id: "copy", label: "Copy", consequential: false },
 			{ id: "delete", label: "Delete", tone: "danger" },
 		],
 	},
-	{ id: "m2", author: scout, at: "9:42", text: "Booked the 10:15.", onBehalfOf: "Ada" },
+	{ id: "m2", actor: scout, at: "2026-03-12T09:42:00", body: "Booked the 10:15.", onBehalfOf: ada },
 ]
 const props: ThreadViewProps = { messages, me: "u1", label: "Conversation" }
 
@@ -50,7 +51,7 @@ const LivePending = Html.component({
 const plainThread = (h: Html.H<never>) => Thread(h, { messages })
 const liveThread = (h: Html.H<never>) => Thread(h, {
 	messages,
-	pending: { author: scout, children: [h.p.children("Loading"), LivePending(h, {})] },
+	pending: { actor: scout, children: [h.p.children("Loading"), LivePending(h, {})] },
 })
 
 describe("K-THREAD read-only requirements", () => {
@@ -118,8 +119,8 @@ describe("K-THREAD actions' agent contract", () => {
 					state: {
 						messages: 2,
 						latest: [
-							{ id: "m1", author: "Ada", agent: false, text: "Book the train.", actions: ["copy", "delete"] },
-							{ id: "m2", author: "Scout", agent: true, actions: [] },
+							{ id: "m1", actor: "Ada", agent: false, body: "Book the train.", actions: ["copy", "delete"] },
+							{ id: "m2", actor: "Scout", agent: true, actions: [] },
 						],
 					},
 					actions: [{ name: "ClickedMessageAction", consequential: "sometimes" }],
@@ -134,21 +135,21 @@ describe("K-THREAD actions' agent contract", () => {
 					id: "thread:Conversation",
 					action: "ClickedMessageAction",
 					input: { message: "m1", action: "delete" },
-					target: { id: "m1", author: "Ada", text: "Something else" },
+					target: { id: "m1", actor: "Ada", body: "Something else" },
 				})
 				expect(stale.results[0].error).toContain("What your input names is now")
 				const none = yield* page.act({
 					id: "thread:Conversation",
 					action: "ClickedMessageAction",
 					input: { message: "m2", action: "delete" },
-					target: { id: "m2", author: "Scout", text: "Booked the 10:15." },
+					target: { id: "m2", actor: "Scout", body: "Booked the 10:15." },
 				})
 				expect(none.results[0].error).toContain("no action delete")
 				const deleted = yield* page.act({
 					id: "thread:Conversation",
 					action: "ClickedMessageAction",
 					input: { message: "m1", action: "delete" },
-					target: { id: "m1", author: "Ada", text: "Book the train." },
+					target: { id: "m1", actor: "Ada", body: "Book the train." },
 				})
 				expect(deleted.results[0].after).toMatchObject({ messages: 1 })
 				yield* TestHost.settle
@@ -187,9 +188,9 @@ describe("K-THREAD custom body", () => {
 					messages: 4,
 					latest: [
 						{ id: "A" },
-						{ id: "brief-B", text: "Original brief B snapshot", actions: ["delete"] },
+						{ id: "brief-B", body: "Original brief B snapshot", actions: ["delete"] },
 						{ id: "C" },
-						{ id: "brief-D", text: "Original brief D snapshot", actions: ["delete"] },
+						{ id: "brief-D", body: "Original brief D snapshot", actions: ["delete"] },
 					],
 				},
 			})
@@ -197,7 +198,7 @@ describe("K-THREAD custom body", () => {
 				id: "conversation",
 				action: "ClickedMessageAction",
 				input: { message: "brief-B", action: "delete" },
-				target: { id: "brief-B", author: "Duet", text: "Original brief B snapshot" },
+				target: { id: "brief-B", actor: "Duet", body: "Original brief B snapshot" },
 			})
 			expect(deleted.results[0].after).toMatchObject({ messages: 3, latest: [{ id: "A" }, { id: "C" }, { id: "brief-D" }] })
 			yield* TestHost.settle

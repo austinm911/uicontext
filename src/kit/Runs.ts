@@ -20,14 +20,16 @@ import {
 	VisuallyHidden,
 } from "./Status.ts"
 import { type Step, Steps } from "./Steps.ts"
+import { Actor } from "../domain/Actor.ts"
+import { Outcome, refusalOf } from "../domain/Outcome.ts"
+import { isLive, RunStatus } from "../domain/Run.ts"
 
 // K-RUNS: run history and run detail. A run is one execution of a routine, automation, agent or
 // workflow: its status, what triggered it, when, how long, what it cost, and, in the detail, each
 // step. Replay where the product allows; a replay with side effects (it sends, writes or charges
 // again) asks a person first, and agents must name the runs they replay.
 
-export const RunStatus = Schema.Literals(["queued", "running", "waiting", "succeeded", "failed", "stopped", "skipped"])
-export type RunStatus = typeof RunStatus.Type
+export { RunStatus }
 
 export const RunAction = Schema.Literals(["replay", "replayFromStart", "stop", "delete"])
 export type RunAction = typeof RunAction.Type
@@ -44,7 +46,7 @@ export const RunSummary = Schema.Struct({
 	/** what started it: "Schedule", "Webhook", "Mentioned in #support" */
 	trigger: Schema.optional(Schema.String),
 	/** who asked, when an agent ran for someone */
-	requester: Schema.optional(Schema.String),
+	onBehalfOf: Schema.optional(Actor),
 	/** ISO 8601 */
 	startedAt: Schema.String,
 	durationMs: Schema.optional(Schema.Number),
@@ -62,8 +64,8 @@ export const RunSummary = Schema.Struct({
 	sideEffects: Schema.optional(Schema.Boolean),
 	/** what this person may do to this run */
 	can: Schema.Array(RunAction),
-	/** a refusal for this run, in words */
-	refusal: Schema.optional(Schema.String),
+	/** the app's answer to the last request on this run; a refusal shows its reason */
+	outcome: Schema.optional(Outcome),
 })
 export type RunSummary = typeof RunSummary.Type
 
@@ -75,6 +77,7 @@ const statusTone: Record<RunStatus, Tone> = {
 	failed: "danger",
 	stopped: "neutral",
 	skipped: "neutral",
+	refused: "danger",
 }
 const statusWords: Record<RunStatus, string> = {
 	queued: "Queued",
@@ -84,8 +87,9 @@ const statusWords: Record<RunStatus, string> = {
 	failed: "Failed",
 	stopped: "Stopped",
 	skipped: "Skipped",
+	refused: "Refused",
 }
-const live = (status: RunStatus) => status === "queued" || status === "running" || status === "waiting"
+const live = isLive
 
 const canReplay = (run: RunSummary, from: "failed" | "start") =>
 	!live(run.status) && run.can.includes(from === "failed" ? "replay" : "replayFromStart")
@@ -500,8 +504,8 @@ export const RunHistory = Html.component({
 							),
 							run.reason !== undefined &&
 								h.span.attrs(sx(run.status === "failed" ? styles.reason : styles.sub)).children(run.reason),
-							run.refusal !== undefined && h.span.attrs({ role: "alert", ...sx(styles.reason) }).children(run.refusal),
-							run.requester !== undefined && h.span.attrs(sx(styles.sub)).children(`For ${run.requester}`),
+							refusalOf(run.outcome) !== null && h.span.attrs({ role: "alert", ...sx(styles.reason) }).children(refusalOf(run.outcome)),
+							run.onBehalfOf !== undefined && h.span.attrs(sx(styles.sub)).children(`For ${run.onBehalfOf.name}`),
 						),
 					),
 					showTrigger && h.td.key("trigger").attrs(sx(styles.td, styles.muted, styles.wide)).children(run.trigger ?? ""),
@@ -618,7 +622,9 @@ export const RunHistory = Html.component({
 export const RunStep = Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
-	status: Schema.Literals(["running", "succeeded", "failed", "refused", "skipped", "waiting", "reused"]),
+	status: RunStatus,
+	/** it didn't run again: it succeeded with an earlier run's result */
+	reused: Schema.optional(Schema.Boolean),
 	/** why it failed, was refused or skipped; the link opens the setting that would allow it */
 	reason: Schema.optional(Schema.String),
 	reasonHref: Schema.optional(Schema.String),
@@ -656,14 +662,15 @@ export const RunDetailEvents = UiSchema.TaggedEnum({
 	RequestedStop: { id: Schema.String },
 })
 
-const stepWords: Record<RunStep["status"], string> = {
+const stepWords: Record<RunStatus, string> = {
+	queued: "queued",
 	running: "running",
 	succeeded: "done",
 	failed: "failed",
+	stopped: "stopped",
 	refused: "refused",
 	skipped: "skipped",
 	waiting: "waiting",
-	reused: "reused",
 }
 
 const toStep = (step: RunStep, locale: string | undefined): Step => {
@@ -671,21 +678,18 @@ const toStep = (step: RunStep, locale: string | undefined): Step => {
 		step.durationMs === undefined ? undefined : formatDuration(step.durationMs, locale),
 		step.cost === undefined ? undefined : formatAmount(step.cost, locale),
 	].filter((m) => m !== undefined)
+	const word = step.reused === true ? "reused" : stepWords[step.status]
 	const marked =
-		step.status === "refused" || step.status === "skipped" || step.status === "reused"
-			? `${step.title} (${stepWords[step.status]}${step.reason === undefined ? "" : `: ${step.reason}`})`
+		step.status === "refused" || step.status === "skipped" || step.reused === true
+			? `${step.title} (${word}${step.reason === undefined ? "" : `: ${step.reason}`})`
 			: step.status === "failed" && step.reason !== undefined
 				? `${step.title}: ${step.reason}`
 				: step.title
 	let out: Step = {
 		id: step.id,
 		title: marked,
-		status:
-			step.status === "succeeded" || step.status === "skipped" || step.status === "reused"
-				? "done"
-				: step.status === "refused"
-					? "failed"
-					: step.status,
+		// the steps list marks a skipped step as finished and a refused one as failed; the title says which
+		status: step.status === "skipped" ? "succeeded" : step.status === "refused" ? "failed" : step.status,
 	}
 	if (step.input !== undefined) out = { ...out, input: step.input }
 	if (step.output !== undefined) out = { ...out, result: step.output }
@@ -714,7 +718,7 @@ const RunDetailAgent = Agent.contract({
 			reason: props.run.reason ?? null,
 			steps: props.steps
 				.slice(-20)
-				.map((s) => ({ title: s.title.slice(0, 60), status: s.status, reason: s.reason ?? null })),
+				.map((s) => ({ title: s.title.slice(0, 60), status: s.reused === true ? "reused" : s.status, reason: s.reason ?? null })),
 			streaming: props.streaming === true,
 			confirming: model.confirming,
 		}),
@@ -774,7 +778,7 @@ export const RunDetail = Html.component({
 		const total = run.cost
 		const facts: Array<readonly [string, string]> = [
 			...(run.trigger === undefined ? [] : [["Trigger", run.trigger] as const]),
-			...(run.requester === undefined ? [] : [["For", run.requester] as const]),
+			...(run.onBehalfOf === undefined ? [] : [["For", run.onBehalfOf.name] as const]),
 			...(run.durationMs === undefined ? [] : [["Duration", formatDuration(run.durationMs, locale)] as const]),
 			...(total === undefined ? [] : [["Cost", formatAmount(total, locale)] as const]),
 			...(run.version === undefined ? [] : [["Version", run.version] as const]),
@@ -797,7 +801,7 @@ export const RunDetail = Html.component({
 			),
 			run.reason !== undefined &&
 				NoticeView(h, { tone: run.status === "failed" ? "danger" : "neutral", text: run.reason }),
-			run.refusal !== undefined && NoticeView(h, { tone: "danger", text: run.refusal }),
+			refusalOf(run.outcome) !== null && NoticeView(h, { tone: "danger", text: refusalOf(run.outcome) ?? "" }),
 			h.dl
 				.attrs(sx(styles.facts))
 				.children(

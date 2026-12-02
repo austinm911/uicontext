@@ -3,6 +3,7 @@ import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { allows, Can } from "../domain/Permission.ts"
 import { Button, buttonStyle } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
@@ -85,10 +86,11 @@ export const ConnectorCardProps = Schema.Struct({
 	usedBy: Schema.optional(Schema.String),
 	/** what it may do, plainly: ["Read issues", "Post messages"] */
 	permissions: Schema.optional(Schema.Array(Schema.String)),
-	/** may this person connect or reconnect it */
-	canConnect: Schema.optional(Schema.Boolean),
-	/** may this person disconnect it */
-	canDisconnect: Schema.optional(Schema.Boolean),
+	/**
+	 * what this person may do: "connect" connects or reconnects it (and changes where it applies),
+	 * "disconnect" disconnects it. Left out, they may connect and not disconnect.
+	 */
+	can: Schema.optional(Can(["connect", "disconnect"])),
 	/** why it can't be connected: "Turned off by your admin", "Data is still being removed" */
 	lockedReason: Schema.optional(Schema.String),
 	/** why it can't be disconnected: "Required by your team" */
@@ -118,6 +120,8 @@ export const ConnectorCardProps = Schema.Struct({
 })
 export type ConnectorCardProps = typeof ConnectorCardProps.Type
 
+const allowsConnect = (props: ConnectorCardProps) => props.can === undefined || allows(props.can, "connect")
+
 export const ConnectorCardModel = Schema.Struct({ confirming: Schema.Boolean })
 export type ConnectorCardModel = typeof ConnectorCardModel.Type
 
@@ -142,12 +146,12 @@ export const ConnectorCardEvents = UiSchema.TaggedEnum({
 })
 
 const mayConnect = (props: ConnectorCardProps) =>
-	props.canConnect !== false && props.lockedReason === undefined && props.status !== "unavailable"
+	allowsConnect(props) && props.lockedReason === undefined && props.status !== "unavailable"
 const mayDisconnect = (props: ConnectorCardProps) =>
-	props.canDisconnect === true && props.requiredReason === undefined && isConnected(props.status)
+	allows(props.can, "disconnect") && props.requiredReason === undefined && isConnected(props.status)
 const mayApply = (props: ConnectorCardProps, value: string) => {
 	const option = props.appliesTo?.options.find((o) => o.value === value)
-	return option !== undefined && option.lockedReason === undefined && props.canConnect !== false
+	return option !== undefined && option.lockedReason === undefined && allowsConnect(props)
 }
 const checkedValues = (props: ConnectorCardProps) =>
 	(props.appliesTo?.options ?? []).flatMap((o) => (o.checked ? [o.value] : []))
@@ -509,7 +513,7 @@ export const ConnectorCard = Html.component({
 						.children(
 							h.legend.attrs(sx(styles.legend)).children(props.appliesTo.legend),
 							...props.appliesTo.options.map((option) => {
-								const locked = option.lockedReason !== undefined || props.canConnect === false
+								const locked = option.lockedReason !== undefined || !allowsConnect(props)
 								return h.label
 									.key(option.value)
 									.attrs(sx(styles.option, locked && styles.optionLocked))

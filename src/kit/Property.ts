@@ -11,118 +11,21 @@ import { color, font, radius, space } from "../tokens.stylex.ts"
 // per property. Editing is a request: the component shows the new value at once, the app sends
 // its command, and refuses with a sentence, or the value comes back through props.
 
-export const PropertyKind = Schema.Literals([
-	"text",
-	"number",
-	"date",
-	"select",
-	"multiSelect",
-	"person",
-	"checkbox",
-	"url",
-])
-export type PropertyKind = typeof PropertyKind.Type
+import { Outcome } from "../domain/Outcome.ts"
+import {
+	CellState,
+	Item,
+	OptionTone,
+	Property,
+	PropertyKind,
+	PropertyOption,
+	Provenance,
+	Sort,
+	Value,
+} from "../domain/Record.ts"
 
-/** One choice of a select, multi-select or person property, in the order the app wants them shown. */
-/** A choice's color, as a database shows its pills. Semantic, so every theme and scheme has one. */
-export const OptionTone = Schema.Literals(["gray", "red", "orange", "yellow", "green", "blue", "indigo", "purple"])
-export type OptionTone = typeof OptionTone.Type
-
-export const PropertyOption = Schema.Struct({
-	value: Schema.String,
-	label: Schema.String,
-	glyph: Schema.optional(Glyph),
-	/** shows the choice as a colored pill (a database's select) instead of a glyph and a label */
-	tone: Schema.optional(OptionTone),
-})
-export type PropertyOption = typeof PropertyOption.Type
-
-export const Property = Schema.Struct({
-	/** the key into each item's `values`: "status" */
-	key: Schema.String,
-	label: Schema.String,
-	kind: PropertyKind,
-	/** for select, multiSelect and person: every choice, in order (a status workflow's order) */
-	options: Schema.optional(Schema.Array(PropertyOption)),
-	/** why nobody can edit it here ("Computed from Estimate"); absent means editable */
-	readOnly: Schema.optional(Schema.String),
-	/** what an empty value reads as: "No assignee" */
-	empty: Schema.optional(Schema.String),
-	/**
-	 * how an empty value looks in a cell, a row or a card: nothing ("blank"), a faint ring where an
-	 * avatar or status would be ("ring"), "–" ("dash"), or the `empty` words ("label"). Quiet by
-	 * default: a ring for a person, nothing otherwise. A property panel always shows the words.
-	 */
-	emptyAs: Schema.optional(Schema.Literals(["blank", "ring", "dash", "label"])),
-})
-export type Property = typeof Property.Type
-
-/**
- * A property's value. text, url: a string; number: a number; date: an ISO date or date-time
- * string; select, person: an option's value; multiSelect: option values; checkbox: a boolean.
- */
-export const Value = Schema.Union([
-	Schema.Null,
-	Schema.String,
-	Schema.Number,
-	Schema.Boolean,
-	Schema.Array(Schema.String),
-])
-export type Value = typeof Value.Type
-
-/** Who or what set a value, when it wasn't the person typing: "Autofill", "Field agent, run by Ana". */
-export const Provenance = Schema.Struct({ label: Schema.String, agent: Schema.Boolean })
-export type Provenance = typeof Provenance.Type
-
-/** What a cell says beyond its value. */
-export const CellState = Schema.Struct({
-	setBy: Schema.optional(Provenance),
-	/** generating: an agent is filling it; outdated: its inputs changed; error: filling it failed */
-	status: Schema.optional(Schema.Literals(["generating", "outdated", "error"])),
-	/** a short reason for the status: "Inputs changed", "No credits left" */
-	note: Schema.optional(Schema.String),
-	/** why this person can't edit this cell: "Only Ana can edit" */
-	locked: Schema.optional(Schema.String),
-	/**
-	 * a button in the cell: "Run agent" on a cell an agent never filled, "Retry" after an error, or a
-	 * button field's press. Clicking it emits `RequestedCellAction` with this id.
-	 */
-	action: Schema.optional(Schema.Struct({ id: Schema.String, label: Schema.String })),
-	/** someone else just changed it: "Ana", "the Weekly triage rule". The cell flashes once. */
-	changed: Schema.optional(Schema.String),
-})
-export type CellState = typeof CellState.Type
-
-/** One object: a row in a list or table, a card on a board, a bar on a timeline. */
-export const Item = Schema.Struct({
-	id: Schema.String,
-	title: Schema.String,
-	/** a real link to the item's page */
-	href: Schema.optional(Schema.String),
-	/** a short identifier shown before the title: "ENG-12" */
-	prefix: Schema.optional(Schema.String),
-	values: Schema.Record(Schema.String, Value),
-	cells: Schema.optional(Schema.Record(Schema.String, CellState)),
-	/** a muted line after the title: "Waiting for review", "Changed by the rule Weekly triage" */
-	note: Schema.optional(Schema.String),
-	/** something is working on it (a spinner mark): "Suggestions processing" */
-	busy: Schema.optional(Schema.String),
-	/** draws attention: rows that need the person */
-	attention: Schema.optional(Schema.Boolean),
-	/** why the whole item is read-only here: "This is a duplicate" */
-	locked: Schema.optional(Schema.String),
-	/** nesting under the item above it, for child items: 0 at the top */
-	depth: Schema.optional(Schema.Number),
-})
-export type Item = typeof Item.Type
-
-/**
- * The app's answer to one request: `refused` is the sentence to show ("This status isn't in the
- * team's workflow"), or null once it's accepted. Without an answer a request is settled when its
- * value comes back through props.
- */
-export const Outcome = Schema.Struct({ request: Schema.String, refused: Schema.NullOr(Schema.String) })
-export type Outcome = typeof Outcome.Type
+// The schemas live in the domain; these names stay for code written against this module.
+export { CellState, Item, OptionTone, Outcome, Property, PropertyKind, PropertyOption, Provenance, Sort, Value }
 
 /** A change the person asked for, shown until it settles. */
 export const Edit = Schema.Struct({ request: Schema.String, item: Schema.String, key: Schema.String, value: Value })
@@ -137,10 +40,6 @@ export const ItemAction = Schema.Struct({
 	consequential: Schema.optional(Schema.Boolean),
 })
 export type ItemAction = typeof ItemAction.Type
-
-/** How a list or table is ordered: by a property's key, or "title". */
-export const Sort = Schema.Struct({ key: Schema.String, direction: Schema.Literals(["asc", "desc"]) })
-export type Sort = typeof Sort.Type
 
 // --- values ------------------------------------------------------------------------------------
 
@@ -366,11 +265,8 @@ export const shownEdit = (
 		const edit = pending[i]!
 		if (edit.item !== item?.id || edit.key !== key) continue
 		const outcome = outcomes?.find((o) => o.request === edit.request)
-		if (outcome !== undefined) {
-			return outcome.refused === null
-				? { _tag: "Settled" }
-				: { _tag: "Refused", message: outcome.refused, request: edit.request }
-		}
+		if (outcome?._tag === "Accepted") return { _tag: "Settled" }
+		if (outcome?._tag === "Refused") return { _tag: "Refused", message: outcome.reason, request: edit.request }
 		if (item !== undefined && sameValue(readValue(item, key), edit.value)) return { _tag: "Settled" }
 		return { _tag: "Pending", value: edit.value, request: edit.request }
 	}

@@ -144,7 +144,7 @@ export const MapperSection = Html.component({
 							data,
 							test: model.tested
 								? {
-										state: "passed",
+										status: "succeeded",
 										note: "Testing creates a real contact in CRM and uses 1 task.",
 										output: JSON.stringify(
 											{ id: "c_8812", email: "grace@example.com", name: "Grace Hopper", stage: model.values.lifecycle },
@@ -152,7 +152,7 @@ export const MapperSection = Html.component({
 											2,
 										),
 									}
-								: { state: "untested", note: "Testing creates a real contact in CRM and uses 1 task." },
+								: { note: "Testing creates a real contact in CRM and uses 1 task." },
 							can: ["test", "connect"],
 						},
 						onEmit: {

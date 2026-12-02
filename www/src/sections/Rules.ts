@@ -8,6 +8,8 @@ import { gallery, Section } from "../Section.ts"
 // Permission rules: per-tool modes for one server, with an inherited, an overriding and a locked
 // row; and plain-language rules in two lists, with a held action to write a rule from.
 
+const ana = { id: "ana", name: "Ana", kind: "person" } as const
+
 const tools: ReadonlyArray<ToolRule> = [
 	{ id: "read", name: "Read repositories", description: "Files, history and issues", mode: "allow" },
 	{ id: "pr", name: "Open pull requests", inherited: { mode: "ask", from: "Organization" } },
@@ -24,8 +26,8 @@ const lists: ReadonlyArray<RuleList> = [
 		limit: 20,
 		placeholder: "Reply to customers in existing threads",
 		rules: [
-			{ id: "a1", text: "Reply in threads it was mentioned in", addedBy: "Ana", addedAt: "Nov 3" },
-			{ id: "a2", text: "Add labels to new issues", addedBy: "Scout, approved by Ana", addedAt: "Nov 20" },
+			{ id: "a1", text: "Reply in threads it was mentioned in", actor: ana, at: "2026-11-03T12:00:00Z" },
+			{ id: "a2", text: "Add labels to new issues", actor: { id: "scout", name: "Scout", kind: "agent" }, at: "2026-11-20T12:00:00Z" },
 		],
 	},
 	{
@@ -34,7 +36,7 @@ const lists: ReadonlyArray<RuleList> = [
 		description: "It stops and asks before these.",
 		limit: 20,
 		placeholder: "Email anyone outside Acme",
-		rules: [{ id: "k1", text: "Anything that spends money", addedBy: "Ben", addedAt: "Oct 12" }],
+		rules: [{ id: "k1", text: "Anything that spends money", actor: { id: "ben", name: "Ben", kind: "person" }, at: "2026-10-12T12:00:00Z" }],
 	},
 ]
 
@@ -66,7 +68,7 @@ export const RulesSection = Html.component({
 				next: $.model.next + 1,
 				lists: $.model.lists.map((l) =>
 					l.id === list
-						? { ...l, rules: [...l.rules, { id: `n${$.model.next}`, text, addedBy: "you", addedAt: "Today" }] }
+						? { ...l, rules: [...l.rules, { id: `n${$.model.next}`, text, actor: { id: "me", name: "you", kind: "person" }, at: "2026-11-29T12:00:00Z" }] }
 						: l,
 				),
 			}),
@@ -89,7 +91,7 @@ export const RulesSection = Html.component({
 							label: "Code host tools",
 							description: "What the agent may do with the code host connection.",
 							rules: model.tools,
-							canEdit: true,
+							can: ["edit"],
 							note: "Pushing to a protected branch always asks, whatever is set here.",
 						},
 						onEmit: {
@@ -109,13 +111,13 @@ export const RulesSection = Html.component({
 							{
 								id: "c1",
 								text: "Post a summary to #general",
-								outcome: "Held for approval, 2 hours ago",
+								result: "Held for approval, 2 hours ago",
 								list: "allow",
 								suggestion: "Post summaries to #general",
 							},
-							{ id: "c2", text: "Send an invoice to a customer", outcome: "Stopped by Ben", list: "ask" },
+							{ id: "c2", text: "Send an invoice to a customer", result: "Stopped by Ben", list: "ask" },
 						],
-						canEdit: true,
+						can: ["edit"],
 					},
 					onEmit: {
 						RequestedAdd: ({ list, text }) => Message.Added({ list, text }),

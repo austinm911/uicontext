@@ -9,6 +9,8 @@ import { sx } from "../Sx.ts"
 import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import { AgentOption } from "./AgentEditor.ts"
 import { Notice, NoticeView, StatusBadge } from "./Status.ts"
+import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
+import { RunStatus } from "../domain/Run.ts"
 
 // K-MAPPER: one step's setup. Choose the app, the event and the account (native selects; an option
 // that can't be chosen stays visible, disabled, and says why), then fill its fields, mapping data from
@@ -51,7 +53,8 @@ export const MapperData = Schema.Struct({
 export type MapperData = typeof MapperData.Type
 
 export const MapperTest = Schema.Struct({
-	state: Schema.Literals(["untested", "testing", "passed", "failed"]),
+	/** the last test run's status; absent until the step is tested */
+	status: Schema.optional(RunStatus),
 	/** what a test does: "Testing creates a real contact and uses 1 task." */
 	note: Schema.optional(Schema.String),
 	/** the result, already formatted (often JSON) */
@@ -74,9 +77,8 @@ export const StepConfiguratorProps = Schema.Struct({
 	test: Schema.optional(MapperTest),
 	can: Schema.Array(Schema.Literals(["test", "connect"])),
 	readOnly: Schema.optional(Notice),
-	/** what's in flight: "app", "event", "account", "field", "test", "connect" */
-	pending: Schema.optional(Schema.NullOr(Schema.String)),
-	refusal: Schema.optional(Schema.NullOr(Notice)),
+	/** the app's answer to the request in flight; its request is "app", "event", "account", "field", "test" or "connect" */
+	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	agentId: Schema.optional(Schema.String),
 })
 export type StepConfiguratorProps = typeof StepConfiguratorProps.Type
@@ -122,7 +124,7 @@ const TOKEN = /\{\{([^{}]+)\}\}/gu
 const tokenOf = (step: string, path: string) => `{{${step}.${path}}}`
 
 const editable = (p: StepConfiguratorProps) => p.readOnly === undefined
-const idle = (p: StepConfiguratorProps) => (p.pending ?? null) === null
+const idle = (p: StepConfiguratorProps) => pendingOf(p.outcome) === null
 const fieldOf = (p: StepConfiguratorProps, id: string) => p.fields?.find((f) => f.id === id)
 const live = (m: StepConfiguratorModel, p: StepConfiguratorProps, id: string) => {
 	const draft = m.drafts[id]
@@ -131,7 +133,7 @@ const live = (m: StepConfiguratorModel, p: StepConfiguratorProps, id: string) =>
 		draft !== undefined &&
 		f !== undefined &&
 		draft !== f.value &&
-		(!m.sent.includes(id) || p.pending === "field" || (p.refusal ?? null) !== null)
+		(!m.sent.includes(id) || pendingOf(p.outcome) === "field" || refusalOf(p.outcome) !== null)
 	)
 }
 const shownValue = (m: StepConfiguratorModel, p: StepConfiguratorProps, f: MapperField) =>
@@ -176,10 +178,9 @@ const StepConfiguratorAgent = Agent.contract({
 					error: Schema.NullOr(Schema.String),
 				}),
 			),
-			test: Schema.NullOr(Schema.Struct({ state: Schema.String, result: Schema.NullOr(Schema.String) })),
+			test: Schema.NullOr(Schema.Struct({ status: Schema.NullOr(Schema.String), result: Schema.NullOr(Schema.String) })),
 			readOnly: Schema.NullOr(Schema.String),
-			pending: Schema.NullOr(Schema.String),
-			refusal: Schema.NullOr(Schema.String),
+			outcome: Schema.NullOr(Outcome),
 		}),
 		from: (m: StepConfiguratorModel, p: StepConfiguratorProps) => ({
 			app: p.app.value,
@@ -195,10 +196,9 @@ const StepConfiguratorAgent = Agent.contract({
 			test:
 				p.test === undefined
 					? null
-					: { state: p.test.state, result: p.test.error ?? (p.test.output === undefined ? null : clip(p.test.output, 300)) },
+					: { status: p.test.status ?? null, result: p.test.error ?? (p.test.output === undefined ? null : clip(p.test.output, 300)) },
 			readOnly: p.readOnly?.text ?? null,
-			pending: p.pending ?? null,
-			refusal: p.refusal?.text ?? null,
+			outcome: p.outcome ?? null,
 		}),
 	},
 	choices: (_m: StepConfiguratorModel, p: StepConfiguratorProps) => [
@@ -338,8 +338,29 @@ const styles = stylex.create({
 	},
 })
 
-const testTone = { untested: "neutral", testing: "info", passed: "success", failed: "danger" } as const
-const testWords = { untested: "Not tested", testing: "Testing…", passed: "Tested", failed: "Test failed" } as const
+// a step's test is a run of that step: its status is a RunStatus, and absent until it's tested
+const testTone = {
+	untested: "neutral",
+	queued: "neutral",
+	running: "info",
+	waiting: "warning",
+	succeeded: "success",
+	failed: "danger",
+	stopped: "neutral",
+	skipped: "neutral",
+	refused: "danger",
+} as const
+const testWords = {
+	untested: "Not tested",
+	queued: "Testing…",
+	running: "Testing…",
+	waiting: "Testing…",
+	succeeded: "Tested",
+	failed: "Test failed",
+	stopped: "Test stopped",
+	skipped: "Test skipped",
+	refused: "Test refused",
+} as const
 
 /**
  * One step's setup, beside the canvas (K-CANVAS). Key it by step id.
@@ -577,7 +598,7 @@ export const StepConfigurator = Html.component({
 		return h.section.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.wrap) }).children(
 			h.h3.key("title").attrs({ id: `${base}-title`, ...sx(styles.h) }).children(p.title),
 			p.readOnly !== undefined && h.div.key("readonly").children(NoticeView(h, p.readOnly)),
-			(p.refusal ?? null) !== null && h.div.key("refusal").children(NoticeView(h, p.refusal ?? { tone: "danger", text: "" })),
+			refusalOf(p.outcome) !== null && h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
 			h.fieldset.key("setup").attrs(sx(styles.group)).disabled(!editable(p)).children(
 				h.legend.attrs(sx(styles.legend)).children(stepMark(1, configured), "Setup"),
 				select("app", "App", p.app, (value) => StepConfiguratorMessage.ChoseApp({ value })),
@@ -590,7 +611,7 @@ export const StepConfigurator = Html.component({
 								Button(h, { size: "sm", emphasis: "ghost", tone: "primary" })
 									.disabled(busy)
 									.on("click", StepConfiguratorMessage.ClickedConnect())
-									.children(p.pending === "connect" ? "Connecting…" : (p.account.connectLabel ?? "Connect a new account")),
+									.children(pendingOf(p.outcome) === "connect" ? "Connecting…" : (p.account.connectLabel ?? "Connect a new account")),
 							),
 					),
 			),
@@ -607,18 +628,18 @@ export const StepConfigurator = Html.component({
 			configured &&
 				p.test !== undefined &&
 				h.fieldset.key("test").attrs(sx(styles.group)).disabled(!editable(p)).children(
-					h.legend.attrs(sx(styles.legend)).children(stepMark(3, p.test.state === "passed"), "Test"),
+					h.legend.attrs(sx(styles.legend)).children(stepMark(3, p.test.status === "succeeded"), "Test"),
 					h.div
 						.attrs(sx(styles.row))
 						.children(
-							StatusBadge(h, { tone: testTone[p.test.state], label: testWords[p.test.state] }),
+							StatusBadge(h, { tone: testTone[p.test.status ?? "untested"], label: testWords[p.test.status ?? "untested"] }),
 							p.can.includes("test") &&
-								Button(h, { size: "sm", tone: "primary", emphasis: p.test.state === "passed" ? "outline" : "solid" })
+								Button(h, { size: "sm", tone: "primary", emphasis: p.test.status === "succeeded" ? "outline" : "solid" })
 									.attrs({ "aria-describedby": p.test.note === undefined ? undefined : `${base}-test-note` })
 									.disabled(!canTest(model, p))
 									.on("click", StepConfiguratorMessage.ClickedTest())
 									.children(
-										p.test.state === "testing" ? "Testing…" : p.test.state === "untested" ? "Test step" : "Test again",
+										p.test.status === "running" ? "Testing…" : p.test.status === undefined ? "Test step" : "Test again",
 									),
 						),
 					lacking.length > 0 &&
@@ -627,7 +648,7 @@ export const StepConfigurator = Html.component({
 					h.div
 						.attrs({ role: "status", "aria-live": "polite" })
 						.children(
-							p.test.state === "failed" &&
+							p.test.status === "failed" &&
 								p.test.error !== undefined &&
 								NoticeView(h, { tone: "danger", text: p.test.error }),
 						),

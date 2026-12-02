@@ -8,6 +8,8 @@ import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
 import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
+import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
+import { RunStatus } from "../domain/Run.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { Empty, Skeleton } from "./States.ts"
 import { ConfirmDialog, formatDateTime, NoticeView, StatusBadge } from "./Status.ts"
@@ -18,7 +20,8 @@ import { ConfirmDialog, formatDateTime, NoticeView, StatusBadge } from "./Status
 // computes. A routine proposed by an agent waits for approve or decline.
 //
 // The app owns the routine: every change is an event it maps to a command, and its answer comes back
-// through props (`pending` while it's in flight, `refusal` when it's refused).
+// through props as an `outcome` whose request is the action ("pause", "test"): pending while it's in
+// flight, refused with the reason.
 
 export const RoutineState = Schema.Literals(["active", "paused", "ended", "proposed", "draft"])
 export type RoutineState = typeof RoutineState.Type
@@ -35,7 +38,7 @@ export const RoutineResult = Schema.Struct({
 	id: Schema.String,
 	/** ISO 8601 */
 	at: Schema.String,
-	outcome: Schema.Literals(["succeeded", "failed", "skipped", "running"]),
+	status: RunStatus,
 	/** why it failed or was skipped */
 	reason: Schema.optional(Schema.String),
 	/** the run, task or turn it opened */
@@ -89,9 +92,8 @@ export const RoutineCardProps = Schema.Struct({
 	/** why this person can't change it: "Only the owner changes this routine" */
 	readOnly: Schema.optional(Schema.String),
 	/** the action in flight, shown as busy */
-	pending: Schema.optional(Schema.NullOr(RoutineAction)),
-	/** the last refusal, in words */
-	refusal: Schema.optional(Schema.NullOr(Schema.String)),
+	/** the app's answer to the last request; its request is the action ("pause", "reschedule") */
+	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	preview: Schema.optional(SchedulePreview),
 	/** Require a successful preview tied to the current request before Save. */
 	requirePreview: Schema.optional(Schema.Boolean),
@@ -143,7 +145,7 @@ export const RoutineCardEvents = UiSchema.TaggedEnum({
 })
 
 const can = (props: RoutineCardProps, action: RoutineAction) =>
-	props.readOnly === undefined && props.can.includes(action) && (props.pending ?? null) === null
+	props.readOnly === undefined && props.can.includes(action) && pendingOf(props.outcome) === null
 
 const canPause = (p: RoutineCardProps) => can(p, "pause") && p.state === "active"
 const canResume = (p: RoutineCardProps) => can(p, "resume") && p.state === "paused"
@@ -216,8 +218,7 @@ const RoutineCardAgent = Agent.contract({
 			editing: Schema.NullOr(
 				Schema.Struct({ draft: Schema.String, zone: Schema.String, preview: Schema.NullOr(Schema.String) }),
 			),
-			pending: Schema.NullOr(Schema.String),
-			refusal: Schema.NullOr(Schema.String),
+			outcome: Schema.NullOr(Outcome),
 		}),
 		from: (model, props) => {
 			const preview = previewFor(props, model)
@@ -235,8 +236,7 @@ const RoutineCardAgent = Agent.contract({
 							preview: preview === undefined ? null : (preview.error ?? preview.parsed ?? preview.nextRuns.join(", ")),
 						}
 					: null,
-				pending: props.pending ?? null,
-				refusal: props.refusal ?? null,
+				outcome: props.outcome ?? null,
 			}
 		},
 	},
@@ -375,8 +375,26 @@ const stateWords: Record<RoutineState, string> = {
 	proposed: "Waiting for you",
 	draft: "Draft",
 }
-const resultTone = { succeeded: "success", failed: "danger", skipped: "neutral", running: "info" } as const
-const resultWords = { succeeded: "Succeeded", failed: "Failed", skipped: "Skipped", running: "Running" } as const
+const resultTone: Record<RunStatus, Tone> = {
+	queued: "neutral",
+	running: "info",
+	waiting: "warning",
+	succeeded: "success",
+	failed: "danger",
+	stopped: "neutral",
+	skipped: "neutral",
+	refused: "danger",
+}
+const resultWords: Record<RunStatus, string> = {
+	queued: "Queued",
+	running: "Running",
+	waiting: "Waiting",
+	succeeded: "Succeeded",
+	failed: "Failed",
+	stopped: "Stopped",
+	skipped: "Skipped",
+	refused: "Refused",
+}
 const triggerWords = { schedule: "Schedule", event: "Trigger", webhook: "Webhook", manual: "Trigger" } as const
 
 /**
@@ -429,7 +447,7 @@ export const RoutineCard = Html.component({
 		ClickedEditSchedule: ($) => {
 			if (!canReschedule($.props)) return $.model
 			// after a refusal, reopen on what the person typed; otherwise on the current schedule
-			const draft = ($.props.refusal ?? null) !== null && $.model.draft !== "" ? $.model.draft : $.props.trigger.text
+			const draft = refusalOf($.props.outcome) !== null && $.model.draft !== "" ? $.model.draft : $.props.trigger.text
 			return editSchedule($, draft, $.props.timeZone)
 		},
 		UpdatedSchedule: ($, { text }) =>
@@ -465,7 +483,7 @@ export const RoutineCard = Html.component({
 		const where = { timeZone: p.timeZone, locale: p.locale }
 		const dateOptions = { year: p.showYear === true }
 		const titleId = `routine-${p.id}-title`
-		const pending = p.pending ?? null
+		const pending = pendingOf(p.outcome)
 		const busy = (action: RoutineAction, label: string, busyLabel: string) => (pending === action ? busyLabel : label)
 		const preview = previewFor(p, model)
 		const deleteLabel = p.labels?.delete ?? "Delete"
@@ -535,17 +553,17 @@ export const RoutineCard = Html.component({
 					p.pausedReason !== undefined &&
 					NoticeView(h, { tone: "warning", text: p.pausedReason }),
 				p.readOnly !== undefined && NoticeView(h, { tone: "neutral", text: p.readOnly }),
-				(p.refusal ?? null) !== null && NoticeView(h, { tone: "danger", text: p.refusal ?? "" }),
+				refusalOf(p.outcome) !== null && NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" }),
 				p.lastResults !== undefined &&
 					p.lastResults.length > 0 &&
 					h.ul.attrs({ "aria-label": "Recent results", ...sx(styles.results) }).children(
 						...p.lastResults.map((r) => {
-							const label = `${resultWords[r.outcome]} · ${formatDateTime(r.at, where, dateOptions)}${r.reason === undefined ? "" : ` · ${r.reason}`}`
+							const label = `${resultWords[r.status]} · ${formatDateTime(r.at, where, dateOptions)}${r.reason === undefined ? "" : ` · ${r.reason}`}`
 							return h.li
 								.key(r.id)
 								.attrs(sx(styles.result))
 								.children(
-									StatusBadge(h, { tone: resultTone[r.outcome], label: resultWords[r.outcome] }),
+									StatusBadge(h, { tone: resultTone[r.status], label: resultWords[r.status] }),
 									r.href === undefined
 										? h.span.children(formatDateTime(r.at, where, dateOptions))
 										: h.a

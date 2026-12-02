@@ -31,16 +31,16 @@ const Host = Html.component({
 		Edited: ($, { source, edit }) => source === "grid" ? $.evolve({ grid: edit }) : $.evolve({ panel: edit }),
 		RefusedGrid: ($) => {
 			const request = $.model.grid?.request
-			return request === undefined ? $.model : $.evolve({ outcomes: [{ request, refused: refusal }] })
+			return request === undefined ? $.model : $.evolve({ outcomes: [{ _tag: "Refused" as const, request, reason: refusal }] })
 		},
 		AcceptedPanel: ($) => {
 			const request = $.model.panel?.request
-			return request === undefined ? $.model : $.evolve({ outcomes: (all) => [...all, { request, refused: null }] })
+			return request === undefined ? $.model : $.evolve({ outcomes: (all) => [...all, { _tag: "Accepted" as const, request }] })
 		},
 	},
 	view: (h, model) => {
 		const panelItem = model.panel !== null && model.outcomes.some((outcome) =>
-			outcome.request === model.panel?.request && outcome.refused === null)
+			outcome.request === model.panel?.request && outcome._tag === "Accepted")
 			? { ...item, values: { value: model.panel.value } }
 			: item
 		return h.div.children(
