@@ -179,4 +179,19 @@ describe("K-TABLE in the browser", () => {
 		expect((await find<HTMLInputElement>(grid, editor)).value).toBe("draft")
 		expect(output.textContent).toBe("p1:stage:run p1:stage:run")
 	})
+
+	it("in a narrow frame the footer's notes wrap whole, never a word per line", async () => {
+		const mounted = mount(Table, {
+			label: "Deals",
+			title: { label: "Deal" },
+			records: [{ id: "d1", title: "Northwind Freight", values: {} }],
+			fields: [],
+			readOnly: "This example only filters and sorts.",
+		}, { width: 300 })
+		dispose = mounted.dispose
+		await until(() => [...mounted.root.querySelectorAll("span")].some((s) => s.textContent?.includes("only filters")), "the footer shows")
+		const span = [...mounted.root.querySelectorAll<HTMLElement>("span")].find((s) => s.textContent?.includes("only filters"))!
+		// one line tall: the note keeps its words together
+		expect(span.getBoundingClientRect().height).toBeLessThan(24)
+	})
 })
