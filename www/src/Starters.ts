@@ -13,6 +13,7 @@ const demos = {
 	"automation-builder": Component.lazy("AutomationBuilder", () => import("../../src/blocks/starters/AutomationBuilder.ts").then((m) => m.AutomationBuilder)),
 	"tables": Component.lazy("TablesStarter", () => import("../../src/blocks/starters/Tables.ts").then((m) => m.Tables)),
 	"coding-agent-workspace": Component.lazy("CodingWorkspace", () => import("../../src/blocks/starters/CodingWorkspace.ts").then((m) => m.CodingWorkspace)),
+	"doc-workspace": Component.lazy("DocWorkspace", () => import("../../src/blocks/starters/DocWorkspace.ts").then((m) => m.DocWorkspace)),
 	"personal-assistant": Component.lazy("PersonalAssistant", () => import("../../src/blocks/starters/PersonalAssistant.ts").then((m) => m.PersonalAssistant)),
 } as const
 

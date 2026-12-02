@@ -1276,6 +1276,65 @@
       ]
     },
     {
+      "name": "breadcrumbs",
+      "type": "registry:item",
+      "title": "Breadcrumbs",
+      "description": "Where a page sits in its tree, with each step a link and a long trail folded.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/kit/Breadcrumbs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Breadcrumbs.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "table",
       "type": "registry:item",
       "title": "Data Grid",
@@ -2012,6 +2071,7 @@
       "description": "A block editor with a slash menu for headings, lists, to-dos and more.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -2022,6 +2082,26 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -2030,6 +2110,16 @@
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
           "path": "src/kit/Blocks.ts",
@@ -2060,6 +2150,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -2069,6 +2164,8 @@
       "title": "Document Blocks",
       "description": "Read-only rendering of a document's blocks.",
       "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
       "files": [
@@ -2078,9 +2175,29 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
           "path": "src/kit/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Blocks.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         }
       ]
     },
@@ -2200,6 +2317,176 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "page-tree",
+      "type": "registry:item",
+      "title": "Page Tree",
+      "description": "Nested pages in favorites, workspace and private sections that you open, drag, rename and add to.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/kit/PageTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageTree.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "page-title",
+      "type": "registry:item",
+      "title": "Page Title",
+      "description": "A document's big title, icon, cover and properties.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/kit/PageTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageTitle.ts"
+        },
+        {
+          "path": "src/kit/Property.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Property.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "inline-database",
+      "type": "registry:item",
+      "title": "Inline Database",
+      "description": "A view of records inside a document, with its title and a switcher between its views.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/kit/InlineDatabase.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/InlineDatabase.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -3112,6 +3399,11 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -5563,6 +5855,11 @@
           "target": "~/src/ui/uicontext/components/kit/Board.ts"
         },
         {
+          "path": "src/kit/Breadcrumbs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Breadcrumbs.ts"
+        },
+        {
           "path": "src/kit/Calendar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Calendar.ts"
@@ -5663,6 +5960,11 @@
           "target": "~/src/ui/uicontext/components/kit/InlineAi.ts"
         },
         {
+          "path": "src/kit/InlineDatabase.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/InlineDatabase.ts"
+        },
+        {
           "path": "src/kit/List.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/List.ts"
@@ -5686,6 +5988,16 @@
           "path": "src/kit/Nav.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Nav.ts"
+        },
+        {
+          "path": "src/kit/PageTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageTitle.ts"
+        },
+        {
+          "path": "src/kit/PageTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageTree.ts"
         },
         {
           "path": "src/kit/Property.ts",
@@ -6285,6 +6597,230 @@
           "path": "src/kit/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/themes.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/themes.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "doc-workspace",
+      "type": "registry:block",
+      "title": "Doc workspace",
+      "description": "Write pages in a nested tree, move blocks by their handles, keep a database inside a page, and discuss the text in comments.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Controls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Controls.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Layout.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/blocks/starters/DocWorkspace.data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/starters/DocWorkspace.data.ts"
+        },
+        {
+          "path": "src/blocks/starters/DocWorkspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/starters/DocWorkspace.ts"
+        },
+        {
+          "path": "src/blocks/starters/StarterShell.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/starters/StarterShell.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/kit/Activity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Activity.ts"
+        },
+        {
+          "path": "src/kit/Blocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Blocks.ts"
+        },
+        {
+          "path": "src/kit/Breadcrumbs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Breadcrumbs.ts"
+        },
+        {
+          "path": "src/kit/CollectionFocus.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CollectionFocus.ts"
+        },
+        {
+          "path": "src/kit/Comments.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Comments.ts"
+        },
+        {
+          "path": "src/kit/Editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Editor.ts"
+        },
+        {
+          "path": "src/kit/EditorBlocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/EditorBlocks.ts"
+        },
+        {
+          "path": "src/kit/EditorMount.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/EditorMount.ts"
+        },
+        {
+          "path": "src/kit/InlineDatabase.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/InlineDatabase.ts"
+        },
+        {
+          "path": "src/kit/PageTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageTitle.ts"
+        },
+        {
+          "path": "src/kit/PageTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageTree.ts"
+        },
+        {
+          "path": "src/kit/Property.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Property.ts"
+        },
+        {
+          "path": "src/kit/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/kit/Share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Share.ts"
+        },
+        {
+          "path": "src/kit/Table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Table.ts"
+        },
+        {
+          "path": "src/kit/editor.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/editor.stylex.ts"
         },
         {
           "path": "src/themes.stylex.ts",

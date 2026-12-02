@@ -4,6 +4,11 @@ export const starters = {
 		description: "Triage issues in a grouped list, move work across a board, and edit the details.",
 		entry: "IssueTracker",
 	},
+	"doc-workspace": {
+		title: "Doc workspace",
+		description: "Write pages in a nested tree, move blocks by their handles, keep a database inside a page, and discuss the text in comments.",
+		entry: "DocWorkspace",
+	},
 	"automation-builder": {
 		title: "Automation builder",
 		description: "Build a trigger-to-action workflow, map inputs, and inspect test runs.",

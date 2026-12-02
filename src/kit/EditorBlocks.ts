@@ -41,6 +41,13 @@ export const blockStyles = stylex.create({
 		whiteSpace: "pre-wrap",
 		fontWeight: 400,
 		fontSize: "1em",
+		borderRadius: radius.sm,
+		// a block chosen with Escape or its handle, and the blocks a drag carries
+		backgroundColor: { default: null, ":is([data-selected])": `color-mix(in srgb, ${color.info} 14%, transparent)` },
+		opacity: { default: null, ":is([data-dragging])": 0.35 },
+		transitionProperty: "background-color, opacity",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 	},
 	text: {
 		position: "relative",
@@ -201,6 +208,15 @@ export const blockStyles = stylex.create({
 	embedTitle: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" },
 	embedDetail: { color: color.faint, fontSize: font.sm, marginInlineStart: "auto", flexShrink: 0 },
 	hidden: { display: "none" },
+	// block colors: the text, or a callout's background
+	gray: { color: color.neutral },
+	red: { color: color.danger },
+	orange: { color: color.warning },
+	yellow: { color: color.caution },
+	green: { color: color.success },
+	blue: { color: color.info },
+	indigo: { color: color.done },
+	purple: { color: color.agent },
 	// inline marks
 	bold: { fontWeight: 600 },
 	italic: { fontStyle: "italic" },
@@ -232,12 +248,46 @@ export const blockStyles = stylex.create({
 		cursor: "pointer",
 		backgroundColor: { default: "transparent", ":hover": color.hover },
 	},
+	// a person or an agent: a soft chip
+	mentionPerson: {
+		paddingInline: "0.4em",
+		paddingBlock: "0.05em",
+		marginInline: "0.05em",
+		borderRadius: radius.full,
+		backgroundColor: { default: color.selected, ":hover": color.lineStrong },
+		fontWeight: 500,
+	},
+	mentionAgent: { color: color.agent, backgroundColor: { default: `color-mix(in srgb, ${color.agent} 12%, transparent)`, ":hover": `color-mix(in srgb, ${color.agent} 20%, transparent)` } },
 	mentionAt: { color: color.faint, fontWeight: 400 },
+	// a page or another object: a link with its icon
 	mentionObject: {
 		textDecorationLine: "underline",
 		textDecorationColor: `color-mix(in srgb, ${color.fg} 30%, transparent)`,
 		textUnderlineOffset: "0.18em",
 	},
+	mentionIcon: {
+		display: "inline-block",
+		marginInlineEnd: "0.2em",
+		fontSize: "0.95em",
+		lineHeight: 1,
+		textDecorationLine: "none",
+		verticalAlign: "-0.05em",
+	},
+	mentionGlyph: { width: "0.95em", height: "0.95em", marginInlineEnd: "0.2em", verticalAlign: "-0.12em", color: color.muted },
+	// a database block: the app's view sits over this space (live), or a card names it (read-only)
+	database: { minHeight: 120, paddingBlock: space.md, cursor: "default", whiteSpace: "normal" },
+	databaseCard: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.md,
+		paddingBlock: space.lg,
+		paddingInline: space.lg,
+		borderRadius: radius.md,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		color: color.muted,
+		fontSize: "0.9em",
+	},
+	databaseTitle: { color: color.fg, fontWeight: 600 },
 })
 
 // One level of nesting each, as a margin so a block's own padding (code, callout, quote) stays its
@@ -255,6 +305,21 @@ const depthMargin = [nest.d0, nest.d1, nest.d2, nest.d3, nest.d4, nest.d5, nest.
 const bullets = [blockStyles.bullet0, blockStyles.bullet1, blockStyles.bullet2]
 
 const depth = (block: Block) => Math.min(6, Math.max(0, indentOf(block)))
+
+// a colored callout keeps its text and takes a tint of the color behind it
+const tints = stylex.create({
+	gray: { backgroundColor: `color-mix(in srgb, ${color.neutral} 10%, ${color.panel})`, boxShadow: "none" },
+	red: { backgroundColor: `color-mix(in srgb, ${color.danger} 10%, ${color.panel})`, boxShadow: "none" },
+	orange: { backgroundColor: `color-mix(in srgb, ${color.warning} 10%, ${color.panel})`, boxShadow: "none" },
+	yellow: { backgroundColor: `color-mix(in srgb, ${color.caution} 12%, ${color.panel})`, boxShadow: "none" },
+	green: { backgroundColor: `color-mix(in srgb, ${color.success} 10%, ${color.panel})`, boxShadow: "none" },
+	blue: { backgroundColor: `color-mix(in srgb, ${color.info} 10%, ${color.panel})`, boxShadow: "none" },
+	indigo: { backgroundColor: `color-mix(in srgb, ${color.done} 10%, ${color.panel})`, boxShadow: "none" },
+	purple: { backgroundColor: `color-mix(in srgb, ${color.agent} 10%, ${color.panel})`, boxShadow: "none" },
+})
+
+const colorStyle = (block: Block): Style | false =>
+	block.color !== undefined && (block.type === "callout" ? tints[block.color] : blockStyles[block.color])
 
 /** Whether the block's marker is drawn by CSS (bullets, numbers) or is a control (check box, toggle). */
 const hasMarker = (block: Block) => isListLike(block.type)
@@ -276,6 +341,8 @@ export const blockStyle = (block: Block, first: boolean, hidden: boolean): Reado
 		block.type === "callout" && blockStyles.callout,
 		block.type === "code" && blockStyles.code,
 		block.type === "divider" && blockStyles.divider,
+		block.type === "database" && blockStyles.database,
+		colorStyle(block),
 		first && blockStyles.first,
 		hidden && blockStyles.hidden,
 	]
@@ -319,6 +386,21 @@ export const blockTag = (block: Block) => {
 
 export const isPerson = (mention: MentionRef) => mention.kind === "person" || mention.kind === "agent" || mention.kind === "user"
 
+/** A mention's look: people and agents as chips, pages and other objects as links. */
+export const mentionStyle = (mention: MentionRef): ReadonlyArray<Style> => [
+	blockStyles.mention,
+	isPerson(mention) && blockStyles.mentionPerson,
+	mention.kind === "agent" && blockStyles.mentionAgent,
+]
+
+/** The outline of a page, for a page mention without an icon of its own. */
+export const PAGE_GLYPH = "M4.5 1.75h4.25l3 3v9.5h-7.25zM8.5 1.75v3.25h3.25M6.5 8.5h3.5M6.5 11h3.5"
+
+const PageGlyph = <M>(h: Html.H<M>) =>
+	h.svg
+		.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.3", "stroke-linejoin": "round", ...sx(blockStyles.mentionGlyph) })
+		.children(h.path.attr("d", PAGE_GLYPH))
+
 /** The class names of styles, for elements the Mount creates. */
 export const classOf = (...styles: ReadonlyArray<Style>) => sx(...styles).class ?? ""
 
@@ -332,11 +414,17 @@ const inlineView = <M>(h: Html.H<M>, inline: Inline) => {
 		const person = isPerson(m)
 		const inner = person
 			? [h.span.attrs(sx(blockStyles.mentionAt)).children("@"), m.label]
-			: [h.span.attrs(sx(blockStyles.mentionObject)).children(m.label)]
+			: [
+					m.icon !== undefined
+						? h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.mentionIcon) }).children(m.icon)
+						: PageGlyph(h),
+					h.span.attrs(sx(blockStyles.mentionObject)).children(m.label),
+				]
 		const href = m.href === undefined ? undefined : safeHref(m.href)
+		const look = sx(...mentionStyle(m))
 		return href === undefined
-			? h.span.attrs({ "data-mention": m.kind, ...sx(blockStyles.mention) }).children(...inner)
-			: h.a.attrs({ href, "data-mention": m.kind, ...sx(blockStyles.mention) }).children(...inner)
+			? h.span.attrs({ "data-mention": m.kind, ...look }).children(...inner)
+			: h.a.attrs({ href, "data-mention": m.kind, ...look }).children(...inner)
 	}
 	const marks = inline.marks ?? []
 	const text = inline.text.endsWith("\n") ? [inline.text, h.br] : [inline.text]
@@ -388,6 +476,17 @@ export const BlocksView = <M>(
 					return h.div
 						.attrs(attrs)
 						.children(href === undefined ? h.span.attrs(sx(blockStyles.embed)).children(...inner) : h.a.attrs({ href, ...sx(blockStyles.embed) }).children(...inner))
+				}
+				case "database": {
+					const e = block.embed
+					return h.div.attrs(attrs).children(
+						h.div
+							.attrs(sx(blockStyles.databaseCard))
+							.children(
+								h.span.attrs(sx(blockStyles.embedKind)).children("Database"),
+								h.span.attrs(sx(blockStyles.databaseTitle)).children(e?.title ?? "Untitled database"),
+							),
+					)
 				}
 				case "todo":
 					return h.div.attrs(attrs).children(

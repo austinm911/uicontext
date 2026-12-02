@@ -9,6 +9,8 @@ import {
 	blocksIn,
 	contentLength,
 	deleteAtEnd,
+	deleteBlocks,
+	duplicateBlocks,
 	deleteRange,
 	type Edit,
 	ensureLine,
@@ -26,6 +28,8 @@ import {
 	markTags,
 	MENTION_CHAR,
 	mentionRef,
+	moveBlocks,
+	moveBlocksTo,
 	type MentionRef,
 	newBlockId,
 	numbering,
@@ -42,10 +46,22 @@ import {
 	toggleMark,
 	toMarkdown,
 	updateBlock,
+	withChildren,
 	type BlockType,
 	type Inline,
 } from "./Blocks.ts"
-import { blockStyle, blockStyles, blockTag, classOf, isPerson, markerStyle, markStyle, textStyle } from "./EditorBlocks.ts"
+import {
+	blockStyle,
+	blockStyles,
+	blockTag,
+	classOf,
+	isPerson,
+	markerStyle,
+	markStyle,
+	mentionStyle,
+	PAGE_GLYPH,
+	textStyle,
+} from "./EditorBlocks.ts"
 
 // K-EDITOR's Mount: one native contenteditable, run with the platform. The browser types, selects,
 // spell-checks, composes (IME) and deletes inside a block; this Mount reads the block back after each
@@ -58,9 +74,10 @@ import { blockStyle, blockStyles, blockTag, classOf, isPerson, markerStyle, mark
 // prompt) through the CSSOM, and keeps a held range highlighted while focus is elsewhere.
 
 export const Trigger = Schema.Struct({
-	kind: Schema.Literals(["slash", "mention"]),
+	/** `/` for blocks, `@` for people and pages, `[[` for pages */
+	kind: Schema.Literals(["slash", "mention", "page"]),
 	block: Schema.String,
-	/** where the `/` or `@` is */
+	/** where the `/` or `@` is (for `[[`, the second `[`) */
 	from: Schema.Number,
 	query: Schema.String,
 })
@@ -84,8 +101,8 @@ export const EditorArgs = Schema.Struct({
 	menuOpen: Schema.Boolean,
 	slash: Schema.Boolean,
 	mentions: Schema.Boolean,
-	/** a selection to put back, once per nonce (after a menu or toolbar edit) */
-	select: Schema.NullOr(Schema.Struct({ range: Range, nonce: Schema.Number })),
+	/** a selection to put back, once per nonce (after a menu or toolbar edit); `slash` opens the block menu at it */
+	select: Schema.NullOr(Schema.Struct({ range: Range, nonce: Schema.Number, slash: Schema.optional(Schema.Boolean) })),
 	/** a range kept highlighted while focus is elsewhere */
 	held: Schema.NullOr(Range),
 	menuId: Schema.String,
@@ -93,6 +110,18 @@ export const EditorArgs = Schema.Struct({
 	asideId: Schema.String,
 	/** where the held range is drawn: an element behind the editor */
 	layerId: Schema.String,
+	/** blocks have handles: hover shows the gutter, a drag moves blocks, Escape selects whole blocks */
+	handles: Schema.Boolean,
+	/** the gutter (the add button and the handle), placed beside the block under the pointer */
+	gutterId: Schema.String,
+	/** the line that shows where a dragged block lands */
+	dropId: Schema.String,
+	/** ranges people commented on: highlighted, each with a bubble in the margin */
+	comments: Schema.Array(Schema.Struct({ id: Schema.String, range: Range, active: Schema.Boolean })),
+	/** where the comment bubbles are: buttons with `data-comment-bubble` */
+	bubblesId: Schema.String,
+	/** where the app's database views are: elements with `data-database-for`, placed over their blocks */
+	databasesId: Schema.String,
 })
 export type EditorArgs = typeof EditorArgs.Type
 
@@ -112,6 +141,11 @@ export type EditorReport =
 	| { readonly _tag: "PressedShortcut"; readonly shortcut: "link" | "toolbar" | "escape" }
 	| { readonly _tag: "OpenedLink"; readonly href: string }
 	| { readonly _tag: "OpenedMention"; readonly mention: MentionRef }
+	/** the block the gutter is beside now */
+	| { readonly _tag: "Hovered"; readonly block: string }
+	/** whole blocks chosen with Escape, Shift+click or the handle; empty when back to text */
+	| { readonly _tag: "SelectedBlocks"; readonly blocks: ReadonlyArray<string> }
+	| { readonly _tag: "OpenedComment"; readonly comment: string }
 
 /** Copied blocks, so a paste inside an editor keeps marks and structure. */
 export const BLOCKS_MIME = "application/x-editor-blocks+json"
@@ -123,6 +157,17 @@ const styles = stylex.create({
 		borderRadius: 2,
 		backgroundColor: `color-mix(in srgb, ${color.accent} 20%, transparent)`,
 		pointerEvents: "none",
+	},
+	// text someone commented on: a warm underline, stronger while its thread is open
+	comment: {
+		position: "absolute",
+		backgroundColor: `color-mix(in srgb, ${color.caution} 16%, transparent)`,
+		boxShadow: `inset 0 -2px 0 color-mix(in srgb, ${color.caution} 60%, transparent)`,
+		pointerEvents: "none",
+	},
+	commentActive: {
+		backgroundColor: `color-mix(in srgb, ${color.caution} 30%, transparent)`,
+		boxShadow: `inset 0 -2px 0 ${color.caution}`,
 	},
 })
 
@@ -170,17 +215,25 @@ const fillInline = (container: HTMLElement, content: ReadonlyArray<Inline>) => {
 		if (inline.mention !== undefined) {
 			const m = inline.mention
 			const href = m.href === undefined ? undefined : safeHref(m.href)
-			const chip = href === undefined ? el("span", classOf(blockStyles.mention)) : el("a", classOf(blockStyles.mention))
+			const look = classOf(...mentionStyle(m))
+			const chip = href === undefined ? el("span", look) : el("a", look)
 			if (href !== undefined) chip.setAttribute("href", href)
 			chip.contentEditable = "false"
 			chip.dataset.mention = m.kind
 			chip.dataset.id = m.id
 			chip.dataset.label = m.label
+			if (m.icon !== undefined) chip.dataset.icon = m.icon
 			if (isPerson(m)) {
 				const at = el("span", classOf(blockStyles.mentionAt))
 				at.textContent = "@"
 				chip.append(at, m.label)
 			} else {
+				if (m.icon !== undefined) {
+					const icon = el("span", classOf(blockStyles.mentionIcon))
+					icon.setAttribute("aria-hidden", "true")
+					icon.textContent = m.icon
+					chip.append(icon)
+				} else chip.append(pageGlyph())
 				const name = el("span", classOf(blockStyles.mentionObject))
 				name.textContent = m.label
 				chip.append(name)
@@ -216,6 +269,22 @@ const fillInline = (container: HTMLElement, content: ReadonlyArray<Inline>) => {
 	}
 }
 
+const SVG = "http://www.w3.org/2000/svg"
+const pageGlyph = () => {
+	const svg = document.createElementNS(SVG, "svg")
+	svg.setAttribute("viewBox", "0 0 16 16")
+	svg.setAttribute("aria-hidden", "true")
+	svg.setAttribute("fill", "none")
+	svg.setAttribute("stroke", "currentColor")
+	svg.setAttribute("stroke-width", "1.3")
+	svg.setAttribute("stroke-linejoin", "round")
+	svg.setAttribute("class", classOf(blockStyles.mentionGlyph))
+	const path = document.createElementNS(SVG, "path")
+	path.setAttribute("d", PAGE_GLYPH)
+	svg.append(path)
+	return svg
+}
+
 const textContainer = (block: Block) => {
 	const container = el(block.type === "code" ? "code" : "span", classOf(...textStyle(block)))
 	container.dataset.text = ""
@@ -239,6 +308,13 @@ const drawBlock = (block: Block, first: boolean, number: number | undefined, hid
 		case "divider": {
 			node.contentEditable = "false"
 			node.append(el("hr", classOf(blockStyles.rule)))
+			return node
+		}
+		case "database": {
+			// the app's view is placed over this space; its height follows the view's
+			node.contentEditable = "false"
+			node.dataset.database = block.id
+			node.setAttribute("aria-label", block.embed?.title ?? "Database")
 			return node
 		}
 		case "embed": {
@@ -329,7 +405,10 @@ const readInline = (container: HTMLElement): ReadonlyArray<Inline> => {
 				if (child.dataset.mention !== undefined) {
 					const label = child.dataset.label ?? child.textContent ?? ""
 					const link = child.getAttribute("href")
-					out.push({ text: label, mention: mentionRef(child.dataset.mention, child.dataset.id ?? "", label, link) })
+					out.push({
+						text: label,
+						mention: mentionRef(child.dataset.mention, child.dataset.id ?? "", label, link, child.dataset.icon),
+					})
 				} else if (child.tagName === "BR") {
 					out.push({ text: "\n", br: true })
 				} else if (child.contentEditable !== "false") {
@@ -430,6 +509,22 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	const redo: Array<Snapshot> = []
 	let lastKind = ""
 	let lastTime = 0
+	// whole blocks: the block the gutter is beside, the blocks chosen with Escape, and a drag
+	let hovered: string | null = null
+	let blockSel: ReadonlyArray<string> = []
+	let blockAnchor: string | null = null
+	let blockFocus: string | null = null
+	let drag: {
+		readonly x: number
+		readonly y: number
+		readonly ids: ReadonlyArray<string>
+		readonly shift: boolean
+		active: boolean
+		before: string | null | undefined
+	} | null = null
+	let layoutFrame = 0
+	const dbHeights = new Map<string, number>()
+	const wrap = root.parentElement ?? root
 	const cleanup: Array<() => void> = []
 	const on = <E extends Event>(target: EventTarget, type: string, handler: (event: E) => void, options?: AddEventListenerOptions) => {
 		const listener = handler as EventListener
@@ -466,7 +561,226 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			if (id === undefined || nodes.get(id)?.el !== child) child.remove()
 		}
 		placeholders()
+		markSelected()
+		placeDatabases()
 	}
+
+	// ---- whole blocks ----
+
+	const visibleBlocks = () =>
+		doc.flatMap((block) => {
+			const node = nodes.get(block.id)?.el
+			return node !== undefined && node.isConnected && node.offsetParent !== null ? [{ block, el: node }] : []
+		})
+
+	const markSelected = () => {
+		const chosen = new Set(blockSel)
+		for (const [id, entry] of nodes) {
+			if (chosen.has(id)) entry.el.dataset.selected = ""
+			else delete entry.el.dataset.selected
+		}
+	}
+
+	const gutter = () => (args.handles ? document.getElementById(args.gutterId) : null)
+	const showGutter = (show: boolean) => {
+		const g = gutter()
+		if (g === null) return
+		if (show) g.dataset.visible = ""
+		else delete g.dataset.visible
+	}
+	const gutterBusy = () => {
+		const g = gutter()
+		return g !== null && (g.contains(document.activeElement) || g.querySelector("[data-popup-open]") !== null)
+	}
+
+	/** Puts the gutter beside the hovered block's first line. */
+	const placeGutter = () => {
+		const g = gutter()
+		if (g === null) return
+		const entry = hovered === null ? undefined : nodes.get(hovered)
+		if (entry === undefined || !entry.el.isConnected || entry.el.offsetParent === null) {
+			if (!gutterBusy()) showGutter(false)
+			return
+		}
+		const origin = wrap.getBoundingClientRect()
+		const box = entry.el.getBoundingClientRect()
+		const text = entry.el.querySelector<HTMLElement>("[data-text]")
+		let middle = box.top + Math.min(box.height, 32) / 2
+		if (text !== null) {
+			const line = parseFloat(getComputedStyle(text).lineHeight)
+			const top = text.getBoundingClientRect().top
+			middle = top + (Number.isFinite(line) ? line : 24) / 2
+		}
+		g.style.setProperty("top", `${Math.round(middle - origin.top - g.offsetHeight / 2)}px`)
+		g.style.setProperty("left", `${Math.round(box.left - origin.left - g.offsetWidth - 4)}px`)
+	}
+
+	const setHovered = (id: string | null) => {
+		if (id !== null && id !== hovered) {
+			hovered = id
+			report({ _tag: "Hovered", block: id })
+		}
+		placeGutter()
+	}
+
+	const blockAt = (y: number) => {
+		let best: { readonly id: string; readonly distance: number } | null = null
+		for (const { block, el: node } of visibleBlocks()) {
+			const r = node.getBoundingClientRect()
+			const distance = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0
+			if (best === null || distance < best.distance) best = { id: block.id, distance }
+			if (distance === 0) break
+		}
+		return best?.id ?? null
+	}
+
+	const selectBlocks = (ids: ReadonlyArray<string>, anchor: string | null, focus: string | null = anchor) => {
+		blockSel = ids
+		blockAnchor = anchor
+		blockFocus = focus
+		markSelected()
+		report({ _tag: "SelectedBlocks", blocks: ids })
+		if (focus !== null) {
+			setHovered(focus)
+			showGutter(true)
+			nodes.get(focus)?.el.scrollIntoView({ block: "nearest" })
+		}
+	}
+	const clearBlocks = () => {
+		if (blockSel.length === 0) return
+		blockSel = []
+		blockAnchor = null
+		blockFocus = null
+		markSelected()
+		report({ _tag: "SelectedBlocks", blocks: [] })
+	}
+	/** The visible blocks from `a` to `b`, in order. */
+	const blocksBetween = (a: string, b: string) => {
+		const ids = visibleBlocks().map((v) => v.block.id)
+		const i = ids.indexOf(a)
+		const j = ids.indexOf(b)
+		if (i < 0 || j < 0) return [b]
+		return ids.slice(Math.min(i, j), Math.max(i, j) + 1)
+	}
+	const caretAtEnd = (id: string) => {
+		const block = byId.get(id)
+		if (block === undefined) return
+		root.focus({ preventScroll: true })
+		const offset = isTextBlock(block) ? contentLength(block.content) : 0
+		write({ anchor: { block: id, offset }, focus: { block: id, offset } })
+	}
+
+	/** Moves blocks to a new document, keeping the caret or the chosen blocks. */
+	const rearrange = (next: ReadonlyArray<Block>, kind: string) => {
+		if (next === doc) return
+		const sel = blockSel.length === 0 ? (selection ?? read()) : null
+		record(kind)
+		doc = ensureLine(next)
+		draw()
+		if (sel !== null) write(sel)
+		emit()
+		follow()
+		const first = blockSel[0] ?? sel?.focus.block
+		if (first !== undefined) nodes.get(first)?.el.scrollIntoView({ block: "nearest" })
+	}
+
+	const blockMenuTrigger = () => gutter()?.querySelector<HTMLElement>("[data-block-handle] button") ?? null
+	/** Opens the block menu from its handle, as a press on it would. */
+	const openBlockMenu = (id: string) => {
+		setHovered(id)
+		showGutter(true)
+		requestAnimationFrame(() => {
+			placeGutter()
+			const trigger = blockMenuTrigger()
+			if (trigger === null) return
+			// as Enter on the handle would: the menu opens with its first item active
+			trigger.focus({ preventScroll: true })
+			trigger.click()
+		})
+	}
+
+	// ---- database views, comment bubbles: the app's elements, placed over and beside the blocks ----
+
+	const placeDatabases = () => {
+		const layer = document.getElementById(args.databasesId)
+		if (layer === null) return
+		const origin = wrap.getBoundingClientRect()
+		for (const overlay of Array.from(layer.querySelectorAll<HTMLElement>("[data-database-for]"))) {
+			const id = overlay.dataset.databaseFor ?? ""
+			const holder = nodes.get(id)?.el
+			if (holder === undefined || !holder.isConnected || holder.offsetParent === null) {
+				overlay.style.setProperty("display", "none")
+				continue
+			}
+			overlay.style.removeProperty("display")
+			if (!watched.has(overlay)) {
+				watched.add(overlay)
+				resize.observe(overlay)
+			}
+			const height = overlay.offsetHeight
+			if (height > 0) dbHeights.set(id, height)
+			const want = `${dbHeights.get(id) ?? 120}px`
+			if (holder.style.height !== want) holder.style.setProperty("height", want)
+			const box = holder.getBoundingClientRect()
+			overlay.style.setProperty("position", "absolute")
+			overlay.style.setProperty("top", `${Math.round(box.top - origin.top)}px`)
+			overlay.style.setProperty("left", `${Math.round(box.left - origin.left)}px`)
+			overlay.style.setProperty("width", `${Math.round(box.width)}px`)
+		}
+	}
+
+	const commentRects = (range: Range) => {
+		const r = domRange(range)
+		return r === null ? [] : Array.from(r.getClientRects()).filter((rect) => rect.width > 1)
+	}
+
+	const placeBubbles = () => {
+		const box = document.getElementById(args.bubblesId)
+		if (box === null) return
+		const origin = box.getBoundingClientRect()
+		let floor = Number.NEGATIVE_INFINITY
+		const placed = Array.from(box.querySelectorAll<HTMLElement>("[data-comment-bubble]"))
+			.map((bubble) => {
+				const comment = args.comments.find((c) => c.id === bubble.dataset.commentBubble)
+				const first = comment === undefined ? undefined : commentRects(comment.range)[0]
+				return { bubble, top: first === undefined ? null : first.top - origin.top + (first.height - 24) / 2 }
+			})
+			.sort((a, b) => (a.top ?? 0) - (b.top ?? 0))
+		for (const { bubble, top } of placed) {
+			if (top === null) {
+				bubble.style.setProperty("visibility", "hidden")
+				continue
+			}
+			// bubbles never overlap: one below another when their lines are close
+			const at = Math.max(top, floor + 4)
+			floor = at + bubble.offsetHeight
+			bubble.style.removeProperty("visibility")
+			bubble.style.setProperty("top", `${Math.round(at)}px`)
+		}
+	}
+
+	const relayout = () => {
+		if (layoutFrame !== 0) return
+		layoutFrame = requestAnimationFrame(() => {
+			layoutFrame = 0
+			placeDatabases()
+			placeGutter()
+			highlight()
+			placeBubbles()
+		})
+	}
+	const watched = new WeakSet<Element>()
+	const resize = new ResizeObserver(() => relayout())
+	resize.observe(root)
+	cleanup.push(() => resize.disconnect())
+	const added = new MutationObserver(() => relayout())
+	const watchLayer = () => {
+		const layer = document.getElementById(args.databasesId)
+		if (layer !== null) added.observe(layer, { childList: true, subtree: true })
+		const bubbles = document.getElementById(args.bubblesId)
+		if (bubbles !== null) added.observe(bubbles, { childList: true, subtree: true })
+	}
+	cleanup.push(() => added.disconnect())
 
 	const containerOf = (id: string) => nodes.get(id)?.el.querySelector<HTMLElement>("[data-text]") ?? null
 
@@ -611,7 +925,9 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		if (block === undefined || sel === null || !isCollapsed(sel) || sel.anchor.block !== trigger.block) return setTrigger(null)
 		const text = offsetText(block.content)
 		const caret = sel.anchor.offset
-		if (text[trigger.from] !== (trigger.kind === "slash" ? "/" : "@") || caret <= trigger.from) return setTrigger(null)
+		const mark = trigger.kind === "slash" ? "/" : trigger.kind === "mention" ? "@" : "["
+		if (text[trigger.from] !== mark || caret <= trigger.from) return setTrigger(null)
+		if (trigger.kind === "page" && text[trigger.from - 1] !== "[") return setTrigger(null)
 		const query = text.slice(trigger.from + 1, caret)
 		if (query.includes("\n") || query.includes(MENTION_CHAR) || query.length > 40 || /^\s|\s{2}/u.test(query)) {
 			return setTrigger(null)
@@ -624,10 +940,17 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		if (sel === null || !isCollapsed(sel)) return
 		const block = byId.get(sel.anchor.block)
 		if (block === undefined || block.type === "code" || !isTextBlock(block)) return
+		const text = offsetText(block.content)
+		const from = sel.anchor.offset - 1
+		// `[[` opens the page menu: the first `[` follows a space or starts the line
+		if (data === "[" && args.mentions && text[from - 1] === "[") {
+			const before = text[from - 2]
+			if (before === undefined || /\s/u.test(before)) setTrigger({ kind: "page", block: block.id, from, query: "" })
+			return
+		}
 		const kind = data === "/" && args.slash ? "slash" : data === "@" && args.mentions ? "mention" : null
 		if (kind === null) return
-		const from = sel.anchor.offset - 1
-		const before = offsetText(block.content)[from - 1]
+		const before = text[from - 1]
 		if (before !== undefined && !/\s/u.test(before)) return
 		setTrigger({ kind, block: block.id, from, query: "" })
 	}
@@ -694,15 +1017,22 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const layer = document.getElementById(args.layerId)
 		if (layer === null) return
 		const range = args.held === null ? null : domRange(args.held)
-		const rects = range === null ? [] : Array.from(range.getClientRects()).filter((r) => r.width > 1)
+		const held = range === null ? [] : Array.from(range.getClientRects()).filter((r) => r.width > 1)
+		const marks = [
+			...args.comments.flatMap((c) =>
+				commentRects(c.range).map((rect) => ({ rect, look: classOf(styles.comment, c.active && styles.commentActive) })),
+			),
+			...held.map((rect) => ({ rect, look: classOf(styles.held) })),
+		]
 		const origin = layer.getBoundingClientRect()
-		while (layer.childElementCount > rects.length) layer.lastElementChild?.remove()
-		rects.forEach((rect, i) => {
+		while (layer.childElementCount > marks.length) layer.lastElementChild?.remove()
+		marks.forEach(({ rect, look }, i) => {
 			let mark = layer.children[i] as HTMLElement | undefined
 			if (mark === undefined) {
-				mark = el("div", classOf(styles.held))
+				mark = el("div")
 				layer.append(mark)
 			}
+			if (mark.className !== look) mark.className = look
 			mark.style.setProperty("top", `${rect.top - origin.top}px`)
 			mark.style.setProperty("left", `${rect.left - origin.left}px`)
 			mark.style.setProperty("width", `${rect.width}px`)
@@ -715,6 +1045,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		placeholders()
 		place()
 		highlight()
+		relayout()
 	}
 
 	// ---- reading what the browser typed ----
@@ -1008,20 +1339,140 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		if (latest !== null && latest !== replacement) update(latest)
 	})
 
+	/** Keys while whole blocks are chosen. True when the key was handled. */
+	const blockKey = (event: KeyboardEvent, mod: boolean): boolean => {
+		const key = event.key
+		const chosen = blockSel
+		const visible = visibleBlocks().map((v) => v.block.id)
+		const stop = () => {
+			event.preventDefault()
+			return true
+		}
+		if (key === "Escape") {
+			clearBlocks()
+			tabOut = true
+			report({ _tag: "PressedShortcut", shortcut: "escape" })
+			return stop()
+		}
+		if (key === "Tab" && !mod && !event.altKey) {
+			if (tabOut) {
+				// on to the gutter: its add button, then the handle that opens the block menu
+				tabOut = false
+				return true
+			}
+			rearrange(indentBlocks(doc, chosen, event.shiftKey ? -1 : 1), "indent")
+			markSelected()
+			return stop()
+		}
+		tabOut = false
+		if (event.altKey && event.shiftKey && (key === "ArrowUp" || key === "ArrowDown")) {
+			rearrange(moveBlocks(doc, chosen, key === "ArrowUp" ? -1 : 1), "move")
+			return stop()
+		}
+		if ((key === "ArrowUp" || key === "ArrowDown") && !mod && !event.altKey) {
+			const from = blockFocus ?? chosen[0] ?? null
+			const at = from === null ? -1 : visible.indexOf(from)
+			const next = visible[Math.max(0, Math.min(visible.length - 1, at + (key === "ArrowUp" ? -1 : 1)))]
+			if (next === undefined) return stop()
+			if (event.shiftKey && blockAnchor !== null) selectBlocks(blocksBetween(blockAnchor, next), blockAnchor, next)
+			else selectBlocks([next], next)
+			return stop()
+		}
+		if (key === "Enter" && !mod) {
+			const last = chosen.at(-1)
+			clearBlocks()
+			if (last !== undefined) caretAtEnd(last)
+			return stop()
+		}
+		if (key === "Backspace" || key === "Delete") {
+			const span = withChildren(doc, chosen)
+			const index = doc.findIndex((b) => b.id === span[0])
+			const next = deleteBlocks(doc, chosen)
+			const land = next[Math.max(0, index - 1)]
+			clearBlocks()
+			rearrange(next, "delete")
+			if (land !== undefined) caretAtEnd(land.id)
+			return stop()
+		}
+		if (mod && key.toLowerCase() === "d") {
+			const copy = duplicateBlocks(doc, chosen)
+			rearrange(copy.blocks, "duplicate")
+			const top = copy.ids.filter((id) => !copy.ids.some((other) => other !== id && withChildren(copy.blocks, [other]).includes(id)))
+			selectBlocks(top, top[0] ?? null, top.at(-1) ?? null)
+			return stop()
+		}
+		if (mod && key === "/") {
+			const first = blockFocus ?? chosen[0]
+			if (first !== undefined) openBlockMenu(first)
+			return stop()
+		}
+		if (mod && key.toLowerCase() === "a") {
+			selectBlocks(visible, visible[0] ?? null, visible.at(-1) ?? null)
+			return stop()
+		}
+		if (mod && (key.toLowerCase() === "c" || key.toLowerCase() === "x")) {
+			const part = doc.filter((b) => withChildren(doc, chosen).includes(b.id))
+			void navigator.clipboard?.writeText(toMarkdown(part)).catch(() => undefined)
+			if (key.toLowerCase() === "x") {
+				clearBlocks()
+				rearrange(deleteBlocks(doc, chosen), "cut")
+			}
+			return stop()
+		}
+		if (key.length === 1 && !mod && !event.altKey) {
+			// typing goes back to the text, at the end of the last chosen block
+			const last = chosen.at(-1)
+			clearBlocks()
+			if (last !== undefined) caretAtEnd(last)
+			return false
+		}
+		if (key.startsWith("Arrow") || key === "Shift" || key === "Home" || key === "End") return stop()
+		return false
+	}
+
 	on<KeyboardEvent>(root, "keydown", (event) => {
 		if (event.isComposing || composing) return
 		const mod = isMac() ? event.metaKey : event.ctrlKey
 		const key = event.key
+		if (blockSel.length > 0 && blockKey(event, mod)) return
 		if (trigger !== null && args.menuOpen && !mod && (key === "ArrowDown" || key === "ArrowUp" || key === "Enter" || key === "Tab" || key === "Escape")) {
 			event.preventDefault()
 			if (key === "Escape") setTrigger(null)
 			report({ _tag: "PressedMenuKey", key })
 			return
 		}
+		if (args.handles && !mod && event.key.length === 1 && blockSel.length === 0) {
+			// the gutter steps aside while the person types
+			if (!gutterBusy()) showGutter(false)
+		}
 		if (key === "Escape") {
 			// the next Tab leaves the editor instead of indenting
 			tabOut = true
 			report({ _tag: "PressedShortcut", shortcut: "escape" })
+			// with handles, Escape chooses the blocks the caret is in, as whole blocks
+			const sel = selection ?? read()
+			if (args.handles && sel !== null) {
+				const ids = idsIn(doc, sel)
+				const first = ids[0] ?? null
+				selectBlocks(ids, first, ids.at(-1) ?? first)
+				document.getSelection()?.removeAllRanges()
+			}
+			return
+		}
+		if (args.handles && event.altKey && event.shiftKey && !mod && (key === "ArrowUp" || key === "ArrowDown")) {
+			event.preventDefault()
+			const sel = selection ?? read()
+			if (sel !== null) rearrange(moveBlocks(doc, idsIn(doc, sel), key === "ArrowUp" ? -1 : 1), "move")
+			return
+		}
+		if (args.handles && mod && key === "/" && !event.altKey) {
+			event.preventDefault()
+			const sel = selection ?? read()
+			if (sel !== null) {
+				const ids = idsIn(doc, sel)
+				selectBlocks(ids, ids[0] ?? null, ids.at(-1) ?? null)
+				openBlockMenu(sel.focus.block)
+			}
 			return
 		}
 		if (key === "Tab" && !mod && !event.altKey) {
@@ -1101,9 +1552,33 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		}
 	})
 
+	on<MouseEvent>(root, "mousedown", (event) => {
+		if (!args.handles || event.button !== 0) return
+		if (blockSel.length > 0 && event.shiftKey) {
+			// Shift+click adds the blocks up to the one clicked
+			const target = event.target as Node | null
+			const blockEl = target === null ? null : blockElementOf(target)
+			const id = blockEl?.dataset.block
+			if (id !== undefined && blockAnchor !== null) {
+				event.preventDefault()
+				selectBlocks(blocksBetween(blockAnchor, id), blockAnchor, id)
+			}
+			return
+		}
+		clearBlocks()
+	})
+
 	on<MouseEvent>(root, "click", (event) => {
 		const target = event.target as Element | null
 		if (target === null) return
+		const comment = args.comments.find((c) =>
+			commentRects(c.range).some(
+				(r) => event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom,
+			),
+		)
+		if (comment !== undefined && target.closest("[data-mention], a[href], [data-action]") === null) {
+			report({ _tag: "OpenedComment", comment: comment.id })
+		}
 		const action = target.closest<HTMLElement>("[data-action]")
 		if (action !== null && root.contains(action)) {
 			const id = blockElementOf(action)?.dataset.block
@@ -1120,7 +1595,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			const href = mention.getAttribute("href")
 			report({
 				_tag: "OpenedMention",
-				mention: mentionRef(mention.dataset.mention ?? "", mention.dataset.id ?? "", label, href),
+				mention: mentionRef(mention.dataset.mention ?? "", mention.dataset.id ?? "", label, href, mention.dataset.icon),
 			})
 			return
 		}
@@ -1184,6 +1659,146 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const sel = read()
 		if (text === "" || sel === null) return
 		apply(replaceRange(doc, sel, fromText(text)), "paste")
+	})
+
+	// ---- the gutter: hover, drag, and the handle's menu ----
+
+	on<PointerEvent>(wrap, "pointermove", (event) => {
+		if (!args.handles || drag !== null || event.pointerType === "touch") return
+		const target = event.target as Node | null
+		const g = gutter()
+		if (g !== null && target !== null && g.contains(target)) return
+		if (gutterBusy()) return
+		const id = blockAt(event.clientY)
+		if (id === null) return
+		setHovered(id)
+		showGutter(true)
+	})
+	on<PointerEvent>(wrap, "pointerleave", () => {
+		if (drag === null && blockSel.length === 0 && !gutterBusy()) showGutter(false)
+	})
+
+	const dropLine = () => document.getElementById(args.dropId)
+	/** Where a drag at `y` lands: before this block, or at the end (null). */
+	const dropAt = (y: number, moving: ReadonlySet<string>) => {
+		const visible = visibleBlocks()
+		for (const { block, el: node } of visible) {
+			const r = node.getBoundingClientRect()
+			if (y < r.top + r.height / 2) {
+				if (moving.has(block.id)) return undefined
+				return block.id
+			}
+		}
+		return null
+	}
+	const scroller = (() => {
+		let at: HTMLElement | null = root.parentElement
+		while (at !== null) {
+			const overflow = getComputedStyle(at).overflowY
+			if ((overflow === "auto" || overflow === "scroll") && at.scrollHeight > at.clientHeight) return at
+			at = at.parentElement
+		}
+		return null
+	})
+	const endDrag = () => {
+		if (drag !== null) {
+			for (const id of drag.ids) {
+				const node = nodes.get(id)?.el
+				if (node !== undefined) delete node.dataset.dragging
+			}
+		}
+		drag = null
+		dropLine()?.style.setProperty("display", "none")
+		document.documentElement.style.removeProperty("cursor")
+	}
+
+	on<MouseEvent>(
+		document,
+		"mousedown",
+		(event) => {
+			const target = event.target as Element | null
+			const g = gutter()
+			const handle = target?.closest?.("[data-block-handle]") ?? null
+			if (handle === null || g === null || !g.contains(handle) || event.button !== 0 || hovered === null) return
+			// the handle drags on a press; its menu opens on a click without a drag
+			event.stopPropagation()
+			event.preventDefault()
+			const ids = blockSel.includes(hovered) ? blockSel : [hovered]
+			drag = { x: event.clientX, y: event.clientY, ids: withChildren(doc, ids), shift: event.shiftKey, active: false, before: undefined }
+		},
+		{ capture: true },
+	)
+	on<MouseEvent>(document, "mousemove", (event) => {
+		if (drag === null) return
+		if (!drag.active) {
+			if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 4) return
+			drag.active = true
+			for (const id of drag.ids) {
+				const node = nodes.get(id)?.el
+				if (node !== undefined) node.dataset.dragging = ""
+			}
+			document.documentElement.style.setProperty("cursor", "grabbing")
+			showGutter(false)
+		}
+		event.preventDefault()
+		const moving = new Set(drag.ids)
+		const before = dropAt(event.clientY, moving)
+		drag.before = before
+		const line = dropLine()
+		if (line !== null) {
+			const visible = visibleBlocks()
+			const target = before === null ? visible.at(-1)?.el : before === undefined ? undefined : nodes.get(before)?.el
+			const after = before === undefined ? undefined : before === null ? visible.at(-1)?.block.id : undefined
+			const skip = before === undefined || (after !== undefined && moving.has(after))
+			// no line where the drop would leave the blocks where they are
+			const prev = before === null || before === undefined ? undefined : visible[visible.findIndex((v) => v.block.id === before) - 1]
+			if (skip || target === undefined || (prev !== undefined && moving.has(prev.block.id))) {
+				line.style.setProperty("display", "none")
+			} else {
+				const origin = wrap.getBoundingClientRect()
+				const r = target.getBoundingClientRect()
+				const y = before === null ? r.bottom + 1 : r.top - 1
+				line.style.removeProperty("display")
+				line.style.setProperty("top", `${Math.round(y - origin.top - 1)}px`)
+				line.style.setProperty("left", `${Math.round(r.left - origin.left)}px`)
+				line.style.setProperty("width", `${Math.round(r.width)}px`)
+			}
+		}
+		// near an edge, the page scrolls
+		const edge = 56
+		const box = scroller()
+		const top = box === null ? 0 : box.getBoundingClientRect().top
+		const bottom = box === null ? innerHeight : box.getBoundingClientRect().bottom
+		const step = event.clientY < top + edge ? -12 : event.clientY > bottom - edge ? 12 : 0
+		if (step !== 0) (box ?? document.scrollingElement)?.scrollBy({ top: step })
+	})
+	on<MouseEvent>(document, "mouseup", (event) => {
+		if (drag === null) return
+		const { active, before, ids, shift } = drag
+		endDrag()
+		const id = hovered
+		if (!active) {
+			if (id === null) return
+			if (shift && blockSel.length > 0 && blockAnchor !== null) {
+				selectBlocks(blocksBetween(blockAnchor, id), blockAnchor, id)
+				return
+			}
+			if (!blockSel.includes(id)) selectBlocks([id], id)
+			openBlockMenu(id)
+			return
+		}
+		event.preventDefault()
+		if (before === undefined) return
+		const top = ids.filter((x) => blockSel.includes(x) || x === id)
+		rearrange(moveBlocksTo(doc, top.length > 0 ? top : ids, before), "move")
+	})
+	on<KeyboardEvent>(document, "keydown", (event) => {
+		if (drag !== null && event.key === "Escape") endDrag()
+	})
+	on<MouseEvent>(document, "mousedown", (event) => {
+		// a press outside the editor and its parts lets go of the chosen blocks
+		const target = event.target as Node | null
+		if (blockSel.length > 0 && target !== null && !wrap.contains(target)) clearBlocks()
 	})
 
 	on(root, "focus", () => {
@@ -1277,20 +1892,43 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		}
 		if (next.select !== null && next.select.nonce !== lastNonce) {
 			lastNonce = next.select.nonce
+			clearBlocks()
 			root.focus({ preventScroll: true })
 			write(next.select.range)
 			report({ _tag: "Selected", selection: next.select.range })
+			if (next.select.slash === true) {
+				const at = next.select.range.focus
+				setTrigger({ kind: "slash", block: at.block, from: Math.max(0, at.offset - 1), query: "" })
+			}
 		}
+		// chosen blocks that are gone are no longer chosen
+		if (blockSel.some((id) => !byId.has(id))) {
+			const kept = blockSel.filter((id) => byId.has(id))
+			if (kept.length === 0) clearBlocks()
+			else selectBlocks(kept, kept[0] ?? null, kept.at(-1) ?? null)
+		}
+		watchLayer()
 		follow()
+		// the menu's active option stays in view as the arrow keys move it
+		if (next.menuOpen) {
+			requestAnimationFrame(() => {
+				const active = root.getAttribute("aria-activedescendant")
+				const option = active === null ? null : document.getElementById(active)
+				option?.scrollIntoView({ block: "nearest" })
+			})
+		}
 	}
 
 	draw()
+	watchLayer()
 	report({ _tag: "Live" })
 	return {
 		update,
 		destroy: () => {
 			for (const undoListener of cleanup) undoListener()
 			if (frame !== 0) cancelAnimationFrame(frame)
+			if (layoutFrame !== 0) cancelAnimationFrame(layoutFrame)
+			endDrag()
 			args = { ...args, held: null }
 			highlight()
 		},

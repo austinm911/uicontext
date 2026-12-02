@@ -157,6 +157,7 @@ export const InlineAiSection = Html.component({
 								QueriedMention: () => undefined,
 								OpenedLink: () => undefined,
 								OpenedMention: () => undefined,
+								OpenedComment: () => undefined,
 								Blurred: () => undefined,
 							},
 							slots: {

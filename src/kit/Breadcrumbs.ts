@@ -1,0 +1,142 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { Menu } from "../Menu.ts"
+import { sx } from "../Sx.ts"
+import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+
+// Breadcrumbs: where a page sits, from the top of its tree down to it. Each step opens its page
+// (a real link when it has `href`); the last is the page itself. A long trail keeps its first step
+// and its last two and folds the rest into "…", a menu of the hidden steps. Feed it `trailOf(pages,
+// current)` from PageTree, so the trail always matches the tree.
+//
+//   Breadcrumbs(h, { props: { trail: trailOf(pages, model.current) }, onEmit: { RequestedOpen: ({ id }) => ... } })
+
+export const BreadcrumbStep = Schema.Struct({
+	id: Schema.String,
+	label: Schema.String,
+	/** an emoji */
+	icon: Schema.optional(Schema.String),
+	href: Schema.optional(Schema.String),
+})
+export type BreadcrumbStep = typeof BreadcrumbStep.Type
+
+export const BreadcrumbsProps = Schema.Struct({
+	trail: Schema.Array(BreadcrumbStep),
+	/** the landmark's name: "Breadcrumb" */
+	label: Schema.optional(Schema.String),
+	/** the most steps shown before the middle folds into "…" (4) */
+	max: Schema.optional(Schema.Number),
+})
+export type BreadcrumbsProps = typeof BreadcrumbsProps.Type
+
+const BreadcrumbsMessage = UiSchema.TaggedEnum({ ClickedStep: { id: Schema.String } })
+
+export const BreadcrumbsEvents = UiSchema.TaggedEnum({
+	/** a step without a link, or a folded one, was chosen */
+	RequestedOpen: { id: Schema.String },
+})
+
+/** The steps shown, with the folded middle as null: first, …, the last `max - 2`. */
+export const foldTrail = <A>(trail: ReadonlyArray<A>, max: number): ReadonlyArray<A | null> => {
+	const keep = Math.max(3, max)
+	if (trail.length <= keep) return trail
+	return [trail[0]!, null, ...trail.slice(trail.length - (keep - 2))]
+}
+
+const styles = stylex.create({
+	nav: { minWidth: 0 },
+	list: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 0, margin: 0, padding: 0, listStyle: "none" },
+	// a step above keeps its icon and a few letters before it folds into an ellipsis
+	item: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 64 },
+	// the page itself keeps the room; the steps above shrink first
+	itemLast: { flexShrink: 0.25, minWidth: 0, maxWidth: "min(50vw, 320px)" },
+	step: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.sm,
+		minWidth: 0,
+		maxWidth: 180,
+		height: 26,
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: { default: color.muted, ":hover": color.fg },
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		textDecoration: "none",
+		whiteSpace: "nowrap",
+		cursor: "pointer",
+		transitionProperty: "background-color, color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
+	current: { color: { default: color.fg, ":hover": color.fg }, fontWeight: 500, cursor: "default", backgroundColor: { default: "transparent", ":hover": "transparent" }, maxWidth: "100%" },
+	icon: { flexShrink: 0, fontSize: 14, lineHeight: 1 },
+	label: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
+	sep: { flexShrink: 0, color: color.faint, opacity: 0.7, fontSize: font.sm, userSelect: "none" },
+})
+
+export const Breadcrumbs = Html.component({
+	name: "Breadcrumbs",
+	props: BreadcrumbsProps,
+	model: Schema.Struct({}),
+	message: BreadcrumbsMessage,
+	events: BreadcrumbsEvents,
+}).make({
+	init: () => ({}),
+	update: {
+		ClickedStep: ($, { id }) => $.emit(BreadcrumbsEvents.RequestedOpen({ id })),
+	},
+	view: (h) => {
+		const p = h.props
+		const shown = foldTrail(p.trail, p.max ?? 4)
+		const hidden = p.trail.slice(1, p.trail.length - (shown.length - 2))
+		const last = p.trail.at(-1)
+		const inner = (step: BreadcrumbStep) => [
+			step.icon !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(step.icon),
+			h.span.attrs(sx(styles.label)).children(step.label),
+		]
+		return h.nav.attrs({ "aria-label": p.label ?? "Breadcrumb", ...sx(styles.nav) }).children(
+			h.ol.attrs(sx(styles.list)).children(
+				...shown.map((step, index) => {
+					const isLast = step !== null && step.id === last?.id && index === shown.length - 1
+					const sep = index > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }).children("/")
+					if (step === null) {
+						return h.li.key("folded").attrs(sx(styles.item)).children(
+							sep,
+							Menu(h, {
+								props: {
+									label: `${hidden.length} more`,
+									iconOnly: true,
+									icon: "…",
+									emphasis: "ghost",
+									size: "xs",
+									entries: hidden.map((s) => ({ _tag: "Item", value: s.id, label: s.icon === undefined ? s.label : `${s.icon} ${s.label}` })),
+								},
+								onEmit: {
+									Picked: ({ value }) => BreadcrumbsMessage.ClickedStep({ id: value }),
+									Toggled: () => undefined,
+									PickedRadio: () => undefined,
+								},
+							}),
+						)
+					}
+					const link = isLast
+						? h.span.attrs({ "aria-current": "page", title: step.label, ...sx(styles.step, styles.current) }).children(...inner(step))
+						: step.href !== undefined
+							? h.a.attrs({ href: step.href, title: step.label, ...sx(styles.step) }).children(...inner(step))
+							: h.button
+									.attrs({ type: "button", title: step.label, ...sx(styles.step) })
+									.on("click", BreadcrumbsMessage.ClickedStep({ id: step.id }))
+									.children(...inner(step))
+					return h.li.key(step.id).attrs(sx(styles.item, isLast && styles.itemLast)).children(sep, link)
+				}),
+			),
+		)
+	},
+})
