@@ -1171,7 +1171,7 @@ export const StepConfigurator = Html.component({
 					.on("change", ({ value }) => message(value))
 					.children(
 						choice.value === null &&
-							h.option.key("").attrs({ value: "", disabled: "" }).children(choice.placeholder ?? `Choose ${label.toLowerCase()}…`),
+							h.option.key("").attrs({ value: "", disabled: "", selected: "" }).children(choice.placeholder ?? `Choose ${label.toLowerCase()}…`),
 						...choice.options.map((o) =>
 							h.option
 								.key(o.value)
@@ -1459,7 +1459,7 @@ export const StepConfigurator = Html.component({
 										.value(rule.op)
 										.on("change", ({ value: next }) => StepConfiguratorMessage.ChoseOperator({ field: f.id, index: i, op: next }))
 										.children(
-											rule.op === "" && h.option.key("").attrs({ value: "", disabled: "" }).children("Choose…"),
+											rule.op === "" && h.option.key("").attrs({ value: "", disabled: "", selected: "" }).children("Choose…"),
 											...operators.map((o) => h.option.key(o.value).attrs({ value: o.value }).children(o.label)),
 										),
 									unary
@@ -1523,7 +1523,8 @@ export const StepConfigurator = Html.component({
 								f.value === "" &&
 									h.option
 										.key("")
-										.attrs({ value: "", disabled: "" })
+										// selected as well: a select whose only option is disabled shows blank without it
+										.attrs({ value: "", disabled: "", selected: "" })
 										.children(f.optionsStatus === "loading" ? "Loading choices…" : (f.placeholder ?? "Choose…")),
 								f.value !== "" &&
 									!(f.options ?? []).some((o) => o.value === f.value) &&
@@ -1652,7 +1653,13 @@ export const StepConfigurator = Html.component({
 				account !== undefined &&
 					!choosing &&
 					h.div.key("account").attrs(sx(fieldStyles.label)).children(
-						select("account", "Account", account, (value) => StepConfiguratorMessage.ChoseAccount({ value })),
+						// with no account to choose there's nothing to select: the label, why, and Connect below
+						account.options.length === 0
+							? h.div.attrs(sx(fieldStyles.label)).children(
+									h.span.attrs(sx(styles.labelText)).children(account.label ?? "Account"),
+									h.span.attrs(sx(fieldStyles.hint)).children(account.placeholder ?? "No accounts yet. Connect one to use this step."),
+								)
+							: select("account", "Account", account, (value) => StepConfiguratorMessage.ChoseAccount({ value })),
 						account.reconnect !== undefined &&
 							h.div.attrs(sx(styles.reconnect)).children(
 								NoticeView(h, { tone: "warning", text: account.reconnect }),

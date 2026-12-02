@@ -1,4 +1,5 @@
 import type { TerminalEntry } from "../../../kit/Shell.ts"
+import { fresh } from "../../shared/clock.ts"
 import { engineer, owner, type PlanItem, type Preview, type Session, type TestResult, type WorkspaceFile } from "../domain/Session.ts"
 
 // The sample sessions the in-memory runner starts with, and the work it pretends to do. Delete this
@@ -91,10 +92,10 @@ const plan = (done: number, labels: ReadonlyArray<string>): ReadonlyArray<PlanIt
 export const seedSessions: ReadonlyArray<Session> = [
 	{
 		id: "reminders", title: "Fix duplicate reminders", repo: "fieldwork/notifications", branch: "fix/reminder-retries", base: "main", revision: 1,
-		state: "review", startedAt: "2026-11-30T12:58:00.000Z",
+		state: "review", startedAt: fresh("2026-11-30T12:58:00.000Z"),
 		messages: [
-			{ id: "task", actor: owner, at: "2026-11-30T12:58:00.000Z", body: "Make sure a retry never sends the same reminder twice." },
-			{ id: "review", actor: engineer, at: "2026-11-30T13:12:00.000Z", body: "The send now carries a dedupe key. The retry test still fails because its job ID changes. The diff and test output are ready to review." },
+			{ id: "task", actor: owner, at: fresh("2026-11-30T12:58:00.000Z"), body: "Make sure a retry never sends the same reminder twice." },
+			{ id: "review", actor: engineer, at: fresh("2026-11-30T13:12:00.000Z"), body: "The send now carries a dedupe key. The retry test still fails because its job ID changes. The diff and test output are ready to review." },
 		],
 		plan: plan(4, ["Find where reminders are sent", "Add a delivery key to the send", "Cover retries with a test", "Run the reminder tests", "Open a pull request"]),
 		steps: [
@@ -103,7 +104,7 @@ export const seedSessions: ReadonlyArray<Session> = [
 			{ id: "test", title: "Ran bun test test/reminders.test.ts", status: "failed", duration: "2.4s", result: "2 passed · 1 failed" },
 			{ id: "pr", title: "Opened draft pull request #482", status: "succeeded", duration: "1.2s" },
 		],
-		gate: { id: "gate-test", title: "Run the reminder tests", tool: "shell.run", command: "bun test test/reminders.test.ts", reason: "Runs the test suite in the session's sandbox.", state: "approved", answeredAt: "2026-11-30T13:08:00.000Z" },
+		gate: { id: "gate-test", title: "Run the reminder tests", tool: "shell.run", command: "bun test test/reminders.test.ts", reason: "Runs the test suite in the session's sandbox.", state: "approved", answeredAt: fresh("2026-11-30T13:08:00.000Z") },
 		files: [
 			{ path: "src/reminders/deliver.ts", before: deliverBefore, after: deliverDraft },
 			{ path: "src/reminders/keys.ts", before: keys, after: keys },
@@ -119,10 +120,10 @@ export const seedSessions: ReadonlyArray<Session> = [
 	},
 	{
 		id: "audit", title: "Export the audit log as CSV", repo: "fieldwork/workspace", branch: "feat/audit-export", base: "main", revision: 0,
-		state: "waiting", startedAt: "2026-11-30T13:36:00.000Z",
+		state: "waiting", startedAt: fresh("2026-11-30T13:36:00.000Z"),
 		messages: [
-			{ id: "task", actor: owner, at: "2026-11-30T13:36:00.000Z", body: "Let admins download the audit log for a date range as a CSV file." },
-			{ id: "plan", actor: engineer, at: "2026-11-30T13:39:00.000Z", body: "I added the export route and a CSV writer. Before I run the migration that adds the export index, I need your approval." },
+			{ id: "task", actor: owner, at: fresh("2026-11-30T13:36:00.000Z"), body: "Let admins download the audit log for a date range as a CSV file." },
+			{ id: "plan", actor: engineer, at: fresh("2026-11-30T13:39:00.000Z"), body: "I added the export route and a CSV writer. Before I run the migration that adds the export index, I need your approval." },
 		],
 		plan: plan(2, ["Add an export route", "Write rows as CSV", "Add an index for date ranges", "Run the tests", "Open a pull request"]),
 		steps: [
@@ -159,10 +160,10 @@ router.get("/admin/audit.csv", requireAdmin, downloadAudit)
 	},
 	{
 		id: "search", title: "Speed up workspace search", repo: "fieldwork/workspace", branch: "perf/search-index", base: "main", revision: 1,
-		state: "review", startedAt: "2026-11-30T11:40:00.000Z",
+		state: "review", startedAt: fresh("2026-11-30T11:40:00.000Z"),
 		messages: [
-			{ id: "task", actor: owner, at: "2026-11-30T11:40:00.000Z", body: "Speed up title search without changing the matches people get." },
-			{ id: "review", actor: engineer, at: "2026-11-30T11:52:00.000Z", body: "Title search uses the workspace index now. The normalization test passes and the patch is ready for review." },
+			{ id: "task", actor: owner, at: fresh("2026-11-30T11:40:00.000Z"), body: "Speed up title search without changing the matches people get." },
+			{ id: "review", actor: engineer, at: fresh("2026-11-30T11:52:00.000Z"), body: "Title search uses the workspace index now. The normalization test passes and the patch is ready for review." },
 		],
 		plan: plan(5, ["Profile title search", "Use the workspace index", "Keep matches identical", "Run the search tests", "Open a pull request"]),
 		steps: [

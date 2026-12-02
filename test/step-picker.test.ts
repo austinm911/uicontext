@@ -29,6 +29,14 @@ describe("StepPicker", () => {
 			s.send({ _tag: "PressedKey", key: "Enter" }).emitted(StepPickerEvents.Picked({ app: "chat", event: "dm" }))
 		})))
 
+	it("lists events first when the search names one, even if an app's description matches too", () =>
+		scoped(Effect.gen(function* () {
+			const described = apps.map((a) => (a.id === "chat" ? { ...a, description: "Channels and direct messages." } : a))
+			const s = yield* Story.make(StepPicker, { apps: described, for: "action" })
+			s.send({ _tag: "UpdatedQuery", query: "channel message" })
+			s.send({ _tag: "PressedKey", key: "Enter" }).emitted(StepPickerEvents.Picked({ app: "chat", event: "send" }))
+		})))
+
 	it("opens an app, skips disabled events, and backs out with Escape before asking to close", () =>
 		scoped(Effect.gen(function* () {
 			const s = yield* Story.make(StepPicker, { apps, for: "action" })

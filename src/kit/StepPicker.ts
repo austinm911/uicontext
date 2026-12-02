@@ -149,10 +149,12 @@ const groupsOf = (m: StepPickerModel, p: StepPickerProps): ReadonlyArray<Group> 
 				.filter((e) => matches(m.query, e.label, e.description, a.name))
 				.map((e) => eventOption(a, e)),
 		)
-		return [
-			{ label: "Apps", options: found.map(appOption) },
-			{ label: p.for === "trigger" ? "Triggers" : "Actions", options: events.slice(0, 40) },
-		].filter((g) => g.options.length > 0)
+		const appGroup = { label: "Apps", options: found.map(appOption) }
+		const eventGroup = { label: p.for === "trigger" ? "Triggers" : "Actions", options: events.slice(0, 40) }
+		// "send email" names an event: list the events first, so Enter picks it rather than opening the app
+		const namesEvent = apps.some((a) => eventsOf(p, a).some((e) => matches(m.query, e.label)))
+			&& !found.some((a) => matches(m.query, a.name))
+		return (namesEvent ? [eventGroup, appGroup] : [appGroup, eventGroup]).filter((g) => g.options.length > 0)
 	}
 	const inCategory = m.category === null ? apps : apps.filter((a) => categoryOf(a) === m.category)
 	const recent =

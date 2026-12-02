@@ -2,6 +2,7 @@ import type { ProposedChange } from "../../../blocks/AssistantPanel.ts"
 import type { ThreadMessage } from "../../../kit/Thread.ts"
 import type { Connection } from "../domain/Apps.ts"
 import { assistant, builder, type Step, type Version, type Workflow } from "../domain/Workflow.ts"
+import { fresh } from "../../shared/clock.ts"
 
 // The sample workspace the in-memory service starts from: three workflows with their versions,
 // the accounts they use, runs played from their steps, and what the assistant has proposed. Delete
@@ -21,7 +22,7 @@ export const seedConnections: ReadonlyArray<Connection> = [
 ]
 
 const leadIntake: ReadonlyArray<Step> = [
-	step({ id: "form", kind: "trigger", app: "forms", event: "new-response", fields: { form: "inquiries" }, sample: "resp-118", test: tested("2026-11-30T13:38:00Z") }),
+	step({ id: "form", kind: "trigger", app: "forms", event: "new-response", fields: { form: "inquiries" }, sample: "resp-118", test: tested(fresh("2026-11-30T13:38:00Z")) }),
 	step({ id: "has-email", kind: "filter", app: "filter", event: "only-if", fields: { conditions: rule("{{form.email}}", "exists") } }),
 	step({
 		id: "size", kind: "paths", app: "paths", event: "split", title: "Split by company size",
@@ -29,7 +30,7 @@ const leadIntake: ReadonlyArray<Step> = [
 			{
 				id: "big", label: "Large company", conditions: rule("{{form.company_size}}", "gt", "200"),
 				steps: [
-					step({ id: "contact", kind: "action", app: "crm", event: "create-contact", account: "crm-sales", test: tested("2026-11-30T13:39:00Z"),
+					step({ id: "contact", kind: "action", app: "crm", event: "create-contact", account: "crm-sales", test: tested(fresh("2026-11-30T13:39:00Z")),
 						fields: { email: "{{form.email}}", name: "{{form.name}}", company: "{{form.company}}", stage: "qualified", owner: "jonah" } }),
 					step({ id: "notify", kind: "action", app: "chat", event: "send-channel", account: "chat-northwind",
 						fields: { channel: "#sales", message: "New lead: {{form.name}} from {{form.company}} ({{form.company_size}} people). {{contact.url}}", notify: "true" } }),
@@ -48,16 +49,16 @@ const leadIntake: ReadonlyArray<Step> = [
 ]
 
 const digest: ReadonlyArray<Step> = [
-	step({ id: "weekly", kind: "trigger", app: "schedule", event: "weekly", fields: { day: "monday", time: "09:00" }, sample: "next", test: tested("2026-11-23T08:00:00Z") }),
-	step({ id: "deal", kind: "search", app: "crm", event: "find-contact", account: "crm-sales", title: "Find the week’s top contact", fields: { email: "jonah@northwind.example" }, test: tested("2026-11-23T08:01:00Z") }),
+	step({ id: "weekly", kind: "trigger", app: "schedule", event: "weekly", fields: { day: "monday", time: "09:00" }, sample: "next", test: tested(fresh("2026-11-23T08:00:00Z")) }),
+	step({ id: "deal", kind: "search", app: "crm", event: "find-contact", account: "crm-sales", title: "Find the week’s top contact", fields: { email: "jonah@northwind.example" }, test: tested(fresh("2026-11-23T08:01:00Z")) }),
 	step({ id: "wait", kind: "delay", app: "delay", event: "for", fields: { amount: "5", unit: "minutes" } }),
-	step({ id: "post", kind: "action", app: "chat", event: "send-channel", account: "chat-northwind", test: tested("2026-11-23T08:02:00Z"),
+	step({ id: "post", kind: "action", app: "chat", event: "send-channel", account: "chat-northwind", test: tested(fresh("2026-11-23T08:02:00Z")),
 		fields: { channel: "#sales", message: "Week {{weekly.week}}: {{deal.owner}} has the most new contacts. Nice work.", notify: "false" } }),
 ]
 
 const churn: ReadonlyArray<Step> = [
-	step({ id: "canceled", kind: "trigger", app: "billing", event: "subscription-canceled", account: "billing-main", sample: "sub-77", test: tested("2026-11-20T10:00:00Z") }),
-	step({ id: "update", kind: "action", app: "crm", event: "update-contact", account: "crm-sales", fields: { email: "{{canceled.email}}", stage: "churned" }, test: tested("2026-11-20T10:01:00Z") }),
+	step({ id: "canceled", kind: "trigger", app: "billing", event: "subscription-canceled", account: "billing-main", sample: "sub-77", test: tested(fresh("2026-11-20T10:00:00Z")) }),
+	step({ id: "update", kind: "action", app: "crm", event: "update-contact", account: "crm-sales", fields: { email: "{{canceled.email}}", stage: "churned" }, test: tested(fresh("2026-11-20T10:01:00Z")) }),
 	step({ id: "owner", kind: "action", app: "chat", event: "send-direct", account: "chat-northwind", fields: { person: "{{update.owner_email}}", message: "" } }),
 ]
 
@@ -69,26 +70,26 @@ export const seedWorkflows: ReadonlyArray<Workflow> = [
 
 export const seedVersions: Readonly<Record<string, ReadonlyArray<Version>>> = {
 	"pipeline-digest": [
-		{ number: 3, at: "2026-11-16T15:20:00Z", by: "Maya Chen", note: "Wait five minutes so the CRM finishes its nightly sync.", steps: digest },
-		{ number: 2, at: "2026-11-02T11:05:00Z", by: "Jonah Okafor", note: "Name the top owner in the message.", steps: digest.filter((s) => s.id !== "wait") },
-		{ number: 1, at: "2026-10-26T09:40:00Z", by: "Maya Chen", note: "", steps: [digest[0]!, digest[3]!] },
+		{ number: 3, at: fresh("2026-11-16T15:20:00Z"), by: "Maya Chen", note: "Wait five minutes so the CRM finishes its nightly sync.", steps: digest },
+		{ number: 2, at: fresh("2026-11-02T11:05:00Z"), by: "Jonah Okafor", note: "Name the top owner in the message.", steps: digest.filter((s) => s.id !== "wait") },
+		{ number: 1, at: fresh("2026-10-26T09:40:00Z"), by: "Maya Chen", note: "", steps: [digest[0]!, digest[3]!] },
 	],
-	"churn-alert": [{ number: 1, at: "2026-11-20T10:30:00Z", by: "Priya Raman", note: "First version.", steps: churn.slice(0, 2) }],
+	"churn-alert": [{ number: 1, at: fresh("2026-11-20T10:30:00Z"), by: "Priya Raman", note: "First version.", steps: churn.slice(0, 2) }],
 }
 
 /** Runs the sample service plays from the steps above when it starts, oldest last. */
 export const seedRuns: ReadonlyArray<{ readonly workflow: string; readonly at: string; readonly trigger: string; readonly test: boolean; readonly sample?: string }> = [
-	{ workflow: "lead-intake", at: "2026-11-30T13:42:00Z", trigger: "Test", test: true, sample: "resp-117" },
-	{ workflow: "lead-intake", at: "2026-11-30T13:40:00Z", trigger: "Test", test: true, sample: "resp-118" },
-	{ workflow: "pipeline-digest", at: "2026-11-30T09:00:00Z", trigger: "Schedule", test: false },
-	{ workflow: "pipeline-digest", at: "2026-11-23T09:00:00Z", trigger: "Schedule", test: false },
-	{ workflow: "pipeline-digest", at: "2026-11-16T09:00:00Z", trigger: "Schedule", test: false },
+	{ workflow: "lead-intake", at: fresh("2026-11-30T13:42:00Z"), trigger: "Test", test: true, sample: "resp-117" },
+	{ workflow: "lead-intake", at: fresh("2026-11-30T13:40:00Z"), trigger: "Test", test: true, sample: "resp-118" },
+	{ workflow: "pipeline-digest", at: fresh("2026-11-30T09:00:00Z"), trigger: "Schedule", test: false },
+	{ workflow: "pipeline-digest", at: fresh("2026-11-23T09:00:00Z"), trigger: "Schedule", test: false },
+	{ workflow: "pipeline-digest", at: fresh("2026-11-16T09:00:00Z"), trigger: "Schedule", test: false },
 ]
 
 export const seedConversations: Readonly<Record<string, ReadonlyArray<ThreadMessage>>> = {
 	"lead-intake": [
-		{ id: "ask-0", actor: builder, at: "2026-11-30T13:40:00Z", body: "Make sure sales hears about every big lead, and stop the reply failing." },
-		{ id: "answer-0", actor: assistant, at: "2026-11-30T13:40:00Z", reasoning: { seconds: 5 },
+		{ id: "ask-0", actor: builder, at: fresh("2026-11-30T13:40:00Z"), body: "Make sure sales hears about every big lead, and stop the reply failing." },
+		{ id: "answer-0", actor: assistant, at: fresh("2026-11-30T13:40:00Z"), reasoning: { seconds: 5 },
 			body: "The last test failed at the reply: the Mail account’s sign-in expired, so reconnect it. I’d also use the work email for contacts, and post big leads where the account team reads them." },
 	],
 }

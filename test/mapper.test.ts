@@ -132,6 +132,24 @@ describe("StepConfigurator", () => {
 				expect(html).toContain('aria-label="Insert data into Email"')
 			}),
 		))
+
+	it("shows the account placeholder until one is chosen, and no empty select when there are none", () =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const choose = yield* HtmlServer.renderToHtml(StepConfigurator, {
+					...props,
+					account: { label: "CRM account", value: null, placeholder: "Choose an account…", options: [{ value: "a1", label: "Sales" }] },
+				})
+				expect(choose.html).toMatch(/<option[^>]*selected[^>]*>Choose an account…<\/option>/u)
+				const none = yield* HtmlServer.renderToHtml(StepConfigurator, {
+					...props,
+					account: { label: "CRM account", value: null, placeholder: "No CRM account yet. Connect one to use this step.", options: [] },
+				})
+				expect(none.html).not.toContain('name="s2-account"')
+				expect(none.html).toContain("No CRM account yet. Connect one to use this step.")
+				expect(none.html).toContain("Connect an account")
+			}),
+		))
 })
 
 const PageMessage = UiSchema.TaggedEnum({ Field: { field: Schema.String, value: Schema.String } })

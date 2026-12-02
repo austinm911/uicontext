@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { AssistantMode, AssistantPanel } from "../../../../blocks/AssistantPanel.ts"
 import { Button, Toggle } from "../../../../Button.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
 import { accepted, Outcome } from "../../../../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../../../../FormControls.ts"
 import { type CanvasPath, type CanvasStep, ROOT, WorkflowCanvas } from "../../../../kit/Canvas.ts"
@@ -18,6 +18,7 @@ import { Sheet } from "../../../../Sheet.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
 import { WorkflowHeader } from "../../components/WorkflowHeader.ts"
 import { accountChoices, appOf, type Connection, eventOf, kindOf, operators, pickerApps } from "../../domain/Apps.ts"
@@ -228,6 +229,7 @@ const styles = stylex.create({
 	saved: { display: { default: "inline-flex", [narrow]: "none" }, fontVariantNumeric: "tabular-nums" },
 	onSwitch: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
+	stack: { display: "grid", gap: space.lg },
 	problems: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	problem: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingBlock: space.xs, fontSize: font.sm,
 		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
@@ -395,7 +397,7 @@ const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: ReadonlyMap<st
 			account: {
 				label: `${app.name} account`,
 				value: account?.id ?? null,
-				placeholder: accounts.length === 0 ? "No accounts yet" : "Choose an account…",
+				placeholder: accounts.length === 0 ? `No ${app.name} account yet. Connect one to use this step.` : "Choose an account…",
 				options: accounts.map((c) => ({ value: c.id, label: c.label, ...(c.status === "expired" ? { note: "Sign-in expired" } : {}) })),
 				connectLabel: model.connecting === step.id ? "Connecting…" : accounts.length === 0 ? `Connect ${app.name}` : `Connect another ${app.name} account`,
 				...(account?.status === "expired" ? { reconnect: `This ${app.name} account can’t be used: ${account.reason ?? "its sign-in expired."}` } : {}),
@@ -539,12 +541,18 @@ export const WorkflowPageNoDeps = Html.component({
 				const kind = kindOf(message.app, message.event)
 				const account = app.auth ? (connections.find((c) => c.app === app.id && c.status === "connected")?.id ?? null) : null
 				const n = m.nextId
-				return edit(editStep(steps, message.id, (s) => ({
+				// Paths end their sequence: the steps that followed move into the first path, so nothing
+				// hangs below the branches with no way to tell which path reaches it
+				const place = placeOf(steps, message.id)
+				const splitting = kind === "paths" && (findStep(steps, message.id)?.paths.length ?? 0) < 2 && place !== undefined
+				const after = splitting ? (findPath(steps, place.path)?.steps ?? (place.path === ROOT ? steps : [])).slice(place.index + 1) : []
+				const trimmed = after.length === 0 ? steps : editSequence(steps, place!.path, (seq) => seq.slice(0, place!.index + 1))
+				return edit(editStep(trimmed, message.id, (s) => ({
 					...s, kind, app: app.id, event: event.id, account, title: null, test: null, sample: null,
 					fields: Object.fromEntries(event.fields.flatMap((f) => (f.kind === "boolean" ? [[f.id, "false"]] : f.kind === "conditions" ? [[f.id, emptyConditions]] : []))),
 					paths: kind === "paths"
 						? (s.paths.length >= 2 ? s.paths : [
-							{ id: fresh("path", n), label: "Path A", conditions: emptyConditions, steps: [] },
+							{ id: fresh("path", n), label: "Path A", conditions: emptyConditions, steps: after },
 							{ id: fresh("path", n + 1), label: "Everything else", conditions: emptyConditions, steps: [] },
 						])
 						: kind === "loop"
@@ -720,7 +728,7 @@ export const WorkflowPageNoDeps = Html.component({
 									onToggle: (on) => WorkflowPageMessage.ToggledOn({ on }),
 								}),
 							),
-							Button(h, { size: "sm", emphasis: "ghost" }).on("click", WorkflowPageMessage.ClickedVersions()).children(TemplateIcon(h, "clock"), h.span.attrs(sx(styles.label)).children("Versions")),
+							Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": "Versions" }).on("click", WorkflowPageMessage.ClickedVersions()).children(TemplateIcon(h, "clock"), h.span.attrs(sx(styles.label)).children("Versions")),
 						],
 					}),
 					model.notice !== null && h.div.key("notice").attrs({ role: "status" }).children(NoticeView(h, { tone: "neutral", text: model.notice })),
@@ -757,7 +765,7 @@ export const WorkflowPageNoDeps = Html.component({
 										RequestedAcceptAll: ({ changes, request }) => WorkflowPageMessage.AnsweredAssistant({ answer: "accept", changes, request }),
 										RequestedDismiss: ({ change, request }) => WorkflowPageMessage.AnsweredAssistant({ answer: "dismiss", changes: [change], request }),
 										RequestedUndo: ({ change, request }) => WorkflowPageMessage.AnsweredAssistant({ answer: "undo", changes: [change], request }),
-										RequestedOpenTarget: ({ target }) => WorkflowPageMessage.Selected({ step: target }),
+										RequestedOpenTarget: ({ target }) => (findPath(steps, target) === undefined ? WorkflowPageMessage.Selected({ step: target }) : WorkflowPageMessage.SelectedPath({ path: target })),
 									},
 								}),
 							)
@@ -813,26 +821,26 @@ export const WorkflowPageNoDeps = Html.component({
 						DialogHeader(h, { title: publishing.problems.length > 0 ? "Finish setup to publish" : live === null ? "Publish and turn on" : `Publish version ${live + 1}` }),
 						publishing.problems.length > 0
 							? [
-								h.p.attrs(sx(styles.hint)).children(`${publishing.problems.length} ${publishing.problems.length === 1 ? "step needs" : "steps need"} setup before this workflow can run.`),
+								DialogBody(h, h.div.attrs(sx(styles.stack)).children(h.p.attrs(sx(styles.hint)).children(`${publishing.problems.length} ${publishing.problems.length === 1 ? "step needs" : "steps need"} setup before this workflow can run.`),
 								h.ul.attrs({ "aria-label": "Steps to finish", ...sx(styles.problems) }).children(
 									...publishing.problems.map((p) => {
 										const s = findStep(steps, p.step)
 										const label = s !== undefined ? `${numbers.get(s.id) ?? ""}. ${titleOf(s)}` : (findPath(steps, p.step)?.label ?? p.step)
 										return h.li.key(p.step).attrs(sx(styles.problem)).children(
 											h.span.children(h.strong.children(label), ` · ${p.text}`),
-											Button(h, { size: "sm" }).on("click", WorkflowPageMessage.Selected({ step: p.step })).children("Open"),
+											Button(h, { size: "sm" }).on("click", s === undefined ? WorkflowPageMessage.SelectedPath({ path: p.step }) : WorkflowPageMessage.Selected({ step: p.step })).children("Open"),
 										)
 									}),
-								),
+								))),
 								DialogFooter(h, [Button(h).on("click", WorkflowPageMessage.ClosedPublish()).children("Close")]),
 							]
 							: [
-								h.p.attrs(sx(styles.hint)).children(live === null
+								DialogBody(h, h.div.attrs(sx(styles.stack)).children(h.p.attrs(sx(styles.hint)).children(live === null
 									? "The workflow starts running on its trigger as soon as it’s published."
 									: `Runs that start after this use the new version. Version ${live} stays in the history.`),
 								FormField(h, { id: "publish-note", label: "What changed (optional)" }, (attrs) =>
 									Textarea(h).attrs({ ...attrs, rows: "3", placeholder: "Post big leads in #new-accounts" }).value(publishing.note)
-										.on("input", ({ value }) => WorkflowPageMessage.UpdatedPublishNote({ note: value }))),
+										.on("input", ({ value }) => WorkflowPageMessage.UpdatedPublishNote({ note: value }))))),
 								DialogFooter(h, [
 									Button(h).on("click", WorkflowPageMessage.ClosedPublish()).children("Cancel"),
 									Button(h, { tone: "primary" }).attrs({ type: "submit", disabled: publishing.state === "sending" ? "" : undefined })
@@ -847,12 +855,12 @@ export const WorkflowPageNoDeps = Html.component({
 				children: [
 					h.form.attrs(sx(frame.modal)).on("submit", WorkflowPageMessage.SubmittedDetails()).children(
 						DialogHeader(h, { title: "Workflow details" }),
-						FormField(h, { id: "workflow-title", label: "Name", ...(model.details?.title.trim() === "" ? { error: "Give the workflow a name." } : {}) }, (attrs) =>
+						DialogBody(h, h.div.attrs(sx(styles.stack)).children(FormField(h, { id: "workflow-title", label: "Name", ...(model.details?.title.trim() === "" ? { error: "Give the workflow a name." } : {}) }, (attrs) =>
 							Input(h).attrs({ ...attrs, required: "", autofocus: "" }).value(model.details?.title ?? "")
 								.on("input", ({ value }) => WorkflowPageMessage.UpdatedDetailsTitle({ title: value }))),
 						FormField(h, { id: "workflow-description", label: "Description", description: "Say what it does, so teammates know before they open it." }, (attrs) =>
 							Textarea(h).attrs({ ...attrs, rows: "3" }).value(model.details?.description ?? "")
-								.on("input", ({ value }) => WorkflowPageMessage.UpdatedDetailsDescription({ description: value }))),
+								.on("input", ({ value }) => WorkflowPageMessage.UpdatedDetailsDescription({ description: value }))))),
 						DialogFooter(h, [
 							Button(h).on("click", WorkflowPageMessage.ClosedDetails()).children("Cancel"),
 							Button(h, { tone: "primary" }).attr("type", "submit").children("Save"),
@@ -874,7 +882,7 @@ export const WorkflowPageNoDeps = Html.component({
 									h.li.key(String(v.number)).attrs(sx(styles.version)).children(
 										h.div.children(
 											h.div.attrs(sx(styles.versionHead)).children(`Version ${v.number}`, v.number === live && StatusBadge(h, { tone: "success", label: "Live" })),
-											h.div.attrs(sx(styles.versionMeta)).children(`${v.by} · `, h.time.attrs({ datetime: v.at }).children(formatDateTime(v.at, { timeZone: "UTC" }))),
+											h.div.attrs(sx(styles.versionMeta)).children(`${v.by} · `, h.time.attrs({ datetime: v.at }).children(formatDateTime(v.at, { timeZone }))),
 											v.note !== "" && h.p.attrs(sx(styles.versionNote)).children(v.note),
 										),
 										Button(h, { size: "sm" }).attrs({ "aria-label": `Edit from version ${v.number}` })

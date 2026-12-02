@@ -5,7 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
-import { clock, sampleNow } from "../shared/clock.ts"
+import { clock, clockStart } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
 import { me } from "./domain/Team.ts"
@@ -64,7 +64,7 @@ export const TeamAssistantNoDeps = Html.component({
 		settings: { query: GetSettings, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ route: $.props.route ?? TeamAssistantRoute.Home(), now: sampleNow }),
+	init: ($) => ({ route: $.props.route ?? TeamAssistantRoute.Home(), now: clockStart }),
 	subscriptions: ($) => [
 		Router.subscription(TeamAssistantRoute, $.model.route, (route) => TeamAssistantMessage.ChangedRoute({ route })),
 		clock((now) => TeamAssistantMessage.Ticked({ now })),

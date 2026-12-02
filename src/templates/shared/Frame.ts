@@ -185,7 +185,7 @@ export const TemplateFrame = <
 			? h.span.attrs({ "aria-hidden": "true", class: sx(side.dot).class, style: `background-color:${item.dot}` })
 			: item.icon !== undefined && TemplateIcon(h, item.icon),
 		h.span.attrs(sx(side.linkLabel)).children(item.label),
-		item.count !== undefined && h.span.attrs({ "aria-label": `${item.count} items`, ...sx(side.count) }).children(String(item.count)),
+		item.count !== undefined && h.span.attrs({ "aria-label": `${item.count} ${item.count === 1 ? "item" : "items"}`, ...sx(side.count) }).children(String(item.count)),
 	)
 	return AppShell(h, {
 		props: { label: `${app.name} navigation`, agentId: options.agentId, panelOpen: panel?.open === true, panelLabel: panel?.label ?? "Panel" },

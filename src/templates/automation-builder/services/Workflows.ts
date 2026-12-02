@@ -3,9 +3,9 @@ import type { ProposedChange } from "../../../blocks/AssistantPanel.ts"
 import type { RunStep, RunSummary } from "../../../kit/Runs.ts"
 import type { ThreadMessage } from "../../../kit/Thread.ts"
 import { roundTrip } from "../../shared/sample.ts"
-import { appOf, type Connection, eventOf } from "../domain/Apps.ts"
+import { apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
 import {
-	type AssistantState, assistant, builder, editStep, flatten, holds, NeverPublished, NotReadyToPublish, numbering, outputOf, problemOf,
+	allPaths, type AssistantState, assistant, builder, editSequence, editStep, emptyStep, flatten, holds, NeverPublished, NotReadyToPublish, numbering, outputOf, problemOf,
 	problemsOf, resolve, type RunRecord, type Step, type StepTest, titleOf, type Version, type Workflow, WorkflowNotFound, type WorkflowSummary,
 } from "../domain/Workflow.ts"
 import { seedConnections, seedConversations, seedProposals, seedRuns, seedVersions, seedWorkflows } from "./seed.ts"
@@ -15,6 +15,28 @@ import { seedConnections, seedConversations, seedProposals, seedRuns, seedVersio
 // assistant beside the editor. Queries and Commands capture it; no page names it. To use your
 // backend (your execution engine, its run log and your account vault), implement `Workflows` and
 // point `WorkflowsLive` at your Layer.
+
+/**
+ * The app step a request names, if any: "add a Task Board task" finds Task Board › Create task. Each
+ * word of the request that names an app or an event counts; the best match wins.
+ */
+const namedStep = (text: string) => {
+	const words = text.toLowerCase().split(/[^a-z0-9#]+/u).filter((w) => w.length > 2)
+	const score = (label: string) => label.toLowerCase().split(/\s+/u).filter((w) => words.some((x) => x === w || x === `${w}s` || w === `${x}s`)).length
+	let best: { readonly app: string; readonly event: string; readonly score: number } | undefined
+	for (const app of apps) {
+		if (app.disabled !== undefined || app.builtIn !== undefined) continue
+		for (const event of app.events) {
+			if (event.kind === "trigger") continue
+			const total = score(app.name) * 2 + score(event.label)
+			if (total >= 2 && (best === undefined || total > best.score)) best = { app: app.id, event: event.id, score: total }
+		}
+	}
+	return best
+}
+
+/** What a run cost: each app step that did its work is a task. */
+const tasks = (value: number) => ({ value, unit: value === 1 ? "task" : "tasks" })
 
 export class Workflows extends Context.Service<Workflows, {
 	readonly list: Effect.Effect<ReadonlyArray<WorkflowSummary>>
@@ -59,6 +81,8 @@ export class Workflows extends Context.Service<Workflows, {
 			messages: seedConversations[id] ?? [], changes: (seedProposals[id] ?? []).map(({ change }) => change),
 		}])))
 		const next = yield* Ref.make(1)
+		// the steps the assistant proposed to add, by change id, and where
+		const adds = yield* Ref.make<Readonly<Record<string, { readonly path: string; readonly step: Step }>>>({})
 		const find = (id: string) => Effect.flatMap(Ref.get(workflows), (all) => {
 			const workflow = all.find((w) => w.id === id)
 			return workflow === undefined ? Effect.fail(new WorkflowNotFound({ id })) : Effect.succeed(workflow)
@@ -88,27 +112,28 @@ export class Workflows extends Context.Service<Workflows, {
 			const play = (sequence: ReadonlyArray<Step>) => {
 				for (const s of sequence) {
 					if (state.halted !== null) {
-						out.push({ id: s.id, title: name(s), status: "skipped", reason: state.halted === "filtered" ? "The filter stopped the run" : "An earlier step failed" })
+						out.push({ id: s.id, title: name(s), status: "skipped", reason: state.halted === "filtered" ? "the filter stopped the run" : "an earlier step failed" })
 						continue
 					}
 					if (s.disabled) {
-						out.push({ id: s.id, title: name(s), status: "skipped", reason: "Turned off" })
+						out.push({ id: s.id, title: name(s), status: "skipped", reason: "turned off" })
 						continue
 					}
 					const app = appOf(s.app)
+					const event = eventOf(s.app, s.event)
+					// what the step was given, shown for a failed step too, so its input can be checked
+					const input = Object.fromEntries((event?.fields ?? []).filter((f) => f.kind !== "conditions").map((f) => [f.label, resolve(s.fields[f.id] ?? "", all)]))
 					const problem = problemOf(s, all, accounts)
 					if (problem !== undefined) {
 						const account = accounts.find((c) => c.id === s.account)
 						const reason = problem === "Reconnect the account"
 							? `${app?.name ?? "The app"} refused the request: ${account?.reason ?? "the account’s sign-in expired."}`
 							: `${problem} before this step can run.`
-						out.push({ id: s.id, title: name(s), status: "failed", reason, fix: { label: problem === "Reconnect the account" ? `Reconnect ${app?.name ?? "the account"}` : "Open the step" } })
+						out.push({ id: s.id, title: name(s), status: "failed", reason, ...(Object.keys(input).length === 0 ? {} : { input: JSON.stringify(input, null, 2) }), fix: { label: problem === "Reconnect the account" ? `Reconnect ${app?.name ?? "the account"}` : "Open the step" } })
 						state.halted = "failed"
 						state.failure = `Step ${numbers.get(s.id) ?? ""}, ${titleOf(s)}: ${problem.toLowerCase()}.`
 						continue
 					}
-					const event = eventOf(s.app, s.event)
-					const input = Object.fromEntries((event?.fields ?? []).filter((f) => f.kind !== "conditions").map((f) => [f.label, resolve(s.fields[f.id] ?? "", all)]))
 					const reused = flatten(all).findIndex((x) => x.id === s.id) < reuseAt
 					const base = {
 						id: s.id, title: name(s), durationMs: app?.builtIn === undefined ? 420 : 12,
@@ -146,7 +171,7 @@ export class Workflows extends Context.Service<Workflows, {
 				...(options.test ? { test: true } : {}),
 				...(workflow.live === null ? {} : { version: `v${workflow.live}` }),
 				...(sideEffects ? { sideEffects: true } : {}),
-				cost: { value: out.filter((r) => r.status === "succeeded" && r.reused !== true && appOf(findIn(all, r.id)?.app ?? "")?.builtIn === undefined).length, unit: "tasks" },
+				cost: tasks(out.filter((r) => r.status === "succeeded" && r.reused !== true && appOf(findIn(all, r.id)?.app ?? "")?.builtIn === undefined).length),
 				can: state.halted === "failed" ? ["replay", "replayFromStart", "replayFromStep", "delete"] : ["replayFromStart", "replayFromStep", "delete"],
 			}
 			yield* Ref.update(runs, (r) => ({ ...r, [workflow.id]: [run, ...(r[workflow.id] ?? [])] }))
@@ -302,13 +327,36 @@ export class Workflows extends Context.Service<Workflows, {
 			ask: (id, { text, mode, at }) => roundTrip(Effect.gen(function* () {
 				const workflow = yield* find(id)
 				const problems = problemsOf(workflow.steps, yield* Ref.get(connections))
-				const reply = mode === "build"
-					? ((yield* Ref.get(talk))[id]?.changes.some((c) => c.status === "proposed") === true
-						? "The proposals below cover that. Accept them one by one, or all at once."
-						: "I don’t see anything to change yet. Describe what the workflow should do, and I’ll propose steps.")
-					: problems.length === 0
-						? `All ${flatten(workflow.steps).length} steps are set up. Test the workflow, then publish it.`
-						: `${problems.length} ${problems.length === 1 ? "step needs" : "steps need"} setup: ${problems.map((p) => p.text.toLowerCase()).join("; ")}.`
+				const named = mode === "build" ? namedStep(text) : undefined
+				const open = (yield* Ref.get(talk))[id]?.changes.some((c) => c.status === "proposed") === true
+				let reply: string
+				if (named !== undefined) {
+					// a request that names an app step becomes a proposal to add it: on a path the request
+					// points at ("big companies" → "Large company"), or at the end
+					const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
+					const app = appOf(named.app)!
+					const event = eventOf(named.app, named.event)!
+					const lower = text.toLowerCase()
+					const path = allPaths(workflow.steps).find((p) => p.label.toLowerCase().split(/\s+/u).some((w) => w.length > 3 && lower.includes(w))
+						|| (/\b(big|large)\b/u.test(lower) && /large|big/iu.test(p.label)))
+					const where = path?.label ?? "the end"
+					const change: ProposedChange = {
+						id: `add-${n}`, title: `Add “${event.label}” in ${app.name}`, status: "proposed",
+						target: path === undefined ? { id: "root", label: "At the end" } : { id: path.id, label: `Path · ${path.label}` },
+						change: { _tag: "Suggestion", field: "New step", value: { value: `${named.app}/${named.event}`, label: `${app.name} › ${event.label}` }, reason: event.description },
+					}
+					yield* Ref.update(adds, (all) => ({ ...all, [change.id]: { path: path?.id ?? "root", step: { ...emptyStep(`step-ai-${n}`), kind: kindOf(named.app, named.event), app: named.app, event: named.event } } }))
+					yield* Ref.update(talk, (all) => ({ ...all, [id]: { ...(all[id] ?? { messages: [], changes: [] }), changes: [...(all[id]?.changes ?? []), change] } }))
+					reply = `I’d add “${event.label}” in ${app.name} at ${path === undefined ? where : `the ${where} path`}. Accept it below, then choose its account and fill in its fields.`
+				} else {
+					reply = mode === "build"
+						? (open
+							? "The proposals below cover that. Accept them one by one, or all at once."
+							: "I couldn’t match that to an app. Name the app and what it should do, like “create a Task Board task”.")
+						: problems.length === 0
+							? `All ${flatten(workflow.steps).length} steps are set up. Test the workflow, then publish it.`
+							: `${problems.length} ${problems.length === 1 ? "step needs" : "steps need"} setup: ${problems.map((p) => p.text.toLowerCase()).join("; ")}.`
+				}
 				yield* Ref.update(talk, (all) => {
 					const current = all[id] ?? { messages: [], changes: [] }
 					const messages: ReadonlyArray<ThreadMessage> = [...current.messages,
@@ -319,12 +367,21 @@ export class Workflows extends Context.Service<Workflows, {
 			})),
 			answer: (id, answer, changes) => roundTrip(Effect.gen(function* () {
 				const workflow = yield* find(id)
+				const accounts = yield* Ref.get(connections)
 				let steps = workflow.steps
 				for (const change of (yield* Ref.get(talk))[id]?.changes ?? []) {
 					if (!changes.includes(change.id)) continue
 					const wanted = answer === "undo" ? "accepted" : "proposed"
 					if (change.status !== wanted) continue
 					const field = (seedProposals[id] ?? []).find((p) => p.change.id === change.id)?.field
+					const add = (yield* Ref.get(adds))[change.id]
+					if (answer === "accept" && add !== undefined) {
+						const fresh = add.step
+						steps = editSequence(steps, add.path, (seq) => [...seq, { ...fresh, account: (accounts.find((c) => c.app === fresh.app && c.status === "connected")?.id ?? null) }])
+					}
+					if (answer === "undo" && add !== undefined) {
+						steps = editSequence(steps, add.path, (seq) => seq.filter((x) => x.id !== add.step.id))
+					}
 					if (answer !== "dismiss" && change.change._tag === "Diff" && field !== undefined) {
 						const value = answer === "accept" ? change.change.after : change.change.before
 						steps = editStep(steps, change.target.id, (s) => ({ ...s, fields: { ...s.fields, [field]: value }, test: s.test === null ? null : { ...s.test, stale: true } }))

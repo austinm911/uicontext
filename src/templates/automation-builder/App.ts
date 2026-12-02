@@ -5,7 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
-import { clock, sampleNow } from "../shared/clock.ts"
+import { clock, clockStart } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
 import { builder } from "./domain/Workflow.ts"
@@ -62,7 +62,7 @@ export const AutomationBuilderNoDeps = Html.component({
 	message: AutomationBuilderMessage,
 	queries: { workflows: { query: ListWorkflows, args: () => ({}) } },
 }).make({
-	init: ($) => ({ route: $.props.route ?? WorkflowRoute.Workflows(), now: sampleNow }),
+	init: ($) => ({ route: $.props.route ?? WorkflowRoute.Workflows(), now: clockStart }),
 	subscriptions: ($) => [
 		Router.subscription(WorkflowRoute, $.model.route, (route) => AutomationBuilderMessage.ChangedRoute({ route })),
 		clock((now) => AutomationBuilderMessage.Ticked({ now })),
@@ -95,7 +95,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				{ label: "Workflows", items: workflows.filter((w) => w.id !== open).map((w) => ({ id: `workflow:${w.id}`, label: w.title, href: workflowHref(w.id), dot: dots[w.status] })) },
 			],
 			main: WorkflowRoute.match(route, {
-				Workflows: () => WorkflowsPage(h, { key: "workflows" }),
+				Workflows: () => WorkflowsPage(h, { key: "workflows", props: { now } }),
 				Workflow: (route) => WorkflowPage(h, { key: `editor:${route.params.id}`, props: { id: route.params.id, now, ...(route.search.step === undefined ? {} : { step: route.search.step }) } }),
 				// one instance per workflow's history: opening another run keeps the list in place
 				Runs: (route) => RunsPage(h, { key: `runs:${route.params.id}`, props: { id: route.params.id, run: null, now } }),

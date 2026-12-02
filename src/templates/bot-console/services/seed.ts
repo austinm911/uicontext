@@ -1,4 +1,5 @@
 import type { Bot, ChatEntry, MemoryEntry, Permissions, ReplyStep, Routine, Screen, Session, Skill } from "../domain/Bot.ts"
+import { fresh } from "../../shared/clock.ts"
 
 // The sample workspace the in-memory service starts from: three bots, a conversation with the
 // primary one, and each bot's skills, routines and memory. It also scripts how a bot answers, so a
@@ -46,9 +47,9 @@ export const seedSessions: Readonly<Record<string, Session>> = {
 			"Headcount flat at 2,140.",
 		], "https://investors.northwind.example/q3"),
 		entries: [
-			{ _tag: "Person", id: "m1", text: "Pull together a brief on Northwind's Q3 results before my 2pm call.", at: "2026-11-30T13:12:00.000Z" },
+			{ _tag: "Person", id: "m1", text: "Pull together a brief on Northwind's Q3 results before my 2pm call.", at: fresh("2026-11-30T13:12:00.000Z") },
 			{
-				_tag: "Reply", id: "m2", at: "2026-11-30T13:13:10.000Z", status: "succeeded", thought: 6,
+				_tag: "Reply", id: "m2", at: fresh("2026-11-30T13:13:10.000Z"), status: "succeeded", thought: 6,
 				steps: [
 					done("s1", "Searched the web", "1.4s", `{ "query": "Northwind Q3 2026 results" }`, "8 results; 3 primary sources"),
 					done("s2", "Opened investors.northwind.example", "2.1s", `{ "url": "https://investors.northwind.example/q3" }`),
@@ -94,17 +95,17 @@ const result = (id: string, at: string, status: "succeeded" | "failed" | "skippe
 export const seedRoutines: Readonly<Record<string, ReadonlyArray<Routine>>> = {
 	scout: [
 		{ id: "morning", title: "Morning market brief", trigger: { kind: "schedule", text: "Every weekday at 8am", parsed: "Mon–Fri 08:00" }, state: "active",
-			nextRun: "2026-12-01T13:00:00.000Z", lastResults: [result("r1", "2026-11-30T13:00:00.000Z", "succeeded"), result("r2", "2026-11-27T13:00:00.000Z", "succeeded"), result("r3", "2026-11-26T13:00:00.000Z", "failed", "The news site timed out")] },
+			nextRun: fresh("2026-12-01T13:00:00.000Z"), lastResults: [result("r1", fresh("2026-11-30T13:00:00.000Z"), "succeeded"), result("r2", fresh("2026-11-27T13:00:00.000Z"), "succeeded"), result("r3", fresh("2026-11-26T13:00:00.000Z"), "failed", "The news site timed out")] },
 		{ id: "filings", title: "Watch new filings", trigger: { kind: "event", text: "When a followed company files with the regulator" }, state: "active",
-			nextRun: null, lastResults: [result("r4", "2026-11-29T21:14:00.000Z", "succeeded")] },
+			nextRun: null, lastResults: [result("r4", fresh("2026-11-29T21:14:00.000Z"), "succeeded")] },
 		{ id: "friday", title: "Friday competitor digest", trigger: { kind: "schedule", text: "Every Friday at 4pm", parsed: "Fri 16:00" }, state: "proposed",
-			nextRun: "2026-12-04T21:00:00.000Z", lastResults: [] },
+			nextRun: fresh("2026-12-04T21:00:00.000Z"), lastResults: [] },
 	],
 	ledger: [
 		{ id: "close", title: "Month-end close checklist", trigger: { kind: "schedule", text: "On the last weekday of the month at 9am", parsed: "Last Mon–Fri 09:00" }, state: "active",
-			nextRun: "2026-12-31T14:00:00.000Z", lastResults: [result("r5", "2026-10-30T14:00:00.000Z", "succeeded")] },
+			nextRun: fresh("2026-12-31T14:00:00.000Z"), lastResults: [result("r5", fresh("2026-10-30T14:00:00.000Z"), "succeeded")] },
 		{ id: "reminders", title: "Payment reminders", trigger: { kind: "schedule", text: "Every Tuesday at 10am", parsed: "Tue 10:00" }, state: "paused",
-			nextRun: null, lastResults: [result("r6", "2026-11-24T15:00:00.000Z", "skipped", "Paused by Ada")] },
+			nextRun: null, lastResults: [result("r6", fresh("2026-11-24T15:00:00.000Z"), "skipped", "Paused by Ada")] },
 	],
 	relay: [],
 }
@@ -114,13 +115,13 @@ const memory = (id: string, text: string, savedAt: string, source: string, extra
 
 export const seedMemory: Readonly<Record<string, ReadonlyArray<MemoryEntry>>> = {
 	scout: [
-		memory("k1", "Ada follows Northwind, Kestrel Labs and Brightline.", "2026-11-28T15:02:00.000Z", "Chat: Follow list", { group: "About Ada" }),
-		memory("k2", "Briefs are three sections: what happened, why it matters, what to do.", "2026-11-20T10:30:00.000Z", "Settings", { group: "How to write" }),
-		memory("k3", "Cite primary sources over news coverage.", "2026-11-20T10:31:00.000Z", "Settings", { group: "How to write" }),
-		memory("k4", "Ada's calls with investors are on Tuesdays at 2pm.", "2026-11-30T13:14:00.000Z", "Chat: Northwind brief", { state: "proposed", author: "Noticed by Scout", group: "About Ada" }),
+		memory("k1", "Ada follows Northwind, Kestrel Labs and Brightline.", fresh("2026-11-28T15:02:00.000Z"), "Chat: Follow list", { group: "About Ada" }),
+		memory("k2", "Briefs are three sections: what happened, why it matters, what to do.", fresh("2026-11-20T10:30:00.000Z"), "Settings", { group: "How to write" }),
+		memory("k3", "Cite primary sources over news coverage.", fresh("2026-11-20T10:31:00.000Z"), "Settings", { group: "How to write" }),
+		memory("k4", "Ada's calls with investors are on Tuesdays at 2pm.", fresh("2026-11-30T13:14:00.000Z"), "Chat: Northwind brief", { state: "proposed", author: "Noticed by Scout", group: "About Ada" }),
 	],
 	ledger: [
-		memory("k5", "Payments over $5,000 need Ada's approval.", "2026-11-02T09:00:00.000Z", "Settings", { group: "Rules" }),
+		memory("k5", "Payments over $5,000 need Ada's approval.", fresh("2026-11-02T09:00:00.000Z"), "Settings", { group: "Rules" }),
 	],
 	relay: [],
 }

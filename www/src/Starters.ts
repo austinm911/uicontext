@@ -147,7 +147,7 @@ export const StarterDetail = Html.component({
 					CommandBlock(h, installCommand(slug), `Copy install command for ${title}`),
 				),
 				h.ol.attr("class", "template-steps").children(
-					h.li.children(h.strong.children("Run it"), h.span.children("Mount ", fileLink("main.ts"), " from your page’s script: it starts ", h.code.children(`${entry}App`), " on the browser’s router, with the agent tools. Inside an app that already routes, render ", h.code.children(entry), ", which brings its own in-memory router.")),
+					h.li.children(h.strong.children("Run it"), h.span.children("Load ", fileLink("main.ts"), " from your page’s script: it runs ", h.code.children(`${entry}App`), " on the browser’s router, with the agent tools. Inside an app that already routes, render ", h.code.children(entry), ", which brings its own in-memory router.")),
 					h.li.children(h.strong.children("Connect your backend"), h.span.children("Every read and write goes through ", h.code.children(backend.service), " in ", fileLink(backend.file), ". Implement it over your API and point ", h.code.children(`${backend.service}Live`), " at your Layer.")),
 					h.li.children(h.strong.children("Make it yours"), h.span.children("Pages are one file per route. Delete the ones you don’t need, and the sample data in ", fileLink(backend.sample), ".")),
 				),
@@ -165,7 +165,7 @@ export const StarterDetail = Html.component({
 					h.h2.attr("id", "template-backend").children("Where your backend plugs in"),
 					h.p.children("Pages never call a backend. They read through the queries in ", h.code.children("queries/"), " and write through Commands kept beside the component that runs them; both capture the ", h.code.children(backend.service), " service. Implement its interface in ", fileLink(backend.file), " over HTTP, a sync engine or a database client, then change one line:"),
 					h.pre.attr("class", "block-code template-snippet").children(h.code.children(`export const ${backend.service}Live = ${backend.service}.sample\n// becomes\nexport const ${backend.service}Live = ${backend.service}.http`)),
-					h.p.children("The root provides it once, so every page shares one instance. The root takes only its route, so a sign-in gate can wrap it later."),
+					h.p.children("The root provides it once, so every page shares one instance. Sign-in is off; turn it on in ", fileLink("main.ts"), " once your backend has sessions, and every page waits behind it."),
 				),
 				h.section.attrs({ class: "template-section", "aria-labelledby": "template-remove" }).children(
 					h.h2.attr("id", "template-remove").children("What to delete"),

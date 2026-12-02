@@ -3,10 +3,9 @@ import { Html } from "@effect/ui/html"
 import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { AgentConfirm } from "../../agent/AgentConfirm.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
-import { clock, sampleNow } from "../shared/clock.ts"
+import { clock, clockStart } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
 import { me, SessionNotFound, SessionRefused, stateDot } from "./domain/Session.ts"
@@ -110,7 +109,7 @@ export const CodingAgentNoDeps = Html.component({
 	message: CodingAgentMessage,
 	queries: { sessions: { query: ListSessions, args: () => ({}) } },
 }).make({
-	init: ($) => ({ route: $.props.route ?? CodingAgentRoute.Sessions(), now: sampleNow, error: null }),
+	init: ($) => ({ route: $.props.route ?? CodingAgentRoute.Sessions(), now: clockStart, error: null }),
 	subscriptions: ($) => [
 		Router.subscription(CodingAgentRoute, $.model.route, (route) => CodingAgentMessage.ChangedRoute({ route })),
 		clock((now) => CodingAgentMessage.Ticked({ now })),
@@ -155,7 +154,6 @@ export const CodingAgentNoDeps = Html.component({
 					})),
 				}),
 			}),
-			AgentConfirm(h, {}),
 		)
 	},
 })

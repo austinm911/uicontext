@@ -11,6 +11,7 @@ import { NoticeView } from "../../../../../kit/Status.ts"
 import { Switch } from "../../../../../Switch.ts"
 import { sx } from "../../../../../Sx.ts"
 import { color, font, space } from "../../../../../tokens.stylex.ts"
+import { timeZone } from "../../../../shared/clock.ts"
 import { frame, PageBar, TemplateIcon } from "../../../../shared/Frame.ts"
 import { WorkflowHeader } from "../../../components/WorkflowHeader.ts"
 import { ConnectionsTag, findStep, RunsTag, WorkflowsTag } from "../../../domain/Workflow.ts"
@@ -205,7 +206,7 @@ export const RunsPageNoDeps = Html.component({
 							? Empty(h, { title: "No runs yet", hint: "Test the workflow to see each step’s output here.",
 								actions: [Button(h, { size: "sm" }).on("click", RunsPageMessage.ClickedTestWorkflow()).children("Test workflow")] })
 							: RunHistory(h, { props: { label: "Runs", agentId: `runs:${h.props.id}`, runs, selected: selectedId, selectable: true,
-								status: AsyncResult.isSuccess(h.queries.runs) ? "ready" : "loading", timeZone: "UTC" }, onEmit: {
+								status: AsyncResult.isSuccess(h.queries.runs) ? "ready" : "loading", timeZone }, onEmit: {
 								RequestedOpen: ({ id }) => RunsPageMessage.OpenedRun({ id }),
 								RequestedReplay: ({ ids, from }) => RunsPageMessage.RequestedReplay({ ids, from }),
 								RequestedDelete: ({ ids }) => RunsPageMessage.RequestedDeleteRuns({ ids }),
@@ -214,7 +215,7 @@ export const RunsPageNoDeps = Html.component({
 							} })),
 						h.aside.attrs({ "aria-label": "Run detail", ...sx(styles.detail) }).children(
 							AsyncResult.isSuccess(selected) && selected.value !== null
-								? RunDetail(h, { key: selected.value.run.id, props: { run: selected.value.run, steps: selected.value.steps, timeZone: "UTC" }, onEmit: {
+								? RunDetail(h, { key: selected.value.run.id, props: { run: selected.value.run, steps: selected.value.steps, timeZone }, onEmit: {
 									RequestedReplay: ({ ids, from }) => RunsPageMessage.RequestedReplay({ ids, from }),
 									RequestedReplayFromStep: ({ id, step }) => RunsPageMessage.RequestedReplayFromStep({ run: id, step }),
 									RequestedFix: ({ id, step }) => RunsPageMessage.RequestedFix({ run: id, step }),

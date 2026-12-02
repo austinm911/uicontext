@@ -814,8 +814,7 @@ const toStep = (step: RunStep, locale: string | undefined): Step => {
 	let out: Step = {
 		id: step.id,
 		title: marked,
-		// the steps list marks a skipped step as finished and a refused one as failed; the title says which
-		status: step.status === "skipped" ? "succeeded" : step.status === "refused" ? "failed" : step.status,
+		status: step.status,
 	}
 	if (step.input !== undefined) out = { ...out, input: step.input }
 	if (step.output !== undefined) out = { ...out, result: step.output }
@@ -959,7 +958,7 @@ export const RunDetail = Html.component({
 							align: "end",
 							entries: [
 								{ _tag: "Label", label: "Run again from" },
-								...steps.map((s, i) => ({ _tag: "Item" as const, value: s.id, label: `${i + 1}. ${s.title}` })),
+								...steps.map((s) => ({ _tag: "Item" as const, value: s.id, label: s.title })),
 							],
 						},
 						onEmit: {
@@ -996,7 +995,7 @@ export const RunDetail = Html.component({
 				h.ul.attrs({ "aria-label": "Steps to fix", ...sx(styles.problems) }).children(
 					...failed.map((s) =>
 						h.li.key(s.id).attrs(sx(styles.problem)).children(
-							h.span.attrs(sx(styles.problemTitle)).children(`${steps.indexOf(s) + 1}. ${s.title}`),
+							h.span.attrs(sx(styles.problemTitle)).children(s.title),
 							s.reason !== undefined && h.span.children(s.reason),
 							(s.fix !== undefined || canReplayFromStep(run, steps, s.id)) &&
 								h.div.attrs(sx(styles.problemActions)).children(
