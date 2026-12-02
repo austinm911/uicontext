@@ -89,7 +89,11 @@ const Message = UiSchema.TaggedEnum({
 	DoneRow: { item: Schema.String },
 	SnoozedRow: { item: Schema.String, until: Schema.NullOr(Schema.String) },
 	AnsweredRow: { item: Schema.String, action: Schema.String },
+	UndidDone: { id: Schema.String },
 })
+
+// the row last marked done, and where it was, so Undo puts it back in place
+const LastDone = Schema.Struct({ item: InboxItem, index: Schema.Number })
 
 const styles = stylex.create({
 	frame: {
@@ -110,10 +114,14 @@ const styles = stylex.create({
 
 export const InboxSection = Html.component({
 	name: "InboxSection",
-	model: Schema.Struct({ items: Schema.Array(InboxItem), current: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({
+		items: Schema.Array(InboxItem),
+		current: Schema.NullOr(Schema.String),
+		lastDone: Schema.NullOr(LastDone),
+	}),
 	message: Message,
 }).make({
-	init: () => ({ items, current: null }),
+	init: () => ({ items, current: null, lastDone: null }),
 	update: {
 		OpenedRow: ($, { item }) =>
 			$.evolve({ current: item, items: (all) => all.map((i) => (i.id === item ? { ...i, read: true } : i)) }),
@@ -127,7 +135,23 @@ export const InboxSection = Html.component({
 						i.id === item ? { ...i, read: true, closed: `You answered: ${i.actions?.find((a) => a.id === action)?.label ?? action}` } : i,
 					),
 			}),
-		DoneRow: ($, { item }) => $.evolve({ items: (all) => all.filter((i) => i.id !== item) }),
+		DoneRow: ($, { item }) => {
+			const index = $.model.items.findIndex((i) => i.id === item)
+			const row = $.model.items[index]
+			return row === undefined
+				? $.model
+				: $.evolve({ items: (all) => all.filter((i) => i.id !== item), lastDone: { item: row, index } })
+		},
+		UndidDone: ($, { id }) => {
+			const last = $.model.lastDone
+			return last === null || last.item.id !== id
+				? $.model
+				: $.evolve({
+						items: (all) => [...all.slice(0, last.index), last.item, ...all.slice(last.index)],
+						lastDone: null,
+						current: id,
+					})
+		},
 		SnoozedRow: ($, { item, until }) =>
 			$.evolve({
 				items: (all) =>
@@ -151,6 +175,10 @@ export const InboxSection = Html.component({
 							agentId: "gallery-inbox",
 							items: model.items,
 							current: model.current,
+							undo:
+								model.lastDone === null
+									? null
+									: { id: model.lastDone.item.id, text: `Marked done: ${model.lastDone.item.title}` },
 							now: "2026-11-29T12:00:00Z",
 							snoozeChoices: [
 								{ label: "Later today", until: "2026-11-29T17:00:00Z" },
@@ -164,6 +192,7 @@ export const InboxSection = Html.component({
 							RequestedDone: ({ item }) => Message.DoneRow({ item }),
 							RequestedSnooze: (e) => Message.SnoozedRow(e),
 							RequestedAction: (e) => Message.AnsweredRow(e),
+							RequestedUndo: ({ id }) => Message.UndidDone({ id }),
 						},
 					}),
 				),

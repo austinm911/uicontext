@@ -85,6 +85,7 @@ const Host = Html.component({
 					RequestedApprove: () => undefined,
 					RequestedReject: () => undefined,
 					RequestedMemory: () => undefined,
+					RequestedImport: () => undefined,
 					RequestedReset: () => Message.Reset(),
 				},
 			}),

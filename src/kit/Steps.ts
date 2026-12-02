@@ -1,5 +1,8 @@
+import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { Button } from "../Button.ts"
+import { CopyButton } from "../CopyButton.ts"
 import type { RunStatus } from "../domain/Run.ts"
 import { Ring } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
@@ -21,6 +24,8 @@ export interface Step {
 	readonly result?: string
 	/** already formatted: "1.2s" */
 	readonly duration?: string
+	/** for a failed or refused step: what went wrong, in a sentence. Shown without opening the step. */
+	readonly error?: string
 }
 
 export interface ChecklistItem {
@@ -59,6 +64,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		cursor: "pointer",
 		listStyle: "none",
+		"::-webkit-details-marker": { display: "none" },
 		borderRadius: radius.md,
 		backgroundColor: { default: "transparent", ":hover": color.hover },
 		transitionProperty: "background-color",
@@ -66,7 +72,8 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	title: { flexGrow: 1, minWidth: 0, color: color.fg },
+	plainSummary: { cursor: "default", backgroundColor: "transparent" },
+	title: { flexGrow: 1, minWidth: 0, color: color.fg, overflowWrap: "anywhere" },
 	meta: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	failed: { color: color.danger },
 	body: {
@@ -79,6 +86,41 @@ const styles = stylex.create({
 		paddingBottom: space.md,
 	},
 	label: { fontSize: font.xs, fontWeight: 500, color: color.muted },
+	// what's outside the disclosure: the error and its Retry, or an approval the step waits on
+	aside: {
+		display: "flex",
+		flexDirection: "column",
+		// stretch: a detail that sizes by its container (an Approval) has no width of its own
+		alignItems: "stretch",
+		gap: space.sm,
+		paddingInlineStart: 30,
+		paddingInlineEnd: space.md,
+		paddingBottom: space.sm,
+		minWidth: 0,
+	},
+	error: { margin: 0, fontSize: font.sm, color: color.danger, overflowWrap: "anywhere" },
+	errorRow: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.xs },
+	// a running step's ring turns
+	spin: {
+		display: "inline-flex",
+		flexShrink: 0,
+		animationName: { default: stylex.keyframes({ to: { transform: "rotate(360deg)" } }), "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "1.2s",
+		animationTimingFunction: "linear",
+		animationIterationCount: "infinite",
+	},
+	ringBox: { display: "inline-flex", flexShrink: 0 },
+	chevron: {
+		width: 12,
+		height: 12,
+		flexShrink: 0,
+		color: color.faint,
+		transitionProperty: "transform",
+		transitionDuration: motion.base,
+		transitionTimingFunction: motion.ease,
+		transform: { default: "rotate(0deg)", [stylex.when.ancestor("[open]")]: "rotate(90deg)" },
+	},
+	codeHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, minHeight: 28 },
 	code: {
 		margin: 0,
 		padding: `${space.sm} ${space.md}`,
@@ -117,45 +159,83 @@ const stepRings = {
 
 const stepRing = (status: RunStatus) => stepRings[status]
 
-export const Steps = <M>(
-	h: Html.H<M>,
-	options: {
-		/** what the agent did, in order: each tool call, command or app action */
-		readonly steps: ReadonlyArray<Step>
-		/** the list's accessible name; "Steps" by default */
-		readonly label?: string
-	},
-) =>
+export interface StepsOptions<M, R = never> {
+	/** what the agent did, in order: each tool call, command or app action */
+	readonly steps: ReadonlyArray<Step>
+	/** the list's accessible name; "Steps" by default */
+	readonly label?: string
+	/** a failed step's Retry: the message to send, or undefined where it can't be retried */
+	readonly onRetry?: (step: Step) => M | undefined
+	/**
+	 * What shows under a step without opening it, such as the Approval a waiting step needs before
+	 * it runs. Return undefined for none.
+	 */
+	readonly detail?: (step: Step) => View.Input<M, R> | undefined
+	/** gives the copy buttons of input and result keys of their own when several lists share a parent */
+	readonly key?: string
+}
+
+/** A step's input or result, labelled, with a Copy button. */
+const Payload = <M>(h: Html.H<M>, key: string, label: string, value: string) => [
+	h.div.attrs(sx(styles.codeHead)).children(
+		h.span.attrs(sx(styles.label)).children(label),
+		CopyButton(h, { key, props: { value, label: "Copy", accessibleName: `Copy ${label.toLowerCase()}` } }),
+	),
+	h.pre.attrs(sx(styles.code)).children(value),
+]
+
+export const Steps = <M, R = never>(h: Html.H<M>, options: StepsOptions<M, R>) =>
 	h.ol
 		.attrs({ "aria-label": options.label ?? "Steps", ...sx(styles.timeline) })
 		.children(
-			...options.steps.map((step, i) =>
-				h.li
+			...options.steps.map((step, i) => {
+				const retry = step.status === "failed" ? options.onRetry?.(step) : undefined
+				const detail = options.detail?.(step)
+				const showsError = step.error !== undefined && step.error.trim() !== ""
+				const hasPayload = step.input !== undefined || step.result !== undefined
+				const prefix = `${options.key ?? options.label ?? "steps"}:${step.id}`
+				return h.li
 					.key(step.id)
 					.attrs(sx(styles.step, i < options.steps.length - 1 && styles.connector))
 					.children(
-						h.details
-							.attrs(sx(styles.card))
+						// a step with nothing inside isn't a disclosure
+						(hasPayload ? h.details : h.div)
+							.attrs(sx(styles.card, stylex.defaultMarker()))
 							.children(
-								h.summary
-									.attrs(sx(styles.summary))
+								(hasPayload ? h.summary : h.div)
+									.attrs(sx(styles.summary, !hasPayload && styles.plainSummary))
 									.children(
-										Ring(h, stepRing(step.status)),
+										h.span
+											.attrs(sx(step.status === "running" ? styles.spin : styles.ringBox))
+											.children(Ring(h, stepRing(step.status))),
 										h.span.attrs(sx(styles.title, step.status === "failed" && styles.failed)).children(step.title),
 										step.duration !== undefined && h.span.attrs(sx(styles.meta)).children(step.duration),
+										hasPayload &&
+											h.svg
+												.attrs({ viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true", ...sx(styles.chevron) })
+												.children(
+													h.path.attrs({ d: "M4.5 2.5 8 6l-3.5 3.5", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+												),
 									),
-								(step.input !== undefined || step.result !== undefined) &&
+								hasPayload &&
 									h.div
 										.attrs(sx(styles.body))
 										.children(
-											step.input !== undefined && h.span.attrs(sx(styles.label)).children("Input"),
-											step.input !== undefined && h.pre.attrs(sx(styles.code)).children(step.input),
-											step.result !== undefined && h.span.attrs(sx(styles.label)).children("Result"),
-											step.result !== undefined && h.pre.attrs(sx(styles.code)).children(step.result),
+											step.input !== undefined && Payload(h, `${prefix}:input`, "Input", step.input),
+											step.result !== undefined && Payload(h, `${prefix}:result`, "Result", step.result),
 										),
 							),
-					),
-			),
+						(showsError || retry !== undefined || (detail !== undefined && detail !== false)) &&
+							h.div.attrs(sx(styles.aside)).children(
+								(showsError || retry !== undefined) &&
+									h.div.attrs(sx(styles.errorRow)).children(
+										showsError && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(step.error),
+										retry !== undefined && Button(h, { size: "sm", emphasis: "outline" }).on("click", retry).children("Retry"),
+									),
+								detail,
+							),
+					)
+			}),
 		)
 
 export const Checklist = <M>(

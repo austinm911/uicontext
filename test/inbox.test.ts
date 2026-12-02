@@ -56,12 +56,14 @@ describe("Inbox", () => {
 
 	it("snoozes only until one of the app's choices, and wakes", () => {
 		const s = Story.start(Inbox, props())
-		s.send(InboxMessage.PressedKey({ key: "s" }))
+		s.send(InboxMessage.PressedKey({ key: "s" })).resolve(HtmlCommand.Focus, { found: true })
 		expect(s.model.snoozing).toBe("n1")
 		s.send(InboxMessage.ClickedSnooze({ item: "n1", until: "2027-01-01T00:00:00Z" }))
 		expect(s.current.emitted).toEqual([])
 		s.send(InboxMessage.ClickedSnooze({ item: "n1", until: "2026-11-30T09:00:00Z" }))
 		s.emitted(InboxEvents.RequestedSnooze({ item: "n1", until: "2026-11-30T09:00:00Z" }))
+		// the snoozed row leaves the list: focus goes to its neighbour
+		s.resolve(HtmlCommand.Focus, { found: true })
 		s.send(InboxMessage.ClickedUnsnooze({ item: "n3" }))
 		s.emitted(InboxEvents.RequestedSnooze({ item: "n3", until: null }))
 	})
@@ -79,6 +81,49 @@ describe("Inbox", () => {
 		const s = Story.start(Inbox, props())
 		s.send(InboxMessage.ClickedMarkAllRead())
 		s.emitted(InboxEvents.RequestedRead({ items: ["n1"], read: true }))
+	})
+
+	it("undoes the last change with z, even once the list is empty", () => {
+		const s = Story.start(Inbox, props({ undo: { id: "change-7", text: "Done: Task 1" } }))
+		s.send(InboxMessage.PressedKey({ key: "z" }))
+		s.emitted(InboxEvents.RequestedUndo({ id: "change-7" }))
+		s.send(InboxMessage.ClickedUndo())
+		s.emitted(InboxEvents.RequestedUndo({ id: "change-7" }))
+		const empty = Story.start(Inbox, props({ items: [], undo: { id: "change-8", text: "Done: Task 2" } }))
+		empty.send(InboxMessage.PressedKey({ key: "z" }))
+		empty.emitted(InboxEvents.RequestedUndo({ id: "change-8" }))
+		const none = Story.start(Inbox, props())
+		none.send(InboxMessage.PressedKey({ key: "z" }))
+		expect(none.current.emitted).toEqual([])
+	})
+
+	it("hands focus on when a row leaves: to its neighbour, or to the empty state", () => {
+		const s = Story.start(Inbox, props({ items: [row(1), row(2)] }))
+		s.send(InboxMessage.FocusedItem({ item: "n2" }))
+		s.send(InboxMessage.ClickedDone({ item: "n2" }))
+		s.emitted(InboxEvents.RequestedDone({ item: "n2" }))
+		expect(s.model.focus).toBe("n1")
+		const last = Story.start(Inbox, props({ items: [row(1)] }))
+		last.send(InboxMessage.PressedKey({ key: "e" }))
+		last.emitted(InboxEvents.RequestedDone({ item: "n1" }))
+		expect(last.model.focus).toBeNull()
+	})
+
+	it("closing the snooze choices without one keeps the row and its focus", () => {
+		const s = Story.start(Inbox, props())
+		s.send(InboxMessage.PressedKey({ key: "s" })).resolve(HtmlCommand.Focus, { found: true })
+		expect(s.model.snoozing).toBe("n1")
+		s.send(InboxMessage.ToggledSnooze({ item: "n1", open: false }))
+		expect(s.model.snoozing).toBeNull()
+		expect(s.current.emitted).toEqual([])
+	})
+
+	it("shows the undo bar with its key, and tells agents about it", async () => {
+		const { html } = await Effect.runPromise(
+			HtmlServer.renderToHtml(Inbox, props({ undo: { id: "c1", text: "Done: Task 1" } })),
+		)
+		expect(html).toContain("Done: Task 1")
+		expect(html).toContain('aria-keyshortcuts="z"')
 	})
 
 	it("renders rows as links with their state in words, and one Tab stop", async () => {

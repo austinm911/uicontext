@@ -3777,6 +3777,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
@@ -3991,6 +3996,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -4044,6 +4054,16 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
@@ -4052,6 +4072,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -4067,6 +4092,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -4122,6 +4152,11 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
@@ -4175,6 +4210,11 @@
           "target": "~/src/ui/uicontext/components/Controls.ts"
         },
         {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -4193,6 +4233,11 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
           "path": "src/domain/Permission.ts",
@@ -4321,6 +4366,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
@@ -4412,6 +4462,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
         },
         {
           "path": "src/Glyph.ts",
@@ -4912,6 +4967,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
@@ -5075,6 +5135,11 @@
           "target": "~/src/ui/uicontext/components/Controls.ts"
         },
         {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
@@ -5152,6 +5217,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
         },
         {
           "path": "src/Glyph.ts",
@@ -5250,6 +5320,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
         },
         {
           "path": "src/Glyph.ts",
@@ -5792,6 +5867,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
         },
         {
           "path": "src/Dialog.ts",
@@ -7699,6 +7779,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
@@ -7815,6 +7900,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
         },
         {
           "path": "src/Glyph.ts",
@@ -7944,6 +8034,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
         },
         {
           "path": "src/FormControls.ts",
@@ -8762,6 +8857,11 @@
           "target": "~/src/ui/uicontext/components/Controls.ts"
         },
         {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
@@ -9142,6 +9242,11 @@
           "path": "src/Checkbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Checkbox.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
         },
         {
           "path": "src/Dialog.ts",
@@ -9541,6 +9646,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
@@ -9848,6 +9958,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
@@ -10150,6 +10265,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
@@ -10450,6 +10570,11 @@
           "path": "src/Controls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Controls.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
         },
         {
           "path": "src/Dialog.ts",

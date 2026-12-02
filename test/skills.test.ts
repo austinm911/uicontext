@@ -2,7 +2,7 @@ import { HtmlServer } from "@effect/ui/html"
 import { Locator, Story, TestHost } from "@effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
-import { SkillLibrary, SkillLibraryEvents, type SkillLibraryProps } from "../src/kit/Skills.ts"
+import { SkillLibrary, SkillLibraryEvents, type SkillLibraryProps, skillMatches } from "../src/kit/Skills.ts"
 import { run } from "./kitHarness.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
@@ -129,6 +129,26 @@ describe("SkillLibrary", () => {
 				const pending = root.get(row)
 				expect(Locator.textOf(pending)).toBe("Removing…")
 				expect(pending.attrs?.["aria-busy"]).toBe("true")
+			}),
+		))
+
+	it("searches by name, description or origin, and imports files only when allowed", () =>
+		scoped(
+			Effect.gen(function* () {
+				expect(skillMatches(props.skills[1]!, "TICKETS")).toBe(true)
+				expect(skillMatches(props.skills[1]!, "deploy")).toBe(false)
+				expect(skillMatches(props.skills[1]!, "  ")).toBe(true)
+				const file = new File(["---\nname: Bisect\n---\n"], "SKILL.md", { type: "text/markdown" })
+				const s = yield* Story.make(SkillLibrary, props)
+				s.send({ _tag: "UpdatedQuery", query: "triage" })
+				expect(s.model.query).toBe("triage")
+				// without "import" in `can`, a picked file asks for nothing
+				s.send({ _tag: "PickedImport", files: [file] })
+				expect(s.current.emitted).toEqual([])
+				const allowed = yield* Story.make(SkillLibrary, { ...props, can: [...props.can, "import"] })
+				allowed.send({ _tag: "PickedImport", files: [file] }).emitted(SkillLibraryEvents.RequestedImport({ id: "lib", files: [file] }))
+				allowed.send({ _tag: "PickedImport", files: [] })
+				expect(allowed.current.emitted).toEqual([])
 			}),
 		))
 })

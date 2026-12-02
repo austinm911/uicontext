@@ -1,9 +1,9 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, UiSchema } from "@effect/ui"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
-import { Button } from "../Button.ts"
+import { Button, buttonStyle } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
@@ -47,7 +47,7 @@ export const Skill = Schema.Struct({
 })
 export type Skill = typeof Skill.Type
 
-export const SkillAction = Schema.Literals(["create", "edit", "delete", "publish", "sync", "enable", "default", "accept"])
+export const SkillAction = Schema.Literals(["create", "edit", "delete", "publish", "sync", "enable", "default", "accept", "import"])
 export type SkillAction = typeof SkillAction.Type
 
 export const SkillLibraryProps = Schema.Struct({
@@ -63,7 +63,7 @@ export const SkillLibraryProps = Schema.Struct({
 	scopes: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String }))),
 	/** the id of the scope tab showing */
 	scope: Schema.optional(Schema.String),
-	/** what this person may do: create, edit, delete, publish, sync, enable, set defaults and accept drafts */
+	/** what this person may do: create, edit, delete, publish, sync, enable, set defaults, accept drafts and import files */
 	can: Schema.Array(SkillAction),
 	/** "12 of 200 skills" */
 	limit: Schema.optional(Schema.Struct({ used: Schema.Number, max: Schema.Number })),
@@ -101,6 +101,8 @@ type Draft = typeof Draft.Type
 const SkillLibraryModel = Schema.Struct({
 	editing: Schema.NullOr(Draft),
 	deleting: Schema.NullOr(Schema.String),
+	/** what the person typed in the search box: skills whose name, description or origin match */
+	query: Schema.String,
 })
 type SkillLibraryModel = typeof SkillLibraryModel.Type
 
@@ -124,6 +126,9 @@ const SkillLibraryMessage = UiSchema.TaggedEnum({
 	ClickedDelete: { skill: Schema.String },
 	ConfirmedDelete: {},
 	ClickedCancelDelete: {},
+	UpdatedQuery: { query: Schema.String },
+	ClickedClearQuery: {},
+	PickedImport: { files: Schema.Array(Schema.instanceOf(File)) },
 })
 
 export const SkillLibraryEvents = UiSchema.TaggedEnum({
@@ -151,12 +156,22 @@ export const SkillLibraryEvents = UiSchema.TaggedEnum({
 	RequestedDecline: { id: Schema.String, skill: Schema.String },
 	/** the person confirmed deleting a skill */
 	RequestedDelete: { id: Schema.String, skill: Schema.String },
+	/** the person picked skill files to import (Markdown); the app reads them */
+	RequestedImport: { id: Schema.String, files: Schema.Array(Schema.instanceOf(File)) },
 })
+
+/** Whether a skill matches the search, by its name, description or origin, ignoring case. */
+export const skillMatches = (skill: Skill, query: string) => {
+	const q = query.trim().toLowerCase()
+	if (q === "") return true
+	return [skill.name, skill.description, skill.origin].some((v) => v !== undefined && v.toLowerCase().includes(q))
+}
 
 /** The request id of `action` on one skill, as the library's `outcome` names it: "delete:notes". */
 export const skillRequest = (action: string, skill: string) => `${action}:${skill}`
 
 const idle = (p: SkillLibraryProps) => pendingOf(p.outcome) === null
+const Search = Html.ref("SkillLibrary.search", "input")
 const skillOf = (p: SkillLibraryProps, id: string) => p.skills.find((s) => s.id === id)
 const full = (p: SkillLibraryProps) => p.limit !== undefined && p.limit.used >= p.limit.max
 /** May this person do `action` to this skill now? */
@@ -281,6 +296,10 @@ const SkillLibraryAgent = Agent.contract({
 })
 
 const styles = stylex.create({
+	importLabel: { position: "relative", ":focus-within": { outline: `2px solid ${color.focusRing}`, outlineOffset: 2 } },
+	// the file input covers its label, so a click anywhere on it opens the picker
+	fileInput: { position: "absolute", inset: 0, opacity: 0, cursor: "pointer", fontSize: 0 },
+	noMatch: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", color: color.muted, fontSize: font.sm },
 	wrap: { display: "flex", flexDirection: "column", gap: space.lg, maxWidth: 760, color: color.fg, fontSize: font.base },
 	head: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	h: { margin: 0, flexGrow: 1, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
@@ -399,7 +418,7 @@ export const SkillLibrary = Html.component({
 	message: SkillLibraryMessage,
 	events: SkillLibraryEvents,
 }).make({
-	init: () => ({ editing: null, deleting: null }),
+	init: () => ({ editing: null, deleting: null, query: "" }),
 	subscriptions: ($) => [SkillLibraryAgent($)],
 	update: {
 		ChoseScope: ($, { scope }) =>
@@ -462,6 +481,12 @@ export const SkillLibrary = Html.component({
 				: $.evolve({ deleting: null })
 		},
 		ClickedCancelDelete: ($) => $.evolve({ deleting: null }),
+		UpdatedQuery: ($, { query }) => $.evolve({ query }),
+		ClickedClearQuery: ($) => $.evolve({ query: "" }).run(HtmlCommand.focus(Search, () => Component.noop)),
+		PickedImport: ($, { files }) =>
+			files.length > 0 && $.props.can.includes("import") && idle($.props)
+				? $.emit(SkillLibraryEvents.RequestedImport({ id: $.props.id, files }))
+				: $.model,
 	},
 	view: (h, model) => {
 		const p = h.props
@@ -470,6 +495,7 @@ export const SkillLibrary = Html.component({
 		const pending = pendingOf(p.outcome)
 		const busy = (action: string, skill: string) => pending === skillRequest(action, skill)
 		const deleting = model.deleting === null ? undefined : skillOf(p, model.deleting)
+		const shown = p.skills.filter((s) => skillMatches(s, model.query))
 		const editor = (d: Draft) => {
 			const lacking = missing(d)
 			return h.form
@@ -632,6 +658,16 @@ export const SkillLibrary = Html.component({
 					h.span
 						.attrs({ id: `skills-${p.id}-full`, ...sx(styles.full) })
 						.children(`You've reached the limit of ${p.limit?.max} ${noun}s.`),
+				p.can.includes("import") &&
+					// a label styled as a button: the native file picker, reachable by keyboard
+					h.label.attrs(sx(...buttonStyle({ size: "sm", emphasis: "outline" }), styles.importLabel)).children(
+						pending === "import" ? "Importing…" : "Import",
+						h.input
+							.key(`import-${p.skills.length}`)
+							.attrs({ type: "file", multiple: "", accept: ".md,text/markdown", "aria-label": `Import ${noun}s from Markdown files`, ...sx(styles.fileInput) })
+							.disabled(!idle(p) || full(p))
+							.on("change", ({ files }) => SkillLibraryMessage.PickedImport({ files: [...files] })),
+					),
 				p.can.includes("create") &&
 					Button(h, { size: "sm", tone: "primary" })
 						.attrs({ "aria-describedby": full(p) ? `skills-${p.id}-full` : undefined })
@@ -652,16 +688,30 @@ export const SkillLibrary = Html.component({
 			full(p) &&
 				h.div.key("full").children(NoticeView(h, { tone: "warning", text: `You've reached the limit of ${p.limit?.max} ${noun}s. ${deleteLabel} one to add another.` })),
 			model.editing !== null && model.editing.id === null && h.div.key("new").children(editor(model.editing)),
+			p.status !== "loading" &&
+				p.skills.length > 0 &&
+				h.input
+					.key("search")
+					.ref(Search)
+					.attrs({ type: "search", placeholder: `Search ${noun}s`, "aria-label": `Search ${noun}s`, ...sx(field.input) })
+					.value(model.query)
+					.on("input", ({ value }) => SkillLibraryMessage.UpdatedQuery({ query: value }))
+					.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? SkillLibraryMessage.ClickedClearQuery() : undefined)),
 			h.div.key("list").children(
 				p.status === "loading"
 					? Skeleton(h, { label: `Loading ${noun}s`, shape: "rows", count: 4 })
 					: p.skills.length === 0
 						? Empty(h, p.empty ?? { title: `No ${noun}s yet` })
-						: h.ul.attrs(sx(styles.list)).children(...p.skills.map(skillView)),
+						: shown.length === 0
+							? h.div.attrs(sx(styles.noMatch)).children(
+									h.p.attrs({ role: "status" }).children(`No ${noun}s match “${model.query.trim()}”.`),
+									Button(h, { size: "sm", emphasis: "ghost" }).on("click", SkillLibraryMessage.ClickedClearQuery()).children("Clear search"),
+								)
+							: h.ul.attrs(sx(styles.list)).children(...shown.map(skillView)),
 			),
 			ConfirmDialog(h, {
 				open: deleting !== undefined,
-				title: `${deleteLabel} “${deleting?.name ?? ""}”?`,
+				title: deleting === undefined ? `${deleteLabel} this ${noun}?` : `${deleteLabel} “${deleting.name}”?`,
 				description:
 					p.deleteCopy?.description ?? (deleting?.published === true
 						? "It's removed here and from everyone it was published to. Agents stop using it."

@@ -5,7 +5,8 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { CopyButton } from "../CopyButton.ts"
+import { choice, color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Empty, Skeleton } from "./States.ts"
 import { NoticeView, StatusBadge } from "./Status.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
@@ -40,6 +41,168 @@ export const TerminalEntry = Schema.Struct({
 })
 export type TerminalEntry = typeof TerminalEntry.Type
 
+// ANSI: commands color their output with SGR escapes (`\x1b[31m`). The terminal reads the common
+// ones (16 colors, 256 and true colors folded to the nearest of those, bold, dim, italic, underline,
+// inverse) and drops every other escape (cursor moves, titles, links), so nothing raw shows. A `\r`
+// that isn't part of `\r\n` returns to the start of the line, as a progress bar expects: only what
+// follows the last one shows.
+
+export type AnsiColor = "black" | "red" | "green" | "yellow" | "blue" | "magenta" | "cyan" | "white" | "gray"
+
+export interface AnsiStyle {
+	readonly fg?: AnsiColor | undefined
+	readonly bg?: AnsiColor | undefined
+	readonly bold?: boolean | undefined
+	readonly dim?: boolean | undefined
+	readonly italic?: boolean | undefined
+	readonly underline?: boolean | undefined
+}
+
+export interface AnsiSegment {
+	readonly text: string
+	readonly style: AnsiStyle
+}
+
+const basic: ReadonlyArray<AnsiColor> = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
+// bright black is the gray most tools use for secondary text
+const bright: ReadonlyArray<AnsiColor> = ["gray", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
+
+/** A 24-bit color as the nearest of the eight basic ones. */
+const nearest = (r: number, g: number, b: number): AnsiColor => {
+	const max = Math.max(r, g, b)
+	const min = Math.min(r, g, b)
+	if (max - min < 40) return max < 60 ? "black" : max > 200 ? "white" : "gray"
+	const bit = (v: number) => (v >= (max + min) / 2 ? 1 : 0)
+	return basic[bit(r) + bit(g) * 2 + bit(b) * 4] ?? "white"
+}
+
+/** A 256-color index as the nearest of the basic colors. */
+const indexed = (n: number): AnsiColor => {
+	if (n < 8) return basic[n] ?? "white"
+	if (n < 16) return bright[n - 8] ?? "white"
+	if (n >= 232) return n < 238 ? "black" : n < 250 ? "gray" : "white"
+	const c = n - 16
+	const level = (v: number) => (v === 0 ? 0 : 55 + v * 40)
+	return nearest(level(Math.floor(c / 36)), level(Math.floor(c / 6) % 6), level(c % 6))
+}
+
+const applySgr = (style: AnsiStyle, codes: ReadonlyArray<number>): AnsiStyle => {
+	let next: AnsiStyle = style
+	for (let i = 0; i < codes.length; i++) {
+		const code = codes[i] ?? 0
+		if (code === 0) next = {}
+		else if (code === 1) next = { ...next, bold: true }
+		else if (code === 2) next = { ...next, dim: true }
+		else if (code === 3) next = { ...next, italic: true }
+		else if (code === 4) next = { ...next, underline: true }
+		else if (code === 22) next = { ...next, bold: false, dim: false }
+		else if (code === 23) next = { ...next, italic: false }
+		else if (code === 24) next = { ...next, underline: false }
+		else if (code >= 30 && code <= 37) next = { ...next, fg: basic[code - 30] }
+		else if (code >= 90 && code <= 97) next = { ...next, fg: bright[code - 90] }
+		else if (code >= 40 && code <= 47) next = { ...next, bg: basic[code - 40] }
+		else if (code >= 100 && code <= 107) next = { ...next, bg: bright[code - 100] }
+		else if (code === 39) next = { ...next, fg: undefined }
+		else if (code === 49) next = { ...next, bg: undefined }
+		else if (code === 38 || code === 48) {
+			const mode = codes[i + 1]
+			const color =
+				mode === 5 ? indexed(codes[i + 2] ?? 0) : mode === 2 ? nearest(codes[i + 2] ?? 0, codes[i + 3] ?? 0, codes[i + 4] ?? 0) : undefined
+			i += mode === 5 ? 2 : mode === 2 ? 4 : 0
+			next = code === 38 ? { ...next, fg: color } : { ...next, bg: color }
+		}
+	}
+	return next
+}
+
+// SGR, any other CSI sequence, OSC (ended by BEL or ST), or a lone two-character escape
+// eslint-disable-next-line no-control-regex
+const escapes = /\x1b\[([0-9;?]*)([@-~])|\x1b\][\s\S]*?(?:\x07|\x1b\\)|\x1b[@-Z\\-_]|\x1b\[[0-9;?]*$|\x1b\][^\x07]*$/g
+
+/** Keeps what follows the last carriage return on each line, as a terminal would show it. */
+const overwrite = (text: string) =>
+	text.includes("\r")
+		? text
+				.replaceAll("\r\n", "\n")
+				.split("\n")
+				.map((line) => {
+					const parts = line.split("\r")
+					return parts.findLast((part) => part.length > 0) ?? ""
+				})
+				.join("\n")
+		: text
+
+/**
+ * Output with ANSI escapes as styled segments. Pass the style the previous chunk ended in, so a color
+ * set in one chunk carries into the next; `style` is where this one ends.
+ */
+export const parseAnsi = (
+	text: string,
+	from: AnsiStyle = {},
+): { readonly segments: ReadonlyArray<AnsiSegment>; readonly style: AnsiStyle } => {
+	const source = overwrite(text)
+	const segments: Array<AnsiSegment> = []
+	let style = from
+	let last = 0
+	const push = (end: number) => {
+		if (end > last) segments.push({ text: source.slice(last, end), style })
+	}
+	for (const match of source.matchAll(escapes)) {
+		push(match.index)
+		last = match.index + match[0].length
+		if (match[2] === "m") {
+			const codes = (match[1] ?? "").split(";").map((c) => (c === "" ? 0 : Number(c)))
+			style = applySgr(style, codes)
+		}
+	}
+	push(source.length)
+	return { segments, style }
+}
+
+/** Output as plain text, every escape removed: for copying and for counting lines. */
+export const stripAnsi = (text: string): string => parseAnsi(text).segments.map((s) => s.text).join("")
+
+/** What an entry looks like on the clipboard: its prompt line, then its output, with no escapes. */
+export const terminalText = (entries: ReadonlyArray<TerminalEntry>): string =>
+	entries
+		.map((e) =>
+			[
+				e.command === undefined ? undefined : `${e.cwd === undefined ? "" : `${e.cwd} `}$ ${e.command}`,
+				e.output.length === 0 ? undefined : stripAnsi(e.output.map((o) => o.text).join("")).replace(/\n$/, ""),
+			]
+				.filter((part) => part !== undefined)
+				.join("\n"),
+		)
+		.join("\n\n")
+
+const ansiStyles = stylex.create({
+	black: { color: color.faint },
+	gray: { color: color.faint },
+	red: { color: choice.red },
+	green: { color: choice.green },
+	yellow: { color: choice.yellow },
+	blue: { color: choice.blue },
+	magenta: { color: choice.purple },
+	cyan: { color: `color-mix(in oklab, ${choice.blue}, ${choice.green})` },
+	white: { color: color.fg },
+	bold: { fontWeight: 700 },
+	dim: { opacity: 0.7 },
+	italic: { fontStyle: "italic" },
+	underline: { textDecorationLine: "underline", textUnderlineOffset: 2 },
+	bgblack: { backgroundColor: color.raised },
+	bggray: { backgroundColor: color.selected },
+	bgred: { backgroundColor: `color-mix(in oklab, ${choice.red} 30%, transparent)` },
+	bggreen: { backgroundColor: `color-mix(in oklab, ${choice.green} 30%, transparent)` },
+	bgyellow: { backgroundColor: `color-mix(in oklab, ${choice.yellow} 30%, transparent)` },
+	bgblue: { backgroundColor: `color-mix(in oklab, ${choice.blue} 30%, transparent)` },
+	bgmagenta: { backgroundColor: `color-mix(in oklab, ${choice.purple} 30%, transparent)` },
+	bgcyan: { backgroundColor: `color-mix(in oklab, color-mix(in oklab, ${choice.blue}, ${choice.green}) 30%, transparent)` },
+	bgwhite: { backgroundColor: `color-mix(in oklab, ${color.fg} 20%, transparent)` },
+})
+
+const plain = (style: AnsiStyle) =>
+	style.fg === undefined && style.bg === undefined && style.bold !== true && style.dim !== true && style.italic !== true && style.underline !== true
+
 const termStyles = stylex.create({
 	// the scroll box: column-reverse keeps it at the bottom with no script
 	scroll: {
@@ -65,12 +228,36 @@ const termStyles = stylex.create({
 	log: { display: "flex", flexDirection: "column", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
 	entry: { display: "flex", flexDirection: "column", gap: space.xxs },
 	prompt: { display: "flex", alignItems: "baseline", gap: space.sm, margin: 0, overflowWrap: "anywhere" },
-	cwd: { color: color.info },
+	cwd: { color: color.info, whiteSpace: "nowrap" },
 	dollar: { color: color.faint, userSelect: "none" },
 	command: { color: color.fg, fontWeight: 600 },
 	out: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: color.muted },
 	err: { color: color.danger },
 	exit: { display: "flex", gap: space.sm, alignItems: "center" },
+	// the copy button sits at the end of the prompt line; it shows on hover and focus with a fine
+	// pointer, and always on touch, where there is no hover
+	head: { display: "flex", alignItems: "flex-start", gap: space.sm, minWidth: 0 },
+	headGrow: { flexGrow: 1, minWidth: 0 },
+	copy: {
+		// shrinks to the button on a narrow screen, so "Copied" wraps under it instead of overflowing
+		flexShrink: 1,
+		display: "flex",
+		justifyContent: "flex-end",
+		marginBlock: -2,
+		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: 1, "@media (hover: none)": 1 },
+		transitionProperty: "opacity",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+	earlier: { color: color.faint },
+	earlierSummary: {
+		cursor: "pointer",
+		width: "fit-content",
+		borderRadius: radius.sm,
+		color: { default: color.faint, ":hover": color.fg },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	earlierText: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: color.muted },
 	cursor: {
 		display: "inline-block",
 		width: 7,
@@ -84,9 +271,74 @@ const termStyles = stylex.create({
 	},
 })
 
+/** One entry's output as styled spans, with the lines before the last `maxLines` folded away. */
+const TerminalOutput = <M>(h: Html.H<M>, entry: TerminalEntry, maxLines: number) => {
+	// parse every chunk in order, carrying the style across chunks, and split the result into lines
+	type Piece = { readonly text: string; readonly style: AnsiStyle; readonly error: boolean }
+	const lines: Array<Array<Piece>> = [[]]
+	let style: AnsiStyle = {}
+	for (const chunk of entry.output) {
+		const parsed = parseAnsi(chunk.text, style)
+		style = parsed.style
+		for (const segment of parsed.segments) {
+			segment.text.split("\n").forEach((part, i) => {
+				if (i > 0) lines.push([])
+				if (part.length > 0) lines.at(-1)?.push({ text: part, style: segment.style, error: chunk.error === true })
+			})
+		}
+	}
+	// a trailing newline ends the last line; it doesn't start an empty one
+	if (lines.length > 1 && lines.at(-1)?.length === 0) lines.pop()
+	const hidden = Math.max(0, lines.length - maxLines)
+	const piece = (p: Piece, key: string) =>
+		p.error || !plain(p.style)
+			? h.span
+					.key(key)
+					.attrs(
+						sx(
+							p.error && p.style.fg === undefined && termStyles.err,
+							p.style.fg !== undefined && ansiStyles[p.style.fg],
+							p.style.bg !== undefined && ansiStyles[`bg${p.style.bg}`],
+							p.style.bold === true && ansiStyles.bold,
+							p.style.dim === true && ansiStyles.dim,
+							p.style.italic === true && ansiStyles.italic,
+							p.style.underline === true && ansiStyles.underline,
+						),
+					)
+					.children(p.text)
+			: p.text
+	return [
+		// earlier lines as one plain text node: cheap to build however long the output grows
+		hidden > 0 &&
+			h.details
+				.key("earlier")
+				.attrs(sx(termStyles.earlier))
+				.children(
+					h.summary
+						.attrs(sx(termStyles.earlierSummary))
+						.children(`${hidden.toLocaleString("en")} earlier ${hidden === 1 ? "line" : "lines"}`),
+					h.pre
+						.attrs(sx(termStyles.earlierText, mono.block))
+						.children(
+							lines
+								.slice(0, hidden)
+								.map((line) => line.map((p) => p.text).join(""))
+								.join("\n"),
+						),
+				),
+		h.pre.key("out").attrs(sx(termStyles.out, mono.block)).children(
+			...lines.slice(hidden).flatMap((line, i) => [
+				...(i > 0 ? ["\n"] : []),
+				...line.map((p, j) => piece(p, `${hidden + i}.${j}`)),
+			]),
+		),
+	]
+}
+
 /**
- * The shell's output, newest at the bottom. Read-only: it shows what the agent ran.
- * `tabindex=0` lets a keyboard user scroll it; `role=log` announces new lines politely.
+ * The shell's output, newest at the bottom. Read-only: it shows what the agent ran, in its ANSI
+ * colors, and each command copies with its output. `tabindex=0` lets a keyboard user scroll it;
+ * `role=log` announces new lines politely.
  */
 export const Terminal = <M>(
 	h: Html.H<M>,
@@ -101,6 +353,10 @@ export const Terminal = <M>(
 		readonly empty?: { readonly title: string; readonly hint?: string }
 		/** lines are still arriving */
 		readonly streaming?: boolean
+		/** lines of one command's output shown before the rest fold away; 400 by default */
+		readonly maxLines?: number
+		/** a Copy button on each command, for its prompt and output; true by default */
+		readonly copy?: boolean
 	},
 ) =>
 	options.status === "loading"
@@ -120,23 +376,34 @@ export const Terminal = <M>(
 							...options.entries.map((e, i) => {
 								const last = i === options.entries.length - 1
 								const running = e.exitCode === null
-								return h.li.key(e.id).attrs(sx(termStyles.entry)).children(
-									e.command !== undefined &&
-										h.p
-											.attrs(sx(termStyles.prompt))
-											.children(
-												e.cwd !== undefined && h.span.attrs(sx(termStyles.cwd)).children(e.cwd),
-												h.span.attrs({ "aria-hidden": "true", ...sx(termStyles.dollar) }).children("$"),
-												h.code.attrs(sx(termStyles.command)).children(e.command),
-											),
-									e.output.length > 0 &&
-										h.pre.attrs(sx(termStyles.out, mono.block)).children(
-											...e.output.map((o, j) =>
-												o.error === true
-													? h.span.key(`${j}`).attrs(sx(termStyles.err)).children(o.text)
-													: h.span.key(`${j}`).children(o.text),
-											),
+								const copy =
+									options.copy !== false &&
+									(e.command !== undefined || e.output.length > 0) &&
+									h.span.attrs(sx(termStyles.copy)).children(
+										CopyButton(h, {
+											key: `copy-${e.id}`,
+											props: {
+												value: terminalText([e]),
+												label: "Copy",
+												accessibleName: e.command === undefined ? "Copy output" : `Copy ${e.command} and its output`,
+											},
+										}),
+									)
+								return h.li.key(e.id).attrs(sx(termStyles.entry, stylex.defaultMarker())).children(
+									h.div.attrs(sx(termStyles.head)).children(
+										h.div.attrs(sx(termStyles.headGrow)).children(
+											e.command !== undefined &&
+												h.p
+													.attrs(sx(termStyles.prompt))
+													.children(
+														e.cwd !== undefined && h.span.attrs(sx(termStyles.cwd)).children(e.cwd),
+														h.span.attrs({ "aria-hidden": "true", ...sx(termStyles.dollar) }).children("$"),
+														h.code.attrs(sx(termStyles.command)).children(e.command),
+													),
 										),
+										copy,
+									),
+									e.output.length > 0 && TerminalOutput(h, e, options.maxLines ?? 400),
 									running &&
 										last &&
 										options.streaming === true &&

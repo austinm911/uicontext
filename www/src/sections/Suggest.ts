@@ -56,7 +56,7 @@ export const SuggestSection = Html.component({
 								alternatives: [{ value: "u2", label: "Ben Ito" }],
 								status: model.assignee,
 								reason: "Ana fixed the last three billing bugs and owns the invoices module.",
-								source: "Triage Intelligence",
+								source: "Triage assistant",
 							},
 							onEmit: {
 								...silent,
@@ -74,7 +74,7 @@ export const SuggestSection = Html.component({
 								field: "Project",
 								value: { value: "p1", label: "Billing revamp" },
 								status: model.project,
-								source: "Triage Intelligence",
+								source: "Triage assistant",
 								reason: "Similar issues were filed under this project.",
 							},
 							onEmit: {

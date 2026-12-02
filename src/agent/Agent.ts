@@ -1,6 +1,6 @@
 import { Subscription } from "@effect/ui"
 import type { Duration } from "effect"
-import { Cause, Context, Data, Effect, Schedule, Schema } from "effect"
+import { Context, Data, Effect, Schedule, Schema } from "effect"
 
 // The agent contract: what a component tells browser agents about itself, next to its definition.
 //
@@ -99,21 +99,77 @@ export const AgentRegistry: Context.Reference<AgentRegistryShape> = Context.Refe
 	},
 )
 
-/** A live registry. Two mounted components may not share an id. */
-export const makeRegistry = (): AgentRegistryShape => {
-	const entries = new Map<string, AgentEntry>()
+/**
+ * A live registry. Ids should be unique on the page. When two mounted components declare the same
+ * one, the later gets the first free `id#2`, `id#3`, … in mount order. Both stay on the page and
+ * reachable to agents: a clash is a bug in the app's ids, never a reason to blank a component or
+ * break hydration.
+ *
+ * A component that moves in the tree mounts again before its old self unmounts, so a clash is only
+ * reported once it outlasts `settle` (a short timeout by default), and when the holder of an id
+ * leaves, the next in line takes the plain id back. The suffixed id keeps working for an agent that
+ * already holds it.
+ */
+export const makeRegistry = (
+	options: {
+		readonly warn?: ((message: string) => void) | undefined
+		/** runs `check` once a move would have finished; the warning waits for it */
+		readonly settle?: ((check: () => void) => void) | undefined
+	} = {},
+): AgentRegistryShape => {
+	/** one mounted component: the id it has now, which changes when it takes its plain id back */
+	type Slot = { id: string; entry: AgentEntry }
+	const slots = new Map<string, Slot>()
+	/** a suffixed id that was given its plain id back → the id it has now */
+	const aliases = new Map<string, string>()
+	const warned = new Set<string>()
+	const warn = options.warn ?? ((message: string) => console.warn(message))
+	const settle = options.settle ?? ((check: () => void) => void setTimeout(check, 100))
+	const free = (id: string) => {
+		if (!slots.has(id)) return id
+		let n = 2
+		while (slots.has(`${id}#${n}`) || aliases.has(`${id}#${n}`)) n += 1
+		return `${id}#${n}`
+	}
+	const heirOf = (base: string) =>
+		[...slots.keys()]
+			.filter((id) => id.startsWith(`${base}#`))
+			.sort((a, b) => Number(a.slice(base.length + 1)) - Number(b.slice(base.length + 1)))[0]
 	return {
 		register: (entry) => {
-			if (entries.has(entry.id)) {
-				throw new Error(`Two components declare the agent id "${entry.id}". Give each a unique id.`)
+			const base = entry.id
+			const id = free(base)
+			const slot: Slot = { id, entry: id === base ? entry : { ...entry, id } }
+			slots.set(id, slot)
+			if (id !== base) {
+				settle(() => {
+					const first = slots.get(base)
+					if (first === undefined || slots.get(slot.id) !== slot || slot.id === base || warned.has(base)) return
+					warned.add(base)
+					warn(
+						`Two components declare the agent id "${base}" (${first.entry.component} and ${entry.component}). ` +
+							`Agents see the later one as "${slot.id}". Give each its own agentId.`,
+					)
+				})
 			}
-			entries.set(entry.id, entry)
 			return () => {
-				if (entries.get(entry.id) === entry) entries.delete(entry.id)
+				if (slots.get(slot.id) !== slot) return
+				slots.delete(slot.id)
+				for (const [alias, to] of aliases) if (to === slot.id) aliases.delete(alias)
+				if (slot.id !== base) return
+				// the next in line takes the plain id back; its old id still reaches it
+				const next = heirOf(base)
+				const heir = next === undefined ? undefined : slots.get(next)
+				if (next === undefined || heir === undefined) return
+				slots.delete(next)
+				heir.id = base
+				heir.entry = { ...heir.entry, id: base }
+				slots.set(base, heir)
+				aliases.set(next, base)
 			}
 		},
-		list: () => [...entries.values()],
-		get: (id) => entries.get(id),
+		list: () => [...slots.values()].map((slot) => slot.entry),
+		get: (id) => (slots.get(id) ?? slots.get(aliases.get(id) ?? ""))?.entry,
 	}
 }
 
@@ -177,6 +233,12 @@ export interface ContractSpec<Model, Props, Msg extends { readonly _tag: string 
 	readonly actions: { readonly [Tag in Msg["_tag"]]?: ActionSpec<Model, Props> }
 	/** how long `act` waits for `settled` */
 	readonly timeout?: Duration.Input
+}
+
+/** A decode failure as an agent reads it: what was expected and where, without the error's wrapper. */
+export const inputProblem = (issue: unknown): string => {
+	const text = typeof issue === "object" && issue !== null && "message" in issue ? String(issue.message) : String(issue)
+	return `The input doesn't fit: ${text.replace(/^SchemaError\(([\s\S]*)\)$/u, "$1")}`.slice(0, 300)
 }
 
 /** A Schema as the JSON Schema a tool's `inputSchema` takes, with its definitions inline. */
@@ -247,7 +309,7 @@ export const contract =
 						const fields = typeof input === "object" && input !== null ? input : {}
 						const message = yield* decodeMessage({ ...fields, _tag: action }).pipe(
 							Effect.mapError(
-								(issue) => new AgentError({ reason: "invalid-input", message: String(issue).slice(0, 300) }),
+								(issue) => new AgentError({ reason: "invalid-input", message: inputProblem(issue) }),
 							),
 						)
 						// Every check, against the state right now. `run` repeats them: a person may take a while
@@ -383,10 +445,12 @@ export const contract =
 					prepare,
 					act: (action, input, target) => Effect.flatMap(prepare(action, input, target), (step) => step.run()),
 				}
+				// A registry that misbehaves must never take the component down: people still need the
+				// control, and a failed component also breaks hydration.
 				try {
 					return Context.get(context, AgentRegistry).register(entry)
 				} catch (error) {
-					controls.fail(Cause.die(error))
+					console.warn(`${spec.component} "${id}" isn't available to agents.`, error)
 					return () => {}
 				}
 			},

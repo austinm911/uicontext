@@ -1,5 +1,5 @@
 import { Mount, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Html, HtmlSubscription } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { buttonStyle } from "../Button.ts"
@@ -62,8 +62,11 @@ const HoldFocus = Mount.makeStream("ThreadPane.HoldFocus", {}, (node: HTMLElemen
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
-				const before = document.activeElement instanceof HTMLElement ? document.activeElement : null
-				node.querySelector<HTMLElement>("[data-pane-heading]")?.focus({ preventScroll: true })
+				const before = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+					? document.activeElement
+					: null
+				// a pane that's open as the page loads leaves focus alone; one a person opened takes it
+				if (before !== null) node.querySelector<HTMLElement>("[data-pane-heading]")?.focus({ preventScroll: true })
 				return before
 			}),
 			(before) => Effect.sync(() => {
@@ -81,7 +84,9 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		display: "flex",
 		flexDirection: "column",
-		width: "min(400px, 42vw)",
+		// a share of the row it sits in, not of the window, so it fits a split view as well as a page
+		width: "clamp(280px, 42%, 440px)",
+		flexShrink: 0,
 		minWidth: 0,
 		height: "100%",
 		minHeight: 0,
@@ -135,6 +140,18 @@ export const ThreadPane = Html.component({
 	restore: false,
 }).make({
 	init: () => ({ compact: false }),
+	// Escape closes the side pane wherever focus is: a deep-linked thread opens without taking focus,
+	// so a listener on the pane alone would never hear it. Escape something else already used (a
+	// menu, a popup, a composer stopping an agent) or a modal dialog's Escape is left alone. As a
+	// sheet, the Sheet handles its own Escape.
+	subscriptions: ($) =>
+		$.props.open && !$.model.compact
+			? [
+					HtmlSubscription.onDocument("keydown", ({ key, defaultPrevented, modal, composing }) =>
+						key === "Escape" && !defaultPrevented && !modal && !composing ? ThreadPaneMessage.PressedEscape() : undefined,
+					),
+				]
+			: [],
 	update: {
 		Resized: ($, { compact }) => $.evolve({ compact }),
 		ClickedClose: ($) => $.props.open ? $.emit(ThreadPaneEvents.RequestedClose()) : $.model,
@@ -160,7 +177,6 @@ export const ThreadPane = Html.component({
 					h.aside.key("pane")
 						.attrs({ "aria-labelledby": h.id("title"), ...sx(styles.pane) })
 						.onMount(HoldFocus({}))
-						.on("keydown", ({ key }) => key === "Escape" ? ThreadPaneMessage.PressedEscape() : undefined)
 						.children(
 							h.header.attrs(sx(styles.header)).children(
 								h.div.attrs(sx(styles.headings)).children(

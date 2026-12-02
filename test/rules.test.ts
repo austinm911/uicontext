@@ -192,10 +192,12 @@ describe("K-RULES", () => {
 					s.send(PlainRulesMessage.SubmittedRule({ list: "allow", text: " Post in #general " })).emitted(
 						PlainRulesEvents.RequestedAdd({ list: "allow", text: "Post in #general" }),
 					)
+					s.resolve(HtmlCommand.Focus, { found: true })
 					expect(s.model.adding).toBeNull()
 					s.send(PlainRulesMessage.ClickedRemove({ list: "allow", id: "a1" })).emitted(
 						PlainRulesEvents.RequestedRemove({ list: "allow", id: "a1" }),
 					)
+					while (s.current.pending.length > 0) s.resolve(HtmlCommand.Focus, { found: true })
 				}),
 			),
 		))

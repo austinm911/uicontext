@@ -1,7 +1,7 @@
 import { Component, Mount, Subscription, UiSchema } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Schema, Stream } from "effect"
+import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Actor } from "../domain/Actor.ts"
 import { Outcome, refusalOf } from "../domain/Outcome.ts"
@@ -23,6 +23,8 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 
 /** A file the person attached: plain facts about it, and a preview URL for an image. */
 export const ComposerFile = Schema.Struct({
+	/** unique within the composer: `Attached.added` pairs it with its `File`, and `Sent.files` names it */
+	id: Schema.String,
 	name: Schema.String,
 	size: Schema.Number,
 	type: Schema.String,
@@ -31,17 +33,38 @@ export const ComposerFile = Schema.Struct({
 })
 export type ComposerFile = typeof ComposerFile.Type
 
+/** A file the browser handed over, with its thumbnail URL when it's an image. */
+const IncomingFile = Schema.Struct({ file: Schema.instanceOf(File), preview: Schema.NullOr(Schema.String) })
+
+/** A slash command the composer offers when the message starts with "/". */
+export const ComposerCommand = Schema.Struct({
+	/** typed after the slash: "summarize" */
+	name: Schema.String,
+	/** what it does, in a few words: "Summarize this thread" */
+	description: Schema.optional(Schema.String),
+})
+export type ComposerCommand = typeof ComposerCommand.Type
+
 const ComposerMessage = UiSchema.TaggedEnum({
 	ChangedDraft: { text: Schema.String, caret: Schema.optional(Schema.NullOr(Schema.Number)) },
 	MovedCaret: { caret: Schema.NullOr(Schema.Number) },
 	ChangedMode: { mode: Schema.String },
 	SubmittedDraft: {},
 	SettledSubmission: { outcome: Outcome },
-	PickedFiles: { files: Schema.Array(ComposerFile) },
+	PickedFiles: { files: Schema.Array(IncomingFile) },
+	PastedFiles: { files: Schema.Array(IncomingFile) },
+	DroppedFiles: { files: Schema.Array(IncomingFile) },
+	DraggedFilesIn: {},
+	DraggedFilesOut: {},
 	ClickedRemoveFile: { index: Schema.Number },
+	/** an image's thumbnail couldn't be drawn (a damaged or unsupported file): show its tile instead */
+	FailedPreview: { file: Schema.String },
 	PressedMentionKey: { key: Schema.String },
 	PickedMention: { actor: Schema.String },
+	PickedCommand: { name: Schema.String },
 	ClickedStop: {},
+	/** Escape in an empty field while the agent runs */
+	PressedStopKey: {},
 })
 
 /** What the composer asks of the app. */
@@ -54,9 +77,20 @@ export const ComposerEvents = UiSchema.TaggedEnum({
 		request: Schema.optional(Schema.String),
 		/** who the message mentions by "@Name", from `mentionables` */
 		mentions: Schema.optional(Schema.Array(Actor)),
+		/** the attached files, by the ids `Attached.added` gave their `File`s */
+		files: Schema.optional(Schema.Array(ComposerFile)),
+		/** the slash command the message starts with, from `commands`: "summarize" */
+		command: Schema.optional(Schema.String),
 	},
-	/** the person chose files to attach */
-	Attached: { names: Schema.Array(Schema.String) },
+	/**
+	 * The attachments changed: picked, pasted, dropped or removed. `files` is the list now, and
+	 * `added` hands over the new `File`s, to upload or keep until `Sent` names them.
+	 */
+	Attached: {
+		names: Schema.Array(Schema.String),
+		files: Schema.optional(Schema.Array(ComposerFile)),
+		added: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, file: Schema.instanceOf(File) }))),
+	},
 	/** the person pressed Stop while the agent was running */
 	RequestedStop: {},
 })
@@ -99,6 +133,27 @@ const styles = stylex.create({
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.base,
 	},
+	// files dragged over the composer: the surface says it will take them
+	dropping: {
+		borderColor: { default: color.accent, ":focus-within": color.accent },
+		borderStyle: "dashed",
+		backgroundColor: `color-mix(in srgb, ${color.accent} 5%, ${color.panel})`,
+	},
+	dropHint: {
+		position: "absolute",
+		inset: 0,
+		zIndex: 1,
+		display: "grid",
+		placeItems: "center",
+		borderRadius: radius.xl,
+		color: color.fg,
+		fontSize: font.sm,
+		fontWeight: 500,
+		pointerEvents: "none",
+		backgroundColor: `color-mix(in srgb, ${color.panel} 70%, transparent)`,
+	},
+	commandName: { fontFamily: font.mono, fontVariantLigatures: "none", fontWeight: 500, whiteSpace: "nowrap" },
+	commandText: { flexGrow: 1, minWidth: 0, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	field: { position: "relative", display: "grid", minWidth: 0 },
 	textarea: {
 		...mirrorText,
@@ -270,6 +325,8 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 1,
+		// a 20px dot looks right on the card; a finger gets 40px around it
+		"::after": { content: '""', position: "absolute", inset: -10 },
 	},
 	// a round ink button with an arrow, the shape people know from chat apps; Stop takes its place
 	send: {
@@ -291,6 +348,8 @@ type ComposerProps = {
 	readonly running?: boolean | undefined
 	readonly disabledReason?: string | null | undefined
 	readonly mentionables?: ReadonlyArray<Actor> | undefined
+	readonly commands?: ReadonlyArray<ComposerCommand> | undefined
+	readonly attachments?: boolean | undefined
 }
 
 const ComposerModel = Schema.Struct({
@@ -300,6 +359,10 @@ const ComposerModel = Schema.Struct({
 	files: Schema.Array(ComposerFile),
 	/** the highlighted typeahead choice; null when the person dismissed it for this query */
 	mention: Schema.optional(Schema.NullOr(Schema.Number)),
+	/** how many files were ever attached, for the next file's id */
+	fileSequence: Schema.optional(Schema.Number),
+	/** files are being dragged over the composer */
+	dropping: Schema.optional(Schema.Boolean),
 	submission: Schema.optional(Schema.Struct({
 		nonce: Schema.String,
 		sequence: Schema.Number,
@@ -336,13 +399,63 @@ const AnchorTo = Mount.makeStream("Composer.AnchorTo", { args: { anchor: Schema.
 )
 const silent = () => Component.noop
 
+/** A thumbnail for an image the browser can show; nothing for other files (or off the browser). */
+const previewOf = (file: File) =>
+	file.type.startsWith("image/") && typeof URL !== "undefined" && typeof URL.createObjectURL === "function"
+		? URL.createObjectURL(file)
+		: null
+const incoming = (files: ReadonlyArray<File>) => files.map((file) => ({ file, preview: previewOf(file) }))
+
+/**
+ * Files pasted into the composer (a screenshot, a copied file) attach like picked ones; pasted text
+ * goes into the field as usual.
+ */
+const AcceptPastedFiles = Mount.makeStream("Composer.AcceptPastedFiles", { args: {} }, (node: HTMLElement) =>
+	Stream.callback<typeof ComposerMessage.Type>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const paste = (event: ClipboardEvent) => {
+					const files = [...(event.clipboardData?.files ?? [])]
+					if (files.length === 0) return
+					event.preventDefault()
+					Queue.offerUnsafe(queue, ComposerMessage.PastedFiles({ files: incoming(files) }))
+				}
+				node.addEventListener("paste", paste)
+				return paste
+			}),
+			(paste) => Effect.sync(() => node.removeEventListener("paste", paste)),
+		),
+	),
+)
+
+/** An image thumbnail's object URL lives as long as its <img>. */
+const ReleasePreview = Mount.makeStream("Composer.ReleasePreview", { args: { url: Schema.String } }, (_node: HTMLImageElement, args) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(Effect.void, () =>
+			Effect.sync(() => {
+				if (args.url.startsWith("blob:")) URL.revokeObjectURL(args.url)
+			}),
+		),
+	),
+)
+
 const initializeSubmission = () => ({ nonce: makeRequestNonce(), sequence: 0, request: null, refusal: null, accepted: null })
 const isSending = (model: ComposerModel) => model.submission?.request != null
+/** Something to send: words, or files on their own. */
+const hasContent = (model: ComposerModel) => model.draft.trim() !== "" || model.files.length > 0
 const canSubmit = (model: ComposerModel, props: ComposerProps) =>
-	(props.disabledReason ?? null) === null && !isSending(model) && model.draft.trim() !== ""
+	(props.disabledReason ?? null) === null && !isSending(model) && hasContent(model)
 /** Stop shows in the send button's place while the agent runs and there's nothing to send. */
 const showsStop = (model: ComposerModel, props: ComposerProps) =>
-	props.running === true && model.draft.trim() === "" && !isSending(model)
+	props.running === true && !hasContent(model) && !isSending(model)
+
+/** Puts "/name " in place of the "/partial" before the caret. */
+const insertCommand = (draft: string, caret: number | null | undefined, command: ComposerCommand) => {
+	const at = caret ?? draft.length
+	const rest = draft.slice(at).replace(/^\S*/u, "").replace(/^ /u, "")
+	const text = `/${command.name} ${rest}`
+	return { text, caret: command.name.length + 2 }
+}
 
 /** The typeahead's choices at the caret, or none when it's closed or dismissed. */
 const mentionChoices = (model: ComposerModel, props: ComposerProps) => {
@@ -351,17 +464,54 @@ const mentionChoices = (model: ComposerModel, props: ComposerProps) => {
 	return query === null ? [] : mentionMatches(props.mentionables ?? [], query)
 }
 
+/** The slash commands that match what's typed, while the caret is still in a leading "/word". */
+const commandChoices = (model: ComposerModel, props: ComposerProps): ReadonlyArray<ComposerCommand> => {
+	const commands = props.commands ?? []
+	if (model.mention === null || commands.length === 0) return []
+	const caret = model.caret ?? model.draft.length
+	const typed = /^\/([^\s/]*)$/u.exec(model.draft.slice(0, caret))
+	if (typed === null) return []
+	const query = typed[1]!.toLowerCase()
+	return commands.filter((c) => c.name.toLowerCase().startsWith(query)).slice(0, 8)
+}
+
+/** The command a message starts with, when it names one of `commands`. */
+const commandIn = (text: string, commands: ReadonlyArray<ComposerCommand>) => {
+	const name = /^\/([^\s/]+)/u.exec(text)?.[1]
+	return name === undefined ? undefined : commands.find((c) => c.name === name)?.name
+}
+
 const fileSize = (bytes: number) =>
 	bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 const extensionOf = (name: string) => {
 	const dot = name.lastIndexOf(".")
 	return dot <= 0 ? "FILE" : name.slice(dot + 1, dot + 5).toUpperCase()
 }
-/** A thumbnail for an image the browser can show; nothing for other files (or off the browser). */
-const previewOf = (file: File) =>
-	file.type.startsWith("image/") && typeof URL !== "undefined" && typeof URL.createObjectURL === "function"
-		? URL.createObjectURL(file)
-		: null
+
+/** New files join the list with ids of their own; the app gets their `File`s once, in `Attached`. */
+const addFiles = (
+	$: { readonly model: ComposerModel },
+	files: ReadonlyArray<{ readonly file: File; readonly preview: string | null }>,
+) => {
+	const start = $.model.fileSequence ?? 0
+	const added = files.map(({ file, preview }, i) => ({
+		id: `file-${start + i + 1}`,
+		name: file.name === "" ? "Pasted file" : file.name,
+		size: file.size,
+		type: file.type,
+		preview,
+		file,
+	}))
+	const all = [...$.model.files, ...added.map(({ file: _, ...meta }) => meta)]
+	return {
+		fields: { files: all, fileSequence: start + added.length, dropping: false },
+		event: ComposerEvents.Attached({
+			names: all.map((f) => f.name),
+			files: all,
+			added: added.map(({ id, file }) => ({ id, file })),
+		}),
+	}
+}
 
 const ComposerSnapshot = Schema.Struct({
 	draft: Schema.String,
@@ -423,6 +573,8 @@ export const Composer = Html.component({
 		attachments: Schema.optional(Schema.Boolean),
 		/** who "@" offers: the channel's members and agents */
 		mentionables: Schema.optional(Schema.Array(Actor)),
+		/** what "/" offers at the start of a message; `Sent.command` names the one used */
+		commands: Schema.optional(Schema.Array(ComposerCommand)),
 		/** show the keyboard hints beside the send button (on by default where there's room) */
 		hints: Schema.optional(Schema.Boolean),
 		/**
@@ -438,6 +590,7 @@ export const Composer = Html.component({
 		...model,
 		// object URLs don't outlive the page
 		files: model.files.map((file) => ({ ...file, preview: null })),
+		dropping: false,
 		submission: props.outcome === undefined ? undefined : initializeSubmission(),
 	}),
 }).make({
@@ -463,26 +616,56 @@ export const Composer = Html.component({
 		ChangedDraft: ($, { text, caret }) => isSending($.model) ? $.model : $.evolve({ draft: text, caret: caret ?? null, mention: 0 }),
 		MovedCaret: ($, { caret }) => $.model.caret === caret ? $.model : $.evolve({ caret }),
 		ChangedMode: ($, { mode }) => isSending($.model) ? $.model : $.evolve({ mode }),
-		PickedFiles: ($, { files }) => isSending($.model)
-			? $.model
-			: $.evolve({ files }).emit(ComposerEvents.Attached({ names: files.map((f) => f.name) })),
+		PickedFiles: ($, { files }) => {
+			if (isSending($.model) || $.props.attachments !== true || files.length === 0) return $.model
+			const { fields, event } = addFiles($, files)
+			return $.evolve(fields).emit(event)
+		},
+		PastedFiles: ($, { files }) => {
+			if (isSending($.model) || $.props.attachments !== true || files.length === 0) return $.model
+			const { fields, event } = addFiles($, files)
+			return $.evolve(fields).emit(event)
+		},
+		DroppedFiles: ($, { files }) => {
+			if (isSending($.model) || $.props.attachments !== true || files.length === 0) return $.evolve({ dropping: false })
+			const { fields, event } = addFiles($, files)
+			return $.evolve(fields).emit(event).run(HtmlCommand.focus(Draft, silent))
+		},
+		DraggedFilesIn: ($) => (isSending($.model) || $.model.dropping === true ? $.model : $.evolve({ dropping: true })),
+		DraggedFilesOut: ($) => ($.model.dropping === true ? $.evolve({ dropping: false }) : $.model),
+		FailedPreview: ($, { file }) =>
+			$.evolve({ files: (files) => files.map((f) => (f.id === file ? { ...f, preview: null } : f)) }),
 		ClickedRemoveFile: ($, { index }) => {
 			if (isSending($.model) || index < 0 || index >= $.model.files.length) return $.model
 			const files = $.model.files.filter((_, i) => i !== index)
-			return $.evolve({ files }).emit(ComposerEvents.Attached({ names: files.map((f) => f.name) }))
+			return $.evolve({ files })
+				.emit(ComposerEvents.Attached({ names: files.map((f) => f.name), files, added: [] }))
+				.run(HtmlCommand.focus(Draft, silent))
 		},
 		PressedMentionKey: ($, { key }) => {
-			const choices = mentionChoices($.model, $.props)
+			const commands = commandChoices($.model, $.props)
+			const choices = commands.length > 0 ? commands : mentionChoices($.model, $.props)
 			if (choices.length === 0) return $.model
 			const index = Math.min($.model.mention ?? 0, choices.length - 1)
 			if (key === "ArrowDown" || key === "ArrowUp") {
 				return $.evolve({ mention: (index + (key === "ArrowDown" ? 1 : -1) + choices.length) % choices.length })
 			}
 			if (key === "Escape") return $.evolve({ mention: null })
-			const next = insertMention($.model.draft, $.model.caret, choices[index]!)
+			const next = commands.length > 0
+				? insertCommand($.model.draft, $.model.caret, commands[index]!)
+				: insertMention($.model.draft, $.model.caret, mentionChoices($.model, $.props)[index]!)
 			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
 				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
 		},
+		PickedCommand: ($, { name }) => {
+			const command = ($.props.commands ?? []).find((c) => c.name === name)
+			if (command === undefined || isSending($.model)) return $.model
+			const next = insertCommand($.model.draft, $.model.caret, command)
+			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
+				.run(HtmlCommand.focus(Draft, silent))
+				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
+		},
+		PressedStopKey: ($) => (showsStop($.model, $.props) ? $.emit(ComposerEvents.RequestedStop()) : $.model),
 		PickedMention: ($, { actor }) => {
 			const who = ($.props.mentionables ?? []).find((a) => a.id === actor)
 			if (who === undefined || isSending($.model)) return $.model
@@ -494,10 +677,18 @@ export const Composer = Html.component({
 		ClickedStop: ($) => $.props.running === true ? $.emit(ComposerEvents.RequestedStop()) : $.model,
 		SubmittedDraft: ($) => {
 			if (!canSubmit($.model, $.props)) return $.model
-			const { draft, mode, submission } = $.model
+			const { draft, mode, submission, files } = $.model
 			const text = draft.trim()
 			const mentions = $.props.mentionables === undefined ? undefined : [...mentionsIn(text, $.props.mentionables)]
-			const sent = { text, mode, queued: $.props.busy === true, ...(mentions === undefined ? {} : { mentions }) }
+			const command = commandIn(text, $.props.commands ?? [])
+			const sent = {
+				text,
+				mode,
+				queued: $.props.busy === true,
+				...(mentions === undefined ? {} : { mentions }),
+				...(files.length === 0 ? {} : { files }),
+				...(command === undefined ? {} : { command }),
+			}
 			if (submission === undefined) {
 				return $.evolve({ draft: "", caret: null, files: [] }).emit(ComposerEvents.Sent(sent))
 			}
@@ -520,31 +711,55 @@ export const Composer = Html.component({
 		const sending = isSending(model)
 		const refusal = model.submission?.refusal
 		const mentionables = h.props.mentionables ?? []
-		const choices = mentionChoices(model, h.props)
+		const commands = commandChoices(model, h.props)
+		const mentions = commands.length > 0 ? [] : mentionChoices(model, h.props)
+		const choices = commands.length > 0 ? commands : mentions
 		const active = Math.min(model.mention ?? 0, Math.max(0, choices.length - 1))
 		const listId = h.id("mentions")
 		const fieldId = h.id("field")
 		const stop = showsStop(model, h.props)
 		const segments = mentionables.length === 0 ? [] : mentionSegments(model.draft, mentionables)
 		const hasChips = segments.some((s) => s._tag === "Mention")
-		return h.form
-			.attrs({ "aria-label": h.props.label, ...sx(styles.composer) })
+		const suggests = mentionables.length > 0 || (h.props.commands ?? []).length > 0
+		const accepts = h.props.attachments === true && !blocked
+		const option = (key: string, i: number) =>
+			h.button.key(key).attrs({
+				type: "button",
+				id: `${listId}-${i}`,
+				role: "option",
+				tabindex: "-1",
+				"aria-selected": String(i === active),
+				...sx(styles.option, i === active && styles.optionActive),
+			})
+		const form = h.form
+			.attrs({ "aria-label": h.props.label, ...sx(styles.composer, model.dropping === true && styles.dropping) })
 			.on("submit", ComposerMessage.SubmittedDraft())
+		// files come in three ways: the picker, a paste, and a drop on the composer
+		const receiving = accepts
+			? form
+				.dropTarget({ accepts: ["Files"], dropEffect: "copy" })
+				.on("dragenter", ComposerMessage.DraggedFilesIn())
+				.on("dragleave", ComposerMessage.DraggedFilesOut())
+				.on("drop", ({ files }) => ComposerMessage.DroppedFiles({ files: incoming(files) }))
+				.onMount(AcceptPastedFiles({}))
+			: form
+		return receiving
 			.children(
+				model.dropping === true && h.div.key("drop").attrs({ "aria-hidden": "true", ...sx(styles.dropHint) }).children("Drop to attach"),
 				choices.length > 0 &&
 					h.div.key("mentions").attrs(sx(styles.mentions)).popover("manual", true).onMount(AnchorTo({ anchor: fieldId })).children(
-						h.div.attrs({ "aria-hidden": "true", ...sx(styles.mentionHead) }).children("Mention"),
-						h.div.attrs({ id: listId, role: "listbox", "aria-label": "People and agents" }).children(
-							...choices.map((a, i) =>
-								h.button.key(a.id)
-									.attrs({
-										type: "button",
-										id: `${listId}-${i}`,
-										role: "option",
-										tabindex: "-1",
-										"aria-selected": String(i === active),
-										...sx(styles.option, i === active && styles.optionActive),
-									})
+						h.div.attrs({ "aria-hidden": "true", ...sx(styles.mentionHead) }).children(commands.length > 0 ? "Commands" : "Mention"),
+						h.div.attrs({ id: listId, role: "listbox", "aria-label": commands.length > 0 ? "Commands" : "People and agents" }).children(
+							...commands.map((c, i) =>
+								option(`/${c.name}`, i)
+									.on("mousedown", ComposerMessage.PickedCommand({ name: c.name }), { preventDefault: true })
+									.children(
+										h.span.attrs(sx(styles.commandName)).children(`/${c.name}`),
+										c.description !== undefined && h.span.attrs(sx(styles.commandText)).children(c.description),
+									),
+							),
+							...mentions.map((a, i) =>
+								option(a.id, i)
 									.on("mousedown", ComposerMessage.PickedMention({ actor: a.id }), { preventDefault: true })
 									.children(
 										Avatar(h, { id: a.id, name: a.name, agent: a.kind !== "person" }, 22),
@@ -562,9 +777,12 @@ export const Composer = Html.component({
 				model.files.length > 0 &&
 					h.ul.key("files").attrs({ "aria-label": "Attached files", ...sx(styles.files) }).children(
 						...model.files.map((file, i) =>
-							h.li.key(`${i}:${file.name}`).attrs({ title: file.name, ...sx(styles.fileCard, stylex.defaultMarker()) }).children(
+							h.li.key(file.id).attrs({ title: file.name, ...sx(styles.fileCard, stylex.defaultMarker()) }).children(
 								file.preview !== null
-									? h.img.attrs({ src: file.preview, alt: "", width: "40", height: "40", ...sx(styles.thumb) })
+									? h.img
+										.attrs({ src: file.preview, alt: "", width: "40", height: "40", ...sx(styles.thumb) })
+										.on("error", () => ComposerMessage.FailedPreview({ file: file.id }))
+										.onMount(ReleasePreview({ url: file.preview }))
 									: h.span.attrs({ "aria-hidden": "true", ...sx(styles.fileTile) }).children(extensionOf(file.name)),
 								h.span.attrs(sx(styles.fileText)).children(
 									h.span.attrs(sx(styles.fileName)).children(file.name),
@@ -593,10 +811,13 @@ export const Composer = Html.component({
 							"aria-label": h.props.label,
 							placeholder: h.props.placeholder ?? (mentionables.length > 0 ? "Write a message… @ to mention" : "Write a message…"),
 							rows: "2",
+							// a phone keyboard labels its Enter key Send, which is what Enter does here
+							enterkeyhint: "send",
 							readonly: sending ? "" : undefined,
 							"aria-controls": choices.length > 0 ? listId : undefined,
-							"aria-expanded": mentionables.length > 0 ? String(choices.length > 0) : undefined,
-							"aria-autocomplete": mentionables.length > 0 ? "list" : undefined,
+							role: suggests ? "combobox" : undefined,
+							"aria-expanded": suggests ? String(choices.length > 0) : undefined,
+							"aria-autocomplete": suggests ? "list" : undefined,
 							"aria-activedescendant": choices.length > 0 ? `${listId}-${active}` : undefined,
 							...sx(styles.textarea),
 						})
@@ -612,7 +833,9 @@ export const Composer = Html.component({
 									? ComposerMessage.PressedMentionKey({ key })
 									: key === "Enter" && !shift
 										? ComposerMessage.SubmittedDraft()
-										: undefined,
+										: key === "Escape" && stop
+											? ComposerMessage.PressedStopKey()
+											: undefined,
 							{ preventDefault: true },
 						),
 				),
@@ -642,7 +865,7 @@ export const Composer = Html.component({
 								.attrs({ type: "file", multiple: "", "aria-label": "Attach files", ...sx(styles.file) })
 								.disabled(sending)
 								.on("change", ({ files }) => ComposerMessage.PickedFiles({
-									files: files.map((f) => ({ name: f.name, size: f.size, type: f.type, preview: previewOf(f) })),
+									files: incoming(files),
 								})),
 						),
 					blocked && h.span.attrs({ role: "status", ...sx(styles.reason) }).children(h.props.disabledReason ?? ""),
@@ -651,7 +874,9 @@ export const Composer = Html.component({
 					h.span.attrs(sx(styles.spacer)),
 					h.props.hints !== false && !blocked && !sending &&
 						h.span.key("hints").attrs({ "aria-hidden": "true", ...sx(styles.hints) }).children(
-							!stop && h.span.attrs(sx(styles.hint)).children(Kbd(h, "enter", { size: "sm" }), h.props.busy === true ? "to queue" : "to send"),
+							stop
+								? h.span.attrs(sx(styles.hint)).children(Kbd(h, "esc", { size: "sm" }), "to stop")
+								: h.span.attrs(sx(styles.hint)).children(Kbd(h, "enter", { size: "sm" }), h.props.busy === true ? "to queue" : "to send"),
 							h.span.attrs(sx(styles.hint)).children(Kbd(h, "shift+enter", { size: "sm" }), "new line"),
 						),
 					// one slot: Send, or Stop while the agent runs and nothing is written
@@ -668,7 +893,7 @@ export const Composer = Html.component({
 								"aria-disabled": sending ? "true" : undefined,
 								...sx(...buttonStyle({ tone: "primary", style: styles.send })),
 							})
-							.disabled(blocked || model.draft.trim() === "")
+							.disabled(blocked || !hasContent(model))
 							.children(
 								h.svg
 									.attrs({ viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.icon16) })

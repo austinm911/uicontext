@@ -1,6 +1,6 @@
-import { UiSchema } from "@effect/ui"
+import { Command, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { Outcome } from "../../../src/domain/Outcome.ts"
 import { MemoryEntry, MemoryViewer } from "../../../src/kit/Memory.ts"
 import { Section } from "../Section.ts"
@@ -20,7 +20,24 @@ const Message = UiSchema.TaggedEnum({
 	Rejected: { entry: Schema.String },
 	Switched: { on: Schema.Boolean },
 	Reset: {},
+	PickedNotes: { files: Schema.Array(Schema.instanceOf(File)) },
+	Imported: { notes: Schema.Array(Schema.Struct({ file: Schema.String, text: Schema.String })) },
 })
+
+// Reads the picked files: each non-empty line of a Markdown or text file is a note ("- " trimmed).
+const ReadNotes = Command.make("ReadMemoryNotes", { args: { files: Schema.Array(Schema.instanceOf(File)) } }, ({ files }) =>
+	Effect.forEach(files, (file) =>
+		Effect.promise(() => file.text()).pipe(
+			Effect.map((text) =>
+				text
+					.split("\n")
+					.map((line) => line.replace(/^\s*[-*]\s*/u, "").trim())
+					.filter((line) => line !== "" && !line.startsWith("#"))
+					.map((line) => ({ file: file.name, text: line })),
+			),
+		),
+	).pipe(Effect.map((all) => Message.Imported({ notes: all.flat().slice(0, 50) }))),
+)
 
 const seed: ReadonlyArray<MemoryEntry> = [
 	{
@@ -92,6 +109,21 @@ export const MemorySection = Html.component({
 		Rejected: ($, { entry }) => $.evolve({ entries: (es) => es.filter((e) => e.id !== entry) }),
 		Switched: ($, { on }) => $.evolve({ on }),
 		Reset: ($) => $.evolve({ entries: (es) => es.filter((e) => e.readOnly !== undefined) }),
+		PickedNotes: ($, { files }) => $.evolve({}).run(ReadNotes.make({ files })),
+		// imported notes arrive as proposals, for a person to approve
+		Imported: ($, { notes }) =>
+			$.evolve({
+				entries: (es) => [
+					...notes.map((n, i) => ({
+						revision: "initial",
+						id: `import-${es.length + i}`,
+						text: n.text,
+						state: "proposed" as const,
+						author: `Imported from ${n.file}`,
+					})),
+					...es,
+				],
+			}),
 	},
 	view: (h, model) =>
 		Section(h, {
@@ -111,7 +143,7 @@ export const MemorySection = Html.component({
 								? "It uses these notes in this channel's threads."
 								: "Memory is off. Notes are kept but not used.",
 						},
-						can: ["correct", "forget", "approve", "reset"],
+						can: ["correct", "forget", "approve", "reset", "import"],
 						resetText: "Reset removes every channel note. Workspace notes stay.",
 						resetScope: {
 							count: model.entries.filter((e) => e.state === "remembered" && e.readOnly === undefined).length,
@@ -132,6 +164,7 @@ export const MemorySection = Html.component({
 						RequestedReject: ({ entry }) => Message.Rejected({ entry }),
 						RequestedMemory: ({ on }) => Message.Switched({ on }),
 						RequestedReset: () => Message.Reset(),
+						RequestedImport: ({ files }) => Message.PickedNotes({ files }),
 					},
 				}),
 			],

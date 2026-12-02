@@ -1,5 +1,5 @@
 import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import { Story, TestHost } from "@effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
@@ -28,6 +28,7 @@ describe("K-SUMMARY", () => {
 	it("asks to generate once idle, to regenerate once written, and to stop while it runs", async () => {
 		await story({ ...done, status: "idle", text: "" }, (s) => {
 			s.send(SummaryMessage.ClickedGenerate()).emitted(SummaryEvents.RequestedGenerate({ id: "discussion" }))
+			s.resolve(HtmlCommand.Focus, { found: true })
 			s.send(SummaryMessage.ClickedRegenerate())
 			s.send(SummaryMessage.ClickedStop())
 		})
@@ -71,6 +72,23 @@ describe("K-SUMMARY", () => {
 		expect(html).toContain('datetime="2026-03-12T09:55:00Z"')
 		const long = await renderHtml(Summary, { ...done, collapseAfter: 10 })
 		expect(long).toContain('aria-expanded="false"')
+	})
+
+	it("keeps its run button in place while a run goes, inert, so focus isn't dropped", async () => {
+		const html = await renderHtml(Summary, { ...done, status: "streaming" })
+		expect(html).toContain('aria-disabled="true"')
+		expect(html).toContain("Regenerate")
+		await story({ ...done, status: "streaming" }, (s) => {
+			s.send(SummaryMessage.ClickedRegenerate())
+			expect(s.current.emitted).toEqual([])
+		})
+	})
+
+	it("hides citation markers while the text streams, so no raw brackets flash", async () => {
+		const html = await renderHtml(Summary, { ...done, status: "streaming", text: "Checkout fails for EU cards [1]. A fix [2" })
+		expect(html).toContain("Checkout fails for EU cards.")
+		expect(html).not.toContain("[1]")
+		expect(html).not.toContain("[2")
 	})
 
 	it("keeps showing a run that cannot be cancelled without rendering Stop", async () => {

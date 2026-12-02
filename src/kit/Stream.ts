@@ -1,6 +1,8 @@
-import type { Html } from "@effect/ui/html"
+import type { Html, Markdown } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { Option } from "effect"
 import { buttonStyle } from "../Button.ts"
+import { CopyButton } from "../CopyButton.ts"
 import type { Actor } from "../domain/Actor.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
@@ -95,9 +97,74 @@ const styles = stylex.create({
 		lineHeight: 1.6,
 		whiteSpace: "pre-wrap",
 	},
-	footer: { display: "flex", alignItems: "center", gap: space.md, minHeight: 28, fontSize: font.sm, color: color.faint },
+	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, minHeight: 28, fontSize: font.sm, color: color.faint },
 	failed: { color: color.danger },
+	// a code block in a reply: the language and a copy button over the code
+	code: {
+		display: "flex",
+		flexDirection: "column",
+		minWidth: 0,
+		borderRadius: radius.md,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		overflow: "hidden",
+	},
+	codeBar: {
+		display: "flex",
+		alignItems: "center",
+		justifyContent: "space-between",
+		gap: space.md,
+		minHeight: 36,
+		paddingInlineStart: space.lg,
+		paddingInlineEnd: space.xs,
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+		color: color.muted,
+		fontSize: font.xs,
+		fontFamily: font.mono,
+	},
+	codePre: {
+		margin: 0,
+		paddingBlock: space.md,
+		paddingInline: space.lg,
+		overflowX: "auto",
+		fontFamily: font.mono,
+		fontVariantLigatures: "none",
+		fontSize: font.sm,
+		lineHeight: 1.6,
+		tabSize: 2,
+	},
 })
+
+/** A code block with its language and a Copy button; `key` tells several on one page apart. */
+export const CodeBlock = <M>(h: Html.H<M>, options: { readonly key: string; readonly code: string; readonly language?: string | undefined }) =>
+	h.figure.attrs({ "aria-label": options.language === undefined ? "Code" : `${options.language} code`, ...sx(styles.code) }).children(
+		h.figcaption.attrs(sx(styles.codeBar)).children(
+			h.span.children(options.language ?? "code"),
+			CopyButton(h, { key: options.key, props: { value: options.code, label: "Copy", accessibleName: options.language === undefined ? "Copy code" : `Copy ${options.language} code` } }),
+		),
+		h.pre.attrs(sx(styles.codePre)).children(h.code.attrs({ "data-language": options.language }).children(options.code)),
+	)
+
+/**
+ * Markdown views for a reply: code blocks get their language and a Copy button. `key` names the
+ * message, so the copy buttons of different messages never share a key.
+ */
+export const replyViews = <M>(key: string): Partial<Markdown.Views<M>> => ({
+	CodeBlock: (h, block, index) =>
+		CodeBlock(h, { key: `${key}:code:${index}`, code: block.value, language: Option.getOrUndefined(block.language) }),
+})
+
+/**
+ * Text as it streams in, closed where Markdown would otherwise jump: an open code fence is closed,
+ * so the code shows as code from its first line instead of as a paragraph that turns into code when
+ * the fence ends.
+ */
+export const settleStreaming = (text: string) => {
+	const fences = text.split("\n").filter((line) => /^\s{0,3}(```|~~~)/.test(line)).length
+	return fences % 2 === 1 ? `${text}\n\`\`\`` : text
+}
 
 /** "Thinking…" with a light sweeping across it: an agent is working and has nothing to show yet. */
 export const Thinking = <M>(h: Html.H<M>, label = "Thinking…") =>
@@ -125,7 +192,7 @@ export const Reasoning = <M>(h: Html.H<M>, options: ReasoningOptions) => {
 	const text = options.text?.trim() ?? ""
 	return text === ""
 		? h.div.attrs(sx(styles.reasoning)).children(h.span.attrs(sx(styles.summary)).children(label))
-		: h.details.attrs(sx(styles.reasoning)).children(
+		: h.details.attrs(sx(styles.reasoning, stylex.defaultMarker())).children(
 			h.summary.attrs(sx(styles.summary)).children(
 				label,
 				h.svg.attrs({ viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true", ...sx(styles.chevron) })
@@ -150,11 +217,15 @@ export interface StreamOptions<M> {
 	readonly failure?: string
 	/** send to stop it; omit when this person can't stop it */
 	readonly onStop?: M
+	/** send to try again once it failed or was stopped; omit when it can't be retried */
+	readonly onRetry?: M
+	/** tells this reply's code blocks apart from other replies' on the page: the message id */
+	readonly key?: string
 }
 
 export const Stream = <M>(h: Html.H<M>, options: StreamOptions<M>) => {
 	const running = options.status === "waiting" || options.status === "streaming"
-	const empty = options.text === ""
+	const empty = options.text.trim() === ""
 	const end =
 		options.status === "stopped"
 			? `Stopped${options.stoppedBy === undefined ? "" : ` by ${options.stoppedBy.name}`}`
@@ -166,19 +237,32 @@ export const Stream = <M>(h: Html.H<M>, options: StreamOptions<M>) => {
 			? Thinking(h, options.waitingLabel ?? "Thinking…")
 			: [
 				options.reasoning !== undefined && Reasoning(h, options.reasoning),
-				!empty && Prose(h, options.text),
+				!empty &&
+					Prose(h, running ? settleStreaming(options.text) : options.text, {
+						views: replyViews(options.key ?? "stream"),
+					}),
 			],
-		h.div.attrs({ role: "status", ...sx(styles.footer) }).children(
+		// the end state is announced once; the words as they arrive are not
+		h.div.attrs(sx(styles.footer)).children(
 			options.status === "streaming" &&
 				!empty &&
-				h.span.children("Writing", h.span.attrs({ "aria-hidden": "true", ...sx(styles.caret) })),
-			end !== null && h.span.attrs(sx(options.status === "failed" && styles.failed)).children(end),
+				h.span.attrs({ "aria-hidden": "true" }).children("Writing", h.span.attrs(sx(styles.caret))),
+			h.span.attrs({ role: "status", ...sx(options.status === "failed" && styles.failed) }).children(end ?? ""),
 			running &&
 				options.onStop !== undefined &&
 				h.button
+					.key("stop")
 					.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 					.on("click", options.onStop)
 					.children("Stop"),
+			!running &&
+				options.status !== "succeeded" &&
+				options.onRetry !== undefined &&
+				h.button
+					.key("retry")
+					.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+					.on("click", options.onRetry)
+					.children("Retry"),
 		),
 	)
 }

@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { contract } from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
+import { CopyButton } from "../CopyButton.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
@@ -271,6 +272,43 @@ const styles = stylex.create({
 	danger: { backgroundColor: color.raised, color: color.danger },
 	content: { padding: space.xl, overflow: "auto", minHeight: 120 },
 	flush: { padding: 0 },
+	codeWrap: { display: "flex", flexDirection: "column", minWidth: 0 },
+	codeBar: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.md,
+		minHeight: 40,
+		paddingInline: space.lg,
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+		backgroundColor: color.raised,
+	},
+	codeName: { fontFamily: font.mono, fontSize: font.xs, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
+	code: {
+		margin: 0,
+		paddingBlock: space.md,
+		overflow: "auto",
+		maxHeight: "70dvh",
+		fontFamily: font.mono,
+		fontSize: font.sm,
+		lineHeight: 1.6,
+		fontVariantLigatures: "none",
+		tabSize: 2,
+		color: color.fg,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
+	codeLine: { display: "block", paddingInlineEnd: space.xl, whiteSpace: "pre" },
+	lineNo: {
+		display: "inline-block",
+		minWidth: "3.5ch",
+		paddingInline: space.md,
+		marginInlineEnd: space.sm,
+		textAlign: "end",
+		color: color.faint,
+		userSelect: "none",
+	},
 	media: { display: "block", maxWidth: "100%", maxHeight: "70vh", marginInline: "auto" },
 	frame: { display: "block", width: "100%", minHeight: 480, borderWidth: 0, backgroundColor: "white" },
 	empty: { padding: space.xxl, textAlign: "center", color: color.muted, fontSize: font.base },
@@ -524,6 +562,8 @@ export const ArtifactContent = Schema.Union([
 	Schema.TaggedStruct("Markdown", { text: Schema.String }),
 	/** a hosted page, in a sandboxed frame: scripts run, but not as this app's origin */
 	Schema.TaggedStruct("Frame", { src: Schema.String, title: Schema.String }),
+	/** source code, shown as written with line numbers, and a Copy button */
+	Schema.TaggedStruct("Code", { text: Schema.String, language: Schema.optional(Schema.String), filename: Schema.optional(Schema.String) }),
 ])
 export type ArtifactContent = typeof ArtifactContent.Type
 
@@ -614,7 +654,7 @@ const ArtifactViewerAgent = contract({
 			version: props.version ?? null,
 			notice: props.notice?.text ?? null,
 			pendingEdits: props.pendingEdits ?? 0,
-			text: props.content?._tag === "Markdown" ? props.content.text.slice(0, 600) : null,
+			text: props.content?._tag === "Markdown" || props.content?._tag === "Code" ? props.content.text.slice(0, 600) : null,
 		}),
 	},
 	choices: (_model, props) => [
@@ -698,6 +738,28 @@ export const ArtifactViewer = Html.component({
 						)
 				case "Markdown":
 					return h.div.attrs(sx(styles.content)).children(Prose(h, c.text))
+				case "Code": {
+					const lines = c.text.replace(/\n$/u, "").split("\n")
+					return h.div.attrs(sx(styles.flush, styles.codeWrap)).children(
+						h.div.attrs(sx(styles.codeBar)).children(
+							h.span.attrs(sx(styles.codeName)).children(c.filename ?? c.language ?? "Code"),
+							h.span.attrs(sx(styles.meta)).children(`${lines.length} ${lines.length === 1 ? "line" : "lines"}`),
+							h.span.attrs(sx(styles.spacer)),
+							CopyButton(h, { key: "copy", props: { value: c.text, label: "Copy", accessibleName: `Copy ${c.filename ?? p.title}` } }),
+						),
+						h.pre
+							.attrs({ tabindex: "0", "aria-label": c.filename ?? p.title, ...sx(styles.code) })
+							.children(
+								h.code.attrs({ "data-language": c.language }).children(
+									...lines.map((line, i) =>
+										h.span.key(String(i)).attrs(sx(styles.codeLine)).children(
+											h.span.attrs({ "aria-hidden": "true", ...sx(styles.lineNo) }).children(String(i + 1)),
+											`${line}\n`,
+										)),
+								),
+							),
+					)
+				}
 				case "Frame": {
 					const src = safeHref(c.src)
 					return src === undefined

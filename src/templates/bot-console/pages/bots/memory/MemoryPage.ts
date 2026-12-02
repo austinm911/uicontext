@@ -98,6 +98,7 @@ export const MemoryPageNoDeps = Html.component({
 					RequestedApprove: ({ entry }) => ask("Approve", entry),
 					RequestedReject: ({ entry }) => ask("Reject", entry),
 					RequestedMemory: () => undefined,
+					RequestedImport: () => undefined,
 					RequestedReset: () => ask("Reset"),
 				},
 			}))),

@@ -265,3 +265,21 @@ New: **Step Picker** (`src/kit/StepPicker.ts`), a searchable catalog of apps and
 | Settings | new `SettingsSaveBar` and `GuardUnsavedChanges` for forms saved together | nothing |
 | Secrets | `Vault` items take `scopes`, `expires`, `expired`, `rotateWarning`; `can` takes `"rotate"`; new event `RequestedRotate`; `SecretValues` is exported | handle `RequestedRotate` in `onEmit` |
 | Connections, Secrets | Escape in an inline confirm keeps the item | nothing |
+## Conversation and agents
+
+| Component | Change | What to do |
+| --- | --- | --- |
+| Agent Tools | two components with one `agentId` both render; the later one is `id#2` to agents until the first leaves, and the console warns | give each its own `agentId` |
+| Tool Confirmation | `ConfirmRequest` gains `expiresAt`; the dialog counts down, drops message tags from its wording and colours Allow as a danger when the step can't be undone; mounted twice, only the first mount asks | nothing |
+| Thread | new `attachments` on a message, shown as chips; a person's single line breaks are kept | pass the files a message was sent with |
+| Thread | `ThreadView` copies a message itself and edits your own message in place; `RequestedAction` carries `body` for `edit`; new `branch: { index, count }` on a message | store `body` when `action` is `edit` |
+| Streaming Text | new `onRetry` and `key`; code blocks show their language and Copy | pass `key` (the message id) when a page shows several replies |
+| Steps and Tool Calls | new `error`, `onRetry(step)` and `detail(step)` | show a failure's reason in `error`; put an Approval in `detail` |
+| Conversation | new `latest`: the id of the reader's newest message, which jumps the view down when it changes | pass it |
+| Composer | `ComposerFile` gains `id`; `Attached` carries `files` and `added` (the `File`s); `Sent` carries `files` and `command`; new `commands` | upload `Attached.added` by id; read `Sent.files` |
+| Channel | new `RequestedEdit` (required in `onEmit`), `lastRead`, `can: ["edit"]` | handle `RequestedEdit`; pass `lastRead` for the "New" line |
+| Question | `Answered` carries `request`; new `outcome`, `input` checks, `multiple` and `other` | settle each answer through `outcome` |
+| Approval | new `outcome`: Pending holds the buttons, Refused shows the reason | pass the app's answer by the approval's `id` |
+| Inbox | new `undo` and `RequestedUndo` (required in `onEmit`) | pass the last change and handle undo |
+| Computer | new state `reconnecting`, `can: ["reconnect"]` and `RequestedReconnect` (required in `onEmit`) | handle reconnecting |
+| Memory, Skills | search; new `can` value `import` and `RequestedImport` (required in `onEmit`) with the picked `File`s | handle or ignore `RequestedImport` |

@@ -96,6 +96,18 @@ describe("AgentConfirm in the browser", () => {
 		await until(() => document.activeElement === typing, "focus goes back to where the person was typing")
 	})
 
+	it("counts down the time left, and says when a step can't be undone", async () => {
+		const { dialog, held } = await setup()
+		const { answer } = await held(step())
+		await until(() => dialog.matches(":popover-open"), "the dialog opens")
+		await until(() => /Denied in [12]:\d\d without an answer/.test(dialog.textContent ?? ""), "the time left shows")
+		const first = /Denied in (\d:\d\d)/.exec(dialog.textContent ?? "")![1]
+		await until(() => /Denied in (\d:\d\d)/.exec(dialog.textContent ?? "")?.[1] !== first, "it ticks")
+		expect(dialog.textContent).toContain("On Trash. It can't be undone.")
+		await userEvent.keyboard("{Escape}")
+		expect(await answer).toBe("refuse")
+	})
+
 	it("for a reversible step, offers the checkbox but still focuses Deny; Allow with it ticked remembers", async () => {
 		const { dialog, typing, ask, held, queue } = await setup()
 		const hide = step({ action: "ClickedHide", description: "Hide the trash", reversible: true })

@@ -15,17 +15,18 @@ const ada: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }
 const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
 
 const Message = UiSchema.TaggedEnum({
-	RequestedMessageAction: { message: Schema.String, action: Schema.String },
+	RequestedMessageAction: { message: Schema.String, action: Schema.String, body: Schema.optional(Schema.String) },
 	ClickedStop: {},
+	ClickedRetry: {},
 })
 
 export const IssueThread = Html.component({
 	name: "IssueThread",
-	model: Schema.Struct({ messages: Schema.Array(ThreadMessage), replying: Schema.Boolean }),
+	model: Schema.Struct({ messages: Schema.Array(ThreadMessage), reply: Schema.Literals(["streaming", "stopped"]) }),
 	message: Message,
 }).make({
 	init: () => ({
-		replying: true,
+		reply: "streaming" as const,
 		messages: [
 			{ id: "m1", actor: ada, at: "2026-12-01T09:41:00Z", body: "Why are sign-in links expiring before the email arrives?" },
 			{ id: "m1b", actor: ada, at: "2026-12-01T09:41:30Z", body: "Support has 12 tickets about it since Friday." },
@@ -42,12 +43,18 @@ export const IssueThread = Html.component({
 		],
 	}),
 	update: {
-		// Copy is the app's business (the clipboard); Delete takes the message out
-		RequestedMessageAction: ($, { message, action }) =>
-			action === "delete" ? $.evolve({ messages: (all) => all.filter((m) => m.id !== message) }) : $.model,
-		ClickedStop: ($) => $.evolve({ replying: false }),
+		// the thread copies on its own; the app deletes, and stores an edit's new body
+		RequestedMessageAction: ($, { message, action, body }) =>
+			action === "delete"
+				? $.evolve({ messages: (all) => all.filter((m) => m.id !== message) })
+				: action === "edit" && body !== undefined
+					? $.evolve({ messages: (all) => all.map((m) => (m.id === message ? { ...m, body } : m)) })
+					: $.model,
+		// a stopped reply keeps what it wrote, and can run again
+		ClickedStop: ($) => $.evolve({ reply: "stopped" }),
+		ClickedRetry: ($) => $.evolve({ reply: "streaming" }),
 	},
-	view: (h, { messages, replying }) =>
+	view: (h, { messages, reply }) =>
 		h.div.attrs(sx(styles.frame)).children(
 			ThreadView(h, {
 				props: {
@@ -64,14 +71,14 @@ export const IssueThread = Html.component({
 							...(m.actor.id === ada.id ? [{ id: "edit", label: "Edit" }, { id: "delete", label: "Delete", tone: "danger" as const }] : []),
 						],
 					})),
-					pendingActor: replying ? scout : undefined,
+					pendingActor: scout,
 				},
-				onEmit: { RequestedAction: ({ message, action }) => Message.RequestedMessageAction({ message, action }) },
+				onEmit: { RequestedAction: (e) => Message.RequestedMessageAction(e) },
 				slots: {
 					pending: Stream(h, {
-						status: "streaming",
+						status: reply,
 						text: "On it. I'll change `LINK_TTL` to 30 minutes and add a test for a slow queue",
-						onStop: Message.ClickedStop(),
+						...(reply === "streaming" ? { onStop: Message.ClickedStop() } : { onRetry: Message.ClickedRetry() }),
 					}),
 				},
 			}),

@@ -3,7 +3,7 @@ import { Html, HtmlServer } from "@effect/ui/html"
 import { Story, TestHost } from "@effect/ui/testing"
 import { Effect, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
-import { MemoryResetScope, MemoryViewer, MemoryViewerEvents, type MemoryViewerProps } from "../src/kit/Memory.ts"
+import { MemoryResetScope, memoryMatches, MemoryViewer, MemoryViewerEvents, type MemoryViewerProps } from "../src/kit/Memory.ts"
 import { agentPage, run } from "./kitHarness.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
@@ -162,6 +162,7 @@ const Page = Html.component({
 					RequestedApprove: () => PageMessage.Forgot({ entry: "" }),
 					RequestedReject: () => PageMessage.Forgot({ entry: "" }),
 					RequestedMemory: () => PageMessage.Forgot({ entry: "" }),
+					RequestedImport: () => undefined,
 					RequestedReset: () => PageMessage.Reset(),
 				},
 			}),
@@ -220,4 +221,19 @@ describe("MemoryViewer's agent contract", () => {
 			expect(page.root.text()).toContain("reset-received")
 		})))
 
+
+	it("searches text, group, source and author, and imports files only when allowed", () =>
+		scoped(
+			Effect.gen(function* () {
+				expect(memoryMatches(props.entries[1]!, "#SALES")).toBe(true)
+				expect(memoryMatches(props.entries[1]!, "finance")).toBe(true)
+				expect(memoryMatches(props.entries[1]!, "monday")).toBe(false)
+				const file = new File(["- Grace takes oat milk"], "notes.md", { type: "text/markdown" })
+				const s = yield* Story.make(MemoryViewer, props)
+				s.send({ _tag: "PickedImport", files: [file] })
+				expect(s.current.emitted).toEqual([])
+				const allowed = yield* Story.make(MemoryViewer, { ...props, can: [...props.can, "import"] })
+				allowed.send({ _tag: "PickedImport", files: [file] }).emitted(MemoryViewerEvents.RequestedImport({ id: "m", files: [file] }))
+			}),
+		))
 })

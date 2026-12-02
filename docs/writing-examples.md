@@ -56,8 +56,8 @@ Code tab rewrites those paths to where the CLI installs them (`./ui/uicontext/co
 `"../_shared/issues.ts"` to `"./issues.ts"`.
 
 A page renders all of an item's examples at once, so give each instance of a component that
-agents can act on its own `agentId` (`"issues-grouped"`, `"issues-editing"`). Two instances with
-the same id fail, and that example renders empty.
+agents can act on its own `agentId` (`"issues-grouped"`, `"issues-editing"`). When two share an
+id, both still render; agents see the later one as `"issues-grouped#2"`, and the console warns.
 
 Keep examples self-contained and short. If an example needs a server, stand it in with a
 `Command` that waits and answers, and say so in a comment.

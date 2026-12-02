@@ -1,6 +1,6 @@
-import { UiSchema } from "@effect/ui"
+import { Command, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { ComputerView, type ComputerViewProps } from "../../../src/kit/Computer.ts"
 import { PaneSwitcher } from "../../../src/kit/Shell.ts"
 import { sx } from "../../../src/Sx.ts"
@@ -9,7 +9,7 @@ import { gallery, Section } from "../Section.ts"
 // K-COMPUTER: the agent's browser, live, in each state. The section plays the app: taking control,
 // handing it back, recording and resetting change its Model, which flows back through props.
 
-const Scene = Schema.Literals(["live", "offered", "person", "booting", "asleep"])
+const Scene = Schema.Literals(["live", "offered", "person", "booting", "asleep", "offline", "reconnecting"])
 type Scene = typeof Scene.Type
 
 const Message = UiSchema.TaggedEnum({
@@ -18,7 +18,14 @@ const Message = UiSchema.TaggedEnum({
 	Returned: {},
 	Recorded: { on: Schema.Boolean },
 	Acted: { action: Schema.String },
+	RequestedReconnect: {},
+	CompletedReconnect: {},
 })
+
+// Stands in for the app reaching the machine again: a second and a half, then the stream is back.
+const Reconnect = Command.make("ReconnectComputer", {}, () =>
+	Effect.sleep("1500 millis").pipe(Effect.as(Message.CompletedReconnect())),
+)
 
 // A drawn web page standing in for the stream: a sign-in form on a bank's site.
 const page = (signIn: boolean) =>
@@ -54,6 +61,8 @@ export const ComputerSection = Html.component({
 		Returned: ($) => $.evolve({ scene: "live" }),
 		Recorded: ($, { on }) => $.evolve({ recording: on }),
 		Acted: ($, { action }) => $.evolve({ scene: action === "reset" ? "booting" : $.model.scene }),
+		RequestedReconnect: ($) => $.evolve({ scene: "reconnecting" }).run(Reconnect.make({})),
+		CompletedReconnect: ($) => ($.model.scene === "reconnecting" ? $.evolve({ scene: "live" }) : $.model),
 	},
 	view: (h, model) => {
 		const scene = model.scene
@@ -61,8 +70,14 @@ export const ComputerSection = Html.component({
 			id: "research",
 			agentId: "gallery-computer",
 			label: "Research bot's browser",
-			state: scene === "booting" ? "booting" : scene === "asleep" ? "asleep" : "live",
-			reason: scene === "asleep" ? "Idle for 10 minutes. It wakes when you send a message." : undefined,
+			state:
+				scene === "booting" || scene === "asleep" || scene === "offline" || scene === "reconnecting" ? scene : "live",
+			reason:
+				scene === "asleep"
+					? "Idle for 10 minutes. It wakes when you send a message."
+					: scene === "offline"
+						? "The connection to the machine dropped. The agent keeps working; only the view is lost."
+						: undefined,
 			activity:
 				scene === "booting"
 					? undefined
@@ -91,7 +106,7 @@ export const ComputerSection = Html.component({
 					},
 				},
 			],
-			can: ["take", "return", "record"],
+			can: ["take", "return", "record", "reconnect"],
 			timeZone: "Europe/London",
 		}
 		return Section(h, {
@@ -108,6 +123,7 @@ export const ComputerSection = Html.component({
 							{ id: "person", label: "You drive" },
 							{ id: "booting", label: "Starting" },
 							{ id: "asleep", label: "Asleep" },
+							{ id: "offline", label: "Connection lost" },
 						],
 						selected: scene,
 						onSelect: (id) => Message.ChoseScene({ scene: id as Scene }),
@@ -122,6 +138,7 @@ export const ComputerSection = Html.component({
 							RequestedStartRecording: () => Message.Recorded({ on: true }),
 							RequestedStopRecording: () => Message.Recorded({ on: false }),
 							RequestedAction: ({ action }) => Message.Acted({ action }),
+							RequestedReconnect: () => Message.RequestedReconnect(),
 						},
 					}),
 				),

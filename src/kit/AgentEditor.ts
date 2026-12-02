@@ -904,9 +904,13 @@ export const AgentEditor = Html.component({
 			if (!editable($.props) || insert === "") return $.model
 			const text = shown($.model, $.props, "instructions")
 			const at = $.model.caret < 0 || $.model.caret > text.length ? text.length : $.model.caret
-			const caret = at + insert.length
+			// a field typed right after a word or before one gets a space, so "{Plan}" never glues to text
+			const before = at > 0 && !/\s/u.test(text[at - 1]!) && !/^\s/u.test(insert) ? " " : ""
+			const after = at < text.length && !/\s/u.test(text[at]!) && !/\s$/u.test(insert) ? " " : ""
+			const piece = `${before}${insert}${after}`
+			const caret = at + piece.length
 			return $.evolve({
-				...edit($.model, $.props, "instructions", text.slice(0, at) + insert + text.slice(at)),
+				...edit($.model, $.props, "instructions", text.slice(0, at) + piece + text.slice(at)),
 				caret,
 			})
 				.run(HtmlCommand.focus(Instructions, silent))
