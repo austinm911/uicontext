@@ -19,7 +19,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.md,
-		minBlockSize: 28,
+		minBlockSize: { default: 28, "@media (pointer: coarse)": 40 },
 		color: color.fg,
 		fontSize: font.base,
 		lineHeight: 1.4,
@@ -27,6 +27,7 @@ const styles = stylex.create({
 		userSelect: "none",
 	},
 	rowDisabled: { color: color.muted, cursor: "not-allowed" },
+	rowReadOnly: { cursor: "default" },
 	track: {
 		boxSizing: "border-box",
 		position: "relative",
@@ -45,7 +46,8 @@ const styles = stylex.create({
 		},
 		borderRadius: radius.full,
 		backgroundColor: { default: color.selected, ":is([data-checked])": color.accent },
-		cursor: { default: "pointer", ":disabled": "not-allowed" },
+		cursor: { default: "pointer", ":disabled": "not-allowed", ":is([data-readonly])": "default" },
+		"::after": { content: '""', position: "absolute", inset: { default: 0, "@media (pointer: coarse)": "-10px -6px" } },
 		opacity: { default: 1, ":disabled": 0.5 },
 		transitionProperty: "background-color, border-color",
 		transitionDuration: motion.base,
@@ -77,6 +79,8 @@ export interface SwitchOptions<M> {
 	readonly checked: boolean
 	/** Can't be pressed or focused, and is skipped when its form submits. */
 	readonly disabled?: boolean
+	/** Shows the value and stays focusable, but a press doesn't change it: a setting only an admin can change. */
+	readonly readOnly?: boolean
 	/** Must be on before its form submits. */
 	readonly required?: boolean
 	/** the form field's name: an on switch submits its `value` under it */
@@ -104,6 +108,7 @@ export const Switch = <M>(h: Html.H<M>, options: SwitchOptions<M>) => {
 		props: {
 			checked: options.checked,
 			disabled: options.disabled === true,
+			readOnly: options.readOnly === true,
 			required: options.required === true,
 			...(options.name === undefined ? {} : { name: options.name }),
 			...(options.value === undefined ? {} : { value: options.value }),
@@ -121,7 +126,7 @@ export const Switch = <M>(h: Html.H<M>, options: SwitchOptions<M>) => {
 			return options.label === undefined
 				? track
 				: h.label
-						.attrs(sx(styles.row, parts.disabled && styles.rowDisabled, options.style))
+						.attrs(sx(styles.row, parts.disabled && styles.rowDisabled, options.readOnly === true && styles.rowReadOnly, options.style))
 						.children(track, h.span.children(options.label))
 		},
 	})
