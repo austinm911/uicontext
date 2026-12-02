@@ -80,6 +80,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		search: ["Search", "A search field with results and recent searches.", "src/kit/Search.ts"],
 		pagination: ["Pagination", "Move through a long list a page at a time: where you are, nearby pages, previous and next, and rows per page.", "src/Pagination.ts"],
 		stepper: ["Stepper", "Where someone is in a wizard or a setup checklist, with complete, current, error and optional steps.", "src/Stepper.ts"],
+		resizable: ["Resizable Panels", "Panels with handles you drag or move with the keys, limits, folding on double-click, and sizes kept between visits.", "src/Resizable.ts"],
 		breadcrumbs: ["Breadcrumbs", "Where a page sits in its tree, with each step a link and a long trail folded.", "src/kit/Breadcrumbs.ts"],
 	},
 	Records: {
