@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { AssistantMode, AssistantPanel } from "../../../../blocks/AssistantPanel.ts"
 import { Button, Toggle } from "../../../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
 import { accepted, Outcome } from "../../../../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../../../../FormControls.ts"
 import { type CanvasPath, type CanvasStep, ROOT, WorkflowCanvas } from "../../../../kit/Canvas.ts"
@@ -230,6 +230,8 @@ const styles = stylex.create({
 	onSwitch: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 	stack: { display: "grid", gap: space.lg },
+	// the dialog body's inset, here so its children can carry events
+	dialogBody: { paddingInline: space.xxl, paddingBlock: space.xl },
 	problems: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	problem: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingBlock: space.xs, fontSize: font.sm,
 		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
@@ -821,7 +823,7 @@ export const WorkflowPageNoDeps = Html.component({
 						DialogHeader(h, { title: publishing.problems.length > 0 ? "Finish setup to publish" : live === null ? "Publish and turn on" : `Publish version ${live + 1}` }),
 						publishing.problems.length > 0
 							? [
-								DialogBody(h, h.div.attrs(sx(styles.stack)).children(h.p.attrs(sx(styles.hint)).children(`${publishing.problems.length} ${publishing.problems.length === 1 ? "step needs" : "steps need"} setup before this workflow can run.`),
+								h.div.attrs(sx(styles.stack, styles.dialogBody)).children(h.p.attrs(sx(styles.hint)).children(`${publishing.problems.length} ${publishing.problems.length === 1 ? "step needs" : "steps need"} setup before this workflow can run.`),
 								h.ul.attrs({ "aria-label": "Steps to finish", ...sx(styles.problems) }).children(
 									...publishing.problems.map((p) => {
 										const s = findStep(steps, p.step)
@@ -831,16 +833,16 @@ export const WorkflowPageNoDeps = Html.component({
 											Button(h, { size: "sm" }).on("click", s === undefined ? WorkflowPageMessage.SelectedPath({ path: p.step }) : WorkflowPageMessage.Selected({ step: p.step })).children("Open"),
 										)
 									}),
-								))),
+								)),
 								DialogFooter(h, [Button(h).on("click", WorkflowPageMessage.ClosedPublish()).children("Close")]),
 							]
 							: [
-								DialogBody(h, h.div.attrs(sx(styles.stack)).children(h.p.attrs(sx(styles.hint)).children(live === null
+								h.div.attrs(sx(styles.stack, styles.dialogBody)).children(h.p.attrs(sx(styles.hint)).children(live === null
 									? "The workflow starts running on its trigger as soon as it’s published."
 									: `Runs that start after this use the new version. Version ${live} stays in the history.`),
 								FormField(h, { id: "publish-note", label: "What changed (optional)" }, (attrs) =>
 									Textarea(h).attrs({ ...attrs, rows: "3", placeholder: "Post big leads in #new-accounts" }).value(publishing.note)
-										.on("input", ({ value }) => WorkflowPageMessage.UpdatedPublishNote({ note: value }))))),
+										.on("input", ({ value }) => WorkflowPageMessage.UpdatedPublishNote({ note: value })))),
 								DialogFooter(h, [
 									Button(h).on("click", WorkflowPageMessage.ClosedPublish()).children("Cancel"),
 									Button(h, { tone: "primary" }).attrs({ type: "submit", disabled: publishing.state === "sending" ? "" : undefined })
@@ -855,12 +857,12 @@ export const WorkflowPageNoDeps = Html.component({
 				children: [
 					h.form.attrs(sx(frame.modal)).on("submit", WorkflowPageMessage.SubmittedDetails()).children(
 						DialogHeader(h, { title: "Workflow details" }),
-						DialogBody(h, h.div.attrs(sx(styles.stack)).children(FormField(h, { id: "workflow-title", label: "Name", ...(model.details?.title.trim() === "" ? { error: "Give the workflow a name." } : {}) }, (attrs) =>
+						h.div.attrs(sx(styles.stack, styles.dialogBody)).children(FormField(h, { id: "workflow-title", label: "Name", ...(model.details?.title.trim() === "" ? { error: "Give the workflow a name." } : {}) }, (attrs) =>
 							Input(h).attrs({ ...attrs, required: "", autofocus: "" }).value(model.details?.title ?? "")
 								.on("input", ({ value }) => WorkflowPageMessage.UpdatedDetailsTitle({ title: value }))),
 						FormField(h, { id: "workflow-description", label: "Description", description: "Say what it does, so teammates know before they open it." }, (attrs) =>
 							Textarea(h).attrs({ ...attrs, rows: "3" }).value(model.details?.description ?? "")
-								.on("input", ({ value }) => WorkflowPageMessage.UpdatedDetailsDescription({ description: value }))))),
+								.on("input", ({ value }) => WorkflowPageMessage.UpdatedDetailsDescription({ description: value })))),
 						DialogFooter(h, [
 							Button(h).on("click", WorkflowPageMessage.ClosedDetails()).children("Cancel"),
 							Button(h, { tone: "primary" }).attr("type", "submit").children("Save"),
