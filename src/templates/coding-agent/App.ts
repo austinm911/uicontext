@@ -5,7 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
-import { clock, clockStart } from "../shared/clock.ts"
+import { clock, clockStart, timeZone } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
 import { me, SessionNotFound, SessionRefused, stateDot } from "./domain/Session.ts"
@@ -74,9 +74,6 @@ export class AnswerGateForAgent extends Command.Service<AnswerGateForAgent>()("c
 const CodingAgentProps = Schema.Struct({ route: Schema.optional(CodingAgentRoute) })
 const CodingAgentModel = Schema.Struct({ route: CodingAgentRoute, now: Schema.String, error: Schema.NullOr(Schema.String) })
 type CodingAgentModel = typeof CodingAgentModel.Type
-
-/** The time zone times show in. With sign-in, this comes from the person's settings. */
-const timeZone = "America/Los_Angeles"
 
 const FollowLinks = followLinks("CodingAgent/FollowLinks", CodingAgentRoute, (href) => CodingAgentMessage.FollowedLink({ href }))
 

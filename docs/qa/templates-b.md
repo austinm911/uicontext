@@ -46,3 +46,24 @@ Not changed: the runs table scrolls sideways at 390 (Run History's own layout, a
 Tests: `test/step-picker.test.ts` (event-first search), `test/mapper.test.ts` (account placeholder, no
 empty select), `test/templates/automation-builder.test.ts` (failed step input, task cost, assistant
 add-step proposal accept and undo).
+
+## Coding Agent
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| New session, submit empty | "Describe the change you want." under Task | — |
+| Pick a suggestion, Start session | timeline streams: plan ticks, messages, tool calls | — |
+| Watch the first steps | read "src/index.ts, src/routes.ts" (files not in the repo) and created `src/change.ts` with `export const enabled = true` | the sample runner reads each repository's real files (they open in the editor, unchanged) and edits the first with a believable change plus a new test (`services/seed.ts` `workingCopies`, `sampleEdit`) |
+| Approve the gate (Run it) | "Run bun test" then a second "Ran bun test", and two terminal entries ("Done." then the results) | the gated step runs the tests once and carries their summary; one terminal entry (`services/Sessions.ts` `finish`) |
+| Editor, Changes, Terminal, Tests, Browser panes | files in tabs, diff per file, output, results, preview | — |
+| Header while the agent works | a disabled Approve with no reason | Approve appears once there's a revision; "Approving…" while it records; a tooltip when tests fail (`SessionPage.ts`) |
+| Stop a working agent | no way to stop it | Stop in the header; the runner interrupts the work, marks running steps stopped and says so; a note picks it back up from the start (`Sessions.stop`, `StopSession`) |
+| Message the agent on a finished revision: "Cap the page size at 100" | the note was stored and nothing happened | a note on a finished change is a request: "Fixing", then revision 2 with the edit, a test run and a reply; mid-work notes get "Noted. I’ll fold that in…" (`Sessions.note`, `revise`) |
+| Open review → PR page → Approve revision | diff of both files, "Approved" | — |
+| Fix duplicate reminders → Request fix | revision 2, tests pass | — |
+| Times | pinned to America/Los_Angeles | the person's zone |
+| 390 touch, light and dark | Timeline / Workspace toggle, gate card full width, no overflow | — |
+
+Tests: `test/templates/coding-agent.test.ts` (new: files read and changed, one test run after the gate, a note
+starts a revision, Stop and its refusal). Revision 2 landing is checked in the browser only: under the
+test runner a watch that stops early keeps its subscription until the test's scope ends.

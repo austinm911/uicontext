@@ -39,6 +39,9 @@ export const SessionPageMessage = UiSchema.TaggedEnum({
 	SucceededAnswerGate: {},
 	FailedAnswerGate: { reason: Schema.String },
 	ClickedRequestFix: {},
+	ClickedStop: {},
+	SucceededStopSession: {},
+	FailedStopSession: { reason: Schema.String },
 	ClickedApprove: {},
 	CancelledApproval: {},
 	ConfirmedApproval: {},
@@ -79,6 +82,17 @@ export class ReviewSession extends Command.Service<ReviewSession>()("coding-agen
 		sessions.review(review).pipe(Effect.match({
 			onSuccess: () => SessionPageMessage.SucceededReviewSession(),
 			onFailure: (error) => SessionPageMessage.FailedReviewSession({ reason: refusalOf(error) }),
+		}))))
+}
+
+export class StopSession extends Command.Service<StopSession>()("coding-agent/StopSession", {
+	args: { id: Schema.String },
+	success: SessionPageMessage,
+}) {
+	static readonly layer = this.toLayer(Sessions.useSync((sessions) => ({ id }) =>
+		sessions.stop(id).pipe(Effect.match({
+			onSuccess: () => SessionPageMessage.SucceededStopSession(),
+			onFailure: (error) => SessionPageMessage.FailedStopSession({ reason: refusalOf(error) }),
 		}))))
 }
 
@@ -154,6 +168,7 @@ const SessionAgent = Agent.contract({
 		SelectedPane: { description: "Show a workbench pane: editor, changes, terminal, tests or browser" },
 		OpenedFile: { description: "Open a file of the working copy in the editor, by its path" },
 		ClickedRequestFix: { description: "Ask the agent to fix the failing tests" },
+		ClickedStop: { description: "Stop the agent where it is; a note picks the work back up" },
 		RequestedApproveRevision: { description: "Approve one exact revision of the session's changes", consequential: true,
 			target: (_model, props) => ({ session: props.id }) },
 		SentNote: { description: "Add a note to the session's conversation" },
@@ -214,6 +229,13 @@ export const SessionPageNoDeps = Html.component({
 			if (session === undefined || session.state !== "review" || failing(session) === 0) return $.model
 			return $.evolve({ working: true, error: null, pane: "terminal" }).run(ReviewSession.make({ id: session.id, revision: session.revision, action: "fix" }))
 		},
+		ClickedStop: ($) => {
+			const session = sessionOf($.queries.session)
+			if (session === undefined || (session.state !== "working" && session.state !== "fixing") || $.model.working) return $.model
+			return $.evolve({ working: true, error: null }).run(StopSession.make({ id: session.id }))
+		},
+		SucceededStopSession: ($) => $.evolve({ working: false }),
+		FailedStopSession: ($, { reason }) => $.evolve({ working: false, error: reason }),
 		ClickedApprove: ($) => $.evolve({ confirming: true }),
 		CancelledApproval: ($) => $.evolve({ confirming: false }),
 		ConfirmedApproval: ($) => {
@@ -260,10 +282,15 @@ export const SessionPageNoDeps = Html.component({
 				trail,
 				actions: [
 					h.span.attrs(sx(styles.hideNarrow)).children(StatusBadge(h, stateBadge(session))),
+					(session.state === "working" || session.state === "fixing") && Button(h, { size: "sm", emphasis: "outline" }).disabled(model.working)
+						.on("click", SessionPageMessage.ClickedStop()).children(model.working ? "Stopping…" : "Stop"),
 					reviewable && failed > 0 && Button(h, { size: "sm", emphasis: "outline" }).disabled(model.working)
 						.on("click", SessionPageMessage.ClickedRequestFix()).children("Request fix"),
-					Button(h, { size: "sm", tone: "primary" }).disabled(!reviewable || failed > 0 || model.working)
-						.on("click", SessionPageMessage.ClickedApprove()).children(session.state === "approved" ? "Approved" : "Approve"),
+					// Approve shows once there's a revision to approve; while the agent works there's nothing to press
+					(reviewable || session.state === "approving" || session.state === "approved") &&
+						Button(h, { size: "sm", tone: "primary" }).disabled(!reviewable || failed > 0 || model.working)
+							.attrs({ title: failed > 0 ? "Fix the failing tests first" : undefined })
+							.on("click", SessionPageMessage.ClickedApprove()).children(session.state === "approved" ? "Approved" : session.state === "approving" ? "Approving…" : "Approve"),
 				],
 			}),
 			model.error !== null && h.div.attrs({ role: "alert", ...sx(styles.error) }).children(
@@ -309,6 +336,6 @@ export const SessionPageNoDeps = Html.component({
 
 /** The page with its query and Commands, over the root's `Sessions`. */
 export const SessionPage = SessionPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetSession.layer, AnswerGate.layer, ReviewSession.layer, AddNote.layer, SaveSessionFile.layer, RequestPullRequestReview.layer)
+	Layer.mergeAll(GetSession.layer, AnswerGate.layer, ReviewSession.layer, StopSession.layer, AddNote.layer, SaveSessionFile.layer, RequestPullRequestReview.layer)
 		.pipe(Layer.provide(SessionsLive)),
 ))

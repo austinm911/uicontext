@@ -203,3 +203,144 @@ router.get("/admin/audit.csv", requireAdmin, downloadAudit)
 /** The plan a new session starts with. */
 export const newPlan = (): ReadonlyArray<PlanItem> =>
 	plan(0, ["Read the code involved", "Make the change", "Run the tests", "Open a pull request"])
+
+/**
+ * Each repository's files a new session reads first: where the agent looks before it changes
+ * anything. The first is the one it edits. With a real runner, the working copy comes from the
+ * sandbox.
+ */
+export const workingCopies: Readonly<Record<string, ReadonlyArray<{ readonly path: string; readonly text: string }>>> = {
+	"fieldwork/notifications": [
+		{ path: "src/reminders/schedule.ts", text: `import { deliver } from "./deliver.ts"
+import type { Reminder } from "./types.ts"
+
+/** Queues each reminder that's due, oldest first. */
+export async function schedule(due: ReadonlyArray<Reminder>) {
+	const ordered = [...due].sort((a, b) => a.at.localeCompare(b.at))
+	for (const reminder of ordered) await deliver(reminder)
+	return ordered.length
+}
+` },
+		{ path: "src/reminders/types.ts", text: `export interface Reminder {
+	readonly id: string
+	readonly to: string
+	readonly at: string
+	readonly text: string
+}
+` },
+	],
+	"fieldwork/workspace": [
+		{ path: "src/audit/routes.ts", text: `import { auditEvents } from "./query.ts"
+import { json } from "../http.ts"
+
+/** GET /audit: the workspace's audit events, newest first. */
+export async function listAudit(request: Request) {
+	const url = new URL(request.url)
+	const events = await auditEvents({ workspace: url.searchParams.get("workspace") ?? "" })
+	return json({ events })
+}
+` },
+		{ path: "src/audit/query.ts", text: `export interface AuditQuery {
+	readonly workspace: string
+	readonly from?: string
+	readonly to?: string
+}
+
+export declare function auditEvents(query: AuditQuery): Promise<ReadonlyArray<{ readonly id: string; readonly at: string; readonly action: string }>>
+` },
+	],
+	"fieldwork/billing": [
+		{ path: "src/invoices/totals.ts", text: `import type { Line } from "./types.ts"
+
+/** An invoice's total in cents: each line's quantity times its unit price. */
+export function total(lines: ReadonlyArray<Line>) {
+	return lines.reduce((sum, line) => sum + line.quantity * line.unitCents, 0)
+}
+` },
+		{ path: "src/invoices/types.ts", text: `export interface Line {
+	readonly description: string
+	readonly quantity: number
+	readonly unitCents: number
+}
+` },
+	],
+}
+
+/** "Add pagination to the audit log API" → "add-pagination-to-the-audit". */
+export const slugOf = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "").split("-").slice(0, 6).join("-") || "change"
+
+/**
+ * The change the sample agent makes in each repository, whatever the task says: real-looking code
+ * for the diff, the editor and the pull request. A real runner reports the agent's own edits.
+ */
+const edits: Readonly<Record<string, { readonly after: string; readonly test: string }>> = {
+	"fieldwork/notifications": {
+		after: `import { deliver } from "./deliver.ts"
+import type { Reminder } from "./types.ts"
+
+/** Queues each reminder that's due, oldest first, at most \`batch\` at a time. */
+export async function schedule(due: ReadonlyArray<Reminder>, batch = 50) {
+	const ordered = [...due].sort((a, b) => a.at.localeCompare(b.at))
+	for (let i = 0; i < ordered.length; i += batch) {
+		await Promise.all(ordered.slice(i, i + batch).map(deliver))
+	}
+	return ordered.length
+}
+`,
+		test: `it("delivers reminders in batches, oldest first", async () => {
+	const sent = await schedule(reminders(120), 50)
+	expect(sent).toBe(120)
+	expect(deliveries.map((d) => d.batch)).toEqual([0, 1, 2])
+})
+`,
+	},
+	"fieldwork/workspace": {
+		after: `import { auditEvents } from "./query.ts"
+import { json } from "../http.ts"
+
+/** GET /audit: the workspace's audit events, newest first, a page at a time. */
+export async function listAudit(request: Request) {
+	const url = new URL(request.url)
+	const limit = Math.min(Number(url.searchParams.get("limit") ?? 50), 200)
+	const cursor = url.searchParams.get("cursor") ?? undefined
+	const events = await auditEvents({ workspace: url.searchParams.get("workspace") ?? "", before: cursor, limit: limit + 1 })
+	const page = events.slice(0, limit)
+	return json({ events: page, next: events.length > limit ? page.at(-1)?.id ?? null : null })
+}
+`,
+		test: `it("pages the audit log with a cursor", async () => {
+	const first = await get("/audit?workspace=w1&limit=2")
+	expect(first.events).toHaveLength(2)
+	const second = await get(\`/audit?workspace=w1&limit=2&cursor=\${first.next}\`)
+	expect(second.events[0].id).not.toBe(first.events[1].id)
+})
+`,
+	},
+	"fieldwork/billing": {
+		after: `import type { Line } from "./types.ts"
+
+/** An invoice's total in cents: each line rounded half away from zero, then summed. */
+export function total(lines: ReadonlyArray<Line>) {
+	return lines.reduce((sum, line) => sum + Math.sign(line.quantity) * Math.round(Math.abs(line.quantity * line.unitCents)), 0)
+}
+`,
+		test: `it("rounds each line before it sums", () => {
+	expect(total([{ description: "Seat", quantity: 1.5, unitCents: 333 }])).toBe(500)
+	expect(total([{ description: "Refund", quantity: -1.5, unitCents: 333 }])).toBe(-500)
+})
+`,
+	},
+}
+
+/** The agent's edit for a task: the repository's first file changed, and a new test beside it. */
+export const sampleEdit = (repo: string, title: string) => {
+	const [main] = workingCopies[repo] ?? []
+	const path = main?.path ?? "src/index.ts"
+	const edit = edits[repo]
+	const after = edit?.after ?? `${main?.text ?? ""}\n// ${title}\n`
+	const test = {
+		path: `test/${slugOf(title)}.test.ts`, before: null,
+		after: `import { describe, expect, it } from "vitest"\n\ndescribe(${JSON.stringify(title)}, () => {\n${(edit?.test ?? "it(\"works\", () => expect(true).toBe(true))\n").split("\n").map((line) => (line === "" ? line : `\t${line}`)).join("\n")}})\n`,
+	}
+	return { file: { path, before: main?.text ?? null, after }, test }
+}
