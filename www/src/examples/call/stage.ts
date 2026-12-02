@@ -13,6 +13,7 @@ const styles = stylex.create({
 export const CallStage = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(Call(h, {
 		props: {
+			agentId: "call-stage",
 			layout: "stage",
 			title: "#design-crit",
 			participants: callers.map((p) => (p.id === "mira" ? { ...p, sharing: true } : p)),

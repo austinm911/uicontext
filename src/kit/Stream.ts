@@ -118,6 +118,8 @@ const styles = stylex.create({
 		minHeight: 36,
 		paddingInlineStart: space.lg,
 		paddingInlineEnd: space.xs,
+		// room around Copy, which grows to a 40px touch target on a phone
+		paddingBlock: space.xs,
 		borderBottomWidth: 1,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
