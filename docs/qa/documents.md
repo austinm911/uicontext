@@ -81,7 +81,7 @@ on a large tree).
 | Picker: ArrowDown into the grid, Enter; Remove; Random; Escape | picks, focus returns to the icon button | — |
 | Change cover: arrow through gradients, paste an image link, refused link | swatches focusable; a non-https link is refused with a reason | focus starts on the cover in use |
 | 390px: Change cover | **picker ran off the left edge** | under 480px both pickers sit as a sheet along the bottom (`styles.picker`) |
-| Image cover: Reposition, drag, Escape | — (from the saved work: drag or arrow keys move it, Enter saves) | — |
+| Image cover: Reposition, ArrowDown ×2 (70→60), drag 60px (→30), Enter | moves and saves, but **focus fell to the page** | focus returns to Reposition after Enter, Escape, Save or Cancel |
 | Back and forward with a picker open | picker came back open | `restore` clears `picker` and `reposition` |
 | Read-only, dark theme | no controls; readable | — |
 

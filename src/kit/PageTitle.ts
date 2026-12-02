@@ -173,7 +173,7 @@ const FocusPicker = Command.make("PageTitle.FocusPicker", { args: { target: Sche
 			new Promise<typeof Component.noop>((resolve) =>
 				requestAnimationFrame(() => {
 					const node = document.getElementById(target)
-					const into = node instanceof HTMLInputElement ? node : (node?.querySelector<HTMLElement>('[aria-pressed="true"]') ?? node?.querySelector<HTMLElement>("button"))
+					const into = node instanceof HTMLInputElement || node instanceof HTMLButtonElement ? node : (node?.querySelector<HTMLElement>('[aria-pressed="true"]') ?? node?.querySelector<HTMLElement>("button"))
 					into?.focus({ preventScroll: true })
 					resolve(Component.noop)
 				}),
@@ -571,10 +571,12 @@ export const PageTitle = Html.component({
 		PressedCoverKey: ($, { key }) => {
 			const r = $.model.reposition
 			if (r === null) return $.model
-			if (key === "Escape") return $.evolve({ reposition: null })
+			// leaving the cover puts focus back on Reposition, where it came from
+			if (key === "Escape") return $.evolve({ reposition: null }).run(FocusPicker.make({ target: `${$.props.id}-reposition` }))
 			if (key === "Enter") {
 				const cover = $.props.cover ?? null
-				return $.evolve({ reposition: null }).emit(PageTitleEvents.RequestedCover({ id: $.props.id, cover, position: r.position }))
+				return $.evolve({ reposition: null })
+					.emit(PageTitleEvents.RequestedCover({ id: $.props.id, cover, position: r.position })).run(FocusPicker.make({ target: `${$.props.id}-reposition` }))
 			}
 			const delta = key === "ArrowUp" ? 5 : key === "ArrowDown" ? -5 : key === "PageUp" ? 25 : key === "PageDown" ? -25 : 0
 			return delta === 0 ? $.model : $.evolve({ reposition: { position: clamp(r.position + delta), grab: null } })
@@ -582,11 +584,10 @@ export const PageTitle = Html.component({
 		ClickedSavePosition: ($) => {
 			const r = $.model.reposition
 			if (r === null || !may($.props)) return $.evolve({ reposition: null })
-			return $.evolve({ reposition: null }).emit(
-				PageTitleEvents.RequestedCover({ id: $.props.id, cover: $.props.cover ?? null, position: r.position }),
-			)
+			return $.evolve({ reposition: null })
+				.emit(PageTitleEvents.RequestedCover({ id: $.props.id, cover: $.props.cover ?? null, position: r.position })).run(FocusPicker.make({ target: `${$.props.id}-reposition` }))
 		},
-		ClickedCancelPosition: ($) => $.evolve({ reposition: null }),
+		ClickedCancelPosition: ($) => $.evolve({ reposition: null }).run(FocusPicker.make({ target: `${$.props.id}-reposition` })),
 	},
 	view: (h, model) => {
 		const p = h.props
@@ -655,7 +656,7 @@ export const PageTitle = Html.component({
 										.children("Change cover"),
 									image &&
 										h.button
-											.attrs({ type: "button", ...sx(styles.tool, styles.onCover) })
+											.attrs({ id: `${p.id}-reposition`, type: "button", ...sx(styles.tool, styles.onCover) })
 											.on("click", PageTitleMessage.ClickedReposition())
 											.children("Reposition"),
 									h.button
