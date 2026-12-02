@@ -236,7 +236,7 @@ export const Picker = Html.component({
 													.children(
 														GlyphView(h, o.glyph),
 														h.span.attrs(sx(styles.itemText)).children(o.label),
-														o.value === selected && h.span.attrs(sx(styles.check)).children("✓"),
+														o.value === selected && h.span.attrs({ "aria-hidden": "true", ...sx(styles.check) }).children("✓"),
 													),
 											),
 											menu.empty(h.div)?.attrs(sx(styles.empty)).children("No matches"),
