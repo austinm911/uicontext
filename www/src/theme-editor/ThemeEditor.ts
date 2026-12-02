@@ -1,0 +1,1062 @@
+import { Command, Component, Mount, UiSchema } from "@effect/ui"
+import type { View } from "@effect/ui"
+import { Html, HtmlCommand, HtmlSubscription } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Option, Queue, Schema, Stream } from "effect"
+import { Badge } from "../../../src/Badge.ts"
+import { Button, buttonStyle } from "../../../src/Button.ts"
+import { ColorPicker } from "../../../src/canvas/ColorPicker.ts"
+import { NumberScrubber } from "../../../src/canvas/NumberScrubber.ts"
+import { Dialog, DialogHeader } from "../../../src/Dialog.ts"
+import { Select } from "../../../src/FormControls.ts"
+import { Tabs } from "../../../src/kit/Tabs.ts"
+import { SegmentedControl } from "../../../src/SegmentedControl.ts"
+import { Sheet } from "../../../src/Sheet.ts"
+import { Slider } from "../../../src/Slider.ts"
+import { sx } from "../../../src/Sx.ts"
+import { scheme } from "../../../src/themes.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../../../src/tokens.stylex.ts"
+import { CodeBlock } from "../CodeBlock.ts"
+import { Icon } from "../icons.ts"
+import { formatRatio, level, normalizeHex } from "./color.ts"
+import { accentScale, type CheckResult, contrastReport, customProperties, deriveTokens, type Tokens } from "./derive.ts"
+import { installCommand, registryFileName, registryItem, sourceEntry, styleXFile, themeFileName } from "./exports.ts"
+import { ThemeGallery } from "./Gallery.ts"
+import {
+	ColorToken, decodeSpec, defaultSpec, encodeSpec, FontChoice, fonts, GrayFamily, grays, Mode, PresetId, presetOf, presets,
+	sameSpec, StatusKey, statusLabels, ThemeSpec, withOverride,
+} from "./spec.ts"
+
+// The theme editor: choices on one side, real screens in light and dark on the other. The screens
+// never re-render for a choice. The editor works the tokens out in its view and a mount writes them
+// as custom properties on the element around each screen, so a drag only changes CSS variables.
+
+const STORAGE_KEY = "uicontext-theme"
+/** The contrast summary: focus lands here after a fix, whose button goes away once its pair passes. */
+const ContrastSummary = Html.ref("ThemeEditor.contrastSummary", "p")
+const focusSummary = HtmlCommand.focus(ContrastSummary, () => Component.noop)
+const NARROW = "(max-width: 900px)"
+
+// ---- schemas ---------------------------------------------------------------------------------------
+
+const NumberField = Schema.Literals(["baseSize", "scale", "density", "radius", "shadow", "border"])
+type NumberField = typeof NumberField.Type
+const ranges: Readonly<Record<NumberField, { readonly min: number; readonly max: number; readonly step: number }>> = {
+	baseSize: { min: 12, max: 18, step: 1 },
+	scale: { min: 70, max: 150, step: 5 },
+	density: { min: 70, max: 130, step: 5 },
+	radius: { min: 0, max: 24, step: 1 },
+	shadow: { min: 0, max: 200, step: 10 },
+	border: { min: 40, max: 250, step: 10 },
+}
+const clampField = (field: NumberField, value: number) => Math.min(ranges[field].max, Math.max(ranges[field].min, Math.round(value)))
+
+/** Which color a picker edits: the accent, dark mode's accent, a status color, or one token in one mode. */
+const ColorTarget = Schema.Union([
+	Schema.TaggedStruct("Accent", {}),
+	Schema.TaggedStruct("AccentDark", {}),
+	Schema.TaggedStruct("Status", { key: StatusKey }),
+	Schema.TaggedStruct("Token", { token: ColorToken, mode: Mode }),
+])
+type ColorTarget = typeof ColorTarget.Type
+const targetId = (t: ColorTarget) =>
+	t._tag === "Status" ? `status-${t.key}` : t._tag === "Token" ? `token-${t.token}-${t.mode}` : t._tag === "Accent" ? "accent" : "accent-dark"
+const sameTarget = (a: ColorTarget | null, b: ColorTarget) => a !== null && targetId(a) === targetId(b)
+
+const PreviewView = Schema.Literals(["both", "light", "dark"])
+const ExportTab = Schema.Literals(["stylex", "source", "install"])
+type ExportTab = typeof ExportTab.Type
+
+const Notice = Schema.Struct({ id: Schema.Number, text: Schema.String })
+
+const ThemeEditorModel = Schema.Struct({
+	spec: ThemeSpec,
+	/** the spec when a drag or a picker's live change began, so the whole gesture undoes at once */
+	before: Schema.NullOr(ThemeSpec),
+	undo: Schema.Array(ThemeSpec),
+	redo: Schema.Array(ThemeSpec),
+	editing: Schema.NullOr(ColorTarget),
+	view: PreviewView,
+	narrow: Schema.Boolean,
+	sheet: Schema.Boolean,
+	exporting: Schema.Boolean,
+	exportTab: ExportTab,
+	allChecks: Schema.Boolean,
+	modes: Schema.Boolean,
+	notice: Schema.NullOr(Notice),
+})
+type ThemeEditorModel = typeof ThemeEditorModel.Type
+
+const ThemeEditorMessage = UiSchema.TaggedEnum({
+	PickedPreset: { preset: PresetId },
+	PickedGray: { gray: GrayFamily },
+	PickedFont: { font: Schema.String },
+	ClickedColor: { target: ColorTarget },
+	RequestedPickerColor: { target: ColorTarget, color: Schema.String, live: Schema.Boolean },
+	ClickedAutoDarkAccent: {},
+	ClickedResetStatus: { key: StatusKey },
+	ClickedResetToken: { token: ColorToken, mode: Mode },
+	MovedSlider: { field: NumberField, value: Schema.Number },
+	CommittedSlider: { field: NumberField, value: Schema.Number },
+	RequestedScrubberValue: { field: NumberField, value: Schema.Number, live: Schema.Boolean },
+	ClickedFix: { token: ColorToken, mode: Mode, value: Schema.String },
+	ClickedFixAll: {},
+	ToggledAllChecks: {},
+	ToggledModes: {},
+	RequestedUndo: {},
+	RequestedRedo: {},
+	ClickedReset: {},
+	PickedView: { view: PreviewView },
+	ChangedLayout: { narrow: Schema.Boolean },
+	RequestedOpenSheet: {},
+	RequestedCloseSheet: {},
+	ClickedExport: {},
+	RequestedCloseExport: {},
+	PickedExportTab: { tab: ExportTab },
+	ClickedCopyLink: {},
+	CompletedCopyLink: { copied: Schema.Boolean },
+	ClickedDownload: { name: Schema.String, text: Schema.String, kind: Schema.String },
+	LoadedSavedTheme: { code: Schema.String, from: Schema.Literals(["link", "storage"]) },
+	CompletedNoticeDelay: { id: Schema.Number },
+})
+type ThemeEditorMessage = typeof ThemeEditorMessage.Type
+const M = ThemeEditorMessage
+
+// ---- effects ---------------------------------------------------------------------------------------
+
+/** Writes each token as a custom property on the element, changing only what changed. */
+const ApplyTheme = Mount.make(
+	"ThemeEditor.ApplyTheme",
+	{ args: { vars: Schema.Record(Schema.String, Schema.String), href: Schema.NullOr(Schema.String) } },
+	(node: HTMLElement, initial, changes) => {
+		let written: Readonly<Record<string, string>> = {}
+		const apply = ({ vars, href }: typeof initial) => {
+			for (const [name, value] of Object.entries(vars)) if (written[name] !== value) node.style.setProperty(name, value)
+			for (const name of Object.keys(written)) if (!(name in vars)) node.style.removeProperty(name)
+			written = vars
+			// an open font's stylesheet loads once, the first time it's picked
+			if (href !== null && document.head.querySelector(`link[data-theme-font="${CSS.escape(href)}"]`) === null) {
+				const link = document.createElement("link")
+				link.rel = "stylesheet"
+				link.href = href
+				link.dataset["themeFont"] = href
+				document.head.append(link)
+			}
+		}
+		return Effect.sync(() => apply(initial)).pipe(
+			Effect.andThen(Stream.runForEach(changes, (next) => Effect.sync(() => apply(next)))),
+			Effect.as(Component.noop),
+		)
+	},
+)
+
+/** Reports whether the window is narrow enough for the controls to move into a sheet. */
+const WatchLayout = Mount.makeStream("ThemeEditor.WatchLayout", {}, () =>
+	Stream.callback<boolean>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const query = window.matchMedia(NARROW)
+				const report = () => Queue.offerUnsafe(queue, query.matches)
+				report()
+				query.addEventListener("change", report)
+				return () => query.removeEventListener("change", report)
+			}),
+			(stop) => Effect.sync(stop),
+		),
+	).pipe(Stream.map((narrow) => M.ChangedLayout({ narrow }))),
+)
+
+/** The theme a link carries, or else the one saved on this device. */
+const ReadSavedTheme = Mount.make("ThemeEditor.ReadSavedTheme", {}, () =>
+	Effect.sync(() => {
+		const linked = new URLSearchParams(location.search).get("theme")
+		if (linked !== null && linked !== "") return M.LoadedSavedTheme({ code: linked, from: "link" })
+		try {
+			const saved = localStorage.getItem(STORAGE_KEY)
+			if (saved !== null) return M.LoadedSavedTheme({ code: saved, from: "storage" })
+		} catch {
+			// storage blocked: start from the default
+		}
+		return Component.noop
+	}),
+)
+
+/** Puts the theme's code in the address and on this device, so a reload or a shared link restores it. */
+const SaveTheme = Command.make("ThemeEditor.SaveTheme", { args: { code: Schema.NullOr(Schema.String) }, mode: "switch" }, ({ code }) =>
+	Effect.sync(() => {
+		const url = new URL(location.href)
+		if (code === null) url.searchParams.delete("theme")
+		else url.searchParams.set("theme", code)
+		history.replaceState(history.state, "", url)
+		try {
+			if (code === null) localStorage.removeItem(STORAGE_KEY)
+			else localStorage.setItem(STORAGE_KEY, code)
+		} catch {
+			// private browsing: the link still carries it
+		}
+	}),
+)
+
+const CopyLink = Command.make("ThemeEditor.CopyLink", { args: { code: Schema.String }, mode: "switch" }, ({ code }) =>
+	Effect.tryPromise({
+		try: () => navigator.clipboard.writeText(`${location.origin}/themes?theme=${code}`),
+		catch: () => "ClipboardUnavailable" as const,
+	}).pipe(
+		Effect.match({
+			onSuccess: () => M.CompletedCopyLink({ copied: true }),
+			onFailure: () => M.CompletedCopyLink({ copied: false }),
+		}),
+	),
+)
+
+const DownloadFile = Command.make("ThemeEditor.DownloadFile", { args: { name: Schema.String, text: Schema.String, kind: Schema.String } }, ({ name, text, kind }) =>
+	Effect.sync(() => {
+		const url = URL.createObjectURL(new Blob([text], { type: kind }))
+		const anchor = document.createElement("a")
+		anchor.href = url
+		anchor.download = name
+		anchor.click()
+		setTimeout(() => URL.revokeObjectURL(url), 40_000)
+	}),
+)
+
+const WaitBeforeClearNotice = Command.make("ThemeEditor.WaitBeforeClearNotice", { args: { id: Schema.Number }, mode: "switch" }, ({ id }) =>
+	Effect.sleep(3200).pipe(Effect.as(M.CompletedNoticeDelay({ id }))),
+)
+
+// ---- update ----------------------------------------------------------------------------------------
+
+const ThemeEditorDef = Html.component({
+	name: "ThemeEditor",
+	model: ThemeEditorModel,
+	message: ThemeEditorMessage,
+	// a reload reads the link, so history keeps only what the person was looking at
+	restore: (model) => ({ ...model, before: null, editing: null, sheet: false, exporting: false, notice: null }),
+})
+
+const codeOf = (spec: ThemeSpec) => (sameSpec(spec, defaultSpec) ? null : encodeSpec(spec))
+const save = (spec: ThemeSpec) => SaveTheme.make({ code: codeOf(spec) }).pipe(Command.asNoop)
+
+/** A finished change: one undo step back to where the gesture began. `saved` says the link needs writing. */
+const committed = (model: ThemeEditorModel, next: ThemeSpec): { readonly model: ThemeEditorModel; readonly saved: boolean } => {
+	const from = model.before ?? model.spec
+	if (sameSpec(from, next)) return { model: { ...model, spec: next, before: null }, saved: false }
+	return { model: { ...model, spec: next, before: null, undo: [...model.undo.slice(-49), from], redo: [] }, saved: true }
+}
+/** A change in the middle of a drag: shown at once, saved and undoable as one step when the drag ends. */
+const moved = (model: ThemeEditorModel, next: ThemeSpec): ThemeEditorModel => ({ ...model, spec: next, before: model.before ?? model.spec })
+
+/** The Model with a notice, and the id its timer clears. */
+const noticed = (model: ThemeEditorModel, text: string) => {
+	const id = (model.notice?.id ?? 0) + 1
+	return { model: { ...model, notice: { id, text } }, id }
+}
+
+const withoutOverride = (spec: ThemeSpec, token: ColorToken, mode: Mode) => withOverride(spec, token, mode, null)
+
+const applyColor = (spec: ThemeSpec, target: ColorTarget, hex: string): ThemeSpec => {
+	switch (target._tag) {
+		case "Accent": return { ...withoutOverride(spec, "accent", "light"), accent: hex }
+		case "AccentDark": return { ...withoutOverride(spec, "accent", "dark"), accentDark: hex }
+		case "Status": return { ...spec, status: { ...spec.status, [target.key]: hex } }
+		case "Token":
+			if (target.token === "accent") return applyColor(spec, target.mode === "light" ? { _tag: "Accent" } : { _tag: "AccentDark" }, hex)
+			return withOverride(spec, target.token, target.mode, hex)
+	}
+}
+
+/** Every fixable pair fixed, one at a time: a fix can change what the next pair measures against. */
+const fixedAll = (spec: ThemeSpec) => {
+	let next = spec
+	for (let round = 0; round < 16; round++) {
+		const fix = contrastReport(deriveTokens(next)).find((r) => r.fix !== null)?.fix
+		if (fix == null) break
+		next = applyColor(next, { _tag: "Token", token: fix.token, mode: fix.mode }, fix.value)
+	}
+	return next
+}
+
+const initialModel: ThemeEditorModel = {
+	spec: defaultSpec,
+	before: null,
+	undo: [],
+	redo: [],
+	editing: null,
+	view: "both",
+	narrow: false,
+	sheet: false,
+	exporting: false,
+	exportTab: "stylex",
+	allChecks: false,
+	modes: false,
+	notice: null,
+}
+
+// ---- styles ----------------------------------------------------------------------------------------
+
+const styles = stylex.create({
+	page: {
+		display: "grid",
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@media (min-width: 901px)": "minmax(300px, 340px) minmax(0, 1fr)" },
+		alignItems: "start",
+		minHeight: "calc(100dvh - var(--header-height))",
+		borderTopWidth: 1,
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+	},
+	aside: {
+		display: { default: "none", "@media (min-width: 901px)": "flex" },
+		flexDirection: "column",
+		position: "sticky",
+		top: "var(--header-height)",
+		height: "calc(100dvh - var(--header-height))",
+		borderRightWidth: 1,
+		borderRightStyle: "solid",
+		borderRightColor: color.line,
+		minWidth: 0,
+	},
+	scroll: { flex: "1", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", scrollbarGutter: "stable" },
+	controls: { display: "grid", gap: space.xxl, padding: space.xl, paddingBottom: space.xxl },
+	controlsInSheet: { padding: 0, paddingTop: space.lg },
+	asideHead: {
+		display: "flex",
+		alignItems: "center",
+		justifyContent: "space-between",
+		gap: space.md,
+		paddingBlock: space.md,
+		paddingInline: space.xl,
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+	},
+	asideTitle: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg },
+	history: { display: "flex", gap: space.xxs },
+	footer: {
+		display: "grid",
+		gridTemplateColumns: "1fr 1fr",
+		gap: space.md,
+		padding: space.lg,
+		borderTopWidth: 1,
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+		backgroundColor: color.panel,
+	},
+	section: { display: "grid", gap: space.lg, minWidth: 0, margin: 0, padding: 0, borderWidth: 0 },
+	sectionTitle: { margin: 0, padding: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	group: { display: "grid", gap: space.sm, minWidth: 0 },
+	groupLabel: { margin: 0, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	row: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
+	between: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, minWidth: 0 },
+	presets: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: space.sm },
+	preset: {
+		display: "grid",
+		justifyItems: "center",
+		gap: space.xs,
+		minWidth: 0,
+		paddingBlock: space.md,
+		paddingInline: space.xxs,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: { default: color.line, ":hover": color.lineStrong },
+		borderRadius: radius.md,
+		backgroundColor: { default: color.panel, ":hover": color.hover },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		cursor: "pointer",
+		minHeight: { default: 0, "@media (pointer: coarse)": 56 },
+		transform: { default: null, ":active": `scale(${motion.press})` },
+		transitionProperty: "background-color, border-color, transform",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+	},
+	presetOn: { borderColor: color.fg, boxShadow: `inset 0 0 0 1px ${color.fg}` },
+	presetName: { maxWidth: "100%", lineHeight: 1.2, textAlign: "center", textWrap: "balance" },
+	presetDots: { display: "flex" },
+	dot: { width: 14, height: 14, borderRadius: radius.full, boxShadow: `0 0 0 1.5px ${color.panel}`, flexShrink: 0 },
+	dotLeft: { marginInlineEnd: -4 },
+	grays: { display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: space.xs },
+	grayChip: {
+		display: "grid",
+		placeItems: "center",
+		aspectRatio: "1",
+		minWidth: 0,
+		padding: 0,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.md,
+		cursor: "pointer",
+		transform: { default: null, ":active": `scale(${motion.press})` },
+		transitionProperty: "transform, box-shadow",
+		transitionDuration: motion.fast,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+	},
+	grayOn: { boxShadow: `0 0 0 2px ${color.panel}, 0 0 0 3.5px ${color.fg}` },
+	grayFill: (from: string, to: string) => ({ backgroundImage: `linear-gradient(135deg, ${from} 0 50%, ${to} 50% 100%)` }),
+	swatchButton: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.md,
+		minWidth: 0,
+		flex: "1",
+		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
+		paddingBlock: space.xs,
+		paddingInline: space.sm,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: { default: color.line, ":hover": color.lineStrong },
+		borderRadius: radius.md,
+		backgroundColor: { default: color.panel, ":hover": color.hover },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		textAlign: "start",
+		cursor: "pointer",
+		transitionProperty: "background-color, border-color",
+		transitionDuration: motion.fast,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 1,
+	},
+	swatchButtonOpen: { borderColor: color.focusRing },
+	swatch: { width: 20, height: 20, borderRadius: radius.sm, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 14%, transparent)`, flexShrink: 0 },
+	fill: (value: string) => ({ backgroundColor: value }),
+	hex: { fontFamily: font.mono, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	grow: { flex: "1", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	small: { fontSize: font.xs, color: color.muted },
+	scale: { display: "grid", gridTemplateColumns: "repeat(11, minmax(0, 1fr))", gap: 2, borderRadius: radius.sm, overflow: "hidden" },
+	scaleStep: { height: 18, display: "grid", placeItems: "center" },
+	badges: { display: "grid", gridTemplateColumns: "auto 1fr auto", alignItems: "center", columnGap: space.md, rowGap: space.xs, fontSize: font.xs, color: color.muted },
+	ratio: { fontVariantNumeric: "tabular-nums", color: color.fg, textAlign: "end" },
+	picker: { padding: space.sm, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.raised },
+	link: {
+		justifySelf: "start",
+		padding: 0,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		color: color.muted,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		textDecorationLine: { default: "none", ":hover": "underline" },
+		cursor: "pointer",
+		flexShrink: 0,
+		minHeight: { default: 0, "@media (pointer: coarse)": 40 },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	modesTable: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", alignItems: "center", columnGap: space.sm, rowGap: space.xs, fontSize: font.sm },
+	modeHead: { fontSize: font.xs, color: color.muted, textAlign: "center", width: 56 },
+	modeCell: {
+		position: "relative",
+		width: 56,
+		height: { default: 28, "@media (pointer: coarse)": 40 },
+		padding: 0,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.sm,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 1,
+		transform: { default: null, ":active": `scale(${motion.press})` },
+		transitionProperty: "transform",
+		transitionDuration: motion.fast,
+	},
+	modeCellOpen: { boxShadow: `0 0 0 2px ${color.panel}, 0 0 0 3.5px ${color.focusRing}` },
+	modeSet: { position: "absolute", top: 3, right: 3, width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.accent, boxShadow: `0 0 0 1.5px ${color.panel}` },
+	radii: { display: "flex", gap: space.sm, alignItems: "end" },
+	rounded: (value: string) => ({ borderRadius: value }),
+	radiusSample: { width: 22, height: 22, borderWidth: 1.5, borderStyle: "solid", borderColor: color.lineStrong, backgroundColor: color.raised },
+	report: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
+	check: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", gap: space.md, minWidth: 0 },
+	sample: { display: "grid", placeItems: "center", width: 32, height: 24, borderRadius: radius.sm, fontSize: font.xs, fontWeight: 600, flexShrink: 0, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 10%, transparent)` },
+	sampleColors: (fg: string, bg: string) => ({ color: fg, backgroundColor: bg }),
+	checkText: { display: "grid", minWidth: 0, fontSize: font.sm, color: color.fg },
+	checkMeta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	fix: { gridColumnStart: "2", gridColumnEnd: "-1", justifySelf: "start" },
+	summary: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.fg, borderRadius: radius.sm, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 4 },
+	notice: {
+		gridColumnStart: "1",
+		gridColumnEnd: "-1",
+		margin: 0,
+		fontSize: font.xs,
+		color: color.muted,
+		minHeight: "1lh",
+	},
+	main: { display: "grid", gap: space.xl, minWidth: 0, padding: { default: space.xl, "@media (min-width: 901px)": space.xxl }, paddingBottom: { default: "88px", "@media (min-width: 901px)": space.xxl } },
+	intro: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", gap: space.lg },
+	title: { margin: 0, fontSize: font.xxl, fontWeight: 600, letterSpacing: "-0.02em", color: color.fg },
+	lede: { margin: 0, marginTop: space.xs, maxWidth: "60ch", color: color.muted, fontSize: font.base, lineHeight: 1.5 },
+	stagesFrame: { containerType: "inline-size", minWidth: 0 },
+	stages: {
+		display: "grid",
+		gap: space.xl,
+		minWidth: 0,
+	},
+	stagesBoth: { gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 760px)": "repeat(2, minmax(0, 1fr))" } },
+	stagesOne: { gridTemplateColumns: "minmax(0, 1fr)" },
+	stageWrap: { display: "grid", gap: space.sm, minWidth: 0 },
+	stageLabel: { margin: 0, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	stage: {
+		minWidth: 0,
+		padding: { default: space.xl, "@media (max-width: 600px)": space.md },
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.xl,
+		backgroundColor: color.app,
+		color: color.fg,
+		fontFamily: font.sans,
+		fontSize: font.base,
+	},
+	hidden: { display: "none" },
+	bar: {
+		display: { default: "grid", "@media (min-width: 901px)": "none" },
+		gridTemplateColumns: "1fr auto",
+		gap: space.md,
+		position: "fixed",
+		insetInline: 0,
+		bottom: 0,
+		zIndex: 20,
+		padding: space.lg,
+		paddingBottom: `max(${space.lg}, env(safe-area-inset-bottom))`,
+		borderTopWidth: 1,
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+		backgroundColor: `color-mix(in srgb, ${color.panel} 92%, transparent)`,
+		backdropFilter: "blur(12px)",
+	},
+	sheet: { maxHeight: "72dvh" },
+	exportFrame: { minWidth: 0, paddingInline: space.xxl, paddingTop: space.lg, paddingBottom: space.xxl },
+	exportBody: { display: "grid", gap: space.lg, minWidth: 0, maxHeight: "min(62dvh, 600px)", overflowY: "auto", paddingTop: space.lg },
+	exportLead: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, maxWidth: "60ch" },
+	steps: { display: "grid", gap: space.lg, margin: 0, paddingInlineStart: space.xl, color: color.fg, fontSize: font.sm },
+	step: { display: "grid", gap: space.sm, minWidth: 0 },
+	code: { fontFamily: font.mono, fontSize: "0.92em" },
+})
+
+// ---- view ------------------------------------------------------------------------------------------
+
+type H = Html.H<ThemeEditorMessage>
+
+const Section = <C extends View.Input<ThemeEditorMessage, unknown>>(h: H, title: string, children: C) =>
+	h.section.attrs({ "aria-label": title, ...sx(styles.section) }).children(h.h2.attrs(sx(styles.sectionTitle)).children(title), children)
+
+const Group = <C extends View.Input<ThemeEditorMessage, unknown>>(h: H, label: string, children: C) =>
+	h.div.attrs(sx(styles.group)).children(h.p.attrs(sx(styles.groupLabel)).children(label), children)
+
+const Picker = (h: H, model: ThemeEditorModel, target: ColorTarget, value: string, swatches: ReadonlyArray<{ readonly color: string; readonly name: string }> = []) =>
+	sameTarget(model.editing, target)
+		? h.div.attrs({ id: `picker-${targetId(target)}`, ...sx(styles.picker) }).children(
+			ColorPicker(h, {
+				key: targetId(target),
+				props: { value, alpha: false, swatches },
+				onEmit: {
+					RequestedColor: ({ color: picked, live: isLive }) => M.RequestedPickerColor({ target, color: picked, live: isLive }),
+					RequestedToken: ({ color: picked }) => M.RequestedPickerColor({ target, color: picked, live: false }),
+				},
+			}),
+		)
+		: null
+
+const SwatchButton = (h: H, model: ThemeEditorModel, target: ColorTarget, label: string, value: string, note?: string) => {
+	const open = sameTarget(model.editing, target)
+	return h.button
+		.attrs({
+			type: "button",
+			"aria-expanded": open ? "true" : "false",
+			"aria-controls": open ? `picker-${targetId(target)}` : undefined,
+			"aria-label": `${label}: ${value}. Edit`,
+			...sx(styles.swatchButton, open && styles.swatchButtonOpen),
+		})
+		.on("click", M.ClickedColor({ target }))
+		.children(
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatch, styles.fill(value)) }),
+			h.span.attrs(sx(styles.grow)).children(label),
+			note === undefined ? null : h.span.attrs(sx(styles.small)).children(note),
+			h.span.attrs(sx(styles.hex)).children(value),
+		)
+}
+
+const LevelBadge = (h: H, ratio: number, need: number) => {
+	const grade = level(ratio, need)
+	return Badge(h, { tone: grade === "Fail" ? "danger" : "success", size: "sm" }).children(grade)
+}
+
+const tokenNames: Partial<Record<ColorToken, string>> = {
+	fg: "text",
+	muted: "secondary text",
+	faint: "hints",
+	accent: "the accent",
+	accentFg: "text on the accent",
+	focusRing: "the focus ring",
+	controlLine: "input borders",
+}
+const fixLabel = (r: CheckResult) => (r.fix === null ? "" : `Use ${r.fix.value} for ${tokenNames[r.fix.token] ?? `the ${r.fix.token} color`}`)
+
+const CheckRow = (h: H, r: CheckResult) =>
+	h.li.key(`${r.check.id}-${r.mode}`).attrs(sx(styles.check)).children(
+		h.span.attrs({ "aria-hidden": "true", ...sx(styles.sample, styles.sampleColors(r.fg, r.bg)) }).children("Aa"),
+		h.span.attrs(sx(styles.checkText)).children(
+			h.span.children(r.check.label),
+			h.span.attrs(sx(styles.checkMeta)).children(`${r.mode === "light" ? "Light" : "Dark"} · ${formatRatio(r.ratio)}, needs ${r.check.need}:1`),
+		),
+		LevelBadge(h, r.ratio, r.check.need),
+		r.fix === null
+			? r.pass ? null : h.span.attrs(sx(styles.fix, styles.small)).children("No lightness passes here. Change the background.")
+			: h.button
+				.attrs({ type: "button", "aria-label": `${fixLabel(r)}, ${r.check.label.toLowerCase()} in ${r.mode} mode (${formatRatio(r.fix.ratio)})`, ...sx(styles.fix, ...buttonStyle({ size: "sm", emphasis: "outline" })) })
+				.on("click", M.ClickedFix({ token: r.fix.token, mode: r.fix.mode, value: r.fix.value }))
+				.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatch, styles.fill(r.fix.value)) }), `Use ${r.fix.value} · ${formatRatio(r.fix.ratio)}`),
+	)
+
+const modeTokens: ReadonlyArray<{ readonly token: ColorToken; readonly label: string }> = [
+	{ token: "app", label: "Page" },
+	{ token: "panel", label: "Panels" },
+	{ token: "raised", label: "Raised" },
+	{ token: "line", label: "Lines" },
+	{ token: "fg", label: "Text" },
+	{ token: "muted", label: "Secondary text" },
+	{ token: "faint", label: "Hints" },
+	{ token: "accent", label: "Accent" },
+	{ token: "accentFg", label: "Text on accent" },
+	{ token: "focusRing", label: "Focus ring" },
+]
+
+const Controls = (h: H, model: ThemeEditorModel, tokens: Tokens, report: ReadonlyArray<CheckResult>, inSheet = false) => {
+	const { spec } = model
+	const current = presetOf(spec)
+	const failing = report.filter((r) => !r.pass)
+	const fixable = failing.filter((r) => r.fix !== null)
+	const accentChecks = report.filter((r) => r.check.id === "accentFg-accent" || r.check.id === "accent-panel")
+	const scaleSteps = accentScale(spec.accent)
+	const overridden = (token: ColorToken, mode: Mode) => spec.overrides.some((o) => o.token === token && o.mode === mode)
+	const slider = (field: NumberField, label: string, format: (n: number) => string, marks?: ReadonlyArray<{ readonly value: number; readonly label?: string }>) =>
+		Slider(h, {
+			key: field,
+			label,
+			value: spec[field],
+			min: ranges[field].min,
+			max: ranges[field].max,
+			step: ranges[field].step,
+			format,
+			...(marks === undefined ? {} : { marks }),
+			onMove: (value) => M.MovedSlider({ field, value }),
+			onCommit: (value) => M.CommittedSlider({ field, value }),
+		})
+	const scrubber = (field: NumberField, label: string, name: string) =>
+		NumberScrubber(h, {
+			key: field,
+			props: { label, name, value: spec[field], min: ranges[field].min, max: ranges[field].max, step: 1, unit: "px", precision: 0 },
+			onEmit: {
+				RequestedValue: ({ value, live: isLive }) => M.RequestedScrubberValue({ field, value, live: isLive }),
+				RequestedShift: ({ by, live: isLive }) => M.RequestedScrubberValue({ field, value: spec[field] + by, live: isLive }),
+			},
+		})
+	const percent = (n: number) => `${n}%`
+
+	return h.div.attrs(sx(styles.controls, inSheet && styles.controlsInSheet)).children(
+		Section(h, "Presets", h.div.attrs({ role: "group", "aria-label": "Presets", ...sx(styles.presets) }).children(
+			presets.map((p) => {
+				const t = deriveTokens(p.spec)
+				return h.button.key(p.id)
+					.attrs({ type: "button", "aria-pressed": current === p.id ? "true" : "false", ...sx(styles.preset, current === p.id && styles.presetOn) })
+					.on("click", M.PickedPreset({ preset: p.id }))
+					.children(
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.presetDots) }).children(
+							h.span.attrs(sx(styles.dot, styles.dotLeft, styles.fill(t.color.muted.light))),
+							h.span.attrs(sx(styles.dot, styles.dotLeft, styles.fill(t.color.accent.light))),
+							h.span.attrs(sx(styles.dot, styles.fill(t.color.accent.dark === t.color.app.dark ? t.color.raised.dark : t.color.app.dark))),
+						),
+						h.span.attrs(sx(styles.presetName)).children(p.label),
+					)
+			}),
+		)),
+
+		Section(h, "Colors", [
+			Group(h, `Grays · ${grays[spec.gray].label}`, h.div.attrs({ role: "group", "aria-label": "Gray family", ...sx(styles.grays) }).children(
+				GrayFamily.literals.map((gray) => {
+					const t = deriveTokens({ ...defaultSpec, gray })
+					return h.button.key(gray)
+						.attrs({
+							type: "button",
+							"aria-pressed": spec.gray === gray ? "true" : "false",
+							"aria-label": grays[gray].label,
+							title: grays[gray].label,
+							...sx(styles.grayChip, styles.grayFill(t.color.raised.light, t.color.muted.light), spec.gray === gray && styles.grayOn),
+						})
+						.on("click", M.PickedGray({ gray }))
+				}),
+			)),
+			Group(h, "Accent", [
+				SwatchButton(h, model, { _tag: "Accent" }, "Light", spec.accent),
+				Picker(h, model, { _tag: "Accent" }, spec.accent, [
+					...presets.filter((p) => p.id !== "contrast").map((p) => ({ color: p.spec.accent, name: `${p.label} accent` })),
+				]),
+				h.div.attrs(sx(styles.row)).children(
+					SwatchButton(h, model, { _tag: "AccentDark" }, "Dark", tokens.color.accent.dark, spec.accentDark === null && !overridden("accent", "dark") ? "Auto" : undefined),
+					spec.accentDark === null && !overridden("accent", "dark")
+						? null
+						: h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", M.ClickedAutoDarkAccent()).children("Auto"),
+				),
+				Picker(h, model, { _tag: "AccentDark" }, tokens.color.accent.dark, scaleSteps.map((s) => ({ color: s.hex, name: `Accent ${s.step}` }))),
+				h.div.attrs({ role: "img", "aria-label": "Accent scale, from tint to shade", ...sx(styles.scale) }).children(
+					scaleSteps.map((s) => h.span.key(String(s.step)).attrs({ title: `${s.step} · ${s.hex}`, ...sx(styles.scaleStep, styles.fill(s.hex)) })),
+				),
+				h.div.attrs(sx(styles.badges)).children(
+					accentChecks.flatMap((r) => [
+						h.span.key(`${r.check.id}-${r.mode}-label`).children(`${r.check.id === "accent-panel" ? "Links" : "Button text"} · ${r.mode}`),
+						h.span.key(`${r.check.id}-${r.mode}-ratio`).attrs(sx(styles.ratio)).children(formatRatio(r.ratio)),
+						h.span.key(`${r.check.id}-${r.mode}-level`).children(LevelBadge(h, r.ratio, r.check.need)),
+					]),
+				),
+			]),
+			Group(h, "Status", StatusKey.literals.map((key) => {
+				const target: ColorTarget = { _tag: "Status", key }
+				return h.div.key(key).attrs(sx(styles.group)).children(
+					h.div.attrs(sx(styles.row)).children(
+						SwatchButton(h, model, target, statusLabels[key], spec.status[key] ?? tokens.color[key].light, spec.status[key] === null ? undefined : `dark ${tokens.color[key].dark}`),
+						spec.status[key] === null ? null : h.button.attrs({ type: "button", "aria-label": `Reset ${statusLabels[key]}`, ...sx(styles.link) }).on("click", M.ClickedResetStatus({ key })).children("Reset"),
+					),
+					Picker(h, model, target, spec.status[key] ?? tokens.color[key].light),
+				)
+			})),
+			h.div.attrs(sx(styles.group)).children(
+				h.div.attrs(sx(styles.between)).children(
+					h.p.attrs(sx(styles.groupLabel)).children("Light and dark separately"),
+					h.button.attrs({ type: "button", "aria-expanded": model.modes ? "true" : "false", "aria-controls": "theme-modes", ...sx(styles.link) })
+						.on("click", M.ToggledModes())
+						.children(model.modes ? "Hide" : spec.overrides.length > 0 ? `Show (${spec.overrides.length} set)` : "Show"),
+				),
+				model.modes
+					? h.div.attrs({ id: "theme-modes", ...sx(styles.group) }).children(
+						h.div.attrs(sx(styles.modesTable)).children(
+							h.span.attrs({ "aria-hidden": "true" }),
+							h.span.attrs(sx(styles.modeHead)).children("Light"),
+							h.span.attrs(sx(styles.modeHead)).children("Dark"),
+							modeTokens.flatMap(({ token, label }) => [
+								h.span.key(`${token}-label`).children(label),
+								...Mode.literals.map((mode) => {
+									const target: ColorTarget = { _tag: "Token", token, mode }
+									const set = overridden(token, mode)
+									return h.button.key(`${token}-${mode}`)
+										.attrs({
+											type: "button",
+											"aria-label": `${label}, ${mode}: ${tokens.color[token][mode]}${set ? ", set by hand" : ""}. Edit`,
+											"aria-expanded": sameTarget(model.editing, target) ? "true" : "false",
+											...sx(styles.modeCell, styles.fill(tokens.color[token][mode]), sameTarget(model.editing, target) && styles.modeCellOpen),
+										})
+										.on("click", M.ClickedColor({ target }))
+										.children(set ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.modeSet) }) : null)
+								}),
+							]),
+						),
+						model.editing?._tag === "Token"
+							? h.div.attrs(sx(styles.group)).children(
+								h.div.attrs(sx(styles.between)).children(
+									h.span.attrs(sx(styles.small)).children(`${modeTokens.find((t) => t.token === (model.editing as { token: ColorToken }).token)?.label ?? ""} · ${model.editing.mode}`),
+									overridden(model.editing.token, model.editing.mode)
+										? h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", M.ClickedResetToken({ token: model.editing.token, mode: model.editing.mode })).children("Reset")
+										: null,
+								),
+								Picker(h, model, model.editing, tokens.color[model.editing.token][model.editing.mode]),
+							)
+							: null,
+					)
+					: null,
+			),
+		]),
+
+		Section(h, "Shape", [
+			h.div.attrs(sx(styles.between)).children(
+				h.div.attrs(sx(styles.group)).children(
+					h.p.attrs(sx(styles.groupLabel)).children("Radius"),
+					scrubber("radius", "R", "Radius"),
+				),
+				h.div.attrs({ "aria-hidden": "true", ...sx(styles.radii) }).children(
+					(["sm", "md", "lg", "xl"] as const).map((size) =>
+						h.span.key(size).attrs(sx(styles.radiusSample, styles.rounded(tokens.radius[size]))),
+					),
+				),
+			),
+			slider("border", "Border strength", percent, [{ value: 100 }]),
+			slider("shadow", "Shadows", (n) => (n === 0 ? "None" : percent(n)), [{ value: 100 }]),
+		]),
+
+		Section(h, "Type", [
+			h.div.attrs(sx(styles.group)).children(
+				h.label.attrs({ for: "theme-font", ...sx(styles.groupLabel) }).children("Font"),
+				Select(h).attrs({ id: "theme-font", value: spec.font }).on("change", ({ value }) => M.PickedFont({ font: value })).children(
+					(["System", "Open fonts"] as const).map((group) =>
+						h.optgroup.key(group).attrs({ label: group }).children(
+							FontChoice.literals.filter((f) => fonts[f].group === group).map((f) =>
+								h.option.key(f).attrs({ value: f, selected: spec.font === f ? "" : undefined }).children(fonts[f].label),
+							),
+						),
+					),
+				),
+			),
+			h.div.attrs(sx(styles.between)).children(
+				h.div.attrs(sx(styles.group)).children(
+					h.p.attrs(sx(styles.groupLabel)).children("Body size"),
+					scrubber("baseSize", "T", "Body text size"),
+				),
+				h.span.attrs(sx(styles.small)).children(`Headings ${tokens.font.xl} and ${tokens.font.xxl}`),
+			),
+			slider("scale", "Size contrast", percent, [{ value: 100 }]),
+		]),
+
+		Section(h, "Density", slider("density", "Spacing", percent, [{ value: 85, label: "Compact" }, { value: 100 }, { value: 115, label: "Roomy" }])),
+
+		Section(h, "Contrast", [
+			h.p.ref(ContrastSummary).attrs({ role: "status", tabindex: "-1", ...sx(styles.summary) }).children(
+				failing.length === 0
+					? [Badge(h, { tone: "success", size: "sm" }).children("AA"), `All ${report.length} checks pass in light and dark.`]
+					: [Badge(h, { tone: "danger", size: "sm" }).children(String(failing.length)), `${failing.length} of ${report.length} checks fail.`],
+			),
+			fixable.length > 1
+				? Button(h, { size: "sm", emphasis: "outline" }).on("click", M.ClickedFixAll()).children(`Fix all ${fixable.length}`)
+				: null,
+			h.ul.attrs({ "aria-label": model.allChecks ? "Every check" : "Failing checks", ...sx(styles.report) }).children(
+				(model.allChecks ? report : failing).map((r) => CheckRow(h, r)),
+			),
+			h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", M.ToggledAllChecks()).children(model.allChecks ? "Show failing checks only" : `Show all ${report.length} checks`),
+		]),
+	)
+}
+
+const History = (h: H, model: ThemeEditorModel) =>
+	h.div.attrs(sx(styles.history)).children(
+		h.button.attrs({ type: "button", "aria-label": "Undo", title: "Undo", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
+			.disabled(model.undo.length === 0).on("click", M.RequestedUndo()).children(Icon(h, "undo", 15)),
+		h.button.attrs({ type: "button", "aria-label": "Redo", title: "Redo", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
+			.disabled(model.redo.length === 0).on("click", M.RequestedRedo()).children(Icon(h, "redo", 15)),
+		h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+			.disabled(sameSpec(model.spec, defaultSpec)).on("click", M.ClickedReset()).children("Reset"),
+	)
+
+const ExportButtons = (h: H) => [
+	Button(h, { emphasis: "outline" }).on("click", M.ClickedCopyLink()).children(Icon(h, "link", 15), "Copy link"),
+	Button(h, { tone: "primary" }).attrs({ "aria-haspopup": "dialog" }).on("click", M.ClickedExport()).children("Export"),
+]
+
+const ExportDialog = (h: H, model: ThemeEditorModel, tokens: Tokens) => {
+	const code = encodeSpec(model.spec)
+	const link = `https://uicontext.com/themes?theme=${code}`
+	const file = styleXFile(model.spec, tokens, link)
+	const item = registryItem(file)
+	const download = (name: string, text: string, kind: string, label: string) =>
+		Button(h, { size: "sm", emphasis: "outline" }).on("click", M.ClickedDownload({ name, text, kind })).children(Icon(h, "download", 14), label)
+	return Dialog(h, {
+		open: model.exporting,
+		onClose: M.RequestedCloseExport(),
+		labelledBy: "theme-export-title",
+		describedBy: "theme-export-description",
+		size: "lg",
+		children: [
+			DialogHeader(h, {
+				title: "Export theme",
+				titleId: "theme-export-title",
+				description: "Every token in light and dark, ready for your app.",
+				descriptionId: "theme-export-description",
+			}),
+			h.div.attrs(sx(styles.exportFrame)).children(Tabs(h, {
+				label: "Export as",
+				value: model.exportTab,
+				items: [
+					{ value: "stylex", label: "StyleX theme" },
+					{ value: "source", label: "Token source" },
+					{ value: "install", label: "Install" },
+				],
+				onSelect: (tab) => M.PickedExportTab({ tab }),
+				panel: (tab) =>
+					h.div.attrs(sx(styles.exportBody)).children(
+						tab === "stylex"
+							? [
+								h.div.attrs(sx(styles.between)).children(
+									h.p.attrs(sx(styles.exportLead)).children(
+										"Save as ", h.code.attrs(sx(styles.code)).children(themeFileName), " beside ", h.code.attrs(sx(styles.code)).children("tokens.stylex.ts"), ", then apply ", h.code.attrs(sx(styles.code)).children("theme"), " to your app’s root.",
+									),
+									download(themeFileName, file, "text/typescript", "Download"),
+								),
+								CodeBlock(h, { key: "stylex", props: { source: file, label: themeFileName, numbered: true, fold: 0 } }),
+							]
+							: tab === "source"
+							? [
+								h.p.attrs(sx(styles.exportLead)).children("Maintaining a fork of the token set? Add this to tokens/source.ts and run bun run tokens to regenerate the themes and the design-token JSON."),
+								CodeBlock(h, { key: "source", props: { source: sourceEntry(tokens), label: "tokens/source.ts entry", fold: 0 } }),
+							]
+							: h.ol.attrs(sx(styles.steps)).children(
+								h.li.attrs(sx(styles.step)).children(
+									h.span.children("Download the theme as a registry item."),
+									h.div.children(download(registryFileName, item, "application/json", registryFileName)),
+								),
+								h.li.attrs(sx(styles.step)).children(
+									h.span.children("From your app’s folder, add the token set and the theme. The theme lands beside the tokens."),
+									CodeBlock(h, { key: "install", props: { source: installCommand, label: "install command", lang: "sh", fold: 0 } }),
+								),
+								h.li.attrs(sx(styles.step)).children(
+									h.span.children("Apply it to the element your app renders into."),
+									CodeBlock(h, { key: "apply", props: { source: `import { theme } from "./ui/uicontext/components/theme.stylex.ts"\n\nh.div.attrs(sx(...theme)).children(app)`, label: "apply the theme", fold: 0 } }),
+								),
+								h.li.attrs(sx(styles.step)).children(
+									h.span.children("Share or reopen it from this link."),
+									CodeBlock(h, { key: "link", props: { source: link, label: "theme link", lang: "sh", fold: 0 } }),
+								),
+							),
+					),
+			})),
+		],
+	})
+}
+
+export const ThemeEditor = ThemeEditorDef.make({
+	init: () => initialModel,
+	// ⌘Z and ⌘⇧Z (Ctrl elsewhere) undo and redo, except while typing, where they edit the text
+	subscriptions: () => [
+		HtmlSubscription.onDocument("keydown", ({ key, meta, ctrl, shift, alt, editable, composing }) => {
+			if (editable || composing || alt || !(meta || ctrl)) return undefined
+			if (key.toLowerCase() === "z") return shift ? M.RequestedRedo() : M.RequestedUndo()
+			return ctrl && !meta && key.toLowerCase() === "y" ? M.RequestedRedo() : undefined
+		}),
+	],
+	update: ($, message: ThemeEditorMessage) => {
+		const model = $.model
+		const commit = (next: ThemeSpec, extra: Partial<ThemeEditorModel> = {}) => {
+			const result = committed(model, next)
+			const step = $.set({ ...result.model, ...extra })
+			return result.saved ? step.run(save(next)) : step
+		}
+		const change = (next: ThemeSpec, isLive: boolean) => (isLive ? moved(model, next) : commit(next))
+		const notify = (base: ThemeEditorModel, text: string) => {
+			const { model: next, id } = noticed(base, text)
+			return $.set(next).run(WaitBeforeClearNotice.make({ id }))
+		}
+		switch (message._tag) {
+			case "PickedPreset": {
+				const found = presets.find((p) => p.id === message.preset)
+				if (found === undefined || sameSpec(found.spec, model.spec)) return model
+				const result = committed(model, found.spec)
+				const { model: next, id } = noticed({ ...result.model, editing: null }, `${found.label} applied. Undo to go back.`)
+				return $.set(next).run(save(found.spec)).run(WaitBeforeClearNotice.make({ id }))
+			}
+			case "PickedGray": return commit({ ...model.spec, gray: message.gray })
+			case "PickedFont":
+				return Option.match(Schema.decodeUnknownOption(FontChoice)(message.font), {
+					onNone: () => model,
+					onSome: (choice) => commit({ ...model.spec, font: choice }),
+				})
+			case "ClickedColor": return { ...model, editing: sameTarget(model.editing, message.target) ? null : message.target }
+			case "RequestedPickerColor": {
+				const hex = normalizeHex(message.color.slice(0, 7))
+				return hex === null ? model : change(applyColor(model.spec, message.target, hex), message.live)
+			}
+			case "ClickedAutoDarkAccent": return commit({ ...withoutOverride(model.spec, "accent", "dark"), accentDark: null })
+			case "ClickedResetStatus": return commit({ ...model.spec, status: { ...model.spec.status, [message.key]: null } })
+			case "ClickedResetToken": return commit(withoutOverride(model.spec, message.token, message.mode))
+			case "MovedSlider": return moved(model, { ...model.spec, [message.field]: clampField(message.field, message.value) })
+			case "CommittedSlider": return commit({ ...model.spec, [message.field]: clampField(message.field, message.value) })
+			case "RequestedScrubberValue": return change({ ...model.spec, [message.field]: clampField(message.field, message.value) }, message.live)
+			case "ClickedFix": return commit(applyColor(model.spec, { _tag: "Token", token: message.token, mode: message.mode }, message.value)).run(focusSummary)
+			case "ClickedFixAll": return commit(fixedAll(model.spec)).run(focusSummary)
+			case "ToggledAllChecks": return { ...model, allChecks: !model.allChecks }
+			case "ToggledModes": return { ...model, modes: !model.modes, editing: model.editing?._tag === "Token" ? null : model.editing }
+			case "RequestedUndo": {
+				const previous = model.undo.at(-1)
+				if (previous === undefined) return model
+				return $.set({ ...model, spec: previous, before: null, undo: model.undo.slice(0, -1), redo: [...model.redo, model.spec] }).run(save(previous))
+			}
+			case "RequestedRedo": {
+				const next = model.redo.at(-1)
+				if (next === undefined) return model
+				return $.set({ ...model, spec: next, before: null, redo: model.redo.slice(0, -1), undo: [...model.undo, model.spec] }).run(save(next))
+			}
+			case "ClickedReset": return commit(defaultSpec, { editing: null })
+			case "PickedView": return { ...model, view: message.view }
+			case "ChangedLayout": return { ...model, narrow: message.narrow, sheet: message.narrow && model.sheet }
+			case "RequestedOpenSheet": return { ...model, sheet: true }
+			case "RequestedCloseSheet": return { ...model, sheet: false, editing: null }
+			case "ClickedExport": return { ...model, exporting: true, sheet: false }
+			case "RequestedCloseExport": return { ...model, exporting: false }
+			case "PickedExportTab": return { ...model, exportTab: message.tab }
+			case "ClickedCopyLink": return $.run(CopyLink.make({ code: encodeSpec(model.spec) }))
+			case "CompletedCopyLink":
+				return notify(model, message.copied ? "Link copied. It opens this theme." : "Couldn’t copy. Copy the address bar instead.")
+			case "ClickedDownload": return $.run(DownloadFile.make({ name: message.name, text: message.text, kind: message.kind }).pipe(Command.asNoop))
+			case "LoadedSavedTheme":
+				return Option.match(decodeSpec(message.code), {
+					onNone: () => (message.from === "link" ? notify(model, "That theme link is broken. Showing the default theme.") : model),
+					onSome: (spec) => $.set({ ...model, spec, undo: [], redo: [], before: null }).run(save(spec)),
+				})
+			case "CompletedNoticeDelay": return model.notice?.id === message.id ? { ...model, notice: null } : model
+		}
+	},
+	view: (h, model) => {
+		const tokens = deriveTokens(model.spec)
+		const report = contrastReport(tokens)
+		const vars = customProperties(tokens)
+		const href = fonts[model.spec.font].href
+		const notice = h.p.attrs({ role: "status", "aria-live": "polite", ...sx(styles.notice) }).children(model.notice?.text ?? "")
+		const stage = (mode: "light" | "dark") =>
+			h.div.key(mode).attrs(sx(styles.stageWrap, model.view !== "both" && model.view !== mode && styles.hidden)).children(
+				h.h2.attrs(sx(styles.stageLabel)).children(mode === "light" ? "Light" : "Dark"),
+				h.div
+					.attrs({ "data-theme-stage": mode, ...sx(scheme[mode], styles.stage) })
+					.onMount(ApplyTheme({ vars, href }))
+					.children(ThemeGallery(h, { key: mode, props: { scheme: mode } })),
+			)
+		return h.div.attrs(sx(styles.page)).onMount(WatchLayout({})).children(
+			model.narrow
+				? null
+				: h.aside.attrs({ "aria-label": "Theme controls", ...sx(styles.aside) }).children(
+					h.div.attrs(sx(styles.asideHead)).children(h.h2.attrs(sx(styles.asideTitle)).children("Customize"), History(h, model)),
+					h.div.attrs(sx(styles.scroll)).children(Controls(h, model, tokens, report)),
+					h.div.attrs(sx(styles.footer)).children(ExportButtons(h), notice),
+				),
+			h.div.attrs(sx(styles.main)).children(
+				h.div.attrs(sx(styles.intro)).children(
+					h.div.onMount(ReadSavedTheme({})).children(
+						h.h1.attrs(sx(styles.title)).children("Themes"),
+						h.p.attrs(sx(styles.lede)).children("Pick a preset, then set your brand’s colors, type and shape. Every screen below follows, in light and dark. Export a StyleX theme when it looks right."),
+					),
+					SegmentedControl(h, {
+						key: "view",
+						label: "Preview",
+						size: "sm",
+						value: model.view,
+						options: [
+							{ value: "both", label: "Both" },
+							{ value: "light", label: "Light" },
+							{ value: "dark", label: "Dark" },
+						],
+						onPick: (value) => M.PickedView({ view: value === "light" || value === "dark" ? value : "both" }),
+					}),
+				),
+				h.div.attrs(sx(styles.stagesFrame)).children(
+					h.div.attrs(sx(styles.stages, model.view === "both" ? styles.stagesBoth : styles.stagesOne)).children(stage("light"), stage("dark")),
+				),
+			),
+			h.div.attrs(sx(styles.bar)).children(
+				model.narrow
+					? Sheet(h, {
+						key: "controls",
+						open: model.sheet,
+						side: "bottom",
+						title: "Customize theme",
+						onRequestedOpen: M.RequestedOpenSheet(),
+						onRequestedClose: M.RequestedCloseSheet(),
+						trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle({ tone: "primary" }))).children("Customize"),
+						children: [History(h, model), Controls(h, model, tokens, report, true), notice],
+						footer: ExportButtons(h),
+						style: styles.sheet,
+					})
+					: Button(h, { tone: "primary" }).disabled(true).children("Customize"),
+				Button(h, { emphasis: "outline" }).attrs({ "aria-haspopup": "dialog" }).on("click", M.ClickedExport()).children("Export"),
+				model.narrow && !model.sheet ? notice : null,
+			),
+			ExportDialog(h, model, tokens),
+		)
+	},
+})

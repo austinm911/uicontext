@@ -123,6 +123,15 @@ export const pageAt = (path: string): Page => {
 				kind: "doc",
 				index: true,
 			}
+		case "themes":
+			return {
+				title: "Theme editor",
+				description: "Make UiContext match your brand: set colors, type, radius, density and shadows over real screens in light and dark, check contrast, then export a StyleX theme.",
+				path: "/themes",
+				crumbs: [{ name: "Themes", path: "/themes" }],
+				kind: "doc",
+				index: true,
+			}
 		case "blocks":
 			return {
 				title: "Effect UI blocks and app templates",
@@ -154,6 +163,7 @@ export const allPaths: ReadonlyArray<string> = [
 	"/docs/components",
 	...componentEntries.map(([slug]) => `/docs/components/${slug}`),
 	"/blocks",
+	"/themes",
 	...[...Object.keys(starters), ...Object.keys(blocks)].flatMap((slug) => [`/blocks/${slug}`, `/blocks/${slug}/preview`]),
 ]
 
@@ -194,6 +204,7 @@ export const llmsTxt = () => {
 		link("Build AI interfaces", "/docs/ai-interfaces", pageAt("/docs/ai-interfaces").description),
 		link("Components", "/docs/components", pageAt("/docs/components").description),
 		link("Blocks", "/blocks", pageAt("/blocks").description),
+		link("Theme editor", "/themes", pageAt("/themes").description),
 		"",
 		...Object.entries(catalog).flatMap(([group, entries]) => [
 			`## Components: ${group}`,
