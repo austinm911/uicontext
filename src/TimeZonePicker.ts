@@ -108,7 +108,7 @@ const styles = stylex.create({
 	},
 	city: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm, fontWeight: 500 },
 	name: { gridColumn: "1", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.xs, color: color.muted },
-	itemOffset: { gridColumn: "2", gridRowStart: 1, gridRowEnd: "span 2", fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", textAlign: "end" },
+	itemOffset: { gridColumn: "2", gridRowStart: "1", gridRowEnd: "span 2", fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", textAlign: "end" },
 	empty: { paddingBlock: { default: space.lg, ":empty": 0 }, paddingInline: space.lg, fontSize: font.sm, color: color.muted },
 	description: { margin: 0, color: color.muted, fontSize: font.sm },
 })
