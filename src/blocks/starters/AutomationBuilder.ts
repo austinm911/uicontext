@@ -115,7 +115,7 @@ export const AutomationBuilder = Html.component({
 							fields: active.event === "" ? [] : [{ id: "mapping", label: active.kind === "trigger" ? "Form" : active.app === "chat" ? "Channel" : "Email",
 								kind: "text", value: active.mapping, required: true }],
 							data: active.kind === "action" ? [{ step: "form", label: "1. New form submission", fields: [{ path: "email", label: "Email", sample: "iris@morrow.example" }] }] : [],
-							test: active.tested ? { state: "passed", output: '{ "sample": true }' } : { state: "untested", note: "Uses sample data in this starter." },
+							test: active.tested ? { status: "succeeded", output: '{ "sample": true }' } : { note: "Uses sample data in this starter." },
 						}, onEmit: {
 							RequestedApp: (event) => Message.ChoseApp(event), RequestedEvent: (event) => Message.ChoseEvent(event),
 							RequestedField: ({ id, value }) => Message.Mapped({ id, value }), RequestedTest: (event) => Message.TestedStep(event),

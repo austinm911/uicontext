@@ -10,6 +10,7 @@ import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { PaneSwitcher } from "./Shell.ts"
 import { Empty, Skeleton } from "./States.ts"
 import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
+import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 
 // K-SKILLS: a library of reusable skills (playbooks, plugins): list them by scope, read and edit one,
 // publish it to others and sync later edits, turn it on per agent, make it a default, accept a draft
@@ -69,8 +70,11 @@ export const SkillLibraryProps = Schema.Struct({
 		description: Schema.String,
 	})),
 	empty: Schema.optional(Schema.Struct({ title: Schema.String, hint: Schema.optionalKey(Schema.String) })),
-	pending: Schema.optional(Schema.NullOr(Schema.Struct({ action: Schema.String, skill: Schema.optional(Schema.String) }))),
-	refusal: Schema.optional(Schema.NullOr(Notice)),
+	/**
+	 * the app's answer to the request in flight. Its request is the action, and the skill's id after a
+	 * colon when it's about one skill: "save", "delete:notes" (see `skillRequest`).
+	 */
+	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	agentId: Schema.optional(Schema.String),
 })
 export type SkillLibraryProps = typeof SkillLibraryProps.Type
@@ -133,7 +137,10 @@ export const SkillLibraryEvents = UiSchema.TaggedEnum({
 	RequestedDelete: { id: Schema.String, skill: Schema.String },
 })
 
-const idle = (p: SkillLibraryProps) => (p.pending ?? null) === null
+/** The request id of `action` on one skill, as the library's `outcome` names it: "delete:notes". */
+export const skillRequest = (action: string, skill: string) => `${action}:${skill}`
+
+const idle = (p: SkillLibraryProps) => pendingOf(p.outcome) === null
 const skillOf = (p: SkillLibraryProps, id: string) => p.skills.find((s) => s.id === id)
 const full = (p: SkillLibraryProps) => p.limit !== undefined && p.limit.used >= p.limit.max
 /** May this person do `action` to this skill now? */
@@ -176,8 +183,7 @@ const SkillLibraryAgent = Agent.contract({
 			more: Schema.Number,
 			limit: Schema.NullOr(Schema.String),
 			editing: Schema.NullOr(Schema.Struct({ id: Schema.NullOr(Schema.String), name: Schema.String, missing: Schema.Array(Schema.String) })),
-			pending: Schema.NullOr(Schema.String),
-			refusal: Schema.NullOr(Schema.String),
+			outcome: Schema.NullOr(Outcome),
 		}),
 		from: (m: SkillLibraryModel, p: SkillLibraryProps) => ({
 			scope: p.scope ?? null,
@@ -198,8 +204,7 @@ const SkillLibraryAgent = Agent.contract({
 			more: Math.max(0, p.skills.length - 20),
 			limit: p.limit === undefined ? null : `${p.limit.used} of ${p.limit.max}`,
 			editing: m.editing === null ? null : { id: m.editing.id, name: m.editing.name, missing: missing(m.editing) },
-			pending: p.pending?.action ?? null,
-			refusal: p.refusal?.text ?? null,
+			outcome: p.outcome ?? null,
 		}),
 	},
 	choices: (_m: SkillLibraryModel, p: SkillLibraryProps) => [
@@ -445,8 +450,8 @@ export const SkillLibrary = Html.component({
 		const p = h.props
 		const noun = p.noun ?? "skill"
 		const deleteLabel = p.deleteCopy?.label ?? "Delete"
-		const pending = p.pending ?? null
-		const busy = (action: string, skill: string) => pending?.action === action && pending.skill === skill
+		const pending = pendingOf(p.outcome)
+		const busy = (action: string, skill: string) => pending === skillRequest(action, skill)
 		const deleting = model.deleting === null ? undefined : skillOf(p, model.deleting)
 		const editor = (d: Draft) => {
 			const lacking = missing(d)
@@ -494,7 +499,7 @@ export const SkillLibrary = Html.component({
 						.children(
 							Button(h, { size: "sm", tone: "primary", type: "submit" })
 								.disabled(!idle(p))
-								.children(pending?.action === "save" ? "Saving…" : "Save"),
+								.children(pending === "save" ? "Saving…" : "Save"),
 							Button(h, { size: "sm", emphasis: "ghost" }).on("click", SkillLibraryMessage.ClickedCancelEdit()).children("Cancel"),
 						),
 				)
@@ -626,7 +631,7 @@ export const SkillLibrary = Html.component({
 						onSelect: (scope) => SkillLibraryMessage.ChoseScope({ scope }),
 					}),
 				),
-			(p.refusal ?? null) !== null && h.div.key("refusal").children(NoticeView(h, p.refusal ?? { tone: "danger", text: "" })),
+			refusalOf(p.outcome) !== null && h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
 			full(p) &&
 				h.div.key("full").children(NoticeView(h, { tone: "warning", text: `You've reached the limit of ${p.limit?.max} ${noun}s. ${deleteLabel} one to add another.` })),
 			model.editing !== null && model.editing.id === null && h.div.key("new").children(editor(model.editing)),

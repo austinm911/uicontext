@@ -8,6 +8,7 @@ import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { ConfirmDialog, formatDateTime, NoticeView, StatusBadge } from "./Status.ts"
+import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 
 // K-COMPUTER: watch an agent's computer or browser as it works. The screen is native media: an <img>
 // (an MJPEG stream, or the latest frame the app has), a <video> (a recording), or an <iframe> (an
@@ -17,7 +18,8 @@ import { ConfirmDialog, formatDateTime, NoticeView, StatusBadge } from "./Status
 // machine's own actions (update, reset), where the product has them.
 //
 // The app owns the machine: every change is an event, and the result comes back through props
-// (`pending` while in flight, `refusal` when refused).
+// as an `outcome` whose request is the action ("take", "return", "record", or a machine action's id):
+// pending while in flight, refused with the reason.
 
 export const ComputerSource = Schema.Union([
 	/** a live MJPEG stream or the latest frame (a URL, or a blob: or data: URL) */
@@ -29,6 +31,8 @@ export const ComputerSource = Schema.Union([
 ])
 export type ComputerSource = typeof ComputerSource.Type
 
+// The machine's own lifecycle (booting, live, asleep, offline...), not the status of a run: the work it
+// does shows elsewhere with RunStatus, while this says whether there's a screen to watch.
 export const ComputerState = Schema.Literals([
 	/** no machine yet */
 	"unassigned",
@@ -100,8 +104,8 @@ export const ComputerViewProps = Schema.Struct({
 	aspect: Schema.optional(Schema.Literals(["16/9", "16/10", "4/3"])),
 	/** opens the live view on its own (a larger window) */
 	href: Schema.optional(Schema.String),
-	pending: Schema.optional(Schema.NullOr(Schema.String)),
-	refusal: Schema.optional(Schema.NullOr(Schema.String)),
+	/** the app's answer to the request in flight; its request is the action's id */
+	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	/** this view's id for agents; defaults to computer:<id> */
 	agentId: Schema.optional(Schema.String),
 })
@@ -135,7 +139,7 @@ export const ComputerViewEvents = UiSchema.TaggedEnum({
 	RequestedAction: { id: Schema.String, action: Schema.String },
 })
 
-const idle = (p: ComputerViewProps) => (p.pending ?? null) === null
+const idle = (p: ComputerViewProps) => pendingOf(p.outcome) === null
 const running = (p: ComputerViewProps) => p.state === "live" || p.state === "idle"
 const canTake = (p: ComputerViewProps) =>
 	p.can.includes("take") && idle(p) && running(p) && (p.control === "offered" || p.control === "agent")
@@ -166,8 +170,7 @@ const ComputerViewAgent = Agent.contract({
 			control: Schema.String,
 			controlNote: Schema.NullOr(Schema.String),
 			recording: Schema.NullOr(Schema.String),
-			pending: Schema.NullOr(Schema.String),
-			refusal: Schema.NullOr(Schema.String),
+			outcome: Schema.NullOr(Outcome),
 		}),
 		from: (_m, p) => ({
 			state: p.stateLabel ?? p.state,
@@ -177,8 +180,7 @@ const ComputerViewAgent = Agent.contract({
 			control: p.control,
 			controlNote: p.controlNote ?? null,
 			recording: p.recording?.state ?? null,
-			pending: p.pending ?? null,
-			refusal: p.refusal ?? null,
+			outcome: p.outcome ?? null,
 		}),
 	},
 	choices: (_m: ComputerViewModel, p: ComputerViewProps) =>
@@ -419,7 +421,7 @@ export const ComputerView = Html.component({
 	},
 	view: (h, model) => {
 		const p = h.props
-		const pending = p.pending ?? null
+		const pending = pendingOf(p.outcome)
 		const source = p.source ?? null
 		const titleId = `computer-${p.id}-title`
 		const state = stateWords[p.state]
@@ -523,8 +525,8 @@ export const ComputerView = Html.component({
 					p.href !== undefined && h.a.attrs({ href: p.href, target: "_blank", rel: "noopener", ...sx(styles.link) }).children("Open"),
 				),
 			),
-			(p.refusal ?? null) !== null &&
-				h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: p.refusal ?? "" })),
+			refusalOf(p.outcome) !== null &&
+				h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
 			h.div
 				.key("window")
 				.attrs(

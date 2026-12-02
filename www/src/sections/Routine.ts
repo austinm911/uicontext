@@ -124,9 +124,9 @@ export const RoutineSection = Html.component({
 									lastResults:
 										r.id === "digest"
 											? [
-													{ id: "d3", at: "2026-11-29T09:00:00Z", outcome: "succeeded", href: "#run-d3" },
-													{ id: "d2", at: "2026-11-28T09:00:00Z", outcome: "failed", reason: "Timed out" },
-													{ id: "d1", at: "2026-11-27T09:00:00Z", outcome: "skipped", reason: "Paused" },
+													{ id: "d3", at: "2026-11-29T09:00:00Z", status: "succeeded", href: "#run-d3" },
+													{ id: "d2", at: "2026-11-28T09:00:00Z", status: "failed", reason: "Timed out" },
+													{ id: "d1", at: "2026-11-27T09:00:00Z", status: "skipped", reason: "Paused" },
 												]
 											: [],
 									can:

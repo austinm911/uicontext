@@ -8,6 +8,9 @@ import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Tone } from "../variants.ts"
+import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
+import { Can } from "../domain/Permission.ts"
+import { RunStatus } from "../domain/Run.ts"
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
 import { Tip } from "../Tip.ts"
 import { Skeleton } from "./States.ts"
@@ -22,17 +25,21 @@ import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
 // The app owns the workflow: selecting, adding, moving and removing are events; the steps come back
 // through props.
 
-export const CanvasStepStatus = Schema.Literals([
-	"ready",
-	/** needs setup before it can run */
-	"attention",
-	"error",
-	"running",
-	"succeeded",
-	"failed",
-	"skipped",
-])
+/**
+ * Whether a step is set up to run. Setup is a step's configuration, not an execution, so it has its
+ * own words: ready, attention (needs setup before it can run) and error (its setup broke, such as an
+ * expired account).
+ */
+export const CanvasStepSetup = Schema.Literals(["ready", "attention", "error"])
+export type CanvasStepSetup = typeof CanvasStepSetup.Type
+
+/** A step shows either its setup or, after a test or a run, its RunStatus. */
+export const CanvasStepStatus = Schema.Literals([...CanvasStepSetup.literals, ...RunStatus.literals])
 export type CanvasStepStatus = typeof CanvasStepStatus.Type
+
+/** What can be done to one step; absent allows both. */
+export const CanvasStepAction = Schema.Literals(["move", "remove"])
+export type CanvasStepAction = typeof CanvasStepAction.Type
 
 export interface CanvasStep {
 	readonly id: string
@@ -47,10 +54,11 @@ export interface CanvasStep {
 	readonly status?: CanvasStepStatus | undefined
 	/** why it needs attention or failed: "Choose an account" */
 	readonly statusText?: string | undefined
-	/** Set false to prevent moving this step. Siblings may still move across its position. */
-	readonly canMove?: boolean | undefined
-	/** Set false to prevent removing this step directly. */
-	readonly canRemove?: boolean | undefined
+	/**
+	 * What may be done to this step: leave "move" out to keep it in place (siblings may still move
+	 * across its position), "remove" out to prevent removing it directly. Absent allows both.
+	 */
+	readonly can?: ReadonlyArray<CanvasStepAction> | undefined
 	/** a mark that it changed: { tone: "info", label: "Edited by the assistant" } */
 	readonly badge?: { readonly tone: Tone; readonly label: string } | undefined
 	/** a paths step's branches */
@@ -72,8 +80,7 @@ export const CanvasStep: Schema.Codec<CanvasStep> = Schema.Struct({
 	picture: Schema.optional(AgentPicture),
 	status: Schema.optional(CanvasStepStatus),
 	statusText: Schema.optional(Schema.String),
-	canMove: Schema.optional(Schema.Boolean),
-	canRemove: Schema.optional(Schema.Boolean),
+	can: Schema.optional(Can(CanvasStepAction.literals)),
 	badge: Schema.optional(Schema.Struct({ tone: Tone, label: Schema.String })),
 	paths: Schema.optional(Schema.Array(Schema.suspend((): Schema.Codec<CanvasPath> => CanvasPath))),
 })
@@ -98,8 +105,8 @@ export const WorkflowCanvasProps = Schema.Struct({
 	maxSteps: Schema.optional(Schema.Number),
 	/** why it can't be changed, with an action that opens it for editing: "Edit workflow" */
 	readOnly: Schema.optional(Schema.Struct({ notice: Notice, editLabel: Schema.optional(Schema.String) })),
-	pending: Schema.optional(Schema.NullOr(Schema.String)),
-	refusal: Schema.optional(Schema.NullOr(Schema.String)),
+	/** the app's answer to the request in flight; the request id is the action ("add", "move", "remove") */
+	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	agentId: Schema.optional(Schema.String),
 })
 export type WorkflowCanvasProps = typeof WorkflowCanvasProps.Type
@@ -139,13 +146,15 @@ const sequence = (p: WorkflowCanvasProps, path: string) =>
 	path === ROOT ? p.steps : allPaths(p.steps).find((x) => x.id === path)?.steps
 const stepOf = (p: WorkflowCanvasProps, id: string) => allSteps(p.steps).find((s) => s.id === id)
 
-const editable = (p: WorkflowCanvasProps) => p.readOnly === undefined && (p.pending ?? null) === null
+const stepAllows = (step: CanvasStep | undefined, action: CanvasStepAction) =>
+	step?.can === undefined || step.can.includes(action)
+const editable = (p: WorkflowCanvasProps) => p.readOnly === undefined && pendingOf(p.outcome) === null
 const full = (p: WorkflowCanvasProps) => p.maxSteps !== undefined && allSteps(p.steps).length >= p.maxSteps
 const canAdd = (p: WorkflowCanvasProps) => editable(p) && p.can.includes("add") && !full(p)
 const canMove = (p: WorkflowCanvasProps) => editable(p) && p.can.includes("move")
 const hasMoveSource = (steps: ReadonlyArray<CanvasStep>) =>
-	steps.length > 1 && steps.some((step) => step.canMove !== false)
-const allowsRemoval = (step: CanvasStep) => step.kind !== "trigger" && step.canRemove !== false
+	steps.length > 1 && steps.some((step) => stepAllows(step, "move"))
+const allowsRemoval = (step: CanvasStep) => step.kind !== "trigger" && stepAllows(step, "remove")
 const canRemove = (p: WorkflowCanvasProps, step: CanvasStep | undefined) =>
 	step !== undefined && allowsRemoval(step) && editable(p) && p.can.includes("remove")
 
@@ -161,7 +170,7 @@ const moveProblem = (p: WorkflowCanvasProps, path: string, from: number, to: num
 	if (!Number.isInteger(from) || !Number.isInteger(to) || from < first || to < first || from >= steps.length || to >= steps.length) {
 		return `Positions run from ${first} to ${steps.length - 1}${first === 1 ? "; the trigger stays first" : ""}.`
 	}
-	if (steps[from]?.canMove === false) return "This step can't be moved."
+	if (steps[from] !== undefined && !stepAllows(steps[from], "move")) return "This step can't be moved."
 	return from === to ? "The step is already there." : undefined
 }
 const addProblem = (p: WorkflowCanvasProps, path: string, index: number) => {
@@ -188,6 +197,10 @@ const statusTone: Record<CanvasStepStatus, Tone> = {
 	succeeded: "success",
 	failed: "danger",
 	skipped: "neutral",
+	queued: "neutral",
+	waiting: "warning",
+	stopped: "neutral",
+	refused: "danger",
 }
 const statusWords: Record<CanvasStepStatus, string> = {
 	ready: "Ready",
@@ -197,6 +210,10 @@ const statusWords: Record<CanvasStepStatus, string> = {
 	succeeded: "Succeeded",
 	failed: "Failed",
 	skipped: "Skipped",
+	queued: "Queued",
+	waiting: "Waiting",
+	stopped: "Stopped",
+	refused: "Refused",
 }
 
 const outline = (steps: ReadonlyArray<CanvasStep>, depth: number): ReadonlyArray<string> =>
@@ -217,8 +234,7 @@ const WorkflowCanvasAgent = Agent.contract({
 			more: Schema.Number,
 			selected: Schema.NullOr(Schema.String),
 			readOnly: Schema.NullOr(Schema.String),
-			pending: Schema.NullOr(Schema.String),
-			refusal: Schema.NullOr(Schema.String),
+			outcome: Schema.NullOr(Outcome),
 		}),
 		from: (_m: WorkflowCanvasModel, p: WorkflowCanvasProps) => {
 			const lines = outline(p.steps, 0)
@@ -227,8 +243,7 @@ const WorkflowCanvasAgent = Agent.contract({
 				more: Math.max(0, lines.length - 30),
 				selected: p.selected ?? null,
 				readOnly: p.readOnly?.notice.text ?? null,
-				pending: p.pending ?? null,
-				refusal: p.refusal ?? null,
+				outcome: p.outcome ?? null,
 			}
 		},
 	},
@@ -522,7 +537,7 @@ export const WorkflowCanvas = Html.component({
 			const label = `${kindWords[s.kind]} ${name(s)}${s.status === undefined ? "" : `, ${statusWords[s.status]}`}`
 			// Descendants such as images can start a native drag even on a non-draggable row.
 			const surface =
-				s.canMove === false
+				!stepAllows(s, "move")
 					? h.div.on("dragstart", () => undefined, blockedDrag)
 					: h.div
 			return surface
@@ -530,7 +545,7 @@ export const WorkflowCanvas = Html.component({
 					sx(
 						styles.card,
 						s.status === "attention" && styles.cardAttention,
-						(s.status === "error" || s.status === "failed") && styles.cardError,
+						(s.status === "error" || s.status === "failed" || s.status === "refused") && styles.cardError,
 						p.selected === s.id && styles.cardSelected,
 					),
 				)
@@ -620,7 +635,7 @@ export const WorkflowCanvas = Html.component({
 									...sortableSteps.map((s, i) => {
 										const item = sortable.item({ element: h.li, id: s.id })
 										// A locked row can still be a drop target for a sibling.
-										const row = s.canMove === false ? item.attr("draggable", "false") : item
+										const row = !stepAllows(s, "move") ? item.attr("draggable", "false") : item
 										return row
 											.attrs(
 												sx(
@@ -632,7 +647,7 @@ export const WorkflowCanvas = Html.component({
 											.children(
 												card(
 													s,
-													s.canMove !== false &&
+													stepAllows(s, "move") &&
 														p.can.includes("move") &&
 														p.readOnly === undefined &&
 														Tip(h, {
@@ -689,7 +704,7 @@ export const WorkflowCanvas = Html.component({
 					p.readOnly.editLabel !== undefined &&
 						Button(h, { size: "sm", tone: "primary" }).on("click", WorkflowCanvasMessage.ClickedEdit()).children(p.readOnly.editLabel),
 				),
-			(p.refusal ?? null) !== null && h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: p.refusal ?? "" })),
+			refusalOf(p.outcome) !== null && h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
 			full(p) && p.readOnly === undefined && h.div.key("full").children(NoticeView(h, { tone: "neutral", text: fullText ?? "" })),
 			h.div.key("board").attrs(sx(styles.board)).children(
 				p.steps.length === 0
@@ -705,7 +720,7 @@ export const WorkflowCanvas = Html.component({
 				open: confirming !== undefined,
 				title: `Remove ${confirming === undefined ? "this step" : `“${name(confirming)}”`}?`,
 				description:
-					confirming?.canRemove === false
+					confirming !== undefined && !stepAllows(confirming, "remove")
 						? "This step can no longer be removed."
 						: (confirming?.paths ?? []).length > 0
 							? "Its paths and every step in them are removed too. Steps after it move up."

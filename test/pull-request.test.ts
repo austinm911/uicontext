@@ -32,7 +32,7 @@ describe("PullRequestCard", () => {
 				s.send({ _tag: "ClickedReview" }).emitted(PullRequestCardEvents.RequestedReview({ id: "482" }))
 				const merged = yield* Story.make(PullRequestCard, { ...pr, state: "merged" })
 				merged.send({ _tag: "ClickedReview" })
-				const busy = yield* Story.make(PullRequestCard, { ...pr, pending: "review" })
+				const busy = yield* Story.make(PullRequestCard, { ...pr, outcome: { _tag: "Pending", request: "review" } })
 				busy.send({ _tag: "ClickedReview" })
 			}),
 		))

@@ -28,7 +28,7 @@ const props: StepConfiguratorProps = {
 		{ id: "sync", label: "Sync", kind: "boolean", value: "false" },
 	],
 	data: [{ step: "1", label: "1. Form", fields: [{ path: "email", label: "Email", sample: "grace@example.com" }] }],
-	test: { state: "untested", note: "Uses 1 task." },
+	test: { note: "Uses 1 task." },
 	can: ["test", "connect"],
 }
 

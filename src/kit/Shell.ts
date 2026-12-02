@@ -8,6 +8,7 @@ import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Empty, Skeleton } from "./States.ts"
 import { NoticeView, StatusBadge } from "./Status.ts"
+import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 
 // K-SHELL-PANE: a session's workspace as panes: the shell's output (`Terminal`), the files
 // (`FileTree`), one file (`FileEditor`), and a switcher between panes (`PaneSwitcher`).
@@ -376,8 +377,8 @@ export const FileEditorProps = Schema.Struct({
 	/** "Save", "Save draft"; leave `can` without "save" to hide it */
 	saveLabel: Schema.optional(Schema.String),
 	can: Schema.Array(Schema.Literals(["save"])),
-	pending: Schema.optional(Schema.NullOr(Schema.Literals(["save"]))),
-	refusal: Schema.optional(Schema.NullOr(Schema.String)),
+	/** the app's answer to the request in flight; its request is the action's id */
+	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	agentId: Schema.optional(Schema.String),
 })
 export type FileEditorProps = typeof FileEditorProps.Type
@@ -406,10 +407,10 @@ export const FileEditorEvents = UiSchema.TaggedEnum({
 
 const editable = (p: FileEditorProps) => p.readOnly === undefined
 const liveDraft = (m: FileEditorModel, p: FileEditorProps) =>
-	m.draft !== null && m.draft !== p.value && (!m.sent || p.pending === "save" || (p.refusal ?? null) !== null)
+	m.draft !== null && m.draft !== p.value && (!m.sent || pendingOf(p.outcome) === "save" || refusalOf(p.outcome) !== null)
 const text = (m: FileEditorModel, p: FileEditorProps) => (liveDraft(m, p) ? (m.draft ?? "") : p.value)
 const canSave = (m: FileEditorModel, p: FileEditorProps) =>
-	editable(p) && p.can.includes("save") && (p.pending ?? null) === null && liveDraft(m, p)
+	editable(p) && p.can.includes("save") && pendingOf(p.outcome) === null && liveDraft(m, p)
 const position = (value: string, caret: number | null | undefined) => {
 	if (caret === null || caret === undefined) return undefined
 	const before = value.slice(0, caret).split("\n")
@@ -429,7 +430,7 @@ const FileEditorAgent = Agent.contract({
 			lines: Schema.Number,
 			unsaved: Schema.Boolean,
 			readOnly: Schema.NullOr(Schema.String),
-			refusal: Schema.NullOr(Schema.String),
+			outcome: Schema.NullOr(Outcome),
 		}),
 		from: (m, p) => {
 			const value = text(m, p)
@@ -439,7 +440,7 @@ const FileEditorAgent = Agent.contract({
 				lines: value.split("\n").length,
 				unsaved: liveDraft(m, p),
 				readOnly: p.readOnly ?? null,
-				refusal: p.refusal ?? null,
+				outcome: p.outcome ?? null,
 			}
 		},
 	},
@@ -598,10 +599,10 @@ export const FileEditor = Html.component({
 						.attrs({ "aria-keyshortcuts": "Meta+S Control+S" })
 						.disabled(!canSave(model, p))
 						.on("click", FileEditorMessage.SubmittedSave())
-						.children(p.pending === "save" ? "Saving…" : (p.saveLabel ?? "Save")),
+						.children(pendingOf(p.outcome) === "save" ? "Saving…" : (p.saveLabel ?? "Save")),
 			),
-			(p.refusal ?? null) !== null &&
-				h.div.key("refusal").attrs(sx(editorStyles.notice)).children(NoticeView(h, { tone: "danger", text: p.refusal ?? "" })),
+			refusalOf(p.outcome) !== null &&
+				h.div.key("refusal").attrs(sx(editorStyles.notice)).children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
 			p.readOnly !== undefined &&
 				h.div.key("readonly").attrs(sx(editorStyles.notice)).children(NoticeView(h, { tone: "neutral", text: p.readOnly })),
 			elsewhere &&

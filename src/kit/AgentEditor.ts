@@ -10,13 +10,15 @@ import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Tone } from "../variants.ts"
 import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
+import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 
 // K-AGENT: one agent's identity and settings. `AgentAvatar` and `AgentCard` show who an agent is in
 // lists, galleries and headers; `AgentEditor` is its settings form: name, description and
 // instructions (drafts the person saves), the model, tools, knowledge, and any choice the product
 // offers as radios (who can use it, how it answers). The app owns every value. Discrete controls
 // (model, a tool, a choice, knowledge) ask at once; the text fields ask on Save. Its answer comes
-// back through props: `pending` while in flight, `refusal` when refused.
+// back through props as an `outcome` whose request is the action ("save", "access"): pending while
+// in flight, refused with the reason.
 
 // ---------------------------------------------------------------------------
 // Avatar
@@ -124,8 +126,8 @@ export const AgentCardProps = Schema.Struct({
 	),
 	/** this person can't use it yet: offer to ask, or say it's asked */
 	access: Schema.optional(Schema.Literals(["request", "requested"])),
-	pending: Schema.optional(Schema.NullOr(Schema.Literals(["primary", "access"]))),
-	refusal: Schema.optional(Schema.NullOr(Schema.String)),
+	/** the app's answer to the request in flight; its request is the action's id */
+	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	/** this card's id for agents; defaults to agent-card:<id> */
 	agentId: Schema.optional(Schema.String),
 })
@@ -141,8 +143,8 @@ export const AgentCardEvents = UiSchema.TaggedEnum({
 	RequestedAccess: { id: Schema.String },
 })
 
-const canStar = (p: AgentCardProps) => p.primary !== undefined && p.primary.disabled === undefined && (p.pending ?? null) === null
-const canAsk = (p: AgentCardProps) => p.access === "request" && (p.pending ?? null) === null
+const canStar = (p: AgentCardProps) => p.primary !== undefined && p.primary.disabled === undefined && pendingOf(p.outcome) === null
+const canAsk = (p: AgentCardProps) => p.access === "request" && pendingOf(p.outcome) === null
 
 /** Agents read the card and can star it as primary or ask for access. */
 const AgentCardAgent = Agent.contract({
@@ -158,7 +160,7 @@ const AgentCardAgent = Agent.contract({
 			owner: Schema.NullOr(Schema.String),
 			primary: Schema.NullOr(Schema.Boolean),
 			access: Schema.NullOr(Schema.String),
-			refusal: Schema.NullOr(Schema.String),
+			outcome: Schema.NullOr(Outcome),
 		}),
 		from: (_model, p) => ({
 			name: p.name,
@@ -167,7 +169,7 @@ const AgentCardAgent = Agent.contract({
 			owner: p.owner ?? null,
 			primary: p.primary?.on ?? null,
 			access: p.access ?? null,
-			refusal: p.refusal ?? null,
+			outcome: p.outcome ?? null,
 		}),
 	},
 	actions: {
@@ -301,7 +303,7 @@ export const AgentCard = Html.component({
 						Button(h, { size: "sm" })
 							.disabled(!canAsk(p))
 							.on("click", AgentCardMessage.ClickedRequestAccess())
-							.children(p.pending === "access" ? "Asking…" : "Request access"),
+							.children(pendingOf(p.outcome) === "access" ? "Asking…" : "Request access"),
 					),
 				p.access === "requested" &&
 					h.p.attrs({ role: "status", ...sx(cardStyles.asked) }).children("Access requested"),
@@ -327,8 +329,8 @@ export const AgentCard = Html.component({
 						.on("click", AgentCardMessage.ClickedPrimary())
 						.children(h.span.attrs({ "aria-hidden": "true" }).children(p.primary.on ? "★" : "☆")),
 			),
-			(p.refusal ?? null) !== null &&
-				h.div.attrs(sx(cardStyles.refusal)).children(NoticeView(h, { tone: "danger", text: p.refusal ?? "" })),
+			refusalOf(p.outcome) !== null &&
+				h.div.attrs(sx(cardStyles.refusal)).children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
 		)
 	},
 })
@@ -391,6 +393,7 @@ export type AgentVersion = typeof AgentVersion.Type
 export const AgentEditorAction = Schema.Literals(["edit", "publish", "delete"])
 export type AgentEditorAction = typeof AgentEditorAction.Type
 
+/** The requests AgentEditor makes: the request ids its `outcome` names. */
 export const AgentEditorPending = Schema.Literals([
 	"save",
 	"publish",
@@ -448,8 +451,8 @@ export const AgentEditorProps = Schema.Struct({
 	can: Schema.Array(AgentEditorAction),
 	/** why the form is read-only: "You need Can edit to change this agent", with a link to ask */
 	readOnly: Schema.optional(Notice),
-	pending: Schema.optional(Schema.NullOr(AgentEditorPending)),
-	refusal: Schema.optional(Schema.NullOr(Schema.String)),
+	/** the app's answer to the request in flight; its request is the action's id */
+	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	/** what deleting removes, and whether the person types the name to confirm */
 	deletion: Schema.optional(
 		Schema.Struct({
@@ -532,7 +535,7 @@ export const AgentEditorEvents = UiSchema.TaggedEnum({
 const Instructions = Html.ref("AgentEditor.instructions", "textarea")
 const silent = () => Component.noop
 
-const idle = (p: AgentEditorProps) => (p.pending ?? null) === null
+const idle = (p: AgentEditorProps) => pendingOf(p.outcome) === null
 const locked = (p: AgentEditorProps) => p.version?.state === "locked"
 /** the person may change the settings now */
 const editable = (p: AgentEditorProps) => p.can.includes("edit") && p.readOnly === undefined && !locked(p)
@@ -546,7 +549,7 @@ const live = (m: AgentEditorModel, p: AgentEditorProps, f: TextField) => {
 	return (
 		draft !== null &&
 		draft !== propText(p, f) &&
-		(!m.sent || p.pending === "save" || (p.refusal ?? null) !== null)
+		(!m.sent || pendingOf(p.outcome) === "save" || refusalOf(p.outcome) !== null)
 	)
 }
 const shown = (m: AgentEditorModel, p: AgentEditorProps, f: TextField) =>
@@ -601,8 +604,7 @@ const AgentEditorAgent = Agent.contract({
 			version: Schema.NullOr(Schema.String),
 			readOnly: Schema.NullOr(Schema.String),
 			unsaved: Schema.Array(Schema.String),
-			pending: Schema.NullOr(Schema.String),
-			refusal: Schema.NullOr(Schema.String),
+			outcome: Schema.NullOr(Outcome),
 		}),
 		from: (m, p) => ({
 			name: shown(m, p, "name"),
@@ -615,8 +617,7 @@ const AgentEditorAgent = Agent.contract({
 			version: p.version === undefined ? null : `${p.version.state}${p.version.label === undefined ? "" : ` ${p.version.label}`}`,
 			readOnly: p.readOnly?.text ?? null,
 			unsaved: dirtyFields(m, p),
-			pending: p.pending ?? null,
-			refusal: p.refusal ?? null,
+			outcome: p.outcome ?? null,
 		}),
 	},
 	choices: (_m: AgentEditorModel, p: AgentEditorProps) => [
@@ -936,7 +937,7 @@ export const AgentEditor = Html.component({
 	},
 	view: (h, model) => {
 		const p = h.props
-		const pending = p.pending ?? null
+		const pending = pendingOf(p.outcome)
 		const canEdit = editable(p)
 		const busy = !idle(p)
 		const dirty = dirtyFields(model, p)
@@ -1022,8 +1023,8 @@ export const AgentEditor = Html.component({
 								.children(pending === "edit" ? "Opening…" : "Edit"),
 					),
 			p.readOnly !== undefined && h.div.key("readonly").children(NoticeView(h, p.readOnly)),
-			(p.refusal ?? null) !== null &&
-				h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: p.refusal ?? "" })),
+			refusalOf(p.outcome) !== null &&
+				h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
 			elsewhere &&
 				h.div.key("elsewhere").children(
 					NoticeView(h, {
