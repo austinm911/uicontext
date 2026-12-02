@@ -39,5 +39,5 @@ export const ClosedForm = Html.component({
 export const example = {
 	title: "Closed",
 	description: "A form that takes no responses for now, with the reason in place of its questions.",
-	order: 2,
+	order: 3,
 }

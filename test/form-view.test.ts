@@ -16,6 +16,7 @@ import {
 	FormViewProps,
 	phaseOf,
 	responseValues,
+	shownFields,
 } from "../src/kit/FormView.ts"
 import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
 
@@ -148,6 +149,53 @@ describe("Form View", () => {
 				expect(errors).toEqual(["title", "contact", "email", "size", "urgency", "consent"])
 				expect(phaseOf(s.model as FormViewModel, props)).toBe("open")
 				expect(s.model.request).toBeNull()
+			}),
+		))
+
+	it("asks a conditional question only while the earlier answer meets its condition", () =>
+		scoped(
+			Effect.gen(function* () {
+				const support: FormViewProps = {
+					label: "Support",
+					records: [],
+					fields: [
+						{ key: "kind", label: "Kind", kind: "select", options: [{ value: "bug", label: "Bug" }, { value: "billing", label: "Billing" }] },
+						{ key: "steps", label: "Steps", kind: "text" },
+						{ key: "browser", label: "Browser", kind: "text" },
+					],
+					view: {
+						layout: "form",
+						form: {
+							title: "Support",
+							fields: [
+								{ key: "kind", required: true },
+								{ key: "steps", required: true, when: { key: "kind", op: "is", value: ["bug"] } },
+								// depends on a conditional question, so it hides with it
+								{ key: "browser", when: { key: "steps", op: "isNotEmpty", value: null } },
+							],
+						},
+					},
+					outcome: null,
+				}
+				const keys = (values: Record<string, Value>) => shownFields(support, values).map((a) => a.key)
+				expect(keys({ kind: "" })).toEqual(["kind"])
+				expect(keys({ kind: "bug", steps: "" })).toEqual(["kind", "steps"])
+				expect(keys({ kind: "bug", steps: "Click save" })).toEqual(["kind", "steps", "browser"])
+				expect(keys({ kind: "billing", steps: "Click save" })).toEqual(["kind"])
+				const s = yield* story(support)
+				s.send(FormViewMessage.ChangedField({ field: "kind", value: "bug" }))
+				s.send(FormViewMessage.SubmittedForm()).resolve(HtmlCommand.Focus, { found: true })
+				// the shown required question blocks the submit
+				expect(errorsOf(s.model as FormViewModel, support).map((e) => e.field)).toEqual(["steps"])
+				s.send(FormViewMessage.ChangedField({ field: "steps", value: "Click save twice" }))
+				// switching away hides it: no error, and its answer isn't sent
+				s.send(FormViewMessage.ChangedField({ field: "kind", value: "billing" }))
+				// a hidden question takes no answer
+				s.send(FormViewMessage.ChangedField({ field: "browser", value: "Firefox" }))
+				expect(s.model.form.values["browser"]).toBe("")
+				s.send(FormViewMessage.SubmittedForm())
+				const request = s.model.request!
+				s.emitted(FormViewEvents.RequestedSubmit({ request, values: { kind: "billing" } }))
 			}),
 		))
 
