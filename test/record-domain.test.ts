@@ -194,7 +194,8 @@ describe("views", () => {
 	})
 
 	it("encodes equal views alike, whatever order their keys were written in", () => {
-		const reordered = { hidden: ["due"], ...view }
+		const { hidden, ...rest } = view
+		const reordered = { ...rest, hidden }
 		expect(encodeView(reordered)).toBe(encodeView(view))
 		expect(sameView(reordered, view)).toBe(true)
 		expect(sameView(view, { ...view, groupBy: null })).toBe(false)

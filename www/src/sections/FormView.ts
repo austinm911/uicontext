@@ -251,7 +251,6 @@ export const FormViewSection = Html.component({
 							onPick: (value) => Message.PickedPreviewState({ value }),
 						}),
 						Switch(h, {
-							key: "owner",
 							size: "sm",
 							label: "Owner view",
 							checked: model.owner,
