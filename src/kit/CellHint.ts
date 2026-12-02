@@ -22,7 +22,10 @@ const styles = stylex.create({
 	hint: {
 		position: "fixed",
 		positionAnchor: ANCHOR,
-		positionArea: "bottom span-right",
+		// anchor() insets: StyleX's types don't take two-keyword position-area values yet
+		inset: "auto",
+		top: "anchor(bottom)",
+		left: "anchor(left)",
 		positionTryFallbacks: "flip-block, flip-inline, flip-block flip-inline",
 		zIndex: 60,
 		boxSizing: "border-box",
