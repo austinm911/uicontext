@@ -1,6 +1,7 @@
 import { Component, UiSchema } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { ShowText } from "./ShowText.ts"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
@@ -259,7 +260,7 @@ export const RoutineEditor = Html.component({
 			h.div.attrs(sx(styles.field)).children(
 				h.label.attrs({ for: id("instruction"), ...sx(styles.label) }).children("Instruction"),
 				h.textarea.attrs({ id: id("instruction"), readonly: editable ? undefined : "", rows: "5", ...sx(field.input, styles.instruction) })
-					.value(draft.instruction).on("input", ({ value }) => RoutineEditorMessage.UpdatedInstruction({ value })),
+					.value(draft.instruction).onMount(ShowText({ value: draft.instruction })).on("input", ({ value }) => RoutineEditorMessage.UpdatedInstruction({ value })),
 			),
 			h.div.attrs({ role: "group", "aria-labelledby": id("when"), ...sx(styles.field) }).children(
 				h.p.attrs({ id: id("when"), ...sx(styles.label) }).children("When to run"),

@@ -61,7 +61,7 @@ export const moveApproval = {
 	],
 	digest: "issues.update:PAY-412,415,418:7f3a",
 	choices: [
-		{ id: "deny", label: "Deny", dismiss: true },
-		{ id: "approve", label: "Approve", primary: true },
+		{ id: "deny", label: "Deny", answered: "Denied", dismiss: true },
+		{ id: "approve", label: "Approve", answered: "Approved", primary: true },
 	],
 }

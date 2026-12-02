@@ -74,7 +74,15 @@ const HoldFocus = Mount.makeStream("ThreadPane.HoldFocus", {}, (node: HTMLElemen
 			(before) => Effect.sync(() => {
 				const active = document.activeElement
 				const lost = active === null || active === document.body || !active.isConnected || node.contains(active)
-				if (lost && before !== null && before.isConnected) before.focus({ preventScroll: true })
+				if (!lost) return
+				if (before !== null && before.isConnected) return before.focus({ preventScroll: true })
+				// opened with the page (a deep link), so nothing opened it: go to the channel beside it, its
+				// composer or else its newest message, rather than leave focus on the page
+				const row = node.closest("[data-thread-pane]")?.parentElement
+				const outside = (selector: string) =>
+					[...(row?.querySelectorAll<HTMLElement>(selector) ?? [])].filter((el) => !node.contains(el) && !el.matches(":disabled"))
+				const target = outside("textarea, input:not([type=hidden]), [contenteditable=true]")[0] ?? outside("[data-anchor][tabindex]").at(-1)
+				target?.focus({ preventScroll: true })
 			}),
 		),
 	),

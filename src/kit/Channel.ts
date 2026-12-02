@@ -145,6 +145,8 @@ type ChannelModel = typeof ChannelModel.Type
 const EditBox = Html.ref("Channel.editBox", "textarea")
 /** each message's Edit button: focus returns to it when an edit closes (a part, so the ref is the Channel's) */
 const EditButton = Html.ref("Channel.editButton", "button")
+/** each message's row: focus moves to a neighbour when a message goes away */
+const Row = Html.ref("Channel.row", "li")
 const silent = () => Component.noop
 
 export const ChannelMessages = UiSchema.TaggedEnum({
@@ -705,6 +707,17 @@ const SNAPSHOT_MESSAGES = 12
 const clip = (text: string, n: number) => (text.length > n ? `${text.slice(0, n - 1)}…` : text)
 const visible = (props: ChannelProps) => uniqueMessages(props.messages)
 const find = (props: ChannelProps, id: string) => props.messages.find((m) => m.id === id)
+/** the message after `id`, or before it when it's the last: where focus goes once `id` is removed */
+const neighbour = (props: ChannelProps, id: string) => {
+	const all = visible(props).filter((m) => m.ephemeral !== true || props.me !== undefined)
+	const at = all.findIndex((m) => m.id === id)
+	return at === -1 ? undefined : (all[at + 1] ?? all[at - 1])?.id
+}
+/** keeps focus in the timeline when the focused message is deleted or dismissed */
+const focusNeighbour = (props: ChannelProps, id: string) => {
+	const next = neighbour(props, id)
+	return next === undefined ? [] : [HtmlCommand.focus(Row.at(next), silent)]
+}
 const canReact = (props: ChannelProps) => props.can === undefined || props.can.includes("react")
 const canReply = (props: ChannelProps) => props.thread !== true && (props.can === undefined || props.can.includes("reply"))
 const canSave = (props: ChannelProps) => props.can?.includes("save") === true
@@ -946,7 +959,9 @@ const ChannelActions = Html.component({
 				: $.model,
 		ClickedDelete: ($, { message }) => {
 			const found = find($.props, message)
-			return found !== undefined && canDelete($.props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedDelete({ message })) : $.model
+			return found !== undefined && canDelete($.props, found)
+				? $.evolve(closed).emit(ChannelEvents.RequestedDelete({ message })).run(...focusNeighbour($.props, message))
+				: $.model
 		},
 		ClickedRetry: ($, { message }) =>
 			find($.props, message)?.delivery === "failed" ? $.emit(ChannelEvents.RequestedRetry({ message })) : $.model,
@@ -956,7 +971,9 @@ const ChannelActions = Html.component({
 		ClickedReplies: ($, { message }) =>
 			!canReply($.props) || find($.props, message) === undefined ? $.model : $.evolve(closed).emit(ChannelEvents.RequestedOpenThread({ message })),
 		ClickedDismiss: ($, { message }) =>
-			find($.props, message)?.ephemeral === true ? $.emit(ChannelEvents.RequestedDismiss({ message })) : $.model,
+			find($.props, message)?.ephemeral === true
+				? $.emit(ChannelEvents.RequestedDismiss({ message })).run(...focusNeighbour($.props, message))
+				: $.model,
 		ClickedMessageAction: ($, { message, action }) => {
 			const found = find($.props, message)
 			return found !== undefined && actionsOf(found).some((a) => a.id === action)
@@ -970,7 +987,7 @@ const ChannelActions = Html.component({
 		pickerCategory: model.pickerCategory,
 		editing: model.editing,
 		returnTo: model.returnTo,
-		row: p.part("li", (li, message: string) => li.onMount(LongPress({}).pipe(Mount.map(() => ChannelMessages.LongPressed({ message }))))),
+		row: p.part("li", (li, message: string) => li.ref(Row.at(message)).onMount(LongPress({}).pipe(Mount.map(() => ChannelMessages.LongPressed({ message }))))),
 		edit: p.part("button", (button, message: string) =>
 			button.ref(EditButton.at(message)).on("click", ChannelMessages.ClickedEdit({ message }))),
 		editBox: p.part("textarea", (textarea) =>

@@ -12,7 +12,7 @@ const styles = stylex.create({
 // Nothing yet: the empty state says what will land here
 export const CaughtUp = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(ActivityInbox(h, {
-		props: { items: [], filter: "all", now },
+		props: { agentId: "activity-caught-up", items: [], filter: "all", now },
 		onEmit: { RequestedFilter: () => undefined, RequestedMarkRead: () => undefined, RequestedMarkAllRead: () => undefined },
 	}))
 

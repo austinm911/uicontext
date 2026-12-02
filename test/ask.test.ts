@@ -1,4 +1,4 @@
-import { HtmlCommand } from "@effect/ui/html"
+import { HtmlCommand, HtmlServer } from "@effect/ui/html"
 import { Story } from "@effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
@@ -31,6 +31,24 @@ describe("askProblem", () => {
 		)
 		// a pattern that doesn't compile never blocks an answer
 		expect(askProblem({ pattern: "(" }, "anything")).toBeUndefined()
+	})
+})
+
+describe("Ask's answer", () => {
+	const owner: AskProps = {
+		id: "owner",
+		question: "Who should own PAY-412?",
+		actor: { id: "scout", name: "Scout", kind: "agent" },
+		options: [{ value: "mira", label: "Mira Patel" }, { value: "ben", label: "Ben Okafor" }],
+		can: ["answer"],
+	}
+	const render = (props: AskProps) => Effect.runPromise(HtmlServer.renderToHtml(Ask, props).pipe(Effect.map((r) => r.html)))
+	it("names who answered, once", async () => {
+		const mira = { id: "mira", name: "Mira Patel", kind: "person" as const }
+		expect(await render({ ...owner, answer: { value: "ben", actor: mira } })).toContain(" · answered by Mira Patel")
+		const self = await render({ ...owner, answer: { value: "mira", actor: mira } })
+		expect(self).not.toContain("answered by Mira Patel")
+		expect(self).toContain(" · answered")
 	})
 })
 

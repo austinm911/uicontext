@@ -12,8 +12,8 @@ const styles = stylex.create({
 const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
 const grace: Actor = { id: "grace", name: "Grace Hopper", kind: "person" }
 const choices = [
-	{ id: "deny", label: "Deny", dismiss: true },
-	{ id: "allow", label: "Approve", primary: true },
+	{ id: "deny", label: "Deny", answered: "Denied", dismiss: true },
+	{ id: "allow", label: "Approve", answered: "Approved", primary: true },
 ]
 
 const card = <M>(
