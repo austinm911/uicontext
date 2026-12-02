@@ -69,7 +69,6 @@ const styles = stylex.create({
 	sub: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5, overflowWrap: "anywhere" },
 	form: { display: "grid", gap: space.xl },
 	lost: { margin: 0, padding: space.lg, borderRadius: radius.md, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})`, color: color.fg, fontSize: font.sm, lineHeight: 1.55, overflowWrap: "anywhere" },
-	name: { fontWeight: 600 },
 })
 
 export const DangerZone = Html.component({
@@ -114,7 +113,7 @@ export const DangerZone = Html.component({
 					SettingsSection(h, {
 						title: "Danger zone",
 						card: false,
-						children: h.div.attrs(sx(settingsStyles.card, styles.card)).children(
+						children: [h.div.attrs(sx(settingsStyles.card, styles.card)).children(
 							h.div.attrs(sx(styles.row)).children(
 								h.div.attrs(sx(styles.text)).children(
 									h.p.attrs(sx(styles.title)).children("Export data"),
@@ -140,7 +139,7 @@ export const DangerZone = Html.component({
 								),
 								Button(h, { tone: "danger" }).attr("aria-disabled", isPending(del) ? "true" : undefined).on("click", DangerZoneMessage.ClickedDelete()).children(isPending(del) ? "Deleting…" : "Delete workspace"),
 							),
-						),
+						)],
 					}),
 				],
 			}),
@@ -151,14 +150,14 @@ export const DangerZone = Html.component({
 				onClose: DangerZoneMessage.ClosedDialog(),
 				children: [
 					DialogHeader(h, { title: "Transfer ownership", titleId: "danger-transfer-title", description: "You’ll stay in the workspace as an admin." }),
-					DialogBody(h, h.div.attrs(sx(styles.form)).children(
+					DialogBody(h, [h.div.attrs(sx(styles.form)).children(
 						FormField(h, { id: "danger-owner", label: "New owner", ...errorOf(model.tried && model.owner === null ? "Choose who takes over." : undefined) }, (attrs) =>
 							Select(h).attrs({ ...attrs, name: "owner" }).on("change", ({ value }) => DangerZoneMessage.ChoseOwner({ owner: value })).children(
 								h.option.attrs({ value: "", selected: model.owner === null ? "" : undefined }).children("Choose an admin"),
 								props.admins.map((a) => h.option.key(a.id).attrs({ value: a.id, selected: a.id === model.owner ? "" : undefined }).children(`${a.name} (${a.email})`)),
 							),
 						),
-					)),
+					)]),
 					DialogFooter(h, [
 						Button(h).on("click", DangerZoneMessage.ClosedDialog()).children("Cancel"),
 						Button(h, { tone: "danger" }).on("click", DangerZoneMessage.ConfirmedTransfer()).children(newOwner === undefined ? "Transfer" : `Make ${newOwner.name} owner`),
@@ -174,7 +173,7 @@ export const DangerZone = Html.component({
 				children: [
 					DialogHeader(h, { title: `Delete ${props.workspace}?`, titleId: "danger-delete-title" }),
 					h.form.attrs({ novalidate: "", "aria-labelledby": "danger-delete-title" }).on("submit", DangerZoneMessage.ConfirmedDelete()).children(
-						DialogBody(h, h.div.attrs(sx(styles.form)).children(
+						DialogBody(h, [h.div.attrs(sx(styles.form)).children(
 							h.p.attrs(sx(styles.lost)).children(`This deletes ${props.contents}, for everyone. Billing stops today. It can’t be undone.`),
 							FormField(h, { id: "danger-confirm", label: `Type ${props.workspace} to confirm`, ...errorOf(typedProblem) }, (attrs) =>
 								Input(h, { invalid: typedProblem !== undefined })
@@ -183,7 +182,7 @@ export const DangerZone = Html.component({
 									.value(model.typed)
 									.on("input", ({ value }) => DangerZoneMessage.UpdatedTyped({ typed: value })),
 							),
-						)),
+						)]),
 						DialogFooter(h, [
 							Button(h).on("click", DangerZoneMessage.ClosedDialog()).children("Cancel"),
 							Button(h, { tone: "danger", type: "submit" }).disabled(!confirmsName(model.typed, props.workspace)).children("Delete forever"),

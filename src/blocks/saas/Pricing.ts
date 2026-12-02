@@ -128,7 +128,7 @@ const styles = stylex.create({
 	features: { display: "grid", gap: space.md, margin: 0, padding: 0, listStyle: "none", fontSize: font.sm, lineHeight: 1.45 },
 	feature: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: space.sm, alignItems: "start" },
 	check: { color: color.success, marginTop: 1 },
-	featureLead: { gridColumn: "1 / -1", color: color.muted, fontWeight: 500 },
+	featureLead: { gridColumnStart: "1", gridColumnEnd: "-1", color: color.muted, fontWeight: 500 },
 	cta: { inlineSize: "100%", alignSelf: "start" },
 	section: { display: "grid", gap: space.xl },
 	sectionTitle: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.02em", textAlign: "center" },

@@ -80,7 +80,7 @@ const styles = stylex.create({
 	cell: { textAlign: "center", borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, verticalAlign: "middle" },
 	digest: { paddingBlock: space.xl, maxWidth: 360 },
 	// the box is 16px; a finger gets the cell around it
-	hit: { position: "relative", "::after": { content: '""', position: "absolute", inset: { default: -4, "@media (pointer: coarse)": -12 } } },
+	hit: { position: "relative", "::after": { content: '""', position: "absolute", inset: -12 } },
 })
 
 export const NotificationSettings = Html.component({
@@ -112,7 +112,7 @@ export const NotificationSettings = Html.component({
 				SettingsSection(h, {
 					title: "What you hear about",
 					card: "plain",
-					children: h.table.attrs(sx(styles.table)).children(
+					children: [h.table.attrs(sx(styles.table)).children(
 						h.thead.children(
 							h.tr.children(
 								h.th.attrs({ scope: "col", ...sx(styles.group) }).children("Activity"),
@@ -163,12 +163,12 @@ export const NotificationSettings = Html.component({
 								),
 							),
 						),
-					),
+					)],
 				}),
 				SettingsSection(h, {
 					title: "Email digest",
 					description: emailOn ? "Activity you missed, gathered in one email." : "Turn on an email notification above to get a digest.",
-					children: h.div.attrs(sx(styles.digest)).children(
+					children: [h.div.attrs(sx(styles.digest)).children(
 						FormField(h, { id: "notify-digest", label: "Send a digest" }, (attrs) =>
 							Select(h)
 								.attrs({ ...attrs, name: "digest" })
@@ -176,7 +176,7 @@ export const NotificationSettings = Html.component({
 								.on("change", ({ value }) => NotificationSettingsMessage.ChoseDigest({ digest: value }))
 								.children(props.digestOptions.map((o) => h.option.key(o.value).attrs({ value: o.value, selected: o.value === props.digest ? "" : undefined }).children(o.label))),
 						),
-					),
+					)],
 				}),
 			],
 		})

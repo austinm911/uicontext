@@ -179,7 +179,7 @@ export const ProfileSettings = Html.component({
 			children: [
 				SettingsSection(h, {
 					title: "Photo",
-					children: h.div.attrs(sx(styles.photoRow)).children(
+					children: [h.div.attrs(sx(styles.photoRow)).children(
 						h.span.attrs(sx(styles.avatar)).children(Avatar(h, { id: profile.id, name: draft.name.trim() === "" ? profile.name : draft.name, ...(profile.photo === undefined ? {} : { image: profile.photo }) }, 64)),
 						h.div.attrs(sx(styles.photoText)).children(
 							h.p.attrs(sx(styles.photoHint)).children("A square image works best. PNG, JPEG, WebP or GIF, under 5 MB."),
@@ -199,12 +199,12 @@ export const ProfileSettings = Html.component({
 							model.photoProblem !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.photoProblem),
 							photo?._tag === "Refused" && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(photo.reason),
 						),
-					),
+					)],
 				}),
 				h.form.attrs({ novalidate: "", "aria-label": "Profile details" }).on("submit", ProfileSettingsMessage.ClickedSave()).children(
 					SettingsSection(h, {
 						title: "Details",
-						children: h.div.attrs(sx(styles.fields)).children(
+						children: [h.div.attrs(sx(styles.fields)).children(
 							h.div.attrs(sx(styles.pair)).children(
 								FormField(h, { id: "profile-name", label: "Full name", ...errorOf(nameProblem) }, (attrs) =>
 									Input(h, { invalid: nameProblem !== undefined })
@@ -224,7 +224,7 @@ export const ProfileSettings = Html.component({
 								props: { label: "Time zone", value: draft.zone, now: props.now, description: "Dates, times and reminders follow this zone." },
 								onEmit: { Picked: ({ value }) => ProfileSettingsMessage.PickedZone({ zone: value }) },
 							}),
-						),
+						)],
 					}),
 					SettingsSaveBar(h, {
 						state,
@@ -237,7 +237,7 @@ export const ProfileSettings = Html.component({
 				SettingsSection(h, {
 					title: "Email",
 					description: "You sign in with this address, and notifications go to it.",
-					children: model.changingEmail
+					children: [model.changingEmail
 						? h.form.attrs({ novalidate: "", "aria-label": "Change email", ...sx(styles.emailForm) }).on("submit", ProfileSettingsMessage.SubmittedEmail()).children(
 								FormField(h, { id: "profile-new-email", label: "New email", description: "We’ll send a link to confirm it. Until then, you keep using the current one.", ...errorOf(newEmailProblem) }, (attrs) =>
 									Input(h, { invalid: newEmailProblem !== undefined })
@@ -261,7 +261,7 @@ export const ProfileSettings = Html.component({
 								),
 								email?._tag === "Refused" && FormAlert(h, { tone: "danger", text: email.reason }),
 								email?._tag === "Accepted" && props.pendingEmail != null && FormAlert(h, { tone: "success", text: `Sent a link to ${props.pendingEmail}. Open it to finish.` }),
-							),
+							)],
 				}),
 			],
 		})

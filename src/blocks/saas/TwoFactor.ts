@@ -98,7 +98,6 @@ const styles = stylex.create({
 	field: { display: "grid", gap: space.sm },
 	label: { fontWeight: 500, fontSize: font.sm, color: color.fg, textAlign: "center" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm, textAlign: "center" },
-	center: { textAlign: "center" },
 	saved: { display: "grid", gap: space.sm },
 	options: { display: "flex", justifyContent: "center" },
 })

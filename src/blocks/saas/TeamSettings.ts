@@ -77,8 +77,8 @@ export const TeamSettings = Html.component({
 			children: [
 				SettingsSection(h, {
 					title: "Seats",
-					aside: seats.limit !== null && Button(h, { size: "sm" }).on("click", TeamSettingsMessage.ClickedAddSeats()).children("Add seats"),
-					children: h.div.attrs(sx(styles.seats)).children(
+					aside: [seats.limit !== null && Button(h, { size: "sm" }).on("click", TeamSettingsMessage.ClickedAddSeats()).children("Add seats")],
+					children: [h.div.attrs(sx(styles.seats)).children(
 						UsageMeter(h, {
 							label: "Seats used",
 							used: seats.used,
@@ -87,12 +87,12 @@ export const TeamSettings = Html.component({
 							warnAt: 0.9,
 							atLimit: full ? "Each new person adds a seat to your next invoice." : "Pending invitations take a seat once they’re accepted.",
 						}),
-					),
+					)],
 				}),
 				SettingsSection(h, {
 					title: "Members",
 					card: false,
-					children: Members(h, {
+					children: [Members(h, {
 						props: {
 							people: props.people,
 							roles: props.roles,
@@ -112,7 +112,7 @@ export const TeamSettings = Html.component({
 							RequestedResend: ({ invitation }) => TeamSettingsMessage.RequestedResendMembers({ invitation }),
 							RequestedRevoke: ({ invitation }) => TeamSettingsMessage.RequestedRevokeMembers({ invitation }),
 						},
-					}),
+					})],
 				}),
 			],
 		})

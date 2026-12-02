@@ -249,7 +249,7 @@ export interface AuthFrameOptions<M, C extends View.Children<M>> {
 	/** a wider card, for codes and lists */
 	readonly wide?: boolean
 	/** what sits under the card, before the legal line: "No account? Sign up" */
-	readonly footer?: View.Input<M, unknown>
+	readonly footer?: View.Input<M, never>
 	/** the card's content */
 	readonly children: C
 	readonly style?: Style
@@ -276,7 +276,7 @@ export const AuthHeader = <M>(
 	h: Html.H<M>,
 	options: {
 		readonly title: string
-		readonly lede?: View.Input<M, unknown>
+		readonly lede?: View.Input<M, never>
 		readonly icon?: IconName
 		readonly id?: string
 		readonly align?: "center" | "start"

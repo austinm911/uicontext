@@ -197,12 +197,12 @@ export const SecuritySettings = Html.component({
 					SettingsSection(h, {
 						title: "Passkeys",
 						description: "Sign in with your fingerprint, face or screen lock instead of a password.",
-						aside: Button(h, { size: "sm" })
+						aside: [Button(h, { size: "sm" })
 							.attr("aria-disabled", isPending(props.outcome, "add-passkey") ? "true" : undefined)
 							.on("click", SecuritySettingsMessage.ClickedAddPasskey())
-							.children(Icon(h, "plus", 14), isPending(props.outcome, "add-passkey") ? "Waiting for your device…" : "Add passkey"),
+							.children(Icon(h, "plus", 14), isPending(props.outcome, "add-passkey") ? "Waiting for your device…" : "Add passkey")],
 						children:
-							props.passkeys.length === 0
+							[props.passkeys.length === 0
 								? h.p.attrs(sx(styles.empty)).children("No passkeys yet. Add one on each device you use.")
 								: h.ul.attrs(sx(styles.list)).children(
 										props.passkeys.map((passkey, i) => {
@@ -222,15 +222,15 @@ export const SecuritySettings = Html.component({
 														),
 											)
 										}),
-									),
+									)],
 					}),
 					SettingsSection(h, {
 						title: "Sessions",
 						description: "Devices signed in to your account. Sign out any you don’t recognize, then change your password.",
-						aside: others.length > 0 && Button(h, { size: "sm" })
+						aside: [others.length > 0 && Button(h, { size: "sm" })
 							.attr("aria-disabled", isPending(props.outcome, "sign-out-others") ? "true" : undefined)
 							.on("click", SecuritySettingsMessage.ClickedSignOutOthers())
-							.children(isPending(props.outcome, "sign-out-others") ? "Signing out…" : "Sign out other sessions"),
+							.children(isPending(props.outcome, "sign-out-others") ? "Signing out…" : "Sign out other sessions")],
 						children: [
 							h.ul.attrs({ "aria-label": formatCount(props.sessions.length, "session"), ...sx(styles.list) }).children(
 								shown.map((session, i) => {

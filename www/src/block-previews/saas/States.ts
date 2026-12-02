@@ -2,7 +2,7 @@ import { Command, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { EmptyState } from "../../../../src/blocks/saas/EmptyState.ts"
+import { EmptyState, type EmptyStateProps } from "../../../../src/blocks/saas/EmptyState.ts"
 import { Icon } from "../../../../src/blocks/saas/Icons.ts"
 import { type Notice, NotificationCenter } from "../../../../src/blocks/saas/NotificationCenter.ts"
 import { NoAccess, StatusPage, type StatusKind } from "../../../../src/blocks/saas/StatusPages.ts"
@@ -151,15 +151,15 @@ export const EmptyStatesPreview = Html.component({ name: "EmptyStatesPreview", m
 		RequestedSuggestion: ($, { query }) => $.evolve({ last: `search:${query}` }),
 	},
 	view: (h) => {
-		const cell = (caption: string, child: ReturnType<typeof EmptyState>) =>
-			h.section.key(caption).attrs({ "aria-label": caption, ...sx(grid.cell) }).children(h.p.attrs(sx(grid.caption)).children(caption), h.div.attrs(sx(grid.panel)).children(child))
 		const onEmit = { RequestedAction: ({ id }: { readonly id: string }) => EmptyMessage.RequestedAction({ id }), RequestedSuggestion: ({ query }: { readonly query: string }) => EmptyMessage.RequestedSuggestion({ query }) }
+		const cell = (caption: string, key: string, props: EmptyStateProps) =>
+			h.section.key(caption).attrs({ "aria-label": caption, ...sx(grid.cell) }).children(h.p.attrs(sx(grid.caption)).children(caption), h.div.attrs(sx(grid.panel)).children(EmptyState(h, { key, props, onEmit })))
 		return h.div.attrs(sx(grid.root)).children(
 			h.div.attrs(sx(grid.grid)).children(
-				cell("First run", EmptyState(h, { key: "first", props: { kind: "first-run", title: "No projects yet", hint: "Projects hold the tasks, files and decisions for one piece of work.", actions: [{ id: "create", label: "Create project", primary: true, icon: "plus" }, { id: "import", label: "Import", icon: "folder" }] }, onEmit })),
-				cell("No results", EmptyState(h, { key: "results", props: { kind: "no-results", title: worstCase ? "No results for “quartely-planning-consolidated-logistics-north-america-freight”" : "No results for “quartely”", hint: "Check the spelling, or search all projects instead of this one.", suggestion: "quarterly", actions: [{ id: "clear-search", label: "Clear search", icon: "x" }] }, onEmit })),
-				cell("Filtered out", EmptyState(h, { key: "filtered", props: { kind: "filtered", icon: "search", title: "No tasks match these filters", hint: "3 filters are on: Assignee is Ada, Due this week, Status is Blocked.", actions: [{ id: "clear-filters", label: "Clear filters", primary: true }] }, onEmit })),
-				cell("Done", EmptyState(h, { key: "done", props: { kind: "done", icon: "check", title: "You’re all caught up", hint: "Nothing assigned to you is due. New work shows up here." }, onEmit })),
+				cell("First run", "first", { kind: "first-run", title: "No projects yet", hint: "Projects hold the tasks, files and decisions for one piece of work.", actions: [{ id: "create", label: "Create project", primary: true, icon: "plus" }, { id: "import", label: "Import", icon: "folder" }] }),
+				cell("No results", "results", { kind: "no-results", title: worstCase ? "No results for “quartely-planning-consolidated-logistics-north-america-freight”" : "No results for “quartely”", hint: "Check the spelling, or search all projects instead of this one.", suggestion: "quarterly", actions: [{ id: "clear-search", label: "Clear search", icon: "x" }] }),
+				cell("Filtered out", "filtered", { kind: "filtered", icon: "search", title: "No tasks match these filters", hint: "3 filters are on: Assignee is Ada, Due this week, Status is Blocked.", actions: [{ id: "clear-filters", label: "Clear filters", primary: true }] }),
+				cell("Done", "done", { kind: "done", icon: "check", title: "You’re all caught up", hint: "Nothing assigned to you is due. New work shows up here." }),
 			),
 		)
 	},

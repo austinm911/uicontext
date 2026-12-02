@@ -105,8 +105,9 @@ const styles = stylex.create({
 	// on a phone the panel spans the screen under the header, whatever the bell's place
 	panel: {
 		width: { default: 400, "@media (max-width: 520px)": "auto" },
-		left: { default: null, "@media (max-width: 520px)": 8 },
-		right: { default: null, "@media (max-width: 520px)": 8 },
+		left: { default: "auto", "@media (max-width: 520px)": 8 },
+		// null here would drop the placement's own anchor(right), as later styles win
+		right: { default: "anchor(right)", "@media (max-width: 520px)": 8 },
 		maxWidth: "calc(100vw - 16px)",
 		maxHeight: "min(72vh, 560px)",
 		padding: 0,

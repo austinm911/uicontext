@@ -67,5 +67,5 @@ const styles = stylex.create({
 /** A line icon at `size` px, hidden from assistive technology. */
 export const Icon = <M>(h: Html.H<M>, name: IconName, size = 16) =>
 	h.svg
-		.attrs({ width: String(size), height: String(size), viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false", ...sx(styles.icon) })
+		.attrs({ width: String(size), height: String(size), viewBox: "0 0 24 24", "aria-hidden": "true", ...sx(styles.icon) })
 		.children(paths[name].map((d) => h.path.attrs({ d })))

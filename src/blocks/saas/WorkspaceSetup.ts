@@ -48,7 +48,6 @@ export const WorkspaceSetupModel = Schema.Struct({
 	invites: Schema.Array(Schema.String),
 	role: Schema.NullOr(Schema.String),
 	tried: Schema.Boolean,
-	draftProblem: Schema.NullOr(Schema.String),
 })
 export type WorkspaceSetupModel = typeof WorkspaceSetupModel.Type
 
@@ -101,17 +100,19 @@ const SlugInput = Html.ref("WorkspaceSetup.slug", "input")
 const DraftInput = Html.ref("WorkspaceSetup.draft", "input")
 const silent = () => Component.noop
 
-/** Adds what's in the draft to the list; the draft keeps what wasn't an email. */
-const addDraft = (model: WorkspaceSetupModel) => {
-	const found = splitEmails(model.draft)
-	const good = found.filter(isEmail).map((e) => e.toLowerCase())
-	const bad = found.filter((e) => !isEmail(e))
-	const invites = [...model.invites, ...good.filter((e, i) => !model.invites.includes(e) && good.indexOf(e) === i)]
-	return {
-		invites,
-		draft: bad.join(", "),
-		draftProblem: bad.length === 0 ? null : bad.length === 1 ? `“${bad[0]}” isn’t an email.` : `${formatCount(bad.length, "entry", "entries")} aren’t emails.`,
-	}
+/**
+ * Adds what's in `text` to the list, each once. An entry that isn't an email joins the list too,
+ * marked, so typing on doesn't glue the next address to it; it's removed like any other.
+ */
+const addEntries = (invites: ReadonlyArray<string>, text: string) => {
+	const found = splitEmails(text).map((e) => (isEmail(e) ? e.toLowerCase() : e))
+	return [...invites, ...found.filter((e, i) => !invites.includes(e) && found.indexOf(e) === i)]
+}
+
+/** What's wrong with the list, or null: the entries that aren't emails. */
+export const invitesProblem = (invites: ReadonlyArray<string>) => {
+	const bad = invites.filter((e) => !isEmail(e))
+	return bad.length === 0 ? null : bad.length === 1 ? `“${bad[0]}” isn’t an email. Fix it or remove it.` : `${formatCount(bad.length, "entry", "entries")} aren’t emails. Fix or remove them.`
 }
 
 const styles = stylex.create({
@@ -161,6 +162,8 @@ const styles = stylex.create({
 		borderColor: color.line,
 		fontSize: font.sm,
 	},
+	chipBad: { borderColor: color.danger, color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})` },
+	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	chipText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
 	chipRemove: {
 		display: "grid",
@@ -178,7 +181,6 @@ const styles = stylex.create({
 	},
 	footer: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap-reverse" },
 	footEnd: { display: "flex", gap: space.sm, marginInlineStart: "auto" },
-	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 
 const stepWords: Record<Step, { readonly title: string; readonly lede: string }> = {
@@ -194,29 +196,28 @@ export const WorkspaceSetup = Html.component({
 	message: WorkspaceSetupMessage,
 	events: WorkspaceSetupEvents,
 }).make({
-	init: () => ({ step: "name", name: "", slug: "", slugEdited: false, useCase: null, draft: "", invites: [], role: null, tried: false, draftProblem: null }),
+	init: () => ({ step: "name", name: "", slug: "", slugEdited: false, useCase: null, draft: "", invites: [], role: null, tried: false }),
 	update: {
 		UpdatedName: ($, { name }) => $.evolve({ name, slug: (slug) => ($.model.slugEdited ? slug : slugify(name)) }),
 		UpdatedSlug: ($, { slug }) => $.evolve({ slug: slug.toLowerCase().replaceAll(/\s+/gu, "-"), slugEdited: true }),
 		PickedUseCase: ($, { value }) => $.evolve({ useCase: value }),
 		UpdatedDraft: ($, { draft }) => {
 			// a comma or space finishes the email before it, and a pasted list adds all but the last
-			if (!/[\s,;]/u.test(draft)) return $.evolve({ draft, draftProblem: null })
+			if (!/[\s,;]/u.test(draft)) return $.evolve({ draft })
 			const ends = /[\s,;]$/u.test(draft)
 			const parts = splitEmails(draft)
 			const rest = ends ? "" : (parts.at(-1) ?? "")
-			const added = addDraft({ ...$.model, draft: (ends ? parts : parts.slice(0, -1)).join(",") })
-			return $.evolve({ invites: added.invites, draft: [added.draft, rest].filter((t) => t !== "").join(", "), draftProblem: added.draftProblem })
+			return $.evolve({ invites: (list) => addEntries(list, (ends ? parts : parts.slice(0, -1)).join(",")), draft: rest })
 		},
 		PressedDraftKey: ($, { key }) =>
 			key === "Backspace" && $.model.draft === "" && $.model.invites.length > 0
 				? $.evolve({ invites: (list) => list.slice(0, -1) })
 				: $.model,
-		ClickedAddInvite: ($) => $.evolve(addDraft($.model)).run(HtmlCommand.focus(DraftInput, silent)),
+		ClickedAddInvite: ($) => $.evolve({ invites: (list) => addEntries(list, $.model.draft), draft: "" }).run(HtmlCommand.focus(DraftInput, silent)),
 		ClickedRemoveInvite: ($, { email }) => $.evolve({ invites: (list) => list.filter((e) => e !== email) }).run(HtmlCommand.focus(DraftInput, silent)),
 		ChoseRole: ($, { role }) => $.evolve({ role }),
 		ClickedBack: ($) => $.evolve({ step: steps[Math.max(0, steps.indexOf($.model.step) - 1)]!, tried: false }),
-		ClickedClear: ($) => $.evolve({ invites: [], draft: "", draftProblem: null }).run(HtmlCommand.focus(DraftInput, silent)),
+		ClickedClear: ($) => $.evolve({ invites: [], draft: "" }).run(HtmlCommand.focus(DraftInput, silent)),
 		ClickedEditAddress: ($) => $.evolve({ step: "name", tried: false }).run(HtmlCommand.focus(SlugInput, silent)),
 		SubmittedStep: ($) => {
 			const model = $.model
@@ -233,14 +234,14 @@ export const WorkspaceSetup = Html.component({
 						: $.evolve({ step: "invite", tried: false })
 				case "invite": {
 					// an email still in the field counts, so nobody loses the last one they typed
-					const added = addDraft(model)
-					if (added.draftProblem !== null) return $.evolve({ ...added, tried: true }).run(HtmlCommand.focus(DraftInput, silent))
-					return $.evolve({ ...added, tried: true }).emit(
+					const invites = addEntries(model.invites, model.draft)
+					if (invitesProblem(invites) !== null) return $.evolve({ invites, draft: "", tried: true }).run(HtmlCommand.focus(DraftInput, silent))
+					return $.evolve({ invites, draft: "", tried: true }).emit(
 						WorkspaceSetupEvents.RequestedCreate({
 							name: model.name.trim(),
 							slug: model.slug,
 							useCase: model.useCase ?? "",
-							invites: added.invites,
+							invites,
 							role: model.role ?? $.props.roles[0]?.value ?? "member",
 						}),
 					)
@@ -293,9 +294,9 @@ export const WorkspaceSetup = Html.component({
 					]
 				case "invite":
 					return [
-						FormField(h, { id: "workspace-invite", label: "Emails", description: "Separate several with commas, or paste a list.", ...errorOf(model.draftProblem ?? undefined) }, (attrs) =>
+						FormField(h, { id: "workspace-invite", label: "Emails", description: "Separate several with commas, or paste a list.", ...errorOf(invitesProblem(model.invites) ?? undefined) }, (attrs) =>
 							h.div.attrs(sx(styles.inviteRow)).children(
-								Input(h, { invalid: model.draftProblem !== null })
+								Input(h, { invalid: invitesProblem(model.invites) !== null })
 									.ref(DraftInput)
 									.attrs({ ...attrs, type: "text", inputmode: "email", name: "invite", autocomplete: "off", spellcheck: "false", autocapitalize: "off", placeholder: "name@company.com" })
 									.value(model.draft)
@@ -308,8 +309,8 @@ export const WorkspaceSetup = Html.component({
 						),
 						model.invites.length > 0 && h.ul.attrs({ "aria-label": `${formatCount(model.invites.length, "person", "people")} to invite`, ...sx(styles.chips) }).children(
 							model.invites.map((email) =>
-								h.li.key(email).attrs(sx(styles.chip)).children(
-									h.span.attrs({ title: email, ...sx(styles.chipText) }).children(email),
+								h.li.key(email).attrs(sx(styles.chip, !isEmail(email) && styles.chipBad)).children(
+									h.span.attrs({ title: isEmail(email) ? email : `${email}: not an email`, ...sx(styles.chipText) }).children(email, !isEmail(email) && h.span.attrs(sx(styles.srOnly)).children(", not an email")),
 									h.button
 										.attrs({ type: "button", "aria-label": `Remove ${email}`, ...sx(styles.chipRemove) })
 										.on("click", WorkspaceSetupMessage.ClickedRemoveInvite({ email }))
@@ -331,8 +332,7 @@ export const WorkspaceSetup = Html.component({
 			}
 		})()
 		const last = model.step === "invite"
-		const pending = splitEmails(model.draft).filter(isEmail).length
-		const count = model.invites.length + pending
+		const count = addEntries(model.invites, model.draft).filter(isEmail).length
 		return AuthFrame(h, {
 			brand: props.brand,
 			wide: true,

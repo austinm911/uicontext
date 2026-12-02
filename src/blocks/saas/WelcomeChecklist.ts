@@ -141,7 +141,7 @@ const styles = stylex.create({
 		outlineOffset: 2,
 		// a finger gets a bigger target than the drawn circle
 		position: "relative",
-		"::after": { content: '""', position: "absolute", inset: { default: -4, "@media (pointer: coarse)": -8 } },
+		"::after": { content: '""', position: "absolute", inset: -8 },
 	},
 	main: { display: "grid", gap: space.md, minWidth: 0 },
 	summary: {

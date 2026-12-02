@@ -109,8 +109,6 @@ const styles = stylex.create({
 	emptyTitle: { margin: 0, fontWeight: 500 },
 	emptyHint: { margin: 0, fontSize: font.sm, color: color.muted, maxWidth: "44ch" },
 	form: { display: "grid", gap: space.xl },
-	lede: { margin: 0, fontSize: font.sm, color: color.muted },
-	link: { color: color.fg },
 })
 
 export const ApiKeys = Html.component({
@@ -154,9 +152,9 @@ export const ApiKeys = Html.component({
 					SettingsSection(h, {
 						title: "Keys",
 						description: "Send a key in the Authorization header. Keep keys out of code you share.",
-						aside: Button(h, { size: "sm", tone: "primary" }).on("click", ApiKeysMessage.ClickedCreate()).children(Icon(h, "plus", 14), "Create key"),
+						aside: [Button(h, { size: "sm", tone: "primary" }).on("click", ApiKeysMessage.ClickedCreate()).children(Icon(h, "plus", 14), "Create key")],
 						children:
-							props.keys.length === 0
+							[props.keys.length === 0
 								? h.div.attrs(sx(styles.empty)).children(
 										h.span.attrs(sx(styles.icon)).children(Icon(h, "key", 18)),
 										h.p.attrs(sx(styles.emptyTitle)).children("No API keys"),
@@ -185,7 +183,7 @@ export const ApiKeys = Html.component({
 													.children(busy ? "Revoking…" : "Revoke"),
 											)
 										}),
-									),
+									)],
 					}),
 				],
 			}),
@@ -198,15 +196,15 @@ export const ApiKeys = Html.component({
 					created !== null
 						? [
 								DialogHeader(h, { title: `“${created.name}” is ready`, titleId: "api-key-title", description: "Copy the key now. You won’t see it again; if you lose it, create a new one." }),
-								DialogBody(h, ShownOnce(h, {
+								DialogBody(h, [ShownOnce(h, {
 									props: { label: "API key", value: created.value, description: "Store it in your secrets manager or environment.", doneLabel: "I’ve copied it" },
 									onEmit: { RequestedDone: () => ApiKeysMessage.ClickedDoneShownOnce() },
-								})),
+								})]),
 							]
 						: [
 								DialogHeader(h, { title: "Create an API key", titleId: "api-key-title" }),
 								h.form.attrs({ novalidate: "", "aria-labelledby": "api-key-title" }).on("submit", ApiKeysMessage.SubmittedCreate()).children(
-									DialogBody(h, h.div.attrs(sx(styles.form)).children(
+									DialogBody(h, [h.div.attrs(sx(styles.form)).children(
 										create?._tag === "Refused" && FormAlert(h, { tone: "danger", text: create.reason }),
 										FormField(h, { id: "api-key-name", label: "Name", description: "What uses it: “Nightly export”, “Billing sync”.", ...errorOf(nameProblem) }, (attrs) =>
 											Input(h, { invalid: nameProblem !== undefined }).ref(NameInput).attrs({ ...attrs, name: "name", autocomplete: "off", maxlength: "60" }).value(model.name).on("input", ({ value }) => ApiKeysMessage.UpdatedName({ name: value })),
@@ -219,7 +217,7 @@ export const ApiKeys = Html.component({
 												expiryOptions.map((o) => h.option.key(o.value).attrs({ value: o.value, selected: o.value === model.expires ? "" : undefined }).children(o.label)),
 											),
 										),
-									)),
+									)]),
 									DialogFooter(h, [
 										Button(h).on("click", ApiKeysMessage.ClosedCreate()).children("Cancel"),
 										Button(h, { tone: "primary", type: "submit" }).attr("aria-disabled", isPending(create) ? "true" : undefined).children(isPending(create) ? "Creating…" : "Create key"),

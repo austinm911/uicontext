@@ -216,7 +216,7 @@ export const Billing = Html.component({
 					SettingsSection(h, {
 						title: "Plan",
 						card: "plain",
-						children: h.div.attrs(sx(styles.planCard)).children(
+						children: [h.div.attrs(sx(styles.planCard)).children(
 							h.div.attrs(sx(styles.planTop)).children(
 								h.div.children(
 									h.p.attrs(sx(styles.planName)).children(
@@ -246,12 +246,12 @@ export const Billing = Html.component({
 								fact("Billing period", plan.period === "yearly" ? "Yearly" : "Monthly"),
 								fact("Seats", formatCount(plan.seats, "seat")),
 							),
-						),
+						)],
 					}),
 					props.usage.length > 0 && SettingsSection(h, {
 						title: "Usage",
 						description: "What this workspace used against its plan.",
-						children: h.div.attrs(sx(styles.meters)).children(
+						children: [h.div.attrs(sx(styles.meters)).children(
 							props.usage.map((u) =>
 								h.div.key(u.id).children(
 									UsageMeter(h, {
@@ -265,7 +265,7 @@ export const Billing = Html.component({
 									}),
 								),
 							),
-						),
+						)],
 					}),
 					SettingsSection(h, {
 						title: "Payment method",
@@ -294,7 +294,7 @@ export const Billing = Html.component({
 						title: "Invoices",
 						card: "flush",
 						children:
-							props.invoices.length === 0
+							[props.invoices.length === 0
 								? h.div.attrs(sx(styles.empty)).children(
 										h.span.attrs(sx(styles.emptyIcon)).children(Icon(h, "receipt", 24)),
 										h.p.attrs(sx(styles.emptyTitle)).children("No invoices yet"),
@@ -326,7 +326,7 @@ export const Billing = Html.component({
 												)
 											}),
 										),
-									),
+									)],
 					}),
 				],
 			}),
@@ -337,7 +337,7 @@ export const Billing = Html.component({
 				onClose: BillingMessage.ClosedCancel(),
 				children: [
 					DialogHeader(h, { title: `Cancel ${plan.name}?`, titleId: "cancel-title", description: `Your plan ends on ${plan.renews}. Nothing changes before then.`, descriptionId: "cancel-description" }),
-					DialogBody(h, h.div.attrs(sx(styles.dialogBody)).children(
+					DialogBody(h, [h.div.attrs(sx(styles.dialogBody)).children(
 						h.ul.attrs(sx(styles.consequences)).children(
 							h.li.children(`Everyone keeps access until ${plan.renews}.`),
 							h.li.children("After that, the workspace becomes read-only. Nothing is deleted for 90 days."),
@@ -349,7 +349,7 @@ export const Billing = Html.component({
 						model.reason !== null && FormField(h, { id: "cancel-note", label: model.reason === "features" ? "What’s missing?" : "Anything else? (optional)" }, (attrs) =>
 							Textarea(h).attrs({ ...attrs, rows: "3", maxlength: "1000" }).value(model.note).on("input", ({ value }) => BillingMessage.UpdatedNote({ note: value })),
 						),
-					)),
+					)]),
 					DialogFooter(h, [
 						Button(h).on("click", BillingMessage.ClosedCancel()).children("Keep my plan"),
 						Button(h, { tone: "danger" }).on("click", BillingMessage.ConfirmedCancel()).children(`Cancel on ${plan.renews}`),
