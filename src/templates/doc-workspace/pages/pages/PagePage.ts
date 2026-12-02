@@ -479,6 +479,7 @@ export const PagePageNoDeps = Html.component({
 							key: page.id,
 							props: {
 								id: editorId(page.id),
+								pageTitle: page.id,
 								label: `${page.title || "Untitled"} content`,
 								blocks: page.blocks,
 								mentions: true,
@@ -500,6 +501,7 @@ export const PagePageNoDeps = Html.component({
 								OpenedMention: ({ mention }) => (mention.kind === "page" ? PagePageMessage.OpenedMention({ page: mention.id }) : undefined),
 								OpenedComment: ({ comment }) => PagePageMessage.OpenedComment({ comment }),
 								Blurred: () => undefined,
+								RequestedUpload: () => undefined,
 							},
 							slots: {
 								databases: databases.map((block) => {
@@ -578,6 +580,8 @@ export const PagePageNoDeps = Html.component({
 								outcomes: model.outcomes,
 								now,
 								timeZone: "UTC",
+								can: ["comment", "resolve"],
+								empty: "",
 							},
 							onEmit: {
 								RequestedPost: ({ request, thread, body }) => PagePageMessage.PostedComment({ request, thread, body }),
@@ -585,6 +589,7 @@ export const PagePageNoDeps = Html.component({
 								RequestedDelete: ({ comment }) => PagePageMessage.DeletedComment({ comment }),
 								RequestedResolve: ({ thread, resolved }) => PagePageMessage.ResolvedThread({ thread, resolved }),
 								RequestedStop: () => undefined,
+								RequestedReaction: () => undefined,
 							},
 						}),
 						model.draft === null && threads.length === 0 && h.p.attrs(sx(styles.empty)).children("Select text and choose Comment to start a discussion."),
@@ -615,6 +620,7 @@ export const PagePageNoDeps = Html.component({
 					RequestedRemove: ({ id }) => PagePageMessage.RemovedShareEntry({ id }),
 					RequestedGeneral: ({ value }) => PagePageMessage.ChangedGeneralAccess({ value }),
 					RequestedInviteLink: () => undefined,
+					RequestedInvite: () => undefined,
 					RequestedClose: () => PagePageMessage.ToggledShare({ open: false }),
 				},
 			}),

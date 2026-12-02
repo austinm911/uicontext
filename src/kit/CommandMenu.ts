@@ -670,8 +670,9 @@ export const CommandMenu = Html.component({
 		$.props.shortcut !== false &&
 			HtmlSubscription.onDocument(
 				"keydown",
-				({ key, ctrl, meta, alt, shift, composing }) =>
-					!composing && key.toLowerCase() === "k" && (ctrl || meta) && !alt && !shift
+				({ key, ctrl, meta, alt, shift, composing, defaultPrevented }) =>
+					// a focused control that claimed Mod+K (an editor linking text) keeps it
+					!composing && !defaultPrevented && key.toLowerCase() === "k" && (ctrl || meta) && !alt && !shift
 						? CommandMenuMessage.PressedOpenShortcut()
 						: undefined,
 				{ preventDefault: true },

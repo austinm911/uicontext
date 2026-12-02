@@ -59,7 +59,31 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
-	list: { margin: 0, paddingInlineStart: space.xxl },
+	// a top-level heading reads a step larger; deeper ones stay at the reading size
+	heading1: { fontSize: "1.3em" },
+	heading2: { fontSize: "1.15em" },
+	heading4: { fontSize: "1em" },
+	list: { margin: 0, paddingInlineStart: space.xxl, display: "flex", flexDirection: "column", gap: "0.25em" },
+	listItem: { paddingInlineStart: space.xxs, "::marker": { color: color.faint } },
+	rule: { width: "100%", margin: 0, borderWidth: 0, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	image: { display: "block", maxWidth: "100%", height: "auto", borderRadius: radius.md, boxShadow: `0 0 0 1px ${color.line}` },
+	// a wide table scrolls inside its own frame instead of widening the page
+	tableFrame: { maxWidth: "100%", overflowX: "auto", borderRadius: radius.md, boxShadow: `inset 0 0 0 1px ${color.line}` },
+	table: { width: "100%", borderCollapse: "collapse", fontSize: "0.93em", fontVariantNumeric: "tabular-nums", overflowWrap: "normal" },
+	cell: {
+		paddingBlock: space.sm,
+		paddingInline: space.lg,
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+		textAlign: "start",
+		verticalAlign: "top",
+		minWidth: 80,
+	},
+	headCell: { backgroundColor: color.raised, color: color.muted, fontWeight: 600, whiteSpace: "nowrap" },
+	alignLeft: { textAlign: "left" },
+	alignCenter: { textAlign: "center" },
+	alignRight: { textAlign: "right" },
 	quote: {
 		margin: 0,
 		display: "flex",
@@ -89,7 +113,11 @@ export interface ProseOptions<M> {
 /** Prose's own views, which `options.views` are merged over. */
 export const proseViews = <M>(): Partial<Markdown.Views<M>> => ({
 	Paragraph: (h, _p, content) => h.p.attrs(sx(styles.p)).children(...content),
-	Heading: (h, _heading, content) => h.h3.attrs(sx(styles.heading)).children(...content),
+	// every level is an h3, so text from people and agents never outranks the page's own headings
+	Heading: (h, heading, content) =>
+		h.h3
+			.attrs(sx(styles.heading, heading.level === 1 && styles.heading1, heading.level === 2 && styles.heading2, heading.level >= 4 && styles.heading4))
+			.children(...content),
 	InlineCode: (h, code) => h.code.attrs(sx(styles.code)).children(code.value),
 	CodeBlock: (h, block) =>
 		h.pre
@@ -99,8 +127,37 @@ export const proseViews = <M>(): Partial<Markdown.Views<M>> => ({
 		h.a
 			.attrs({ href: link.url, target: "_blank", rel: "noopener noreferrer", ...sx(styles.link) })
 			.children(...content),
-	List: (h, list, items) => (list.isOrdered ? h.ol : h.ul).attrs(sx(styles.list)).children(...items),
+	// an ordered list keeps the number it starts from: "3. Deploy" stays 3
+	List: (h, list, items) =>
+		list.isOrdered
+			? h.ol.attrs({ start: Option.getOrUndefined(Option.map(list.startNumber, String)), ...sx(styles.list) }).children(...items)
+			: h.ul.attrs(sx(styles.list)).children(...items),
+	ListItem: (h, _item, blocks) => h.li.attrs(sx(styles.listItem)).children(...blocks),
 	Blockquote: (h, _q, content) => h.blockquote.attrs(sx(styles.quote)).children(...content),
+	ThematicBreak: (h) => h.hr.attrs(sx(styles.rule)),
+	Image: (h, image) =>
+		h.img.attrs({
+			src: image.url,
+			alt: image.alt,
+			title: Option.getOrUndefined(image.title),
+			loading: "lazy",
+			decoding: "async",
+			...sx(styles.image),
+		}),
+	Table: (h, _table, head, rows) =>
+		h.div
+			.attrs({ role: "region", "aria-label": "Table", tabindex: "0", ...sx(styles.tableFrame) })
+			.children(h.table.attrs(sx(styles.table)).children(h.thead.children(head), h.tbody.children(...rows))),
+	TableCell: (h, _cell, content, alignment, isHeader) =>
+		(isHeader ? h.th.attrs({ scope: "col" }) : h.td).attrs(
+			sx(
+				styles.cell,
+				isHeader && styles.headCell,
+				alignment === "Left" && styles.alignLeft,
+				alignment === "Center" && styles.alignCenter,
+				alignment === "Right" && styles.alignRight,
+			),
+		).children(...content),
 })
 
 // A long conversation renders every message on each streamed token, so parsed documents are kept by
@@ -108,7 +165,7 @@ export const proseViews = <M>(): Partial<Markdown.Views<M>> => ({
 const parsed = new Map<string, ReturnType<typeof MarkdownParser.parseMarkdown> | null>()
 const PARSED_LIMIT = 400
 
-const parse = (text: string) => {
+const attempt = (text: string) => {
 	const known = parsed.get(text)
 	if (known !== undefined) return known
 	let document: ReturnType<typeof MarkdownParser.parseMarkdown> | null
@@ -121,6 +178,15 @@ const parse = (text: string) => {
 	parsed.set(text, document)
 	return document
 }
+
+/** A link or image to a scheme Markdown refuses (`javascript:`, `data:`), with its words. */
+const REFUSED_LINK = /!?\[([^\]]*)\]\(\s*<?(?!(?:https?|mailto|tel):)[a-z][a-z0-9+.-]*:(?:[^()\s>]|\([^()\s]*\))*>?(?:\s+"[^"]*")?\s*\)/giu
+
+/**
+ * One link to a refused scheme would turn the whole text plain; keep just its words instead, so the
+ * rest still reads as Markdown.
+ */
+const parse = (text: string) => attempt(text) ?? attempt(text.replaceAll(REFUSED_LINK, "$1"))
 
 export const Prose = <M>(h: Html.H<M>, text: string, options: ProseOptions<M> = {}) => {
 	const document = parse(text)

@@ -18,7 +18,10 @@ import {
 	fromText,
 	hiddenBlocks,
 	idsIn,
+	imageSrc,
 	indentBlocks,
+	insertImage,
+	linkAt,
 	inlineShortcut,
 	insertText,
 	isCollapsed,
@@ -33,6 +36,7 @@ import {
 	type MentionRef,
 	newBlockId,
 	numbering,
+	plainText,
 	offsetText,
 	ordered,
 	pressEnter,
@@ -53,6 +57,7 @@ import {
 import {
 	blockStyle,
 	blockStyles,
+	codeLanguages,
 	blockTag,
 	classOf,
 	isPerson,
@@ -124,6 +129,8 @@ export const EditorArgs = Schema.Struct({
 	bubblesId: Schema.String,
 	/** where the app's database views are: elements with `data-database-for`, placed over their blocks */
 	databasesId: Schema.String,
+	/** the PageTitle above the body (its `id`): ArrowUp on the first line goes into its title */
+	pageTitle: Schema.optional(Schema.String),
 })
 export type EditorArgs = typeof EditorArgs.Type
 
@@ -149,6 +156,18 @@ export type EditorReport =
 	/** whole blocks chosen with Escape, Shift+click or the handle; empty when back to text */
 	| { readonly _tag: "SelectedBlocks"; readonly blocks: ReadonlyArray<string> }
 	| { readonly _tag: "OpenedComment"; readonly comment: string }
+	/** a picture was pasted, dropped or chosen: the app stores it and sends back its address */
+	| { readonly _tag: "AddedImage"; readonly block: string; readonly file: ImageFile }
+
+/** A picture the person added, for the app to store: plain facts, and a local preview to read it from. */
+export const ImageFile = Schema.Struct({
+	name: Schema.String,
+	size: Schema.Number,
+	type: Schema.String,
+	/** an object URL the app can fetch the picture from while it uploads */
+	preview: Schema.String,
+})
+export type ImageFile = typeof ImageFile.Type
 
 /** Copied blocks, so a paste inside an editor keeps marks and structure. */
 export const BLOCKS_MIME = "application/x-editor-blocks+json"
@@ -364,6 +383,43 @@ const drawBlock = (block: Block, first: boolean, number: number | undefined, hid
 			node.append(box)
 			break
 		}
+		case "image": {
+			const frame = el("span", classOf(blockStyles.pictureFrame))
+			frame.contentEditable = "false"
+			const src = block.image === undefined ? undefined : imageSrc(block.image.src)
+			if (block.image === undefined || src === undefined) {
+				// no picture yet: choose a file, or paste or drop one here
+				const pick = el("span", classOf(blockStyles.picturePick))
+				const button = el("label", classOf(blockStyles.pickButton))
+				const input = el("input", classOf(blockStyles.pickInput))
+				input.type = "file"
+				input.accept = "image/*"
+				input.dataset.action = "image-file"
+				button.append(input, "Choose an image")
+				const hint = el("span")
+				hint.textContent = "or paste or drop one"
+				pick.append(button, hint)
+				frame.append(pick)
+			} else {
+				const img = el("img", classOf(blockStyles.picture, block.image.uploading === true && blockStyles.uploading))
+				img.src = src
+				img.alt = block.image.alt ?? plainText(block.content)
+				img.draggable = false
+				if (block.image.width !== undefined && block.image.height !== undefined) {
+					img.width = block.image.width
+					img.height = block.image.height
+				}
+				frame.append(img)
+				if (block.image.uploading === true) {
+					const label = el("span", classOf(blockStyles.uploadingLabel))
+					label.setAttribute("role", "status")
+					label.textContent = "Uploading…"
+					frame.append(label)
+				}
+			}
+			node.append(frame)
+			break
+		}
 		case "callout": {
 			const icon = el("span", classOf(blockStyles.calloutIcon))
 			icon.contentEditable = "false"
@@ -373,13 +429,24 @@ const drawBlock = (block: Block, first: boolean, number: number | undefined, hid
 			break
 		}
 		case "code": {
-			if (block.language !== undefined) {
-				const label = el("span", classOf(blockStyles.codeLabel))
-				label.contentEditable = "false"
-				label.setAttribute("aria-hidden", "true")
-				label.textContent = block.language
-				node.append(label)
+			// the language, chosen from a list in the block's corner
+			const label = el("span", classOf(blockStyles.codeLabel))
+			label.contentEditable = "false"
+			const select = el("select", classOf(blockStyles.codeLanguage))
+			select.dataset.action = "language"
+			select.setAttribute("aria-label", "Code language")
+			const known = codeLanguages.some(([value]) => value === block.language)
+			const options: ReadonlyArray<readonly [string, string]> =
+				block.language === undefined || known ? codeLanguages : [...codeLanguages, [block.language, block.language]]
+			for (const [value, name] of options) {
+				const option = el("option")
+				option.value = value
+				option.textContent = name
+				option.selected = value === (block.language ?? "")
+				select.append(option)
 			}
+			label.append(select)
+			node.append(label)
 			break
 		}
 		default:
@@ -504,6 +571,18 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	let trigger: Trigger | null = null
 	let selection: Range | null = null
 	let lastNonce = first.select?.nonce ?? -1
+	// Enter or Tab picked from the menu: the component makes the edit and puts the caret back. Text
+	// typed before that lands is held here and typed at the new caret, so "/head⏎Plan" typed at speed
+	// still makes a heading that says "Plan".
+	let picking: { typed: string; timer: ReturnType<typeof setTimeout> } | null = null
+	const flushPicked = () => {
+		if (picking === null) return
+		const { typed, timer } = picking
+		picking = null
+		clearTimeout(timer)
+		const at = read()
+		if (typed !== "" && at !== null) apply(insertText(doc, at, typed), "typing")
+	}
 	let focused = false
 	let tabOut = false
 	let pendingMarks: ReadonlyArray<Mark> | null = null
@@ -874,6 +953,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			if (contentLength(block.content) === 0) {
 				if (empty) text = args.emptyPlaceholder
 				else if (block.type === "paragraph") text = id === caret ? args.placeholder : undefined
+				else if (block.type === "image") text = id === caret && block.image !== undefined ? "Add a caption" : undefined
 				else text = typePlaceholder[block.type]
 			}
 			if (text === undefined || text === "") delete container.dataset.placeholder
@@ -907,6 +987,36 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		pendingMarks = null
 		emit()
 		follow()
+	}
+
+	/**
+	 * Pictures become image blocks after `at` (or fill it, when it's an image block with no picture
+	 * yet), shown at once from a local preview; the app stores each and sends back its address.
+	 */
+	const addImages = (files: ReadonlyArray<File>, at: string) => {
+		const images = files.filter((file) => file.type.startsWith("image/"))
+		if (images.length === 0) return false
+		let blocks = doc
+		let after = at
+		const added: Array<{ readonly block: string; readonly file: File; readonly preview: string }> = []
+		for (const file of images) {
+			const preview = URL.createObjectURL(file)
+			const image = { src: preview, uploading: true }
+			const target = blocks.find((b) => b.id === after)
+			if (target?.type === "image" && target.image === undefined) {
+				blocks = blocks.map((b) => (b.id === target.id ? { ...b, image } : b))
+			} else {
+				const edit = insertImage(blocks, after, image)
+				blocks = edit.blocks
+				after = edit.caret.block
+			}
+			added.push({ block: after, file, preview })
+		}
+		apply({ blocks, caret: { block: after, offset: 0 } }, "paste")
+		for (const { block, file, preview } of added) {
+			report({ _tag: "AddedImage", block, file: { name: file.name, size: file.size, type: file.type, preview } })
+		}
+		return true
 	}
 
 	const restore = (from: Array<Snapshot>, to: Array<Snapshot>) => {
@@ -1010,9 +1120,14 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		}
 		const toolbar = openPart(args.toolbarId)
 		if (toolbar !== null && selection !== null) {
-			const r = domRange(selection)
-			const rect = r?.getBoundingClientRect()
-			if (rect !== undefined) position(toolbar, rect, "above", false)
+			// a caret in a link gets the link's card below it; a selection gets the toolbar above it
+			if (isCollapsed(selection)) {
+				const rect = caretRect(selection)
+				if (rect !== null) position(toolbar, rect, "below", false)
+			} else {
+				const rect = domRange(selection)?.getBoundingClientRect()
+				if (rect !== undefined) position(toolbar, rect, "above", false)
+			}
 		}
 		const aside = openPart(args.asideId)
 		const anchor = args.held ?? selection
@@ -1230,6 +1345,12 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 
 	on<InputEvent>(root, "beforeinput", (event) => {
 		if (event.isComposing || composing) return
+		if (picking !== null) {
+			// held until the menu's edit lands (see `picking`)
+			event.preventDefault()
+			if (event.inputType === "insertText" && event.data !== null) picking.typed += event.data
+			return
+		}
 		const sel = read()
 		if (sel === null) return
 		selection = sel
@@ -1442,8 +1563,27 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		return false
 	}
 
+	/** ArrowUp on the first line of the first block: up into the page's title, caret at its end. */
+	const upIntoTitle = (event: KeyboardEvent) => {
+		if (args.pageTitle === undefined || event.key !== "ArrowUp" || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return false
+		const sel = read()
+		const first = doc[0]
+		if (sel === null || !isCollapsed(sel) || first === undefined || sel.focus.block !== first.id || blockSel.length > 0) return false
+		const caret = caretRect(sel)
+		const box = (containerOf(first.id) ?? nodes.get(first.id)?.el)?.getBoundingClientRect()
+		// the caret is on the block's first line when it sits within one line of the block's top
+		if (caret === null || box === undefined || caret.top - box.top > caret.height * 0.75) return false
+		const title = document.querySelector<HTMLTextAreaElement>(`textarea[data-page-title="${CSS.escape(args.pageTitle)}"]`)
+		if (title === null) return false
+		event.preventDefault()
+		title.focus()
+		title.setSelectionRange(title.value.length, title.value.length)
+		return true
+	}
+
 	on<KeyboardEvent>(root, "keydown", (event) => {
 		if (event.isComposing || composing) return
+		if (upIntoTitle(event)) return
 		const mod = isMac() ? event.metaKey : event.ctrlKey
 		const key = event.key
 		if (blockSel.length > 0 && blockKey(event, mod)) return
@@ -1454,6 +1594,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		if (menuShown && !mod && (key === "ArrowDown" || key === "ArrowUp" || key === "Enter" || key === "Tab" || key === "Escape")) {
 			event.preventDefault()
 			if (key === "Escape") setTrigger(null)
+			// if the component never answers (nothing to pick), what was typed still lands
+			if ((key === "Enter" || key === "Tab") && picking === null) picking = { typed: "", timer: setTimeout(flushPicked, 600) }
 			report({ _tag: "PressedMenuKey", key, blocks: doc })
 			return
 		}
@@ -1539,7 +1681,11 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			event.preventDefault()
 			return markRange(mark)
 		}
-		if (lower === "k" && !event.shiftKey) {
+		// Mod+K links a selection or edits the link at the caret. Then the editor claims the key with
+		// preventDefault, and the page's global shortcuts (a command menu) skip a claimed key; anywhere
+		// else Mod+K is the page's. (Stopping propagation here would also stop the runtime's own events.)
+		const linking = lower === "k" && !event.shiftKey ? read() : null
+		if (linking !== null && (!isCollapsed(linking) || linkAt(doc, linking.focus) !== undefined)) {
 			event.preventDefault()
 			report({ _tag: "PressedShortcut", shortcut: "link" })
 			return
@@ -1584,6 +1730,22 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		clearBlocks()
 	})
 
+	on<Event>(root, "change", (event) => {
+		const input = event.target as HTMLInputElement | null
+		if (input?.dataset.action === "image-file") {
+			const id = blockElementOf(input)?.dataset.block
+			if (id !== undefined) addImages(Array.from(input.files ?? []), id)
+			input.value = ""
+			return
+		}
+		const select = event.target as HTMLSelectElement | null
+		if (select?.dataset.action !== "language") return
+		const id = blockElementOf(select)?.dataset.block
+		if (id === undefined || !byId.has(id)) return
+		const language = select.value === "" ? undefined : select.value
+		apply({ blocks: updateBlock(doc, id, { language }), caret: { block: id, offset: 0 } }, "format", false)
+	})
+
 	on<MouseEvent>(root, "click", (event) => {
 		const target = event.target as Element | null
 		if (target === null) return
@@ -1596,6 +1758,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			report({ _tag: "OpenedComment", comment: comment.id })
 		}
 		const action = target.closest<HTMLElement>("[data-action]")
+		// the language list answers in `change`
+		if (action?.dataset.action === "language") return
 		if (action !== null && root.contains(action)) {
 			const id = blockElementOf(action)?.dataset.block
 			const block = id === undefined ? undefined : byId.get(id)
@@ -1629,6 +1793,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const sel = read()
 		if (data === null || sel === null) return
 		event.preventDefault()
+		// a picture (a screenshot, a copied image file) becomes an image block
+		if (addImages(Array.from(data.files), sel.focus.block)) return
 		const block = byId.get(sel.anchor.block)
 		const text = data.getData("text/plain")
 		if (block?.type === "code") return apply(insertText(doc, sel, text), "paste")
@@ -1669,8 +1835,19 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	on<ClipboardEvent>(root, "copy", (event) => copy(event, false))
 	on<ClipboardEvent>(root, "cut", (event) => copy(event, true))
 	on<DragEvent>(root, "dragstart", (event) => event.preventDefault())
+	// files dragged in from outside may land here
+	on<DragEvent>(root, "dragover", (event) => {
+		if (event.dataTransfer?.types.includes("Files") === true) event.preventDefault()
+	})
 	on<DragEvent>(root, "drop", (event) => {
 		event.preventDefault()
+		const files = Array.from(event.dataTransfer?.files ?? [])
+		if (files.length > 0) {
+			const over = event.target as Node | null
+			const target = (over === null ? null : blockElementOf(over))?.dataset.block ?? read()?.focus.block ?? doc.at(-1)?.id
+			if (target !== undefined) addImages(files, target)
+			return
+		}
 		const text = event.dataTransfer?.getData("text/plain") ?? ""
 		const sel = read()
 		if (text === "" || sel === null) return
@@ -1737,7 +1914,6 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			const handle = target?.closest?.("[data-block-handle]") ?? null
 			if (handle === null || g === null || !g.contains(handle) || event.button !== 0 || hovered === null) return
 			// the handle drags on a press; its menu opens on a click without a drag
-			event.stopPropagation()
 			event.preventDefault()
 			const ids = blockSel.includes(hovered) ? blockSel : [hovered]
 			drag = { x: event.clientX, y: event.clientY, ids: withChildren(doc, ids), shift: event.shiftKey, active: false, before: undefined }
@@ -1774,7 +1950,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 				const origin = wrap.getBoundingClientRect()
 				const r = target.getBoundingClientRect()
 				const y = before === null ? r.bottom + 1 : r.top - 1
-				line.style.removeProperty("display")
+				line.style.setProperty("display", "block")
 				line.style.setProperty("top", `${Math.round(y - origin.top - 1)}px`)
 				line.style.setProperty("left", `${Math.round(r.left - origin.left)}px`)
 				line.style.setProperty("width", `${Math.round(r.width)}px`)
@@ -1809,7 +1985,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		rearrange(moveBlocksTo(doc, top.length > 0 ? top : ids, before), "move")
 	})
 	on<KeyboardEvent>(document, "keydown", (event) => {
-		if (drag !== null && event.key === "Escape") endDrag()
+		if (drag !== null && event.key === "Escape" && !event.defaultPrevented) endDrag()
 	})
 	on<MouseEvent>(document, "mousedown", (event) => {
 		// a press outside the editor and its parts lets go of the chosen blocks
@@ -1912,6 +2088,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			root.focus({ preventScroll: true })
 			write(next.select.range)
 			report({ _tag: "Selected", selection: next.select.range })
+			flushPicked()
 			if (next.select.slash === true) {
 				const at = next.select.range.focus
 				setTrigger({ kind: "slash", block: at.block, from: Math.max(0, at.offset - 1), query: "" })

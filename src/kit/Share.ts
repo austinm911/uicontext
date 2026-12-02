@@ -20,6 +20,9 @@ import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 // - Each entry names where its access comes from ("From the Design team", "Inherited from Projects")
 //   and can be locked with the reason ("Owner", "Change it on the parent page").
 // - Every change only asks: the app sends the command and the new entries come back as props.
+// - The add row takes people and groups from `candidates` and, with `inviteEmails`, any email
+//   address: type or paste a list, each becomes a chip, a bad address says so, and Invite asks for
+//   all of them at once with one role.
 //
 //   RoleBadge(h, { label: "Owner" })
 
@@ -77,8 +80,10 @@ export const ShareProps = Schema.Struct({
 	maxRole: Schema.optional(Schema.String),
 	/** the people, groups and domains that have access now, each with a role */
 	entries: Schema.Array(ShareEntry),
-	/** who can be added; empty or left out hides the add row */
+	/** who can be added; empty or left out hides the add row unless `inviteEmails` is on */
 	candidates: Schema.optional(Schema.Array(ShareCandidate)),
+	/** people outside `candidates` can be invited by typing or pasting their email addresses */
+	inviteEmails: Schema.optional(Schema.Boolean),
 	/** the role a new entry gets unless the person picks another */
 	defaultRole: Schema.optional(Schema.String),
 	/** who else can open it, from narrowest to widest */
@@ -133,12 +138,28 @@ export type ShareProps = typeof ShareProps.Type
 /** The request id of `RequestedInviteLink`. */
 export const INVITE_LINK = "invite-link"
 
+/** A chip in the add row: someone from `candidates`, or a typed email address. */
+export const SharePick = Schema.Struct({ kind: Schema.Literals(["candidate", "email"]), value: Schema.String })
+export type SharePick = typeof SharePick.Type
+
+/** Email invitations sent and not yet accepted. */
+const SentInvite = Schema.Struct({ request: Schema.String, emails: Schema.Array(Schema.String), role: Schema.String })
+
 export const ShareModel = Schema.Struct({
 	removing: Schema.NullOr(Schema.String),
 	widening: Schema.NullOr(Schema.String),
 	copied: Schema.NullOr(Schema.Boolean),
 	inviteCopied: Schema.NullOr(Schema.Boolean),
 	attempt: Schema.Number,
+	/** what's typed in the add row, the chips before it, the highlighted suggestion and the chosen role */
+	query: Schema.String,
+	picked: Schema.Array(SharePick),
+	active: Schema.Number,
+	role: Schema.NullOr(Schema.String),
+	/** counts copies, so an old "copied" timer doesn't clear a newer one */
+	copies: Schema.Number,
+	sent: Schema.Array(SentInvite),
+	seq: Schema.Number,
 })
 export type ShareModel = typeof ShareModel.Type
 
@@ -155,6 +176,16 @@ export const ShareMessage = UiSchema.TaggedEnum({
 	ClickedInviteLink: {},
 	ClickedCopyInvite: {},
 	CompletedCopy: { ok: Schema.Boolean, which: Schema.Literals(["link", "invite"]) },
+	CompletedWait: { copies: Schema.Number },
+	UpdatedQuery: { value: Schema.String },
+	PressedQueryKey: { key: Schema.String },
+	PickedSuggestion: { index: Schema.Number },
+	ClickedRemovePick: { index: Schema.Number },
+	ChoseInviteRole: { role: Schema.String },
+	SubmittedInvite: {},
+	InvitedByEmail: { emails: Schema.Array(Schema.String), role: Schema.String },
+	ClickedRetryInvite: { request: Schema.String },
+	ChoseGeneralRole: { role: Schema.String },
 	ClickedClose: {},
 	CompletedFocus: {},
 })
@@ -166,8 +197,10 @@ export const ShareEvents = UiSchema.TaggedEnum({
 	RequestedRole: { id: Schema.String, role: Schema.String },
 	/** take away this person's or group's access */
 	RequestedRemove: { id: Schema.String },
-	/** change who else can open it, to this general access option */
-	RequestedGeneral: { value: Schema.String },
+	/** change who else can open it, to this general access option; `role` when its role changes */
+	RequestedGeneral: { value: Schema.String, role: Schema.optional(Schema.String) },
+	/** invite people by email at this role; answer through `outcomes` with the same request */
+	RequestedInvite: { request: Schema.String, emails: Schema.Array(Schema.String), role: Schema.String },
 	/** make an invitation link; send it back as `invite.url` */
 	RequestedInviteLink: {},
 	/** the person closed the dialog */
@@ -188,12 +221,65 @@ export const CopyLink = Command.make(
 		),
 )
 
+/** Waits, then lets "Link copied" go. */
+const WaitAfterCopy = Command.make("Share.waitAfterCopy", { args: { copies: Schema.Number } }, ({ copies }) =>
+	Effect.sleep("2 seconds").pipe(Effect.as(ShareMessage.CompletedWait({ copies }))),
+)
+
+/** A plausible email address: something, an @, a domain with a dot. */
+export const isEmail = (text: string) => /^[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>().]{2,}$/u.test(text)
+
+/** The addresses in pasted or typed text: "Ana <ana@x.com>, ben@y.com; cy@" → each token, trimmed. */
+export const emailTokens = (text: string) =>
+	text.split(/[,;\n\t]+/u).flatMap((part) => {
+		const angled = /<([^>]+)>/u.exec(part)
+		if (angled !== null) return [angled[1]!.trim()]
+		const words = part.trim().split(/\s+/u).filter((w) => w !== "")
+		// "Ana Ruiz ana@example.com": the name goes, the address stays
+		const kept = words.length > 1 ? words.filter((w) => w.includes("@")) : words
+		return kept.map((w) => w.replace(/^mailto:/iu, ""))
+	})
+
 const canManage = (props: ShareProps) => allows(props.can, "manage")
 const isPending = (props: ShareProps, request: string) =>
 	props.outcomes?.some((o) => o._tag === "Pending" && o.request === request) === true
-/** The reason of the newest refusal, or null. */
-const refusalIn = (props: ShareProps) => refusalOf(props.outcomes?.findLast((o) => o._tag === "Refused"))
+/** The start of each `RequestedInvite` request id: "emails-0", "emails-1". */
+export const EMAILS = "emails-"
+
+/** The reason of the newest refusal (email invitations say their own), or null. */
+const refusalIn = (props: ShareProps) =>
+	refusalOf(props.outcomes?.findLast((o) => o._tag === "Refused" && !o.request.startsWith(EMAILS)))
 const invitePending = (props: ShareProps) => isPending(props, INVITE_LINK)
+
+const addRowShown = (props: ShareProps) =>
+	canManage(props) && ((props.candidates ?? []).length > 0 || props.inviteEmails === true)
+
+/** The candidates a query finds, without anyone already picked or shared with. */
+export const suggestionsFor = (props: ShareProps, query: string, picked: ReadonlyArray<SharePick>) => {
+	const q = query.trim().toLowerCase()
+	if (q === "") return []
+	return (props.candidates ?? [])
+		.filter((c) => !picked.some((p) => p.kind === "candidate" && p.value === c.id))
+		.filter((c) => c.name.toLowerCase().includes(q) || (c.detail ?? "").toLowerCase().includes(q))
+		.slice(0, 6)
+}
+
+/** A candidate whose email is this address, so a typed address becomes that person. */
+const candidateByEmail = (props: ShareProps, email: string) =>
+	props.candidates?.find((c) => (c.detail ?? "").toLowerCase() === email.toLowerCase())
+
+/** Whether an address already has access. */
+const sharedEmail = (props: ShareProps, email: string) =>
+	props.entries.some((e) => (e.detail ?? "").toLowerCase() === email.toLowerCase())
+
+/** Why a chip can't be invited, or undefined. */
+export const pickProblem = (props: ShareProps, pick: SharePick) => {
+	if (pick.kind === "candidate") return undefined
+	if (!isEmail(pick.value)) return `“${pick.value}” isn't an email address.`
+	if (sharedEmail(props, pick.value)) return `${pick.value} already has access.`
+	if (props.inviteEmails !== true) return `${pick.value} isn't in this workspace.`
+	return undefined
+}
 
 const mayInvite = (props: ShareProps) =>
 	canManage(props) && props.invite !== undefined && props.invite.url === undefined && !invitePending(props)
@@ -370,6 +456,17 @@ const ShareAgent = Agent.contract({
 			settled: (_model, props, message: { readonly id: string }) =>
 				entryOf(props, message.id) === undefined || refusalIn(props) !== null,
 		},
+		InvitedByEmail: {
+			description: "Invite people by email address at a role. Target: { emails }.",
+			consequential: true,
+			targetOf: (_model, _props, message: { readonly emails: ReadonlyArray<string> }) => ({ emails: message.emails.join(", ") }),
+			enabled: (_model, props) => visible(props) && canManage(props) && props.inviteEmails === true,
+			check: (_model, props, message: { readonly emails: ReadonlyArray<string>; readonly role: string }) =>
+				message.emails.length === 0
+					? "Name at least one email address."
+					: (message.emails.map((e) => pickProblem(props, { kind: "email", value: e })).find((p) => p !== undefined) ??
+						roleProblem(props, message.role)),
+		},
 		ClickedInviteLink: {
 			description:
 				"Make an invitation link that lets anyone who has it join. The person copies it; you don't see it.",
@@ -396,7 +493,8 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.lg,
 		minWidth: 0,
-		padding: space.xl,
+		containerType: "inline-size",
+		padding: { default: space.xl, "@media (max-width: 480px)": space.lg },
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
@@ -410,13 +508,119 @@ const styles = stylex.create({
 		display: "flex",
 		flexDirection: "column",
 		gap: space.lg,
-		paddingInline: space.xxl,
+		paddingInline: { default: space.xxl, "@media (max-width: 480px)": space.lg },
 		paddingBlock: space.xl,
 		minWidth: 0,
+		containerType: "inline-size",
 	},
 	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
 	inlineTitle: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
-	add: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: space.sm },
+	add: { display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: space.sm },
+	addField: { position: "relative", display: "flex", flexDirection: "column", gap: space.xs, flexGrow: 1, flexBasis: 240, minWidth: 0 },
+	addActions: { display: "flex", alignItems: "center", gap: space.sm, paddingTop: { default: 22, "@container (max-width: 420px)": 0 }, marginInlineStart: "auto" },
+	tokens: {
+		boxSizing: "border-box",
+		display: "flex",
+		flexWrap: "wrap",
+		alignItems: "center",
+		gap: space.xs,
+		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
+		paddingBlock: 3,
+		paddingInline: space.sm,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: { default: color.controlLine, ":focus-within": color.fg },
+		borderRadius: radius.md,
+		backgroundColor: color.panel,
+		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
+		cursor: "text",
+		transitionProperty: "border-color, box-shadow",
+		transitionDuration: motion.fast,
+	},
+	tokensInvalid: { borderColor: { default: color.danger, ":focus-within": color.danger } },
+	chip: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: 2,
+		maxWidth: "100%",
+		height: 24,
+		paddingInlineStart: space.sm,
+		borderRadius: radius.full,
+		backgroundColor: color.selected,
+		color: color.fg,
+		fontSize: font.sm,
+	},
+	chipInvalid: {
+		backgroundColor: `color-mix(in srgb, ${color.danger} 12%, ${color.panel})`,
+		color: color.danger,
+		textDecorationLine: "underline",
+		textDecorationStyle: "wavy",
+		textDecorationColor: color.danger,
+	},
+	chipText: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	chipRemove: {
+		display: "grid",
+		placeItems: "center",
+		width: { default: 22, "@media (pointer: coarse)": 32 },
+		height: { default: 22, "@media (pointer: coarse)": 32 },
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: radius.full,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: "inherit",
+		fontSize: font.base,
+		lineHeight: 1,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	query: {
+		flexGrow: 1,
+		flexBasis: 120,
+		minWidth: 0,
+		height: 24,
+		padding: 0,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: { default: font.sm, "@media (pointer: coarse)": 16 },
+		outline: "none",
+		"::placeholder": { color: color.faint },
+	},
+	suggestions: {
+		position: "absolute",
+		zIndex: 2,
+		top: "100%",
+		insetInline: 0,
+		display: "flex",
+		flexDirection: "column",
+		marginTop: space.xs,
+		padding: space.xs,
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.overlay,
+		boxShadow: shadow.lg,
+	},
+	hiddenList: { display: "none" },
+	suggestion: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.sm,
+		minHeight: { default: 36, "@media (pointer: coarse)": 44 },
+		paddingInline: space.sm,
+		borderRadius: radius.sm,
+		cursor: "pointer",
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+	},
+	suggestionActive: { backgroundColor: color.selected },
+	smallAvatar: { width: 28, height: 28 },
+	fieldError: { margin: 0, color: color.danger, fontSize: font.sm },
+	roleField: { flexShrink: 0 },
+	visuallyHidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
+	errorRow: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, justifyContent: "space-between" },
+	generalRole: { alignSelf: "flex-start" },
 	grow: { flexGrow: 1, minWidth: 180 },
 	select: { height: 32, paddingInline: space.md, borderRadius: radius.md },
 	heading: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: 500 },
@@ -519,7 +723,21 @@ export const RoleBadge = <M>(h: Html.H<M>, options: {
 }) =>
 	h.span.attrs(sx(styles.badge)).children(options.label)
 
+/** The chips for typed or pasted addresses, after the ones already picked; duplicates dropped. */
+const withTokens = (props: ShareProps, picked: ReadonlyArray<SharePick>, tokens: ReadonlyArray<string>) => {
+	const next = [...picked]
+	for (const token of tokens) {
+		const candidate = candidateByEmail(props, token)
+		const pick: SharePick = candidate === undefined ? { kind: "email", value: token } : { kind: "candidate", value: candidate.id }
+		if (!next.some((p) => p.kind === pick.kind && p.value.toLowerCase() === pick.value.toLowerCase())) next.push(pick)
+	}
+	return next
+}
+
 const KeepButton = Html.ref("Share.keep", "button")
+/** Where focus goes back to when a removal is called off. */
+const RemoveButton = Html.ref("Share.remove", "button")
+const QueryInput = Html.ref("Share.query", "input")
 const PersonSelect = Html.ref("Share.person", "select")
 const GeneralSelect = Html.ref("Share.general", "select")
 
@@ -534,7 +752,20 @@ export const Share = Html.component({
 	message: ShareMessage,
 	events: ShareEvents,
 }).make({
-	init: () => ({ removing: null, widening: null, copied: null, inviteCopied: null, attempt: 0 }),
+	init: () => ({
+		removing: null,
+		widening: null,
+		copied: null,
+		inviteCopied: null,
+		attempt: 0,
+		query: "",
+		picked: [],
+		active: 0,
+		role: null,
+		copies: 0,
+		sent: [],
+		seq: 0,
+	}),
 	subscriptions: ($) => [ShareAgent($)],
 	update: {
 		AddedEntry: ($, { id, role }) =>
@@ -547,7 +778,10 @@ export const Share = Html.component({
 			changeProblem($.props, id, role) === undefined ? $.emit(ShareEvents.RequestedRole({ id, role })) : $.model,
 		ClickedRemove: ($, { id }) =>
 			removeProblem($.props, id) === undefined ? $.evolve({ removing: id }).run(focus(KeepButton.at(id))) : $.model,
-		ClickedKeep: ($) => $.evolve({ removing: null }),
+		ClickedKeep: ($) => {
+			const removing = $.model.removing
+			return removing === null ? $.model : $.evolve({ removing: null }).run(focus(RemoveButton.at(removing)))
+		},
 		ConfirmedRemove: ($, { id }) =>
 			removeProblem($.props, id) === undefined
 				? $.evolve({ removing: null }).emit(ShareEvents.RequestedRemove({ id }))
@@ -566,12 +800,130 @@ export const Share = Html.component({
 				: $.evolve({ widening: null }),
 		CancelledGeneral: ($) => $.evolve({ widening: null, attempt: $.model.attempt + 1 }).run(focus(GeneralSelect)),
 		ClickedCopyLink: ($) =>
-			$.props.link === undefined ? $.model : $.run(CopyLink.make({ text: Redacted.make($.props.link), which: "link" })),
+			$.props.link === undefined
+				? $.model
+				: $.evolve({ copied: null }).run(CopyLink.make({ text: Redacted.make($.props.link), which: "link" })),
 		ClickedInviteLink: ($) =>
 			mayInvite($.props) ? $.evolve({ inviteCopied: null }).emit(ShareEvents.RequestedInviteLink()) : $.model,
 		ClickedCopyInvite: ($) =>
 			$.props.invite?.url === undefined ? $.model : $.run(CopyLink.make({ text: $.props.invite.url, which: "invite" })),
-		CompletedCopy: ($, { ok, which }) => (which === "link" ? $.evolve({ copied: ok }) : $.evolve({ inviteCopied: ok })),
+		CompletedCopy: ($, { ok, which }) => {
+			const copies = $.model.copies + 1
+			// "copied" goes after a moment; "couldn't copy" stays, with the link to select
+			const next = which === "link" ? $.evolve({ copied: ok, copies }) : $.evolve({ inviteCopied: ok, copies })
+			return ok ? next.run(WaitAfterCopy.make({ copies })) : next
+		},
+		CompletedWait: ($, { copies }) =>
+			copies === $.model.copies
+				? $.evolve({ copied: $.model.copied === true ? null : $.model.copied, inviteCopied: $.model.inviteCopied === true ? null : $.model.inviteCopied })
+				: $.model,
+		UpdatedQuery: ($, { value }) => {
+			if (!addRowShown($.props)) return $.model
+			// a pasted list, or an address finished with a comma or a space, becomes chips
+			const ends = /[,;\n\t]\s*$/u.test(value) || (/\s$/u.test(value) && isEmail(value.trim()))
+			const separated = /[,;\n\t]/u.test(value) || emailTokens(value).length > 1
+			if (!ends && !separated) return $.evolve({ query: value, active: 0 })
+			const tokens = emailTokens(value)
+			const done = ends ? tokens : tokens.slice(0, -1)
+			const rest = ends ? "" : (tokens.at(-1) ?? "")
+			return $.evolve({ picked: withTokens($.props, $.model.picked, done), query: rest, active: 0 })
+		},
+		PressedQueryKey: ($, { key }) => {
+			const props = $.props
+			const model = $.model
+			const suggestions = suggestionsFor(props, model.query, model.picked)
+			const typed = model.query.trim()
+			const count = suggestions.length + (props.inviteEmails === true && isEmail(typed) && candidateByEmail(props, typed) === undefined ? 1 : 0)
+			switch (key) {
+				case "ArrowDown":
+					return count === 0 ? $.model : $.evolve({ active: (model.active + 1) % count })
+				case "ArrowUp":
+					return count === 0 ? $.model : $.evolve({ active: (model.active - 1 + count) % count })
+				case "Enter":
+				case "Tab":
+				case ",":
+					if (count > 0 && model.active < suggestions.length) {
+						return $.evolve({
+							picked: [...model.picked, { kind: "candidate", value: suggestions[model.active]!.id }],
+							query: "",
+							active: 0,
+						})
+					}
+					if (typed !== "") return $.evolve({ picked: withTokens(props, model.picked, emailTokens(typed)), query: "", active: 0 })
+					return $.model
+				case "Backspace":
+					return model.query === "" && model.picked.length > 0 ? $.evolve({ picked: model.picked.slice(0, -1) }) : $.model
+				case "Escape":
+					return $.evolve({ query: "", active: 0 })
+				default:
+					return $.model
+			}
+		},
+		PickedSuggestion: ($, { index }) => {
+			const suggestions = suggestionsFor($.props, $.model.query, $.model.picked)
+			const chosen = suggestions[index]
+			const typed = $.model.query.trim()
+			const picked =
+				chosen !== undefined
+					? [...$.model.picked, { kind: "candidate" as const, value: chosen.id }]
+					: typed === ""
+						? $.model.picked
+						: withTokens($.props, $.model.picked, [typed])
+			return $.evolve({ picked, query: "", active: 0 }).run(focus(QueryInput))
+		},
+		ClickedRemovePick: ($, { index }) =>
+			$.evolve({ picked: $.model.picked.filter((_, i) => i !== index) }).run(focus(QueryInput)),
+		ChoseInviteRole: ($, { role }) => (roleProblem($.props, role) === undefined ? $.evolve({ role }) : $.model),
+		SubmittedInvite: ($) => {
+			const props = $.props
+			const model = $.model
+			const typed = model.query.trim()
+			const picked = typed === "" ? model.picked : withTokens(props, model.picked, emailTokens(typed))
+			const role = model.role ?? props.defaultRole ?? props.roles[0]?.value ?? ""
+			if (!addRowShown(props) || picked.length === 0 || roleProblem(props, role) !== undefined) return $.evolve({ picked, query: "" })
+			// nothing goes while one chip is wrong: the person fixes it first
+			if (picked.some((p) => pickProblem(props, p) !== undefined)) return $.evolve({ picked, query: "" }).run(focus(QueryInput))
+			const people = picked.filter((p) => p.kind === "candidate").map((p) => p.value)
+			const emails = picked.filter((p) => p.kind === "email").map((p) => p.value)
+			const request = `${EMAILS}${model.seq}`
+			let step = $.evolve({
+				picked: [],
+				query: "",
+				active: 0,
+				seq: model.seq + 1,
+				attempt: model.attempt + 1,
+				sent: emails.length === 0 ? model.sent : [...model.sent.slice(-9), { request, emails, role }],
+			})
+			for (const id of people) step = step.emit(ShareEvents.RequestedAdd({ id, role }))
+			if (emails.length > 0) step = step.emit(ShareEvents.RequestedInvite({ request, emails, role }))
+			return step.run(focus(QueryInput))
+		},
+		InvitedByEmail: ($, { emails, role }) => {
+			const props = $.props
+			const bad = emails.find((e) => pickProblem(props, { kind: "email", value: e }) !== undefined)
+			if (!canManage(props) || props.inviteEmails !== true || emails.length === 0 || bad !== undefined || roleProblem(props, role) !== undefined) {
+				return $.model
+			}
+			const request = `${EMAILS}${$.model.seq}`
+			return $.evolve({ seq: $.model.seq + 1, sent: [...$.model.sent.slice(-9), { request, emails, role }] }).emit(
+				ShareEvents.RequestedInvite({ request, emails, role }),
+			)
+		},
+		ClickedRetryInvite: ($, { request }) => {
+			const sent = $.model.sent.find((x) => x.request === request)
+			if (sent === undefined) return $.model
+			// the addresses come back as chips, to fix or send again
+			return $.evolve({
+				sent: $.model.sent.filter((x) => x.request !== request),
+				picked: withTokens($.props, $.model.picked, sent.emails),
+				role: sent.role,
+			}).run(focus(QueryInput))
+		},
+		ChoseGeneralRole: ($, { role }) => {
+			const general = $.props.general
+			if (general === undefined || !canManage($.props) || role === general.role || rank($.props, role) < 0) return $.model
+			return $.emit(ShareEvents.RequestedGeneral({ value: general.value, role }))
+		},
 		ClickedClose: ($) =>
 			$.evolve({ removing: null, widening: null, copied: null, inviteCopied: null }).emit(ShareEvents.RequestedClose()),
 		CompletedFocus: ($) => $.model,
@@ -599,39 +951,149 @@ export const Share = Html.component({
 				: h.span
 						.attrs({ "aria-hidden": "true", ...sx(styles.avatar) })
 						.children(kindMark[entry.kind as keyof typeof kindMark] ?? "•")
+		const inviteRole = model.role ?? defaultRole
+		const suggestions = suggestionsFor(props, model.query, model.picked)
+		const typed = model.query.trim()
+		const offerEmail = props.inviteEmails === true && isEmail(typed) && candidateByEmail(props, typed) === undefined
+		const options = [
+			...suggestions.map((c) => ({ key: c.id, name: c.name, detail: c.detail, kind: c.kind as string, id: c.id })),
+			...(offerEmail ? [{ key: `email:${typed}`, name: `Invite ${typed}`, detail: sharedEmail(props, typed) ? "Already has access" : "By email", kind: "email", id: typed }] : []),
+		]
+		const listId = `${base}-suggestions`
+		const optionId = (i: number) => `${listId}-${i}`
+		const problems = model.picked.flatMap((p) => {
+			const problem = pickProblem(props, p)
+			return problem === undefined ? [] : [problem]
+		})
+		const emailsPending = model.sent.filter((x) => isPending(props, x.request))
+		const emailsRefused = model.sent.flatMap((x) => {
+			const reason = refusalOf(props.outcomes?.findLast((o) => o.request === x.request))
+			return reason === null ? [] : [{ ...x, reason }]
+		})
+		const chipLabel = (pick: SharePick) =>
+			pick.kind === "candidate" ? (candidateOf(props, pick.value)?.name ?? pick.value) : pick.value
 		const addRow =
-			canManage(props) &&
-			candidates.length > 0 &&
+			addRowShown(props) &&
 			h.form
-				.key(`add-${model.attempt}`)
-				.attrs({ "aria-label": `Add people to ${props.objectName}`, ...sx(styles.add) })
-				.on("submit", ({ fields }) =>
-					ShareMessage.AddedEntry({ id: fields.person ?? "", role: fields.role ?? defaultRole }),
-				)
+				.key("add")
+				.attrs({ "aria-label": `Add people to ${props.objectName}`, novalidate: "", ...sx(styles.add) })
+				.on("submit", ShareMessage.SubmittedInvite())
 				.children(
-					h.label.attrs(sx(field.label, styles.grow)).children(
-						"Add people or groups",
-						h.select
-							.ref(PersonSelect)
-							.attrs({ name: "person", required: "", ...sx(field.input, styles.select) })
+					h.div.attrs(sx(styles.addField)).children(
+						h.label
+							.attrs({ for: `${base}-query`, ...sx(field.label) })
+							.children(props.inviteEmails === true ? "Invite by name or email" : "Add people or groups"),
+						h.div.attrs(sx(styles.tokens, problems.length > 0 && styles.tokensInvalid)).children(
+							...model.picked.map((pick, i) => {
+								const problem = pickProblem(props, pick)
+								const label = chipLabel(pick)
+								return h.span
+									.key(`${pick.kind}:${pick.value}`)
+									.attrs({ title: problem, ...sx(styles.chip, problem !== undefined && styles.chipInvalid) })
+									.children(
+										h.span.attrs(sx(styles.chipText)).children(label),
+										h.button
+											.attrs({ type: "button", "aria-label": `Remove ${label}`, ...sx(styles.chipRemove) })
+											.on("click", ShareMessage.ClickedRemovePick({ index: i }))
+											.children("×"),
+									)
+							}),
+							h.input
+								.ref(QueryInput)
+								.attrs({
+									id: `${base}-query`,
+									type: "text",
+									inputmode: props.inviteEmails === true ? "email" : undefined,
+									autocomplete: "off",
+									spellcheck: "false",
+									role: "combobox",
+									"aria-autocomplete": "list",
+									"aria-expanded": options.length > 0 ? "true" : "false",
+									"aria-controls": listId,
+									"aria-activedescendant": options.length > 0 ? optionId(Math.min(model.active, options.length - 1)) : undefined,
+									"aria-describedby": problems.length > 0 ? `${base}-problems` : undefined,
+									placeholder: model.picked.length > 0 ? "" : props.inviteEmails === true ? "Names or emails, comma separated" : "Search people and groups",
+									...sx(styles.query),
+								})
+								.value(model.query)
+								.on("input", ({ value }) => ShareMessage.UpdatedQuery({ value }))
+								.on(
+									"keydown",
+									({ key, composing }) =>
+										composing
+											? undefined
+											: key === "ArrowDown" || key === "ArrowUp"
+												? options.length > 0 ? ShareMessage.PressedQueryKey({ key }) : undefined
+												: key === "Enter" || key === "," || key === ";"
+													? typed !== "" ? ShareMessage.PressedQueryKey({ key: key === ";" ? "," : key }) : key === "Enter" ? ShareMessage.SubmittedInvite() : undefined
+													: key === "Tab"
+														? typed !== "" ? ShareMessage.PressedQueryKey({ key }) : undefined
+														: key === "Backspace"
+															? model.query === "" && model.picked.length > 0 ? ShareMessage.PressedQueryKey({ key }) : undefined
+															: key === "Escape" && model.query !== ""
+																? ShareMessage.PressedQueryKey({ key })
+																: undefined,
+									{ preventDefault: true },
+								),
+						),
+						h.div
+							.attrs({ id: listId, role: "listbox", "aria-label": "Suggestions", ...sx(styles.suggestions, options.length === 0 && styles.hiddenList) })
 							.children(
-								h.option.attrs({ value: "" }).children("Choose…"),
-								...candidates.map((c) =>
-									h.option
-										.key(c.id)
-										.attrs({ value: c.id })
-										.children(c.detail === undefined ? c.name : `${c.name} · ${c.detail}`),
+								...options.map((o, i) =>
+									h.div
+										.key(o.key)
+										.attrs({
+											id: optionId(i),
+											role: "option",
+											"aria-selected": String(i === model.active),
+											...sx(styles.suggestion, i === model.active && styles.suggestionActive),
+										})
+										.on("mousedown", () => ShareMessage.PickedSuggestion({ index: i }), { preventDefault: true })
+										.children(
+											o.kind === "email"
+												? h.span.attrs({ "aria-hidden": "true", ...sx(styles.avatar, styles.smallAvatar) }).children("@")
+												: marker({ id: o.id, name: o.name, kind: o.kind }),
+											h.span.attrs(sx(styles.who)).children(
+												h.span.attrs(sx(styles.name)).children(o.name),
+												o.detail !== undefined && h.span.attrs(sx(styles.detail)).children(o.detail),
+											),
+										),
 								),
 							),
+						problems.length > 0 &&
+							h.p.attrs({ id: `${base}-problems`, role: "alert", ...sx(styles.fieldError) }).children(problems[0]!),
 					),
-					h.label
-						.attrs(sx(field.label))
-						.children(
-							"Role",
-							h.select.attrs({ name: "role", ...sx(field.input, styles.select) }).children(...roleOptions(defaultRole)),
+					h.div.attrs(sx(styles.addActions)).children(
+						h.label.attrs(sx(field.label, styles.roleField)).children(
+							h.span.attrs(sx(styles.visuallyHidden)).children("Role"),
+							h.select
+								.attrs({ name: "role", "aria-label": "Role for the people you invite", ...sx(field.input, styles.select) })
+								.on("change", ({ value }) => ShareMessage.ChoseInviteRole({ role: value }))
+								.children(...roleOptions(inviteRole)),
 						),
-					Button(h, { tone: "primary", type: "submit" }).children("Invite"),
+						Button(h, { tone: "primary", type: "submit" })
+							.disabled(model.picked.length === 0 && typed === "")
+							.children(emailsPending.length > 0 ? "Inviting…" : "Invite"),
+					),
 				)
+		const inviteNotes = [
+			...emailsPending.map((x) =>
+				h.p
+					.key(`pending-${x.request}`)
+					.attrs({ role: "status", ...sx(styles.applying) })
+					.children(`Inviting ${x.emails.length === 1 ? x.emails[0]! : `${x.emails.length} people`}…`),
+			),
+			...emailsRefused.map((x) =>
+				h.div
+					.key(`refused-${x.request}`)
+					.attrs({ role: "alert", ...sx(styles.error, styles.errorRow) })
+					.children(
+						h.span.children(`Couldn't invite ${x.emails.join(", ")}: ${x.reason}`),
+						Button(h, { size: "sm" }).on("click", ShareMessage.ClickedRetryInvite({ request: x.request })).children("Edit and retry"),
+					),
+			),
+		]
+
 		const entries = h.ul.attrs({ "aria-label": "People with access", ...sx(styles.list) }).children(
 			...props.entries.map((entry) => {
 				const canChange = changeable(props, entry)
@@ -661,6 +1123,7 @@ export const Share = Html.component({
 							canChange &&
 								!removing &&
 								Button(h, { size: "sm", emphasis: "ghost" })
+									.ref(RemoveButton.at(entry.id))
 									.attrs({ "aria-label": `Remove ${label}` })
 									.on("click", ShareMessage.ClickedRemove({ id: entry.id }))
 									.children("Remove"),
@@ -672,6 +1135,7 @@ export const Share = Html.component({
 					removing &&
 						h.div
 							.attrs({ role: "group", "aria-label": `Remove ${label}?`, ...sx(styles.confirm) })
+							.on("keydown", ({ key }) => (key === "Escape" ? ShareMessage.ClickedKeep() : undefined))
 							.children(
 								h.p
 									.attrs(sx(styles.confirmText))
@@ -718,12 +1182,20 @@ export const Share = Html.component({
 									),
 								)
 						: h.p.attrs(sx(styles.name)).children(current?.label ?? general.value),
+					canManage(props) &&
+						general.role !== undefined &&
+						generalIndex(props, general.value) > 0 &&
+						h.select
+							.key(`general-role-${model.attempt}`)
+							.attrs({ "aria-label": `Role for ${current?.label ?? "general access"}`, ...sx(styles.roleSelect, styles.generalRole) })
+							.on("change", ({ value }) => ShareMessage.ChoseGeneralRole({ role: value }))
+							.children(...roleOptions(general.role)),
 					h.p
 						.attrs({ id: `${base}-general-description`, ...sx(styles.muted) })
 						.children(
 							[
 								current?.description,
-								general.role === undefined || generalIndex(props, general.value) <= 0
+								general.role === undefined || generalIndex(props, general.value) <= 0 || canManage(props)
 									? undefined
 									: roleLabel(props, general.role),
 							]
@@ -733,11 +1205,12 @@ export const Share = Html.component({
 					widening !== undefined &&
 						h.div
 							.attrs({ role: "group", "aria-label": "Confirm wider access", ...sx(styles.confirm) })
+							.on("keydown", ({ key }) => (key === "Escape" ? ShareMessage.CancelledGeneral() : undefined))
 							.children(
 								h.p
 									.attrs(sx(styles.confirmText))
 									.children(
-										`${widening.label}: ${widening.description ?? "more people will be able to open it"}. Continue?`,
+										`Change to “${widening.label}”? ${(widening.description ?? "More people will be able to open it.").replace(/\.?$/u, ".")}`,
 									),
 								Button(h, { size: "sm" }).on("click", ShareMessage.CancelledGeneral()).children("Cancel"),
 								Button(h, { size: "sm", tone: "warning" })
@@ -790,6 +1263,7 @@ export const Share = Html.component({
 			!canManage(props) &&
 				h.p.attrs({ role: "note", ...sx(styles.note) }).children(props.readOnlyReason ?? "You can see who has access, but not change it."),
 			addRow,
+			...inviteNotes,
 			inviteBlock,
 			refusalIn(props) !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusalIn(props)),
 			props.applying !== undefined && h.p.attrs({ role: "status", ...sx(styles.applying) }).children(props.applying),

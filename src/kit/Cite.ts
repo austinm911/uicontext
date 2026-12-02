@@ -1,9 +1,11 @@
+import { Component, Mount } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema, Stream } from "effect"
 import { sx } from "../Sx.ts"
 import { Prose } from "./Prose.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { citeHost, citeTouch } from "./cite.stylex.ts"
 
 // K-CITE: links a claim or a number to where it came from: a page, a message, a file, a row, a web
 // page. A chip is a real link when the source has a URL, a button when the app opens it itself
@@ -45,6 +47,41 @@ const KIND_MARK = new Map([
 	["issue", "◎"],
 ])
 
+const shownHover = ":hover:not([data-dismissed])"
+const shownFocus = ":focus-within:not([data-dismissed])"
+
+/**
+ * Escape hides a chip's source card while the pointer or focus is still on it, as a hover card must
+ * allow; it shows again once the pointer leaves and comes back, or focus moves away and returns.
+ */
+const DismissCard = Mount.makeStream("Cite.DismissCard", {}, (node: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const keydown = (event: KeyboardEvent) => {
+					if (event.key !== "Escape" || event.defaultPrevented || node.hasAttribute("data-dismissed")) return
+					if (!node.matches(":hover, :focus-within")) return
+					node.setAttribute("data-dismissed", "")
+					event.preventDefault()
+				}
+				const reset = () => node.removeAttribute("data-dismissed")
+				const left = (event: FocusEvent) => {
+					if (!(event.relatedTarget instanceof Node && node.contains(event.relatedTarget))) reset()
+				}
+				document.addEventListener("keydown", keydown)
+				node.addEventListener("pointerleave", reset)
+				node.addEventListener("focusout", left)
+				return () => {
+					document.removeEventListener("keydown", keydown)
+					node.removeEventListener("pointerleave", reset)
+					node.removeEventListener("focusout", left)
+				}
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	),
+)
+
 const styles = stylex.create({
 	chip: {
 		display: "inline-flex",
@@ -70,12 +107,69 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 1,
+		position: "relative",
+		// a fingertip needs more than an 18px chip: the hit area grows, the chip doesn't
+		"::before": {
+			content: "''",
+			position: "absolute",
+			inset: citeTouch.hitInset,
+		},
 	},
 	number: { minWidth: 18, justifyContent: "center", paddingInline: space.xxs },
+	// the chip and its source card
+	frame: { position: "relative", display: "inline-block", verticalAlign: "baseline", textIndent: 0 },
+	// above its chip; on a phone, where a card beside a chip runs off the screen, a strip along the
+	// bottom of the screen
+	card: {
+		position: { default: "absolute", "@media (max-width: 480px)": "fixed" },
+		zIndex: 20,
+		bottom: { default: "calc(100% + 6px)", "@media (max-width: 480px)": space.sm },
+		insetInlineStart: { default: 0, "@media (max-width: 480px)": space.sm },
+		insetInlineEnd: { default: "auto", "@media (max-width: 480px)": space.sm },
+		boxSizing: "border-box",
+		width: { default: "max-content", "@media (max-width: 480px)": "auto" },
+		maxWidth: { default: "min(300px, calc(100vw - 16px))", "@media (max-width: 480px)": "none" },
+		paddingBlock: space.md,
+		paddingInline: space.lg,
+		borderRadius: radius.md,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.overlay,
+		boxShadow: shadow.lg,
+		color: color.fg,
+		fontSize: font.sm,
+		fontWeight: 400,
+		lineHeight: 1.45,
+		whiteSpace: "normal",
+		textAlign: "start",
+		pointerEvents: "none",
+		// shown while its chip is hovered or focused, unless Escape dismissed it (`DismissCard`)
+		visibility: { default: "hidden", [stylex.when.ancestor(shownHover, citeHost)]: "visible", [stylex.when.ancestor(shownFocus, citeHost)]: "visible" },
+		opacity: { default: 0, [stylex.when.ancestor(shownHover, citeHost)]: 1, [stylex.when.ancestor(shownFocus, citeHost)]: 1 },
+		translate: { default: "0 2px", [stylex.when.ancestor(shownHover, citeHost)]: "0 0", [stylex.when.ancestor(shownFocus, citeHost)]: "0 0" },
+		transitionProperty: "opacity, translate, visibility",
+		transitionDuration: motion.fast,
+		transitionDelay: { default: "0s", [stylex.when.ancestor(":hover", citeHost)]: "120ms" },
+	},
+	cardTitle: { display: "block", fontWeight: 600, overflowWrap: "anywhere" },
+	cardSource: { display: "block", marginTop: space.xxs, color: color.muted, fontSize: font.xs },
+	cardSnippet: {
+		display: "block",
+		marginTop: space.sm,
+		paddingInlineStart: space.md,
+		borderInlineStartWidth: 2,
+		borderInlineStartStyle: "solid",
+		borderInlineStartColor: color.lineStrong,
+		color: color.muted,
+		overflowWrap: "anywhere",
+	},
 	unavailable: {
 		cursor: "default",
 		color: color.faint,
+		borderWidth: 1,
 		borderStyle: "dashed",
+		borderColor: color.lineStrong,
 		backgroundColor: { default: "transparent", ":hover": "transparent" },
 		textDecoration: "line-through",
 	},
@@ -119,19 +213,42 @@ export const CiteChip = <M>(h: Html.H<M>, citation: Citation, options: CiteOptio
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.kind) }).children(KIND_MARK.get(citation.kind) ?? "•"),
 		h.span.attrs(sx(styles.text)).children(citation.label),
 	]
-	const common = { "aria-label": citationName(citation), title: citation.snippet ?? citation.title }
-	if (citation.unavailable === true) {
-		// a marker that does nothing on its own: read as one named image, not as its bare label
-		return h.span.attrs({ role: "img", ...common, title: "This source is no longer available", ...style }).children(...content)
-	}
-	if (options.onOpen !== undefined) {
-		return h.button
-			.attrs({ type: "button", ...common, ...style })
-			.on("click", options.onOpen(citation.id))
-			.children(...content)
-	}
-	if (citation.href !== undefined) return h.a.attrs({ href: citation.href, ...common, ...style }).children(...content)
-	return h.span.attrs({ role: "img", ...common, ...style }).children(...content)
+	// the snippet is the chip's description; the card shows it to sighted people on hover and focus
+	const common = { "aria-label": citationName(citation), "aria-description": citation.snippet }
+	const chip = (() => {
+		if (citation.unavailable === true) {
+			// a marker that does nothing on its own: read as one named image, not as its bare label
+			return h.span.attrs({ role: "img", tabindex: "0", ...common, ...style }).children(...content)
+		}
+		if (options.onOpen !== undefined) {
+			return h.button
+				.attrs({ type: "button", ...common, ...style })
+				.on("click", options.onOpen(citation.id))
+				.children(...content)
+		}
+		if (citation.href !== undefined) return h.a.attrs({ href: citation.href, ...common, ...style }).children(...content)
+		return h.span.attrs({ role: "img", tabindex: "0", ...common, ...style }).children(...content)
+	})()
+	return h.span
+		.attrs(sx(styles.frame, citeHost))
+		.onMount(DismissCard({}).pipe(Mount.map(() => Component.noop)))
+		.children(
+			chip,
+			h.span
+				.attrs({ "aria-hidden": "true", ...sx(styles.card) })
+				.children(
+					h.span.attrs(sx(styles.cardTitle)).children(citation.title),
+					(citation.source !== undefined || citation.unavailable === true) &&
+						h.span
+							.attrs(sx(styles.cardSource))
+							.children(
+								citation.unavailable === true
+									? `${citation.source === undefined ? "" : `${citation.source} · `}No longer available`
+									: citation.source!,
+							),
+					citation.snippet !== undefined && h.span.attrs(sx(styles.cardSnippet)).children(`“${citation.snippet}”`),
+				),
+		)
 }
 
 /** The sources of an answer or a summary, as a numbered list. */

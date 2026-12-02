@@ -71,14 +71,33 @@ export const childrenIndex = (pages: ReadonlyArray<TreePage>) => {
 	const index = new Map<string | null, Array<TreePage>>()
 	for (const page of pages) {
 		const parent = parentOf(page) !== null && ids.has(parentOf(page)!) ? parentOf(page) : null
-		index.set(parent, [...(index.get(parent) ?? []), page])
+		const siblings = index.get(parent)
+		if (siblings === undefined) index.set(parent, [page])
+		else siblings.push(page)
 	}
 	return index
 }
 
+/** Every page below `id`, at any depth. */
+export const descendantsOf = (index: ReadonlyMap<string | null, ReadonlyArray<TreePage>>, id: string): ReadonlySet<string> => {
+	const out = new Set<string>()
+	const stack = [id]
+	while (stack.length > 0) {
+		for (const child of index.get(stack.pop()!) ?? []) {
+			if (out.has(child.id)) continue
+			out.add(child.id)
+			stack.push(child.id)
+		}
+	}
+	return out
+}
+
 /** The pages above `id`, nearest first. */
-export const ancestorsOf = (pages: ReadonlyArray<TreePage>, id: string): ReadonlyArray<string> => {
-	const byId = new Map(pages.map((p) => [p.id, p]))
+export const ancestorsOf = (
+	pages: ReadonlyArray<TreePage>,
+	id: string,
+	byId: ReadonlyMap<string, TreePage> = new Map(pages.map((p) => [p.id, p])),
+): ReadonlyArray<string> => {
 	const chain: Array<string> = []
 	let at = byId.get(id)
 	while (at !== undefined) {
@@ -91,9 +110,13 @@ export const ancestorsOf = (pages: ReadonlyArray<TreePage>, id: string): Readonl
 }
 
 /** Where a page lives: its top-level page's section. */
-export const sectionOf = (pages: ReadonlyArray<TreePage>, id: string): PageSection => {
-	const root = ancestorsOf(pages, id).at(-1) ?? id
-	return pages.find((p) => p.id === root)?.section ?? "workspace"
+export const sectionOf = (
+	pages: ReadonlyArray<TreePage>,
+	id: string,
+	byId: ReadonlyMap<string, TreePage> = new Map(pages.map((p) => [p.id, p])),
+): PageSection => {
+	const root = ancestorsOf(pages, id, byId).at(-1) ?? id
+	return byId.get(root)?.section ?? "workspace"
 }
 
 /** One step of a page's trail, as Breadcrumbs takes it. */
@@ -252,6 +275,8 @@ const PageTreeModel = Schema.Struct({
 	typed: Schema.String,
 	/** the page moved by keyboard: focus follows it */
 	following: Schema.NullOr(Schema.String),
+	/** the page being dragged, so a row it can't go into shows no drop place */
+	dragging: Schema.NullOr(Schema.String),
 })
 type PageTreeModel = typeof PageTreeModel.Type
 
@@ -267,7 +292,10 @@ export const PageTreeMessage = UiSchema.TaggedEnum({
 	UpdatedRename: { value: Schema.String },
 	PressedRenameKey: { press: Schema.String },
 	BlurredRename: {},
+	StartedDrag: { page: Schema.String },
 	DraggedOver: { key: Schema.String, y: Schema.Number, height: Schema.Number },
+	/** a drag rested on a closed page's middle: open it */
+	CompletedHoverWait: { key: Schema.String },
 	LeftDrop: { key: Schema.String },
 	DroppedOnRow: { key: Schema.String, page: Schema.String, y: Schema.Number, height: Schema.Number },
 	DroppedOnSection: { section: PageSection, page: Schema.String },
@@ -362,6 +390,11 @@ const FollowFocus = Mount.make("PageTree.FollowFocus", { args: { want: Schema.Bo
 
 const DRAG_TYPE = "application/x-page"
 
+/** How long a drag rests on a closed page before it opens to show its subpages. */
+export const WaitBeforeExpand = Command.make("PageTree.WaitBeforeExpand", { args: { key: Schema.String } }, ({ key }) =>
+	Effect.sleep("600 millis").pipe(Effect.as(PageTreeMessage.CompletedHoverWait({ key }))),
+)
+
 const PageTreeAgent = Agent.contract({
 	component: "PageTree",
 	message: PageTreeMessage,
@@ -410,7 +443,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		width: "100%",
-		height: 26,
+		height: { default: 26, "@media (pointer: coarse)": 36 },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -442,7 +475,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
-		height: 30,
+		height: { default: 30, "@media (pointer: coarse)": 40 },
 		paddingInlineEnd: space.xs,
 		borderRadius: radius.md,
 		color: { default: color.muted, ":hover": color.fg },
@@ -468,8 +501,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,
-		width: 20,
-		height: 20,
+		width: { default: 20, "@media (pointer: coarse)": 28 },
+		height: { default: 20, "@media (pointer: coarse)": 28 },
 		borderRadius: radius.sm,
 		color: color.faint,
 		backgroundColor: { default: "transparent", ":hover": color.lineStrong },
@@ -502,14 +535,14 @@ const styles = stylex.create({
 	actions: {
 		position: "absolute",
 		insetInlineEnd: 3,
-		top: 3,
+		insetBlock: 0,
 		display: "flex",
 		alignItems: "center",
 		gap: 1,
 		paddingInlineStart: space.md,
 		borderRadius: radius.sm,
 		backgroundImage: `linear-gradient(to right, transparent, ${color.hover} ${space.md})`,
-		opacity: { default: 0, [stylex.when.ancestor(":hover")]: 1, ":focus-within": 1, ":has([data-popup-open])": 1 },
+		opacity: { default: 0, [stylex.when.ancestor(":hover")]: 1, ":focus-within": 1, ":has([data-popup-open])": 1, "@media (hover: none)": 1 },
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
@@ -518,8 +551,8 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		width: 24,
-		height: 24,
+		width: { default: 24, "@media (pointer: coarse)": 32 },
+		height: { default: 24, "@media (pointer: coarse)": 32 },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -529,7 +562,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	addIcon: { width: 13, height: 13 },
-	sectionAdd: { opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover")]: 1 } },
+	sectionAdd: { opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover")]: 1, "@media (hover: none)": 1 } },
 	empty: { paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.sm },
 	contents: { display: "contents" },
 })
@@ -547,13 +580,17 @@ const Plus = <M>(h: Html.H<M>) =>
 		.children(h.path.attr("d", "M8 3.5v9M3.5 8h9"))
 
 /** The menu of a page's row. */
-export const pageMenuEntries = (props: PageTreeProps, page: TreePage): ReadonlyArray<MenuEntry> => {
+export const pageMenuEntries = (
+	props: PageTreeProps,
+	page: TreePage,
+	index: ReadonlyMap<string | null, ReadonlyArray<TreePage>> = childrenIndex(props.pages),
+	byId: ReadonlyMap<string, TreePage> = new Map(props.pages.map((p) => [p.id, p])),
+): ReadonlyArray<MenuEntry> => {
 	const favorite = (props.favorites ?? []).includes(page.id)
-	const index = childrenIndex(props.pages)
-	const banned = new Set([page.id, ...props.pages.filter((p) => ancestorsOf(props.pages, p.id).includes(page.id)).map((p) => p.id)])
-	const tops = (index.get(null) ?? []).filter((p) => !banned.has(p.id))
+	const below = descendantsOf(index, page.id)
+	const tops = (index.get(null) ?? []).filter((p) => p.id !== page.id && !below.has(p.id))
 	const top = parentOf(page) === null
-	const section = sectionOf(props.pages, page.id)
+	const section = sectionOf(props.pages, page.id, byId)
 	const out: Array<MenuEntry> = [
 		{ _tag: "Item", value: favorite ? "unfavorite" : "favorite", label: favorite ? "Remove from favorites" : "Add to favorites" },
 		{ _tag: "Separator" },
@@ -582,8 +619,9 @@ export const PageTree = Html.component({
 	model: PageTreeModel,
 	message: PageTreeMessage,
 	events: PageTreeEvents,
+	restore: (model) => ({ ...model, drop: null, dragging: null, renaming: null }),
 }).make({
-	init: () => ({ expanded: [], shut: [], closed: [], focus: null, renaming: null, drop: null, typed: "", following: null }),
+	init: () => ({ expanded: [], shut: [], closed: [], focus: null, renaming: null, drop: null, typed: "", following: null, dragging: null }),
 	subscriptions: ($) => [PageTreeAgent($)],
 	update: ($, message) => {
 		const props = $.props
@@ -591,17 +629,18 @@ export const PageTree = Html.component({
 		const open = (page: TreePage) =>
 			page.href === undefined ? $.emit(PageTreeEvents.RequestedOpen({ page: page.id })) : $.model
 		const requestMove = (move: PageMove, follow: string | null) => {
-			if (!may(props, "move") || moveProblem(props.pages, move) !== undefined) return $.evolve({ drop: null })
+			if (!may(props, "move") || moveProblem(props.pages, move) !== undefined) return $.evolve({ drop: null, dragging: null })
 			const before = props.pages.find((p) => p.id === move.page)
 			const same =
 				before !== undefined &&
 				parentOf(before) === move.parent &&
 				(move.parent !== null || sectionOf(props.pages, move.page) === move.section) &&
 				movePage(props.pages, move).every((p, i) => p.id === props.pages[i]?.id)
-			if (same) return $.evolve({ drop: null })
+			if (same) return $.evolve({ drop: null, dragging: null })
 			const into = move.parent === null ? null : `${move.section}:${[...ancestorsOf(props.pages, move.parent).toReversed(), move.parent].join("/")}`
 			return $.evolve({
 				drop: null,
+				dragging: null,
 				following: follow,
 				...(into === null ? {} : opened($.model, into)),
 			}).emit(PageTreeEvents.RequestedMove(move))
@@ -735,25 +774,44 @@ export const PageTree = Html.component({
 				const back = message._tag === "PressedRenameKey" ? focusRow(renaming.key) : null
 				const page = props.pages.find((p) => p.id === pageOfKey(renaming.key))
 				const title = renaming.draft.trim()
-				const cancelled = message._tag === "PressedRenameKey" && message.press === "Escape"
+				// an empty title is refused: the page keeps the one it had
+				const cancelled = (message._tag === "PressedRenameKey" && message.press === "Escape") || title === ""
 				const step = $.evolve({ renaming: null })
 				const done = back === null ? step : step.run(back)
 				return cancelled || page === undefined || title === page.title
 					? done
 					: done.emit(PageTreeEvents.RequestedRename({ page: page.id, title }))
 			}
+			case "StartedDrag":
+				return $.evolve({ dragging: message.page })
 			case "DraggedOver": {
+				const target = pageOfKey(message.key)
+				const dragging = $.model.dragging
 				const place = sectionOfKey(message.key) === "favorites" ? null : dropPlace(message.y, message.height)
-				const drop = place === null ? null : { key: message.key, place }
-				return $.model.drop?.key === drop?.key && $.model.drop?.place === drop?.place ? $.model : $.evolve({ drop })
+				// a page can't land on itself or inside itself: no line and no highlight there
+				const refused =
+					dragging !== null &&
+					place !== null &&
+					(target === dragging || moveProblem(props.pages, dropMove(props.pages, dragging, target, place)) !== undefined)
+				const drop = place === null || refused ? null : { key: message.key, place }
+				if ($.model.drop?.key === drop?.key && $.model.drop?.place === drop?.place) return $.model
+				const row = drop?.place === "inside" ? rowOf(message.key) : undefined
+				const step = $.evolve({ drop })
+				return row !== undefined && row.expandable && !row.expanded ? step.run(WaitBeforeExpand.make({ key: row.key })) : step
+			}
+			case "CompletedHoverWait": {
+				const row = $.model.drop?.key === message.key && $.model.drop.place === "inside" ? rowOf(message.key) : undefined
+				return row === undefined || row.expanded
+					? $.model
+					: $.evolve(opened($.model, row.key)).emit(PageTreeEvents.Expanded({ page: row.page.id }))
 			}
 			case "LeftDrop":
 				return $.model.drop?.key === message.key ? $.evolve({ drop: null }) : $.model
 			case "EndedDrag":
-				return $.model.drop === null ? $.model : $.evolve({ drop: null })
+				return $.model.drop === null && $.model.dragging === null ? $.model : $.evolve({ drop: null, dragging: null })
 			case "DroppedOnRow": {
 				const target = pageOfKey(message.key)
-				if (sectionOfKey(message.key) === "favorites" || target === message.page) return $.evolve({ drop: null })
+				if (sectionOfKey(message.key) === "favorites" || target === message.page) return $.evolve({ drop: null, dragging: null })
 				return requestMove(dropMove(props.pages, message.page, target, dropPlace(message.y, message.height)), null)
 			}
 			case "DroppedOnSection":
@@ -769,13 +827,16 @@ export const PageTree = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const sections = sectionsOf(props)
-		const rowView = (row: Row, rows: ReadonlyArray<Row>, tabStop: string | null): View.Content<typeof PageTreeMessage.Type> => {
+		// built once per render: a tree of thousands of pages stays linear
+		const index = childrenIndex(props.pages)
+		const byId = new Map(props.pages.map((p) => [p.id, p]))
+		const rowView = (row: Row, rows: ReadonlyMap<string | null, ReadonlyArray<Row>>, tabStop: string | null): View.Content<typeof PageTreeMessage.Type> => {
 			const { page } = row
 			const current = props.current === page.id
 			const renaming = model.renaming?.key === row.key
 			const movable = row.section !== "favorites" && may(props, "move")
 			const drop = model.drop?.key === row.key ? model.drop.place : null
-			const children = rows.filter((r) => r.parentKey === row.key)
+			const children = rows.get(row.key) ?? []
 			const label = page.title === "" ? "Untitled" : page.title
 			const menuId = `page-menu-${row.key}`
 			const base = h.div
@@ -800,7 +861,10 @@ export const PageTree = Html.component({
 				})
 				.style(indent(row.level))
 				.on("click", PageTreeMessage.ClickedRow({ key: row.key }))
-			const draggable = movable && !renaming ? base.draggable({ [DRAG_TYPE]: page.id }, { effectAllowed: "move" }).on("dragend", PageTreeMessage.EndedDrag()) : base
+			const draggable = movable && !renaming ? base
+							.draggable({ [DRAG_TYPE]: page.id }, { effectAllowed: "move" })
+							.on("dragstart", PageTreeMessage.StartedDrag({ page: page.id }))
+							.on("dragend", PageTreeMessage.EndedDrag()) : base
 			const target =
 				row.section !== "favorites"
 					? draggable
@@ -861,7 +925,7 @@ export const PageTree = Html.component({
 									h.span.attrs({ id: menuId, ...sx(styles.contents) }).children(
 										Menu(h, {
 											key: row.key,
-											props: { label: `Actions for ${label}`, entries: pageMenuEntries(props, page), iconOnly: true, icon: "⋯", emphasis: "ghost", size: "xs" },
+											props: { label: `Actions for ${label}`, entries: pageMenuEntries(props, page, index, byId), iconOnly: true, icon: "⋯", emphasis: "ghost", size: "xs" },
 											onEmit: {
 												Picked: ({ value }) => PageTreeMessage.PickedRowAction({ key: row.key, action: value }),
 												Toggled: () => undefined,
@@ -895,7 +959,13 @@ export const PageTree = Html.component({
 				const treeId = h.id("tree", section)
 				const tabStop =
 					rows.find((r) => r.key === model.focus)?.key ?? rows.find((r) => r.page.id === props.current)?.key ?? rows[0]?.key ?? null
-				const tops = rows.filter((r) => r.level === 1)
+				const byParent = new Map<string | null, Array<Row>>()
+				for (const r of rows) {
+					const list = byParent.get(r.parentKey)
+					if (list === undefined) byParent.set(r.parentKey, [r])
+					else list.push(r)
+				}
+				const tops = byParent.get(null) ?? []
 				const title = h.button
 					.attrs({ type: "button", id: titleId, "aria-expanded": String(!closed), "aria-controls": treeId, ...sx(styles.title) })
 					.on("click", PageTreeMessage.ClickedSection({ section }))
@@ -927,7 +997,7 @@ export const PageTree = Html.component({
 								? h.p.attrs(sx(styles.empty)).children(section === "private" ? "Pages only you can see" : "No pages yet")
 								: h.ul
 										.attrs({ id: treeId, role: "tree", "aria-labelledby": titleId, ...sx(styles.list) })
-										.children(...tops.map((row) => rowView(row, rows, tabStop)))),
+										.children(...tops.map((row) => rowView(row, byParent, tabStop)))),
 					)
 			}),
 		)

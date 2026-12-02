@@ -135,6 +135,7 @@ export const SpecPage = Html.component({
 				Editor(h, {
 					props: {
 						id: "spec-body",
+						pageTitle: "spec",
 						label: "Spec",
 						blocks: model.blocks,
 						mentions: true,
@@ -154,6 +155,7 @@ export const SpecPage = Html.component({
 						OpenedMention: () => undefined,
 						OpenedComment: ({ comment }) => Message.OpenedComment({ comment }),
 						Blurred: () => undefined,
+						RequestedUpload: () => undefined,
 					},
 					slots: {
 						databases: model.blocks

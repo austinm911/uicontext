@@ -19,5 +19,6 @@ export const PageBody = (h: Html.H<typeof Message.Type>, blocks: ReadonlyArray<B
 			OpenedMention: () => undefined,
 			OpenedComment: () => undefined,
 			Blurred: () => undefined,
+			RequestedUpload: () => undefined,
 		},
 	})

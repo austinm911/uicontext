@@ -167,6 +167,8 @@ const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(
 const styles = stylex.create({
 	chevron: { width: 12, height: 12, flexShrink: 0, marginInlineEnd: -2, color: color.faint },
 	triggerOpen: { backgroundColor: color.hover },
+	// a menu button with words is a full touch target on a phone
+	touchTarget: { minHeight: { default: null, "@media (pointer: coarse)": 40 } },
 	// 24px by pointer, 40px by touch
 	xs: { height: { default: 24, "@media (pointer: coarse)": 40 }, minWidth: { default: 24, "@media (pointer: coarse)": 40 }, paddingInline: 0, borderRadius: radius.sm, fontSize: font.sm, color: color.faint },
 	// the browser's popover box, reset: the popup inside carries the look
@@ -385,6 +387,7 @@ export const Menu = Html.component({
 									iconOnly: props.iconOnly === true,
 								}),
 								props.size === "xs" && styles.xs,
+								props.iconOnly !== true && props.size !== "xs" && styles.touchTarget,
 								model.open && styles.triggerOpen,
 							),
 						})

@@ -1,16 +1,18 @@
+import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import {
 	type Block,
-	hiddenBlocks,
 	indentOf,
 	type Inline,
 	isListLike,
 	type Mark,
 	type MentionRef,
 	numbering,
+	imageSrc,
+	plainText,
 	safeHref,
 } from "./Blocks.ts"
 import { editor } from "./editor.stylex.ts"
@@ -121,6 +123,20 @@ export const blockStyles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	toggleOpen: { rotate: "90deg" },
+	toggleGroup: { display: "block" },
+	toggleSummary: {
+		listStyleType: "none",
+		cursor: "pointer",
+		borderRadius: radius.sm,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		"::-webkit-details-marker": { display: "none" },
+	},
+	// the arrow turns down while its disclosure is open
+	toggleArrow: {
+		transitionProperty: "rotate",
+		transitionDuration: motion.fast,
+		rotate: { default: null, ":is(details[open] > summary > span > span)": "90deg" },
+	},
 	quote: {
 		paddingInlineStart: "0.9em",
 		borderInlineStartWidth: 2,
@@ -166,6 +182,23 @@ export const blockStyles = stylex.create({
 		fontSize: font.xs,
 		color: color.faint,
 		userSelect: "none",
+	},
+	// the live editor's language list: reads as the label until hovered or focused
+	codeLanguage: {
+		appearance: "none",
+		marginBlock: "-2px",
+		marginInline: "-6px",
+		paddingBlock: "2px",
+		paddingInline: "6px",
+		minBlockSize: { default: 0, "@media (pointer: coarse)": 32 },
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", ":hover": color.hover, ":focus-visible": color.hover },
+		color: { default: color.faint, ":hover": color.fg, ":focus-visible": color.fg },
+		fontFamily: "inherit",
+		fontSize: "inherit",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	divider: { minHeight: 0, paddingBlock: "10px", cursor: "default" },
 	rule: {
@@ -279,6 +312,65 @@ export const blockStyles = stylex.create({
 		verticalAlign: "-0.05em",
 	},
 	mentionGlyph: { width: "0.95em", height: "0.95em", marginInlineEnd: "0.2em", verticalAlign: "-0.12em", color: color.muted },
+	// a picture with its caption under it
+	figure: { marginBlock: "6px", marginInline: 0 },
+	picture: {
+		display: "block",
+		maxInlineSize: "100%",
+		blockSize: "auto",
+		marginInline: "auto",
+		borderRadius: radius.md,
+		boxShadow: `0 0 0 1px ${color.line}`,
+		backgroundColor: color.raised,
+		userSelect: "none",
+	},
+	pictureFrame: { position: "relative", display: "block", cursor: "default" },
+	uploading: { opacity: 0.55 },
+	uploadingLabel: {
+		position: "absolute",
+		insetBlockStart: space.sm,
+		insetInlineStart: space.sm,
+		paddingBlock: space.xxs,
+		paddingInline: space.sm,
+		borderRadius: radius.full,
+		backgroundColor: color.overlay,
+		boxShadow: `0 0 0 1px ${color.line}`,
+		color: color.fg,
+		fontSize: font.xs,
+	},
+	caption: { marginBlockStart: space.xs, fontSize: "0.875em", color: color.muted, textAlign: "center" },
+	// an image block with no picture yet
+	picturePick: {
+		display: "flex",
+		alignItems: "center",
+		flexWrap: "wrap",
+		gap: space.md,
+		paddingBlock: space.lg,
+		paddingInline: space.lg,
+		borderRadius: radius.md,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		color: color.muted,
+		fontSize: "0.9em",
+		cursor: "default",
+		userSelect: "none",
+	},
+	pickButton: {
+		position: "relative",
+		display: "inline-flex",
+		alignItems: "center",
+		minBlockSize: { default: 30, "@media (pointer: coarse)": 40 },
+		paddingInline: space.md,
+		borderRadius: radius.md,
+		backgroundColor: { default: color.panel, ":hover": color.hover },
+		boxShadow: `inset 0 0 0 1px ${color.controlLine}`,
+		color: color.fg,
+		fontWeight: 500,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-within": `2px solid ${color.focusRing}` },
+	},
+	// the file input fills its label: invisible, but reachable by keyboard and screen readers
+	pickInput: { position: "absolute", inset: 0, opacity: 0, cursor: "pointer", inlineSize: "100%" },
 	// a database block: the app's view sits over this space (live), or a card names it (read-only)
 	database: { minHeight: 120, paddingBlock: space.md, cursor: "default", whiteSpace: "normal" },
 	databaseCard: {
@@ -346,6 +438,7 @@ export const blockStyle = (block: Block, first: boolean, hidden: boolean): Reado
 		block.type === "callout" && blockStyles.callout,
 		block.type === "code" && blockStyles.code,
 		block.type === "divider" && blockStyles.divider,
+		block.type === "image" && blockStyles.figure,
 		block.type === "database" && blockStyles.database,
 		colorStyle(block),
 		first && blockStyles.first,
@@ -359,6 +452,7 @@ export const textStyle = (block: Block): ReadonlyArray<Style> => [
 	blockStyles.text,
 	block.type === "todo" && block.checked === true && blockStyles.done,
 	block.type === "callout" && blockStyles.calloutText,
+	block.type === "image" && blockStyles.caption,
 ]
 
 export const markStyle: Record<Mark, Style> = {
@@ -384,6 +478,8 @@ export const blockTag = (block: Block) => {
 			return "pre"
 		case "paragraph":
 			return "p"
+		case "image":
+			return "figure"
 		default:
 			return "div"
 	}
@@ -453,6 +549,37 @@ const inlineView = <M>(h: Html.H<M>, inline: Inline) => {
 const contentView = <M>(h: Html.H<M>, block: Block) =>
 	h.span.attrs(sx(...textStyle(block))).children(...block.content.map((inline) => inlineView(h, inline)))
 
+/** The languages a code block offers, as stored and as shown. */
+export const codeLanguages: ReadonlyArray<readonly [string, string]> = [
+	["", "Plain text"],
+	["bash", "Shell"],
+	["c", "C"],
+	["cpp", "C++"],
+	["csharp", "C#"],
+	["css", "CSS"],
+	["diff", "Diff"],
+	["go", "Go"],
+	["graphql", "GraphQL"],
+	["html", "HTML"],
+	["java", "Java"],
+	["js", "JavaScript"],
+	["json", "JSON"],
+	["kotlin", "Kotlin"],
+	["markdown", "Markdown"],
+	["php", "PHP"],
+	["python", "Python"],
+	["ruby", "Ruby"],
+	["rust", "Rust"],
+	["sql", "SQL"],
+	["swift", "Swift"],
+	["ts", "TypeScript"],
+	["yaml", "YAML"],
+]
+
+
+/** A language's name to show: "ts" is TypeScript. */
+export const languageName = (language: string) => codeLanguages.find(([value]) => value === language)?.[1] ?? language
+
 /**
  * Blocks as plain elements: the editor's static copy before it goes live, and the read-only view of
  * a document. Links are real links; nothing is HTML from the content.
@@ -462,12 +589,29 @@ export const BlocksView = <M>(
 	options: { readonly blocks: ReadonlyArray<Block>; readonly compact?: boolean; readonly label?: string; readonly style?: Style },
 ) => {
 	const numbers = numbering(options.blocks)
-	const hidden = hiddenBlocks(options.blocks)
 	const view = (block: Block, index: number) => {
-		const attrs = { "data-block": block.id, ...sx(...blockStyle(block, index === 0, hidden.has(block.id))) }
+		// a collapsed toggle's blocks sit in its closed disclosure, so nothing is hidden by style here
+		const attrs = { "data-block": block.id, ...sx(...blockStyle(block, index === 0, false)) }
 		switch (block.type) {
 			case "divider":
 				return h.div.attrs(attrs).children(h.hr.attrs(sx(blockStyles.rule)))
+			case "image": {
+				const picture = block.image
+				const src = picture === undefined ? undefined : imageSrc(picture.src)
+				if (picture === undefined || src === undefined) return h.div.attrs(attrs)
+				const caption = plainText(block.content)
+				return h.figure.attrs(attrs).children(
+					h.img.attrs({
+						src,
+						alt: picture.alt ?? caption,
+						loading: "lazy",
+						width: picture.width === undefined ? undefined : String(picture.width),
+						height: picture.height === undefined ? undefined : String(picture.height),
+						...sx(blockStyles.picture),
+					}),
+					caption !== "" && h.figcaption.children(contentView(h, block)),
+				)
+			}
 			case "embed": {
 				const e = block.embed
 				if (e === undefined) return h.div.attrs(attrs)
@@ -523,7 +667,8 @@ export const BlocksView = <M>(
 				return h.pre
 					.attrs({ ...attrs, "data-language": block.language })
 					.children(
-						block.language !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.codeLabel) }).children(block.language),
+						block.language !== undefined &&
+							h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.codeLabel) }).children(languageName(block.language)),
 						h.code.attrs(sx(...textStyle(block))).children(block.content.map((i) => i.text).join("")),
 					)
 			case "bulleted":
@@ -537,26 +682,51 @@ export const BlocksView = <M>(
 			}
 		}
 	}
+	const blocks = options.blocks
+	// a toggle is a disclosure with the blocks nested under it inside, so a reader opens and closes it
+	// (by pointer, keyboard or screen reader) with nothing to run
+	const toggle = (block: Block, index: number, inside: ReadonlyArray<View.Content<M>>) =>
+		h.details
+			.key(block.id)
+			.attrs({ open: block.collapsed === true ? undefined : "", ...sx(blockStyles.toggleGroup) })
+			.children(
+				h.summary
+					.attrs({ "data-block": block.id, ...sx(...blockStyle(block, index === 0, false), blockStyles.toggleSummary) })
+					.children(
+						h.span
+							.attrs(sx(...markerStyle(block)))
+							.children(h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.toggleButton, blockStyles.toggleArrow) }).children("▶")),
+						contentView(h, block),
+					),
+				...inside,
+			)
 	// a run of bulleted or numbered blocks is one list, its deeper items included: they keep their
 	// indent and markers from the block styles, so the list adds no space and no marker of its own
-	const children = []
-	for (let index = 0; index < options.blocks.length; ) {
-		const block = options.blocks[index]!
-		if (block.type !== "bulleted" && block.type !== "numbered") {
-			children.push(view(block, index))
-			index += 1
-			continue
+	const place = (from: number, to: number): Array<View.Content<M>> => {
+		const out: Array<View.Content<M>> = []
+		for (let index = from; index < to; ) {
+			const block = blocks[index]!
+			if (block.type === "toggle") {
+				let end = index + 1
+				while (end < to && indentOf(blocks[end]!) > indentOf(block)) end += 1
+				out.push(toggle(block, index, place(index + 1, end)))
+				index = end
+				continue
+			}
+			if (block.type !== "bulleted" && block.type !== "numbered") {
+				out.push(view(block, index))
+				index += 1
+				continue
+			}
+			const start = index
+			while (index < to && blocks[index]!.type === block.type) index += 1
+			const run = blocks.slice(start, index)
+			const list = block.type === "numbered" ? h.ol : h.ul
+			out.push(list.attrs(sx(blockStyles.listGroup)).children(...run.map((b, i) => view(b, start + i))))
 		}
-		const start = index
-		while (index < options.blocks.length && options.blocks[index]!.type === block.type) index += 1
-		const run = options.blocks.slice(start, index)
-		const list = block.type === "numbered" ? h.ol : h.ul
-		children.push(
-			list
-				.attrs(sx(blockStyles.listGroup, run.every((b) => hidden.has(b.id)) && blockStyles.hidden))
-				.children(...run.map((b, i) => view(b, start + i))),
-		)
+		return out
 	}
+	const children = place(0, blocks.length)
 	return h.div
 		.attrs({
 			role: options.label === undefined ? undefined : "group",

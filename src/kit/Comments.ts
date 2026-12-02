@@ -11,9 +11,11 @@ import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Actor } from "../domain/Actor.ts"
 import { Message } from "../domain/Message.ts"
 import { isSettledOutcome, Outcome, outcomeFor, refusalOf } from "../domain/Outcome.ts"
+import { allows, Can } from "../domain/Permission.ts"
 import { timeText } from "./Activity.ts"
 import { Prose } from "./Prose.ts"
 import { insertMention, mentionMatches, mentionQuery, mentionsIn } from "./Mention.ts"
+import { Reaction, Reactions } from "./Reactions.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
 // K-COMMENTS: threaded comments on an object. Each thread is a discussion (a page's inline
@@ -21,8 +23,10 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 // "@Name" mentions show as chips. Typing "@" in a box offers people and agents; mentioning an agent
 // says it will start work when the comment posts. Posting is a request, as an edit is elsewhere in
 // the kit: the comment shows at once, dimmed, and a refusal puts the draft back with the reason.
-// Threads resolve and reopen; a person edits and deletes their own comments, and deleting is
-// consequential. An agent's reply that is still streaming has a Stop.
+// Threads resolve and reopen; a person edits and deletes their own comments (a delete asks first),
+// and edits and deletes are requests too: they show at once and come back with the reason if the
+// app refuses. Comments take emoji reactions. A long thread folds its middle replies. An agent's
+// reply that is still streaming has a Stop.
 
 /** A comment is a Message (its actor, body, ISO time, and for an agent the person it acted for). */
 export const Comment = Schema.Struct({
@@ -31,8 +35,14 @@ export const Comment = Schema.Struct({
 	mine: Schema.optional(Schema.Boolean),
 	/** an agent is still writing it */
 	streaming: Schema.optional(Schema.Boolean),
+	/** emoji reactions, with counts and whether the reader reacted */
+	reactions: Schema.optional(Schema.Array(Reaction)),
 })
 export type Comment = typeof Comment.Type
+
+/** What the reader may do: post and reply, resolve and reopen threads, react. All three when left out. */
+export const CommentsCan = Can(["comment", "resolve", "react"])
+export type CommentsCan = typeof CommentsCan.Type
 
 export const CommentThread = Schema.Struct({
 	id: Schema.String,
@@ -54,11 +64,17 @@ export const CommentsProps = Schema.Struct({
 	mentionables: Schema.optional(Schema.Array(Actor)),
 	/** the reader, for the optimistic comment */
 	me: Actor,
+	/** what the reader may do; every action when left out */
+	can: Schema.optional(CommentsCan),
 	/** why the reader can't comment ("You can view this page, not comment"); hides the boxes */
 	cannotComment: Schema.optional(Schema.String),
 	/** a box for a new thread at the end; true by default (one running thread, as an issue has) */
 	newThread: Schema.optional(Schema.Boolean),
-	/** the app's answer to each RequestedPost, by its request id */
+	/** what shows when there's no open discussion; an empty string shows nothing */
+	empty: Schema.optional(Schema.String),
+	/** a thread longer than this folds its middle replies behind "Show N more replies"; 6 by default */
+	fold: Schema.optional(Schema.Number),
+	/** the app's answer to each RequestedPost, RequestedEdit and RequestedDelete, by its request id */
 	outcomes: Schema.optional(Schema.Array(Outcome)),
 	/** now, as an ISO timestamp, for "5 minutes ago"; absolute dates when absent */
 	now: Schema.optional(Schema.String),
@@ -74,6 +90,8 @@ export type CommentsProps = typeof CommentsProps.Type
 const NEW = ":new"
 
 const Pending = Schema.Struct({ request: Schema.String, thread: Schema.String, body: Schema.String })
+/** an edit (with its new body) or a delete (without one) the app hasn't answered for good */
+const Change = Schema.Struct({ request: Schema.String, comment: Schema.String, body: Schema.NullOr(Schema.String) })
 
 export const CommentsModel = Schema.Struct({
 	nonce: Schema.String,
@@ -88,6 +106,14 @@ export const CommentsModel = Schema.Struct({
 	pending: Schema.Array(Pending),
 	dismissed: Schema.Array(Schema.String),
 	showResolved: Schema.Boolean,
+	/** edits and deletes in flight or refused */
+	changes: Schema.Array(Change),
+	/** the comment whose delete is waiting for a yes */
+	deleting: Schema.NullOr(Schema.String),
+	/** the comment whose reaction picker is open */
+	picker: Schema.NullOr(Schema.String),
+	/** threads whose folded replies are showing */
+	unfolded: Schema.Array(Schema.String),
 })
 export type CommentsModel = typeof CommentsModel.Type
 
@@ -103,10 +129,18 @@ export const CommentsMessage = UiSchema.TaggedEnum({
 	CanceledEdit: {},
 	EditedComment: { comment: Schema.String, body: Schema.String },
 	ClickedDelete: { comment: Schema.String },
+	ConfirmedDelete: { comment: Schema.String },
+	CanceledDelete: {},
 	ClickedResolve: { thread: Schema.String, resolved: Schema.Boolean },
 	ClickedStop: { comment: Schema.String },
 	ToggledResolved: {},
 	ClickedDismiss: { request: Schema.String },
+	ClickedRetry: { request: Schema.String },
+	ClickedEditAgain: { request: Schema.String },
+	ClickedDismissChange: { request: Schema.String },
+	PickedReaction: { comment: Schema.String, emoji: Schema.String, on: Schema.Boolean },
+	ToggledPicker: { comment: Schema.String, open: Schema.Boolean },
+	ClickedShowReplies: { thread: Schema.String },
 })
 export type CommentsMessage = typeof CommentsMessage.Type
 
@@ -118,10 +152,12 @@ export const CommentsEvents = UiSchema.TaggedEnum({
 		body: Schema.String,
 		mentions: Schema.Array(Schema.String),
 	},
-	/** the person changed the text of their comment */
-	RequestedEdit: { comment: Schema.String, body: Schema.String },
-	/** the person deleted their comment */
-	RequestedDelete: { comment: Schema.String },
+	/** the person changed the text of their comment; answer through `outcomes` with the same request */
+	RequestedEdit: { request: Schema.String, comment: Schema.String, body: Schema.String },
+	/** the person deleted their comment; answer through `outcomes` with the same request */
+	RequestedDelete: { request: Schema.String, comment: Schema.String },
+	/** add the reader's reaction (on) or take it back; `toggleReaction` applies it optimistically */
+	RequestedReaction: { comment: Schema.String, emoji: Schema.String, on: Schema.Boolean },
 	/** the person resolved the thread, or reopened it */
 	RequestedResolve: { thread: Schema.String, resolved: Schema.Boolean },
 	/** stop an agent's reply that is still streaming */
@@ -135,6 +171,10 @@ export { insertMention, mentionMatches, mentionQuery, mentionsIn }
 
 const findComment = (props: CommentsProps, id: string) =>
 	props.threads.flatMap((t) => t.comments).find((c) => c.id === id)
+
+/** what the reader may do; everything when `can` is left out, and no posting with `cannotComment` */
+const may = (props: CommentsProps, action: CommentsCan[number]) =>
+	(props.can === undefined || allows(props.can, action)) && (action !== "comment" || props.cannotComment === undefined)
 
 const livePending = (model: CommentsModel, outcomes: ReadonlyArray<Outcome> | undefined) =>
 	model.pending.filter(
@@ -195,7 +235,7 @@ const CommentsAgent = Agent.contract({
 		PostedComment: {
 			description:
 				'Post a comment: thread id to reply, or null for a new thread. Mention with "@Name" (see mentionable); mentioning an agent starts its work',
-			enabled: (_model, props) => props.cannotComment === undefined,
+			enabled: (_model, props) => may(props, "comment"),
 			check: (_model, props, message: { readonly thread: string | null; readonly body?: string }) =>
 				(message.body ?? "").trim() === ""
 					? "Write something to post."
@@ -214,7 +254,7 @@ const CommentsAgent = Agent.contract({
 			check: (_model, props, message: { readonly comment: string }) =>
 				findComment(props, message.comment)?.mine === true ? undefined : "Only your own comments can be edited.",
 		},
-		ClickedDelete: {
+		ConfirmedDelete: {
 			description: "Delete one of the reader's own comments",
 			consequential: true,
 			check: (_model, props, message: { readonly comment: string }) =>
@@ -223,9 +263,15 @@ const CommentsAgent = Agent.contract({
 		},
 		ClickedResolve: {
 			description: "Resolve a thread (resolved: true) or reopen it (false)",
-			enabled: (_model, props) => props.cannotComment === undefined && props.threads.length > 0,
+			enabled: (_model, props) => may(props, "resolve") && props.threads.length > 0,
 			check: (_model, props, message: { readonly thread: string }) =>
 				props.threads.some((t) => t.id === message.thread) ? undefined : `There's no thread ${message.thread}.`,
+		},
+		PickedReaction: {
+			description: "React to a comment with an emoji (on: true), or take the reader's reaction back (on: false)",
+			enabled: (_model, props) => may(props, "react") && props.threads.length > 0,
+			check: (_model, props, message: { readonly comment: string }) =>
+				findComment(props, message.comment) === undefined ? `There's no comment ${message.comment}.` : undefined,
 		},
 		ClickedStop: {
 			description: "Stop an agent's reply that is still being written",
@@ -295,7 +341,8 @@ const styles = stylex.create({
 		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: 1, "@media (hover: none)": 1 },
 	},
 	tool: {
-		height: 24,
+		height: { default: 24, "@media (pointer: coarse)": 40 },
+		minWidth: { default: 0, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -417,13 +464,100 @@ const styles = stylex.create({
 		fontWeight: 500,
 		cursor: "pointer",
 	},
-	note: { color: color.faint, fontSize: font.sm },
+	note: { margin: 0, color: color.faint, fontSize: font.sm },
+	threadResolved: { backgroundColor: color.raised, boxShadow: "none" },
+	threadHead: {
+		display: "flex",
+		alignItems: "flex-start",
+		gap: space.sm,
+		paddingInlineEnd: space.md,
+		paddingTop: space.sm,
+		minWidth: 0,
+	},
+	quoteInHead: { flexGrow: 1, minWidth: 0, marginTop: space.sm, overflowWrap: "anywhere" },
+	spacer: { flexGrow: 1 },
+	// on touch screens every small control grows to a 40px target
+	barTool: { flexShrink: 0, marginInlineStart: "auto" },
+	body: { minWidth: 0, overflowWrap: "anywhere" },
+	reactions: { paddingTop: space.xxs },
+	// the picker of a comment nobody reacted to yet waits for hover or focus, like the tools
+	idleReact: {
+		marginInlineStart: "auto",
+		opacity: { default: 0, ":focus-within": 1, ":has([data-popup-open])": 1, [stylex.when.ancestor(":hover")]: 1, "@media (hover: none)": 1 },
+	},
+	idleReactAfterTools: { marginInlineStart: 0 },
+	fold: {
+		alignSelf: "flex-start",
+		marginInline: space.xl,
+		marginBlock: space.xs,
+		minHeight: { default: 28, "@media (pointer: coarse)": 40 },
+		paddingInline: space.md,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.full,
+		backgroundColor: { default: color.raised, ":hover": color.hover },
+		color: color.muted,
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontWeight: 500,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	confirm: {
+		display: "flex",
+		flexWrap: "wrap",
+		alignItems: "center",
+		gap: space.sm,
+		padding: space.sm,
+		borderRadius: radius.md,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		fontSize: font.sm,
+	},
+	confirmText: { flexGrow: 1, minWidth: 160 },
+	refusalCard: {
+		flexWrap: "wrap",
+		padding: space.sm,
+		borderRadius: radius.md,
+		backgroundColor: `color-mix(in srgb, ${color.danger} 7%, ${color.panel})`,
+		boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.danger} 30%, ${color.line})`,
+	},
+	refusalText: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 160 },
+	refusalBody: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	refusalActions: { display: "flex", gap: space.xs, marginInlineStart: "auto" },
+	empty: {
+		display: "flex",
+		flexDirection: "column",
+		gap: space.xs,
+		paddingBlock: space.lg,
+		paddingInline: space.xl,
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "dashed",
+		borderColor: color.line,
+		textAlign: "center",
+	},
+	emptyTitle: { margin: 0, fontWeight: 600, color: color.fg },
 	live: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const MARKS = { person: "", agent: "✦", routine: "↻", integration: "⇄", system: "⚙" } as const
 
+/** A comment's first words, on one line. */
+const excerpt = (text: string, max = 80) => {
+	const line = text.replaceAll(/\s+/gu, " ").trim()
+	return line.length <= max ? line : `${line.slice(0, max - 1)}…`
+}
+
 const Box = Html.ref("Comments.box", "textarea")
+const KeepButton = Html.ref("Comments.keep", "button")
+const EditBox = Html.ref("Comments.edit", "textarea")
+/** Where focus goes back to when an edit or a delete is called off: the button that started it. */
+const EditButton = Html.ref("Comments.editButton", "button")
+const DeleteButton = Html.ref("Comments.deleteButton", "button")
+/** "Show N resolved": where focus goes when the thread it was in is resolved and leaves the list. */
+const ResolvedToggle = Html.ref("Comments.resolvedToggle", "button")
 const silent = () => Component.noop
 
 export const Comments = Html.component({
@@ -432,7 +566,7 @@ export const Comments = Html.component({
 	model: CommentsModel,
 	message: CommentsMessage,
 	events: CommentsEvents,
-	restore: (model) => ({ ...model, nonce: makeRequestNonce(), mention: null }),
+	restore: (model) => ({ ...model, nonce: makeRequestNonce(), mention: null, deleting: null, picker: null }),
 }).make({
 	init: () => ({
 		nonce: makeRequestNonce(),
@@ -444,6 +578,10 @@ export const Comments = Html.component({
 		pending: [],
 		dismissed: [],
 		showResolved: false,
+		changes: [],
+		deleting: null,
+		picker: null,
+		unfolded: [],
 	}),
 	subscriptions: ($) => [CommentsAgent($)],
 	update: ($, message) => {
@@ -454,18 +592,37 @@ export const Comments = Html.component({
 		const pending = model.pending
 			.filter((p) => outcomeFor(props.outcomes, p.request)?._tag !== "Accepted")
 			.slice(-20)
+		const changes = model.changes.filter((c) => outcomeFor(props.outcomes, c.request)?._tag !== "Accepted").slice(-20)
+		const nextRequest = () => `${model.nonce}.${model.seq}`
 
-		const post = (thread: string | null, text: string) => {
+		/** an edit or a delete: shown at once, and kept until the app answers */
+		const change = (comment: string, body: string | null) => {
+			const request = nextRequest()
+			return $.evolve({
+				seq: model.seq + 1,
+				editing: null,
+				deleting: null,
+				changes: [...changes.filter((c) => c.comment !== comment), { request, comment, body }],
+			}).emit(
+				body === null
+					? CommentsEvents.RequestedDelete({ request, comment })
+					: CommentsEvents.RequestedEdit({ request, comment, body }),
+			)
+		}
+
+		/** `again`: the refused request this one replaces; the box keeps what's typed in it now */
+		const post = (thread: string | null, text: string, again?: string) => {
 			const body = text.trim()
-			if (body === "" || props.cannotComment !== undefined) return $.model
+			if (body === "" || !may(props, "comment")) return $.model
 			if (thread !== null && !props.threads.some((t) => t.id === thread)) return $.model
-			const request = `${model.nonce}.${model.seq}`
+			const request = nextRequest()
 			const box = thread ?? NEW
 			return $.evolve({
 				seq: model.seq + 1,
-				drafts: { ...model.drafts, [box]: "" },
+				drafts: again === undefined ? { ...model.drafts, [box]: "" } : model.drafts,
+				dismissed: again === undefined ? model.dismissed : [...model.dismissed.slice(-49), again],
 				mention: null,
-				pending: [...pending, { request, thread: box, body }],
+				pending: [...pending.filter((p) => p.request !== again), { request, thread: box, body }],
 			}).emit(
 				CommentsEvents.RequestedPost({ request, thread, body, mentions: mentionsIn(body, actors).map((a) => a.id) }),
 			)
@@ -536,7 +693,11 @@ export const Comments = Html.component({
 			PostedComment: ({ thread, body }) => post(thread, body ?? model.drafts[thread ?? NEW] ?? ""),
 			ClickedEdit: ({ comment }) => {
 				const found = findComment(props, comment)
-				return found?.mine === true ? $.evolve({ editing: { comment, draft: found.body } }) : $.model
+				return found?.mine === true
+					? $.evolve({ editing: { comment, draft: found.body }, deleting: null })
+							.run(HtmlCommand.focus(EditBox, silent))
+							.run(HtmlCommand.select(EditBox, silent, { start: found.body.length }))
+					: $.model
 			},
 			UpdatedEditDraft: ({ text }) =>
 				model.editing === null ? $.model : $.evolve({ editing: { ...model.editing, draft: text } }),
@@ -546,23 +707,53 @@ export const Comments = Html.component({
 				const body = draft.trim()
 				const found = findComment(props, comment)
 				return body === "" || found === undefined || body === found.body
-					? $.evolve({ editing: null })
-					: $.evolve({ editing: null }).emit(CommentsEvents.RequestedEdit({ comment, body }))
+					? $.evolve({ editing: null }).run(HtmlCommand.focus(EditButton.at(comment), silent))
+					: change(comment, body)
 			},
-			CanceledEdit: () => $.evolve({ editing: null }),
+			CanceledEdit: () =>
+				model.editing === null ? $.model : $.evolve({ editing: null }).run(HtmlCommand.focus(EditButton.at(model.editing.comment), silent)),
 			EditedComment: ({ comment, body }) =>
-				findComment(props, comment)?.mine === true && body.trim() !== ""
-					? $.emit(CommentsEvents.RequestedEdit({ comment, body: body.trim() }))
-					: $.model,
+				findComment(props, comment)?.mine === true && body.trim() !== "" ? change(comment, body.trim()) : $.model,
 			ClickedDelete: ({ comment }) =>
-				findComment(props, comment)?.mine === true ? $.emit(CommentsEvents.RequestedDelete({ comment })) : $.model,
+				findComment(props, comment)?.mine === true
+					? $.evolve({ deleting: comment, editing: null }).run(HtmlCommand.focus(KeepButton, silent))
+					: $.model,
+			ConfirmedDelete: ({ comment }) => (findComment(props, comment)?.mine === true ? change(comment, null) : $.evolve({ deleting: null })),
+			CanceledDelete: () =>
+				model.deleting === null ? $.model : $.evolve({ deleting: null }).run(HtmlCommand.focus(DeleteButton.at(model.deleting), silent)),
 			ClickedResolve: ({ thread, resolved }) =>
-				props.threads.some((t) => t.id === thread && (t.resolved === true) !== resolved)
-					? $.emit(CommentsEvents.RequestedResolve({ thread, resolved }))
+				may(props, "resolve") && props.threads.some((t) => t.id === thread && (t.resolved === true) !== resolved)
+					// a resolved thread leaves the list: focus moves to the resolved threads' toggle
+					? resolved
+						? $.emit(CommentsEvents.RequestedResolve({ thread, resolved })).run(HtmlCommand.focus(ResolvedToggle, silent))
+						: $.emit(CommentsEvents.RequestedResolve({ thread, resolved }))
 					: $.model,
 			ClickedStop: ({ comment }) =>
 				findComment(props, comment)?.streaming === true ? $.emit(CommentsEvents.RequestedStop({ comment })) : $.model,
 			ToggledResolved: () => $.evolve({ showResolved: !model.showResolved }),
+			ClickedRetry: ({ request }) => {
+				const refusedPost = model.pending.find((p) => p.request === request)
+				if (refusedPost === undefined) return $.model
+				return post(refusedPost.thread === NEW ? null : refusedPost.thread, refusedPost.body, request)
+			},
+			ClickedEditAgain: ({ request }) => {
+				const refused = model.changes.find((c) => c.request === request)
+				if (refused === undefined) return $.model
+				const found = findComment(props, refused.comment)
+				return $.evolve({
+					changes: model.changes.filter((c) => c.request !== request),
+					editing: refused.body === null || found === undefined ? null : { comment: refused.comment, draft: refused.body },
+				})
+			},
+			ClickedDismissChange: ({ request }) => $.evolve({ changes: model.changes.filter((c) => c.request !== request) }),
+			PickedReaction: ({ comment, emoji, on }) =>
+				may(props, "react") && findComment(props, comment) !== undefined
+					? $.evolve({ picker: null }).emit(CommentsEvents.RequestedReaction({ comment, emoji, on }))
+					: $.model,
+			ToggledPicker: ({ comment, open }) =>
+				$.evolve({ picker: open ? comment : model.picker === comment ? null : model.picker }),
+			ClickedShowReplies: ({ thread }) =>
+				$.evolve({ unfolded: model.unfolded.includes(thread) ? model.unfolded : [...model.unfolded, thread] }),
 			ClickedDismiss: ({ request }) => {
 				const refusedPost = model.pending.find((p) => p.request === request)
 				return $.evolve({
@@ -614,9 +805,37 @@ export const Comments = Html.component({
 		const commentView = (comment: Comment) => {
 			const editing = model.editing?.comment === comment.id
 			const agentLike = comment.actor.kind !== "person"
+			// settled when the app answers, or when the comment it sends back already has the new text
+			const changed = model.changes.findLast(
+				(c) => c.comment === comment.id && outcomeOf(c.request)?._tag !== "Accepted" && (c.body === null || c.body !== comment.body),
+			)
+			const refused = changed === undefined ? null : refusalOf(outcomeOf(changed.request))
+			const saving = changed !== undefined && refused === null
+			// an edit shows its new text while it saves; a refused one shows the text the app kept
+			const body = saving && changed.body !== null ? changed.body : comment.body
+			const deleting = model.deleting === comment.id
+			const reactions = comment.reactions ?? []
+			const pickerId = h.id("react", comment.id)
+			const reactionsView = Reactions(h, {
+				reactions,
+				can: may(props, "react") ? ["react"] : [],
+				onToggle: (emoji, on) => CommentsMessage.PickedReaction({ comment: comment.id, emoji, on }),
+				picker: {
+					id: pickerId,
+					open: model.picker === comment.id,
+					onToggle: (open) => CommentsMessage.ToggledPicker({ comment: comment.id, open }),
+				},
+			})
+			// with no reactions yet, "Add a reaction" sits with the comment's tools instead of holding an
+			// empty row under every comment
+			const idleReactions = reactions.length === 0 && may(props, "react") && !editing
 			return h.article
 				.key(comment.id)
-				.attrs({ "aria-label": `${comment.actor.name}'s comment`, ...sx(stylex.defaultMarker(), styles.comment) })
+				.attrs({
+					"aria-label": `${comment.actor.name}'s comment`,
+					"aria-busy": saving ? "true" : undefined,
+					...sx(stylex.defaultMarker(), styles.comment, saving && changed.body === null && styles.commentPending),
+				})
 				.children(
 					h.span
 						.attrs({ "aria-hidden": "true", ...sx(styles.markSlot) })
@@ -631,21 +850,28 @@ export const Comments = Html.component({
 							comment.onBehalfOf !== undefined &&
 								h.span.attrs(sx(styles.meta)).children(`for ${comment.onBehalfOf.name}`),
 							h.time
-								.attrs({ datetime: comment.at, ...sx(styles.meta) })
+								.attrs({ datetime: comment.at, title: timeText(comment.at, undefined, props.locale, props.timeZone), ...sx(styles.meta) })
 								.children(timeText(comment.at, props.now, props.locale, props.timeZone)),
-							comment.edited === true && h.span.attrs(sx(styles.meta)).children("(edited)"),
+							saving
+								? h.span.attrs(sx(styles.meta)).children(changed.body === null ? "Deleting…" : "Saving…")
+								: comment.edited === true && h.span.attrs(sx(styles.meta)).children("(edited)"),
 							comment.mine === true &&
 								!editing &&
+								!deleting &&
+								!saving &&
 								h.span.attrs(sx(styles.tools)).children(
 									h.button
+										.ref(EditButton.at(comment.id))
 										.attrs({ type: "button", "aria-label": "Edit comment", ...sx(styles.tool) })
 										.on("click", CommentsMessage.ClickedEdit({ comment: comment.id }))
 										.children("Edit"),
 									h.button
+										.ref(DeleteButton.at(comment.id))
 										.attrs({ type: "button", "aria-label": "Delete comment", ...sx(styles.tool) })
 										.on("click", CommentsMessage.ClickedDelete({ comment: comment.id }))
 										.children("Delete"),
 								),
+							idleReactions && h.span.attrs(sx(styles.idleReact, comment.mine === true && !deleting && !saving && styles.idleReactAfterTools)).children(reactionsView),
 						),
 						editing
 							? h.form
@@ -653,6 +879,7 @@ export const Comments = Html.component({
 									.on("submit", CommentsMessage.SavedEdit())
 									.children(
 										h.textarea
+											.ref(EditBox)
 											.attrs({ "aria-label": "Edit comment", rows: "2", ...sx(styles.textarea) })
 											.value(model.editing!.draft)
 											.on("input", ({ value }) => CommentsMessage.UpdatedEditDraft({ text: value }))
@@ -667,19 +894,57 @@ export const Comments = Html.component({
 												{ preventDefault: true },
 											),
 										h.div.attrs(sx(styles.boxRow)).children(
+											h.span.attrs(sx(styles.hint)).children("Esc to cancel"),
 											h.button
 												.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 												.on("click", CommentsMessage.CanceledEdit())
 												.children("Cancel"),
 											h.button
-												.attrs({ type: "submit", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
+												.attrs({
+													type: "submit",
+													disabled: model.editing!.draft.trim() === "" ? "" : undefined,
+													...sx(...buttonStyle({ size: "sm", tone: "primary" })),
+												})
 												.children("Save"),
 										),
 									)
-							: h.div.children(
-									bodyView(comment.body),
+							: h.div.attrs(sx(styles.body)).children(
+									bodyView(body),
 									comment.streaming === true && h.span.attrs({ role: "img", "aria-label": "still writing", ...sx(styles.caret) }),
 								),
+						deleting &&
+							h.div
+								.attrs({ role: "group", "aria-label": "Delete this comment?", ...sx(styles.confirm) })
+								.on("keydown", ({ key }) => (key === "Escape" ? CommentsMessage.CanceledDelete() : undefined))
+								.children(
+									h.span.attrs(sx(styles.confirmText)).children("Delete this comment? This can't be undone."),
+									h.button
+										.ref(KeepButton)
+										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+										.on("click", CommentsMessage.CanceledDelete())
+										.children("Keep"),
+									h.button
+										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "danger" })) })
+										.on("click", CommentsMessage.ConfirmedDelete({ comment: comment.id }))
+										.children("Delete"),
+								),
+						changed !== undefined &&
+							refused !== null &&
+							h.div
+								.attrs({ role: "alert", ...sx(styles.refusal) })
+								.children(
+									h.span.children(`${changed.body === null ? "Not deleted" : "Not saved"}: ${refused}`),
+									changed.body !== null &&
+										h.button
+											.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+											.on("click", CommentsMessage.ClickedEditAgain({ request: changed.request }))
+											.children("Edit again"),
+									h.button
+										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+										.on("click", CommentsMessage.ClickedDismissChange({ request: changed.request }))
+										.children("Dismiss"),
+								),
+						reactions.length > 0 && !editing && h.div.attrs(sx(styles.reactions)).children(reactionsView),
 						comment.streaming === true &&
 							h.button
 								.attrs({ type: "button", ...sx(styles.stop, ...buttonStyle({ size: "sm", emphasis: "outline" })) })
@@ -690,7 +955,7 @@ export const Comments = Html.component({
 		}
 
 		const boxView = (box: string, placeholder: string, alone: boolean) => {
-			if (props.cannotComment !== undefined) return null
+			if (!may(props, "comment")) return null
 			const draft = model.drafts[box] ?? ""
 			const query = mentionQuery(draft, model.carets[box])
 			const matches = query === null || model.mention?.box !== box ? [] : mentionMatches(actors, query)
@@ -700,7 +965,7 @@ export const Comments = Html.component({
 				.filter((p) => p.thread === box && !model.dismissed.includes(p.request))
 				.flatMap((p) => {
 					const sentence = refusalOf(outcomeOf(p.request))
-					return sentence === null ? [] : [{ request: p.request, sentence }]
+					return sentence === null ? [] : [{ request: p.request, sentence, body: p.body }]
 				})
 			return h.form
 				.key(`box:${box}`)
@@ -710,13 +975,22 @@ export const Comments = Html.component({
 					...refused.map((r) =>
 						h.div
 							.key(r.request)
-							.attrs({ role: "alert", ...sx(styles.refusal) })
+							.attrs({ role: "alert", ...sx(styles.refusal, styles.refusalCard) })
 							.children(
-								h.span.children(`Not posted: ${r.sentence}`),
-								h.button
-									.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
-									.on("click", CommentsMessage.ClickedDismiss({ request: r.request }))
-									.children("Edit and retry"),
+								h.span.attrs(sx(styles.refusalText)).children(
+									h.strong.children(`Not posted: ${r.sentence}`),
+									h.span.attrs(sx(styles.refusalBody)).children(excerpt(r.body)),
+								),
+								h.span.attrs(sx(styles.refusalActions)).children(
+									h.button
+										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+										.on("click", CommentsMessage.ClickedDismiss({ request: r.request }))
+										.children("Edit"),
+									h.button
+										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+										.on("click", CommentsMessage.ClickedRetry({ request: r.request }))
+										.children("Retry"),
+								),
 							),
 					),
 					h.textarea
@@ -807,27 +1081,42 @@ export const Comments = Html.component({
 						),
 				)
 
-		const open = props.threads.filter((t) => t.resolved !== true)
-		const resolved = props.threads.filter((t) => t.resolved === true)
+		const open = props.threads.filter((t) => t.resolved !== true && t.comments.length > 0)
+		const resolved = props.threads.filter((t) => t.resolved === true && t.comments.length > 0)
+		const fold = Math.max(4, props.fold ?? 6)
+		/** a long thread shows its first comment and its last three; the rest wait behind a button */
+		const commentsView = (thread: CommentThread) => {
+			const all = thread.comments
+			if (all.length <= fold || model.unfolded.includes(thread.id)) return all.map(commentView)
+			const hidden = all.length - 4
+			return [
+				commentView(all[0]!),
+				h.button
+					.key(`fold:${thread.id}`)
+					.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.fold) })
+					.on("click", CommentsMessage.ClickedShowReplies({ thread: thread.id }))
+					.children(`Show ${hidden} more ${hidden === 1 ? "reply" : "replies"}`),
+				...all.slice(-3).map(commentView),
+			]
+		}
+		const count = (n: number) => `${n} ${n === 1 ? "comment" : "comments"}`
 		const threadView = (thread: CommentThread) => {
 			const posting = shownPending.filter((p) => p.thread === thread.id && !isSettledOutcome(outcomeOf(p.request)))
 			if (thread.resolved === true) {
 				return h.section
 					.key(thread.id)
-					.attrs({ "aria-label": "Resolved discussion", ...sx(styles.thread) })
+					.attrs({ "aria-label": "Resolved discussion", ...sx(styles.thread, styles.threadResolved) })
 					.children(
 						h.div.attrs(sx(styles.resolvedBar)).children(
-							h.span.children(
-								`Resolved · ${thread.comments.length} ${thread.comments.length === 1 ? "comment" : "comments"}`,
-							),
-							props.cannotComment === undefined &&
+							h.span.children(`Resolved · ${count(thread.comments.length)}`),
+							may(props, "resolve") &&
 								h.button
-									.attrs({ type: "button", ...sx(styles.tool) })
+									.attrs({ type: "button", ...sx(styles.tool, styles.barTool) })
 									.on("click", CommentsMessage.ClickedResolve({ thread: thread.id, resolved: false }))
 									.children("Reopen"),
 						),
 						thread.quote !== undefined && h.blockquote.attrs(sx(styles.quote)).children(thread.quote),
-						...thread.comments.map(commentView),
+						...commentsView(thread),
 					)
 			}
 			return h.section
@@ -837,21 +1126,23 @@ export const Comments = Html.component({
 					...sx(styles.thread),
 				})
 				.children(
-					thread.quote !== undefined && h.blockquote.attrs(sx(styles.quote)).children(thread.quote),
-					...thread.comments.map(commentView),
-					...posting.map(pendingView),
-					props.cannotComment === undefined &&
-						h.div.attrs(sx(styles.resolvedBar)).children(
-							h.button
-								.attrs({ type: "button", ...sx(styles.tool) })
-								.on("click", CommentsMessage.ClickedResolve({ thread: thread.id, resolved: true }))
-								.children("Resolve"),
+					(thread.quote !== undefined || may(props, "resolve")) &&
+						h.div.attrs(sx(styles.threadHead)).children(
+							thread.quote !== undefined ? h.blockquote.attrs(sx(styles.quote, styles.quoteInHead)).children(thread.quote) : h.span.attrs(sx(styles.spacer)),
+							may(props, "resolve") &&
+								h.button
+									.attrs({ type: "button", "aria-label": "Resolve discussion", title: "Resolve", ...sx(styles.tool, styles.barTool) })
+									.on("click", CommentsMessage.ClickedResolve({ thread: thread.id, resolved: true }))
+									.children("✓ Resolve"),
 						),
+					...commentsView(thread),
+					...posting.map(pendingView),
 					boxView(thread.id, "Reply…", false),
 				)
 		}
 
 		const newPosting = shownPending.filter((p) => p.thread === NEW && !isSettledOutcome(outcomeOf(p.request)))
+		const canPost = may(props, "comment")
 		return h.div.attrs({ role: "region", "aria-label": props.label, ...sx(styles.root) }).children(
 			h.div
 				.attrs({ "aria-live": "polite", ...sx(styles.live) })
@@ -860,9 +1151,27 @@ export const Comments = Html.component({
 						? ""
 						: `${mentionMatches(actors, mentionQuery(model.drafts[model.mention.box] ?? "", model.carets[model.mention.box]) ?? "").length} matches`,
 				),
+			open.length === 0 &&
+				newPosting.length === 0 &&
+				props.empty !== "" &&
+				h.div.attrs(sx(styles.empty)).children(
+					h.p.attrs(sx(styles.emptyTitle)).children(resolved.length > 0 ? "Every discussion is resolved" : "No comments yet"),
+					h.p.attrs(sx(styles.note)).children(
+						props.empty !== undefined
+							? props.empty
+							: canPost && props.newThread !== false
+							? resolved.length > 0
+								? "Reopen one below, or start a new discussion."
+								: "Ask a question or leave feedback. Type @ to bring someone in."
+							: resolved.length > 0
+								? "Show them below to read them again."
+								: "Discussions on this will show here.",
+					),
+				),
 			...open.map(threadView),
 			resolved.length > 0 &&
 				h.button
+					.ref(ResolvedToggle)
 					.attrs({ type: "button", "aria-expanded": String(model.showResolved), ...sx(styles.toggle) })
 					.on("click", CommentsMessage.ToggledResolved())
 					.children(model.showResolved ? "Hide resolved" : `Show ${resolved.length} resolved`),
@@ -870,7 +1179,8 @@ export const Comments = Html.component({
 			newPosting.length > 0 && h.section.attrs(sx(styles.thread)).children(...newPosting.map(pendingView)),
 			props.newThread !== false &&
 				boxView(NEW, open.length === 0 ? "Leave a comment…" : "Start a new discussion…", true),
-			props.cannotComment !== undefined && h.p.attrs(sx(styles.note)).children(props.cannotComment),
+			!canPost &&
+				h.p.attrs({ role: "note", ...sx(styles.note) }).children(props.cannotComment ?? "You can read comments here, not add them."),
 		)
 	},
 })

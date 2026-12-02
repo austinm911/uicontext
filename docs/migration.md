@@ -299,3 +299,27 @@ New: **Step Picker** (`src/kit/StepPicker.ts`), a searchable catalog of apps and
 | Account Menu | new `detail` on a workspace; long lists scroll | nothing |
 | Search | new `recent` lists recent searches before anything is typed | pass `recent` from `RequestedSearch` |
 | Tabs | one row that scrolls instead of wrapping | nothing |
+## Documents and collaboration
+
+| Component | Change | What to do |
+| --- | --- | --- |
+| Editor | new `image` block type (`Block.image`: `src`, `alt`, `width`, `height`, `uploading`), offered as "Image" in the `/` menu; a pasted, dropped or chosen picture becomes one | handle the new `RequestedUpload` event: store the file (fetch it from `preview`), then send the block back with its `src` and without `uploading` |
+| Editor | a caret in a link shows a card to open, edit or remove it; Mod+K there edits the whole link; an address the editor can't link keeps the form open with an error | nothing |
+| Editor | a code block's language is a list in its corner; Enter after two empty lines at the end leaves the code | nothing |
+| Editor | pasting onto an empty line keeps the pasted blocks' types, and a `<b style="font-weight:normal">` wrapper isn't bold | nothing |
+| Document Blocks | a toggle renders as `details` and `summary` with its nested blocks inside, so readers can open it | style toggles by `details`/`summary` instead of hidden siblings |
+| Blocks | `updateBlock` removes any field passed as `undefined` (it took only `color` off before) | nothing |
+| Comments | `RequestedEdit` and `RequestedDelete` carry a `request` id and settle from `outcomes` like a post; new `RequestedReaction` and `Comment.reactions` | handle `RequestedReaction`; answer edits and deletes in `outcomes` with the same `request` |
+| Comments | with no reactions, "Add a reaction" sits in the comment's header; resolving a thread moves focus to "Show N resolved" | nothing |
+| Diff | new line comments: `comments`, `openComment`, `can: ["comment"]`, the `thread` slot, and the events `RequestedComment` and `OpenedComment` | add both events to `onEmit` (`() => undefined` if you don't take comments) |
+| Diff | new `ChangedFiles`: several files with a tree, comment counts, and one layout switch | use it for a pull request's files instead of a list of `Diff`s |
+| Pull Request | new `reviewers`, `requiredApprovals`, `mergeable`, check `required` and `description`; new events `RequestedMerge` and `RequestedRerun`, answered through `outcome` | add both events to `onEmit`; pass `can: ["merge", "rerun"]` to offer them |
+| Page Title | `RequestedCover` may carry `position` (0–100) after "Reposition"; new `coverPosition` | store `position` with the cover and pass it back as `coverPosition` |
+| Page Tree | a drag that rests on a closed page opens it; an empty rename is refused | nothing |
+| Sharing | new `inviteEmails` lets people type or paste addresses; new event `RequestedInvite` with `request`, `emails` and `role` | handle `RequestedInvite` and answer it in `outcomes` with the same `request` |
+| Inline Database | new `loading` and `empty`; the views menu is a radio group | nothing |
+| Editor | Mod+K on a selection or a link is the editor's (the key arrives `defaultPrevented`); new `pageTitle` sends ArrowUp on the first line into that PageTitle | a global shortcut of your own skips a `defaultPrevented` key; pass `pageTitle` with the PageTitle's `id` |
+| Command Menu | its ⌘K skips a key a focused control already claimed | nothing |
+| Menu | a menu button with words is 40px tall on touch screens | nothing |
+| Pull Request | after Re-run, focus moves to the check's row, and the checks stay open | nothing |
+| Citations | Escape hides the source card under the pointer or focus | nothing |

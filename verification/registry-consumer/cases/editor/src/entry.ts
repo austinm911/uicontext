@@ -25,6 +25,7 @@ const App = Html.component({
 				OpenedLink: () => undefined,
 				OpenedMention: () => undefined,
 				OpenedComment: () => undefined,
+				RequestedUpload: () => undefined,
 				Blurred: () => undefined,
 			},
 		}),

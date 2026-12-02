@@ -46,7 +46,7 @@ export const PullRequestSection = Html.component({
 							owner: { label: "Session: fix the failing test", href: "#session" },
 							can: ["review"],
 						},
-						onEmit: { RequestedReview: () => Message.Reviewed() },
+						onEmit: { RequestedReview: () => Message.Reviewed(), RequestedMerge: () => undefined, RequestedRerun: () => undefined },
 					}),
 					PullRequestCard(h, {
 						key: "merged",
@@ -69,7 +69,7 @@ export const PullRequestSection = Html.component({
 							attribution: "Opened by the agent as Ada Lovelace",
 							can: [],
 						},
-						onEmit: { RequestedReview: () => Message.Reviewed() },
+						onEmit: { RequestedReview: () => Message.Reviewed(), RequestedMerge: () => undefined, RequestedRerun: () => undefined },
 					}),
 					PullRequestCard(h, {
 						key: "refused",
@@ -82,7 +82,7 @@ export const PullRequestSection = Html.component({
 							reason: "This repository isn't granted to the agent. An admin can grant it in Settings.",
 							can: [],
 						},
-						onEmit: { RequestedReview: () => Message.Reviewed() },
+						onEmit: { RequestedReview: () => Message.Reviewed(), RequestedMerge: () => undefined, RequestedRerun: () => undefined },
 					}),
 				),
 			],

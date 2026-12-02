@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, UiSchema } from "@effect/ui"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -10,9 +10,11 @@ import { color, font, radius, space } from "../tokens.stylex.ts"
 import { Actor } from "../domain/Actor.ts"
 import { formatTime } from "../domain/Time.ts"
 
-// The timeline shows an object's history oldest first by default and groups nearby entries by
-// actor. Entries can identify who an agent acted for, where a change came from, and its before and
-// after values. Restorable versions have a Restore button and require the agent to name the entry.
+// The timeline shows an object's history oldest first by default, under a heading per day, and
+// groups nearby entries by actor; a long run of one actor's changes folds after three. A long
+// history shows its newest page and reveals earlier ones a page at a time, so thousands of entries
+// stay fast. Entries can identify who an agent acted for, where a change came from, and its before
+// and after values. Restorable versions have a Restore button and require the agent to name the entry.
 
 /** One side of a change: its words and an optional glyph (a status ring, a person). */
 export const ActivityValue = Schema.Struct({ label: Schema.String, glyph: Schema.optional(Glyph) })
@@ -51,7 +53,7 @@ export const ActivityProps = Schema.Struct({
 	entries: Schema.Array(ActivityEntry),
 	/** now, as an ISO timestamp, for "2 hours ago"; absolute dates when absent */
 	now: Schema.optional(Schema.String),
-	/** how many of the newest entries show before "Show earlier"; 20 by default */
+	/** how many of the newest entries show, and how many more each "Show earlier" adds; 20 by default */
 	shown: Schema.optional(Schema.Number),
 	/** The order the application already supplied. Oldest first by default. */
 	order: Schema.optional(Schema.Literals(["oldest-first", "newest-first"])),
@@ -68,11 +70,18 @@ export const ActivityProps = Schema.Struct({
 })
 export type ActivityProps = typeof ActivityProps.Type
 
-export const ActivityModel = Schema.Struct({ expanded: Schema.Boolean })
+export const ActivityModel = Schema.Struct({
+	/** how many pages of earlier entries the reader revealed */
+	more: Schema.Number,
+	/** folded groups the reader opened, by their first entry's id */
+	open: Schema.Array(Schema.String),
+})
 export type ActivityModel = typeof ActivityModel.Type
 
 export const ActivityMessage = UiSchema.TaggedEnum({
 	ClickedShowEarlier: {},
+	/** `reveal`: the first entry the button showed, which takes focus as the button goes */
+	ClickedShowGroup: { group: Schema.String, reveal: Schema.String },
 	ClickedRestore: { entry: Schema.String },
 })
 export type ActivityMessage = typeof ActivityMessage.Type
@@ -148,6 +157,54 @@ const newestWindow = (props: ActivityProps, limit: number) => props.order === "n
 	? props.entries.slice(0, limit)
 	: props.entries.slice(-limit)
 
+const pageSize = (props: ActivityProps) => Math.max(1, props.shown ?? 20)
+
+/** A group longer than this shows its first entries and folds the rest. */
+const FOLD = 5
+const FOLDED_SHOWN = 3
+
+/** An entry, so the first one a "Show more changes" button reveals can take focus from it. */
+const EntryRef = Html.ref("Activity.entry", "div")
+
+/** The calendar day of an ISO time, in the reader's time zone: "2026-11-29". */
+export const dayOf = (at: string, timeZone?: string) => {
+	const date = new Date(at)
+	if (Number.isNaN(date.getTime())) return ""
+	const parts = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", ...(timeZone === undefined ? {} : { timeZone }) }).formatToParts(date)
+	const part = (type: string) => parts.find((p) => p.type === type)?.value ?? ""
+	return `${part("year")}-${part("month")}-${part("day")}`
+}
+
+/** A day's heading: "Today", "Yesterday", "Friday, Nov 27", with the year when it isn't this one. */
+export const dayLabel = (at: string, now: string | undefined, locale: string | undefined, timeZone?: string) => {
+	const day = dayOf(at, timeZone)
+	if (now !== undefined) {
+		const today = dayOf(now, timeZone)
+		if (day === today) return "Today"
+		const yesterday = dayOf(new Date(new Date(now).getTime() - 24 * 3600 * 1000).toISOString(), timeZone)
+		if (day === yesterday) return "Yesterday"
+	}
+	const sameYear = now !== undefined && day.slice(0, 4) === dayOf(now, timeZone).slice(0, 4)
+	return formatTime(at, { locale, timeZone }, {
+		weekday: "long",
+		month: "short",
+		day: "numeric",
+		...(sameYear ? {} : { year: "numeric" }),
+	})
+}
+
+/** Entries split by day, in the order given. */
+export const byDay = (entries: ReadonlyArray<ActivityEntry>, timeZone?: string) => {
+	const days: Array<{ day: string; entries: Array<ActivityEntry> }> = []
+	for (const entry of entries) {
+		const day = dayOf(entry.at, timeZone)
+		const last = days.at(-1)
+		if (last !== undefined && last.day === day) last.entries.push(entry)
+		else days.push({ day, entries: [entry] })
+	}
+	return days
+}
+
 const ActivityAgent = Agent.contract({
 	component: "Activity",
 	message: ActivityMessage,
@@ -191,7 +248,7 @@ const ActivityAgent = Agent.contract({
 		},
 		ClickedShowEarlier: {
 			description: "Show the earlier entries",
-			enabled: (model, props) => !model.expanded && props.entries.length > (props.shown ?? 20),
+			enabled: (model, props) => props.entries.length > pageSize(props) * (model.more + 1),
 		},
 	},
 })
@@ -227,6 +284,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 	},
 	body: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0, flexGrow: 1, paddingTop: 1 },
+	entry: { borderRadius: radius.sm, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
 	line: {
 		margin: 0,
 		display: "flex",
@@ -256,6 +314,7 @@ const styles = stylex.create({
 	link: { color: color.muted, textUnderlineOffset: 2 },
 	earlier: {
 		alignSelf: "flex-start",
+		minHeight: { default: 24, "@media (pointer: coarse)": 40 },
 		marginInlineStart: 28,
 		marginBottom: space.xs,
 		padding: 0,
@@ -271,6 +330,30 @@ const styles = stylex.create({
 	skeleton: { height: 12, marginBlock: space.md, borderRadius: radius.sm, backgroundColor: color.hover },
 	empty: { color: color.faint },
 	restoreNote: { margin: 0, fontSize: font.xs, color: color.muted },
+	day: { display: "flex", flexDirection: "column", marginTop: { default: 0, ":not(:first-of-type)": space.md } },
+	dayLabel: {
+		margin: 0,
+		paddingBlock: space.xs,
+		color: color.faint,
+		fontSize: font.xs,
+		fontWeight: 600,
+		letterSpacing: "0.02em",
+		textTransform: "uppercase",
+	},
+	more: {
+		alignSelf: "flex-start",
+		minHeight: { default: 24, "@media (pointer: coarse)": 40 },
+		padding: 0,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		color: { default: color.muted, ":hover": color.fg },
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		cursor: "pointer",
+		textDecoration: { default: "none", ":hover": "underline" },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	restore: { minHeight: { default: null, "@media (pointer: coarse)": 40 } },
 })
 
 const MARKS = { person: "", agent: "✦", routine: "↻", integration: "⇄", system: "⚙" } as const
@@ -282,10 +365,12 @@ export const Activity = Html.component({
 	message: ActivityMessage,
 	events: ActivityEvents,
 }).make({
-	init: () => ({ expanded: false }),
+	init: () => ({ more: 0, open: [] }),
 	subscriptions: ($) => [ActivityAgent($)],
 	update: {
-		ClickedShowEarlier: ($) => $.evolve({ expanded: true }),
+		ClickedShowEarlier: ($) => $.evolve({ more: (n) => n + 1 }),
+		ClickedShowGroup: ($, { group, reveal }) =>
+			$.evolve({ open: (open) => (open.includes(group) ? open : [...open, group]) }).run(HtmlCommand.focus(EntryRef.at(reveal), () => Component.noop)),
 		ClickedRestore: ($, { entry }) =>
 			$.props.restoreDisabled === undefined && $.props.entries.some((e) => e.id === entry && e.restore !== undefined)
 				? $.emit(ActivityEvents.RequestedRestore({ entry }))
@@ -300,9 +385,9 @@ export const Activity = Html.component({
 		}
 		const compact = props.presentation === "compact"
 		const newestFirst = props.order === "newest-first"
-		const visible = model.expanded ? props.entries : newestWindow(props, props.shown ?? 20)
+		const size = pageSize(props)
+		const visible = newestWindow(props, size * (model.more + 1))
 		const hidden = props.entries.length - visible.length
-		const groups = compact ? visible.map((entry) => [entry]) : groupEntries(visible)
 		const name = (actor: Actor) => {
 			const style = sx(styles.name, actor.kind !== "person" && styles.agentName)
 			return actor.href === undefined
@@ -318,76 +403,104 @@ export const Activity = Html.component({
 		const dot = () => h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }).children("·")
 
 		const earlier = hidden > 0 && h.button.key("earlier")
-			.attrs({ type: "button", ...sx(styles.earlier) }).on("click", ActivityMessage.ClickedShowEarlier()).children(`Show ${hidden} earlier`)
+			.attrs({ type: "button", ...sx(styles.earlier) })
+			.on("click", ActivityMessage.ClickedShowEarlier())
+			.children(hidden > size ? `Show ${size} earlier · ${hidden.toLocaleString(props.locale)} more` : `Show ${hidden} earlier`)
 		// why Restore is off, said once in view and named by each Restore button: a title never showed on
 		// touch, and a disabled button takes no focus
 		const restoreNoteId = h.id("restore-why")
 		const restoreOff = props.restoreDisabled !== undefined && props.entries.some((e) => e.restore !== undefined)
+
+		const entryView = (entry: ActivityEntry, first: boolean) =>
+			h.div
+				.key(entry.id)
+				.ref(EntryRef.at(entry.id))
+				.attrs({ tabindex: "-1", ...sx(styles.body, styles.entry) })
+				.children(
+					h.p.attrs(sx(styles.line)).children(
+						first && name(entry.actor),
+						first && entry.onBehalfOf !== undefined && h.span.children("for"),
+						first && entry.onBehalfOf !== undefined && name(entry.onBehalfOf),
+						first && entry.via !== undefined && h.span.children(`via ${entry.via}`),
+						h.span.children(entry.action),
+						entry.from !== undefined && entry.from !== null && valueView(entry.from),
+						entry.from !== undefined &&
+							entry.from !== null &&
+							entry.to !== undefined &&
+							h.span.attrs({ role: "img", "aria-label": "to", ...sx(styles.arrow) }).children("→"),
+						entry.to !== undefined && entry.to !== null && valueView(entry.to),
+						dot(),
+						h.time
+							.attrs({
+								datetime: entry.at,
+								title: timeText(entry.at, undefined, props.locale, props.timeZone),
+								...sx(styles.time),
+							})
+							.children(timeText(entry.at, props.now, props.locale, props.timeZone)),
+						entry.href !== undefined && dot(),
+						entry.href !== undefined && h.a.attrs({ href: entry.href, ...sx(styles.link) }).children("Open"),
+						entry.restore !== undefined &&
+							h.button
+								.attrs({
+									type: "button",
+									disabled: props.restoreDisabled === undefined ? undefined : "",
+									"aria-describedby": restoreOff ? restoreNoteId : undefined,
+									...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.restore),
+								})
+								.on("click", ActivityMessage.ClickedRestore({ entry: entry.id }))
+								.children(entry.restore),
+					),
+					entry.detail !== undefined && h.p.attrs(sx(styles.detail)).children(entry.detail),
+				)
+
+		const groupView = (group: ReadonlyArray<ActivityEntry>) => {
+			const first = group[0]!
+			const actor = first.actor
+			// a group stays open when earlier entries join it and its first entry changes
+			const folded = group.length > FOLD && !group.some((e) => model.open.includes(e.id))
+			const shown = folded ? group.slice(0, FOLDED_SHOWN) : group
+			return h.li
+				.key(first.id)
+				.attrs(sx(styles.group, compact && styles.compactGroup))
+				.children(
+					h.span
+						.attrs({ "aria-hidden": "true", ...sx(styles.mark) })
+						.children(actor.kind === "person" ? Avatar(h, { id: actor.id, name: actor.name }, 18) : MARKS[actor.kind]),
+					h.div.attrs(sx(styles.body)).children(
+						...shown.map((entry, i) => entryView(entry, i === 0)),
+						folded &&
+							h.button
+								.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.more) })
+								.on("click", ActivityMessage.ClickedShowGroup({ group: first.id, reveal: group[FOLDED_SHOWN]!.id }))
+								.children(`Show ${group.length - FOLDED_SHOWN} more changes by ${actor.name}`),
+					),
+				)
+		}
+
+		const listView = (entries: ReadonlyArray<ActivityEntry>, key: string) =>
+			h.ol.key(key).attrs(sx(styles.list)).children(
+				!compact && h.li.attrs({ "aria-hidden": "true", role: "presentation", ...sx(styles.rail) }),
+				...(compact ? entries.map((entry) => [entry]) : groupEntries(entries)).map(groupView),
+			)
+
 		return h.section.attrs({ "aria-label": props.label, ...sx(styles.root) }).children(
 			restoreOff && h.p.key("restore-why").attrs({ id: restoreNoteId, ...sx(styles.restoreNote) }).children(props.restoreDisabled ?? ""),
 			!newestFirst && earlier,
 			props.entries.length === 0 && h.p.attrs(sx(styles.empty)).children("Nothing has happened here yet."),
-			h.ol.attrs(sx(styles.list)).children(
-				!compact && h.li.attrs({ "aria-hidden": "true", role: "presentation", ...sx(styles.rail) }),
-				...groups.map((group) => {
-					const first = group[0]!
-					const actor = first.actor
-					return h.li
-						.key(first.id)
-						.attrs(sx(styles.group, compact && styles.compactGroup))
-						.children(
-							h.span
-								.attrs({ "aria-hidden": "true", ...sx(styles.mark) })
-								.children(
-									actor.kind === "person" ? Avatar(h, { id: actor.id, name: actor.name }, 18) : MARKS[actor.kind],
-								),
-							h.div.attrs(sx(styles.body)).children(
-								...group.map((entry, i) =>
-									h.div
-										.key(entry.id)
-										.attrs(sx(styles.body))
-										.children(
-											h.p.attrs(sx(styles.line)).children(
-												i === 0 && name(entry.actor),
-												i === 0 && entry.onBehalfOf !== undefined && h.span.children("for"),
-												i === 0 && entry.onBehalfOf !== undefined && name(entry.onBehalfOf),
-												i === 0 && entry.via !== undefined && h.span.children(`via ${entry.via}`),
-												h.span.children(entry.action),
-												entry.from !== undefined && entry.from !== null && valueView(entry.from),
-												entry.from !== undefined &&
-													entry.from !== null &&
-													entry.to !== undefined &&
-													h.span.attrs({ role: "img", "aria-label": "to", ...sx(styles.arrow) }).children("→"),
-												entry.to !== undefined && entry.to !== null && valueView(entry.to),
-												dot(),
-												h.time
-													.attrs({
-														datetime: entry.at,
-														title: timeText(entry.at, undefined, props.locale, props.timeZone),
-														...sx(styles.time),
-													})
-													.children(timeText(entry.at, props.now, props.locale, props.timeZone)),
-												entry.href !== undefined && dot(),
-												entry.href !== undefined &&
-													h.a.attrs({ href: entry.href, ...sx(styles.link) }).children("Open"),
-												entry.restore !== undefined &&
-													h.button
-														.attrs({
-															type: "button",
-															disabled: props.restoreDisabled === undefined ? undefined : "",
-															"aria-describedby": restoreOff ? restoreNoteId : undefined,
-															...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })),
-														})
-														.on("click", ActivityMessage.ClickedRestore({ entry: entry.id }))
-														.children(entry.restore),
-											),
-											entry.detail !== undefined && h.p.attrs(sx(styles.detail)).children(entry.detail),
-										),
-								),
+			// a revision list reads as one list; a timeline reads by day
+			...(compact
+				? [listView(visible, "all")]
+				: byDay(visible, props.timeZone).map(({ day, entries }) =>
+						h.section
+							.key(day)
+							.attrs({ "aria-label": dayLabel(entries[0]!.at, props.now, props.locale, props.timeZone), ...sx(styles.day) })
+							.children(
+								h.h3
+									.attrs(sx(styles.dayLabel))
+									.children(dayLabel(entries[0]!.at, props.now, props.locale, props.timeZone)),
+								listView(entries, "list"),
 							),
-						)
-				}),
-			),
+					)),
 			newestFirst && earlier,
 		)
 	},
