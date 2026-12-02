@@ -980,6 +980,33 @@ const styles = stylex.create({
 		animationTimingFunction: "ease-out",
 	},
 	tdLocked: { color: color.muted },
+	/** the focused cell, which its lock reason sits under */
+	anchor: (name: string) => ({ anchorName: name }),
+	// why a cell can't be edited: the cell's description, and a tip under it while it has focus
+	lockTip: {
+		display: { default: "none", [stylex.when.ancestor(":focus")]: "block" },
+		position: "fixed",
+		inset: "auto",
+		top: "anchor(bottom)",
+		left: "anchor(left)",
+		marginTop: space.xs,
+		positionTryFallbacks: "flip-block",
+		zIndex: 3,
+		boxSizing: "border-box",
+		maxWidth: "min(280px, calc(100vw - 16px))",
+		paddingBlock: space.xs,
+		paddingInline: space.md,
+		borderRadius: radius.md,
+		backgroundColor: color.fg,
+		color: color.app,
+		boxShadow: shadow.md,
+		fontSize: font.xs,
+		fontWeight: 500,
+		lineHeight: 1.4,
+		whiteSpace: "normal",
+		pointerEvents: "none",
+	},
+	lockTipAnchor: (name: string) => ({ positionAnchor: name }),
 	cellInner: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, height: "100%" },
 	cellValue: { flexGrow: 1, minWidth: 0, display: "flex", alignItems: "center", gap: space.sm, overflow: "hidden" },
 	numberCell: { justifyContent: "flex-end" },
@@ -1742,6 +1769,8 @@ export const Table = Html.component({
 		const hasColumnMenu = columnActions.length > 0 || props.hideable === true
 		const selectable = props.selectable !== false
 		const editorTriggerId = h.id("editor")
+		const lockIds = h.id("lock")
+		const lockAnchor = `--${lockIds.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}`
 		const selected = new Set(visibleSelection(model, layout))
 		const refused = refusals(model.pending, props.records, props.outcomes).filter(
 			(r) => !model.dismissed.includes(r.request),
@@ -2049,6 +2078,10 @@ export const Table = Html.component({
 			const state = item.cells?.[key]
 			const isTitle = key === TITLE
 			const computedError = isComputedKind(property.kind) && (property.error !== undefined || state?.status === "error")
+			// a reason this one cell can't be edited (the whole grid's says so in the footer)
+			const lockNote =
+				locked !== undefined && locked !== props.readOnly && !isComputedKind(property.kind) && !editing ? locked : undefined
+			const lockId = lockNote === undefined ? undefined : `${lockIds}-${index}-${layout.index.get(item.id) ?? 0}`
 			const inner = h.span.attrs(sx(styles.cellInner)).children(
 				h.span
 					.attrs(sx(styles.cellValue, numeric(property) && styles.numberCell))
@@ -2112,6 +2145,7 @@ export const Table = Html.component({
 					"aria-readonly": locked === undefined ? undefined : "true",
 					"aria-busy": shown._tag === "Pending" || state?.status === "generating" ? "true" : undefined,
 					"aria-invalid": shown._tag === "Refused" || computedError ? "true" : undefined,
+					"aria-describedby": lockId,
 					title:
 						shown._tag === "Refused"
 							? shown.message
@@ -2119,11 +2153,10 @@ export const Table = Html.component({
 								? (property.error ?? state?.note)
 								: ((state?.changed === undefined ? undefined : `Changed by ${state.changed}`) ??
 									state?.note ??
-									(locked !== undefined && locked !== props.readOnly && !isComputedKind(property.kind)
-										? locked
-										: undefined) ??
 									(state?.setBy === undefined ? undefined : `Set by ${state.setBy.label}`)),
 					...sx(
+						stylex.defaultMarker(),
+						isFocus && lockNote !== undefined && styles.anchor(lockAnchor),
 						styles.td,
 						isTitle && styles.frozenTitle,
 						editing && styles.tdEditing,
@@ -2137,7 +2170,18 @@ export const Table = Html.component({
 				.on("pointerdown", TableMessage.PressedCell({ item: item.id, key }))
 				.on("click", TableMessage.ClickedCell({ item: item.id, key }))
 				.on("dblclick", TableMessage.DoubleClickedCell({ item: item.id, key }))
-				.children(content)
+				.children(
+					content,
+					lockId !== undefined &&
+						// the cell's description for a screen reader, and a tip under the cell while it has focus
+						h.span
+							.attrs({
+								id: lockId,
+								"aria-hidden": "true",
+								...sx(styles.lockTip, isFocus && styles.lockTipAnchor(lockAnchor)),
+							})
+							.children(lockNote),
+				)
 		}
 
 		const root = h.div.attrs({ "data-uicontext-collection": "", ...sx(styles.root) }).onMount(RestoreCollectionFocus())
