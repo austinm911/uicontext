@@ -5,6 +5,7 @@ import { Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
+import { Outcome } from "../domain/Outcome.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
@@ -40,13 +41,6 @@ export type MemoryEntry = typeof MemoryEntry.Type
 export const MemoryAction = Schema.Literals(["correct", "forget", "approve", "reset"])
 export type MemoryAction = typeof MemoryAction.Type
 
-export const MemoryCorrectionOutcome = Schema.Struct({
-	request: Schema.String,
-	/** Null acknowledges the correction. A message refuses it and keeps the draft. */
-	refused: Schema.NullOr(Schema.String),
-})
-export type MemoryCorrectionOutcome = typeof MemoryCorrectionOutcome.Type
-
 export const MemoryResetScope = Schema.Struct({
 	/** The authoritative number of remembered entries affected by reset, across pages. */
 	count: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
@@ -76,8 +70,11 @@ export const MemoryViewerProps = Schema.Struct({
 	resetText: Schema.optional(Schema.String),
 	/** The final confirmation scope when the displayed entries do not describe the whole reset. */
 	resetScope: Schema.optional(MemoryResetScope),
-	/** Pass null to opt in before editing, then answer each RequestedCorrect using its request. */
-	correctionOutcome: Schema.optional(Schema.NullOr(MemoryCorrectionOutcome)),
+	/**
+	 * Pass null to opt in before editing, then answer each RequestedCorrect using its request:
+	 * Accepted closes the editor, Refused keeps the draft and shows the reason.
+	 */
+	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	timeZone: Schema.String,
 	locale: Schema.optional(Schema.String),
 	pending: Schema.optional(Schema.NullOr(Schema.Struct({ action: Schema.String, entry: Schema.optional(Schema.String) }))),
@@ -114,7 +111,7 @@ const MemoryViewerMessage = UiSchema.TaggedEnum({
 	ClickedCorrect: { entry: Schema.String },
 	UpdatedDraft: { text: Schema.String },
 	SubmittedCorrection: {},
-	SettledCorrection: { outcome: MemoryCorrectionOutcome },
+	SettledCorrection: { outcome: Outcome },
 	ClickedCancelCorrection: {},
 	ClickedForget: { entry: Schema.String },
 	ConfirmedForget: {},
@@ -366,10 +363,11 @@ export const MemoryViewer = Html.component({
 }).make({
 	init: () => ({ nonce: makeRequestNonce(), seq: 0, editing: null, forgetting: null, resetting: 0 }),
 	subscriptions: ($) => {
-		const outcome = $.props.correctionOutcome
+		const outcome = $.props.outcome
 		return [
 			MemoryViewerAgent($),
 			outcome != null &&
+				outcome._tag !== "Pending" &&
 				outcome.request === $.model.editing?.tracking?.request &&
 				Subscription.make("memory-correction-outcome", outcome.request, () =>
 					Stream.make(MemoryViewerMessage.SettledCorrection({ outcome })),
@@ -382,7 +380,7 @@ export const MemoryViewer = Html.component({
 			if (current === undefined || !canStartCorrection($.model, $.props, entry)) return $.model
 			const editing = { id: entry, draft: current.text }
 			return $.evolve({
-				editing: $.props.correctionOutcome === undefined
+				editing: $.props.outcome === undefined
 					? editing
 					: {
 							...editing,
@@ -421,11 +419,13 @@ export const MemoryViewer = Html.component({
 		SettledCorrection: ($, { outcome }) => {
 			const { editing } = $.model
 			const tracking = editing?.tracking
-			if (editing === null || tracking === undefined || tracking.request !== outcome.request) return $.model
+			if (editing === null || tracking === undefined || tracking.request !== outcome.request || outcome._tag === "Pending") {
+				return $.model
+			}
 			return $.evolve({
-				editing: outcome.refused === null
+				editing: outcome._tag === "Accepted"
 					? null
-					: { ...editing, tracking: { ...tracking, request: null, refusal: outcome.refused } },
+					: { ...editing, tracking: { ...tracking, request: null, refusal: outcome.reason } },
 			})
 		},
 		ClickedCancelCorrection: ($) => {

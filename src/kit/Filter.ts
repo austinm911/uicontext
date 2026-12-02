@@ -4,11 +4,13 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
+import { Outcome } from "../domain/Outcome.ts"
+import { type Item, Property, type PropertyKind, Value } from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
-import { formatDate, isEmpty, type Item, optionOf, Outcome, Property, type PropertyKind, readValue, Value } from "./Property.ts"
+import { formatDate, isEmpty, optionOf, readValue } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
 // K-FILTER: a filter bar and saved views. A filter is plain data (conditions on properties, all or
@@ -232,7 +234,7 @@ export const FilterBarProps = Schema.Struct({
 	/** why views can't be changed here: "Views are locked" */
 	locked: Schema.optional(Schema.String),
 	/** Pass null before saving, then return the outcome for each new view request. */
-	saveViewOutcome: Schema.optional(Schema.NullOr(Outcome)),
+	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	/** how many items pass, of how many: "12 of 340" */
 	count: Schema.optional(Schema.Struct({ shown: Schema.Number, total: Schema.Number })),
 	locale: Schema.optional(Schema.String),
@@ -282,7 +284,7 @@ export const FilterBarEvents = UiSchema.TaggedEnum({
 		view: Schema.NullOr(Schema.String),
 		label: Schema.String,
 		filter: Filter,
-		/** Present for a new view when the app supplies `saveViewOutcome`. */
+		/** Present for a new view when the app supplies `outcome`. */
 		request: Schema.optional(Schema.String),
 	},
 	RequestedDeleteView: { view: Schema.String },
@@ -537,10 +539,11 @@ export const FilterBar = Html.component({
 }).make({
 	init: () => ({ open: null, query: "", name: "", nonce: makeRequestNonce(), seq: 0 }),
 	subscriptions: ($) => {
-		const outcome = $.props.saveViewOutcome
+		const outcome = $.props.outcome
 		return [
 			FilterAgent($),
 			outcome != null &&
+				outcome._tag !== "Pending" &&
 				outcome.request === $.model.saving &&
 				Subscription.make("save-view-outcome", outcome.request, () =>
 					Stream.make(FilterBarMessage.SettledNewView({ outcome })),
@@ -600,7 +603,7 @@ export const FilterBar = Html.component({
 			SubmittedNewView: ({ label }) => {
 				const name = (label ?? model.name).trim()
 				if (name === "" || props.locked !== undefined || model.saving != null) return $.model
-				if (props.saveViewOutcome === undefined) {
+				if (props.outcome === undefined) {
 					return $.evolve({ open: null, name: "" }).emit(
 						FilterBarEvents.RequestedSaveView({ view: null, label: name, filter }),
 					)
@@ -611,11 +614,11 @@ export const FilterBar = Html.component({
 				)
 			},
 			SettledNewView: ({ outcome }) =>
-				outcome.request !== model.saving
+				outcome.request !== model.saving || outcome._tag === "Pending"
 					? $.model
-					: outcome.refused === null
+					: outcome._tag === "Accepted"
 						? $.evolve({ open: model.open === "save" ? null : model.open, name: "", saving: null, saveError: null })
-						: $.evolve({ saving: null, saveError: outcome.refused }),
+						: $.evolve({ saving: null, saveError: outcome.reason }),
 			ClickedResetView: () => (active === undefined ? $.model : change(active.filter)),
 			ClickedDeleteView: ({ view }) =>
 				props.locked !== undefined || !(props.views ?? []).some((v) => v.id === view)

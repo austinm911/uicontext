@@ -114,15 +114,15 @@ describe("Board logic", () => {
 		const request = s.model.pending[0]!.request
 		s.emitted(BoardEvents.RequestedEdit({ request, item: "i1", key: "status", value: "doing" }))
 		s.resolve(HtmlCommand.Focus, { found: true })
-		expect(boardColumns(s.model, props({ outcomes: [{ request: "previous", refused: null }] }))[1]?.items).toContain("i1")
-		expect(boardColumns(s.model, props({ outcomes: [{ request, refused: "Denied" }] }))[0]?.items).toContain("i1")
+		expect(boardColumns(s.model, props({ outcomes: [{ _tag: "Accepted" as const, request: "previous" }] }))[1]?.items).toContain("i1")
+		expect(boardColumns(s.model, props({ outcomes: [{ _tag: "Refused" as const, request, reason: "Denied" }] }))[0]?.items).toContain("i1")
 	})
 
 	it("sends a refused card back to its column", () => {
 		const s = Story.start(Board, props())
 		s.send(BoardMessage.MovedCard({ item: "i3", to: "done" }))
 		const request = s.model.pending[0]!.request
-		const refused = props({ outcomes: [{ request, refused: "Done needs a review first." }] })
+		const refused = props({ outcomes: [{ _tag: "Refused" as const, request, reason: "Done needs a review first." }] })
 		expect(boardColumns(s.model, refused).find((c) => c.value === "doing")!.items).toEqual(["i3"])
 		expect(boardColumns(s.model, props()).find((c) => c.value === "done")!.items).toEqual(["i3", "i4"])
 	})
@@ -200,7 +200,7 @@ const Page = Html.component({
 	update: {
 		RequestedEditBoard: ($, { request, item: id, key: k, value }) =>
 			$.props.refuse
-				? $.evolve({ outcomes: (o) => [...o, { request, refused: "That status isn't in this team's workflow." }] })
+				? $.evolve({ outcomes: (o) => [...o, { _tag: "Refused" as const, request, reason: "That status isn't in this team's workflow." }] })
 				: $.evolve({
 						items: (all) => all.map((i) => (i.id === id ? { ...i, values: { ...i.values, [k]: value } } : i)),
 					}),

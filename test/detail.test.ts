@@ -159,7 +159,7 @@ const Page = Html.component({
 	update: {
 		RequestedEditDetail: ($, { request, key, value }) =>
 			$.props.refuse
-				? $.evolve({ outcomes: (o) => [...o, { request, refused: "Estimates go up to 8." }] })
+				? $.evolve({ outcomes: (o) => [...o, { _tag: "Refused" as const, request, reason: "Estimates go up to 8." }] })
 				: $.evolve({ item: (i) => ({ ...i, values: { ...i.values, [key]: value } }) }),
 		RequestedActionDetail: ($, { action, item: id }) => $.evolve({ ran: (r) => [...r, `${action}:${id}`] }),
 	},

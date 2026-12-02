@@ -75,7 +75,7 @@ export const Workflows = Html.component({
 					? $.model.workflows.map((workflow) => workflow.id === item ? { ...workflow, status: result.status } : workflow)
 					: $.model.workflows,
 				pending: (pending) => pending.filter((id) => id !== request),
-				outcomes: (outcomes) => [...outcomes, { request, refused: saved ? null : result.reason }],
+				outcomes: (outcomes) => [...outcomes, saved ? { _tag: "Accepted" as const, request } : { _tag: "Refused" as const, request, reason: result.reason }],
 				notice: saved ? "Status saved." : "Status left unchanged.",
 			})
 		},

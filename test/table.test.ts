@@ -241,7 +241,7 @@ const Page = Html.component({
 	update: {
 		RequestedEditTable: ($, { request, item: id, key: k, value }) =>
 			$.props.refuse
-				? $.evolve({ outcomes: (o) => [...o, { request, refused: "A budget can't be negative." }] })
+				? $.evolve({ outcomes: (o) => [...o, { _tag: "Refused" as const, request, reason: "A budget can't be negative." }] })
 				: $.evolve({
 						items: (all) => all.map((i) => (i.id === id ? { ...i, values: { ...i.values, [k]: value } } : i)),
 					}),

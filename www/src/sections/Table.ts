@@ -208,9 +208,9 @@ export const TableSection = Html.component({
 									: (i.cells ?? {})
 							return { ...i, values: { ...i.values, [key]: value }, cells }
 						}),
-						outcomes: (o) => [...o.slice(-20), { request, refused: null }],
+						outcomes: (o) => [...o.slice(-20), { _tag: "Accepted" as const, request }],
 					})
-				: $.evolve({ outcomes: (o) => [...o.slice(-20), { request, refused }] }),
+				: $.evolve({ outcomes: (o) => [...o.slice(-20), { _tag: "Refused" as const, request, reason: refused }] }),
 		RequestedSortTable: ($, { sort }) => $.evolve({ sort }),
 		RequestedCellActionTable: ($, { item, key }) =>
 			$.evolve({

@@ -3,8 +3,8 @@ import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
+import { Outcome } from "../../src/domain/Outcome.ts"
 import { emptyFilter, FilterBar, type Filter } from "../../src/kit/Filter.ts"
-import { Outcome } from "../../src/kit/Property.ts"
 import { find, mount, until } from "./harness.ts"
 
 const Message = UiSchema.TaggedEnum({
@@ -22,7 +22,7 @@ const Host = Html.component({
 	update: {
 		Saved: ($, { label, request }) => $.evolve({ saved: label, request: request ?? null }),
 		Resolved: ($, { refused }) =>
-			$.model.request === null ? $.model : $.evolve({ outcome: { request: $.model.request, refused } }),
+			$.model.request === null ? $.model : $.evolve({ outcome: refused === null ? { _tag: "Accepted", request: $.model.request } : { _tag: "Refused", request: $.model.request, reason: refused } }),
 	},
 	view: (h, model) =>
 		h.div.children(
@@ -33,10 +33,10 @@ const Host = Html.component({
 					filter,
 					views: [
 						{ id: "all", label: "All projects", filter: emptyFilter, shared: true },
-						model.outcome?.refused === null ? { id: "saved", label: model.saved, filter } : null,
+						model.outcome?._tag === "Accepted" ? { id: "saved", label: model.saved, filter } : null,
 					].filter((view) => view !== null),
-					view: model.outcome?.refused === null ? "saved" : "all",
-					saveViewOutcome: h.props.trackSave ? model.outcome : undefined,
+					view: model.outcome?._tag === "Accepted" ? "saved" : "all",
+					outcome: h.props.trackSave ? model.outcome : undefined,
 				},
 				onEmit: {
 					ChangedFilter: () => undefined,

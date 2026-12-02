@@ -41,7 +41,7 @@ describe("MemoryViewer", () => {
 	it("replays a correction from the same model with the same request identity", () =>
 		scoped(
 			Effect.gen(function* () {
-				const tracked = { ...props, correctionOutcome: null }
+				const tracked = { ...props, outcome: null }
 				const original = yield* Story.make(MemoryViewer, tracked)
 				original.send({ _tag: "ClickedCorrect", entry: "a" }).send({ _tag: "UpdatedDraft", text: "Reviewed note." })
 				const draft = original.model
@@ -60,7 +60,7 @@ describe("MemoryViewer", () => {
 	it("separates fresh and restored requests while keeping earlier outcomes matchable", () =>
 		scoped(
 			Effect.gen(function* () {
-				const tracked = { ...props, correctionOutcome: null }
+				const tracked = { ...props, outcome: null }
 				const original = yield* Story.make(MemoryViewer, tracked)
 				original.send({ _tag: "ClickedCorrect", entry: "a" }).send({ _tag: "UpdatedDraft", text: "Reviewed note." })
 				const draft = original.model
@@ -82,7 +82,7 @@ describe("MemoryViewer", () => {
 				fresh.emitted(MemoryViewerEvents.RequestedCorrect({ id: "m", entry: "a", text: "Reviewed note.", request: freshRequest! }))
 
 				const restored = yield* Story.make(MemoryViewer, tracked)
-				restored.given(snapshot).send({ _tag: "SettledCorrection", outcome: { request: first!, refused: "Review the note." } })
+				restored.given(snapshot).send({ _tag: "SettledCorrection", outcome: { _tag: "Refused", request: first!, reason: "Review the note." } })
 				expect(restored.model.editing?.draft).toBe(draft.editing?.draft)
 				restored.send({ _tag: "SubmittedCorrection" })
 				const retry = restored.model.editing?.tracking?.request
@@ -91,14 +91,14 @@ describe("MemoryViewer", () => {
 				expect(retry).not.toBe(freshRequest)
 				restored.emitted(MemoryViewerEvents.RequestedCorrect({ id: "m", entry: "a", text: "Reviewed note.", request: retry! }))
 
-				original.send({ _tag: "SettledCorrection", outcome: { request: first!, refused: "Review the note." } })
+				original.send({ _tag: "SettledCorrection", outcome: { _tag: "Refused", request: first!, reason: "Review the note." } })
 				original.send({ _tag: "SubmittedCorrection" })
 				const continued = original.model.editing?.tracking?.request
 				expect(continued).toBeTypeOf("string")
 				expect(continued).not.toBe(first)
 				expect(continued).not.toBe(retry)
 				original.emitted(MemoryViewerEvents.RequestedCorrect({ id: "m", entry: "a", text: "Reviewed note.", request: continued! }))
-				restored.send({ _tag: "SettledCorrection", outcome: { request: first!, refused: null } })
+				restored.send({ _tag: "SettledCorrection", outcome: { _tag: "Accepted", request: first! } })
 				expect(restored.model.editing?.tracking?.request).toBe(retry)
 			}),
 		))
