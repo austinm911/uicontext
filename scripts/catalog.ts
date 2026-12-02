@@ -49,6 +49,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"segmented-control": ["Segmented Control", "A compact row of exclusive choices with a sliding indicator.", "src/SegmentedControl.ts"],
 		kbd: ["Kbd", "Keyboard keys and shortcuts such as ⌘K.", "src/Kbd.ts"],
 		badge: ["Badge", "A short label in neutral or toned soft, outline and solid styles.", "src/Badge.ts"],
+		progress: ["Progress", "How far a task has got, as a bar or a ring, with a label and its value, or a sweep while the amount is unknown.", "src/Progress.ts"],
 	},
 	Overlays: {
 		dialog: ["Dialog", "A modal window with a title, a description and actions.", "src/Dialog.ts"],
