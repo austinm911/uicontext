@@ -168,7 +168,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	],
 	themes: [
 		"Every theme sets `color-scheme`, so native controls and scrollbars match light or dark, and its focus ring color keeps 3:1 contrast against the theme's surfaces.",
-		"Motion tokens drop to zero when the person asks for reduced motion, so anything timed with them stops animating.",
+		"With reduced motion, fades keep their timing and nothing travels or grows: the motion distances and `move` drop to zero.",
 	],
 	controls: [
 		"These are styles for native elements, so buttons, inputs and selects keep the browser's keyboard, form and screen reader behavior.",
