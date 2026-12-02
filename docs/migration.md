@@ -167,3 +167,20 @@ words: checklist items (`not-started`, `in-progress`, `done`: a plan, not a run)
 (`ready`, `attention`, `error`), pull request checks and state (the code host's words), a
 computer's machine state, an artifact's lifecycle, a cell's `generating`/`outdated`/`error`, Inline
 AI's proposal states, and Summary's `idle`, `streaming` and `empty`.
+
+## Conversation depth
+
+The conversation pieces gained mentions, attachments with previews, Stop, grouping and keyboard
+answers. Nothing was renamed; these are the changes a vendored copy has to follow.
+
+| Component | Change | What to do |
+| --- | --- | --- |
+| Composer | new event `RequestedStop` (Stop replaces Send while `running`) | add `RequestedStop` to `onEmit`; ignore it if you don't pass `running` |
+| Composer | `Sent` carries `mentions` when `mentionables` is set | nothing; read it to notify mentioned members or start an agent |
+| Composer | the Model's `files` are `ComposerFile`s (`name`, `size`, `type`, `preview`) instead of names | nothing; `Attached` still reports names |
+| Comments | `mentionQuery`, `mentionMatches`, `mentionsIn`, `insertMention` live in `kit/Mention.ts` | nothing; Comments still re-exports them |
+| Thread | the reader's own messages have no header; others share one header per group | nothing; `groupMessages` exposes the grouping |
+| Thread | `MessageAction.icon`; actions with ids `copy`, `retry`, `edit`, `react`, `reply`, `delete` show as icon buttons | nothing; the label stays the accessible name |
+| Stream | waiting with no text shows "Thinking…" (was "Working…") | pass `waitingLabel` to keep your own words |
+| Approval | `ApprovalChoice.dismiss`; Escape and ⌘↵ answer while the card has focus | mark the choice Escape should pick, if it isn't the first secondary one |
+| Avatar | agents show the agent mark on a neutral tile; new `image` | nothing |
