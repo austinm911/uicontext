@@ -89,7 +89,6 @@ const styles = stylex.create({
 	segments: {
 		display: "flex",
 		alignItems: "center",
-		flexGrow: 1,
 		minInlineSize: 0,
 		fontVariantNumeric: "tabular-nums",
 		fontSize: { default: font.base, "@media (pointer: coarse)": font.lg },
@@ -116,7 +115,9 @@ const styles = stylex.create({
 	},
 	segmentFocusedInvalid: { backgroundColor: { default: "transparent", ":focus": `color-mix(in srgb, ${color.danger} 16%, transparent)` } },
 	literal: { color: color.faint, paddingInline: 1, userSelect: "none" },
-	end: { display: "flex", alignItems: "center", flexShrink: 0, marginInlineStart: "auto" },
+	end: { display: "flex", alignItems: "center", flexShrink: 0 },
+	// the empty end of the box: a press there goes to the first empty part
+	spacer: { flexGrow: 1, alignSelf: "stretch", minInlineSize: space.xs },
 	clear: {
 		display: "grid",
 		placeItems: "center",
@@ -168,6 +169,7 @@ export const SegmentFieldMessage = UiSchema.TaggedEnum({
 	TypedOnScreenKeyboard: { segment: SegmentKind, text: Schema.String, caret: Schema.NullOr(Schema.Number), deleted: Schema.Boolean },
 	PastedText: { text: Schema.String },
 	ClickedClear: {},
+	ClickedSpace: {},
 })
 type SegmentFieldMessage = typeof SegmentFieldMessage.Type
 
@@ -343,7 +345,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 						const step = $.evolve({ focused: null, buffer: "", draft: null, base: null, problem: null })
 						return value === p.value ? step : step.emit(SegmentFieldEvents.Committed({ value }))
 					}
-					if (count === 0) return $.evolve({ focused: null, buffer: "", draft: null, base: null, problem: p.required === true && m.draft !== null ? problemOf(kind, settled, p) : null })
+					if (count === 0) return $.evolve({ focused: null, buffer: "", draft: null, base: p.value, problem: p.required === true ? `Enter a ${kind}.` : null })
 					return $.evolve({ focused: null, buffer: "", draft: settled, base: p.value, problem: problemOf(kind, settled, p) })
 				}
 				case "PressedKey": {
@@ -436,6 +438,11 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 					}
 					return edited(draftOf(kind, parsed, hour12), "", { announce: true })
 				}
+				case "ClickedSpace": {
+					if (p.disabled === true) return m
+					const target = kinds.find((k) => draft[k] === null) ?? kinds.at(-1)!
+					return $.run(focus(target))
+				}
 				case "ClickedClear": {
 					if (locked) return m
 					const first = kinds[0]!
@@ -454,7 +461,8 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 			const id = idOf(p)
 			const labelId = `${id}-label`
 			const descriptionId = p.description === undefined ? undefined : `${id}-description`
-			const shown = p.error ?? (model.draft !== null && model.base === p.value ? model.problem : model.problem !== null && model.draft === null ? model.problem : null)
+			// the field's own problem, while it's about the value on screen
+			const shown = p.error ?? (model.problem !== null && model.base === p.value ? model.problem : null)
 			const messageId = `${id}-message`
 			const invalid = shown !== null && shown !== undefined
 			const disabled = p.disabled === true
@@ -540,6 +548,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 									: segment(s.kind, index++),
 							),
 						),
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.spacer) }).on("click", SegmentFieldMessage.ClickedSpace()),
 						p.clearable !== false && !disabled && !readOnly &&
 							h.button
 								.attrs({
