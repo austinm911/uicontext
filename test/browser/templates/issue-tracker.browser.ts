@@ -67,7 +67,6 @@ describe("issue tracker template", () => {
 	it("discusses an issue, changes it from the command menu, and keeps its history", async () => {
 		const root = start(IssueTrackerRoute.Issue({ params: { id: "41" } }))
 		await until(() => text(root).includes("Rate-limit invite emails per workspace"), "the issue loads")
-		expect(text(root)).toContain("No comments yet.")
 		const box = await find<HTMLTextAreaElement>(root, 'section[aria-labelledby="issue-41-comments"] textarea')
 		await userEvent.click(box)
 		await userEvent.keyboard("Start with 50 an hour.")

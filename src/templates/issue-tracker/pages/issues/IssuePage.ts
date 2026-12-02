@@ -251,7 +251,7 @@ export const IssuePageNoDeps = Html.component({
 										outcomes: model.commentOutcomes,
 										now: h.props.now,
 										locale: "en-US",
-										empty: "No comments yet.",
+										empty: "",
 									},
 									onEmit: {
 										RequestedPost: ({ request, thread, body }) => IssuePageMessage.RequestedComment({ request, thread, body }),
