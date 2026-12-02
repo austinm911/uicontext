@@ -26,7 +26,8 @@ export interface Script {
 	readonly steps: ReadonlyArray<Step>
 	readonly outcome: { readonly title: string; readonly lines: ReadonlyArray<string> }
 	readonly ask?: { readonly title: string; readonly tool: string; readonly fields: ReadonlyArray<{ readonly label: string; readonly value: string }>; readonly approve: string }
-	readonly done: { readonly title: string; readonly lines: ReadonlyArray<string>; readonly reply: string }
+	/** after approval: the outcome, a reply, and the page that now shows it, brought to the front */
+	readonly done: { readonly title: string; readonly lines: ReadonlyArray<string>; readonly reply: string; readonly tab?: Tab }
 }
 
 const mail = (open: Extract<Page, { _tag: "Mail" }>["open"], others: ReadonlyArray<{ from: string; subject: string; preview: string; date: string }>): Page => ({
@@ -81,7 +82,68 @@ export const alderScript: Script = {
 			{ label: "Write off", value: "$25.00 to Bank charges (6120)" },
 		],
 	},
-	done: { title: "Alder's payment is matched.", lines: ["Invoice 4410 is paid.", "Bank fee written off.", "The final notice won't go out."], reply: "Done. I've told Priya it's sorted." },
+	done: {
+		title: "Alder's payment is matched.", lines: ["Invoice 4410 is paid.", "Bank fee written off.", "The final notice won't go out."], reply: "Done. I've told Priya it's sorted.",
+		tab: {
+			...tabs.invoice,
+			page: {
+				...tabs.invoice.page, status: "Paid · Nov 17", tone: "paid",
+				lines: [...tabs.invoice.page.lines, { label: "Paid Nov 17 · Alder Supply", amount: "−$1,895.00" }, { label: "Bank fee written off (6120)", amount: "−$25.00" }],
+				total: "$0.00",
+			},
+		},
+	},
+}
+
+/** An invoice number and the customer a request names: "Chase Kestrel Foods about invoice 4471". */
+const invoiceIn = (text: string) => {
+	const number = /\b(\d{3,6})\b/u.exec(text)?.[1] ?? "4471"
+	const customer = /\b((?:[A-Z][a-z]+)(?:\s(?:[A-Z][a-z]+|&))*)\s+(?:says|paid|owes|about|hasn't|still)/u.exec(text)?.[1]
+		?? /\b(?:chase|remind|email)\s+([A-Z][a-z]+(?:\s[A-Z][a-z]+)*)/iu.exec(text)?.[1]
+		?? "the customer"
+	return { number, customer: customer.replace(/^(Chase|Remind|Email)\s+/u, "") }
+}
+
+/** An invoice that isn't the sample one: chase it, or look for a payment the customer says they made. */
+const invoiceScript = (text: string): Script => {
+	const { number, customer } = invoiceIn(text)
+	const first = customer.split(" ")[0]!
+	const invoice: Tab = {
+		id: "invoice", title: `Invoice ${number} · Ledger`, url: `https://ledger.harborpine.example/invoices/${number}`, mark: { letter: "L", tone: "indigo" },
+		page: { _tag: "Invoice", number, customer, status: "Overdue · 50 days", tone: "overdue", issued: "Oct 3, 2026", due: "Oct 13, 2026",
+			lines: [{ label: "Produce boxes, 120", amount: "$2,016.00" }, { label: "Delivery", amount: "$124.00" }], total: "$2,140.00" },
+	}
+	const paid = /\bpaid\b/iu.test(text)
+	if (paid) {
+		return {
+			restate: `I'll open invoice ${number}, look for ${first}'s payment in the bank, and match it if it's there.`,
+			steps: [
+				{ label: `Open invoice ${number}`, working: `Opening invoice ${number}`, tab: invoice },
+				{ label: "Look for the money", working: "Looking for the money", tab: { ...tabs.bank, page: { _tag: "Bank", account: "Operating ••4417", rows: [
+					{ id: "k1", date: "Nov 24", text: `${customer.toUpperCase()} / REF ${number}`, amount: "+$2,140.00", lit: true },
+					...tabs.bank.page.rows.map((row) => ({ ...row, lit: false })),
+				] } } },
+				{ label: "Match it to the invoice", working: "Matching it to the invoice", tab: invoice },
+			],
+			outcome: { title: `Found it. ${first} paid in full on Nov 24.`, lines: [`$2,140.00 arrived with reference ${number}.`, "It wasn't matched because the reference was in the memo line."] },
+			ask: { title: `Match the payment to invoice ${number}`, tool: "ledger.payments.match", approve: "Approve", fields: [{ label: "Invoice", value: `${number} · ${customer} · $2,140.00` }, { label: "Payment", value: "Nov 24 · $2,140.00" }] },
+			done: {
+				title: `Invoice ${number} is paid.`, lines: ["Matched to the Nov 24 payment.", "No reminder will go out."], reply: "",
+				tab: { ...invoice, page: { ...invoice.page, status: "Paid · Nov 24", tone: "paid", lines: [...invoice.page.lines, { label: `Paid Nov 24 · ${customer}`, amount: "−$2,140.00" }], total: "$0.00" } },
+			},
+		}
+	}
+	return {
+		restate: `I'll check invoice ${number}, read what ${first} last said, and draft a polite reminder for you to send.`,
+		steps: [
+			{ label: `Open invoice ${number}`, working: `Opening invoice ${number}`, tab: invoice },
+			{ label: `Read ${first}'s last emails`, working: `Reading ${first}'s last emails`, tab: note("thread", `${customer} · email`, "https://mail.harborpine.example/search", "M", "blue", [`Oct 20 · ${first}: "We'll pay this with the next run."`, "No reply since."]) },
+			{ label: "Draft a reminder", working: "Drafting the reminder", file: { name: `reminder-${number}.pdf`, size: 44_000, source: "Drafted for you" } },
+		],
+		outcome: { title: `Invoice ${number} is 50 days overdue.`, lines: [`${first} promised payment on Oct 20 and hasn't written since.`, "The reminder is drafted with the invoice attached."] },
+		ask: { title: `Send ${customer} a reminder about ${number}`, tool: "mail.send", approve: "Send", fields: [{ label: "To", value: `accounts@${customer.toLowerCase().replace(/[^a-z]+/gu, "")}.example` }, { label: "Attach", value: `Invoice ${number} · $2,140.00` }] },
+		done: { title: "Reminder sent.", lines: [`I'll check for ${first}'s payment on Monday.`], reply: "" },
+	}
 }
 
 const note = (id: string, title: string, url: string, letter: string, tone: Tab["mark"]["tone"], lines: ReadonlyArray<string>): Tab =>
@@ -103,18 +165,19 @@ export const scriptFor = (assistant: string, text: string): Script => {
 			done: { title: "Renewed with Harbor Mutual.", lines: ["Cover starts Dec 14.", "I'll cancel the old policy on Dec 13."], reply: "Done. The documents are in Files." },
 		}
 	}
-	if (/invoice|paid|payment|overdue|remittance/u.test(lower)) {
-		return { ...alderScript, restate: "I'll open the invoice, read what they sent, and look for the money." }
-	}
+	if (/\b(4410|alder)\b/u.test(lower)) return alderScript
+	if (/invoice|paid|payment|overdue|remittance|chase/u.test(lower)) return invoiceScript(text)
+	// anything else: restate it, gather what it needs, and ask before acting
+	const ask = text.trim().replace(/[.!?\s]+$/u, "")
+	const job = ask.charAt(0).toLowerCase() + ask.slice(1)
 	return {
-		restate: assistant === "email" ? "I'll read the threads, answer what I can, and draft the rest for you." : "I'll read what you sent, find what's needed, and do it.",
+		restate: assistant === "email" ? "I'll read the threads, answer what I can, and draft the rest for you." : `I'll ${job.replace(/^(please|can you|could you)\s+/iu, "")}, and show you what I find before anything goes out.`,
 		steps: [
 			{ label: "Read what you sent", working: "Reading your request" },
-			{ label: "Find what's needed", working: "Looking it up", tab: note("notes", "Notes", "https://notes.harborpine.example/new", "N", "gray", [text]) },
-			{ label: "Do the work", working: "Working on it" },
-			{ label: "Check the result", working: "Checking the result" },
+			{ label: "Find what's needed", working: "Looking it up", tab: note("notes", "Notes", "https://notes.harborpine.example/new", "N", "gray", [ask]) },
+			{ label: "Put it together", working: "Putting it together" },
 		],
-		outcome: { title: "Done.", lines: ["Everything is in Files.", "Tell me if anything needs changing."] },
+		outcome: { title: `Ready: ${titleFor(text).toLowerCase()}.`, lines: ["My notes are in the browser.", "Tell me what to change, or say go."] },
 		done: { title: "Done.", lines: [], reply: "" },
 	}
 }

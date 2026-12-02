@@ -41,7 +41,10 @@ describe("personal assistant: sample Assistants service", () => {
 			yield* assistants.answer("alder-4410", ask!.id, "approve")
 			expect((yield* Effect.flip(assistants.answer("alder-4410", ask!.id, "approve")))._tag).toBe("AssistantRefused")
 			const done = yield* assistants.thread("alder-4410").pipe(Stream.filter((t) => t.entries.some((e) => e._tag === "Outcome" && e.title === "Alder's payment is matched.")), Stream.runHead)
-			expect(done._tag).toBe("Some")
+			const after = done._tag === "Some" ? done.value : undefined
+			// the evidence follows the outcome: the invoice shows paid, in front
+			expect(after?.active).toBe("invoice")
+			expect(after?.tabs.find((t) => t.id === "invoice")?.page).toMatchObject({ tone: "paid", status: "Paid · Nov 17", total: "$0.00" })
 		})))
 
 	it("starts a new task: restates the job, runs the plan, and asks before buying", () =>
@@ -53,6 +56,18 @@ describe("personal assistant: sample Assistants service", () => {
 			expect(thread?.entries.find((e) => e._tag === "Plan")).toMatchObject({ text: scriptFor("personal", "insurance").restate })
 			expect(thread?.entries.find((e) => e._tag === "Ask")).toMatchObject({ title: "Renew with Harbor Mutual" })
 			expect((yield* Effect.flip(assistants.create("personal", "   ")))._tag).toBe("AssistantRefused")
+		})))
+
+	it("works on the invoice it was given, not the sample one", () =>
+		run(Effect.gen(function* () {
+			const assistants = yield* Assistants
+			const task = yield* assistants.create("accounts", "Chase Kestrel Foods about invoice 4471. It's 50 days overdue.")
+			const thread = yield* settled(assistants, task.id)
+			const plan = thread?.entries.find((e) => e._tag === "Plan")
+			expect(plan).toMatchObject({ text: "I'll check invoice 4471, read what Kestrel last said, and draft a polite reminder for you to send." })
+			expect(plan?._tag === "Plan" ? plan.items.map((i) => i.label) : []).toEqual(["Open invoice 4471", "Read Kestrel's last emails", "Draft a reminder"])
+			expect(thread?.tabs[0]?.page).toMatchObject({ _tag: "Invoice", number: "4471", customer: "Kestrel Foods" })
+			expect(thread?.entries.find((e) => e._tag === "Ask")).toMatchObject({ title: "Send Kestrel Foods a reminder about 4471" })
 		})))
 
 	it("closes a browser tab and shows its neighbour", () =>

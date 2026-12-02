@@ -151,6 +151,14 @@ export class Assistants extends Context.Service<Assistants, {
 						yield* touch(task, { state: "idle" })
 						return
 					}
+					// the evidence follows the outcome: the page that shows it is updated and brought to the front
+					const after = script.done.tab
+					if (after !== undefined) {
+						yield* patchThread(task, (t) => ({
+							...t, active: after.id,
+							tabs: t.tabs.some((x) => x.id === after.id) ? t.tabs.map((x) => (x.id === after.id ? after : x)) : [...t.tabs, after],
+						}))
+					}
 					yield* append(task, { _tag: "Outcome", id: nextId("outcome-"), at: yield* now, title: script.done.title, lines: script.done.lines })
 					if (script.done.reply !== "") yield* append(task, { _tag: "Reply", id: nextId("reply-"), at: yield* now, text: script.done.reply })
 					yield* touch(task, { state: "done", flagged: false })

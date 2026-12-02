@@ -37,7 +37,9 @@ export class CreateTask extends Command.Service<CreateTask>()("personal-assistan
 }
 
 const styles = stylex.create({
-	root: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, backgroundColor: color.panel },
+	// the frame's full height, so the composer sits in the middle like an empty state
+	root: { containerType: "inline-size", display: "flex", flexDirection: "column",
+		flexGrow: 1, height: "100%", minWidth: 0, minHeight: 0, backgroundColor: color.panel },
 	head: { display: { default: "none", "@container (max-width: 639px)": "flex" }, alignItems: "center", minHeight: 52, paddingInline: space.sm,
 		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
 	back: { display: "grid", placeItems: "center", width: 40, height: 40, borderRadius: radius.md, color: color.muted },
@@ -121,7 +123,7 @@ export const NewTaskPageNoDeps = Html.component({
 					key: "new-task",
 					props: {
 						label: `Tell ${name} what you need`, placeholder: `Tell ${name} what you need, like “Alder says 4410 is paid but it still shows overdue”`,
-						outcome: model.outcome, agentId: "personal-assistant-new-task-composer", attachments: true,
+						outcome: model.outcome, agentId: "personal-assistant-new-task-composer", attachments: true, autoFocus: true,
 					},
 					onEmit: {
 						Sent: ({ text, request }) => NewTaskPageMessage.SentComposer(request === undefined ? { text } : { text, request }),

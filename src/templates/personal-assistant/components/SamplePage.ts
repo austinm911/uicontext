@@ -43,8 +43,9 @@ const styles = stylex.create({
 	total: { fontWeight: 700, borderBottomWidth: 0 },
 	badge: { alignSelf: "flex-start", paddingInline: space.md, paddingBlock: 2, borderRadius: radius.full, fontWeight: 600, fontSize: font.xs,
 		color: choice.red, backgroundColor: `color-mix(in srgb, ${choice.red} 12%, transparent)` },
+	badgePaid: { color: choice.green, backgroundColor: `color-mix(in srgb, ${choice.green} 12%, transparent)` },
 	meta: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(8rem, 1fr))", gap: space.lg },
-	lit: { backgroundColor: "light-dark(#fef3c7, #422006)", boxShadow: `inset 3px 0 0 ${choice.yellow}` },
+	lit: { paddingInline: space.md, marginInline: `calc(-1 * ${space.md})`, backgroundColor: "light-dark(#fef3c7, #422006)", boxShadow: `inset 3px 0 0 ${choice.yellow}` },
 	plus: { color: choice.green, fontWeight: 600 },
 })
 
@@ -83,7 +84,7 @@ export const SamplePage = <M>(h: Html.H<M>, page: Page) => {
 				h.div.attrs(sx(styles.bar, styles.ledgerBar)).children("Ledger", h.span.attrs({ "aria-hidden": "true", ...sx(styles.fake) })),
 				h.div.attrs(sx(styles.doc)).children(
 					h.h1.attrs(sx(styles.h1)).children(`Invoice ${page.number}`),
-					h.span.attrs(sx(styles.badge)).children(page.status),
+					h.span.attrs(sx(styles.badge, page.tone === "paid" && styles.badgePaid)).children(page.status),
 					h.div.attrs(sx(styles.meta)).children(
 						h.div.children(h.div.attrs(sx(styles.muted)).children("Customer"), h.strong.children(page.customer)),
 						h.div.children(h.div.attrs(sx(styles.muted)).children("Issued"), h.strong.children(page.issued)),
@@ -91,7 +92,7 @@ export const SamplePage = <M>(h: Html.H<M>, page: Page) => {
 					),
 					h.div.children(
 						page.lines.map((line) => h.div.key(line.label).attrs(sx(styles.row)).children(h.span.children(line.label), h.span.children(line.amount))),
-						h.div.attrs(sx(styles.row, styles.total)).children(h.span.children("Total"), h.span.children(page.total)),
+						h.div.attrs(sx(styles.row, styles.total)).children(h.span.children(page.tone === "paid" ? "Balance due" : "Total"), h.span.children(page.total)),
 					),
 				),
 			)

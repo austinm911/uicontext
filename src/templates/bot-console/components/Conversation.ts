@@ -24,7 +24,8 @@ const styles = stylex.create({
 		width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box",
 		paddingTop: space.xl, paddingBottom: space.lg, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
 	item: { display: "flex", flexDirection: "column", minWidth: 0 },
-	files: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 3 },
+	// stretched, so a bubble's 75% is of the thread, not of a box that shrank to the bubble
+	files: { display: "flex", flexDirection: "column", alignItems: "flex-start", alignSelf: "stretch", gap: 3 },
 	working: { display: "flex", alignItems: "center", gap: space.md, minHeight: 32 },
 	stopped: { margin: 0, color: color.faint, fontSize: font.sm },
 	card: { width: "min(100%, 30rem)" },

@@ -50,6 +50,8 @@ export const Page = Schema.Union([
 	}),
 	Schema.TaggedStruct("Invoice", {
 		number: Schema.String, customer: Schema.String, status: Schema.String, issued: Schema.String, due: Schema.String,
+		/** overdue reads red, paid green */
+		tone: Schema.Literals(["overdue", "paid"]),
 		lines: Schema.Array(Schema.Struct({ label: Schema.String, amount: Schema.String })), total: Schema.String,
 	}),
 	Schema.TaggedStruct("Bank", {

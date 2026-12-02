@@ -25,7 +25,9 @@ const styles = stylex.create({
 	theirsGroup: { alignItems: "flex-start" },
 	bubble: {
 		boxSizing: "border-box",
-		maxWidth: "min(80%, 34rem)",
+		// as wide as its words, up to three quarters of the thread
+		width: "fit-content",
+		maxWidth: "min(75%, 34rem)",
 		paddingBlock: 9,
 		paddingInline: 14,
 		borderRadius: 18,
