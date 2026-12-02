@@ -16,6 +16,8 @@ const commands = [
 	{ id: "change-status", label: "Change status…", group: "Issue" },
 	{ id: "status-done", label: "Done", parent: "change-status" },
 	{ id: "status-todo", label: "Todo", parent: "change-status" },
+	{ id: "assign", label: "Assign to…", group: "Issue" },
+	{ id: "assign:omar", label: "Omar Haddad", parent: "assign", keywords: ["Platform"] },
 ]
 
 const Host = Html.component({
@@ -129,5 +131,31 @@ describe("K-CMD in the browser", () => {
 		await until(() => !dialog.matches(":popover-open"), "running a command closes the menu")
 		expect(heard(mounted.root)).toBe("opened run:status-done closed")
 		await until(() => document.activeElement === trigger, "focus goes back to the trigger")
+	})
+
+	it("finds commands on inner pages from the top, and letters inside words, marking them", async () => {
+		const mounted = mount(Host, {})
+		dispose = mounted.dispose
+		const dialog = await find<HTMLDialogElement>(mounted.root, "dialog")
+		await userEvent.click(await find(mounted.root, 'button[aria-haspopup="dialog"]'))
+		const input = await find<HTMLInputElement>(dialog, 'input[role="combobox"]')
+		await until(() => document.activeElement === input, "focus is in the input")
+		const shown = () => visible(dialog, '[role="option"]')
+		const marks = () => [...dialog.querySelectorAll("[role=option] mark")].map((m) => m.textContent).join(",")
+		await userEvent.keyboard("om")
+		await until(() => shown()[0] === "Assign to › Omar Haddad", "a person on Assign to's page, with its path")
+		await userEvent.clear(input)
+		await userEvent.keyboard("platform")
+		await until(() => shown()[0] === "Assign to › Omar Haddad", "a keyword on an inner page")
+		await userEvent.clear(input)
+		await userEvent.keyboard("asgn")
+		await until(() => shown()[0]?.startsWith("Assign to") === true, "letters in order inside a word")
+		expect(marks()).toContain("As")
+		expect(marks()).toContain("gn")
+		await userEvent.clear(input)
+		await userEvent.keyboard("chst")
+		await until(() => shown()[0]?.startsWith("Change status…") === true, "a match at word starts comes first")
+		await userEvent.keyboard("{Enter}")
+		await until(() => shown().includes("Done"), "Enter opens its page")
 	})
 })

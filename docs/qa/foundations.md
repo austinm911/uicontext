@@ -266,3 +266,14 @@ Tests: `test/browser/scheme.browser.ts`, `test/app-theme.test.ts`. Migration not
 - **Overlays on route change**: Dialog, Sheet and Popover are controlled, so the app closes them when its route changes (clear the open flag in `ChangedRoute`, or in `restore` for Back).
 - **Sidebar indentation** stops growing after level 5; deeper pages read by `aria-level`.
 - Per the owner's load rules, typecheck, the full browser suite, registry generation, consumer, build and previews were left to CI. Lint and the unit and browser test files for each touched component pass locally.
+
+## command-menu, second pass (review)
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| “With search results”: type “om”, “platform” | “No commands match”: people came only from the pretend server, so its delay (or a failed fetch) left the hint untrue | People live on “Assign to…”’s page with their team as a keyword; from the top a search reaches them with their path: “om” → “Assign to › Omar Haddad” first, “platform” → the runbook, then Omar and Tomás. The server now searches documents (“roadmap” → Roadmap 2027 after the loading bar). Hint: “type “om”, “platform” or “roadmap”” |
+| Enter on “Assign to › Omar Haddad” | “Ran “Omar Haddad”” | — |
+| “asgn” | Nothing: only word starts matched | Letters in order inside words match too (`loose` in `src/kit/CommandMenu.ts`), highlighted (“[As]si[gn] to…”), ranked below every word-start match (which never scores under 15; loose ones top out at 14). Letters spread past three places each don't match |
+| “chst” after the change | Change status… still first, with its page's commands under it | — |
+
+Tests: `test/browser/command-menu.browser.ts` (“finds commands on inner pages from the top, and letters inside words”), `test/command-menu.test.ts` (asgn ranges, ranking).

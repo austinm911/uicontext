@@ -189,14 +189,36 @@ const matchWord = (text: string, lower: string, word: string): FuzzyMatch | null
 	}
 	if (best !== null) return best
 	// then the letters in order, each starting a word or following the letter before it: "chst"
-	// finds Change status and "gtr" Go to roadmap, while "ana" doesn't find chANge stAtus
+	// finds Change status and "gtr" Go to roadmap; failing that, `loose` below
 	const positions = align(text, lower, word, 0, 0, -2)
-	if (positions === null) return null
+	if (positions === null) return loose(text, lower, word)
 	const starts = positions.filter((p) => startsWord(text, p)).length
 	const runs = positions.filter((p, i) => i > 0 && positions[i - 1] === p - 1).length
 	const spread = positions.at(-1)! - positions[0]! + 1 - positions.length
 	const score = 20 + starts * 6 + runs * 3 - Math.min(spread, 30) * 0.5
-	return { score: Math.max(1, Math.min(score, 55)), ranges: rangesOf(positions) }
+	// never below 15, so a match at word starts outranks any loose one
+	return { score: Math.max(15, Math.min(score, 55)), ranges: rangesOf(positions) }
+}
+
+/**
+ * Last, the letters in order anywhere, inside words too: "asgn" finds Assign. Each letter takes its
+ * earliest place after the one before; it ranks below every match at word starts, and a spread-out
+ * match (letters far apart) ranks lowest, or not at all past three letters' room per letter.
+ */
+const loose = (text: string, lower: string, word: string): FuzzyMatch | null => {
+	const positions: Array<number> = []
+	let from = 0
+	for (const char of word) {
+		const at = lower.indexOf(char, from)
+		if (at < 0) return null
+		positions.push(at)
+		from = at + 1
+	}
+	const spread = positions.at(-1)! - positions[0]! + 1 - positions.length
+	if (spread > word.length * 3) return null
+	const runs = positions.filter((p, i) => i > 0 && positions[i - 1] === p - 1).length
+	const starts = positions.filter((p) => startsWord(text, p)).length
+	return { score: Math.max(1, Math.min(14, 6 + starts * 2 + runs - spread * 0.5)), ranges: rangesOf(positions) }
 }
 
 /**

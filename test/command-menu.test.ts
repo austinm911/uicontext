@@ -153,13 +153,17 @@ describe("K-CMD matching", () => {
 		// a whole substring beats scattered letters, and a word start beats the middle of a word
 		expect(fuzzyMatch("Inbox", "inb")!.score).toBeGreaterThan(fuzzyMatch("Ignore new bugs", "inb")!.score)
 		expect(fuzzyMatch("Open settings", "set")!.score).toBeGreaterThan(fuzzyMatch("Reset filters", "set")!.score)
+		// letters in order inside a word match too, below any match at word starts
+		expect(fuzzyMatch("Assign to…", "asgn")?.ranges).toEqual([[0, 2], [4, 6]])
+		expect(fuzzyMatch("Change status", "chst")!.score).toBeGreaterThan(fuzzyMatch("Assign to…", "asgn")!.score)
+		expect(fuzzyMatch("Go to inbox", "gozzz")).toBeNull()
 	})
 
 	it("ranks the best match first and leads with its group", () => {
 		const shown = shownCommands(commands, [], "gin")
 		expect(shown[0]?.command.id).toBe("go-inbox")
 		expect(shown[0]?.group).toBe("Navigation")
-		expect(shownCommands(commands, [], "ana").map((c) => c.label)).toEqual(["Assign to › Ana Lima"])
+		expect(shownCommands(commands, [], "ana")[0]?.label).toBe("Assign to › Ana Lima")
 	})
 
 	it("opens on recent commands, once each, skipping ones that can't run", () => {
