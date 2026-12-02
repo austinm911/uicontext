@@ -22,7 +22,7 @@ const styles = stylex.create({
 	},
 	icon: { flexShrink: 0, width: "1.25em", textAlign: "center" },
 	title: { minWidth: 0, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	excerpt: { gridColumn: 2, minWidth: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere" },
+	excerpt: { gridColumn: "2", minWidth: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere" },
 })
 
 /** The pages that link here; nothing when there are none. */
