@@ -1,0 +1,85 @@
+// What the docs need to know about each example file before loading it: its title and order for the
+// page's headings and table of contents, and the sample-data files it imports, for its Code tabs.
+// `import.meta.glob("./*/*.ts", { query: "?example-meta", eager: true })` reads every file's
+// metadata this way, a few bytes each, while the examples themselves stay in their own chunks.
+import { parse } from "@babel/parser"
+import type * as T from "@babel/types"
+import { readFileSync } from "node:fs"
+import type { Plugin } from "vite"
+
+/** An example file's `export const example = { … }`. */
+export interface ExampleInfo {
+	readonly title: string
+	readonly description?: string
+	/** where it sits among the item's examples, lowest first; files without one follow, by name */
+	readonly order?: number
+	/** "fill" stretches the preview across the stage, for grids, boards and other wide views */
+	readonly stage?: "center" | "fill"
+}
+
+export interface ExampleFileMeta {
+	/** the file's `example` export, or null for `usage.ts` and sample data */
+	readonly example: ExampleInfo | null
+	/** the example folder's TypeScript files it imports: "./data.ts", "../_shared/issues.ts" */
+	readonly imports: ReadonlyArray<string>
+}
+
+const literal = (node: T.Node, file: string, key: string): string | number => {
+	if (node.type === "StringLiteral" || node.type === "NumericLiteral") return node.value
+	if (node.type === "TemplateLiteral" && node.expressions.length === 0) return node.quasis.map((q) => q.value.cooked ?? "").join("")
+	if (node.type === "UnaryExpression" && node.operator === "-" && node.argument.type === "NumericLiteral") return -node.argument.value
+	throw new Error(`${file}: \`example.${key}\` must be a plain string or number.`)
+}
+
+const unwrap = (node: T.Node): T.Node =>
+	node.type === "TSSatisfiesExpression" || node.type === "TSAsExpression" ? unwrap(node.expression) : node
+
+/** Reads an example file's metadata from its source without running it. */
+export const exampleMetaOf = (source: string, file: string): ExampleFileMeta => {
+	const ast = parse(source, { sourceType: "module", plugins: ["typescript"] })
+	let example: Record<string, string | number> | null = null
+	const imports: Array<string> = []
+	for (const statement of ast.program.body) {
+		if (statement.type === "ImportDeclaration") {
+			const from = statement.source.value
+			if ((from.startsWith("./") || from.startsWith("../_shared/")) && from.endsWith(".ts")) imports.push(from)
+		}
+		if (statement.type !== "ExportNamedDeclaration" || statement.declaration?.type !== "VariableDeclaration") continue
+		for (const declarator of statement.declaration.declarations) {
+			if (declarator.id.type !== "Identifier" || declarator.id.name !== "example" || declarator.init == null) continue
+			const init = unwrap(declarator.init)
+			if (init.type !== "ObjectExpression") throw new Error(`${file}: \`example\` must be an object literal.`)
+			example = {}
+			for (const property of init.properties) {
+				if (property.type !== "ObjectProperty" || property.key.type !== "Identifier") {
+					throw new Error(`${file}: \`example\` takes plain properties: title, description, order and stage.`)
+				}
+				example[property.key.name] = literal(property.value, file, property.key.name)
+			}
+		}
+	}
+	if (example !== null) {
+		const { title, description, order, stage, ...rest } = example
+		if (typeof title !== "string" || title === "") throw new Error(`${file}: \`example.title\` is required.`)
+		if (description !== undefined && typeof description !== "string") throw new Error(`${file}: \`example.description\` is a string.`)
+		if (order !== undefined && typeof order !== "number") throw new Error(`${file}: \`example.order\` is a number.`)
+		if (stage !== undefined && stage !== "center" && stage !== "fill") throw new Error(`${file}: \`example.stage\` is "center" or "fill".`)
+		const unknown = Object.keys(rest)
+		if (unknown.length > 0) throw new Error(`${file}: \`example\` doesn't take ${unknown.join(", ")}.`)
+	}
+	return { example: example as ExampleInfo | null, imports }
+}
+
+const query = "?example-meta"
+
+/** Serves `file.ts?example-meta` as the file's metadata, and reloads it when the file changes. */
+export const exampleMeta = (): Plugin => ({
+	name: "uicontext-example-meta",
+	enforce: "pre",
+	load(id) {
+		if (!id.endsWith(query)) return null
+		const file = id.slice(0, -query.length)
+		this.addWatchFile(file)
+		return `export default ${JSON.stringify(exampleMetaOf(readFileSync(file, "utf8"), file))}\n`
+	},
+})

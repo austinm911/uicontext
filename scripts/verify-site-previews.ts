@@ -17,7 +17,7 @@ try {
 	try {
 		const page = await browser.newPage()
 		// the composer page's example file, which the page waits for before it hydrates
-		const bundle = /\/assets\/composer-[^/]+\.js$/u
+		const bundle = /\/assets\/example-composer-demo-[^/]+\.js$/u
 		const release = Promise.withResolvers<void>()
 		await page.route(bundle, async (route) => {
 			await release.promise

@@ -70,24 +70,30 @@ const Entry = <M>(h: Html.H<M>, entry: ApiEntry, single: boolean): View.Content<
 
 export const ComponentReference = Html.component({
 	name: "ComponentReference",
-	props: Schema.Struct({ slug: Schema.String }),
+	props: Schema.Struct({
+		slug: Schema.String,
+		/** the page's Installation section, or its API reference */
+		part: Schema.Literals(["install", "api"]),
+	}),
 	model: Schema.Struct({}),
 	message: Schema.Never,
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
 	view: (h) => {
-		const { slug } = h.props
+		const { slug, part } = h.props
 		const item = Object.hasOwn(api, slug) ? api[slug] : undefined
-		return h.div.attr("class", "doc-sections").children(
-			h.section.attrs({ id: "installation", class: "doc-section" }).children(
+		if (part === "install") {
+			return h.section.attrs({ id: "installation", class: "doc-section" }).children(
 				h.h2.children("Installation"),
 				InstallBlock(h, { key: slug, props: { item: slug, files: item?.files ?? [], dependencies: item?.dependencies ?? [] } }),
-			),
-			item === undefined || item.entries.length === 0 ? null : h.section.attrs({ id: "api", class: "doc-section" }).children(
-				h.h2.children("API reference"),
-				item.entries.map((entry) => Entry(h, entry, item.entries.length === 1)),
-			),
+			)
+		}
+		// the page asks for this part only when the item has an API to list (`documented`)
+		const entries = item?.entries ?? []
+		return h.section.attrs({ id: "api", class: "doc-section" }).children(
+			h.h2.children("API reference"),
+			entries.map((entry) => Entry(h, entry, entries.length === 1)),
 		)
 	},
 })

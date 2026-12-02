@@ -8,16 +8,14 @@ import { starters } from "../../scripts/starters.ts"
 import { AiInterfaces, aiInterfaceLinks } from "./AiInterfaces.ts"
 import { BlocksCatalog, blockHref, blockOf, blocksHref, starterOf } from "./BlockCatalog.ts"
 import { Catalog } from "./Catalog.ts"
-import { categories, componentHref, componentIndex, componentOf, previewOf } from "./components.ts"
+import { categories, componentHref, componentIndex, componentOf } from "./components.ts"
 import {
 	ComponentDocument, DocsLayout, DocsNav, Intro, aiInterfacesHref, componentLinks, docPages, introLinks,
 	preloadComponentDocument,
 } from "./Docs.ts"
-import { examplesOf } from "./examples/index.ts"
 import { Installation, installationLinks, Updating, updatingLinks } from "./Installation.ts"
 import { Icon } from "./icons.ts"
 import { absolute, ogImage, pageAt, repository, siteDescription, siteName, siteUrl } from "./pages.ts"
-import { preloadPreview } from "./Preview.ts"
 
 const Blocks = Component.lazy("Blocks", () => import("./Blocks.ts").then((module) => module.Blocks))
 const StarterDetail = Component.lazy("StarterDetail", () => import("./Starters.ts").then((module) => module.StarterDetail))
@@ -48,12 +46,7 @@ export const preloadRoute = async (route: typeof SiteRoute.Type): Promise<void> 
 	if (route._tag === "Home") return Landing.preload()
 	if (route._tag === "Component") {
 		const item = componentOf(route.params.slug)
-		if (item !== undefined) {
-			await Promise.all([
-				examplesOf(item.slug) === undefined ? preloadPreview(previewOf(item.slug)) : undefined,
-				preloadComponentDocument(item.slug),
-			])
-		}
+		if (item !== undefined) await preloadComponentDocument(item.slug)
 		return
 	}
 	if (route._tag !== "Block" && route._tag !== "BlockPreview") return

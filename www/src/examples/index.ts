@@ -2,19 +2,98 @@ import { Component } from "@effect/ui"
 import type { View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
+import type { ExampleFileMeta, ExampleInfo } from "../../examples.plugin.ts"
 
-// The examples each docs page renders and shows the source of. Each example is one file in this
-// folder: the preview imports the file, and the Code tab shows the same file's text (sources.ts), so
-// what you see is what you copy. A view function is wrapped in a component here; a component file is
-// rendered as it is.
+// Every component page's examples, found by folder: `examples/<slug>/` holds the item's `usage.ts`,
+// one file per named example (each with `export const example = { title, … }`), and any sample data
+// they import; `examples/_shared/` holds data several items use. Nothing here lists them: a new
+// folder or file shows up on its page by itself. See docs/writing-examples.md.
+//
+// Three globs read the folder. The metadata (titles, order, imports) is a few bytes per file and
+// ships with the page; each example's code and each file's text load on their own, only for the
+// page that shows them.
 
-export interface ExampleVariant {
-	/** the example file's name without `.ts`, and the key of its preview and source */
-	readonly id: string
-	readonly label: string
-	/** other files the example imports, shown as tabs beside it */
-	readonly with?: ReadonlyArray<string>
+const metas = import.meta.glob<ExampleFileMeta>(["./*/*.ts", "!./*/*.still.ts"], { query: "?example-meta", import: "default", eager: true })
+const modules = import.meta.glob<Readonly<Record<string, unknown>>>(["./*/*.ts", "!./*/usage.ts", "!./_shared/*.ts", "!./*/*.still.ts"])
+const texts = import.meta.glob<string>(["./*/*.ts", "!./*/*.still.ts"], { query: "?raw", import: "default" })
+// `<example>.still.ts`: what an overlay example opens, drawn at rest under it, for the preview and
+// the components index's thumbnail. It isn't part of the example's code.
+const stillModules = import.meta.glob<Readonly<Record<string, unknown>>>("./*/*.still.ts")
+
+/** A file of the examples folder: "button/sizes.ts", "_shared/issues.ts". */
+export type ExampleFile = string
+
+export interface Example extends ExampleInfo {
+	readonly slug: string
+	/** the file's name without `.ts`, which is also its anchor: `#example-sizes` */
+	readonly name: string
+	readonly file: ExampleFile
+	/** the example's file, then the sample data it imports, as its Code tabs */
+	readonly files: ReadonlyArray<ExampleFile>
+	/** its `.still.ts`, drawn at rest under the live example: "dialog/demo.still.ts" */
+	readonly still: ExampleFile | undefined
 }
+
+export interface ItemExamples {
+	/** the example at the top of the page: `demo.ts`, or else the first by order */
+	readonly demo: Example | undefined
+	/** the rest, in order, each under its own heading */
+	readonly examples: ReadonlyArray<Example>
+	readonly usage: ExampleFile | undefined
+}
+
+const fileOf = (key: string): ExampleFile => key.slice(2)
+
+/** "button/sizes.ts" importing "../_shared/issues.ts" → "_shared/issues.ts". */
+const resolve = (from: ExampleFile, specifier: string): ExampleFile => {
+	const parts = from.split("/").slice(0, -1)
+	for (const part of specifier.split("/")) {
+		if (part === "..") parts.pop()
+		else if (part !== ".") parts.push(part)
+	}
+	return parts.join("/")
+}
+
+/** A file and the sample data it imports, directly or through other data files. */
+const filesOf = (file: ExampleFile): ReadonlyArray<ExampleFile> => {
+	const seen = [file]
+	for (let i = 0; i < seen.length; i++) {
+		for (const specifier of metas[`./${seen[i]}`]?.imports ?? []) {
+			const target = resolve(seen[i]!, specifier)
+			if (!seen.includes(target) && metas[`./${target}`] !== undefined && metas[`./${target}`]?.example === null) seen.push(target)
+		}
+	}
+	return seen
+}
+
+const bySlug = new Map<string, ItemExamples>()
+{
+	const found = new Map<string, Array<Example>>()
+	const usages = new Map<string, ExampleFile>()
+	for (const [key, meta] of Object.entries(metas)) {
+		const file = fileOf(key)
+		const [slug = "", base = ""] = file.split("/")
+		if (slug.startsWith("_")) continue
+		const name = base.replace(/\.ts$/u, "")
+		if (name === "usage") usages.set(slug, file)
+		if (meta.example === null) continue
+		const list = found.get(slug) ?? []
+		const still = `${slug}/${name}.still.ts`
+		list.push({ ...meta.example, slug, name, file, files: filesOf(file), still: stillModules[`./${still}`] === undefined ? undefined : still })
+		found.set(slug, list)
+	}
+	const rank = (example: Example) => (example.name === "demo" ? -Infinity : example.order ?? Infinity)
+	for (const slug of new Set([...found.keys(), ...usages.keys()])) {
+		const sorted = (found.get(slug) ?? []).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+		bySlug.set(slug, { demo: sorted[0], examples: sorted.slice(1), usage: usages.get(slug) })
+	}
+}
+
+/** An item's examples and usage, or undefined when it has no folder yet. */
+export const examplesOf = (slug: string): ItemExamples | undefined => bySlug.get(slug)
+
+/** The items with an example to show at the top of their page. */
+export const exampleSlugs = (): ReadonlyArray<string> => [...bySlug].filter(([, item]) => item.demo !== undefined).map(([slug]) => slug)
 
 /** Wraps a stateless example view in a component, so every example renders the same way. */
 const fromView = (name: string, view: <M>(h: Html.H<M>) => View.Content<M>) =>
@@ -24,96 +103,53 @@ const fromView = (name: string, view: <M>(h: Html.H<M>) => View.Content<M>) =>
 		view: (h) => view(h),
 	})
 
-export const previews = {
-	button: Component.lazy("ButtonDemo", () => import("./button.ts").then((m) => fromView("ButtonDemo", m.ButtonDemo))),
-	"button-sizes": Component.lazy("ButtonSizes", () => import("./button-sizes.ts").then((m) => fromView("ButtonSizes", m.ButtonSizes))),
-	"form-controls": Component.lazy("NewProjectForm", () => import("./form-controls.ts").then((m) => m.NewProjectForm)),
-	dialog: Component.lazy("ArchiveDialog", () => import("./dialog.ts").then((m) => m.ArchiveDialog)),
-	tabs: Component.lazy("ProjectTabs", () => import("./tabs.ts").then((m) => m.ProjectTabs)),
-	thread: Component.lazy("IssueThread", () => import("./thread.ts").then((m) => m.IssueThread)),
-	"thread-approval": Component.lazy("ThreadWithApproval", () => import("./thread-approval.ts").then((m) => m.ThreadWithApproval)),
-	composer: Component.lazy("AskAgent", () => import("./composer.ts").then((m) => m.AskAgent)),
-	approval: Component.lazy("RefundApproval", () => import("./approval.ts").then((m) => m.RefundApproval)),
-	table: Component.lazy("IssueGrid", () => import("./table.ts").then((m) => m.IssueGrid)),
-	"table-crm": Component.lazy("CompanyGrid", () => import("./table-crm.ts").then((m) => m.CompanyGrid)),
-	board: Component.lazy("IssueBoard", () => import("./board.ts").then((m) => m.IssueBoard)),
-	list: Component.lazy("IssueList", () => import("./list.ts").then((m) => m.IssueList)),
-	detail: Component.lazy("IssueDetail", () => import("./detail.ts").then((m) => m.IssueDetail)),
-	"view-toolbar": Component.lazy("IssueViews", () => import("./view-toolbar.ts").then((m) => m.IssueViews)),
-	"field-editor": Component.lazy("IssueFields", () => import("./field-editor.ts").then((m) => m.IssueFields)),
-	"form-view": Component.lazy("BugReportForm", () => import("./form-view.ts").then((m) => m.BugReportForm)),
-	peek: Component.lazy("PeekIssues", () => import("./peek.ts").then((m) => m.PeekIssues)),
-	"command-menu": Component.lazy("IssueCommands", () => import("./command-menu.ts").then((m) => m.IssueCommands)),
-	runs: Component.lazy("AutomationRuns", () => import("./runs.ts").then((m) => m.AutomationRuns)),
-	"runs-detail": Component.lazy("FailedRun", () => import("./runs-detail.ts").then((m) => m.FailedRun)),
-	blocks: Component.lazy("ReleaseNotes", () => import("./blocks.ts").then((m) => fromView("ReleaseNotes", m.ReleaseNotes))),
-	"spec-page": Component.lazy("SpecPage", () => import("./spec-page.ts").then((m) => m.SpecPage)),
-	"page-tree": Component.lazy("WorkspacePages", () => import("./page-tree.ts").then((m) => m.WorkspacePages)),
-	breadcrumbs: Component.lazy("DeepTrail", () => import("./breadcrumbs.ts").then((m) => m.DeepTrail)),
-	"page-title": Component.lazy("NewPage", () => import("./page-title.ts").then((m) => m.NewPage)),
-	channel: Component.lazy("TeamChannel", () => import("./channel.ts").then((m) => m.TeamChannel)),
-	"thread-pane": Component.lazy("TriageThread", () => import("./thread-pane.ts").then((m) => m.TriageThread)),
-	reactions: Component.lazy("ShipReactions", () => import("./reactions.ts").then((m) => m.ShipReactions)),
-	"assistant-panel": Component.lazy("WorkflowAssistant", () => import("./assistant-panel.ts").then((m) => m.WorkflowAssistant)),
-}
-export type ExampleId = keyof typeof previews
+/** Every example renders as a component without props. */
+type ExampleComponent = ReturnType<typeof fromView>
 
-const records = ["data"] as const
-const team = ["team-data"] as const
-
-/** Each converted catalog item's examples, in the order its variant tabs show them. */
-export const examples: Readonly<Record<string, ReadonlyArray<ExampleVariant & { readonly id: ExampleId }>>> = {
-	button: [
-		{ id: "button", label: "Variants" },
-		{ id: "button-sizes", label: "Sizes and states" },
-	],
-	"form-controls": [{ id: "form-controls", label: "Form" }],
-	dialog: [{ id: "dialog", label: "Confirm" }],
-	tabs: [{ id: "tabs", label: "Panels" }],
-	thread: [
-		{ id: "thread", label: "Replying" },
-		{ id: "thread-approval", label: "With an approval" },
-	],
-	composer: [{ id: "composer", label: "Modes and files" }],
-	approval: [
-		{ id: "approval", label: "Card" },
-		{ id: "thread-approval", label: "In a thread" },
-	],
-	table: [
-		{ id: "table", label: "Issues", with: records },
-		{ id: "table-crm", label: "CRM base" },
-	],
-	board: [{ id: "board", label: "By status", with: records }],
-	list: [{ id: "list", label: "Grouped", with: records }],
-	detail: [{ id: "detail", label: "Issue", with: records }],
-	filter: [{ id: "view-toolbar", label: "Saved views", with: records }],
-	"field-editor": [{ id: "field-editor", label: "Issue fields", with: records }],
-	"form-view": [{ id: "form-view", label: "Report a bug", with: records }],
-	peek: [{ id: "peek", label: "Backlog", with: records }],
-	"command-menu": [{ id: "command-menu", label: "Issue commands" }],
-	runs: [
-		{ id: "runs", label: "History" },
-		{ id: "runs-detail", label: "Run detail" },
-	],
-	editor: [{ id: "spec-page", label: "A spec page" }],
-	blocks: [{ id: "blocks", label: "A published page" }],
-	"page-tree": [{ id: "page-tree", label: "With breadcrumbs" }],
-	breadcrumbs: [
-		{ id: "breadcrumbs", label: "A deep page" },
-		{ id: "page-tree", label: "Following the tree" },
-	],
-	"page-title": [
-		{ id: "page-title", label: "Icon and cover" },
-		{ id: "spec-page", label: "With properties" },
-	],
-	"inline-database": [{ id: "spec-page", label: "In a page" }],
-	channel: [{ id: "channel", label: "Team channel", with: team }],
-	"thread-pane": [{ id: "thread-pane", label: "Beside a channel", with: team }],
-	reactions: [{ id: "reactions", label: "Chips and picker" }],
+/** The component an example file exports, or its view function wrapped in one. */
+const renderable = (file: ExampleFile, module: Readonly<Record<string, unknown>>): ExampleComponent => {
+	const exported = Object.entries(module).filter(([key]) => key !== "example")
+	const component = exported.find(([, value]) => Component.isComponent(value))
+	if (component !== undefined) return component[1] as ExampleComponent
+	const view = exported.find(([key, value]) => typeof value === "function" && /^[A-Z]/u.test(key))
+	if (view !== undefined) return fromView(view[0], view[1] as <M>(h: Html.H<M>) => View.Content<M>)
+	throw new Error(`examples/${file} exports no component or view function.`)
 }
 
-export const examplesOf = (slug: string) => (Object.hasOwn(examples, slug) ? examples[slug] : undefined)
+const lazyPreview = (file: ExampleFile) =>
+	Component.lazy(`Example:${file}`, (): Promise<ExampleComponent> => {
+		const load = modules[`./${file}`] ?? stillModules[`./${file}`]
+		if (load === undefined) return Promise.reject(new Error(`No example at examples/${file}.`))
+		return load().then((module) => renderable(file, module))
+	})
+type Lazy = ReturnType<typeof lazyPreview>
+const previews = new Map<ExampleFile, Lazy>()
 
-/** Loads an item's example previews, so a page hydrates them instead of their fallback. */
-export const preloadExamples = (slug: string): Promise<void> =>
-	Promise.all((examplesOf(slug) ?? []).map(({ id }) => previews[id].preload())).then(() => undefined)
+/** An example's preview, or its still, loaded with its own chunk. */
+export const previewOf = (file: ExampleFile): Lazy => {
+	let preview = previews.get(file)
+	if (preview === undefined) {
+		preview = lazyPreview(file)
+		previews.set(file, preview)
+	}
+	return preview
+}
+
+/** A file's text, as it was written. */
+export const loadText = (file: ExampleFile): Promise<string> =>
+	texts[`./${file}`]?.() ?? Promise.reject(new Error(`No file at examples/${file}.`))
+
+/** An example's text as you'd write it in your app: imports point where the registry installs the source. */
+export const displaySource = (source: string) =>
+	source
+		.replaceAll('"../../../../src/', '"./ui/uicontext/components/')
+		// the base stylesheet installs beside the app's entry
+		.replaceAll('"../../../../registry/app-setup/base.css"', '"./base.css"')
+		.replaceAll('"../../../../registry/', '"./ui/uicontext/')
+		.replaceAll('"../_shared/', '"./')
+		// the docs' own metadata (title, order) isn't part of the example people copy
+		.replace(/\n*^export const example = \{[^}]*\}\n?/mu, "\n")
+		.replace(/\n+$/u, "")
+
+/** The name a file's Code tab shows: "sizes.ts", "issues.ts". */
+export const tabName = (file: ExampleFile) => file.slice(file.lastIndexOf("/") + 1)

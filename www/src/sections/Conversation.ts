@@ -60,7 +60,7 @@ const triage = `I went through the **14 issues** opened since 6 PM. Nine are dup
 
 - **PAY-412** Card declined when retrying payment (Safari 18)
 - **PAY-415** VAT shown twice on EU invoices
-- **PAY-418** Apple Pay button missing on iPad
+- **PAY-418** Wallet button missing on tablets
 
 I'd like to move those three to **Payments** and set priorities. It needs your approval.`
 

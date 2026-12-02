@@ -553,11 +553,20 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .example-stage-inner > * { min-width: 0; max-width: 100%; }
 .example-stage--section { place-items: stretch; align-content: start; padding: clamp(1rem, 3vw, 1.75rem); }
 .example-stage--section .example-stage-inner { display: block; }
-.example-stage[data-example="board"], .example-stage[data-example="table"], .example-stage[data-example="list"],
-.example-stage[data-example="runs"], .example-stage[data-example="detail"] { padding: 1.25rem; place-items: stretch; }
-.example-stage[data-example="board"] .example-stage-inner > *, .example-stage[data-example="table"] .example-stage-inner > *,
-.example-stage[data-example="list"] .example-stage-inner > *, .example-stage[data-example="runs"] .example-stage-inner > *,
-.example-stage[data-example="detail"] .example-stage-inner > * { width: 100%; }
+/* `example.stage: "fill"`: grids, boards and other wide views span the stage. */
+.example-stage[data-stage="fill"] { padding: 1.25rem; place-items: stretch; }
+.example-stage[data-stage="fill"] .example-stage-inner > * { width: 100%; }
+.example-tools > [hidden] { display: none; }
+/* An example under the Examples heading: its title, a sentence, then Preview and Code. */
+.doc-example { display: grid; gap: .5rem; min-width: 0; scroll-margin-top: calc(var(--header-height) + 1rem); }
+.doc-example + .doc-example { margin-top: 2rem; }
+.doc-example > h3 { margin: 0; scroll-margin-top: calc(var(--header-height) + 1.5rem); }
+.doc-example > p { color: var(--text); line-height: 1.7; max-width: 42rem; text-wrap: pretty; }
+.doc-example .example-bar { margin-top: .25rem; }
+.doc-example .example-stage { min-height: 15rem; }
+.heading-anchor { color: inherit; text-decoration: none; }
+.heading-anchor:hover { text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: .25em; }
+.toc a.toc-sub { padding-inline-start: .75rem; font-size: .78125rem; }
 ::view-transition-old(example-stage), ::view-transition-new(example-stage) { animation-duration: 200ms; animation-timing-function: var(--ease); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 .example-tools { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; min-width: 0; max-width: 100%; }
@@ -648,20 +657,33 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
    phone fades out instead of running into the icon. */
 .code-card-copy { position: absolute; top: .375rem; right: .375rem; z-index: 1; border-radius: .5rem; background: var(--code); box-shadow: -.75rem 0 .75rem -.125rem var(--code); }
 .code-card .code { padding-right: 2.5rem; }
+/* A code block with a copy button in its corner, folded behind "Expand" when long. */
+.code-block { position: relative; min-width: 0; background: var(--code); }
+.code-block-copy { position: absolute; top: .5rem; right: .5rem; z-index: 1; border-radius: .5rem; background: var(--code); }
+.code-block .code { padding-right: 3rem; }
+.code-block--folded .code { max-height: 22rem; overflow: hidden; }
+.code-unfold { display: flex; justify-content: center; padding: .25rem 0 1rem; }
+.usage-blocks { display: grid; gap: .75rem; min-width: 0; }
+.usage-blocks > .code-block, .install-file > .code-block { border: 1px solid var(--line); border-radius: .75rem; overflow: hidden; }
+.preview-wait--code { min-height: 6rem; }
 
 /* Install: package manager tabs and the command, with no lines inside. */
 .install { min-width: 0; border: 1px solid var(--line); border-radius: .75rem; background: var(--code); overflow: hidden; }
 .install-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .375rem .375rem 0 .5rem; }
-.install-body .code { padding: .5rem 0 1rem; font-size: .875rem; background: none; }
-.install-body .code .line { padding-inline: 1.125rem; }
+.install-body > .code { padding: .5rem 0 1rem; font-size: .875rem; background: none; }
+.install-body > .code .line { padding-inline: 1.125rem; }
 .install-manual { display: grid; gap: .5rem; padding: .5rem 1.125rem 1.125rem; }
 .install-manual p { color: var(--text); font-size: .875rem; }
-.install-manual .code { padding: .25rem 0 .5rem; }
-.install-manual .code .line { padding-inline: 0; }
-.install-files { display: grid; gap: .125rem; margin: 0; padding: 0; list-style: none; }
-.install-files a { display: inline-flex; align-items: center; gap: .5rem; color: var(--text); font: 400 .8125rem/1.9 var(--mono); text-decoration: none; overflow-wrap: anywhere; }
-.install-files a:hover { color: var(--ink); text-decoration: underline; }
-.install-files svg { color: var(--faint); }
+.install-manual > .code { padding: .25rem 0 .5rem; }
+.install-manual > .code .line { padding-inline: 0; }
+.install-files { display: grid; gap: 1.25rem; margin: .5rem 0 0; padding: 0; list-style: none; min-width: 0; }
+.install-file { display: grid; gap: .5rem; min-width: 0; }
+.install-file-path { display: flex; align-items: center; gap: .5rem; min-width: 0; color: var(--text); }
+.install-file-path code { min-width: 0; font-size: .8125rem; overflow-wrap: anywhere; }
+.install-file-path svg { flex: none; color: var(--faint); }
+.install-file-link { display: inline-flex; color: var(--faint); }
+.install-file-link:hover { color: var(--ink); }
+.install-file .code { font-size: .8125rem; }
 
 .command-block { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .25rem .25rem .25rem .875rem; border: 1px solid var(--line); border-radius: .625rem; background: var(--code); }
 .command-block > code { min-width: 0; overflow-wrap: anywhere; color: var(--ink); font-size: .8125rem; line-height: 1.55; }
@@ -805,6 +827,8 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .menu-stage:has([data-popup-open]) .menu-still { visibility: hidden; }
 /* A picture of an overlay at rest steps aside while the real one is open, so only one shows. */
 .example-stage:has(:is(:popover-open:not(:empty), dialog[open], [data-popup-open]):not([data-still], [data-still] *)) [data-still] { visibility: hidden; }
+.example-with-still { display: grid; justify-items: center; gap: 1.5rem; width: 100%; }
+.example-still { display: grid; justify-items: center; width: 100%; pointer-events: none; user-select: none; }
 .palette { width: min(100%, 26rem); border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); box-shadow: var(--shadow-lift); text-align: left; overflow: hidden; }
 .palette-search { display: flex; align-items: center; gap: .5rem; padding: .75rem .875rem; border-bottom: 1px solid var(--line); font-size: .875rem; }
 .palette-chip { padding: .0625rem .4375rem; border: 1px solid var(--line); border-radius: .375rem; background: var(--subtle); color: var(--muted); font: 500 .6875rem/1.4 var(--mono); }

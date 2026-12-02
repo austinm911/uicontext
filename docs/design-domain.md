@@ -183,7 +183,10 @@ feature list.
 
 ## Documentation standard
 
-Every item's page has: a one-sentence description in plain words; a live preview staged on a
-clean canvas with its variants as tabs; the code that renders that preview; installation; usage;
-an API reference (props, events, slots, agent contract); accessibility notes; and related items.
-Docs describe what a piece is for, never how it was built or tested.
+Every item's page has, in order: a one-sentence description in plain words; its main example as
+Preview and Code tabs, staged on a clean canvas; installation, by CLI or by copying each file;
+usage, its import and a minimal snippet; named examples, each with its own heading, Preview and
+Code; an API reference (props, events, slots, agent contract); accessibility notes; and related
+items. The examples and usage live in `www/src/examples/<slug>/`, as
+[writing-examples.md](writing-examples.md) describes. Docs describe what a piece is for, never how
+it was built or tested.

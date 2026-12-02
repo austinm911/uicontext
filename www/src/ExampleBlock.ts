@@ -3,75 +3,59 @@ import type { View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { sx } from "../../src/Sx.ts"
-import { CodeLines } from "./Code.ts"
-import { CopyIcon } from "./Copy.ts"
-import { examplesOf, previews } from "./examples/index.ts"
-import { displaySource, sources } from "./examples/sources.ts"
-import { WithStill } from "./examples/stills.ts"
-import { highlight } from "./Highlight.ts"
+import { examplesOf, previewOf, tabName } from "./examples/index.ts"
+import { fileSource } from "./ExampleSource.ts"
 import { TrackIndicator } from "./Motion.ts"
 import { PreviewTheme, previewThemes, themeLabels } from "./Themes.ts"
 
-// A component page's example: Preview and Code tabs, the item's variants as a segmented control,
-// the preview staged on a clean canvas in any of the registry's themes, and the example's source
-// with its data files. The preview and the code come from the same file.
+// One example on a component page: Preview and Code tabs, the preview staged on a clean canvas in
+// any of the registry's themes, and the example's source with the sample data it imports. The
+// preview and the code come from the same file, so what you see is what you copy.
 
 const Tab = Schema.Literals(["preview", "code"])
 const Message = UiSchema.TaggedEnum({
 	ClickedTab: { tab: Tab },
-	ClickedVariant: { variant: Schema.String },
 	ClickedFile: { file: Schema.String },
 	ClickedTheme: { theme: PreviewTheme },
-	ClickedExpand: {},
 })
-
-/** Lines shown before the code folds behind "View code". */
-const peekLines = 18
 
 export const ExampleBlock = Html.component({
 	name: "ExampleBlock",
-	props: Schema.Struct({ slug: Schema.String }),
-	model: Schema.Struct({
-		tab: Tab,
-		variant: Schema.String,
-		file: Schema.String,
-		theme: PreviewTheme,
-		expanded: Schema.Boolean,
+	props: Schema.Struct({
+		slug: Schema.String,
+		/** the example's file name without `.ts`: "demo", "sizes" */
+		name: Schema.String,
 	}),
+	model: Schema.Struct({ tab: Tab, file: Schema.String, theme: PreviewTheme }),
 	message: Message,
 	restore: false,
 }).make({
-	init: ({ props }) => {
-		const first = examplesOf(props.slug)?.[0]?.id ?? ""
-		return { tab: "preview", variant: first, file: first, theme: "default", expanded: false }
-	},
+	init: () => ({ tab: "preview", file: "", theme: "default" }),
 	update: {
 		ClickedTab: ($, { tab }) => $.evolve({ tab }),
-		// the stage crossfades to the new variant (base.css names the transition)
-		ClickedVariant: ($, { variant }) =>
-			variant === $.model.variant ? $.model : $.evolve({ variant, file: variant, expanded: false }).viewTransition(["variant"]),
-		ClickedFile: ($, { file }) => $.evolve({ file, expanded: false }),
+		ClickedFile: ($, { file }) => $.evolve({ file }),
 		ClickedTheme: ($, { theme }) => $.evolve({ theme }),
-		ClickedExpand: ($) => $.evolve({ expanded: true }),
 	},
-	view: (h, { tab, variant, file, theme, expanded }): View.Content<typeof Message.Type> => {
-		const variants = examplesOf(h.props.slug) ?? []
-		const current = variants.find((v) => v.id === variant) ?? variants[0]
-		if (current === undefined) return h.p.attr("class", "preview-wait").children("This item has no example yet.")
-		const files = [current.id, ...(current.with ?? [])]
-		const shownFile = files.includes(file) ? file : current.id
-		const source = displaySource(sources[shownFile] ?? "")
-		const lines = highlight(source)
-		const folded = !expanded && lines.length > peekLines
+	view: (h, { tab, file, theme }): View.Content<typeof Message.Type> => {
+		const { slug, name } = h.props
+		const item = examplesOf(slug)
+		const example = [item?.demo, ...(item?.examples ?? [])].find((e) => e?.name === name)
+		if (example === undefined) return h.p.attr("class", "preview-wait").children("This example is missing.")
+		const shownFile = example.files.includes(file) ? file : example.file
 		const tabId = (id: string) => h.id("tab", id)
 		const panelId = (id: string) => h.id("panel", id)
 		const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
 			result._tag === "Failure" ? "Couldn’t load this example. Reload to retry." : "Loading example…",
 		)
+		const codeFallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait preview-wait--code" }).children(
+			result._tag === "Failure" ? "Couldn’t load this file. Reload to retry." : "Loading code…",
+		)
 		const themed = sx(...previewThemes[theme])
-		return h.div.attr("class", "example").children(
+		const Preview = previewOf(example.file)
+		const Source = fileSource(shownFile)
+		return h.div.attrs({ class: "example", "data-example-name": name }).children(
 			h.div.attr("class", "example-bar").children(
-				h.div.attrs({ class: "line-tabs", role: "tablist", "aria-label": "Example" }).onMount(TrackIndicator({})).children(
+				h.div.attrs({ class: "line-tabs", role: "tablist", "aria-label": `${example.title} example` }).onMount(TrackIndicator({})).children(
 					Tab.literals.map((option) =>
 						h.button.key(option).attrs({
 							type: "button",
@@ -84,15 +68,7 @@ export const ExampleBlock = Html.component({
 					),
 				),
 				h.div.attr("class", "example-tools").children(
-					variants.length > 1
-						? h.div.attrs({ class: "seg-tabs", role: "group", "aria-label": "Variant" }).onMount(TrackIndicator({})).children(
-							variants.map((v) =>
-								h.button.key(v.id).attrs({ type: "button", "aria-pressed": String(v.id === current.id) })
-									.on("click", Message.ClickedVariant({ variant: v.id })).children(v.label),
-							),
-						)
-						: null,
-					h.div.attrs({ class: "theme-dots", role: "group", "aria-label": "Preview theme", "data-copy-skip": "" }).children(
+					h.div.attrs({ class: "theme-dots", role: "group", "aria-label": "Preview theme", "data-copy-skip": "", hidden: tab === "preview" ? undefined : "" }).children(
 						PreviewTheme.literals.map((option) =>
 							h.button.key(option).attrs({
 								type: "button",
@@ -106,30 +82,36 @@ export const ExampleBlock = Html.component({
 				),
 			),
 			h.div.attrs({ id: panelId("preview"), role: "tabpanel", "aria-labelledby": tabId("preview"), class: "example-panel", hidden: tab === "preview" ? undefined : "" }).children(
-				h.div.attrs({ ...themed, class: `example-stage ${themed.class ?? ""}`, "data-copy-skip": "", "data-example": current.id }).children(
+				h.div.attrs({
+					...themed,
+					class: `example-stage ${themed.class ?? ""}`,
+					"data-copy-skip": "",
+					"data-example": slug,
+					"data-stage": example.stage ?? "center",
+				}).children(
 					h.div.attr("class", "example-stage-inner").children(
-						WithStill(h, current.id, previews[current.id](h, { key: current.id, fallback })),
+						example.still === undefined
+							? Preview(h, { key: example.file, fallback })
+							// the overlay at rest under its trigger: a picture, inert and hidden from assistive technology
+							: h.div.attr("class", "example-with-still").children(
+								Preview(h, { key: example.file, fallback }),
+								h.div.attrs({ class: "example-still", inert: "", "aria-hidden": "true", "data-still": "" }).children(
+									previewOf(example.still)(h, { key: example.still, fallback: () => h.span }),
+								),
+							),
 					),
 				),
 			),
 			h.div.attrs({ id: panelId("code"), role: "tabpanel", "aria-labelledby": tabId("code"), class: "example-panel example-code", hidden: tab === "code" ? undefined : "" }).children(
-				h.div.attr("class", "code-head").children(
+				example.files.length === 1 ? null : h.div.attr("class", "code-head").children(
 					h.div.attrs({ class: "file-tabs", role: "group", "aria-label": "Files" }).children(
-						files.map((name) =>
-							h.button.key(name).attrs({ type: "button", "aria-pressed": String(name === shownFile), "data-copy-skip": "" })
-								.on("click", Message.ClickedFile({ file: name })).children(`${name}.ts`),
+						example.files.map((path) =>
+							h.button.key(path).attrs({ type: "button", "aria-pressed": String(path === shownFile), "data-copy-skip": "" })
+								.on("click", Message.ClickedFile({ file: path })).children(tabName(path)),
 						),
 					),
-					CopyIcon(h, { key: shownFile, props: { value: source, label: `Copy ${shownFile}.ts` } }),
 				),
-				h.div.attrs({ class: folded ? "code-body code-body--folded" : "code-body" }).children(
-					CodeLines(h, { lines, lang: "ts", label: `${shownFile}.ts` }),
-					folded
-						? h.div.attrs({ class: "code-fold", "data-copy-skip": "" }).children(
-							h.button.attrs({ type: "button", class: "pill-button" }).on("click", Message.ClickedExpand()).children("View code"),
-						)
-						: null,
-				),
+				Source(h, { key: shownFile, fallback: codeFallback }),
 			),
 		)
 	},

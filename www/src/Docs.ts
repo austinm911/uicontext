@@ -6,14 +6,15 @@ import { contractOf } from "./ComponentContracts.ts"
 import { categories, componentHref, componentIndex, components, previewOf, sourceHref } from "./components.ts"
 import type { CatalogItem } from "./components.ts"
 import { CopyIcon } from "./Copy.ts"
-import { examplesOf, preloadExamples } from "./examples/index.ts"
+import { examplesOf } from "./examples/index.ts"
+import { preloadExamples, usageSource } from "./ExampleSource.ts"
 import { documented } from "./generated/documented.ts"
 import { highlight } from "./Highlight.ts"
 import { Icon } from "./icons.ts"
 import { InstallBlock } from "./Install.ts"
 import { Scrollspy } from "./Motion.ts"
 import { accessibility } from "./notes.ts"
-import { Preview } from "./Preview.ts"
+import { Preview, preloadPreview } from "./Preview.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 
 export const aiInterfacesHref = "/docs/ai-interfaces"
@@ -58,12 +59,15 @@ export const DocsNav = <M>(h: Html.H<M>, current: string): View.Content<M> =>
 		),
 	)
 
+/** A table of contents entry: the section's id, its label, and 1 for an entry under a section. */
+export type TocLink = readonly [id: string, label: string, depth?: 1]
+
 /** The page's sections, with the one being read marked by a rail. */
-export const OnThisPage = <M>(h: Html.H<M>, links: ReadonlyArray<readonly [string, string]>): View.Content<M> =>
+export const OnThisPage = <M>(h: Html.H<M>, links: ReadonlyArray<TocLink>): View.Content<M> =>
 	h.aside.attr("class", "on-this-page").children(
 		h.h2.children("On this page"),
 		h.nav.attrs({ "aria-label": "On this page", class: "toc" }).onMount(Scrollspy({})).children(
-			links.map(([id, label]) => h.a.key(id).attr("href", `#${id}`).children(label)),
+			links.map(([id, label, depth]) => h.a.key(id).attrs({ href: `#${id}`, class: depth === 1 ? "toc-sub" : undefined }).children(label)),
 		),
 	)
 
@@ -149,36 +153,35 @@ export function Intro<M>(h: Html.H<M>): View.Content<M> {
 
 export const introLinks = [["how-it-works", "How it works"], ["one-language", "One domain language"], ["whats-inside", "What’s inside"]] as const
 
-/** Code for items whose preview isn't an example file yet. */
-const usage: Readonly<Record<string, string>> = {
-	"app-setup": '// tsconfig.json\n{\n  "extends": "./tsconfig.uicontext.json",\n  "include": ["src"]\n}\n\n// src/entry.ts\nimport "./ui/uicontext/app-setup/webmcp.ts"\nimport "./base.css"',
-	"app-bootstrap": 'import { createApp } from "./ui/uicontext/components/app/createApp.ts"\nimport { AppRoute } from "./routes.ts"\n\nexport const app = createApp({\n  routes: AppRoute,\n  auth: { paths: "/api/auth" },\n  page: (h, { route, me }) => AppRoute.match(route, {\n    Home: () => HomePage(h, { key: "home", props: { me } }),\n    NotFound: () => h.h1.children("Page not found"),\n  }),\n  shell: (h, { page }) => AppShell(h, { props: {}, onEmit: () => undefined, slots: { main: page } }),\n})\n\n// src/entry.ts\napp.run()',
-	themes: 'import { createAppTheme } from "./ui/uicontext/components/AppTheme.ts"\nimport { choice, priority, status } from "./ui/uicontext/components/tokens.stylex.ts"\n\n// An app theme from its accent; text on the accent is picked for contrast.\nexport const theme = createAppTheme({\n  accent: { light: "#0b6bcb", dark: "#5aa9ff" },\n  scheme: "system",\n})\ntheme.issues // [] when the accent passes WCAG AA\n\n// Status, priority and choice colors read at 4.5:1 on every surface.\nconst styles = stylex.create({\n  done: { color: status.done },\n  urgent: { color: priority.urgent },\n  pill: { backgroundColor: `color-mix(in srgb, ${choice.green} 14%, transparent)`, color: choice.green },\n})',
-	"data-table": 'import { DataTable } from "./ui/uicontext/components/DataTable.ts"\n\nDataTable(h, {\n  caption: "Projects",\n  rows,\n  rowKey: (row) => row.id,\n  empty: "No projects yet.",\n  columns: [{ key: "name", heading: "Name", rowHeader: true, cell: (row) => row.name }],\n})',
-	"copy-button": 'import { CopyButton } from "./ui/uicontext/components/CopyButton.ts"\n\nCopyButton(h, { props: { value: "workflow.run", label: "Copy" } })',
-	"button-family": 'import { Button, Toggle } from "./ui/uicontext/components/Button.ts"\n\nButton(h, { tone: "primary" }).children("Save changes")\nToggle(h, { pressed }).on("click", ClickedPin()).children("Pin")',
-}
-
-/** Loads the code-split modules the page of the component `slug` renders beyond its preview. */
+/** Loads the code-split modules the page of the component `slug` renders, so it hydrates as served. */
 export const preloadComponentDocument = (slug: string): Promise<void> =>
 	Promise.all([
 		ComponentReference.preload(),
+		examplesOf(slug)?.demo === undefined ? preloadPreview(previewOf(slug)) : undefined,
 		examplesOf(slug) === undefined ? undefined : Promise.all([ExampleBlock.preload(), preloadExamples(slug)]),
 		contractOf(slug) === undefined ? undefined : ContractExample.preload(),
 	]).then(() => undefined)
+
+/** Text with `code` spans. */
+const inlineCode = <M>(h: Html.H<M>, text: string) =>
+	text.split(/(`[^`]+`)/u).map((part) => (part.startsWith("`") && part.endsWith("`") ? h.code.children(part.slice(1, -1)) : part))
+
+/** An example's heading id: `#example-sizes`. */
+const exampleAnchor = (name: string) => `example-${name}`
 
 export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Content<M> {
 	const index = components.indexOf(item)
 	const [previous, next] = [components[index - 1], components[index + 1]].map((neighbor): Neighbor =>
 		neighbor === undefined ? undefined : { href: componentHref(neighbor.slug), label: neighbor.title })
 	const category = categories.find(({ items }) => items.includes(item))
-	const sample = examplesOf(item.slug) === undefined && Object.hasOwn(usage, item.slug) ? usage[item.slug] : undefined
+	const folder = examplesOf(item.slug)
 	const contract = contractOf(item.slug)
 	const notes = Object.hasOwn(accessibility, item.slug) ? accessibility[item.slug] : undefined
 	const related = (category?.items ?? []).filter((other) => other !== item).slice(0, 6)
 	const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
 		result._tag === "Failure" ? "Couldn’t load this part of the page. Reload to retry." : "Loading…",
 	)
+	const examples = folder?.examples ?? []
 	return h.article.attrs({ class: "doc-page component-document", "data-copy-page": "" }).children(
 		DocHeader(h, {
 			trail: [{ href: componentIndex, label: "Components" }, { label: category?.title ?? "" }],
@@ -188,18 +191,27 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 			next,
 		}),
 		h.section.attrs({ id: "preview", class: "doc-section doc-section--example", "aria-label": `${item.title} example`, ...prerenderedPreviewAttrs }).children(
-			examplesOf(item.slug) === undefined
+			folder?.demo === undefined
 				? Preview(h, { key: item.slug, props: { slug: previewOf(item.slug), item: item.slug } })
-				: ExampleBlock(h, { key: item.slug, props: { slug: item.slug }, fallback }),
+				: ExampleBlock(h, { key: folder.demo.file, props: { slug: item.slug, name: folder.demo.name }, fallback }),
 		),
-		ComponentReference(h, { key: item.slug, props: { slug: item.slug }, fallback }),
-		sample === undefined ? null : Section(h, "usage", "Usage", [Code(h, sample, "the usage example")]),
+		ComponentReference(h, { key: `${item.slug}:install`, props: { slug: item.slug, part: "install" }, fallback }),
+		folder?.usage === undefined ? null : Section(h, "usage", "Usage", [usageSource(folder.usage)(h, { key: folder.usage, fallback })]),
+		examples.length === 0 ? null : Section(h, "examples", "Examples", examples.map((example) =>
+			h.div.key(example.file).attrs({ class: "doc-example", ...prerenderedPreviewAttrs }).children(
+				h.h3.attrs({ id: exampleAnchor(example.name) }).children(
+					h.a.attrs({ href: `#${exampleAnchor(example.name)}`, class: "heading-anchor" }).children(example.title),
+				),
+				example.description === undefined ? null : h.p.children(inlineCode(h, example.description)),
+				ExampleBlock(h, { key: example.file, props: { slug: item.slug, name: example.name }, fallback }),
+			))),
+		documented.has(item.slug) ? ComponentReference(h, { key: `${item.slug}:api`, props: { slug: item.slug, part: "api" }, fallback }) : null,
 		contract === undefined ? null : Section(h, "integration", "Wiring it to your app", [
 			...contract.guidance.map((paragraph) => h.p.key(paragraph).children(paragraph)),
 			ContractExample(h, { key: item.slug, props: { slug: contract.slug }, fallback }),
 		]),
 		notes === undefined ? null : Section(h, "accessibility", "Accessibility", [h.ul.attr("class", "doc-list").children(
-			notes.map((note) => h.li.key(note).children(note.split(/(`[^`]+`)/u).map((part) => (part.startsWith("`") ? h.code.children(part.slice(1, -1)) : part)))),
+			notes.map((note) => h.li.key(note).children(inlineCode(h, note))),
 		)]),
 		Section(h, "source", "Source", [h.ul.attr("class", "source-files").children(item.sources.map((path) => h.li.key(path).children(
 			h.a.attr("href", sourceHref(path)).children(Icon(h, "file", 14), h.span.children(path), Icon(h, "diagonal", 13)),
@@ -212,19 +224,26 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 	)
 }
 
-export const componentLinks = (slug: string): ReadonlyArray<readonly [string, string]> => [
-	["preview", "Example"],
-	["installation", "Installation"],
-	...(documented.has(slug) ? [["api", "API reference"]] as const : []),
-	...(examplesOf(slug) === undefined && Object.hasOwn(usage, slug) ? [["usage", "Usage"]] as const : []),
-	...(contractOf(slug) === undefined ? [] : [["integration", "Wiring it to your app"]] as const),
-	...(Object.hasOwn(accessibility, slug) ? [["accessibility", "Accessibility"]] as const : []),
-	["source", "Source"],
-	["related", "Related"],
-]
+export const componentLinks = (slug: string): ReadonlyArray<TocLink> => {
+	const folder = examplesOf(slug)
+	const examples = folder?.examples ?? []
+	return [
+		["installation", "Installation"],
+		...(folder?.usage === undefined ? [] : [["usage", "Usage"] as const]),
+		...(examples.length === 0 ? [] : [
+			["examples", "Examples"] as const,
+			...examples.map((example) => [exampleAnchor(example.name), example.title, 1] as const),
+		]),
+		...(documented.has(slug) ? [["api", "API reference"] as const] : []),
+		...(contractOf(slug) === undefined ? [] : [["integration", "Wiring it to your app"] as const]),
+		...(Object.hasOwn(accessibility, slug) ? [["accessibility", "Accessibility"] as const] : []),
+		["source", "Source"],
+		["related", "Related"],
+	]
+}
 
 export const DocsLayout = <M>(
-	h: Html.H<M>, current: string, children: View.Children<M, never>, links: ReadonlyArray<readonly [string, string]> = [],
+	h: Html.H<M>, current: string, children: View.Children<M, never>, links: ReadonlyArray<TocLink> = [],
 ): View.Content<M> => h.div.attr("class", links.length === 0 ? "docs-layout docs-layout--wide" : "docs-layout").children(
 	DocsSidebar(h, current),
 	h.div.attr("class", "docs-content").children(children),
