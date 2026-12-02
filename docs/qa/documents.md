@@ -44,8 +44,21 @@ Tests: `test/blocks-writing.test.ts` (links, code exit, language, paste onto emp
 wrapper, images, read-only toggles), `test/browser/editor.browser.ts` (Mod+K with a bare domain,
 refused address, link card remove; pasted picture).
 
-Not done: tables (the block model has no table; a pasted table becomes tab-separated lines).
-Resizing pictures and embedding a picture by link.
+Future work: a table block (the block model has none; a pasted table becomes tab-separated
+lines), resizing pictures, and embedding a picture by link.
+
+### Second pass: the editor on a page with a command menu
+
+| Interaction | Result before | Fix |
+| --- | --- | --- |
+| On `/docs/components/editor`: caret at the end, type " see the brief", Shift+ArrowLeft ×5, ⌘K | **the site's command palette opened** and took what was typed next | the editor claims Mod+K (`preventDefault`) when it links a selection or the link at the caret (EditorMount keydown); the Command Menu's ⌘K skips a claimed key (`defaultPrevented`, CommandMenu.ts subscription); after: link form focused, palette shut, `https://example.com/brief` linked |
+| ⌘K with no selection in the editor, and outside it | — | the page's ⌘K, as before: the palette opens |
+| `/head` Enter `Plan` typed at speed | **"/headPlan"**: the letters after Enter reached the line before the menu's edit landed | text typed between a menu pick and its edit is held and typed at the new caret (`picking` in EditorMount) |
+| The same journey by real typing in a browser test (`test/browser/editor-journey.browser.ts`): link with Mod+K, a fence into code and out, `/head` to a heading, rich HTML pasted without bold, undo | passes | — |
+| Global shortcuts in the kit | App Shell's skipped claimed keys; the Command Menu's and the block drag's Escape didn't | all skip a `defaultPrevented` key |
+
+Stopping the key's propagation as well was tried: it also stopped the runtime's own handling and the
+link form never opened, so the editor claims the key with `preventDefault` and listeners respect it.
 
 ## Document Blocks (`BlocksView` in `src/kit/EditorBlocks.ts`)
 
@@ -86,7 +99,7 @@ on a large tree).
 | Back and forward with a picker open | picker came back open | `restore` clears `picker` and `reposition` |
 | Read-only, dark theme | no controls; readable | — |
 
-Not done: ArrowUp from the body's first line doesn't return to the title (the editor doesn't know the title).
+| ArrowUp on the body's first line (spec page, doc workspace) | **stayed in the body** | goes into the title, caret at its end: Editor's new `pageTitle` prop names the PageTitle, which marks its field `data-page-title`; ArrowUp from the second block only moves up a line (browser test) |
 
 ## Inline Database (`src/kit/InlineDatabase.ts`)
 
@@ -100,7 +113,7 @@ Not done: ArrowUp from the body's first line doesn't return to the title (the ed
 | 390px touch sizes | title 30px | title 40px on coarse pointers |
 | Loading and empty views | the last view stays dimmed while loading; an empty view says so and offers New ticket | — |
 
-Not fixed: the views menu trigger is the shared Menu button, 28px tall on touch (the Button family's sizes).
+| 390px touch: the views menu button | 28px tall | 40px: Menu buttons with words are 40px on coarse pointers (`styles.touchTarget` in `src/Menu.ts`, a shared change) |
 
 ## Citations (`src/kit/Cite.ts`)
 
@@ -112,9 +125,11 @@ Not fixed: the views menu trigger is the shared Menu button, 28px tall on touch 
 | Unavailable source | plain named marker, "No longer available" on the card | — |
 | `[n]` markers in Markdown (`CitedProse`) | become chips; markers naming no citation stay text | — |
 
-Not fixed: Escape doesn't hide the card (it's CSS on hover and focus; moving away hides it), and a
-chip at the very top of a scroller shows its card clipped above. Tried anchor positioning with
-fallbacks, but every chip shares one anchor name and `anchor-scope` isn't available to StyleX yet.
+| Hover a chip, Escape; focus it, Escape; Tab away and back | **Escape did nothing** | Escape hides the card while the pointer or focus stays; leaving and coming back shows it again (`DismissCard` mount, `:not([data-dismissed])`; `test/browser/cite.browser.ts`) |
+
+Not fixed: a chip at the very top of a scroller shows its card clipped above. Anchor positioning
+with fallbacks would fix it, but every chip shares one anchor name and `anchor-scope` isn't
+available to StyleX yet.
 
 ## Markdown (`src/kit/Prose.ts`)
 
@@ -158,7 +173,7 @@ lists what blocks merging, and `RequestedMerge`/`RequestedRerun` answered throug
 | A draft with one check | "All 1 checks passed" | "1 check passed", "1 check failed", "1 check running", "No checks ran" |
 | Draft, opening, merged, closed states | each says what happened and who did it; draft offers "Mark ready for review" | — |
 
-Not fixed: after Re-run the button leaves the page, so focus falls back to the card.
+| Re-run by keyboard, then the check runs | **focus fell back to the card**, and the checks folded shut once nothing failed | focus moves to the check's row, which stays and shows "Running…"; the checks stay open after a re-run (`CheckRow`, `reran`; `test/browser/pull-request.browser.ts`) |
 
 Tests: `test/pull-request.test.ts` (singular counts).
 

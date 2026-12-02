@@ -318,3 +318,8 @@ New: **Step Picker** (`src/kit/StepPicker.ts`), a searchable catalog of apps and
 | Page Tree | a drag that rests on a closed page opens it; an empty rename is refused | nothing |
 | Sharing | new `inviteEmails` lets people type or paste addresses; new event `RequestedInvite` with `request`, `emails` and `role` | handle `RequestedInvite` and answer it in `outcomes` with the same `request` |
 | Inline Database | new `loading` and `empty`; the views menu is a radio group | nothing |
+| Editor | Mod+K on a selection or a link is the editor's (the key arrives `defaultPrevented`); new `pageTitle` sends ArrowUp on the first line into that PageTitle | a global shortcut of your own skips a `defaultPrevented` key; pass `pageTitle` with the PageTitle's `id` |
+| Command Menu | its ⌘K skips a key a focused control already claimed | nothing |
+| Menu | a menu button with words is 40px tall on touch screens | nothing |
+| Pull Request | after Re-run, focus moves to the check's row, and the checks stay open | nothing |
+| Citations | Escape hides the source card under the pointer or focus | nothing |
