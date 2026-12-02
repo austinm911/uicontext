@@ -1400,8 +1400,13 @@ export const Table = Html.component({
 		}
 
 		return TableMessage.match(message, {
+			// focus arriving between a press and its click means the cell didn't have it: that click
+			// focuses, not edits, even on the cell the grid last had focus on (as after an edit saved by
+			// clicking away, when the next single-key shortcut must reach the grid, not a reopened editor)
 			FocusedCell: ({ item, key }) =>
-				model.focus?.item === item && model.focus.key === key ? $.model : $.evolve({ focus: { item, key } }),
+				model.focus?.item === item && model.focus.key === key && !model.armed
+					? $.model
+					: $.evolve({ focus: { item, key }, armed: false }),
 			PressedCell: ({ item, key }) =>
 				$.evolve({ armed: model.focus?.item === item && model.focus.key === key && model.editing === null }),
 			ClickedCell: ({ item, key }) => (model.armed ? edit(item, key) : $.evolve({ focus: { item, key } })),

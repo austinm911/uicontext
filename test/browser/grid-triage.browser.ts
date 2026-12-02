@@ -72,6 +72,7 @@ const Host = Html.component({
 					Table(h, {
 						props: {
 							label: "Companies",
+							title: { label: "Company", editable: true },
 							records: model.records,
 							fields,
 							outcomes: model.outcomes,
@@ -144,6 +145,49 @@ describe("Data Grid keyboard triage", () => {
 		await until(() => document.activeElement === second, "focus goes back to the row's cell")
 		expect((await cell(root, 1, 3)).textContent).toContain("Won")
 		expect((await cell(root, 2, 3)).textContent).toContain("Won")
+	})
+
+	it("opens a shortcut's picker right after a title edit", async () => {
+		const mounted = mount(Host, {})
+		dispose = mounted.dispose
+		const root = mounted.root
+		const first = await cell(root, 1, 2)
+		first.focus()
+		await until(() => document.activeElement === first, "the first title cell has focus")
+		await userEvent.keyboard("{Enter}")
+		const input = await find<HTMLInputElement>(root, 'tbody input[aria-label="Company"]')
+		await until(() => document.activeElement === input, "Enter edits the title")
+		await userEvent.keyboard(" Co{Enter}")
+		await until(() => (root.querySelector("output")?.textContent ?? "") === "c1.title=Northwind Labs Co", "the title edit is requested")
+		await until(() => document.activeElement === first, "focus goes back to the title cell")
+		await userEvent.keyboard("s")
+		await expect.element(page.getByRole("menuitem", { name: "Won" })).toBeVisible()
+		await page.getByRole("menuitem", { name: "Won" }).click()
+		await until(() => (root.querySelector("output")?.textContent ?? "").endsWith("c1.stage=won"), "the pick edits the row")
+	})
+
+	it("a click that brings focus back to the edited title cell selects it and doesn't edit it again", async () => {
+		const mounted = mount(Host, {})
+		dispose = mounted.dispose
+		const root = mounted.root
+		const first = await cell(root, 1, 2)
+		await userEvent.dblClick(first)
+		const input = await find<HTMLInputElement>(root, 'tbody input[aria-label="Company"]')
+		await until(() => document.activeElement === input, "a double click edits the title")
+		await userEvent.keyboard(" Co")
+		// clicking away saves the title and takes focus out of the grid
+		const away = document.createElement("button")
+		away.textContent = "Elsewhere"
+		root.append(away)
+		await userEvent.click(away)
+		await until(() => (root.querySelector("output")?.textContent ?? "") === "c1.title=Northwind Labs Co", "the title edit is requested")
+		await until(() => !root.querySelector("table")!.contains(document.activeElement), "focus left the grid")
+		// one click on the same cell brings focus back, as it does on any other cell
+		await userEvent.click(first)
+		await until(() => document.activeElement === first, "the click focuses the title cell")
+		expect(root.querySelector('tbody input[aria-label="Company"]')).toBeNull()
+		await userEvent.keyboard("s")
+		await expect.element(page.getByRole("menuitem", { name: "Won" })).toBeVisible()
 	})
 
 	it("puts the old value back with a toast when the app refuses", async () => {
