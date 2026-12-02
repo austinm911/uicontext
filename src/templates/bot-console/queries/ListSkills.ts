@@ -1,14 +1,16 @@
 import { Query } from "@effect/ui"
 import { Schema } from "effect"
-import { Skill, SkillsTag } from "../domain/Bot.ts"
-import { Bots } from "../services/Bots.ts"
+import { Skill } from "../domain/Agent.ts"
+import { Agents } from "../services/Agents.ts"
 
-/** A bot's skills. */
+export const SkillsTag = Query.Tag("bot-console/skills")
+
+/** What an agent knows how to do. */
 export class ListSkills extends Query.Service<ListSkills>()("bot-console/ListSkills", {
-	args: { bot: Schema.String },
+	args: { agent: Schema.String },
 	success: Schema.Array(Skill),
 	staleTime: "30 seconds",
 	tags: [SkillsTag],
 }) {
-	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot }) => bots.skills(bot)))
+	static readonly layer = this.toLayer(Agents.useSync((agents) => ({ agent }) => agents.skills(agent)))
 }

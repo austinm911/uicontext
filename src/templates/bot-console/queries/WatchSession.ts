@@ -1,13 +1,13 @@
 import { Query } from "@effect/ui"
 import { Schema } from "effect"
-import { BotNotFound, Session } from "../domain/Bot.ts"
-import { Bots } from "../services/Bots.ts"
+import { AgentNotFound, Session } from "../domain/Agent.ts"
+import { Agents } from "../services/Agents.ts"
 
-/** A bot's conversation and computer, live: every step, frame and token as it happens. */
+/** An agent's conversation and computer, live: every message, card and frame as it happens. */
 export class WatchSession extends Query.StreamService<WatchSession>()("bot-console/WatchSession", {
-	args: { bot: Schema.String },
+	args: { agent: Schema.String },
 	success: Session,
-	error: BotNotFound,
+	error: AgentNotFound,
 }) {
-	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot }) => bots.session(bot)))
+	static readonly layer = this.toLayer(Agents.useSync((agents) => ({ agent }) => agents.session(agent)))
 }

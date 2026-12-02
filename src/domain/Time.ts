@@ -59,3 +59,52 @@ export const relativeTime = (iso: string, now: string | undefined, format: TimeF
 	}
 	return rtf.format(0, "minute")
 }
+
+/** The calendar day an instant falls on in `timeZone`: its year, and days since 1970. */
+const calendarDay = (date: Date, timeZone: string | undefined) => {
+	const parts = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", ...(timeZone === undefined ? {} : { timeZone }) })
+		.formatToParts(date)
+	const part = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0)
+	return { year: part("year"), day: Math.round(Date.UTC(part("year"), part("month") - 1, part("day")) / 86_400_000) }
+}
+
+/**
+ * When something last happened, as a list of conversations says it: the time for today
+ * ("7:34 PM"), "Yesterday", the weekday within the week ("Tuesday"), then the date ("Nov 12").
+ * Relative to `now`, an ISO timestamp the app keeps, so a view never reads the clock.
+ */
+export const formatStamp = (iso: string, now: string, format: TimeFormat = {}) => {
+	const date = new Date(iso)
+	const today = new Date(now)
+	if (Number.isNaN(date.getTime()) || Number.isNaN(today.getTime())) return iso
+	const zone = format.timeZone === undefined ? {} : { timeZone: format.timeZone }
+	const then = calendarDay(date, format.timeZone)
+	const current = calendarDay(today, format.timeZone)
+	const days = current.day - then.day
+	if (days <= 0) return new Intl.DateTimeFormat(format.locale, { timeStyle: "short", ...zone }).format(date)
+	if (days === 1) {
+		const word = new Intl.RelativeTimeFormat(format.locale, { numeric: "auto" }).format(-1, "day")
+		return word.charAt(0).toLocaleUpperCase(format.locale) + word.slice(1)
+	}
+	if (days < 7) return new Intl.DateTimeFormat(format.locale, { weekday: "long", ...zone }).format(date)
+	return new Intl.DateTimeFormat(format.locale, { month: "short", day: "numeric", ...(then.year === current.year ? {} : { year: "numeric" }), ...zone })
+		.format(date)
+}
+
+/**
+ * How long ago, in a sidebar's few characters: "now", "20m", "2h", "3d", "2w", then the date
+ * ("Oct 3") after four weeks. A time in the future reads "now".
+ */
+export const formatAge = (iso: string, now: string, format: TimeFormat = {}) => {
+	const ms = Date.parse(now) - Date.parse(iso)
+	if (Number.isNaN(ms)) return iso
+	const minutes = Math.floor(ms / 60_000)
+	if (minutes < 1) return "now"
+	if (minutes < 60) return `${minutes}m`
+	const hours = Math.floor(minutes / 60)
+	if (hours < 24) return `${hours}h`
+	const days = Math.floor(hours / 24)
+	if (days < 7) return `${days}d`
+	if (days < 28) return `${Math.floor(days / 7)}w`
+	return formatTime(iso, format, { month: "short", day: "numeric" })
+}

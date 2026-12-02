@@ -144,6 +144,11 @@ const styles = stylex.create({
 		color: color.fg,
 	},
 	done: { color: color.muted, textDecorationLine: "line-through", textDecorationColor: color.faint },
+	planList: { gap: 0 },
+	planItem: { minHeight: 40, gap: space.lg, fontSize: font.base },
+	planDone: { color: color.faint, transitionProperty: "color", transitionDuration: motion.slow, transitionTimingFunction: motion.ease },
+	planNow: { color: color.fg, fontWeight: 600 },
+	planLater: { color: color.muted },
 })
 
 const stepRings = {
@@ -245,23 +250,36 @@ export const Checklist = <M>(
 		readonly items: ReadonlyArray<ChecklistItem>
 		/** the list's accessible name; "Plan" by default */
 		readonly label?: string
+		/**
+		 * "plan" reads as an assistant's live plan in a card: done items get a green check and step
+		 * back, the current one an open ring and bold text, the rest a gray ring.
+		 */
+		readonly look?: "list" | "plan"
 	},
-) =>
-	h.ul.attrs({ "aria-label": options.label ?? "Plan", "aria-live": "polite", ...sx(styles.list) }).children(
+) => {
+	const plan = options.look === "plan"
+	return h.ul.attrs({ "aria-label": options.label ?? "Plan", "aria-live": "polite", ...sx(styles.list, plan && styles.planList) }).children(
 		...options.items.map((item) =>
 			h.li
 				.key(item.id)
-				.attrs(sx(styles.item))
+				.attrs({ "aria-current": plan && item.status === "in-progress" ? "step" : undefined, ...sx(styles.item, plan && styles.planItem) })
 				.children(
 					Ring(
 						h,
 						item.status === "done"
-							? { _tag: "Ring", color: color.done, progress: 1, mark: "check", label: "Done" }
+							? { _tag: "Ring", color: plan ? color.success : color.done, progress: 1, mark: "check", label: "Done" }
 							: item.status === "in-progress"
-								? { _tag: "Ring", color: color.caution, progress: 0.5, label: "In progress" }
-								: { _tag: "Ring", color: color.faint, progress: 0, label: "Not started" },
+								? plan
+									? { _tag: "Ring", color: color.info, progress: 0, label: "Now" }
+									: { _tag: "Ring", color: color.caution, progress: 0.5, label: "In progress" }
+								: { _tag: "Ring", color: plan ? color.lineStrong : color.faint, progress: 0, label: "Not started" },
 					),
-					h.span.attrs(sx(item.status === "done" && styles.done)).children(item.label),
+					h.span.attrs(sx(
+						item.status === "done" && (plan ? styles.planDone : styles.done),
+						plan && item.status === "in-progress" && styles.planNow,
+						plan && item.status === "not-started" && styles.planLater,
+					)).children(item.label),
 				),
 		),
 	)
+}
