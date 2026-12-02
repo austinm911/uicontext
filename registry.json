@@ -7,7 +7,7 @@
       "name": "themes",
       "type": "registry:item",
       "title": "Themes",
-      "description": "Color, type and spacing tokens with light, dark and app themes you can nest.",
+      "description": "Color, type and spacing tokens, status, priority and choice colors, and light, dark and app themes you can nest.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2"
       ],
@@ -18,9 +18,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AppTheme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
           "path": "src/themes.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/themes.stylex.ts"
+        },
+        {
+          "path": "src/tokenValues.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokenValues.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -6440,6 +6450,11 @@
           "target": "~/src/ui/uicontext/tokens.stylex.ts"
         },
         {
+          "path": "src/AppTheme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
           "path": "src/Badge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Badge.ts"
@@ -7083,6 +7098,11 @@
           "path": "src/themes.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/themes.stylex.ts"
+        },
+        {
+          "path": "src/tokenValues.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokenValues.ts"
         },
         {
           "path": "src/tokens.stylex.ts",

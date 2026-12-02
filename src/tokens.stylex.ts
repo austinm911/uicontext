@@ -30,6 +30,36 @@ export const color = stylex.defineVars({
 	agent: "light-dark(#6d3fd6, #c4b5fd)",
 })
 
+export const status = stylex.defineVars({
+	triage: "light-dark(#a34a0b, #fb923c)",
+	backlog: "light-dark(#66666f, #9a9aa3)",
+	todo: "light-dark(#4b4b55, #c4c4cc)",
+	progress: "light-dark(#875c05, #facc15)",
+	review: "light-dark(#1d4ed8, #60a5fa)",
+	blocked: "light-dark(#c4302b, #f87171)",
+	done: "light-dark(#4f46e5, #a5b4fc)",
+	canceled: "light-dark(#66666f, #a1a1aa)",
+})
+
+export const priority = stylex.defineVars({
+	urgent: "light-dark(#c4302b, #f87171)",
+	high: "light-dark(#a34a0b, #fb923c)",
+	medium: "light-dark(#875c05, #facc15)",
+	low: "light-dark(#1d4ed8, #60a5fa)",
+	none: "light-dark(#66666f, #9a9aa3)",
+})
+
+export const choice = stylex.defineVars({
+	gray: "light-dark(#66666f, #a1a1aa)",
+	red: "light-dark(#c4302b, #f87171)",
+	orange: "light-dark(#a34a0b, #fb923c)",
+	yellow: "light-dark(#875c05, #facc15)",
+	green: "light-dark(#13723a, #4ade80)",
+	blue: "light-dark(#1d4ed8, #60a5fa)",
+	indigo: "light-dark(#4f46e5, #a5b4fc)",
+	purple: "light-dark(#6d3fd6, #c4b5fd)",
+})
+
 export const font = stylex.defineVars({
 	sans: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
 	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace",

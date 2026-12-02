@@ -73,6 +73,9 @@ const tokensFile =
 ` +
 	[
 		groupVars("color", semantic.color),
+		groupVars("status", semantic.status),
+		groupVars("priority", semantic.priority),
+		groupVars("choice", semantic.choice),
 		groupVars("font", semantic.font),
 		groupVars("space", semantic.space),
 		groupVars("radius", semantic.radius),
@@ -81,6 +84,32 @@ const tokensFile =
 	].join("\n")
 
 writeFileSync(join(root, "src/tokens.stylex.ts"), tokensFile)
+
+// ---- Plain values: the default colors as data, for code that checks or derives colors at runtime ----
+
+const pairsOf = (values: Record<string, string | Pair>) =>
+	Object.entries(values)
+		.map(([k, v]) => (isPair(v) ? `\t${k}: { light: ${lit(v.light)}, dark: ${lit(v.dark)} },` : ""))
+		.filter(Boolean)
+		.join("\n")
+
+writeFileSync(
+	join(root, "src/tokenValues.ts"),
+	header +
+		`
+// The default color tokens as light and dark hex values. Styles use the StyleX variables in
+// tokens.stylex.ts; this is for code that measures or derives colors, such as createAppTheme.
+
+export interface ColorPair {
+	readonly light: string
+	readonly dark: string
+}
+
+export const colorValues = {
+${pairsOf(semantic.color)}
+} as const satisfies Record<string, ColorPair>
+`,
+)
 
 // ---- StyleX: themes ---------------------------------------------------------------------------------
 
@@ -155,6 +184,9 @@ const shadowValue = (css: string) => {
 const token = (group: string, key: string, value: string) => {
 	switch (group) {
 		case "color":
+		case "status":
+		case "priority":
+		case "choice":
 			return { $type: "color", $value: colorValue(value) }
 		case "shadow":
 			return { $type: "shadow", $value: shadowValue(value) }

@@ -6,7 +6,12 @@ type CatalogEntry = readonly [title: string, description: string, ...sources: st
 
 export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEntry>>>> = {
 	Foundations: {
-		themes: ["Themes", "Color, type and spacing tokens with light, dark and app themes you can nest.", "src/themes.stylex.ts"],
+		themes: [
+			"Themes",
+			"Color, type and spacing tokens, status, priority and choice colors, and light, dark and app themes you can nest.",
+			"src/themes.stylex.ts",
+			"src/AppTheme.ts",
+		],
 		controls: ["Control Styles", "Shared styles for native buttons and fields, to use on your own elements.", "src/Controls.ts"],
 		layout: ["Layout", "Page frames, breadcrumbs and empty states for simple screens.", "src/Layout.ts"],
 	},

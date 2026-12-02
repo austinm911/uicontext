@@ -1,0 +1,145 @@
+import { type ColorPair, colorValues } from "./tokenValues.ts"
+import { choice, color, font, priority, status } from "./tokens.stylex.ts"
+
+// An app's own theme from a few choices: its accent, and any token it wants to change. The result
+// sets the same variables a StyleX theme does, as custom properties on one element, so it nests and
+// overrides like the themes in themes.stylex.ts and works with a color chosen at runtime.
+//
+//   const theme = createAppTheme({ accent: { light: "#0b6bcb", dark: "#5aa9ff" } })
+//   h.div.attrs(themeAttrs(theme, sx(styles.root))).children(...)
+
+/** A color for both schemes, or one value for both. */
+export type ColorValue = string | ColorPair
+
+type Tokens<G> = G extends { readonly __tokens: infer T } ? keyof T & string : never
+
+export type ColorToken = Tokens<typeof color>
+export type StatusToken = Tokens<typeof status>
+export type PriorityToken = Tokens<typeof priority>
+export type ChoiceToken = Tokens<typeof choice>
+export type FontToken = Tokens<typeof font>
+
+export type Scheme = "system" | "light" | "dark"
+
+export interface AppThemeOptions {
+	/** buttons, links, selection and the focus ring */
+	readonly accent: ColorValue
+	/** text on the accent; picked for contrast when left out */
+	readonly accentFg?: ColorValue
+	/** the focus ring; the accent when left out */
+	readonly focusRing?: ColorValue
+	/** which of light and dark to show: "system" (default) follows the person's setting */
+	readonly scheme?: Scheme
+	/** any other color token: surfaces, text, lines, tones */
+	readonly color?: Partial<Record<Exclude<ColorToken, "accent" | "accentFg" | "focusRing">, ColorValue>>
+	readonly status?: Partial<Record<StatusToken, ColorValue>>
+	readonly priority?: Partial<Record<PriorityToken, ColorValue>>
+	readonly choice?: Partial<Record<ChoiceToken, ColorValue>>
+	readonly font?: Partial<Record<FontToken, string>>
+}
+
+export interface AppTheme {
+	readonly scheme: Scheme
+	/** each token's custom property and its value */
+	readonly vars: Readonly<Record<string, string>>
+	/** the inline style that applies the theme: the variables and the color scheme */
+	readonly style: string
+	/** contrast the theme misses, in words: empty when the accent and its text pass WCAG AA */
+	readonly issues: ReadonlyArray<string>
+}
+
+const pairOf = (value: ColorValue): ColorPair => (typeof value === "string" ? { light: value, dark: value } : value)
+
+const cssOf = (value: ColorValue) => {
+	const { light, dark } = pairOf(value)
+	return light === dark ? light : `light-dark(${light}, ${dark})`
+}
+
+/** The custom property behind a StyleX variable: `var(--x1a2b)` is `--x1a2b`. */
+const propertyOf = (variable: string) => /var\((--[^,)\s]+)/u.exec(variable)?.[1] ?? variable
+
+const HEX = /^#[0-9a-f]{6}$/iu
+
+const channel = (v: number) => {
+	const s = v / 255
+	return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+}
+
+const luminance = (hex: string) => {
+	const n = Number.parseInt(hex.slice(1), 16)
+	return 0.2126 * channel((n >> 16) & 255) + 0.7152 * channel((n >> 8) & 255) + 0.0722 * channel(n & 255)
+}
+
+/** The WCAG contrast ratio of two six-digit hex colors, from 1 to 21. */
+export const contrastRatio = (a: string, b: string): number => {
+	if (!HEX.test(a) || !HEX.test(b)) throw new Error(`contrastRatio takes six-digit hex colors, not ${a} and ${b}.`)
+	const [hi, lo] = [luminance(a), luminance(b)].toSorted((x, y) => y - x) as [number, number]
+	return (hi + 0.05) / (lo + 0.05)
+}
+
+const LIGHT_TEXT = "#ffffff"
+const DARK_TEXT = colorValues.fg.light
+
+/** The text color that reads best on `background`: white or near-black. */
+export const textOn = (background: string): string =>
+	contrastRatio(LIGHT_TEXT, background) >= contrastRatio(DARK_TEXT, background) ? LIGHT_TEXT : DARK_TEXT
+
+const surfaces = ["app", "panel", "raised", "overlay", "hover", "selected"] as const
+
+/** Builds an app theme over the default tokens. */
+export const createAppTheme = (options: AppThemeOptions): AppTheme => {
+	const scheme = options.scheme ?? "system"
+	const accent = pairOf(options.accent)
+	const measurable = HEX.test(accent.light) && HEX.test(accent.dark)
+	const accentFg: ColorValue =
+		options.accentFg ?? (measurable ? { light: textOn(accent.light), dark: textOn(accent.dark) } : colorValues.accentFg)
+	const colors: Record<string, ColorValue> = {
+		...options.color,
+		accent,
+		accentFg,
+		focusRing: options.focusRing ?? accent,
+	}
+	const vars: Record<string, string> = {}
+	const write = (group: object, values: Readonly<Record<string, ColorValue | undefined>> | undefined) => {
+		for (const [key, value] of Object.entries(values ?? {})) {
+			const variable: unknown = (group as Readonly<Record<string, unknown>>)[key]
+			if (value === undefined || typeof variable !== "string") continue
+			vars[propertyOf(variable)] = cssOf(value)
+		}
+	}
+	write(color, colors)
+	write(status, options.status)
+	write(priority, options.priority)
+	write(choice, options.choice)
+	write(font, options.font)
+
+	const issues: Array<string> = []
+	for (const mode of ["light", "dark"] as const) {
+		const fg = pairOf(accentFg)[mode]
+		if (HEX.test(fg) && HEX.test(accent[mode]) && contrastRatio(fg, accent[mode]) < 4.5) {
+			issues.push(`accentFg on accent in ${mode}: ${contrastRatio(fg, accent[mode]).toFixed(2)}:1, needs 4.5:1`)
+		}
+		for (const surface of surfaces) {
+			const background = pairOf(options.color?.[surface] ?? colorValues[surface])[mode]
+			if (!HEX.test(background) || !HEX.test(accent[mode])) continue
+			const ratio = contrastRatio(accent[mode], background)
+			if (ratio < 4.5) issues.push(`accent on ${surface} in ${mode}: ${ratio.toFixed(2)}:1, needs 4.5:1`)
+		}
+	}
+
+	const colorScheme = scheme === "system" ? "light dark" : scheme
+	const style = [...Object.entries(vars).map(([name, value]) => `${name}: ${value}`), `color-scheme: ${colorScheme}`].join("; ")
+	return { scheme, vars, style, issues }
+}
+
+/**
+ * Attributes for the element a theme applies to, with StyleX's own attributes merged in when the
+ * element has styles of its own: `h.div.attrs(themeAttrs(theme, sx(styles.root)))`.
+ */
+export const themeAttrs = (
+	theme: AppTheme,
+	attrs: { readonly class?: string | undefined; readonly style?: string | undefined } = {},
+): { readonly class: string | undefined; readonly style: string } => ({
+	class: attrs.class,
+	style: attrs.style === undefined || attrs.style === "" ? theme.style : `${theme.style}; ${attrs.style}`,
+})
