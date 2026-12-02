@@ -6,6 +6,7 @@ import * as Agent from "../../agent/Agent.ts"
 import { filterItems } from "../../kit/Filter.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
+import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
 import { issueFields, me } from "./domain/Issue.ts"
@@ -16,14 +17,15 @@ import { ListViews } from "./queries/ListViews.ts"
 import { IssueTrackerRoute, viewHref } from "./routes.ts"
 import { IssuesLive } from "./services/Issues.ts"
 
-// The issue tracker's root: it holds the route, draws the app frame (saved views in the sidebar,
-// with counts) and picks the page. It owns the `Issues` service's lifetime, so every page shares one
+// The issue tracker's root: it holds the route and the clock, draws the app frame (saved views in
+// the sidebar, with counts) and picks the page. It owns the `Issues` service's lifetime, so every page shares one
 // workspace. `IssueTrackerApp` reads the route from the Router you provide (main.ts provides the
 // browser's); `IssueTracker` brings its own in-memory Router, for mounting inside another app or a
 // docs page, and takes the route to start on.
 
 export const IssueTrackerMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: IssueTrackerRoute },
+	Ticked: { now: Schema.String },
 	FollowedLink: { href: Schema.String },
 	/** an agent opens an issue by its id ("42") */
 	RequestedOpenIssue: { id: Schema.String },
@@ -31,8 +33,12 @@ export const IssueTrackerMessage = UiSchema.TaggedEnum({
 	RequestedOpenView: { view: Schema.String },
 })
 
-const IssueTrackerProps = Schema.Struct({ route: Schema.optional(IssueTrackerRoute) })
-const IssueTrackerModel = Schema.Struct({ route: IssueTrackerRoute })
+const IssueTrackerProps = Schema.Struct({
+	route: Schema.optional(IssueTrackerRoute),
+	/** who is signed in, for the sidebar; the sample person when left out */
+	account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
+})
+const IssueTrackerModel = Schema.Struct({ route: IssueTrackerRoute, now: Schema.String })
 type IssueTrackerModel = typeof IssueTrackerModel.Type
 
 const FollowLinks = followLinks("IssueTracker/FollowLinks", IssueTrackerRoute, (href) => IssueTrackerMessage.FollowedLink({ href }))
@@ -64,13 +70,15 @@ export const IssueTrackerNoDeps = Html.component({
 		views: { query: ListViews, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues() }),
+	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: sampleNow }),
 	subscriptions: ($) => [
 		Router.subscription(IssueTrackerRoute, $.model.route, (route) => IssueTrackerMessage.ChangedRoute({ route })),
+		clock((now) => IssueTrackerMessage.Ticked({ now })),
 		IssueTrackerAgent($),
 	],
 	update: {
 		ChangedRoute: ($, { route }) => $.evolve({ route }),
+		Ticked: ($, { now }) => $.evolve({ now }),
 		FollowedLink: ($, { href }) => Option.match(IssueTrackerRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		RequestedOpenIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id: id.replace(/^ENG-/iu, "") } }))),
 		RequestedOpenView: ($, { view }) => {
@@ -78,7 +86,7 @@ export const IssueTrackerNoDeps = Html.component({
 			return $.run(push(view === first ? IssueTrackerRoute.Issues() : IssueTrackerRoute.View({ params: { view } })))
 		},
 	},
-	view: (h, { route }) => {
+	view: (h, { route, now }) => {
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
 		const first = views[0]?.id
@@ -87,7 +95,7 @@ export const IssueTrackerNoDeps = Html.component({
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(TemplateFrame(h, {
 			app: { name: "Northstar", mark: "N", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) },
 			agentId: "issue-tracker-shell",
-			account: { name: me.name, meta: me.meta },
+			account: h.props.account ?? { name: me.name, meta: me.meta },
 			current,
 			sections: [{
 				label: "Views",
@@ -104,7 +112,7 @@ export const IssueTrackerNoDeps = Html.component({
 				// filters that isn't saved yet belongs to the view it was made on
 				Issues: () => IssuesPage(h, { key: "issues", props: { view: null } }),
 				View: (route) => IssuesPage(h, { key: "issues", props: { view: route.params.view } }),
-				Issue: (route) => IssuePage(h, { key: IssueTrackerRoute.printPath(route), props: { id: route.params.id } }),
+				Issue: (route) => IssuePage(h, { key: IssueTrackerRoute.printPath(route), props: { id: route.params.id, now } }),
 				NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
 					heading: "h2", title: "Page not found", hint: "This link doesn’t match any page in the tracker.",
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Go to issues")],

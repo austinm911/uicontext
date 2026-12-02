@@ -63,4 +63,23 @@ describe("issue tracker template", () => {
 		await until(() => text(root).includes("Write the template docs"), "the new issue is listed")
 		expect(text(root)).toContain("ENG-43")
 	})
+
+	it("discusses an issue, changes it from the command menu, and keeps its history", async () => {
+		const root = start(IssueTrackerRoute.Issue({ params: { id: "41" } }))
+		await until(() => text(root).includes("Rate-limit invite emails per workspace"), "the issue loads")
+		expect(text(root)).toContain("No comments yet.")
+		const box = await find<HTMLTextAreaElement>(root, 'section[aria-labelledby="issue-41-comments"] textarea')
+		await userEvent.click(box)
+		await userEvent.keyboard("Start with 50 an hour.")
+		await userEvent.keyboard("{Meta>}{Enter}{/Meta}")
+		await until(() => root.querySelector('[aria-busy="true"][aria-label="Posting"]') === null && text(root).includes("Start with 50 an hour."), "the comment posts")
+		await userEvent.keyboard("{Meta>}k{/Meta}")
+		const input = await find<HTMLInputElement>(document.body, 'input[role="combobox"]')
+		await userEvent.type(input, "priority low")
+		await userEvent.keyboard("{Enter}")
+		await until(() => text(root).includes("changed the priority"), "the change shows in the history")
+		const history = root.querySelector('section[aria-labelledby="issue-41-activity"]')?.textContent ?? ""
+		expect(history).toContain("High")
+		expect(history).toContain("Low")
+	})
 })
