@@ -401,7 +401,7 @@ const styles = stylex.create({
 		flexGrow: 1,
 		minHeight: 0,
 		overflow: "auto",
-		outline: { default: "none", ":focus": "2px solid transparent", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	canvas: { position: "relative", width: "max-content", minWidth: "100%" },
