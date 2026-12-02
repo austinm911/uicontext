@@ -1,10 +1,11 @@
-import type { Actor } from "../../domain/Actor.ts"
-import { defaultView, type FieldShortcut, type Item, type Property, type SavedView, type Value } from "../../domain/Record.ts"
-import type { ThreadMessage } from "../../kit/Thread.ts"
-import type { ProposedChange } from "../AssistantPanel.ts"
+import { crmAssistant, crmMe } from "../domain/Base.ts"
+import { defaultView, type Item, type Property, type SavedView, type Value } from "../../../domain/Record.ts"
+import type { ThreadMessage } from "../../../kit/Thread.ts"
+import type { ProposedChange } from "../../../blocks/AssistantPanel.ts"
 
-// A small CRM base: companies and the people at them, linked both ways. Every field kind shows up
-// somewhere, and each table has saved views over several layouts, the companies' intake form among them.
+// The sample base the in-memory service starts from: companies and the people at them, linked both
+// ways. Every field kind shows up somewhere, and each table has saved views over several layouts, the
+// companies' intake form among them. Delete this file once your backend serves real tables.
 
 const owners = [
 	{ value: "iris", label: "Iris Chen", glyph: { _tag: "Person", id: "iris", name: "Iris Chen", agent: false } },
@@ -248,23 +249,10 @@ export const contactViews: ReadonlyArray<SavedView> = [
 	{ id: "by-owner", label: "By owner", view: defaultView("board", { groupBy: "owner", hidden: ["phone", "companyArr"] }) },
 ]
 
-/** Single keys that change a field on the focused or selected records. */
-export const companyShortcuts: ReadonlyArray<FieldShortcut> = [
-	{ key: "s", field: "stage" },
-	{ key: "o", field: "owner" },
-	{ key: "h", field: "health" },
-]
-export const contactShortcuts: ReadonlyArray<FieldShortcut> = [
-	{ key: "o", field: "owner" },
-	{ key: "e", field: "engagement" },
-]
-
 // --- the assistant ---------------------------------------------------------------------------------
 // What the base's assistant proposes after reviewing the pipeline. Each change shows as an inline
 // value change, links to its record, and maps to one edit the app applies (or puts back on Undo).
 
-export const crmAssistant: Actor = { id: "relay", name: "Relay", kind: "agent" }
-export const crmMe: Actor = { id: "iris", name: "Iris Chen", kind: "person" }
 
 /** The edit behind each proposal: the record, the field, and its value before and after. */
 export interface AssistantEdit {
