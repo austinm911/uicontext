@@ -88,8 +88,7 @@ const expectToastOnTop = async (root: HTMLElement, opener: string, save: string)
 	const region = await find<HTMLElement>(document, '[role="region"][aria-label="Notifications"]')
 	await until(() => region.textContent?.includes("Changes saved") === true, "the toast shows")
 	const toast = region.querySelector<HTMLElement>('[role="dialog"]')!
-	// past the entry transition
-	await new Promise((resolve) => setTimeout(resolve, 400))
+	await until(() => !toast.hasAttribute("data-starting-style") && toast.getAnimations().length === 0, "past the entry transition")
 	expect(topmostAt(toast)).toBe(true)
 	const undo = [...region.querySelectorAll("button")].find((b) => b.textContent === "Undo")!
 	expect(topmostAt(undo)).toBe(true)

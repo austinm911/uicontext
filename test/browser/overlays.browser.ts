@@ -122,8 +122,8 @@ describe("Toast in the browser", () => {
 		const toast = region.querySelector<HTMLElement>('[role="dialog"]')!
 		await until(() => getComputedStyle(toast).transform === "none" || getComputedStyle(toast).transform.endsWith(", 0, 0)"), "a short drag springs back")
 		expect(region.textContent).toContain("Issue archived")
-		// a quick 48px, short of a swipe: a flick dismisses it (fast enough even on a slow machine)
-		await commands.dragBy('[role="region"] [role="dialog"]', 48, 0)
+		// 48px in 80ms by the events' clock, short of a swipe: a flick dismisses it
+		await commands.dragBy('[role="region"] [role="dialog"]', 48, 0, 0, 80)
 		await until(() => !region.textContent?.includes("Issue archived"), "a flick dismisses it")
 		;(await find<HTMLButtonElement>(mounted.root, "#archive")).click()
 		await until(() => region.textContent?.includes("Issue archived") === true, "the toast shows again")
@@ -153,10 +153,14 @@ describe("Toast in the browser", () => {
 		await userEvent.click(await find<HTMLButtonElement>(mounted.root, "#save"))
 		await until(() => region.textContent?.includes("Changes saved") === true, "the toast shows")
 		await until(() => !region.textContent?.includes("Changes saved"), "it closes on its own")
-		await userEvent.click(await find<HTMLButtonElement>(mounted.root, "#save"))
+		// The timers wait while the window is elsewhere, so the pointer can reach the toast however
+		// long that takes on a busy machine; then the window comes back and only the hover holds it.
+		window.dispatchEvent(new FocusEvent("blur"))
+		mounted.root.querySelector<HTMLButtonElement>("#save")!.click()
 		await until(() => region.querySelector('[role="dialog"]') !== null, "it shows again")
 		await userEvent.hover(region.querySelector<HTMLElement>('[role="dialog"]')!)
 		await until(() => region.hasAttribute("data-expanded"), "hovering pauses the stack")
+		window.dispatchEvent(new FocusEvent("focus"))
 		// longer than the toast's 2.5s timeout, so it stays only because the hover paused it
 		await new Promise((resolve) => setTimeout(resolve, 3000))
 		expect(region.textContent).toContain("Changes saved")
