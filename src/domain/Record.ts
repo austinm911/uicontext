@@ -203,9 +203,21 @@ export const Condition = Schema.Struct({ key: Schema.String, op: FilterOperator,
 export type Condition = typeof Condition.Type
 
 /** Conditions that all, or any, must hold. */
+/** Conditions that all, or any, must hold, inside a filter: "(Stage is Won or Stage is Lost)". */
+export const FilterGroup = Schema.Struct({
+	conditions: Schema.Array(Condition),
+	match: Schema.Literals(["all", "any"]),
+})
+export type FilterGroup = typeof FilterGroup.Type
+
 export const Filter = Schema.Struct({
 	conditions: Schema.Array(Condition),
 	match: Schema.Literals(["all", "any"]),
+	/**
+	 * groups that count as one condition each, after `conditions`: "Owner is Ana and (Stage is Won
+	 * or Amount > 50,000)". An empty group filters nothing.
+	 */
+	groups: Schema.optional(Schema.Array(FilterGroup)),
 })
 export type Filter = typeof Filter.Type
 
@@ -226,6 +238,11 @@ export const FormField = Schema.Struct({
 	required: Schema.optional(Schema.Boolean),
 	/** kept out of the form; its value in `defaults` still goes with every response */
 	hidden: Schema.optional(Schema.Boolean),
+	/**
+	 * asked only while an earlier answer meets this condition: `{ key: "kind", op: "is", value:
+	 * ["bug"] }` asks "Steps to reproduce" only for a bug. While it's not asked, its answer is dropped.
+	 */
+	when: Schema.optional(Condition),
 })
 export type FormField = typeof FormField.Type
 
@@ -263,6 +280,8 @@ export const View = Schema.Struct({
 	order: Schema.optional(Schema.Array(Schema.String)),
 	/** column widths in pixels, by field key */
 	widths: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
+	/** how many shown fields after the title stay put while the rest scroll sideways; none by default */
+	frozen: Schema.optional(Schema.Number),
 	start: Schema.optional(Schema.String),
 	end: Schema.optional(Schema.String),
 	cover: Schema.optional(Schema.String),
@@ -290,6 +309,7 @@ export const defaultView = (layout: ViewLayout = "table", parts: ViewInput = {})
 	}
 	if (parts.order !== undefined) view.order = parts.order
 	if (parts.widths !== undefined) view.widths = parts.widths
+	if (parts.frozen !== undefined) view.frozen = parts.frozen
 	if (parts.start !== undefined) view.start = parts.start
 	if (parts.end !== undefined) view.end = parts.end
 	if (parts.cover !== undefined) view.cover = parts.cover
@@ -310,6 +330,7 @@ export const ViewInput = Schema.Struct({
 	hidden: Schema.optional(Schema.Array(Schema.String)),
 	order: Schema.optional(Schema.Array(Schema.String)),
 	widths: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
+	frozen: Schema.optional(Schema.Number),
 	start: Schema.optional(Schema.String),
 	end: Schema.optional(Schema.String),
 	cover: Schema.optional(Schema.String),
@@ -369,7 +390,13 @@ export const RecordViewEvents = {
 	/** open the record's page */
 	RequestedOpen: { item: Schema.String },
 	/** a new record, in the group it was added from ("" for the empty group) */
-	RequestedCreate: { group: Schema.optional(Schema.String) },
+	RequestedCreate: {
+		group: Schema.optional(Schema.String),
+		/** the title typed where it was added (a board's quick add); absent when the app asks for one */
+		title: Schema.optional(Schema.String),
+		/** values the new record starts with: the day a calendar added it on, the dates a timeline drew */
+		values: Schema.optional(Schema.Record(Schema.String, Value)),
+	},
 	/** one of the view's actions, on these records */
 	RequestedAction: { action: Schema.String, items: Schema.Array(Schema.String) },
 	/** move `item` before `before`, or last when it's null */

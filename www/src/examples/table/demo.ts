@@ -6,7 +6,7 @@ import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { View, viewOf } from "../../../../src/domain/Record.ts"
 import { Item, Value } from "../../../../src/kit/Property.ts"
 import { Table } from "../../../../src/kit/Table.ts"
-import { collectionKeymap, KeymapLegend } from "../../../../src/kit/RecordKeys.ts"
+import { collectionKeymap, gridKeymap, KeymapLegend } from "../../../../src/kit/RecordKeys.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { applyEdit, issueFields, issues, issueShortcuts } from "../_shared/issues.ts"
 
@@ -52,6 +52,9 @@ export const IssueGrid = Html.component({
 						title: { label: "Issue", editable: true, width: 300 },
 						shortcuts: issueShortcuts,
 						resizable: true,
+						movable: true,
+						freezable: true,
+						hideable: true,
 						create: "New issue",
 						outcomes,
 					},
@@ -69,7 +72,7 @@ export const IssueGrid = Html.component({
 					},
 				}),
 			),
-			KeymapLegend(h, collectionKeymap(issueShortcuts), "Data Grid keyboard shortcuts"),
+			KeymapLegend(h, [...gridKeymap, ...collectionKeymap(issueShortcuts)], "Data Grid keyboard shortcuts"),
 		),
 })
 
