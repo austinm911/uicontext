@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { posix } from "node:path"
 import { blocks } from "./blocks.ts"
 import { catalog } from "./catalog.ts"
-import { starters, starterSource } from "./starters.ts"
+import { starters } from "./starters.ts"
 import packageJson from "../package.json" with { type: "json" }
 
 const runtimeVersions: Readonly<Record<string, string>> = packageJson.dependencies
@@ -100,10 +100,12 @@ const makeItem = (name: string, title: string, description: string, roots: reado
 	}
 }
 
-const sourceFiles = readdirSync("src", { recursive: true, withFileTypes: true })
+const sourceFilesIn = (root: string) => readdirSync(root, { recursive: true, withFileTypes: true })
 	.filter((file) => file.isFile() && file.name.endsWith(".ts"))
 	.map((file) => posix.join(file.parentPath, file.name))
-	.filter((path) => !path.startsWith("src/blocks/"))
+	.sort()
+const sourceFiles = sourceFilesIn("src")
+	.filter((path) => !path.startsWith("src/blocks/") && !path.startsWith("src/templates/"))
 	.sort()
 const items = Object.values(catalog).flatMap((group) =>
 	Object.entries(group).map(([name, [title, description, ...roots]]) => makeItem(name, title, description, roots)),
@@ -116,8 +118,10 @@ items.push(makeItem("all","Full UI Kit", "Every UiContext component, theme, and 
 items.push(...Object.entries(blocks).map(([name, { title, description, source }]) =>
 	makeItem(name, title, description, [source], "registry:block"),
 ))
-items.push(...Object.entries(starters).map(([name, { title, description, entry }]) =>
-	makeItem(name, title, description, [starterSource(entry), "src/themes.stylex.ts"], "registry:block"),
+// A template installs every file in its folder (pages, services, the browser entry), and what they import.
+const templateFiles = (dir: string) => sourceFilesIn(`src/templates/${dir}`)
+items.push(...Object.entries(starters).map(([name, { title, description, dir }]) =>
+	makeItem(name, title, description, [...templateFiles(dir), "src/themes.stylex.ts"], "registry:block"),
 ))
 const names = items.map((item) => item.name)
 if (new Set(names).size !== names.length) throw new Error("Registry item names must be unique.")

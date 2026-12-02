@@ -3,7 +3,7 @@ import { BrowserRouter, HtmlHydrate } from "@effect/ui/html"
 import { Effect } from "effect"
 import * as AgentConfirm from "../../src/agent/AgentConfirm.ts"
 import * as AgentPage from "../../src/agent/AgentPage.ts"
-import { allow } from "./agent.config.ts"
+import { allow, tasks } from "./agent.config.ts"
 import { pathForGalleryHash } from "./components.ts"
 import { Site, SiteRoute, preloadRoute } from "./Site.ts"
 import "./base.css"
@@ -37,7 +37,7 @@ const main = Effect.gen(function* () {
 }).pipe(
 	Effect.scoped,
 	Effect.provide(BrowserRouter.layer({ routes: SiteRoute })),
-	Effect.provide(AgentPage.layer({ allow })),
+	Effect.provide(AgentPage.layer({ allow, tasks })),
 	Effect.provide(AgentConfirm.layer()),
 )
 Effect.runFork(main)

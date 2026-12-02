@@ -14,12 +14,12 @@ export const StarterSlug = Schema.Literals(Object.keys(starters) as Array<keyof 
 export type StarterSlug = typeof StarterSlug.Type
 export const starterOf = (slug: string) => Schema.is(StarterSlug)(slug) ? { slug, ...starters[slug] } : undefined
 
-export type BlockEntry = { readonly title: string; readonly description: string }
+export type BlockEntry = { readonly title: string; readonly description: string; readonly screens?: ReadonlyArray<{ readonly path: string }> }
 
 export const BlocksCatalog = <M>(h: Html.H<M>) => {
-	const group = (id: string, title: string, entries: Record<string, BlockEntry>, priority = false) =>
-		h.section.attrs({ class: "blocks-group", "aria-labelledby": id }).children(
-			h.h2.attr("id", id).children(title),
+	const group = (id: string, title: string, entries: Record<string, BlockEntry>, priority = false, intro?: string) =>
+		h.section.attrs({ class: `blocks-group${priority ? " blocks-group--templates" : ""}`, "aria-labelledby": id }).children(
+			h.div.attr("class", "blocks-group-heading").children(h.h2.attr("id", id).children(title), intro !== undefined && h.p.children(intro)),
 			h.ul.attr("class", "blocks-grid").children(Object.entries(entries).map(([slug, entry], index) =>
 				h.li.key(slug).children(
 					h.a.attrs({
@@ -39,6 +39,12 @@ export const BlocksCatalog = <M>(h: Html.H<M>) => {
 							h.h3.attr("id", `${slug}-title`).children(entry.title),
 							Icon(h, "arrow", 16),
 							h.p.attr("id", `${slug}-description`).children(entry.description),
+							entry.screens !== undefined && h.ul.attrs({ class: "blocks-card-meta", "aria-label": "Includes" }).children(
+								h.li.children(`${entry.screens.length} ${entry.screens.length === 1 ? "screen" : "screens"}`),
+								h.li.children("Routes"),
+								h.li.children("Services"),
+								h.li.children("Agent tools"),
+							),
 						),
 					),
 				),
@@ -48,14 +54,14 @@ export const BlocksCatalog = <M>(h: Html.H<M>) => {
 		h.header.attr("class", "blocks-intro").children(
 			h.div.attr("class", "doc-heading").children(
 				h.h1.children("Blocks"),
-				h.p.children("Explore working app starters and individual screens built with Effect UI."),
+				h.p.children("Start a product from a complete app, or drop a single screen into yours. Built with Effect UI and StyleX."),
 			),
 			h.div.attr("class", "inline-links").children(
 				h.a.attrs({ class: "site-action site-action--secondary", href: "/docs/installation" }).children("Setup guide", Icon(h, "arrow", 15)),
 				h.a.attrs({ class: "site-action blocks-screen-jump", href: "#individual-screens" }).children("Individual screens", Icon(h, "arrow", 15)),
 			),
 		),
-		group("starters", "App starters", starters, true),
+		group("starters", "App templates", starters, true, "Whole apps with routes, an app shell, typed services with sample data, and agent tools. Swap in your backend and delete what you don’t need."),
 		group("individual-screens", "Individual screens", blocks),
 	)
 }
