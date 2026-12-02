@@ -34,6 +34,8 @@ export const ApprovalField = Schema.Struct({
 export const ApprovalChoice = Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
+	/** how the answer reads once chosen: "Approved", "Denied"; the label when left out */
+	answered: Schema.optional(Schema.String),
 	tone: Schema.optional(Tone),
 	/** the main choice is solid, and ⌘↵ picks it; others are outline or ghost */
 	primary: Schema.optional(Schema.Boolean),
@@ -148,8 +150,9 @@ const styles = stylex.create({
 	},
 	note: { fontSize: font.sm, color: color.faint },
 	refusal: { flexBasis: "100%", margin: 0, fontSize: font.sm, color: color.danger, overflowWrap: "anywhere" },
-	outcome: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
-	dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.faint },
+	outcome: { display: "inline-flex", alignItems: "baseline", gap: space.sm, fontSize: font.sm, color: color.muted },
+	// on the first line when the outcome wraps
+	dot: { flexShrink: 0, width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.faint, transform: "translateY(-1px)" },
 	approved: { backgroundColor: color.success },
 	buttons: { display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: space.sm, marginInlineStart: "auto", width: { default: "auto", [narrow]: "100%" } },
 	choice: { gap: space.sm, flexGrow: { default: 0, [narrow]: 1 }, minBlockSize: { default: null, "@media (pointer: coarse)": 40 } },
@@ -297,7 +300,9 @@ export const Approval = Html.component({
 		const mac = h.props.mac ?? true
 		const modEnter = mac ? "Meta+Enter" : "Control+Enter"
 		const answeredLabel =
-			state._tag === "Answered" ? (choices.find((c) => c.id === state.choice)?.label ?? state.choice) : null
+			state._tag === "Answered"
+				? (choices.find((c) => c.id === state.choice)?.answered ?? choices.find((c) => c.id === state.choice)?.label ?? state.choice)
+				: null
 		const shortcutOf = (c: ApprovalChoice) => (c.id === primary?.id ? "mod+enter" : c.id === dismiss?.id ? "esc" : null)
 		const keyshortcuts = [dismiss !== undefined ? "Escape" : null, primary !== undefined ? modEnter : null].filter((k) => k !== null).join(" ")
 		return h.section
