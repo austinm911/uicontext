@@ -679,12 +679,20 @@ const styles = stylex.create({
 	},
 	prefix: {
 		flexShrink: 0,
-		fontSize: font.sm,
 		fontVariantNumeric: "tabular-nums",
 		color: color.faint,
 		minWidth: { default: 56, [NARROW]: 0 },
-		// on a phone the title needs the room more than the id does; the peek and the page show it
-		display: { default: null, [NARROW]: "none" },
+		// on a phone the id sits under the title, small, so the title keeps the row's width
+		order: { default: 0, [NARROW]: 1 },
+		fontSize: { default: font.sm, [NARROW]: font.xs },
+		lineHeight: { default: null, [NARROW]: 1.3 },
+	},
+	// the id and the title: side by side in a row, stacked on a phone
+	titleStack: {
+		display: { default: "contents", [NARROW]: "flex" },
+		flexDirection: "column",
+		flexGrow: 1,
+		minWidth: 0,
 	},
 	titleText: {
 		minWidth: 0,
@@ -1584,10 +1592,12 @@ export const List = Html.component({
 											.checked(isSelected)
 											.on("click", ({ shift }) => ListMessage.ClickedSelect({ item: item.id, shift })),
 									),
-								item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
-								item.href === undefined
-									? h.span.attrs(sx(styles.titleText)).children(item.title)
-									: h.a.attrs({ href: item.href, tabindex: "-1", ...sx(styles.titleText) }).children(item.title),
+								h.span.attrs(sx(styles.titleStack)).children(
+									item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
+									item.href === undefined
+										? h.span.attrs(sx(styles.titleText)).children(item.title)
+										: h.a.attrs({ href: item.href, tabindex: "-1", ...sx(styles.titleText) }).children(item.title),
+								),
 								item.busy !== undefined && BusyMark(h, item.busy),
 								item.note !== undefined && h.span.attrs(sx(styles.note)).children(item.note),
 								...rowRefusals.map((r) =>
