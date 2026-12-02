@@ -1,11 +1,12 @@
 import { transformSync } from "@babel/core"
 import stylexPlugin from "@stylexjs/babel-plugin"
 import { Option } from "effect"
+import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { color } from "../src/tokens.stylex.ts"
-import { contrast } from "../www/src/theme-editor/color.ts"
-import { contrastReport, customProperties, deriveTokens } from "../www/src/theme-editor/derive.ts"
+import { contrast, toOklch } from "../www/src/theme-editor/color.ts"
+import { chartDefaults, contrastReport, customProperties, deriveTokens } from "../www/src/theme-editor/derive.ts"
 import { changedGroups, registryItem, sourceEntry, styleXFile } from "../www/src/theme-editor/exports.ts"
 import { decodeSpec, defaultSpec, encodeSpec, presets, type ThemeSpec, withOverride } from "../www/src/theme-editor/spec.ts"
 
@@ -79,6 +80,32 @@ describe("theme editor", () => {
 		expect(sharp).toContain("export const theme = [themeColor, ")
 		const neutral = styleXFile(defaultSpec, deriveTokens(defaultSpec), "")
 		expect(neutral).toContain("export const theme = [] as const")
+	})
+
+	it("mirrors the chart palette chart.stylex.ts ships", () => {
+		const source = readFileSync(join(import.meta.dirname, "../src/charts/chart.stylex.ts"), "utf8")
+		for (const [key, { light, dark }] of Object.entries(chartDefaults)) expect(source).toContain(`${key}: "light-dark(${light}, ${dark})"`)
+	})
+
+	it("leads the charts with the accent, and keeps the other series apart and visible in both modes", () => {
+		expect(deriveTokens(defaultSpec).chart).toEqual(chartDefaults)
+		for (const id of ["warm", "violet", "cool", "forest", "rounded", "sharp"]) {
+			const tokens = deriveTokens(presets.find((p) => p.id === id)!.spec)
+			const slots = (["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"] as const).map((k) => tokens.chart[k])
+			expect(slots[0]).toEqual(tokens.color.accent)
+			expect(tokens.series.color).toEqual(tokens.color.accent)
+			for (const mode of ["light", "dark"] as const) {
+				for (const slot of slots) {
+					for (const surface of [tokens.color.app[mode], tokens.color.panel[mode]]) expect(contrast(slot[mode], surface)).toBeGreaterThanOrEqual(3)
+				}
+			}
+			// no later series shares the accent's hue
+			const hue = toOklch(tokens.color.accent.light).h
+			for (const slot of slots.slice(1)) {
+				const gap = Math.abs(toOklch(slot.light).h - hue)
+				expect(Math.min(gap, 360 - gap)).toBeGreaterThanOrEqual(20)
+			}
+		}
 	})
 
 	it("writes a token source entry and a registry item that carries the file", () => {

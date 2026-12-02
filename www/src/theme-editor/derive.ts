@@ -1,3 +1,4 @@
+import { chart, series } from "../../../src/charts/chart.stylex.ts"
 import { choice, color, font, priority, radius, shadow, space, status } from "../../../src/tokens.stylex.ts"
 import { type Pair, semantic } from "../../../tokens/source.ts"
 import { contrast, fromOklch, reachContrast, textOn, toOklch } from "./color.ts"
@@ -21,6 +22,58 @@ export interface Tokens {
 	readonly radius: Values<typeof semantic.radius>
 	/** each layer as `x y blur [spread] rgb(r g b / a)`, the format tokens/source.ts takes */
 	readonly shadow: Colors<typeof semantic.shadow>
+	readonly chart: Colors<typeof chartDefaults>
+	readonly series: { readonly color: Pair }
+}
+
+const p = (light: string, dark: string): Pair => ({ light, dark })
+
+/** The chart palette as src/charts/chart.stylex.ts ships it: eight series slots and a five-step ramp. */
+export const chartDefaults = {
+	s1: p("#257de0", "#338ced"),
+	s2: p("#f47230", "#e76624"),
+	s3: p("#00b894", "#00a888"),
+	s4: p("#f2a600", "#d28e05"),
+	s5: p("#ee7fac", "#e24d8b"),
+	s6: p("#008a17", "#0aac23"),
+	s7: p("#6a4ce2", "#9887ef"),
+	s8: p("#ec4647", "#eb6263"),
+	q1: p("#b6d5f8", "#0f4a96"),
+	q2: p("#84b9f3", "#1b64be"),
+	q3: p("#519ced", "#257de0"),
+	q4: p("#2370cd", "#519ced"),
+	q5: p("#0e3d7e", "#9dc8f7"),
+} as const
+
+/** Hues to fall back on when the accent crowds out default slots: cyan, slate and brown. */
+const spareSlots = [p("#0796b4", "#22b6d4"), p("#64748b", "#94a3b8"), p("#9c6b3c", "#b8865a")]
+
+const hueGap = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b))
+
+/**
+ * The chart palette for a colored accent: the accent leads, the default slots follow minus any whose
+ * hue sits too near it, each moved only as far as it takes to reach 3:1 on the page and on panels in
+ * both modes, and the magnitude ramp takes the accent's hue. A gray accent keeps the default palette.
+ */
+const chartPalette = (accent: Pair, surfaces: (mode: Mode) => ReadonlyArray<string>): Colors<typeof chartDefaults> => {
+	const brand = toOklch(accent.light)
+	if (brand.c < 0.03) return chartDefaults
+	const others = [chartDefaults.s2, chartDefaults.s3, chartDefaults.s4, chartDefaults.s5, chartDefaults.s6, chartDefaults.s7, chartDefaults.s8, chartDefaults.s1, ...spareSlots]
+		.filter((slot) => hueGap(toOklch(slot.light).h, brand.h) >= 28)
+		.slice(0, 7)
+		.map((slot) => mapPair(slot, (hex, mode) => reachContrast(hex, surfaces(mode), 3) ?? hex))
+	const ramp = (l: number) => fromOklch({ l, c: Math.min(brand.c, 0.16) * (1 - Math.abs(l - 0.6) * 0.8), h: brand.h })
+	const light = [0.88, 0.78, 0.66, 0.54, 0.38] as const
+	const dark = [0.36, 0.46, 0.58, 0.7, 0.84] as const
+	const [s2, s3, s4, s5, s6, s7, s8] = others as unknown as [Pair, Pair, Pair, Pair, Pair, Pair, Pair]
+	return {
+		s1: accent, s2, s3, s4, s5, s6, s7, s8,
+		q1: p(ramp(light[0]), ramp(dark[0])),
+		q2: p(ramp(light[1]), ramp(dark[1])),
+		q3: p(ramp(light[2]), ramp(dark[2])),
+		q4: p(ramp(light[3]), ramp(dark[3])),
+		q5: p(ramp(light[4]), ramp(dark[4])),
+	}
 }
 
 const modes: ReadonlyArray<Mode> = ["light", "dark"]
@@ -134,7 +187,10 @@ export const deriveTokens = (spec: ThemeSpec): Tokens => {
 	) as Values<typeof semantic.space>
 
 	const r = spec.radius
+	const palette = chartPalette(c.accent, (mode) => [c.app[mode], c.panel[mode]])
 	return {
+		chart: palette,
+		series: { color: palette.s1 },
 		color: c,
 		status: group(semantic.status, "status"),
 		priority: group(semantic.priority, "priority"),
@@ -176,10 +232,12 @@ export const cssValues = (tokens: Tokens): Readonly<Record<keyof Tokens, Readonl
 		space: tokens.space,
 		radius: tokens.radius,
 		shadow: Object.fromEntries(Object.entries(tokens.shadow).map(([k, v]) => [k, shadowCss(v)])),
+		chart: colors(tokens.chart),
+		series: colors(tokens.series),
 	}
 }
 
-const variables = { color, status, priority, choice, font, space, radius, shadow } as const
+const variables = { color, status, priority, choice, font, space, radius, shadow, chart, series } as const
 
 /** The custom property behind a StyleX variable: `var(--x1a2b)` is `--x1a2b`. */
 const propertyOf = (variable: unknown) => (typeof variable === "string" ? /var\((--[^,)\s]+)/u.exec(variable)?.[1] : undefined)

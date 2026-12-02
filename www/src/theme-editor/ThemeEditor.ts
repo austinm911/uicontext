@@ -1,6 +1,6 @@
 import { Command, Component, Mount, UiSchema } from "@effect/ui"
 import type { View } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Html, HtmlCommand, HtmlSubscription } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Option, Queue, Schema, Stream } from "effect"
 import { Badge } from "../../../src/Badge.ts"
@@ -103,8 +103,8 @@ const ThemeEditorMessage = UiSchema.TaggedEnum({
 	ClickedFixAll: {},
 	ToggledAllChecks: {},
 	ToggledModes: {},
-	ClickedUndo: {},
-	ClickedRedo: {},
+	RequestedUndo: {},
+	RequestedRedo: {},
 	ClickedReset: {},
 	PickedView: { view: PreviewView },
 	ChangedLayout: { narrow: Schema.Boolean },
@@ -830,9 +830,9 @@ const Controls = (h: H, model: ThemeEditorModel, tokens: Tokens, report: Readonl
 const History = (h: H, model: ThemeEditorModel) =>
 	h.div.attrs(sx(styles.history)).children(
 		h.button.attrs({ type: "button", "aria-label": "Undo", title: "Undo", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
-			.disabled(model.undo.length === 0).on("click", M.ClickedUndo()).children(Icon(h, "undo", 15)),
+			.disabled(model.undo.length === 0).on("click", M.RequestedUndo()).children(Icon(h, "undo", 15)),
 		h.button.attrs({ type: "button", "aria-label": "Redo", title: "Redo", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
-			.disabled(model.redo.length === 0).on("click", M.ClickedRedo()).children(Icon(h, "redo", 15)),
+			.disabled(model.redo.length === 0).on("click", M.RequestedRedo()).children(Icon(h, "redo", 15)),
 		h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 			.disabled(sameSpec(model.spec, defaultSpec)).on("click", M.ClickedReset()).children("Reset"),
 	)
@@ -914,6 +914,14 @@ const ExportDialog = (h: H, model: ThemeEditorModel, tokens: Tokens) => {
 
 export const ThemeEditor = ThemeEditorDef.make({
 	init: () => initialModel,
+	// ⌘Z and ⌘⇧Z (Ctrl elsewhere) undo and redo, except while typing, where they edit the text
+	subscriptions: () => [
+		HtmlSubscription.onDocument("keydown", ({ key, meta, ctrl, shift, alt, editable, composing }) => {
+			if (editable || composing || alt || !(meta || ctrl)) return undefined
+			if (key.toLowerCase() === "z") return shift ? M.RequestedRedo() : M.RequestedUndo()
+			return ctrl && !meta && key.toLowerCase() === "y" ? M.RequestedRedo() : undefined
+		}),
+	],
 	update: ($, message: ThemeEditorMessage) => {
 		const model = $.model
 		const commit = (next: ThemeSpec, extra: Partial<ThemeEditorModel> = {}) => {
@@ -955,12 +963,12 @@ export const ThemeEditor = ThemeEditorDef.make({
 			case "ClickedFixAll": return commit(fixedAll(model.spec)).run(focusSummary)
 			case "ToggledAllChecks": return { ...model, allChecks: !model.allChecks }
 			case "ToggledModes": return { ...model, modes: !model.modes, editing: model.editing?._tag === "Token" ? null : model.editing }
-			case "ClickedUndo": {
+			case "RequestedUndo": {
 				const previous = model.undo.at(-1)
 				if (previous === undefined) return model
 				return $.set({ ...model, spec: previous, before: null, undo: model.undo.slice(0, -1), redo: [...model.redo, model.spec] }).run(save(previous))
 			}
-			case "ClickedRedo": {
+			case "RequestedRedo": {
 				const next = model.redo.at(-1)
 				if (next === undefined) return model
 				return $.set({ ...model, spec: next, before: null, redo: model.redo.slice(0, -1), undo: [...model.undo, model.spec] }).run(save(next))

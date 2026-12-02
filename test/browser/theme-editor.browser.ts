@@ -63,6 +63,20 @@ it("applies a preset, saves it in the address, and undoes it", async () => {
 	await userEvent.click(button(m.root, "Undo")!)
 	await until(() => button(m.root, "Neutral")!.getAttribute("aria-pressed") === "true", "Neutral to come back")
 	await until(() => !location.search.includes("theme="), "the default to leave the address clean")
+	// the keyboard redoes and undoes it again, with Ctrl or Cmd
+	await userEvent.keyboard("{Control>}{Shift>}z{/Shift}{/Control}")
+	await until(() => warm.getAttribute("aria-pressed") === "true", "Ctrl+Shift+Z to redo Warm")
+	await userEvent.keyboard("{Meta>}z{/Meta}")
+	await until(() => button(m.root, "Neutral")!.getAttribute("aria-pressed") === "true", "Cmd+Z to undo it")
+	// while typing, the keys belong to the text field
+	await userEvent.click(warm)
+	await until(() => warm.getAttribute("aria-pressed") === "true", "Warm again")
+	await userEvent.click([...m.root.querySelectorAll("button")].find((b) => b.getAttribute("aria-label")?.startsWith("Light: #"))!)
+	const hex = await find<HTMLInputElement>(m.root, '#picker-accent input[aria-label="Hex"]')
+	hex.focus()
+	await userEvent.keyboard("{Control>}z{/Control}")
+	await new Promise((resolve) => setTimeout(resolve, 200))
+	expect(warm.getAttribute("aria-pressed")).toBe("true")
 })
 
 it("fails a pale accent and fixes it with one press", async () => {

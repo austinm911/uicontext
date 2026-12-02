@@ -1,5 +1,5 @@
 import { type Pair, semantic } from "../../../tokens/source.ts"
-import { cssValues, type Tokens } from "./derive.ts"
+import { chartDefaults, cssValues, type Tokens } from "./derive.ts"
 import { fonts, type ThemeSpec } from "./spec.ts"
 
 // What the editor hands over: a StyleX theme file for an app, the same values as a tokens/source.ts
@@ -7,7 +7,8 @@ import { fonts, type ThemeSpec } from "./spec.ts"
 // each one whole, because a StyleX theme replaces every variable of its group.
 
 type Group = keyof Tokens
-const groups: ReadonlyArray<Group> = ["color", "status", "priority", "choice", "font", "space", "radius", "shadow"]
+const groups: ReadonlyArray<Group> = ["color", "status", "priority", "choice", "font", "space", "radius", "shadow", "chart", "series"]
+const chartGroups: ReadonlyArray<Group> = ["chart", "series"]
 
 const lit = (s: string) => JSON.stringify(s)
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1)
@@ -21,6 +22,8 @@ const defaults = cssValues({
 	space: semantic.space,
 	radius: semantic.radius,
 	shadow: semantic.shadow,
+	chart: chartDefaults,
+	series: { color: chartDefaults.s1 },
 } as Tokens)
 
 /** The groups whose values differ from the token set's. */
@@ -46,7 +49,9 @@ export const styleXFile = (spec: ThemeSpec, tokens: Tokens, link: string): strin
 		"// Colors switch with the element's color-scheme, so light and dark both come from here.",
 		...(href === null ? [] : ["//", `// ${fonts[spec.font].label} loads from a stylesheet. Add it to index.html's <head>:`, `//   <link rel="stylesheet" href="${href}">`]),
 		`import * as stylex from "@stylexjs/stylex"`,
-		...(changed.length === 0 ? [] : [`import { ${changed.join(", ")} } from "./tokens.stylex.ts"`]),
+		...(changed.some((g) => !chartGroups.includes(g)) ? [`import { ${changed.filter((g) => !chartGroups.includes(g)).join(", ")} } from "./tokens.stylex.ts"`] : []),
+		// the chart palette lives with the charts: drop it if the app has none
+		...(changed.some((g) => chartGroups.includes(g)) ? [`import { chart, series } from "./charts/chart.stylex.ts"`] : []),
 		"",
 		...changed.flatMap((g) => [
 			`export const theme${capital(g)} = stylex.createTheme(${g}, {`,
@@ -65,7 +70,8 @@ const pairLine = (k: string, v: Pair) => `\t\t\t${k}: pair(${lit(v.light)}, ${li
 
 /** The theme as an entry of `themes` in tokens/source.ts, for a fork of the token set. */
 export const sourceEntry = (tokens: Tokens, name = "brand"): string => {
-	const changed = changedGroups(tokens)
+	// the chart palette isn't part of tokens/source.ts
+	const changed = changedGroups(tokens).filter((g) => !chartGroups.includes(g))
 	const body = changed.flatMap((g) => {
 		const values = tokens[g] as Readonly<Record<string, string | Pair>>
 		return [

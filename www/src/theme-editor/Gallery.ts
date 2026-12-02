@@ -13,6 +13,8 @@ import { sx } from "../../../src/Sx.ts"
 import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
 import { SignInPreview } from "../block-previews/saas/SignIn.ts"
 import { RevenueArea } from "../examples/area-chart/demo.ts"
+import { TicketsByDay } from "../examples/bar-chart/demo.ts"
+import { CustomersByPlan } from "../examples/pie-chart/demo.ts"
 import { InvoiceTable } from "../examples/data-table/demo.ts"
 import { CreateWorkspaceForm } from "../examples/form/demo.ts"
 import { KpiRow } from "../examples/stat/demo.ts"
@@ -127,6 +129,18 @@ const thread = [
 	{ id: "m3", actor: ada, at: "2026-12-01T09:44:00Z", body: "Draft a fix that keeps links valid for 30 minutes." },
 ]
 
+/** One chart per instance, so the gallery can show several. */
+const GalleryChart = Html.component({
+	name: "GalleryChart",
+	props: Schema.Struct({ chart: Schema.Literals(["revenue", "tickets", "plans"]) }),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => (h.props.chart === "revenue" ? RevenueArea(h) : h.props.chart === "tickets" ? TicketsByDay(h) : CustomersByPlan(h)),
+})
+
 const Message = UiSchema.TaggedEnum({
 	ToggledNotify: { checked: Schema.Boolean },
 	ToggledDigest: { checked: Schema.Boolean },
@@ -155,7 +169,14 @@ export const ThemeGallery = Html.component({
 	},
 	view: (h, model) =>
 		h.div.attrs(sx(styles.root)).children(
-			Card(h, "Dashboard", [KpiRow(h), RevenueArea(h)], true),
+			Card(h, "Dashboard", [
+				KpiRow(h),
+				GalleryChart(h, { key: "revenue", props: { chart: "revenue" } }),
+				h.div.attrs(sx(styles.columns)).children(
+					GalleryChart(h, { key: "tickets", props: { chart: "tickets" } }),
+					GalleryChart(h, { key: "plans", props: { chart: "plans" } }),
+				),
+			], true),
 			h.div.attrs(sx(styles.columns)).children(
 				Card(h, "Controls", h.div.attrs(sx(styles.stack)).children(
 					h.div.attrs(sx(styles.row)).children(
