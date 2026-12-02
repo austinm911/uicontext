@@ -65,13 +65,15 @@ it("the URL follows the name, is checked while typing, and the server's refusal 
 	await until(() => active()?.id === "create-slug", "focus goes to the refused field")
 })
 
-// a check that answers slowly, and counts the answers it never gave
+// a check that answers only when the test says so, and counts the answers it never gave
 let started = 0
 let interrupted = 0
+let release = () => {}
+let answered = Promise.resolve()
 class SlowCheck extends Query.Service<SlowCheck>()("test/SlowCheck", { args: { slug: Schema.String }, success: Schema.Boolean, staleTime: "1 minute" }) {
 	static readonly layer = this.toLayer(() =>
 		Effect.sync(() => started++).pipe(
-			Effect.andThen(Effect.sleep("400 millis")),
+			Effect.andThen(Effect.promise(() => answered)),
 			Effect.as(false),
 			Effect.onInterrupt(() => Effect.sync(() => interrupted++)),
 		))
@@ -98,6 +100,9 @@ const SlowForm = Html.component({
 it("a newer keystroke interrupts the check still running for the older value", async () => {
 	started = 0
 	interrupted = 0
+	answered = new Promise<void>((resolve) => {
+		release = resolve
+	})
 	const m = mount(SlowForm, {}, { width: 400, height: 200 })
 	mounted.push(m)
 	const input = await find<HTMLInputElement>(m.root, "#slow-slug")
@@ -105,6 +110,9 @@ it("a newer keystroke interrupts the check still running for the older value", a
 	await userEvent.keyboard("ab")
 	await until(() => started === 1, "the first check starts")
 	await userEvent.keyboard("c")
+	await until(() => started === 2 && interrupted === 1, "the newer value's check replaces the older one")
+	expect(text(m.root, "#slow-status")).toBe("Checking…")
+	release()
 	await until(() => text(m.root, "#slow-status") === "Free", "the last value is answered")
 	expect(started).toBe(2)
 	expect(interrupted).toBe(1)
