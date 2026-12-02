@@ -54,7 +54,7 @@ export const DataTable = <M, Row, R = never>(
 		/** what the table says when there are no rows */
 		readonly empty: string
 	},
-) => h.div.attrs(sx(styles.viewport)).children(
+): View.WithRequirements<Html.H<M>["div"], NoInfer<R>> => h.div.attrs(sx(styles.viewport)).children(
 	h.table.attrs(sx(styles.table)).children(
 		options.caption === undefined ? null : h.caption.attrs(sx(styles.caption)).children(options.caption),
 		h.thead.children(
