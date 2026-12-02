@@ -17,4 +17,10 @@ export const blocks = {
 		source: "src/blocks/AgentWorkspace.ts",
 		uses: ["thread", "composer", "approval"],
 	},
+	"assistant-panel": {
+		title: "Assistant panel",
+		description: "Ask an assistant beside your work, and accept or undo the changes it proposes.",
+		source: "src/blocks/AssistantPanel.ts",
+		uses: ["thread", "composer", "diff", "suggest"],
+	},
 } as const

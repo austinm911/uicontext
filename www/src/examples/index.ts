@@ -50,10 +50,15 @@ export const previews = {
 	"page-tree": Component.lazy("WorkspacePages", () => import("./page-tree.ts").then((m) => m.WorkspacePages)),
 	breadcrumbs: Component.lazy("DeepTrail", () => import("./breadcrumbs.ts").then((m) => m.DeepTrail)),
 	"page-title": Component.lazy("NewPage", () => import("./page-title.ts").then((m) => m.NewPage)),
+	channel: Component.lazy("TeamChannel", () => import("./channel.ts").then((m) => m.TeamChannel)),
+	"thread-pane": Component.lazy("TriageThread", () => import("./thread-pane.ts").then((m) => m.TriageThread)),
+	reactions: Component.lazy("ShipReactions", () => import("./reactions.ts").then((m) => m.ShipReactions)),
+	"assistant-panel": Component.lazy("WorkflowAssistant", () => import("./assistant-panel.ts").then((m) => m.WorkflowAssistant)),
 }
 export type ExampleId = keyof typeof previews
 
 const records = ["data"] as const
+const team = ["team-data"] as const
 
 /** Each converted catalog item's examples, in the order its variant tabs show them. */
 export const examples: Readonly<Record<string, ReadonlyArray<ExampleVariant & { readonly id: ExampleId }>>> = {
@@ -100,6 +105,9 @@ export const examples: Readonly<Record<string, ReadonlyArray<ExampleVariant & { 
 		{ id: "spec-page", label: "With properties" },
 	],
 	"inline-database": [{ id: "spec-page", label: "In a page" }],
+	channel: [{ id: "channel", label: "Team channel", with: team }],
+	"thread-pane": [{ id: "thread-pane", label: "Beside a channel", with: team }],
+	reactions: [{ id: "reactions", label: "Chips and picker" }],
 }
 
 export const examplesOf = (slug: string) => (Object.hasOwn(examples, slug) ? examples[slug] : undefined)

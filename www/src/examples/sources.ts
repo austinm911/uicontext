@@ -5,6 +5,11 @@ import breadcrumbs from "./breadcrumbs.ts?raw"
 import pageTitle from "./page-title.ts?raw"
 import pageTree from "./page-tree.ts?raw"
 import specPage from "./spec-page.ts?raw"
+import assistantPanel from "./assistant-panel.ts?raw"
+import channel from "./channel.ts?raw"
+import reactions from "./reactions.ts?raw"
+import teamData from "./team-data.ts?raw"
+import threadPane from "./thread-pane.ts?raw"
 import board from "./board.ts?raw"
 import buttonSizes from "./button-sizes.ts?raw"
 import button from "./button.ts?raw"
@@ -54,6 +59,11 @@ export const sources: Readonly<Record<string, string>> = {
 	thread,
 	"thread-approval": threadApproval,
 	"view-toolbar": viewToolbar,
+	"assistant-panel": assistantPanel,
+	channel,
+	reactions,
+	"team-data": teamData,
+	"thread-pane": threadPane,
 }
 
 /** An example as you'd write it in your app: imports point at where the registry installs the source. */

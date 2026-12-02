@@ -15,6 +15,7 @@ const demos = {
 	"coding-agent-workspace": Component.lazy("CodingWorkspace", () => import("../../src/blocks/starters/CodingWorkspace.ts").then((m) => m.CodingWorkspace)),
 	"doc-workspace": Component.lazy("DocWorkspace", () => import("../../src/blocks/starters/DocWorkspace.ts").then((m) => m.DocWorkspace)),
 	"personal-assistant": Component.lazy("PersonalAssistant", () => import("../../src/blocks/starters/PersonalAssistant.ts").then((m) => m.PersonalAssistant)),
+	"team-assistant": Component.lazy("TeamAssistant", () => import("../../src/blocks/starters/TeamAssistant.ts").then((m) => m.TeamAssistant)),
 } as const
 
 export const preloadDemo = (slug: StarterSlug): Promise<void> => demos[slug].preload()

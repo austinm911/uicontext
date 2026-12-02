@@ -1357,19 +1357,9 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/Kbd.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
           "path": "src/Layout.ts",
@@ -1377,34 +1367,14 @@
           "target": "~/src/ui/uicontext/components/Layout.ts"
         },
         {
-          "path": "src/Menu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Menu.ts"
-        },
-        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
         },
         {
-          "path": "src/SegmentedControl.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
-        },
-        {
-          "path": "src/Sheet.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sheet.ts"
-        },
-        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/Toast.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Toast.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -1422,11 +1392,6 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
-          "path": "src/domain/Permission.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
-        },
-        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -1437,24 +1402,9 @@
           "target": "~/src/ui/uicontext/components/kit/CollectionFocus.ts"
         },
         {
-          "path": "src/kit/Filter.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Filter.ts"
-        },
-        {
-          "path": "src/kit/Peek.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Peek.ts"
-        },
-        {
           "path": "src/kit/Property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
-        },
-        {
-          "path": "src/kit/RecordKeys.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/RecordKeys.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -1534,19 +1484,9 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/Kbd.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
           "path": "src/Layout.ts",
@@ -1554,34 +1494,9 @@
           "target": "~/src/ui/uicontext/components/Layout.ts"
         },
         {
-          "path": "src/Menu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Menu.ts"
-        },
-        {
-          "path": "src/Popover.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Popover.ts"
-        },
-        {
-          "path": "src/SegmentedControl.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
-        },
-        {
-          "path": "src/Sheet.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sheet.ts"
-        },
-        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/Toast.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Toast.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -1599,11 +1514,6 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
-          "path": "src/domain/Permission.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
-        },
-        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -1614,29 +1524,14 @@
           "target": "~/src/ui/uicontext/components/kit/CollectionFocus.ts"
         },
         {
-          "path": "src/kit/Filter.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Filter.ts"
-        },
-        {
           "path": "src/kit/List.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/List.ts"
         },
         {
-          "path": "src/kit/Peek.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Peek.ts"
-        },
-        {
           "path": "src/kit/Property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
-        },
-        {
-          "path": "src/kit/RecordKeys.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/RecordKeys.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -1678,49 +1573,14 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
-          "path": "src/Kbd.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Kbd.ts"
-        },
-        {
-          "path": "src/Menu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Menu.ts"
-        },
-        {
-          "path": "src/Popover.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Popover.ts"
-        },
-        {
-          "path": "src/SegmentedControl.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
-        },
-        {
-          "path": "src/Sheet.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sheet.ts"
-        },
-        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/Toast.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Toast.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -1738,11 +1598,6 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
-          "path": "src/domain/Permission.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
-        },
-        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -1753,29 +1608,9 @@
           "target": "~/src/ui/uicontext/components/kit/Board.ts"
         },
         {
-          "path": "src/kit/Detail.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Detail.ts"
-        },
-        {
-          "path": "src/kit/Filter.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Filter.ts"
-        },
-        {
-          "path": "src/kit/Peek.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Peek.ts"
-        },
-        {
           "path": "src/kit/Property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
-        },
-        {
-          "path": "src/kit/RecordKeys.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/RecordKeys.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -1801,7 +1636,6 @@
       "description": "Records with dates, laid out on a month.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -1817,34 +1651,9 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/Kbd.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Kbd.ts"
-        },
-        {
-          "path": "src/Menu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Menu.ts"
-        },
-        {
-          "path": "src/Popover.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Popover.ts"
-        },
-        {
-          "path": "src/SegmentedControl.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -1867,11 +1676,6 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
-          "path": "src/domain/Permission.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
-        },
-        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -1882,11 +1686,6 @@
           "target": "~/src/ui/uicontext/components/kit/Calendar.ts"
         },
         {
-          "path": "src/kit/Filter.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Filter.ts"
-        },
-        {
           "path": "src/kit/Gallery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Gallery.ts"
@@ -1895,11 +1694,6 @@
           "path": "src/kit/Property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
-        },
-        {
-          "path": "src/kit/RequestNonce.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
         },
         {
           "path": "src/kit/States.ts",
@@ -1925,7 +1719,6 @@
       "description": "Records as cards with a cover image.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -1941,34 +1734,9 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/Kbd.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Kbd.ts"
-        },
-        {
-          "path": "src/Menu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Menu.ts"
-        },
-        {
-          "path": "src/Popover.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Popover.ts"
-        },
-        {
-          "path": "src/SegmentedControl.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -1991,19 +1759,9 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
-          "path": "src/domain/Permission.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
-        },
-        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/kit/Filter.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Filter.ts"
         },
         {
           "path": "src/kit/Gallery.ts",
@@ -2014,11 +1772,6 @@
           "path": "src/kit/Property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
-        },
-        {
-          "path": "src/kit/RequestNonce.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
         },
         {
           "path": "src/kit/States.ts",
@@ -2055,39 +1808,9 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/Kbd.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Kbd.ts"
-        },
-        {
-          "path": "src/Menu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Menu.ts"
-        },
-        {
-          "path": "src/Popover.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Popover.ts"
-        },
-        {
-          "path": "src/SegmentedControl.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -2095,19 +1818,9 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
-          "path": "src/Toast.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Toast.ts"
-        },
-        {
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -2115,29 +1828,14 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
-          "path": "src/domain/Permission.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
-        },
-        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
-          "path": "src/kit/Filter.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Filter.ts"
-        },
-        {
           "path": "src/kit/Property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
-        },
-        {
-          "path": "src/kit/RecordKeys.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/RecordKeys.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -2153,11 +1851,6 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -2189,19 +1882,9 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
-          "path": "src/Kbd.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Kbd.ts"
-        },
-        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/Toast.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Toast.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -2232,11 +1915,6 @@
           "path": "src/kit/Property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
-        },
-        {
-          "path": "src/kit/RecordKeys.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/RecordKeys.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -2310,7 +1988,6 @@
       "description": "Filter, sort and group the records a view shows.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -2326,34 +2003,14 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
-          "path": "src/Kbd.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Kbd.ts"
-        },
-        {
-          "path": "src/Menu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Menu.ts"
-        },
-        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
-        },
-        {
-          "path": "src/SegmentedControl.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -2374,11 +2031,6 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Permission.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
           "path": "src/domain/Record.ts",
@@ -2399,293 +2051,6 @@
           "path": "src/kit/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
-        }
-      ]
-    },
-    {
-      "name": "form-view",
-      "type": "registry:item",
-      "title": "Form View",
-      "description": "A public form made from a collection's fields, with validation and a thank-you state.",
-      "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.1.7"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
-          "path": "src/Checkbox.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Checkbox.ts"
-        },
-        {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
-          "path": "src/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/agent/Agent.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
-        },
-        {
-          "path": "src/domain/Outcome.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/kit/FormView.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/FormView.ts"
-        },
-        {
-          "path": "src/kit/Property.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Property.ts"
-        },
-        {
-          "path": "src/kit/RequestNonce.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
-        }
-      ]
-    },
-    {
-      "name": "field-editor",
-      "type": "registry:item",
-      "title": "Field Editor",
-      "description": "Create or change a field: its name, kind, choices and colors, number format, link or formula.",
-      "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.1.7"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
-          "path": "src/Dialog.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Dialog.ts"
-        },
-        {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
-          "path": "src/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/Kbd.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Kbd.ts"
-        },
-        {
-          "path": "src/Menu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Menu.ts"
-        },
-        {
-          "path": "src/Popover.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Popover.ts"
-        },
-        {
-          "path": "src/SegmentedControl.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
-        },
-        {
-          "path": "src/Switch.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Switch.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/agent/Agent.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
-        },
-        {
-          "path": "src/domain/Outcome.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Permission.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/kit/FieldEditor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/FieldEditor.ts"
-        },
-        {
-          "path": "src/kit/Property.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Property.ts"
-        },
-        {
-          "path": "src/kit/RequestNonce.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
-        }
-      ]
-    },
-    {
-      "name": "peek",
-      "type": "registry:item",
-      "title": "Peek",
-      "description": "A record's preview beside the list, board or grid it came from, opened with Space.",
-      "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.1.7"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
-          "path": "src/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/Kbd.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Kbd.ts"
-        },
-        {
-          "path": "src/Sheet.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sheet.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
-        },
-        {
-          "path": "src/domain/Outcome.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/kit/Peek.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Peek.ts"
-        },
-        {
-          "path": "src/kit/Property.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Property.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -3202,6 +2567,11 @@
           "target": "~/src/ui/uicontext/components/kit/Comments.ts"
         },
         {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
@@ -3502,6 +2872,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
@@ -3515,6 +2890,11 @@
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
           "path": "src/domain/Actor.ts",
@@ -3537,6 +2917,11 @@
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
         },
         {
+          "path": "src/kit/Stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Stream.ts"
+        },
+        {
           "path": "src/kit/Thread.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Thread.ts"
@@ -3545,6 +2930,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -3570,6 +2960,16 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -3585,6 +2985,11 @@
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -3593,6 +2998,11 @@
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
+        },
+        {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -3785,6 +3195,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -4074,6 +3489,211 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "channel",
+      "type": "registry:item",
+      "title": "Channel",
+      "description": "A team's timeline of people and agents, with days, threads, reactions and private replies.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/kit/Channel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Channel.ts"
+        },
+        {
+          "path": "src/kit/ConversationViewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
+        },
+        {
+          "path": "src/kit/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
+        },
+        {
+          "path": "src/kit/Stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Stream.ts"
+        },
+        {
+          "path": "src/kit/Thread.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Thread.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "thread-pane",
+      "type": "registry:item",
+      "title": "Thread Pane",
+      "description": "Opens a reply thread beside a channel, or as a sheet on a phone.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/kit/ThreadPane.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ThreadPane.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "reactions",
+      "type": "registry:item",
+      "title": "Reactions",
+      "description": "Emoji reactions under a message, with a picker to add one.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         }
       ]
     },
@@ -6505,6 +6125,11 @@
           "target": "~/src/ui/uicontext/components/kit/Canvas.ts"
         },
         {
+          "path": "src/kit/Channel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Channel.ts"
+        },
+        {
           "path": "src/kit/Cite.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Cite.ts"
@@ -6570,19 +6195,9 @@
           "target": "~/src/ui/uicontext/components/kit/EditorMount.ts"
         },
         {
-          "path": "src/kit/FieldEditor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/FieldEditor.ts"
-        },
-        {
           "path": "src/kit/Filter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Filter.ts"
-        },
-        {
-          "path": "src/kit/FormView.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/FormView.ts"
         },
         {
           "path": "src/kit/Gallery.ts",
@@ -6630,6 +6245,11 @@
           "target": "~/src/ui/uicontext/components/kit/Memory.ts"
         },
         {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
           "path": "src/kit/Nav.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Nav.ts"
@@ -6643,11 +6263,6 @@
           "path": "src/kit/PageTree.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/PageTree.ts"
-        },
-        {
-          "path": "src/kit/Peek.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Peek.ts"
         },
         {
           "path": "src/kit/Property.ts",
@@ -6665,9 +6280,9 @@
           "target": "~/src/ui/uicontext/components/kit/PullRequest.ts"
         },
         {
-          "path": "src/kit/RecordKeys.ts",
+          "path": "src/kit/Reactions.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/RecordKeys.ts"
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -6785,6 +6400,11 @@
           "target": "~/src/ui/uicontext/components/kit/Thread.ts"
         },
         {
+          "path": "src/kit/ThreadPane.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ThreadPane.ts"
+        },
+        {
           "path": "src/kit/Timeline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Timeline.ts"
@@ -6854,19 +6474,9 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
-          "path": "src/Kbd.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Kbd.ts"
-        },
-        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/Toast.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Toast.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -6912,11 +6522,6 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
-        },
-        {
-          "path": "src/kit/RecordKeys.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/RecordKeys.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -7070,6 +6675,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -7130,6 +6740,11 @@
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
         },
         {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
@@ -7138,6 +6753,165 @@
           "path": "src/kit/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/kit/Stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Stream.ts"
+        },
+        {
+          "path": "src/kit/Thread.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Thread.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "assistant-panel",
+      "type": "registry:block",
+      "title": "Assistant panel",
+      "description": "Ask an assistant beside your work, and accept or undo the changes it proposes.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/blocks/AssistantPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/AssistantPanel.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/kit/Attribution.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Attribution.ts"
+        },
+        {
+          "path": "src/kit/Composer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.ts"
+        },
+        {
+          "path": "src/kit/ConversationViewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
+        },
+        {
+          "path": "src/kit/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Diff.ts"
+        },
+        {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/kit/Stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Stream.ts"
+        },
+        {
+          "path": "src/kit/Suggest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Suggest.ts"
         },
         {
           "path": "src/kit/Thread.ts",
@@ -7194,44 +6968,14 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
-          "path": "src/Kbd.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Kbd.ts"
-        },
-        {
           "path": "src/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Layout.ts"
         },
         {
-          "path": "src/Menu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Menu.ts"
-        },
-        {
-          "path": "src/Popover.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Popover.ts"
-        },
-        {
-          "path": "src/SegmentedControl.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
-        },
-        {
-          "path": "src/Sheet.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sheet.ts"
-        },
-        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/Toast.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Toast.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -7264,11 +7008,6 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
-          "path": "src/domain/Permission.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
-        },
-        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -7289,29 +7028,14 @@
           "target": "~/src/ui/uicontext/components/kit/Detail.ts"
         },
         {
-          "path": "src/kit/Filter.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Filter.ts"
-        },
-        {
           "path": "src/kit/List.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/List.ts"
         },
         {
-          "path": "src/kit/Peek.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Peek.ts"
-        },
-        {
           "path": "src/kit/Property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
-        },
-        {
-          "path": "src/kit/RecordKeys.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/RecordKeys.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -7368,11 +7092,6 @@
           "target": "~/src/ui/uicontext/components/Dialog.ts"
         },
         {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
@@ -7398,11 +7117,6 @@
           "target": "~/src/ui/uicontext/components/Popover.ts"
         },
         {
-          "path": "src/SegmentedControl.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
-        },
-        {
           "path": "src/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sheet.ts"
@@ -7411,11 +7125,6 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/Toast.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Toast.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -7513,11 +7222,6 @@
           "target": "~/src/ui/uicontext/components/kit/EditorMount.ts"
         },
         {
-          "path": "src/kit/Filter.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Filter.ts"
-        },
-        {
           "path": "src/kit/InlineDatabase.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/InlineDatabase.ts"
@@ -7533,11 +7237,6 @@
           "target": "~/src/ui/uicontext/components/kit/PageTree.ts"
         },
         {
-          "path": "src/kit/Peek.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Peek.ts"
-        },
-        {
           "path": "src/kit/Property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
@@ -7546,11 +7245,6 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
-        },
-        {
-          "path": "src/kit/RecordKeys.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/RecordKeys.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -7622,9 +7316,29 @@
           "target": "~/src/ui/uicontext/components/Dialog.ts"
         },
         {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -7640,6 +7354,11 @@
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/blocks/AssistantPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/AssistantPanel.ts"
         },
         {
           "path": "src/blocks/starters/AutomationBuilder.data.ts",
@@ -7667,6 +7386,11 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -7682,9 +7406,19 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
           "path": "src/kit/AgentEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/AgentEditor.ts"
+        },
+        {
+          "path": "src/kit/Attribution.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Attribution.ts"
         },
         {
           "path": "src/kit/Canvas.ts",
@@ -7692,9 +7426,39 @@
           "target": "~/src/ui/uicontext/components/kit/Canvas.ts"
         },
         {
+          "path": "src/kit/Composer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.ts"
+        },
+        {
+          "path": "src/kit/ConversationViewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
+        },
+        {
+          "path": "src/kit/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Diff.ts"
+        },
+        {
           "path": "src/kit/Mapper.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Mapper.ts"
+        },
+        {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
         },
         {
           "path": "src/kit/Runs.ts",
@@ -7715,6 +7479,21 @@
           "path": "src/kit/Steps.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Steps.ts"
+        },
+        {
+          "path": "src/kit/Stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Stream.ts"
+        },
+        {
+          "path": "src/kit/Suggest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Suggest.ts"
+        },
+        {
+          "path": "src/kit/Thread.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Thread.ts"
         },
         {
           "path": "src/themes.stylex.ts",
@@ -7756,11 +7535,6 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
-          "path": "src/Checkbox.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Checkbox.ts"
-        },
-        {
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
@@ -7786,11 +7560,6 @@
           "target": "~/src/ui/uicontext/components/Layout.ts"
         },
         {
-          "path": "src/Menu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Menu.ts"
-        },
-        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -7801,29 +7570,19 @@
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
         },
         {
-          "path": "src/Sheet.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sheet.ts"
-        },
-        {
-          "path": "src/Switch.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Switch.ts"
-        },
-        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
-          "path": "src/Toast.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Toast.ts"
-        },
-        {
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/blocks/AssistantPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/AssistantPanel.ts"
         },
         {
           "path": "src/blocks/starters/StarterShell.ts",
@@ -7846,6 +7605,16 @@
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -7861,14 +7630,14 @@
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
-          "path": "src/kit/Board.ts",
+          "path": "src/domain/Time.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Board.ts"
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
-          "path": "src/kit/Calendar.ts",
+          "path": "src/kit/Attribution.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Calendar.ts"
+          "target": "~/src/ui/uicontext/components/kit/Attribution.ts"
         },
         {
           "path": "src/kit/CollectionFocus.ts",
@@ -7876,39 +7645,29 @@
           "target": "~/src/ui/uicontext/components/kit/CollectionFocus.ts"
         },
         {
+          "path": "src/kit/Composer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.ts"
+        },
+        {
+          "path": "src/kit/ConversationViewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
+        },
+        {
           "path": "src/kit/Detail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Detail.ts"
         },
         {
-          "path": "src/kit/FieldEditor.ts",
+          "path": "src/kit/Diff.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/FieldEditor.ts"
+          "target": "~/src/ui/uicontext/components/kit/Diff.ts"
         },
         {
-          "path": "src/kit/Filter.ts",
+          "path": "src/kit/Mention.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Filter.ts"
-        },
-        {
-          "path": "src/kit/FormView.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/FormView.ts"
-        },
-        {
-          "path": "src/kit/Gallery.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Gallery.ts"
-        },
-        {
-          "path": "src/kit/List.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/List.ts"
-        },
-        {
-          "path": "src/kit/Peek.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Peek.ts"
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
         },
         {
           "path": "src/kit/Property.ts",
@@ -7916,9 +7675,9 @@
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
         },
         {
-          "path": "src/kit/RecordKeys.ts",
+          "path": "src/kit/Prose.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/RecordKeys.ts"
+          "target": "~/src/ui/uicontext/components/kit/Prose.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -7926,14 +7685,24 @@
           "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
         },
         {
-          "path": "src/kit/States.ts",
+          "path": "src/kit/Stream.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/States.ts"
+          "target": "~/src/ui/uicontext/components/kit/Stream.ts"
+        },
+        {
+          "path": "src/kit/Suggest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Suggest.ts"
         },
         {
           "path": "src/kit/Table.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Table.ts"
+        },
+        {
+          "path": "src/kit/Thread.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Thread.ts"
         },
         {
           "path": "src/themes.stylex.ts",
@@ -7987,6 +7756,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -8054,6 +7828,11 @@
           "target": "~/src/ui/uicontext/components/kit/Diff.ts"
         },
         {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
@@ -8082,6 +7861,11 @@
           "path": "src/kit/Steps.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Steps.ts"
+        },
+        {
+          "path": "src/kit/Stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Stream.ts"
         },
         {
           "path": "src/kit/Thread.ts",
@@ -8140,6 +7924,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -8222,6 +8011,11 @@
           "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
         },
         {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
@@ -8245,6 +8039,190 @@
           "path": "src/kit/Thread.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Thread.ts"
+        },
+        {
+          "path": "src/themes.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/themes.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "team-assistant",
+      "type": "registry:block",
+      "title": "Team assistant",
+      "description": "Channels and threads where a team mentions its agent, approves its changes, and tunes its settings.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Switch.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/blocks/starters/StarterShell.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/starters/StarterShell.ts"
+        },
+        {
+          "path": "src/blocks/starters/TeamAssistant.data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/starters/TeamAssistant.data.ts"
+        },
+        {
+          "path": "src/blocks/starters/TeamAssistant.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/starters/TeamAssistant.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/kit/Approval.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Approval.ts"
+        },
+        {
+          "path": "src/kit/Channel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Channel.ts"
+        },
+        {
+          "path": "src/kit/Composer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.ts"
+        },
+        {
+          "path": "src/kit/ConversationViewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
+        },
+        {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/kit/Stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Stream.ts"
+        },
+        {
+          "path": "src/kit/Thread.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Thread.ts"
+        },
+        {
+          "path": "src/kit/ThreadPane.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ThreadPane.ts"
         },
         {
           "path": "src/themes.stylex.ts",

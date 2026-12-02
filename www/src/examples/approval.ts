@@ -27,6 +27,7 @@ export const RefundApproval = Html.component({
 				props: {
 					id: "refund-4471",
 					title: "Refund order #4471 to the customer's card",
+					tool: "payments.refund",
 					fields: [
 						{ label: "Customer", value: "Grace Hopper" },
 						{ label: "Amount", value: "$129.00" },
@@ -35,7 +36,8 @@ export const RefundApproval = Html.component({
 					digest: "refund:4471:12900",
 					actor: { id: "scout", name: "Scout", kind: "agent" },
 					choices: [
-						{ id: "deny", label: "Deny" },
+						// with the card focused, Escape denies and ⌘↵ refunds
+						{ id: "deny", label: "Deny", dismiss: true },
 						{ id: "allow", label: "Refund", primary: true },
 					],
 					can: ["answer"],
