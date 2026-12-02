@@ -1,7 +1,8 @@
-import type { View } from "@effect/ui"
+import { Component, Mount, type View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import { Tabs as HeadlessTabs } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
+import { Effect, Schema, Stream } from "effect"
 import { type Style, sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 
@@ -17,10 +18,33 @@ export interface TabItem<V extends string> {
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0 },
 	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minWidth: 0 },
+	// one row that scrolls sideways when the tabs outgrow their container, fading at the edge that
+	// hides more tabs
+	scroller: {
+		display: "flex",
+		flexShrink: 1,
+		minWidth: 0,
+		maxWidth: "100%",
+		overflowX: "auto",
+		overscrollBehaviorX: "contain",
+		scrollbarWidth: "none",
+		scrollPaddingInline: space.xl,
+		// room for a focus ring, which the scrolling box would clip
+		padding: 3,
+		margin: -3,
+		"::-webkit-scrollbar": { display: "none" },
+		maskImage: {
+			default: null,
+			":is([data-more-start][data-more-end])": "linear-gradient(90deg, transparent, black 24px, black calc(100% - 24px), transparent)",
+			":is([data-more-start]:not([data-more-end]))": "linear-gradient(90deg, transparent, black 24px)",
+			":is([data-more-end]:not([data-more-start]))": "linear-gradient(90deg, black calc(100% - 24px), transparent)",
+		},
+	},
 	// a segmented track: the current tab is a lifted chip on a quiet gray well
 	list: {
 		display: "inline-flex",
-		flexWrap: "wrap",
+		flexShrink: 0,
+		flexWrap: "nowrap",
 		alignItems: "center",
 		gap: space.xxs,
 		minWidth: 0,
@@ -33,8 +57,8 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
-		// a 32px target, the kit's minimum for tabs
-		minHeight: 32,
+		// a 32px target, the kit's minimum for tabs; 40px for a finger
+		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -58,6 +82,44 @@ const styles = stylex.create({
 		boxShadow: `${shadow.sm}, 0 0 0 1px ${color.line}`,
 	},
 })
+
+/**
+ * Keeps the selected tab in view in a row that scrolls, when it's picked by a click, the arrow keys
+ * or the app, and marks which edges hide more tabs so they can fade.
+ */
+const FollowSelected = Mount.make(
+	"Tabs.FollowSelected",
+	{ args: { value: Schema.NullOr(Schema.String) } },
+	(node: HTMLElement, _args, changes) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const edges = () => {
+					const more = node.scrollWidth - node.clientWidth > 1
+					const start = Math.abs(node.scrollLeft)
+					node.toggleAttribute("data-more-start", more && start > 1)
+					node.toggleAttribute("data-more-end", more && start < node.scrollWidth - node.clientWidth - 1)
+				}
+				const reveal = (behavior: ScrollBehavior) => {
+					const tab = node.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+					if (tab === null) return
+					const left = tab.offsetLeft - node.offsetLeft
+					if (left < node.scrollLeft || left + tab.offsetWidth > node.scrollLeft + node.clientWidth) {
+						tab.scrollIntoView({ block: "nearest", inline: "nearest", behavior })
+					}
+				}
+				const resize = new ResizeObserver(edges)
+				resize.observe(node)
+				node.addEventListener("scroll", edges, { passive: true })
+				reveal("instant")
+				edges()
+				return { reveal, stop: () => (resize.disconnect(), node.removeEventListener("scroll", edges)) }
+			}),
+			({ stop }) => Effect.sync(stop),
+		).pipe(
+			Effect.andThen(({ reveal }) => Stream.runForEach(changes, () => Effect.sync(() => requestAnimationFrame(() => reveal("smooth"))))),
+			Effect.as(Component.noop),
+		),
+)
 
 /** Controlled tabs. Use a shared panel when tabs change the data in one continuing view. */
 export const Tabs = <
@@ -116,6 +178,7 @@ export const Tabs = <
 			const shared = options.panelMode === "shared"
 			return tabs.root(h.div.attrs(sx(styles.root, options.style))).children(
 				h.div.attrs(sx(styles.toolbar, options.toolbarStyle)).children(
+					h.div.attrs(sx(styles.scroller)).onMount(FollowSelected({ value: options.value })).children(
 					tabs.list(h.div.attrs({ "aria-label": options.label, ...sx(styles.list, options.listStyle) })).children(
 						options.items.map(({ value, label, glyph }) => {
 							const current = value === options.value
@@ -128,6 +191,7 @@ export const Tabs = <
 								})
 								.children(glyph !== undefined && h.span.attr("aria-hidden", "true").children(glyph), label)
 						}),
+					),
 					),
 					options.actions,
 				),

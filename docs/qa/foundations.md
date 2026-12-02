@@ -130,3 +130,16 @@ Tests: `test/browser/overlays.browser.ts` (swipe dismisses, short drag springs b
 | --- | --- | --- |
 | Click with clipboard permission | Clipboard held the value; “Copied” appeared beside the button and pushed the row | The button's label turns into a check and “Copied” in place, at a fixed width; a hidden status announces it; it reverts after 1.6s |
 | Clipboard refused | “Select the text to copy it.” | “Couldn't copy. Select the text and copy it.” in the danger color |
+
+## tabs
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Eight tabs in a 22rem box at 390px | Tabs wrapped onto two or three rows | One row that scrolls sideways (scrollbar hidden) and fades at whichever edge hides more tabs. `src/kit/Tabs.ts` `scroller` |
+| Open on a tab past the edge (“Secrets”) | Would sit off screen | `FollowSelected` mount scrolls the selected tab into view on mount and whenever the value changes |
+| End / Home / arrows | Focus moves; the focused tab scrolls into view; Enter selects | — |
+| Focus ring on a tab inside the scroller | Clipped top and bottom | 3px padding inside the scroller, offset by a negative margin |
+| Touch | 32px tabs | 40px on coarse pointers |
+| `keepMounted` Settings tab: type a name, switch, come back | Name kept, Overview shows it | — |
+
+Tests: `test/browser/tabs-overflow.browser.ts`. Example: `tabs/overflow.ts`.
