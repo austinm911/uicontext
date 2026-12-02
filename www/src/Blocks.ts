@@ -14,7 +14,9 @@ const previews = {
 	dashboard: Component.lazy("DashboardPreview", () => import("./block-previews/Dashboard.ts").then((m) => m.DashboardPreview)),
 	"agent-workspace": Component.lazy("AgentWorkspacePreview", () => import("./block-previews/AgentWorkspace.ts").then((m) => m.AgentWorkspacePreview)),
 	"assistant-panel": Component.lazy("WorkflowAssistant", () => import("./examples/assistant-panel.ts").then((m) => m.WorkflowAssistant)),
-} as const
+	"sign-in": Component.lazy("SignInPreview", () => import("./block-previews/saas/SignIn.ts").then((m) => m.SignInPreview)),
+	"sign-in-split": Component.lazy("SignInSplitPreview", () => import("./block-previews/saas/SignIn.ts").then((m) => m.SignInSplitPreview)),
+} as const satisfies Record<BlockSlug, unknown>
 
 export const preloadBlockDemo = (slug: BlockSlug): Promise<void> => previews[slug].preload()
 
@@ -28,26 +30,27 @@ const BlockDemo = <M>(h: Html.H<M>, slug: BlockSlug): View.Content<M> => {
 	})
 }
 
-const File = Schema.Literals(["block", "layout"])
-const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, ChoseFile: { file: File } })
+const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, ChoseFile: { file: Schema.String } })
 const slugFile = (source: string) => source.slice(source.lastIndexOf("/") + 1)
 
 export const Blocks = Html.component({
 	name: "Blocks",
 	props: Schema.Struct({ slug: BlockSlug }),
-	model: Schema.Struct({ mode: BlockMode, file: File }),
+	/** the source file shown, or null for the block's own */
+	model: Schema.Struct({ mode: BlockMode, file: Schema.NullOr(Schema.String) }),
 	message: Message,
 	restore: false,
 }).make({
-	init: () => ({ mode: "Preview", file: "block" }),
+	init: () => ({ mode: "Preview", file: null }),
 	update: {
 		ChangedMode: ($, { mode }) => $.evolve({ mode }),
 		ChoseFile: ($, { file }) => $.evolve({ file }),
 	},
 	view: (h, { mode, file }) => {
 		const { slug } = h.props
-		const { title, description, source, uses } = blocks[slug]
-		const files = { block: source, layout: "src/blocks/WorkspaceFrame.ts" }
+		const { title, description, source, files: extra, uses } = blocks[slug]
+		const files: ReadonlyArray<string> = [source, ...extra]
+		const shown = file !== null && files.includes(file) ? file : source
 		return h.div.attr("class", "blocks-shell block-detail").children(
 			BlockDetailHeader(h, { slug, title, description }),
 			BlockTabs(h, {
@@ -56,12 +59,12 @@ export const Blocks = Html.component({
 				actions: FullBlockPreview(h, slug),
 				preview: h.div.attr("class", "block-demo").children(BlockDemo(h, slug)),
 				source: () => h.div.attr("class", "block-code-pane").children(
-					h.div.attrs({ role: "group", "aria-label": "Source files", class: "block-buttons block-files" }).children(
-						File.literals.map((option) => h.button.key(option)
-							.attrs({ type: "button", "aria-pressed": String(file === option) })
-							.on("click", Message.ChoseFile({ file: option })).children(slugFile(files[option]))),
+					files.length > 1 && h.div.attrs({ role: "group", "aria-label": "Source files", class: "block-buttons block-files" }).children(
+						files.map((option) => h.button.key(option)
+							.attrs({ type: "button", "aria-pressed": String(shown === option) })
+							.on("click", Message.ChoseFile({ file: option })).children(slugFile(option))),
 					),
-					BlockSource(h, { key: files[file], props: { path: files[file] } }),
+					BlockSource(h, { key: shown, props: { path: shown } }),
 				),
 			}),
 			h.div.attr("class", "block-components").children(
