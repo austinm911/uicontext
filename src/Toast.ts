@@ -238,7 +238,7 @@ export const ToastPreview = <M>(
 		readonly toasts: ReadonlyArray<ToastPreviewItem>
 	},
 ) =>
-	h.div.attrs({ "aria-hidden": "true", inert: "", ...sx(styles.stillStack) }).children(
+	h.div.attrs({ "aria-hidden": "true", inert: "", "data-still": "", ...sx(styles.stillStack) }).children(
 		options.toasts.map((toast) => {
 			const variant = toast.variant ?? "neutral"
 			return h.div

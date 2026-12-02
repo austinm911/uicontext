@@ -272,7 +272,7 @@ export const ControlPreview = Html.component({
 						children: [ShareContent(h)],
 					}),
 					// the popover as it looks open, drawn in place while it's closed; the button opens the real one
-					!model.popover && h.div.attrs({ inert: "", "aria-hidden": "true", ...sx(tokenStyles.surface) }).children(ShareContent(h)),
+					!model.popover && h.div.attrs({ inert: "", "aria-hidden": "true", "data-still": "", ...sx(tokenStyles.surface) }).children(ShareContent(h)),
 				)
 			case "picker":
 				return h.div.attrs(sx(tokenStyles.overlayStage)).children(
@@ -288,7 +288,7 @@ export const ControlPreview = Html.component({
 						onEmit: { Picked: ({ value }) => Message.PickedStatus({ value }) },
 					}),
 					// its list as it looks open, drawn in place; the button above opens the real one
-					h.div.attrs({ inert: "", "aria-hidden": "true", ...sx(tokenStyles.surface, tokenStyles.list) }).children(
+					h.div.attrs({ inert: "", "aria-hidden": "true", "data-still": "", ...sx(tokenStyles.surface, tokenStyles.list) }).children(
 						h.div.attrs(sx(tokenStyles.listFilter)).children("Change status…"),
 						statuses.map(({ value, label, glyph }) =>
 							h.div.key(value).attrs(sx(tokenStyles.option, value === model.status && tokenStyles.optionActive)).children(

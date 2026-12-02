@@ -466,7 +466,7 @@ export const MenuPreview = <M>(
 	const shortcut = (keys: string | undefined) => keys !== undefined && h.kbd.attrs(sx(styles.shortcut)).children(formatKeys(keys))
 	const highlight = (value: string) => (value === options.highlighted ? { "data-highlighted": "" } : {})
 	return h.div
-		.attrs({ "aria-hidden": "true", inert: "", ...sx(styles.popup, styles.still) })
+		.attrs({ "aria-hidden": "true", inert: "", "data-still": "", ...sx(styles.popup, styles.still) })
 		.children(
 			...options.entries.flatMap((entry, index) => {
 				switch (entry._tag) {
