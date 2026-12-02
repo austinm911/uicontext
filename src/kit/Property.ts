@@ -129,7 +129,7 @@ export const kindLabel: Record<PropertyKind, string> = {
 /** A column's width by its field's kind, in pixels, until the view says otherwise. */
 export const kindWidth: Record<PropertyKind, number> = {
 	text: 220,
-	number: 110,
+	number: 132,
 	date: 130,
 	select: 150,
 	multiSelect: 200,
@@ -138,7 +138,7 @@ export const kindWidth: Record<PropertyKind, number> = {
 	url: 200,
 	email: 210,
 	phone: 150,
-	rating: 120,
+	rating: 132,
 	attachment: 200,
 	relation: 200,
 	rollup: 120,

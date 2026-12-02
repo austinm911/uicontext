@@ -1254,7 +1254,7 @@ export const List = Html.component({
 		const multi = editingProperty !== undefined && picksMany(editingProperty)
 		const bulk = model.targets.length
 		const menuItems: ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked?: boolean }> = [
-			...(menuOpen && !multi && editingProperty.kind !== "rating" && (!isEmpty(editingValue) || bulk > 1)
+			...(menuOpen && !multi && editingProperty.kind !== "rating" && editingProperty.empty !== undefined && (!isEmpty(editingValue) || bulk > 1)
 				? [{ value: NONE, label: editingProperty.empty ?? `No ${editingProperty.label.toLowerCase()}` }]
 				: []),
 			...menuOptions.map((o) => ({

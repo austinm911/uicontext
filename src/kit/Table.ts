@@ -1721,7 +1721,7 @@ export const Table = Html.component({
 					? String(typeof editingValue === "number" ? editingValue : 0) === choice
 					: editingValue === choice
 		const menuItems: ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked?: boolean }> = [
-			...(menuOpen && !multi && !rating && !isEmpty(editingValue)
+			...(menuOpen && !multi && !rating && editingProperty.empty !== undefined && !isEmpty(editingValue)
 				? [{ value: NONE, label: editingProperty.empty ?? `No ${editingProperty.label.toLowerCase()}` }]
 				: []),
 			...menuOptions.map((o) => ({ value: o.value, label: o.label, checked: isChosen(o.value) })),
