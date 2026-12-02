@@ -6,7 +6,7 @@ import {
 	type AssistantSettings, type ChannelApproval, type ChannelDetail, type ChannelInfo, ChannelNotFound, me, type Post, scout,
 	TeamRefused, type ThreadDetail,
 } from "../domain/Team.ts"
-import { afterDecision, replyTo, seedApprovals, seedChannels, seedMessages, seedSettings, seedThreads } from "./seed.ts"
+import { actionFor, afterDecision, replyTo, seedApprovals, seedChannels, seedMessages, seedSettings, seedThreads } from "./seed.ts"
 
 // Every read and write the team assistant makes goes through this service: the team's channels and
 // threads, Scout's replies, its approvals and its settings. Queries and Commands capture it; no page
@@ -38,7 +38,8 @@ export class Team extends Context.Service<Team, {
 	static readonly sample = Layer.effect(Team, Effect.gen(function* () {
 		const messages = yield* Ref.make(seedMessages)
 		const threads = yield* Ref.make(seedThreads)
-		const approvals = yield* Ref.make(seedApprovals)
+		// each approval with where it lives: a thread's is answered in the thread, with what Scout says then
+		const approvals = yield* Ref.make<ReadonlyArray<ChannelApproval & { readonly channel: string; readonly thread?: string; readonly done?: string; readonly declined?: string }>>(seedApprovals)
 		const settings = yield* Ref.make(seedSettings)
 		const dismissed = yield* Ref.make<ReadonlySet<string>>(new Set())
 		const next = yield* Ref.make<Readonly<Record<string, number>>>({})
@@ -62,7 +63,7 @@ export class Team extends Context.Service<Team, {
 				return {
 					channel,
 					messages: ((yield* Ref.get(messages))[id] ?? []).filter((m) => !hidden.has(m.id)),
-					approvals: (yield* Ref.get(approvals)).filter((a) => a.channel === id).map(({ channel: _, ...approval }): ChannelApproval => approval),
+					approvals: (yield* Ref.get(approvals)).filter((a) => a.channel === id).map(({ channel: _, thread: _thread, done: _done, declined: _declined, ...approval }): ChannelApproval => approval),
 					next: (yield* Ref.get(next))[id] ?? 1,
 				}
 			})),
@@ -92,15 +93,34 @@ export class Team extends Context.Service<Team, {
 			})),
 			reply: ({ channel, parent, id, body, at }) => roundTrip(Effect.gen(function* () {
 				yield* info(channel)
-				yield* Ref.update(threads, (all) => ({ ...all, [parent]: [...(all[parent] ?? []), { id, actor: me, at, body }] }))
-				yield* Ref.update(messages, (all) => ({ ...all, [channel]: (all[channel] ?? []).map((m) => m.id !== parent ? m : {
-					...m,
-					replies: {
-						count: (m.replies?.count ?? 0) + 1,
-						participants: [...(m.replies?.participants ?? []).filter((a) => a.id !== me.id), me],
-						lastAt: at,
-					},
-				}) }))
+				const inThread = (message: ChannelMessage) => Effect.all([
+					Ref.update(threads, (all) => ({ ...all, [parent]: [...(all[parent] ?? []), message] })),
+					Ref.update(messages, (all) => ({ ...all, [channel]: (all[channel] ?? []).map((m) => m.id !== parent ? m : {
+						...m,
+						replies: {
+							count: (m.replies?.count ?? 0) + 1,
+							participants: [...(m.replies?.participants ?? []).filter((a) => a.id !== message.actor.id), message.actor],
+							lastAt: message.at,
+						},
+					}) })),
+				], { discard: true })
+				yield* inThread({ id, actor: me, at, body })
+				// mentioned in a thread, Scout answers there: a change waits for approval, anything else gets a reply
+				const current = yield* Ref.get(settings)
+				if (!new RegExp(`@${current.name}\\b`, "iu").test(body)) return
+				const answer = `${id}-scout`
+				const action = actionFor(body, answer)
+				if (action === undefined) {
+					yield* inThread({ id: answer, actor: scout, onBehalfOf: me, at, body: replyTo(body, channel) })
+					return
+				}
+				// with "Ask before changing issues" off, Scout just does it
+				if (!current.askBeforeChanges) {
+					yield* inThread({ id: answer, actor: scout, onBehalfOf: me, at, status: { status: "succeeded", label: action.approval.title }, body: action.done })
+					return
+				}
+				yield* Ref.update(approvals, (all) => [...all, { ...action.approval, channel, thread: parent, done: action.done, declined: action.declined }])
+				yield* inThread({ id: answer, actor: scout, onBehalfOf: me, at, body: "" })
 			})),
 			react: ({ message, emoji, on }) => roundTrip(everywhere((m) => m.id === message
 				? { ...m, reactions: toggleReaction(m.reactions ?? [], emoji, on, me.name) } : m)),
@@ -112,7 +132,13 @@ export class Team extends Context.Service<Team, {
 				}
 				if (approval.state._tag !== "Pending") return yield* new TeamRefused({ reason: "Someone already answered this request." })
 				yield* Ref.update(approvals, (all) => all.map((a) => (a.message === message ? { ...a, state: { _tag: "Answered" as const, choice, actor: me, at } } : a)))
-				yield* append(approval.channel, afterDecision(choice === "approve", id, at))
+				if (approval.thread === undefined) return yield* append(approval.channel, afterDecision(choice === "approve", id, at))
+				// a thread's approval is answered in the thread
+				const approved = choice === "approve"
+				const after: ChannelMessage = approved
+					? { id, actor: scout, onBehalfOf: me, at, status: { status: "succeeded", label: approval.title }, body: approval.done ?? "Done." }
+					: { id, actor: scout, at, ephemeral: true, body: approval.declined ?? "Okay, I left it." }
+				yield* Ref.update(threads, (all) => ({ ...all, [approval.thread!]: [...(all[approval.thread!] ?? []), after] }))
 			})),
 			settings: roundTrip(Ref.get(settings)),
 			saveSettings: (changed) => roundTrip(Effect.gen(function* () {

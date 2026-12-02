@@ -72,10 +72,10 @@ export const seedMessages: Readonly<Record<string, ReadonlyArray<ChannelMessage>
 	],
 	payments: [
 		{ id: "p1", actor: ben, at: fresh("2026-11-30T08:15:00.000Z"), body: "Refund volume is back to normal after Friday's fix." },
-		{ id: "p2", actor: mira, at: fresh("2026-11-30T08:20:00.000Z"), body: "Nice. I'm pairing with design on the new invoice layout this afternoon." },
+		{ id: "p2", actor: mira, at: fresh("2026-11-30T08:20:00.000Z"), body: "Nice. I’m pairing with design on the new invoice layout next." },
 	],
 	general: [
-		{ id: "g1", actor: mira, at: fresh("2026-11-30T09:00:00.000Z"), body: "Morning all ☀️ Standup moves to 10:15 today." },
+		{ id: "g1", actor: mira, at: fresh("2026-11-30T09:00:00.000Z"), body: "Standup moves 15 minutes later from now on ☀️" },
 	],
 }
 
@@ -99,3 +99,41 @@ export const replyTo = (text: string, channel: string) =>
 		: /assign|owner|who/iu.test(text)
 			? "Ben is on call for Payments this week, and Mira owns invoices. I'd assign PAY-418 to Ben."
 			: `Done. I read the latest in #${channel}; nothing new needs routing right now.`
+
+/**
+ * What Scout does when it's asked in a thread to change an issue: "assign PAY-418 to Ben" becomes a
+ * request to approve, with what it'll say once someone answers. Undefined when the text asks for
+ * no change.
+ */
+export const actionFor = (text: string, id: string) => {
+	const issue = /\b([A-Z]{2,}-\d+)\b/u.exec(text)?.[1]
+	if (issue === undefined) return undefined
+	const person = [ben, mira, me].find((p) => new RegExp(`\\bto (@?${p.name.split(" ")[0]})\\b`, "iu").test(text))
+	if (/assign/iu.test(text) && person !== undefined) {
+		return {
+			approval: {
+				message: id, id: `assign-${issue}`, title: `Assign ${issue} to ${person.name}`, tool: "issues.update",
+				fields: [{ label: "Issue", value: issue }, { label: "Assignee", value: `Unassigned → ${person.name}` }],
+				digest: `issues.update:${issue}:assignee:${person.id}`,
+				choices: [{ id: "deny", label: "Deny", dismiss: true }, { id: "approve", label: "Approve", primary: true }],
+				state: { _tag: "Pending" as const },
+			},
+			done: `${issue} is assigned to ${person.name}.`,
+			declined: `Okay, I left ${issue} unassigned.`,
+		}
+	}
+	if (/\bclose\b/iu.test(text)) {
+		return {
+			approval: {
+				message: id, id: `close-${issue}`, title: `Close ${issue}`, tool: "issues.update",
+				fields: [{ label: "Issue", value: issue }, { label: "Status", value: "Open → Closed" }],
+				digest: `issues.update:${issue}:closed`,
+				choices: [{ id: "deny", label: "Deny", dismiss: true }, { id: "approve", label: "Approve", primary: true }],
+				state: { _tag: "Pending" as const },
+			},
+			done: `${issue} is closed.`,
+			declined: `Okay, ${issue} stays open.`,
+		}
+	}
+	return undefined
+}
