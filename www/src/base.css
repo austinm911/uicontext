@@ -644,7 +644,9 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .tk-comment { color: var(--tk-comment); font-style: italic; }
 .tk-punctuation { color: var(--tk-punctuation); }
 .code-card { position: relative; border: 1px solid var(--line); border-radius: .75rem; overflow: hidden; background: var(--code); }
-.code-card-copy { position: absolute; top: .375rem; right: .375rem; z-index: 1; }
+/* The copy button keeps the code background around it, so a long line scrolling under it on a
+   phone fades out instead of running into the icon. */
+.code-card-copy { position: absolute; top: .375rem; right: .375rem; z-index: 1; border-radius: .5rem; background: var(--code); box-shadow: -.75rem 0 .75rem -.125rem var(--code); }
 .code-card .code { padding-right: 2.5rem; }
 
 /* Install: package manager tabs and the command, with no lines inside. */
@@ -674,7 +676,7 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .api-table tr:last-child td { border-bottom: 0; }
 .api-table td:first-child { white-space: nowrap; }
 .api-table--props th:nth-child(2), .api-table--props td:nth-child(2) { width: 30%; }
-.api-table--props td:nth-child(3) { white-space: nowrap; }
+.api-table--props:not(.api-table--no-default) td:nth-child(3) { white-space: nowrap; }
 .api-table--actions td:first-child { width: 30%; }
 .api-name { color: var(--ink); font-size: .8125rem; font-weight: 500; }
 .api-required { margin-inline-start: .5rem; color: var(--faint); font-size: .6875rem; }
