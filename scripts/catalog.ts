@@ -5,7 +5,7 @@
 type CatalogEntry = readonly [title: string, description: string, ...sources: string[]]
 
 export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEntry>>>> = {
-	"Getting Started": {
+	App: {
 		"app-setup": [
 			"App Setup",
 			"The build and page setup an app needs: Vite with StyleX, a base stylesheet, TypeScript settings and the WebMCP polyfill for development.",
