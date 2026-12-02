@@ -153,7 +153,7 @@ const styles = stylex.create({
 	scroll: { overflowY: "auto" },
 	loading: { padding: space.xl },
 	form: { paddingBlock: space.xl, paddingInline: space.lg, backgroundColor: color.app },
-	formCard: { maxWidth: 620, marginInline: "auto", borderRadius: radius.lg, backgroundColor: color.panel, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	formCard: { width: "100%", maxWidth: 620, boxSizing: "border-box", marginInline: "auto", borderRadius: radius.lg, backgroundColor: color.panel, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
 	label: { display: { default: "inline", [stacked]: "none" } },
 })
 

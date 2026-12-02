@@ -1566,7 +1566,8 @@ export const FormView = Html.component({
 		const config = formOf(props)
 		const phase = phaseOf(model, props)
 		const base = `form-${slug(props.agentId ?? props.label)}`
-		const titleId = `${base}-title`
+		// "--": a field id is `${base}-<key>`, and the title field's key is "title"
+		const titleId = `${base}--heading`
 		const { shown: all, state } = questionsOf(props, model)
 		const validated = rulesFor(all).validate(state)
 		const errors = all.flatMap((a) => {

@@ -115,7 +115,11 @@ const TablesAgent = Agent.contract({
 
 export const TablesNoDeps = Html.component({
 	name: "Tables",
-	props: Schema.Struct({ route: Schema.optional(TablesRoute) }),
+	props: Schema.Struct({
+		route: Schema.optional(TablesRoute),
+		/** who is signed in, for the sidebar; the sample person when left out */
+		account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
+	}),
 	model: TablesModel,
 	message: TablesMessage,
 	queries: {
@@ -168,7 +172,7 @@ export const TablesNoDeps = Html.component({
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(TemplateFrame(h, {
 			app: { name: "Fieldnotes", mark: "F", href: home },
 			agentId: "tables-shell",
-			account: { name: crmMe.name, meta: "Customer CRM" },
+			account: h.props.account ?? { name: crmMe.name, meta: "Customer CRM" },
 			current: currentView === undefined ? table : `view:${currentView}`,
 			sections: [
 				{ label: "Tables", items: TableName.literals.map((name) => ({

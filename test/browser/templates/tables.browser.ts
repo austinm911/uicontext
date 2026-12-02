@@ -65,4 +65,23 @@ describe("database template", () => {
 		await userEvent.keyboard("{Enter}")
 		await until(() => text(root).includes("Atlas Freight"), "the new company is listed")
 	})
+
+	it("takes a form submission by its labelled fields, and lists the new company", async () => {
+		const root = start(TablesRoute.View({ params: { table: "companies", view: "intake" } }))
+		await until(() => text(root).includes("Tell us about your company"), "the form shows")
+		const labelled = (name: string) => {
+			const label = [...root.querySelectorAll("label")].find((l) => l.textContent?.startsWith(name))
+			const control = label === undefined ? null : document.getElementById(label.htmlFor)
+			if (!(control instanceof HTMLInputElement || control instanceof HTMLSelectElement)) throw new Error(`${name} labels no control`)
+			return control
+		}
+		await userEvent.type(labelled("Company name"), "Juniper Labs")
+		await userEvent.type(labelled("Website"), "juniper.example")
+		const industry = labelled("Industry") as HTMLSelectElement
+		await userEvent.selectOptions(industry, "Research")
+		await userEvent.click(await find(root, 'form button[type="submit"]'))
+		await until(() => text(root).includes("Response received"), "the form thanks the person")
+		;(await find<HTMLAnchorElement>(root, 'a[href="/tables/companies"]')).click()
+		await until(() => text(root).includes("Juniper Labs"), "the submitted company is listed")
+	})
 })
