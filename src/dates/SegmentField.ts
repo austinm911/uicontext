@@ -299,7 +299,8 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 			const edited = (next: Draft, buffer: string, options: { readonly announce?: boolean; readonly moveTo?: SegmentKind | null } = {}) => {
 				const value = valueOf(kind, next, hour12)
 				const count = filled(kinds, next)
-				const problem = value === null ? null : problemOf(kind, next, p)
+				// every part filled but no such day (Feb 30): say so at once
+				const problem = value === null ? (count === kinds.length && buffer === "" ? problemOf(kind, next, p) : null) : problemOf(kind, next, p)
 				const move = options.moveTo === undefined || options.moveTo === null ? null : options.moveTo
 				if (count === 0 && buffer === "") {
 					const step = $.evolve({ draft: null, base: null, buffer: "", problem: null })
