@@ -644,7 +644,8 @@ const KeepScrollOnMove = Mount.makeStream("Table.KeepScrollOnMove", {}, (viewpor
 				viewport.addEventListener(
 					"animationstart",
 					(event) => {
-						if (event.target !== viewport) return
+						// the edge fade's scroll-driven animation starts too; only the insertion one counts
+						if (event.target !== viewport || event.animationName !== inserted) return
 						if (viewport.scrollTop === top && viewport.scrollLeft === left) return
 						viewport.scrollTo({ top, left, behavior: "instant" })
 					},
@@ -659,6 +660,8 @@ const KeepScrollOnMove = Mount.makeStream("Table.KeepScrollOnMove", {}, (viewpor
 
 /** Starts again whenever the viewport is inserted into the document; see KeepScrollOnMove. */
 const inserted = stylex.keyframes({ from: { opacity: 1 }, to: { opacity: 1 } })
+// the grid's end fades while there are more columns past it, and stops fading once scrolled there
+const edgeFade = stylex.keyframes({ from: { maskPosition: "-32px 0" }, to: { maskPosition: "0 0" } })
 
 const RevealAddColumn = Mount.make(
 	"Table.RevealAddColumn",
@@ -966,8 +969,17 @@ const styles = stylex.create({
 		overflow: "auto",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
-		animationName: inserted,
-		animationDuration: "1ms",
+		// a fade 32px wide sits just past the right edge, so nothing fades until the grid scrolls
+		// sideways; the scroll timeline slides it in while columns remain to the right
+		maskImage: "linear-gradient(to right, black calc(100% - 32px), transparent)",
+		maskSize: "calc(100% + 32px) 100%",
+		maskRepeat: "no-repeat",
+		maskPosition: "0 0",
+		animationName: `${inserted}, ${edgeFade}`,
+		animationDuration: "1ms, auto",
+		animationTimingFunction: "linear",
+		animationFillMode: "none, both",
+		animationTimeline: "auto, scroll(self inline)",
 	},
 	table: {
 		tableLayout: "fixed",

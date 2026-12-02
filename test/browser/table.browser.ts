@@ -180,6 +180,22 @@ describe("K-TABLE in the browser", () => {
 		expect(output.textContent).toBe("p1:stage:run p1:stage:run")
 	})
 
+	it("fades its end while columns lie past it, and not once scrolled there", async () => {
+		const mounted = mount(Table, {
+			label: "Deals",
+			title: { label: "Deal" },
+			records: [{ id: "d1", title: "Northwind Freight", values: { a: "1", b: "2", c: "3", d: "4" } }],
+			fields: ["a", "b", "c", "d"].map((key) => ({ key, label: key.toUpperCase(), kind: "text" as const })),
+		}, { width: 320 })
+		dispose = mounted.dispose
+		const grid = await find<HTMLElement>(mounted.root, "[role=grid]")
+		const viewport = [...mounted.root.querySelectorAll<HTMLElement>("div")].find((d) => d.contains(grid) && getComputedStyle(d).overflowX === "auto")!
+		await until(() => viewport.scrollWidth > viewport.clientWidth, "the columns run past the frame")
+		await until(() => getComputedStyle(viewport).maskPosition.startsWith("-32px"), "the end fades")
+		viewport.scrollLeft = viewport.scrollWidth
+		await until(() => getComputedStyle(viewport).maskPosition.startsWith("0px"), "scrolled to the end, nothing fades")
+	})
+
 	it("choosing a row shows its actions without moving the rows", async () => {
 		const mounted = mount(Table, {
 			label: "Deals",

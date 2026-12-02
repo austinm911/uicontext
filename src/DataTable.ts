@@ -4,8 +4,23 @@ import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, space } from "./tokens.stylex.ts"
 
+// the table's end fades while more columns lie past it, and stops fading once scrolled there
+const edgeFade = stylex.keyframes({ from: { maskPosition: "-32px 0" }, to: { maskPosition: "0 0" } })
+
 const styles = stylex.create({
-	viewport: { minInlineSize: 0, maxInlineSize: "100%", overflowX: "auto" },
+	viewport: {
+		minInlineSize: 0,
+		maxInlineSize: "100%",
+		overflowX: "auto",
+		maskImage: "linear-gradient(to right, black calc(100% - 32px), transparent)",
+		maskSize: "calc(100% + 32px) 100%",
+		maskRepeat: "no-repeat",
+		maskPosition: "0 0",
+		animationName: edgeFade,
+		animationTimingFunction: "linear",
+		animationFillMode: "both",
+		animationTimeline: "scroll(self inline)",
+	},
 	table: { inlineSize: "100%", borderCollapse: "collapse", fontSize: font.base },
 	caption: {
 		textAlign: "start",
