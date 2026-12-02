@@ -571,7 +571,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,
-		width: { default: 28, "@media (pointer: coarse)": 40 },
+		width: { default: 28, "@media (pointer: coarse)": 32 },
 		height: { default: 28, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 1,
@@ -608,7 +608,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,
-		width: { default: 28, "@media (pointer: coarse)": 40 },
+		// 40px tall for a fingertip, but narrower, so a choice's name keeps room beside three of them
+		width: { default: 28, "@media (pointer: coarse)": 32 },
 		height: { default: 28, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
