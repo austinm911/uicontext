@@ -27,7 +27,8 @@ export type StreamStatus = "waiting" | "streaming" | "succeeded" | "stopped" | "
 const sweep = stylex.keyframes({ from: { backgroundPosition: "100% 0" }, to: { backgroundPosition: "-100% 0" } })
 
 const styles = stylex.create({
-	message: { display: "flex", flexDirection: "column", gap: space.sm },
+	// minWidth: a wide code block scrolls inside itself instead of widening the reply
+	message: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },
 	caret: {
 		display: "inline-block",
 		width: 6,
