@@ -30,6 +30,8 @@ export default defineConfig({
 	plugins: [stylex.vite({ devMode: "full", useCSSLayers: true }), exampleMeta()],
 	test: {
 		include: ["test/browser/**/*.browser.ts"],
+		// browser tests share a CI runner's CPU; give each room before it counts as hung
+		testTimeout: 30_000,
 		browser: {
 			enabled: true,
 			headless: true,

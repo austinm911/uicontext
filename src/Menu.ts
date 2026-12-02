@@ -214,7 +214,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.md,
 		width: "100%",
-		height: 32,
+		// rows a finger can hit on a touch screen
+		height: { default: 32, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.sm,

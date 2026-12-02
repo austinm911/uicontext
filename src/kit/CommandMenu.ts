@@ -56,6 +56,11 @@ export const CommandMenuProps = Schema.Struct({
 	trigger: Schema.optional(Schema.String),
 	/** this menu's id for agents, unique on the page */
 	agentId: Schema.optional(Schema.String),
+	/**
+	 * the ids of commands the person ran lately, latest first: listed under "Recent" when the menu
+	 * opens. The app keeps them, from `RequestedCommand`.
+	 */
+	recent: Schema.optional(Schema.Array(Schema.String)),
 })
 export type CommandMenuProps = typeof CommandMenuProps.Type
 
@@ -121,18 +126,146 @@ const groupOf = (commands: ReadonlyArray<CommandItem>, command: CommandItem): st
 
 const hasChildren = (commands: ReadonlyArray<CommandItem>, id: string) => commands.some((c) => c.parent === id)
 
-/** How well a command matches: 0 starts with the query, 1 a word does, 2 contains it; null misses. */
-const score = (haystack: string, label: string, query: string): number | null => {
-	const words = query
-		.toLowerCase()
-		.split(/\s+/u)
-		.filter((w) => w !== "")
-	if (words.length === 0) return 0
-	const text = haystack.toLowerCase()
-	if (!words.every((w) => text.includes(w))) return null
-	const name = label.toLowerCase()
-	if (name.startsWith(query.toLowerCase().trim())) return 0
-	return words.every((w) => name.split(/[\s›/-]+/u).some((part) => part.startsWith(w))) ? 1 : 2
+// --- matching ----------------------------------------------------------------------------------------
+
+/** Where a query matched in a text: how well (higher is better) and which characters, to highlight. */
+export interface FuzzyMatch {
+	readonly score: number
+	/** [start, end) ranges of the matched characters, in order */
+	readonly ranges: ReadonlyArray<readonly [number, number]>
+}
+
+// a word starts after a space or a separator, or at a capital after a lowercase letter
+const startsWord = (text: string, i: number) =>
+	i === 0 || /[\s›/_.:-]/u.test(text[i - 1]!) || (/\p{Ll}/u.test(text[i - 1]!) && /\p{Lu}/u.test(text[i]!))
+
+const rangesOf = (positions: ReadonlyArray<number>) =>
+	positions.reduce<Array<[number, number]>>((ranges, p) => {
+		const last = ranges.at(-1)
+		if (last !== undefined && last[1] === p) last[1] = p + 1
+		else ranges.push([p, p + 1])
+		return ranges
+	}, [])
+
+/**
+ * Places the letters of `word` from index `i` in `lower`, from `from` on: each one right after the
+ * previous (at `prev + 1`) or at the start of a word. The first placement that works, preferring to
+ * continue a run; null when none does.
+ */
+const align = (
+	text: string,
+	lower: string,
+	word: string,
+	i: number,
+	from: number,
+	prev: number,
+	// placements already tried and failed, as "letter:previous", so repeated letters stay cheap
+	failed: Set<string> = new Set(),
+): Array<number> | null => {
+	if (i === word.length) return []
+	if (failed.has(`${i}:${prev}`)) return null
+	const char = word[i]!
+	if (lower[prev + 1] === char && prev + 1 >= from) {
+		const rest = align(text, lower, word, i + 1, prev + 2, prev + 1, failed)
+		if (rest !== null) return [prev + 1, ...rest]
+	}
+	for (let at = lower.indexOf(char, from); at >= 0; at = lower.indexOf(char, at + 1)) {
+		if (at === prev + 1 || !startsWord(text, at)) continue
+		const rest = align(text, lower, word, i + 1, at + 1, at, failed)
+		if (rest !== null) return [at, ...rest]
+	}
+	failed.add(`${i}:${prev}`)
+	return null
+}
+
+/** One word against the text: as a whole word, a prefix, a substring, or its letters in order. */
+const matchWord = (text: string, lower: string, word: string): FuzzyMatch | null => {
+	// whole substrings first, preferring one that starts a word
+	let best: FuzzyMatch | null = null
+	for (let at = lower.indexOf(word); at >= 0; at = lower.indexOf(word, at + 1)) {
+		// a word anywhere counts the same, so ties keep the app's order; inside a word, earlier is better
+		const score = at === 0 ? 100 : startsWord(text, at) ? 85 : 60 - Math.min(at, 20) * 0.2
+		if (best === null || score > best.score) best = { score, ranges: [[at, at + word.length]] }
+	}
+	if (best !== null) return best
+	// then the letters in order, each starting a word or following the letter before it: "chst"
+	// finds Change status and "gtr" Go to roadmap; failing that, `loose` below
+	const positions = align(text, lower, word, 0, 0, -2)
+	if (positions === null) return loose(text, lower, word)
+	const starts = positions.filter((p) => startsWord(text, p)).length
+	const runs = positions.filter((p, i) => i > 0 && positions[i - 1] === p - 1).length
+	const spread = positions.at(-1)! - positions[0]! + 1 - positions.length
+	const score = 20 + starts * 6 + runs * 3 - Math.min(spread, 30) * 0.5
+	// never below 15, so a match at word starts outranks any loose one
+	return { score: Math.max(15, Math.min(score, 55)), ranges: rangesOf(positions) }
+}
+
+/**
+ * Last, the letters in order anywhere, inside words too: "asgn" finds Assign. Each letter takes its
+ * earliest place after the one before; it ranks below every match at word starts, and a spread-out
+ * match (letters far apart) ranks lowest, or not at all past three letters' room per letter.
+ */
+const loose = (text: string, lower: string, word: string): FuzzyMatch | null => {
+	const positions: Array<number> = []
+	let from = 0
+	for (const char of word) {
+		const at = lower.indexOf(char, from)
+		if (at < 0) return null
+		positions.push(at)
+		from = at + 1
+	}
+	const spread = positions.at(-1)! - positions[0]! + 1 - positions.length
+	if (spread > word.length * 3) return null
+	const runs = positions.filter((p, i) => i > 0 && positions[i - 1] === p - 1).length
+	const starts = positions.filter((p) => startsWord(text, p)).length
+	return { score: Math.max(1, Math.min(14, 6 + starts * 2 + runs - spread * 0.5)), ranges: rangesOf(positions) }
+}
+
+/**
+ * How well `query` matches `text`, ignoring case: every word of the query must match, as a substring
+ * or as its letters in order. Null when one doesn't.
+ */
+export const fuzzyMatch = (text: string, query: string): FuzzyMatch | null => {
+	const words = query.toLowerCase().split(/\s+/u).filter((w) => w !== "")
+	if (words.length === 0) return { score: 0, ranges: [] }
+	const lower = text.toLowerCase()
+	let score = 0
+	const ranges: Array<readonly [number, number]> = []
+	for (const word of words) {
+		const match = matchWord(text, lower, word)
+		if (match === null) return null
+		score += match.score
+		ranges.push(...match.ranges)
+	}
+	return { score: score / words.length, ranges: ranges.toSorted((a, b) => a[0] - b[0]) }
+}
+
+/**
+ * A command against the query: the label counts most, a keyword or the group less. Each word of the
+ * query may match any of them ("status done" finds "Change status › Done"), and only the label's
+ * characters are highlighted.
+ */
+const matchCommand = (label: string, keywords: ReadonlyArray<string>, group: string | null, query: string) => {
+	const words = query.toLowerCase().split(/\s+/u).filter((w) => w !== "")
+	if (words.length === 0) return { score: 0, ranges: [] }
+	const whole = fuzzyMatch(label, query)
+	let score = 0
+	const ranges: Array<readonly [number, number]> = []
+	for (const word of words) {
+		const inLabel = fuzzyMatch(label, word)
+		const inKeyword = keywords.reduce<number | null>((best, keyword) => {
+			const m = fuzzyMatch(keyword, word)
+			return m === null ? best : Math.max(best ?? 0, m.score - 15)
+		}, null)
+		const inGroup = group === null ? null : fuzzyMatch(group, word)
+		const options = [inLabel?.score ?? null, inKeyword, inGroup === null ? null : inGroup.score - 30].filter((s) => s !== null)
+		if (options.length === 0) return null
+		score += Math.max(...options)
+		if (inLabel !== null && inLabel.score >= Math.max(...options)) ranges.push(...inLabel.ranges)
+	}
+	// the whole query matching the label's start outranks words matched apart
+	const bonus = whole !== null && whole.ranges[0]?.[0] === 0 && whole.score >= 85 ? 10 : 0
+	return { score: score / words.length + bonus, ranges: ranges.toSorted((a, b) => a[0] - b[0]) }
 }
 
 export interface ShownCommand {
@@ -140,30 +273,61 @@ export interface ShownCommand {
 	/** its label with its pages, when found from above them */
 	readonly label: string
 	readonly group: string | null
+	/** the characters of `label` the query matched, to highlight */
+	readonly ranges?: ReadonlyArray<readonly [number, number]>
 }
 
-/** The commands the menu lists now: the page's, or every match from the top level. */
+/** The group recent commands are listed under, above the rest. */
+export const RECENT_GROUP = "Recent"
+const RECENT_LIMIT = 5
+
+/**
+ * The commands the menu lists now: the page's, or every match from the top level. With no query at
+ * the top level, the `recent` commands (ids, latest first) come first under "Recent", and aren't
+ * listed again below. While searching, the group with the best match comes first, and within a
+ * group the best match leads.
+ */
 export const shownCommands = (
 	commands: ReadonlyArray<CommandItem>,
 	page: ReadonlyArray<string>,
 	query: string,
+	recent: ReadonlyArray<string> = [],
 ): ReadonlyArray<ShownCommand> => {
 	const here = page.at(-1)
-	const searchAll = here === undefined && query.trim() !== ""
+	const searching = query.trim() !== ""
+	const searchAll = here === undefined && searching
+	if (here === undefined && !searching && recent.length > 0) {
+		const index = byId(commands)
+		const recentShown = [...new Set(recent)]
+			.flatMap((id) => {
+				const command = index.get(id)
+				return command === undefined || command.disabled !== undefined || hasChildren(commands, id)
+					? []
+					: [{ command, label: commandPath(commands, command), group: RECENT_GROUP }]
+			})
+			.slice(0, RECENT_LIMIT)
+		const taken = new Set(recentShown.map((s) => s.command.id))
+		const rest = shownCommands(commands, page, query).filter((s) => !taken.has(s.command.id))
+		return [...recentShown, ...rest]
+	}
 	const candidates = searchAll ? commands : commands.filter((c) => c.parent === here)
 	const scored = candidates.flatMap((command, order) => {
 		const label = searchAll && command.parent !== undefined ? commandPath(commands, command) : command.label
 		const group = searchAll ? groupOf(commands, command) : (command.group ?? null)
-		const s = score([label, ...(command.keywords ?? []), group ?? ""].join(" "), label, query)
-		return s === null ? [] : [{ command, label, group, s, order }]
+		const match = matchCommand(label, command.keywords ?? [], group, query)
+		return match === null ? [] : [{ command, label, group, ranges: match.ranges, s: match.score, order }]
 	})
-	// groups keep the order they first appear in; within one, the best match first
+	// with no query, groups keep the order they first appear in; while searching, the group with the
+	// best match leads
+	const best = new Map<string | null, number>()
+	for (const c of scored) best.set(c.group, Math.max(best.get(c.group) ?? -Infinity, c.s))
 	const groups = [...new Set(scored.map((c) => c.group))]
-	return groups.flatMap((group) =>
+	const ordered = searching ? groups.toSorted((a, b) => best.get(b)! - best.get(a)!) : groups
+	return ordered.flatMap((group) =>
 		scored
 			.filter((c) => c.group === group)
-			.toSorted((a, b) => a.s - b.s || a.order - b.order)
-			.map(({ command, label }) => ({ command, label, group })),
+			.toSorted((a, b) => b.s - a.s || a.order - b.order)
+			.map(({ command, label, ranges }) => ({ command, label, group, ...(searching ? { ranges } : {}) })),
 	)
 }
 
@@ -183,6 +347,20 @@ const MarkPlatform = Mount.make("CommandMenu.MarkPlatform", {}, (node: HTMLEleme
 		if (isApplePlatform()) node.dataset["apple"] = ""
 	}).pipe(Effect.as(Component.noop)),
 )
+
+/** A label with the characters the query matched in bold. */
+const Highlighted = <M>(h: Html.H<M>, label: string, ranges: ReadonlyArray<readonly [number, number]>) => {
+	const segments: Array<{ readonly text: string; readonly hit: boolean }> = []
+	let at = 0
+	for (const [start, end] of ranges) {
+		if (start < at) continue
+		if (start > at) segments.push({ text: label.slice(at, start), hit: false })
+		segments.push({ text: label.slice(start, end), hit: true })
+		at = end
+	}
+	if (at < label.length) segments.push({ text: label.slice(at), hit: false })
+	return segments.map(({ text, hit }) => (hit ? h.mark.attrs(sx(styles.mark)) : h.span).children(text))
+}
 
 const Input = Html.ref("CommandMenu.input", "input")
 const Option = Html.ref("CommandMenu.option", "div")
@@ -216,8 +394,8 @@ const CommandMenuAgent = Agent.contract({
 		}),
 		from: (model, props) => {
 			const shown = model.open
-				? shownCommands(props.commands, model.page, model.query)
-				: shownCommands(props.commands, [], "")
+				? shownCommands(props.commands, model.page, model.query, props.recent)
+				: shownCommands(props.commands, [], "", props.recent)
 			return {
 				open: model.open,
 				context: props.context ?? null,
@@ -259,10 +437,16 @@ const CommandMenuAgent = Agent.contract({
 
 // --- styles ------------------------------------------------------------------------------------------
 
+const sweep = stylex.keyframes({ from: { backgroundPosition: "-40% 0" }, to: { backgroundPosition: "140% 0" } })
+
 const styles = stylex.create({
 	dialog: {
-		width: "min(92vw, 640px)",
-		marginTop: "12vh",
+		// near the top on a phone, so its keyboard doesn't cover the results
+		marginTop: { default: "12vh", "@media (max-width: 640px)": 8 },
+		// a phone shows other dialogs as a sheet from the bottom; this one stays a card at the top
+		marginInline: { default: null, "@media (max-width: 640px)": 8 },
+		width: { default: "min(92vw, 640px)", "@media (max-width: 640px)": "auto" },
+		borderRadius: radius.lg,
 		marginBottom: "auto",
 		maxHeight: "min(70vh, 560px)",
 		overflow: "hidden",
@@ -334,7 +518,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		minHeight: 36,
+		minHeight: { default: 36, "@media (pointer: coarse)": 44 },
 		paddingInline: space.md,
 		borderRadius: radius.sm,
 		color: color.fg,
@@ -366,6 +550,21 @@ const styles = stylex.create({
 		fontWeight: 500,
 	},
 	more: { color: color.faint },
+	// the letters the query matched, in the label's own color but heavier
+	mark: { backgroundColor: "transparent", color: "inherit", fontWeight: 600 },
+	progress: {
+		height: 2,
+		marginInline: `calc(-1 * ${space.lg})`,
+		marginBlockEnd: -1,
+		backgroundImage: `linear-gradient(90deg, transparent, ${color.focusRing}, transparent)`,
+		backgroundSize: "40% 100%",
+		backgroundRepeat: "no-repeat",
+		animationName: { default: sweep, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "1.1s",
+		animationIterationCount: "infinite",
+		animationTimingFunction: "ease-in-out",
+	},
+	statusMore: { paddingBlock: space.md, fontSize: font.xs },
 	status: {
 		paddingInline: space.md,
 		paddingBlock: space.lg,
@@ -374,7 +573,8 @@ const styles = stylex.create({
 		textAlign: "center",
 	},
 	footer: {
-		display: "flex",
+		// key hints mean nothing to a finger
+		display: { default: "flex", "@media (pointer: coarse)": "none" },
 		alignItems: "center",
 		gap: space.lg,
 		paddingInline: space.lg,
@@ -442,6 +642,21 @@ const planRun = (commands: ReadonlyArray<CommandItem>, page: ReadonlyArray<strin
 	return { _tag: "Page", page: next, active: enabledShown(shownCommands(commands, next, ""))[0]?.command.id ?? null }
 }
 
+const shownFor = (props: CommandMenuProps, page: ReadonlyArray<string>, query: string) =>
+	shownCommands(props.commands, page, query, props.recent)
+
+/**
+ * The highlighted command: the one the person moved to while it's still listed, else the first that
+ * can run. Results the app adds while someone types can push the old one out of the list.
+ */
+const activeIn = (shown: ReadonlyArray<ShownCommand>, active: string | null) => {
+	const enabled = enabledShown(shown)
+	return enabled.some((s) => s.command.id === active) ? active : (enabled[0]?.command.id ?? null)
+}
+
+/** How far PageUp and PageDown move. */
+const PAGE_STEP = 8
+
 export const CommandMenu = Html.component({
 	name: "CommandMenu",
 	props: CommandMenuProps,
@@ -465,7 +680,7 @@ export const CommandMenu = Html.component({
 	update: {
 		PressedOpenShortcut: ($) => {
 			if ($.model.open) return $.evolve(closed).emit(CommandMenuEvents.Closed())
-			const first = enabledShown(shownCommands($.props.commands, [], ""))[0]
+			const first = enabledShown(shownFor($.props, [], ""))[0]
 			return $.evolve({ ...closed, open: true, active: first?.command.id ?? null })
 				.emit(CommandMenuEvents.Opened())
 				.run(HtmlCommand.focus(Input, silent))
@@ -473,24 +688,26 @@ export const CommandMenu = Html.component({
 		CancelledDialog: ($) => {
 			if ($.model.page.length > 0) {
 				const page = $.model.page.slice(0, -1)
-				const first = enabledShown(shownCommands($.props.commands, page, ""))[0]
+				const first = enabledShown(shownFor($.props, page, ""))[0]
 				return $.evolve({ page, query: "", active: first?.command.id ?? null })
 			}
 			return $.evolve(closed).emit(CommandMenuEvents.Closed())
 		},
 		ClickedBack: ($) => {
 			const page = $.model.page.slice(0, -1)
-			const first = enabledShown(shownCommands($.props.commands, page, ""))[0]
+			const first = enabledShown(shownFor($.props, page, ""))[0]
 			return $.evolve({ page, query: "", active: first?.command.id ?? null }).run(HtmlCommand.focus(Input, silent))
 		},
 		UpdatedQuery: ($, { query }) => {
-			const first = enabledShown(shownCommands($.props.commands, $.model.page, query))[0]
+			const first = enabledShown(shownFor($.props, $.model.page, query))[0]
 			return $.evolve({ query, active: first?.command.id ?? null }).emit(CommandMenuEvents.Searched({ query }))
 		},
 		HoveredCommand: ($, { id }) => ($.model.active === id ? $.model : $.evolve({ active: id })),
 		PressedKey: ($, { key }) => {
-			const shown = enabledShown(shownCommands($.props.commands, $.model.page, $.model.query))
-			const index = shown.findIndex((s) => s.command.id === $.model.active)
+			const listed = shownFor($.props, $.model.page, $.model.query)
+			const shown = enabledShown(listed)
+			const active = activeIn(listed, $.model.active)
+			const index = shown.findIndex((s) => s.command.id === active)
 			const move = (to: ShownCommand | undefined) =>
 				to === undefined
 					? $.model
@@ -502,14 +719,19 @@ export const CommandMenu = Html.component({
 					return move(shown[(index + 1) % shown.length])
 				case "ArrowUp":
 					return move(shown[(index - 1 + shown.length) % shown.length])
+				// a page at a time, stopping at the ends rather than wrapping
+				case "PageDown":
+					return move(shown[Math.min(shown.length - 1, index + PAGE_STEP)])
+				case "PageUp":
+					return move(shown[Math.max(0, index - PAGE_STEP)])
 				case "Enter": {
-					if ($.model.active === null) return $.model
-					const plan = planRun($.props.commands, $.model.page, $.model.active)
+					if (active === null) return $.model
+					const plan = planRun($.props.commands, $.model.page, active)
 					if (plan._tag === "Skip") return $.model
 					return plan._tag === "Page"
 						? $.evolve({ page: plan.page, query: "", active: plan.active })
 						: $.evolve(closed)
-								.emit(CommandMenuEvents.RequestedCommand({ id: $.model.active }))
+								.emit(CommandMenuEvents.RequestedCommand({ id: active }))
 								.emit(CommandMenuEvents.Closed())
 				}
 				case "Backspace":
@@ -517,7 +739,7 @@ export const CommandMenu = Html.component({
 						? $.evolve({
 								page: $.model.page.slice(0, -1),
 								active:
-									enabledShown(shownCommands($.props.commands, $.model.page.slice(0, -1), ""))[0]?.command.id ?? null,
+									enabledShown(shownFor($.props, $.model.page.slice(0, -1), ""))[0]?.command.id ?? null,
 							})
 						: $.model
 				default:
@@ -537,7 +759,9 @@ export const CommandMenu = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const shown = shownCommands(props.commands, model.page, model.query)
+		const shown = shownCommands(props.commands, model.page, model.query, props.recent)
+		const activeId = activeIn(shown, model.active)
+		const loading = props.loading === true
 		const listId = h.id("list")
 		const optionId = (id: string) => h.id("option", id)
 		const pages = model.page.map((id) => props.commands.find((c) => c.id === id)?.label ?? id)
@@ -577,7 +801,7 @@ export const CommandMenu = Html.component({
 										"aria-expanded": "true",
 										"aria-controls": listId,
 										"aria-autocomplete": "list",
-										"aria-activedescendant": model.active === null ? undefined : optionId(model.active),
+										"aria-activedescendant": activeId === null ? undefined : optionId(activeId),
 										...sx(styles.input),
 									})
 									.value(model.query)
@@ -586,7 +810,7 @@ export const CommandMenu = Html.component({
 										"keydown",
 										({ key, composing }) =>
 											!composing && (
-												key === "ArrowDown" || key === "ArrowUp" || key === "Enter" ||
+												key === "ArrowDown" || key === "ArrowUp" || key === "PageDown" || key === "PageUp" || key === "Enter" ||
 												(key === "Backspace" && model.query === "" && model.page.length > 0)
 											)
 												? CommandMenuMessage.PressedKey({ key })
@@ -594,9 +818,17 @@ export const CommandMenu = Html.component({
 										// Only Backspace used to leave a page cancels native deletion.
 										{ preventDefault: true },
 									),
+								// a thin bar under the input while the app looks for more results
+								loading && h.div.attrs({ "aria-hidden": "true", ...sx(styles.progress) }),
 							),
 							h.div
-								.attrs({ id: listId, role: "listbox", "aria-label": props.label ?? "Commands", ...sx(styles.list) })
+								.attrs({
+									id: listId,
+									role: "listbox",
+									"aria-label": props.label ?? "Commands",
+									"aria-busy": loading ? "true" : undefined,
+									...sx(styles.list),
+								})
 								.children(
 									...groups.map((group) => {
 										const groupId = h.id("group", group ?? "none")
@@ -610,8 +842,8 @@ export const CommandMenu = Html.component({
 											.children(
 												group !== null &&
 													h.div.attrs({ id: groupId, role: "presentation", ...sx(styles.groupLabel) }).children(group),
-												...rows.map(({ command, label }) => {
-													const active = model.active === command.id
+												...rows.map(({ command, label, ranges }) => {
+													const active = activeId === command.id
 													const opens = hasChildren(props.commands, command.id)
 													return h.div
 														.key(command.id)
@@ -633,7 +865,7 @@ export const CommandMenu = Html.component({
 														.on("click", CommandMenuMessage.ClickedCommand({ id: command.id }))
 														.children(
 															command.glyph !== undefined && GlyphView(h, command.glyph),
-															h.span.attrs(sx(styles.optionLabel)).children(label),
+															h.span.attrs(sx(styles.optionLabel)).children(...Highlighted(h, label, ranges ?? [])),
 															command.disabled !== undefined &&
 																h.span.attrs(sx(styles.reason)).children(command.disabled),
 															command.hint !== undefined && h.span.attrs(sx(styles.hint)).children(command.hint),
@@ -649,11 +881,24 @@ export const CommandMenu = Html.component({
 									shown.length === 0 &&
 										h.div
 											.attrs(sx(styles.status))
-											.children(props.loading === true ? "Searching…" : `No commands match “${model.query}”`),
+											.children(
+												loading
+													? "Searching…"
+													: model.query.trim() === ""
+														? "Nothing here yet."
+														: `No commands match “${model.query.trim()}”. Try fewer letters.`,
+											),
+									shown.length > 0 && loading && h.div.attrs(sx(styles.status, styles.statusMore)).children("Searching for more…"),
 								),
 							h.div
 								.attrs({ role: "status", ...sx(styles.sr) })
-								.children(shown.length === 1 ? "1 command" : `${shown.length} commands`),
+								.children(
+									loading && shown.length === 0
+										? "Searching…"
+										: shown.length === 1
+											? "1 command"
+											: `${shown.length} commands`,
+								),
 							h.div
 								.attrs({ "aria-hidden": "true", ...sx(styles.footer) })
 								.children(
@@ -671,19 +916,21 @@ export const CommandMenu = Html.component({
 				.attrs({
 					type: "button",
 					"aria-haspopup": "dialog",
-					"aria-keyshortcuts": "Control+K Meta+K",
+					// only promise the shortcut when it opens this menu
+					"aria-keyshortcuts": props.shortcut === false ? undefined : "Control+K Meta+K",
 					...sx(styles.trigger, stylex.defaultMarker()),
 				})
 				.on("click", CommandMenuMessage.PressedOpenShortcut())
 				.onMount(MarkPlatform({}))
 				.children(
 					h.span.attrs(sx(styles.optionLabel)).children(props.trigger),
-					h.span
-						.attrs({ "aria-hidden": "true", ...sx(styles.kbds) })
-						.children(
-							h.kbd.attrs(sx(styles.kbd, styles.keyOther)).children("Ctrl K"),
-							h.kbd.attrs(sx(styles.kbd, styles.keyApple)).children("⌘K"),
-						),
+					props.shortcut !== false &&
+						h.span
+							.attrs({ "aria-hidden": "true", ...sx(styles.kbds) })
+							.children(
+								h.kbd.attrs(sx(styles.kbd, styles.keyOther)).children("Ctrl K"),
+								h.kbd.attrs(sx(styles.kbd, styles.keyApple)).children("⌘K"),
+							),
 				),
 			dialog,
 		)

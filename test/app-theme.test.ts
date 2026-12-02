@@ -12,7 +12,8 @@ describe("createAppTheme", () => {
 		expect(theme.vars[property(color.focusRing)]).toBe("light-dark(#47730e, #b9e65f)")
 		expect(theme.issues).toEqual([])
 		expect(theme.scheme).toBe("system")
-		expect(theme.style).toContain("color-scheme: light dark")
+		// "system" leaves the scheme to the page, so the person's pick on <html> shows
+		expect(theme.style).not.toContain("color-scheme")
 	})
 
 	it("writes any other token group the app names, and keeps the rest", () => {

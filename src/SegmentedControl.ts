@@ -42,8 +42,8 @@ const styles = stylex.create({
 		maxInlineSize: "100%",
 	},
 	full: { display: "grid", inlineSize: "100%" },
-	md: { height: 32 },
-	sm: { height: 28 },
+	md: { height: { default: 32, "@media (pointer: coarse)": 40 } },
+	sm: { height: { default: 28, "@media (pointer: coarse)": 36 } },
 	indicator: {
 		position: "absolute",
 		zIndex: -1,
@@ -72,13 +72,13 @@ const styles = stylex.create({
 		borderWidth: 0,
 		borderRadius: radius.sm,
 		backgroundColor: "transparent",
-		color: { default: color.muted, ":hover:not(:disabled)": color.fg, ":is([data-checked])": color.fg },
+		color: { default: color.muted, ":hover:not(:disabled, [data-readonly])": color.fg, ":is([data-checked])": color.fg },
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		fontWeight: 500,
 		lineHeight: 1,
 		whiteSpace: "nowrap",
-		cursor: { default: "pointer", ":disabled": "not-allowed" },
+		cursor: { default: "pointer", ":disabled": "not-allowed", ":is([data-readonly])": "default" },
 		opacity: { default: 1, ":disabled": 0.5 },
 		transitionProperty: "color",
 		transitionDuration: motion.fast,
@@ -140,6 +140,8 @@ export interface SegmentedControlOptions<M> {
 	readonly fullWidth?: boolean
 	/** No segment can be picked. */
 	readonly disabled?: boolean
+	/** Shows the pick and stays focusable, but no segment can be picked. */
+	readonly readOnly?: boolean
 	/** the form field: the picked value submits under `name` */
 	readonly name?: string
 	/** a FormField's attributes (with `group: true`): its label names the control */
@@ -159,6 +161,7 @@ export const SegmentedControl = <M>(h: Html.H<M>, options: SegmentedControlOptio
 			value: options.value,
 			items: segments.map((segment) => ({ value: segment.value, disabled: segment.disabled === true })),
 			disabled: options.disabled === true,
+			readOnly: options.readOnly === true,
 			...(options.name === undefined ? {} : { name: options.name }),
 		},
 		onEmit: { Picked: ({ value }) => options.onPick(value) },
@@ -182,7 +185,7 @@ export const SegmentedControl = <M>(h: Html.H<M>, options: SegmentedControlOptio
 					...segments.map((segment) =>
 						radioGroup
 							.radio({ element: h.button, value: segment.value })
-							.attrs(sx(styles.segment, size === "sm" && styles.segmentSm))
+							.attrs({ title: segment.label, ...sx(styles.segment, size === "sm" && styles.segmentSm) })
 							.children(
 								segment.icon !== undefined &&
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(segment.icon),

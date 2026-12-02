@@ -1,8 +1,8 @@
-import type { View } from "@effect/ui"
+import { Component, Mount, type View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import { ToastProvider, type ToastItem } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema, Stream } from "effect"
 import { buttonStyle } from "./Button.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
@@ -12,7 +12,8 @@ import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 // out politely, without interrupting, and never takes focus. The timer pauses while the pointer is
 // on the stack or focus is in it, and F6 moves focus to the stack and back. The stack sits in the top
 // layer and raises itself over a Dialog or Sheet that opens later, so a toast stays visible and its
-// action stays pressable while a modal is open.
+// action stays pressable while a modal is open. A swipe sideways dismisses a toast, on a touch screen
+// or with a mouse.
 //
 // Render the Toaster once, around the app's body. Any component inside it posts a toast by sending to
 // the provider:
@@ -109,9 +110,13 @@ const styles = stylex.create({
 			":is([data-ending-style])": "0 6px",
 		},
 		scale: { default: 1, ":is([data-ending-style])": 0.98 },
-		transitionProperty: "opacity, translate, scale",
+		transitionProperty: { default: "opacity, translate, scale, transform", ":is([data-swiping])": "none" },
 		transitionDuration: motion.slow,
 		transitionTimingFunction: motion.ease,
+		// a sideways swipe moves it, and fades it as it goes
+		transform: "translateX(var(--toast-swipe, 0px))",
+		touchAction: "pan-y",
+		cursor: { default: null, ":is([data-swiping])": "grabbing" },
 	},
 	// past the limit: kept, inert and hidden until newer ones close
 	limited: { display: "none" },
@@ -130,6 +135,81 @@ const styles = stylex.create({
 	stillToast: { transitionProperty: "none" },
 	stroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" },
 })
+
+/** How far a toast travels sideways before letting go dismisses it, in pixels. */
+const SWIPE_DISMISS = 56
+
+/**
+ * Lets a toast be swiped away sideways. It follows the pointer through a CSS variable set with the
+ * CSSOM (no inline style attribute), and past the threshold, or on a quick flick, it slides out and
+ * presses its own close button, so the provider hears an ordinary dismissal. Presses on its buttons
+ * aren't swipes.
+ */
+const SwipeToDismiss = Mount.makeStream("Toast.SwipeToDismiss", {}, (text: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				// mounted on the text, as the provider measures the toast itself with its own mount
+				const node = text.parentElement
+				if (node === null) return () => {}
+				let start: { readonly x: number; readonly y: number; readonly t: number; readonly id: number } | null = null
+				let dx = 0
+				const set = (x: number) => node.style.setProperty("--toast-swipe", `${x}px`)
+				const down = (event: PointerEvent) => {
+					if (event.button !== 0 || (event.target instanceof Element && event.target.closest("button, a, input") !== null)) return
+					start = { x: event.clientX, y: event.clientY, t: event.timeStamp, id: event.pointerId }
+					dx = 0
+				}
+				const move = (event: PointerEvent) => {
+					if (start === null || event.pointerId !== start.id) return
+					const x = event.clientX - start.x
+					// a mostly vertical drag is a scroll, not a swipe
+					if (dx === 0 && Math.abs(event.clientY - start.y) > Math.abs(x)) {
+						start = null
+						return
+					}
+					if (dx === 0 && Math.abs(x) < 4) return
+					if (dx === 0) {
+						node.setPointerCapture(event.pointerId)
+						node.dataset["swiping"] = ""
+					}
+					dx = x
+					set(x)
+				}
+				const up = (event: PointerEvent) => {
+					if (start === null || event.pointerId !== start.id) return
+					const speed = Math.abs(dx) / Math.max(1, event.timeStamp - start.t)
+					start = null
+					delete node.dataset["swiping"]
+					if (Math.abs(dx) >= SWIPE_DISMISS || (Math.abs(dx) > 16 && speed > 0.5)) {
+						set(Math.sign(dx) * (node.offsetWidth + 32))
+						node.querySelector<HTMLButtonElement>("[data-toast-close]")?.click()
+					} else {
+						set(0)
+					}
+					dx = 0
+				}
+				const cancel = () => {
+					start = null
+					dx = 0
+					delete node.dataset["swiping"]
+					set(0)
+				}
+				node.addEventListener("pointerdown", down)
+				node.addEventListener("pointermove", move)
+				node.addEventListener("pointerup", up)
+				node.addEventListener("pointercancel", cancel)
+				return () => {
+					node.removeEventListener("pointerdown", down)
+					node.removeEventListener("pointermove", move)
+					node.removeEventListener("pointerup", up)
+					node.removeEventListener("pointercancel", cancel)
+				}
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	),
+)
 
 const Icon = <M>(h: Html.H<M>, variant: ToastVariant) =>
 	variant === "neutral"
@@ -186,7 +266,7 @@ export const Toaster = <M, C extends View.Children<M>>(h: Html.H<M>, options: To
 								.attrs(sx(styles.toast, variant === "neutral" && styles.noIcon, toast.limited && styles.limited))
 								.children(
 									Icon(h, variant),
-									h.div.attrs(sx(styles.text)).children(
+									h.div.attrs(sx(styles.text)).onMount(SwipeToDismiss({}).pipe(Mount.map(() => Component.noop))).children(
 										toast.title !== undefined &&
 											toastProvider.title({ element: h.p, toast }).attrs(sx(styles.title)).children(toast.title),
 										toast.description !== undefined &&
@@ -206,6 +286,7 @@ export const Toaster = <M, C extends View.Children<M>>(h: Html.H<M>, options: To
 										toastProvider
 											.close({ element: h.button, toast })
 											.attrs({
+												"data-toast-close": "",
 												"aria-label": "Dismiss notification",
 												...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.close })),
 											})

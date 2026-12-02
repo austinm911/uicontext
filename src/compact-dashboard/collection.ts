@@ -70,10 +70,12 @@ export const DataTable = <M, Row>(
 		readonly columns: ReadonlyArray<Column<Row, M>>
 		/** what the table says when there are no rows */
 		readonly empty: string
+		/** what the table lists, read as its name: "Recent runs" */
+		readonly label?: string
 	},
 ) =>
 	h.div.attrs(sx(tableStyles.viewport)).children(
-		h.table.attrs(sx(tableStyles.table)).children(
+		h.table.attrs({ "aria-label": options.label, ...sx(tableStyles.table) }).children(
 			h.thead.children(
 				h.tr.attrs(sx(tableStyles.row)).children(
 					options.columns.map(({ key, heading }) =>

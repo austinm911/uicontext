@@ -122,4 +122,15 @@ describe("K-SHELL in the browser", () => {
 		sidebar.querySelector<HTMLAnchorElement>('a[href="#inbox"]')!.click()
 		await until(() => !sidebar.matches(":popover-open"), "following a link closes the drawer")
 	})
+
+	it("moves focus to the button that brings the sidebar back when one hides it", async () => {
+		const mounted = mount(Host, {}, { width: 1000, height: 500 })
+		dispose = mounted.dispose
+		await find<HTMLButtonElement>(mounted.root, 'button[aria-label^="Hide"]')
+		const hide = [...mounted.root.querySelectorAll<HTMLButtonElement>('button[aria-label^="Hide"]')].find((b) => b.checkVisibility())!
+		await userEvent.click(hide)
+		await until(() => document.activeElement?.getAttribute("aria-label")?.startsWith("Show") === true, "focus is on the Show button")
+		await userEvent.keyboard("{Enter}")
+		await until(() => document.activeElement?.getAttribute("aria-label")?.startsWith("Hide") === true, "and back on Hide")
+	})
 })

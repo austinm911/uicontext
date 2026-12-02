@@ -283,3 +283,19 @@ New: **Step Picker** (`src/kit/StepPicker.ts`), a searchable catalog of apps and
 | Inbox | new `undo` and `RequestedUndo` (required in `onEmit`) | pass the last change and handle undo |
 | Computer | new state `reconnecting`, `can: ["reconnect"]` and `RequestedReconnect` (required in `onEmit`) | handle reconnecting |
 | Memory, Skills | search; new `can` value `import` and `RequestedImport` (required in `onEmit`) with the picked `File`s | handle or ignore `RequestedImport` |
+## Foundations pass
+
+| Component | Change | What to do |
+| --- | --- | --- |
+| App Bootstrap, Themes | `createApp`'s root and `createAppTheme({ scheme: "system" })` no longer set `color-scheme: light dark`; the page's scheme shows (base.css follows the device, `<html data-scheme>` pins one) | load `base.css` from App Setup; to let people pick, add `schemeScript` to index.html's head and run `ChangeScheme` |
+| App Shell | the sidebar becomes a drawer below 640px of frame (was 768px); between 640 and 1023px an open end panel floats over the page | nothing, unless you relied on the drawer at 640–767px |
+| App Shell | the toggle buttons send `ClickedSidebarToggle` and move focus to the other toggle; Mod+\ and agents still send `RequestedToggleSidebar` | nothing |
+| Command Menu | matching is looser (letters in order at word starts) and ranks by fit; the group with the best match comes first while searching | update tests that assert the order of search results |
+| Command Menu | new `recent` lists recent commands when the menu opens; the trigger shows the shortcut only while `shortcut` is on | pass `recent` from `RequestedCommand` |
+| Copy Button | “Copied” shows in the button, not beside it | update tests that read the status text beside the button |
+| Dialog | under 640px wide it's a full-width sheet at the bottom | nothing |
+| Button, Menu, Picker, Tabs, Segmented Control, inputs | 40px tall on coarse pointers | check dense layouts on touch screens |
+| Checkbox, Switch, Radio Group, Segmented Control, Picker | new `readOnly` | pass it for values someone else controls |
+| Account Menu | new `detail` on a workspace; long lists scroll | nothing |
+| Search | new `recent` lists recent searches before anything is typed | pass `recent` from `RequestedSearch` |
+| Tabs | one row that scrolls instead of wrapping | nothing |

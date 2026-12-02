@@ -35,7 +35,7 @@ const styles = stylex.create({
 		columnGap: space.md,
 		rowGap: space.xxs,
 		alignItems: "center",
-		minBlockSize: 28,
+		minBlockSize: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingBlock: space.xxs,
 		color: color.fg,
 		fontSize: font.base,
@@ -44,6 +44,7 @@ const styles = stylex.create({
 		userSelect: "none",
 	},
 	optionDisabled: { color: color.muted, cursor: "not-allowed" },
+	optionReadOnly: { cursor: "default" },
 	contents: { display: "contents", cursor: "inherit" },
 	description: { gridColumn: "2", color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
 	radio: {
@@ -59,11 +60,11 @@ const styles = stylex.create({
 		borderColor: { default: color.controlLine, ":is([data-checked])": color.accent },
 		borderRadius: radius.full,
 		backgroundColor: { default: color.panel, ":is([data-checked])": color.accent },
-		cursor: { default: "pointer", ":disabled": "not-allowed" },
+		cursor: { default: "pointer", ":disabled": "not-allowed", ":is([data-readonly])": "default" },
 		opacity: { default: 1, ":disabled": 0.5 },
 		boxShadow: {
 			default: "none",
-			":hover:not(:disabled)": `0 0 0 3px color-mix(in srgb, ${color.fg} 6%, transparent)`,
+			":hover:not(:disabled, [data-readonly])": `0 0 0 3px color-mix(in srgb, ${color.fg} 6%, transparent)`,
 		},
 		transitionProperty: "background-color, border-color, box-shadow",
 		transitionDuration: motion.fast,
@@ -104,6 +105,8 @@ export interface RadioGroupOptions<M> {
 	readonly orientation?: "vertical" | "horizontal"
 	/** No option can be picked or focused. */
 	readonly disabled?: boolean
+	/** Shows the pick and stays navigable, but no option can be picked. */
+	readonly readOnly?: boolean
 	/** An option must be picked before its form submits. */
 	readonly required?: boolean
 	/** the form field: the picked value submits under `name` */
@@ -123,6 +126,7 @@ export const RadioGroup = <M>(h: Html.H<M>, options: RadioGroupOptions<M>) => {
 			value: options.value,
 			items: options.options.map((option) => ({ value: option.value, disabled: option.disabled === true })),
 			disabled: options.disabled === true,
+			readOnly: options.readOnly === true,
 			required: options.required === true,
 			invalid,
 			...(options.name === undefined ? {} : { name: options.name }),
@@ -146,7 +150,7 @@ export const RadioGroup = <M>(h: Html.H<M>, options: RadioGroupOptions<M>) => {
 						const disabled = options.disabled === true || option.disabled === true
 						return h.div
 							.key(option.value)
-							.attrs(sx(styles.option, disabled && styles.optionDisabled))
+							.attrs(sx(styles.option, disabled && styles.optionDisabled, !disabled && options.readOnly === true && styles.optionReadOnly))
 							.children(
 								// the label holds the radio and its text only, so the description isn't read twice
 								h.label.attrs(sx(styles.contents)).children(

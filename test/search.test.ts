@@ -26,7 +26,11 @@ const HostMessage = UiSchema.TaggedEnum({
 
 const Host = Html.component({
 	name: "Host",
-	props: Schema.Struct({ answer: Schema.NullOr(SearchAnswer), results: Schema.optional(Schema.Array(SearchResult)) }),
+	props: Schema.Struct({
+		answer: Schema.NullOr(SearchAnswer),
+		results: Schema.optional(Schema.Array(SearchResult)),
+		recent: Schema.optional(Schema.Array(Schema.String)),
+	}),
 	model: Schema.Struct({
 		query: Schema.String,
 		sources: Schema.Array(Schema.String),
@@ -60,6 +64,7 @@ const Host = Html.component({
 					selected: model.sources,
 					answer: h.props.answer,
 					can: ["ask"],
+					recent: h.props.recent ?? [],
 					agentId: "search",
 				},
 				onEmit: {
@@ -77,6 +82,27 @@ const key = (k: string) => ({ key: k, shift: false, ctrl: false, meta: false, al
 const heard = (root: TestHost.TestRoot<any, any, any, any>) => Locator.textOf(root.get(Locator.tag("output")))
 
 describe("K-SEARCH", () => {
+	it("lists recent searches in an empty field, and runs one from the keyboard", () =>
+		run(Effect.gen(function* () {
+			const root = yield* TestHost.mount(Host, { answer: null, recent: ["onboarding", " ", "sign-in", "onboarding"] })
+			yield* TestHost.settle
+			const field = () => root.get(Locator.attr("role", "combobox"))
+			// with a query, recent searches stay out of the way
+			expect(root.all(Locator.attr("role", "option")).map((o) => Locator.textOf(o))).not.toContain("↺onboarding")
+			Locator.fire(field(), "input", { value: "" })
+			yield* TestHost.settle
+			// blanks and repeats are dropped
+			expect(root.all(Locator.attr("role", "option")).map((o) => Locator.textOf(o))).toEqual(["↺onboarding", "↺sign-in"])
+			expect(field().attrs?.["aria-expanded"]).toBe("true")
+			Locator.fire(field(), "keydown", key("ArrowDown"))
+			Locator.fire(field(), "keydown", key("ArrowDown"))
+			yield* TestHost.settle
+			expect(field().attrs?.["aria-activedescendant"]).toContain("sign_19_in")
+			Locator.fire(field(), "keydown", key("Enter"))
+			yield* TestHost.settle
+			expect(heard(root)).toBe("search:: search:sign-in:")
+		}))),
+
 	it("drops the active descendant when a response replaces the results", () =>
 		run(Effect.gen(function* () {
 			const root = yield* TestHost.mount(Host, { answer: null })

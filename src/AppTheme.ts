@@ -1,3 +1,5 @@
+import { Command } from "@effect/ui"
+import { Effect, Schema } from "effect"
 import { type ColorPair, colorValues } from "./tokenValues.ts"
 import { choice, color, font, priority, status } from "./tokens.stylex.ts"
 
@@ -28,7 +30,10 @@ export interface AppThemeOptions {
 	readonly accentFg?: ColorValue
 	/** the focus ring; the accent when left out */
 	readonly focusRing?: ColorValue
-	/** which of light and dark to show: "system" (default) follows the person's setting */
+	/**
+	 * which of light and dark to show: "system" (default) leaves it to the page, which follows the
+	 * device or the person's pick (see `schemeScript` and `ChangeScheme`)
+	 */
 	readonly scheme?: Scheme
 	/** any other color token: surfaces, text, lines, tones */
 	readonly color?: Partial<Record<Exclude<ColorToken, "accent" | "accentFg" | "focusRing">, ColorValue>>
@@ -127,8 +132,11 @@ export const createAppTheme = (options: AppThemeOptions): AppTheme => {
 		}
 	}
 
-	const colorScheme = scheme === "system" ? "light dark" : scheme
-	const style = [...Object.entries(vars).map(([name, value]) => `${name}: ${value}`), `color-scheme: ${colorScheme}`].join("; ")
+	// "system" sets no scheme of its own, so the page's (the device's, or the one the person picked) shows
+	const style = [
+		...Object.entries(vars).map(([name, value]) => `${name}: ${value}`),
+		...(scheme === "system" ? [] : [`color-scheme: ${scheme}`]),
+	].join("; ")
 	return { scheme, vars, style, issues }
 }
 
@@ -143,3 +151,50 @@ export const themeAttrs = (
 	class: attrs.class,
 	style: attrs.style === undefined || attrs.style === "" ? theme.style : `${theme.style}; ${attrs.style}`,
 })
+
+// --- the person's light or dark pick, without a flash ---------------------------------------------
+//
+// base.css follows the device, and `<html data-scheme="light|dark">` pins one. The pick is kept in
+// localStorage; `schemeScript` goes in index.html's <head> and applies it before the first paint, so
+// a server-rendered page never shows the wrong scheme first. `ChangeScheme` switches it later.
+
+/** The localStorage key the pick is kept under. */
+export const SCHEME_KEY = "uicontext-scheme"
+
+export const SchemeChoice = Schema.Literals(["system", "light", "dark"])
+export type SchemeChoice = typeof SchemeChoice.Type
+
+/**
+ * A script for index.html's <head>, before any stylesheet: applies the saved pick before the page
+ * paints. Inline it: `<script>${schemeScript}</script>`, or paste its text.
+ */
+export const schemeScript = `try{var s=localStorage.getItem("${SCHEME_KEY}");if(s==="light"||s==="dark")document.documentElement.dataset.scheme=s}catch(e){}`
+
+/** The pick applied to the page now: "system" when nothing is pinned. Browser only. */
+export const currentScheme = (): Scheme => {
+	const pinned = typeof document === "undefined" ? undefined : document.documentElement.dataset["scheme"]
+	return pinned === "light" || pinned === "dark" ? pinned : "system"
+}
+
+/**
+ * Switches the page to `scheme` and keeps the pick. Colors change in one frame: transitions are held
+ * for that frame (base.css), so controls don't fade between the two schemes.
+ *
+ *   PickedScheme: ($, { scheme }) => $.evolve({ scheme }).run(ChangeScheme.make({ scheme }).pipe(Command.asNoop))
+ */
+export const ChangeScheme = Command.make("uicontext/ChangeScheme", { args: { scheme: SchemeChoice } }, ({ scheme }) =>
+	Effect.sync(() => {
+		const html = document.documentElement
+		html.setAttribute("data-scheme-changing", "")
+		if (scheme === "system") delete html.dataset["scheme"]
+		else html.dataset["scheme"] = scheme
+		try {
+			if (scheme === "system") localStorage.removeItem(SCHEME_KEY)
+			else localStorage.setItem(SCHEME_KEY, scheme)
+		} catch {
+			// private browsing: the pick still applies to this page
+		}
+		// two frames: one to paint the new colors with transitions held, one to let them go
+		requestAnimationFrame(() => requestAnimationFrame(() => html.removeAttribute("data-scheme-changing")))
+	}),
+)

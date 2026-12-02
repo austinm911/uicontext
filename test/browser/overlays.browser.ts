@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
-import { userEvent } from "vitest/browser"
+import { commands, userEvent } from "vitest/browser"
 import { Sheet } from "../../src/Sheet.ts"
 import { showToast, Toaster, ToastProvider } from "../../src/Toast.ts"
 import { find, mount, until } from "./harness.ts"
@@ -109,6 +109,35 @@ describe("Toast in the browser", () => {
 		await userEvent.click(undo)
 		await until(() => mounted.root.querySelector("output")?.textContent === "1", "the app hears Undo")
 		await until(() => !region.textContent?.includes("Issue archived"), "the toast closes")
+	})
+
+	it("goes when swiped sideways, and springs back from a short drag", async () => {
+		const mounted = mount(ToastHost, {})
+		dispose = mounted.dispose
+		const region = await find<HTMLElement>(document, '[role="region"][aria-label="Notifications"]')
+		;(await find<HTMLButtonElement>(mounted.root, "#archive")).click()
+		await until(() => region.textContent?.includes("Issue archived") === true, "the toast shows")
+		await commands.dragBy('[role="region"] [role="dialog"]', 24, 0)
+		const toast = region.querySelector<HTMLElement>('[role="dialog"]')!
+		await until(() => getComputedStyle(toast).transform === "none" || getComputedStyle(toast).transform.endsWith(", 0, 0)"), "a short drag springs back")
+		expect(region.textContent).toContain("Issue archived")
+		await commands.dragBy('[role="region"] [role="dialog"]', 140, 0)
+		await until(() => !region.textContent?.includes("Issue archived"), "a long swipe dismisses it")
+		// a dismissal isn't an Undo
+		expect(mounted.root.querySelector("output")?.textContent).toBe("0")
+	})
+
+	it("takes focus on F6 and gives it back on a second F6", async () => {
+		const mounted = mount(ToastHost, {})
+		dispose = mounted.dispose
+		const region = await find<HTMLElement>(document, '[role="region"][aria-label="Notifications"]')
+		const archive = await find<HTMLButtonElement>(mounted.root, "#archive")
+		await userEvent.click(archive)
+		await until(() => region.textContent?.includes("Issue archived") === true, "the toast shows")
+		await userEvent.keyboard("{F6}")
+		await until(() => region.contains(document.activeElement), "F6 moves focus to the stack")
+		await userEvent.keyboard("{F6}")
+		await until(() => document.activeElement === archive, "F6 again gives it back")
 	})
 
 	it("closes after its timeout, but not while the pointer rests on the stack", async () => {

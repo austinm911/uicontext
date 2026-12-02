@@ -22,7 +22,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.md,
-		minBlockSize: 28,
+		minBlockSize: { default: 28, "@media (pointer: coarse)": 40 },
 		color: color.fg,
 		fontSize: font.base,
 		lineHeight: 1.4,
@@ -30,6 +30,7 @@ const styles = stylex.create({
 		userSelect: "none",
 	},
 	rowDisabled: { color: color.muted, cursor: "not-allowed" },
+	rowReadOnly: { cursor: "default" },
 	box: {
 		boxSizing: "border-box",
 		display: "inline-grid",
@@ -52,7 +53,10 @@ const styles = stylex.create({
 			":is([data-checked], [data-indeterminate])": color.accent,
 		},
 		color: color.accentFg,
-		cursor: { default: "pointer", ":disabled": "not-allowed" },
+		cursor: { default: "pointer", ":disabled": "not-allowed", ":is([data-readonly])": "default" },
+		// a press just beside the small box still lands on it
+		position: "relative",
+		"::after": { content: '""', position: "absolute", inset: -8 },
 		opacity: { default: 1, ":disabled": 0.5 },
 		transitionProperty: "background-color, border-color, box-shadow",
 		transitionDuration: motion.fast,
@@ -64,7 +68,7 @@ const styles = stylex.create({
 	hover: {
 		boxShadow: {
 			default: "none",
-			":hover:not(:disabled)": `0 0 0 3px color-mix(in srgb, ${color.fg} 6%, transparent)`,
+			":hover:not(:disabled, [data-readonly])": `0 0 0 3px color-mix(in srgb, ${color.fg} 6%, transparent)`,
 		},
 	},
 	indicator: { display: "contents" },
@@ -91,6 +95,8 @@ export interface CheckboxOptions<M> {
 	readonly indeterminate?: boolean
 	/** Can't be pressed or focused, and is skipped when its form submits. */
 	readonly disabled?: boolean
+	/** Shows the value and stays focusable, but a press doesn't change it: a setting only an admin can change. */
+	readonly readOnly?: boolean
 	/** Must be ticked before its form submits. */
 	readonly required?: boolean
 	/** the form field's name: a ticked checkbox submits its `value` under it */
@@ -122,6 +128,7 @@ export const Checkbox = <M>(h: Html.H<M>, options: CheckboxOptions<M>) =>
 			checked: options.checked,
 			indeterminate: options.indeterminate === true,
 			disabled: options.disabled === true,
+			readOnly: options.readOnly === true,
 			required: options.required === true,
 			...(options.name === undefined ? {} : { name: options.name }),
 			...(options.value === undefined ? {} : { value: options.value }),
@@ -145,7 +152,7 @@ export const Checkbox = <M>(h: Html.H<M>, options: CheckboxOptions<M>) =>
 			return options.label === undefined
 				? box
 				: h.label
-						.attrs(sx(styles.row, checkbox.disabled && styles.rowDisabled, options.style))
+						.attrs(sx(styles.row, checkbox.disabled && styles.rowDisabled, options.readOnly === true && styles.rowReadOnly, options.style))
 						.children(box, h.span.children(options.label))
 		},
 	})

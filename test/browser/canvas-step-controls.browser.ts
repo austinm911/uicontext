@@ -109,13 +109,16 @@ it.each(["light", "dark"] as const)("keeps a protected step selectable and a sib
 		)
 		await page.getByRole("button", { name: "Actions for 4. Write record" }).click()
 		await page.getByRole("menuitem", { name: "Delete" }).click()
-		const confirm = await find<HTMLButtonElement>(root, 'dialog:popover-open button:last-child')
-		// the dialog moves focus to its first button as it opens; take it from there
+		// the dialog moves focus to its first button as it opens; take it from there. Look the confirm
+		// button up after that, so a re-render while it opens can't leave a stale element behind.
 		await until(
-			() => document.activeElement instanceof HTMLButtonElement && confirm.closest("dialog")?.contains(document.activeElement) === true,
+			() => document.activeElement instanceof HTMLButtonElement && document.activeElement.closest("dialog:popover-open") !== null,
 			"focus moves into the confirmation",
 		)
+		const confirm = await find<HTMLButtonElement>(root, 'dialog:popover-open button:last-child')
+		expect(confirm.textContent?.trim()).toBe("Delete")
 		confirm.focus()
+		await until(() => document.activeElement === confirm, "the confirm button has focus")
 		await userEvent.keyboard("{Enter}")
 		await until(() => read().some((event) => event._tag === "RequestedRemove"), "the sibling can still be removed")
 		expect(read().filter((event) => event._tag === "RequestedRemove")).toEqual([{ _tag: "RequestedRemove", step: "after" }])

@@ -32,6 +32,8 @@ export const AccountWorkspace = Schema.Struct({
 	href: Schema.optional(Schema.String),
 	/** a letter or emoji for its mark; the name's first letter when absent */
 	mark: Schema.optional(Schema.String),
+	/** a quiet line under the name, to tell similar workspaces apart: "Team plan · 14 members" */
+	detail: Schema.optional(Schema.String),
 })
 export type AccountWorkspace = typeof AccountWorkspace.Type
 
@@ -144,7 +146,7 @@ const styles = stylex.create({
 		gap: space.md,
 		minWidth: 0,
 		maxWidth: "100%",
-		height: 32,
+		height: { default: 32, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.md,
@@ -193,6 +195,10 @@ const styles = stylex.create({
 		margin: 0,
 		minWidth: 240,
 		maxWidth: 320,
+		// a long list of workspaces scrolls inside the menu rather than running off the screen
+		maxHeight: "var(--available-height, 480px)",
+		overflowY: "auto",
+		overscrollBehavior: "contain",
 		padding: space.xs,
 		borderWidth: 1,
 		borderStyle: "solid",
@@ -220,7 +226,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.md,
 		width: "100%",
-		height: 32,
+		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
+		paddingBlock: space.xs,
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -234,6 +241,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	entryLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	entryText: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
+	entryDetail: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	check: { color: color.fg },
 	shortcut: { color: color.faint, fontSize: font.xs, letterSpacing: "0.02em" },
 })
@@ -344,7 +353,12 @@ export const AccountMenu = Html.component({
 																	.attrs(sx(styles.entry))
 																	.children(
 																		h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(markOf(w)),
-																		h.span.attrs(sx(styles.entryLabel)).children(w.name),
+																		w.detail === undefined
+																			? h.span.attrs(sx(styles.entryLabel)).children(w.name)
+																			: h.span.attrs(sx(styles.entryText)).children(
+																					h.span.attrs(sx(styles.entryLabel)).children(w.name),
+																					h.span.attrs(sx(styles.entryDetail)).children(w.detail),
+																				),
 																		menu
 																			.radioItemIndicator({ element: h.span, value })
 																			?.attrs(sx(styles.check))

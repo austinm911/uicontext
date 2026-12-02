@@ -11,6 +11,9 @@ const chevron =
 	`linear-gradient(45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px)),
 	linear-gradient(-45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px))`
 
+// the hover hairline: a step from the resting one toward the text color
+const controlHover = `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})`
+
 const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0 },
 	// a checkbox or a switch beside its label: the control in one column, the text in the other
@@ -34,17 +37,23 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		inlineSize: "100%",
 		minInlineSize: 0,
-		minBlockSize: 36,
+		// a finger needs a taller target than a pointer
+		minBlockSize: { default: 36, "@media (pointer: coarse)": 40 },
 		borderWidth: 1,
 		borderStyle: "solid",
+		// hover darkens the hairline a step and focus takes the text color; an error stays red through
+		// both; read-only and disabled fields drop to a quiet hairline
 		borderColor: {
 			default: color.controlLine,
+			':hover:not(:focus-visible, :disabled, [readonly], [aria-invalid="true"])': controlHover,
 			":focus-visible": color.fg,
+			":is(:disabled, [readonly]):not(:focus-visible)": color.lineStrong,
 			':is([aria-invalid="true"])': color.danger,
 		},
 		borderRadius: radius.md,
-		backgroundColor: color.panel,
-		color: color.fg,
+		// read-only and disabled fields sit on a recessed fill, so they don't read as fields to type in
+		backgroundColor: { default: color.panel, ":is(:disabled, [readonly])": color.raised },
+		color: { default: color.fg, ":disabled": color.muted },
 		fontFamily: "inherit",
 		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
 		lineHeight: 1.5,
@@ -53,20 +62,19 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		boxShadow: {
 			default: "none",
-			":focus-visible": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)`,
-			':is([aria-invalid="true"]):focus-visible': `0 0 0 3px color-mix(in srgb, ${color.danger} 14%, transparent)`,
+			":focus-visible": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)`,
+			':is([aria-invalid="true"]):focus-visible': `0 0 0 3px color-mix(in srgb, ${color.danger} 20%, transparent)`,
 		},
-		transitionProperty: "border-color, box-shadow",
+		transitionProperty: "border-color, box-shadow, background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		opacity: { default: 1, ":disabled": 0.6 },
 		appearance: { default: null, ":is(select)": "none" },
 		backgroundImage: { default: null, ":is(select)": chevron },
 		backgroundRepeat: "no-repeat",
 		backgroundPosition: "right 16px center, right 12px center",
 		backgroundSize: "4px 4px",
 		paddingInlineEnd: { default: null, ":is(select)": 32 },
-		cursor: { default: null, ":is(select)": "pointer" },
+		cursor: { default: null, ":is(select)": "pointer", ":disabled": "not-allowed" },
 		"::placeholder": { color: color.faint },
 	},
 	textarea: { minBlockSize: 80, resize: "vertical" },

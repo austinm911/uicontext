@@ -29,19 +29,20 @@ const styles = stylex.create({
     transitionDuration: motion.fast,
   },
   default: {
-    minBlockSize: "2rem",
+    minBlockSize: { default: "2rem", "@media (pointer: coarse)": "2.5rem" },
     paddingBlock: "0.25rem",
     paddingInline: "0.625rem",
   },
   sm: {
-    minBlockSize: "1.75rem",
+    minBlockSize: { default: "1.75rem", "@media (pointer: coarse)": "2.5rem" },
     paddingBlock: "0.1875rem",
     paddingInline: "0.625rem",
     fontSize: "0.8125rem",
   },
-  icon: { minBlockSize: "2rem", minInlineSize: "2rem", padding: 0 },
-  "icon-sm": { minBlockSize: "1.75rem", minInlineSize: "1.75rem", padding: 0 },
-  "icon-xs": { minBlockSize: "1.5rem", minInlineSize: "1.5rem", padding: 0 },
+  // a finger needs 40px, whatever the size under a pointer
+  icon: { minBlockSize: { default: "2rem", "@media (pointer: coarse)": "2.5rem" }, minInlineSize: { default: "2rem", "@media (pointer: coarse)": "2.5rem" }, padding: 0 },
+  "icon-sm": { minBlockSize: { default: "1.75rem", "@media (pointer: coarse)": "2.5rem" }, minInlineSize: { default: "1.75rem", "@media (pointer: coarse)": "2.5rem" }, padding: 0 },
+  "icon-xs": { minBlockSize: { default: "1.5rem", "@media (pointer: coarse)": "2.5rem" }, minInlineSize: { default: "1.5rem", "@media (pointer: coarse)": "2.5rem" }, padding: 0 },
 })
 
 const variants = stylex.create({

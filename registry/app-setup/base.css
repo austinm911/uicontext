@@ -13,6 +13,13 @@
 	color-scheme: dark;
 }
 
+/* While the scheme changes (ChangeScheme), colors switch at once instead of fading. */
+:root[data-scheme-changing] *,
+:root[data-scheme-changing] *::before,
+:root[data-scheme-changing] *::after {
+	transition: none !important;
+}
+
 html,
 body,
 #app {

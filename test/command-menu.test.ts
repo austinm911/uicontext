@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html"
 import { Locator, TestHost } from "@effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { type CommandItem, CommandMenu, shownCommands } from "../src/kit/CommandMenu.ts"
+import { type CommandItem, CommandMenu, fuzzyMatch, RECENT_GROUP, shownCommands } from "../src/kit/CommandMenu.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
 // K-CMD: filtering and pages, the combobox keyboard, and commands for agents.
@@ -143,4 +143,34 @@ describe("K-CMD", () => {
 				expect(heard(root)).toBe("run:status:done")
 			}),
 		))
+})
+
+describe("K-CMD matching", () => {
+	it("finds letters in order, at word starts first, and marks them", () => {
+		expect(fuzzyMatch("Change status", "chst")?.ranges).toEqual([[0, 2], [7, 9]])
+		expect(fuzzyMatch("Go to roadmap", "gtr")?.ranges).toEqual([[0, 1], [3, 4], [6, 7]])
+		expect(fuzzyMatch("Go to inbox", "xyz")).toBeNull()
+		// a whole substring beats scattered letters, and a word start beats the middle of a word
+		expect(fuzzyMatch("Inbox", "inb")!.score).toBeGreaterThan(fuzzyMatch("Ignore new bugs", "inb")!.score)
+		expect(fuzzyMatch("Open settings", "set")!.score).toBeGreaterThan(fuzzyMatch("Reset filters", "set")!.score)
+		// letters in order inside a word match too, below any match at word starts
+		expect(fuzzyMatch("Assign to…", "asgn")?.ranges).toEqual([[0, 2], [4, 6]])
+		expect(fuzzyMatch("Change status", "chst")!.score).toBeGreaterThan(fuzzyMatch("Assign to…", "asgn")!.score)
+		expect(fuzzyMatch("Go to inbox", "gozzz")).toBeNull()
+	})
+
+	it("ranks the best match first and leads with its group", () => {
+		const shown = shownCommands(commands, [], "gin")
+		expect(shown[0]?.command.id).toBe("go-inbox")
+		expect(shown[0]?.group).toBe("Navigation")
+		expect(shownCommands(commands, [], "ana")[0]?.label).toBe("Assign to › Ana Lima")
+	})
+
+	it("opens on recent commands, once each, skipping ones that can't run", () => {
+		const shown = shownCommands(commands, [], "", ["status:done", "archive", "go-inbox", "missing", "status:done"])
+		expect(shown.filter((c) => c.group === RECENT_GROUP).map((c) => c.label)).toEqual(["Change status › Done", "Go to inbox"])
+		expect(shown.filter((c) => c.command.id === "go-inbox")).toHaveLength(1)
+		// searching ignores recent and searches everything
+		expect(shownCommands(commands, [], "inbox", ["go-inbox"]).map((c) => c.group)).toEqual(["Navigation"])
+	})
 })

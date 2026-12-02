@@ -1,5 +1,5 @@
-import { Mount, UiSchema, type View } from "@effect/ui"
-import { Html, HtmlSubscription } from "@effect/ui/html"
+import { Component, Mount, UiSchema, type View } from "@effect/ui"
+import { Html, HtmlCommand, HtmlSubscription } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -23,7 +23,10 @@ import { shellVars } from "./appShell.stylex.ts"
 // shell works inside any box. Dragged widths are written on the frame through the CSSOM.
 
 /** Below this frame width the sidebar is a drawer and the panel covers the main area. */
-export const NARROW = 768
+export const NARROW = 640
+
+/** Below this frame width an open end panel floats over the page instead of squeezing it. */
+export const MEDIUM = 1024
 
 export const AppShellProps = Schema.Struct({
 	/** the sidebar's accessible name: "Workspace" */
@@ -61,6 +64,8 @@ type ShellModel = typeof ShellModel.Type
 const ShellMessage = UiSchema.TaggedEnum({
 	/** its buttons, Mod+\, or an agent */
 	RequestedToggleSidebar: {},
+	/** one of the two toggle buttons: the one on the rail, or the one in the sidebar's header */
+	ClickedSidebarToggle: { place: Schema.Literals(["rail", "sidebar"]) },
 	ToggledDrawer: { open: Schema.Boolean },
 	ClickedSidebarLink: {},
 	MeasuredFrame: { narrow: Schema.Boolean },
@@ -208,7 +213,11 @@ const ShellAgent = Agent.contract({
 	},
 })
 
+const RailToggle = Html.ref("AppShell.railToggle", "button")
+const SidebarToggle = Html.ref("AppShell.sidebarToggle", "button")
+
 const narrowQuery = `@container shell (max-width: ${NARROW - 1}px)`
+const mediumQuery = `@container shell (min-width: ${NARROW}px) and (max-width: ${MEDIUM - 1}px)`
 
 const styles = stylex.create({
 	frame: {
@@ -293,8 +302,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,
-		width: 28,
-		height: 28,
+		width: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: 28, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.md,
@@ -343,16 +352,18 @@ const styles = stylex.create({
 		boxShadow: { default: shadow.sm, [narrowQuery]: "none" },
 	},
 	mainBody: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0 },
+	// beside the page on a wide frame; floating over it on a medium one, so the page keeps its width;
+	// covering it on a narrow one
 	panel: {
 		boxSizing: "border-box",
-		position: { default: "relative", [narrowQuery]: "absolute" },
-		insetBlock: { default: "auto", [narrowQuery]: 0 },
-		insetInlineEnd: { default: "auto", [narrowQuery]: 0 },
-		zIndex: { default: "auto", [narrowQuery]: 2 },
+		position: { default: "relative", [mediumQuery]: "absolute", [narrowQuery]: "absolute" },
+		insetBlock: { default: "auto", [mediumQuery]: 0, [narrowQuery]: 0 },
+		insetInlineEnd: { default: "auto", [mediumQuery]: 0, [narrowQuery]: 0 },
+		zIndex: { default: "auto", [mediumQuery]: 2, [narrowQuery]: 2 },
 		display: "flex",
 		flexDirection: "column",
 		flexShrink: 0,
-		width: { default: shellVars.panel, [narrowQuery]: "min(440px, 100%)" },
+		width: { default: shellVars.panel, [mediumQuery]: `min(${shellVars.panel}, calc(100% - 48px))`, [narrowQuery]: "min(440px, 100%)" },
 		marginBlock: { default: space.md, [narrowQuery]: 0 },
 		marginInlineEnd: { default: space.md, [narrowQuery]: 0 },
 		borderRadius: { default: radius.xl, [narrowQuery]: 0 },
@@ -360,7 +371,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: { default: shadow.sm, [narrowQuery]: shadow.lg },
+		boxShadow: { default: shadow.sm, [mediumQuery]: shadow.lg, [narrowQuery]: shadow.lg },
 	},
 	panelHeader: {
 		display: "flex",
@@ -423,6 +434,14 @@ export const AppShellComponent = Html.component({
 			if ($.model.narrow) return $.evolve({ drawer: !$.model.drawer })
 			const collapsed = !$.model.collapsed
 			return $.evolve({ collapsed }).emit(AppShellEvents.ToggledSidebar({ collapsed }))
+		},
+		// the button pressed disappears with what it hid, so focus moves to the one that brings it back
+		ClickedSidebarToggle: ($, { place }) => {
+			if ($.model.narrow) return $.evolve({ drawer: !$.model.drawer })
+			const collapsed = !$.model.collapsed
+			return $.evolve({ collapsed })
+				.emit(AppShellEvents.ToggledSidebar({ collapsed }))
+				.run(HtmlCommand.focus(place === "rail" ? SidebarToggle : RailToggle, () => Component.noop))
 		},
 		ToggledDrawer: ($, { open }) => $.evolve({ drawer: open && $.model.narrow }),
 		ClickedSidebarLink: ($) => ($.model.drawer ? $.evolve({ drawer: false }) : $.model),
@@ -493,8 +512,9 @@ export const AppShellComponent = Html.component({
 					{ preventDefault: true },
 				)
 				.onMount(Drag({ side }))
-		const toggle = () =>
+		const toggle = (place: "rail" | "sidebar") =>
 			h.button
+				.ref(place === "rail" ? RailToggle : SidebarToggle)
 				.attrs({
 					type: "button",
 					"aria-label": toggleLabel,
@@ -503,7 +523,7 @@ export const AppShellComponent = Html.component({
 					"aria-expanded": String(shown),
 					...sx(styles.toggle),
 				})
-				.on("click", ShellMessage.RequestedToggleSidebar())
+				.on("click", ShellMessage.ClickedSidebarToggle({ place }))
 				.children(SidebarIcon(h))
 		const panelId = h.id("panel")
 		return h.div
@@ -511,7 +531,7 @@ export const AppShellComponent = Html.component({
 			.onMount(Frame({ sidebar: model.sidebar, panel: model.panel }))
 			.children(
 				h.div.attrs(sx(styles.inner)).children(
-					h.div.attrs(sx(styles.rail, model.collapsed && styles.railShown)).children(toggle()),
+					h.div.attrs(sx(styles.rail, model.collapsed && styles.railShown)).children(toggle("rail")),
 					h.aside
 						.attrs({
 							id: sidebarId,
@@ -524,7 +544,7 @@ export const AppShellComponent = Html.component({
 						.children(
 							h.div.attrs(sx(styles.sidebarHeader)).children(
 								h.div.attrs(sx(styles.sidebarHeaderContent)).children(h.slots.sidebarHeader),
-								toggle(),
+								toggle("sidebar"),
 							),
 							h.div.attrs(sx(styles.sidebarBody)).children(h.slots.sidebar),
 							!model.collapsed && resizer("sidebar", model.sidebar, label.toLowerCase(), sidebarId),
