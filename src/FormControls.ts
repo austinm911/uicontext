@@ -14,6 +14,8 @@ const chevron =
 // the hover hairline: a step from the resting one toward the text color
 const controlHover = `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})`
 
+const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
+
 const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0 },
 	// a checkbox or a switch beside its label: the control in one column, the text in the other
@@ -29,9 +31,25 @@ const styles = stylex.create({
 	inlineText: { gridColumn: "2" },
 	inlineEndText: { gridColumn: "1" },
 	label: { fontWeight: 500, fontSize: font.sm, color: color.fg },
+	// the label and a hint at the end of its line, such as a count of characters
+	labelRow: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, minInlineSize: 0 },
+	hint: { flexShrink: 0, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	hintOver: { color: color.danger },
+	mark: { marginInlineStart: space.xxs, color: color.danger, fontWeight: 500 },
+	optional: { marginInlineStart: space.xs, color: color.muted, fontWeight: 400 },
+	status: { display: "flex", alignItems: "center", gap: space.xs, margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
+	statusSuccess: { color: color.success },
+	icon: { flexShrink: 0 },
+	errorIcon: { marginBlockStart: 2 },
+	spin: {
+		animationName: spin,
+		animationDuration: "800ms",
+		animationTimingFunction: "linear",
+		animationIterationCount: "infinite",
+	},
 	inlineLabel: { gridRow: "1", fontWeight: 400, fontSize: font.base, lineHeight: 1.4, cursor: "pointer" },
 	description: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
-	error: { margin: 0, color: color.danger, fontSize: font.sm, overflowWrap: "anywhere" },
+	error: { display: "flex", alignItems: "flex-start", gap: space.xs, margin: 0, color: color.danger, fontSize: font.sm, overflowWrap: "anywhere" },
 	empty: { position: "absolute", margin: 0, width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" },
 	control: {
 		boxSizing: "border-box",
@@ -78,6 +96,55 @@ const styles = stylex.create({
 		"::placeholder": { color: color.faint },
 	},
 	textarea: { minBlockSize: 80, resize: "vertical" },
+	// an input with fixed text at its start or end ("app.example.com/", "USD"): the frame is the
+	// group's, so the text sits inside the field and the focus ring goes around both
+	group: {
+		boxSizing: "border-box",
+		display: "flex",
+		alignItems: "stretch",
+		inlineSize: "100%",
+		minInlineSize: 0,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: {
+			default: color.controlLine,
+			":focus-within": color.fg,
+			":has([aria-invalid='true'])": color.danger,
+		},
+		borderRadius: radius.md,
+		backgroundColor: color.panel,
+		overflow: "hidden",
+		boxShadow: {
+			default: "none",
+			":focus-within": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)`,
+			":has([aria-invalid='true']):focus-within": `0 0 0 3px color-mix(in srgb, ${color.danger} 20%, transparent)`,
+		},
+		transitionProperty: "border-color, box-shadow",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+	inGroup: {
+		flexGrow: 1,
+		borderWidth: 0,
+		borderRadius: 0,
+		boxShadow: "none",
+		backgroundColor: "transparent",
+		borderColor: "transparent",
+		outline: "none",
+	},
+	addon: {
+		display: "flex",
+		alignItems: "center",
+		flexShrink: 0,
+		paddingInline: space.md,
+		color: color.muted,
+		fontSize: font.sm,
+		whiteSpace: "nowrap",
+		userSelect: "none",
+		backgroundColor: color.raised,
+	},
+	addonStart: { borderInlineEndWidth: 1, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
+	addonEnd: { borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
 })
 
 interface ControlOptions {
@@ -101,6 +168,26 @@ export const Select = <M>(h: Pick<Html.H<M>, "select">, options: ControlOptions 
 export const Textarea = <M>(h: Pick<Html.H<M>, "textarea">, options: ControlOptions = {}) =>
 	h.textarea.attrs(controlAttrs(options, styles.textarea))
 
+/**
+ * An input with fixed text before or after it, inside one frame: a URL's domain, a currency, a unit.
+ * The text is hidden from screen readers; say it in the label or description when it matters.
+ *
+ *   InputGroup(h, { start: "app.example.com/" }, Input(h, { invalid }).attrs(attrs).value(slug))
+ */
+export const InputGroup = <M, C extends View.Input<M, unknown>>(
+	h: Pick<Html.H<M>, "div" | "span">,
+	options: { readonly start?: string; readonly end?: string; readonly style?: Style },
+	input: C,
+) =>
+	h.div.attrs(sx(styles.group, options.style)).children(
+		options.start === undefined ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.addon, styles.addonStart) }).children(options.start),
+		input,
+		options.end === undefined ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.addon, styles.addonEnd) }).children(options.end),
+	)
+
+/** The input's styles inside an InputGroup: the group draws the frame. */
+export const inGroup = styles.inGroup
+
 export interface FieldOptions {
 	/** The control's id. The label, description and error take ids made from it. */
 	readonly id: string
@@ -110,6 +197,16 @@ export interface FieldOptions {
 	readonly description?: string
 	/** What's wrong with the value. Shown under the control, announced, and marks the control invalid. */
 	readonly error?: string
+	/** A short note at the end of the label's line: a count such as "12/48", or "Max 5 MB". */
+	readonly hint?: string
+	/** The hint warns, as a count past its limit does. */
+	readonly hintOver?: boolean
+	/** An empty value is an error: a mark after the label, and `aria-required` on the control. */
+	readonly required?: boolean
+	/** May stay empty, said after the label: for a form where most fields are required. */
+	readonly optional?: boolean
+	/** Where an async check stands, in the error's place while there's no error: "Checking…", "acme is available". */
+	readonly status?: { readonly tone: "pending" | "success"; readonly text: string }
 	/**
 	 * where the label sits: above the control (text fields, selects, a radio group), or beside it, with
 	 * the control first (a checkbox) or last (a switch in a settings row); `stacked` by default
@@ -120,6 +217,8 @@ export interface FieldOptions {
 	 * target of a `<label for>`, so the label names it through `aria-labelledby` instead
 	 */
 	readonly group?: boolean
+	/** StyleX styles for the label: a row field's label that hides behind column headings. */
+	readonly labelStyle?: Style
 	/** StyleX styles for the field's wrapper. */
 	readonly style?: Style
 }
@@ -129,6 +228,7 @@ export type FieldControlAttrs = {
 	readonly id: string
 	readonly "aria-describedby": string | undefined
 	readonly "aria-invalid": "true" | undefined
+	readonly "aria-required"?: "true" | undefined
 	/** set for a group, which its label names by id */
 	readonly "aria-labelledby"?: string | undefined
 }
@@ -146,36 +246,66 @@ export type FieldControlAttrs = {
  *     RadioGroup(h, { id: "plan", value: model.plan, options, onPick: (value) => Msg.PickedPlan({ value }), field }))
  */
 export const FormField = <M, C extends View.Input<M, unknown>>(
-	h: Pick<Html.H<M>, "div" | "label" | "p">,
-	{ id, label, description, error, layout = "stacked", group = false, style }: FieldOptions,
+	h: Pick<Html.H<M>, "div" | "label" | "p" | "span" | "svg" | "path" | "circle">,
+	options: FieldOptions,
 	control: (attrs: FieldControlAttrs) => C,
 ) => {
+	const { id, label, description, error, hint, hintOver = false, required = false, optional = false, status, layout = "stacked", group = false, style } = options
 	const descriptionId = description ? `${id}-description` : undefined
 	const errorId = error ? `${id}-error` : undefined
-	const describedBy = [descriptionId, errorId].filter(Boolean).join(" ")
+	const tone = errorId !== undefined ? "error" : status?.tone
+	const describedBy = [descriptionId, tone === undefined ? undefined : `${id}-error`].filter(Boolean).join(" ")
 	const labelId = `${id}-label`
 	const inline = layout !== "stacked"
 	const end = layout === "inline-end"
 	const text = inline && (end ? styles.inlineEndText : styles.inlineText)
-	const labelStyle = sx(styles.label, inline && styles.inlineLabel, text)
+	const labelStyle = sx(styles.label, inline && styles.inlineLabel, text, options.labelStyle)
 	const rendered = control({
 		id,
 		"aria-describedby": describedBy || undefined,
 		"aria-invalid": errorId === undefined ? undefined : "true",
+		...(required ? { "aria-required": "true" as const } : {}),
 		...(group ? { "aria-labelledby": labelId } : {}),
 	})
+	const marks = [
+		// the control tells a screen reader it's required; the mark is for the eye
+		required ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children("*") : null,
+		optional ? h.span.attrs(sx(styles.optional)).children("(optional)") : null,
+	]
+	const labelElement = group
+		? h.div.attrs({ id: labelId, ...labelStyle }).children(label, marks)
+		: h.label.attrs({ for: id, id: labelId, ...labelStyle }).children(label, marks)
 	return h.div.attrs(sx(styles.field, inline && styles.inline, end && styles.inlineEnd, style)).children(
-		group
-			? h.div.attrs({ id: labelId, ...labelStyle }).children(label)
-			: h.label.attrs({ for: id, id: labelId, ...labelStyle }).children(label),
+		hint === undefined || inline
+			? labelElement
+			: h.div.attrs(sx(styles.labelRow)).children(labelElement, h.span.attrs(sx(styles.hint, hintOver && styles.hintOver)).children(hint)),
 		inline ? h.div.attrs(sx(styles.inlineControl, end && styles.inlineEndControl)).children(rendered) : rendered,
 		descriptionId === undefined
 			? null
 			: h.p.attrs({ id: descriptionId, ...sx(styles.description, text) }).children(description),
+		// one live line under the control: the error, or while there's none, where a check stands
 		h.p.attrs({
 			id: `${id}-error`,
 			role: "status",
-			...sx(errorId === undefined ? styles.empty : styles.error, errorId !== undefined && text),
-		}).children(error),
+			...sx(
+				tone === undefined ? styles.empty : tone === "error" ? styles.error : styles.status,
+				tone === "success" && styles.statusSuccess,
+				tone !== undefined && text,
+			),
+		}).children(tone === undefined ? null : [StatusIcon(h, tone), h.span.children(error ?? status?.text ?? "")]),
 	)
 }
+
+const StatusIcon = <M>(h: Pick<Html.H<M>, "svg" | "path" | "circle">, tone: "pending" | "success" | "error") =>
+	h.svg
+		.attrs({ width: "14", height: "14", viewBox: "0 0 14 14", fill: "none", "aria-hidden": "true", ...sx(styles.icon, tone === "error" && styles.errorIcon, tone === "pending" && styles.spin) })
+		.children(
+			tone === "pending"
+				? h.path.attrs({ d: "M12 7a5 5 0 1 1-5-5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round" })
+				: tone === "success"
+					? h.path.attrs({ d: "M3 7.4l2.6 2.6L11 4.6", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
+					: [
+							h.circle.attrs({ cx: "7", cy: "7", r: "5.5", stroke: "currentColor", "stroke-width": "1.4" }),
+							h.path.attrs({ d: "M7 4.2v3.3M7 9.6v.1", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round" }),
+						],
+		)

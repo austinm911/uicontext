@@ -1242,6 +1242,245 @@
       ]
     },
     {
+      "name": "form",
+      "type": "registry:item",
+      "title": "Form",
+      "description": "A form from one Effect Schema: errors in plain words on blur and submit, an error summary, async checks, server errors on their fields, and focus on the first field to fix.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/forms/Form.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/Form.ts"
+        },
+        {
+          "path": "src/forms/FormLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/FormLayout.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "form-layout",
+      "type": "registry:item",
+      "title": "Form Layout",
+      "description": "Labels with hints and required or optional marks, sections that sit beside or above their fields, two-column rows, and a save bar that guards unsaved changes.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/forms/Form.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/Form.ts"
+        },
+        {
+          "path": "src/forms/FormLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/FormLayout.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "repeating-fields",
+      "type": "registry:item",
+      "title": "Repeating Fields",
+      "description": "Rows of fields to add, remove and reorder by drag or keyboard, with a minimum and a maximum: invites, line items.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/forms/RepeatingFields.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/RepeatingFields.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "form-wizard",
+      "type": "registry:item",
+      "title": "Form Wizard",
+      "description": "A long form in steps: each step checks its own fields, optional steps can be skipped, a review at the end, and progress kept across reloads.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Stepper.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Stepper.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/forms/Draft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/Draft.ts"
+        },
+        {
+          "path": "src/forms/Wizard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/Wizard.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "date-field",
       "type": "registry:item",
       "title": "Date Field",
@@ -11346,6 +11585,31 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/forms/Draft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/Draft.ts"
+        },
+        {
+          "path": "src/forms/Form.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/Form.ts"
+        },
+        {
+          "path": "src/forms/FormLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/FormLayout.ts"
+        },
+        {
+          "path": "src/forms/RepeatingFields.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/RepeatingFields.ts"
+        },
+        {
+          "path": "src/forms/Wizard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/forms/Wizard.ts"
         },
         {
           "path": "src/kit/AccountMenu.ts",

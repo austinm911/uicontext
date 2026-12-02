@@ -26,6 +26,6 @@ describe("API reference", () => {
 		expect(type("dialog", "Dialog", "onClose")).toBe("Message")
 		expect(type("tabs", "Tabs", "onSelect")).toBe("(value: string) => Message")
 		// an `…Options` interface a function takes isn't listed again on its own
-		expect(api["form-controls"]?.entries.map((entry) => entry.name)).toEqual(["Input", "Select", "Textarea", "FormField"])
+		expect(api["form-controls"]?.entries.map((entry) => entry.name)).toEqual(["Input", "Select", "Textarea", "InputGroup", "FormField"])
 	}, 30_000)
 })
