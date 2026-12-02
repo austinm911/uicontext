@@ -21,10 +21,12 @@ export const SmallApp = <M>(h: Html.H<M>) =>
 					children: [NavItem(h, { href: "#design", label: "Design", icon: "◐", active: false })],
 				}),
 			],
-			page: Page(h, {
-				header: Crumbs(h, ["Northwind Freight", "Projects"]),
-				body: [EmptyState(h, { title: "No projects yet", hint: "Projects you create or join show here." })],
-			}),
+			page: [
+				Page(h, {
+					header: Crumbs(h, ["Northwind Freight", "Projects"]),
+					body: [EmptyState(h, { title: "No projects yet", hint: "Projects you create or join show here." })],
+				}),
+			],
 		}),
 	)
 

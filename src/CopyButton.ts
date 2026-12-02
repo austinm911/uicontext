@@ -40,7 +40,7 @@ const styles = stylex.create({
 	root: { display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	// both labels share one cell, so the button keeps the width of the longer and nothing moves
 	labels: { display: "inline-grid" },
-	label: { gridRow: 1, gridColumn: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs },
+	label: { gridRow: "1", gridColumn: "1", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs },
 	hidden: { visibility: "hidden" },
 	check: { width: 12, height: 12, flexShrink: 0, color: color.success },
 	stroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" },
