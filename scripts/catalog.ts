@@ -52,6 +52,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		avatar: ["Avatar", "A person's picture or initials on their own color, an agent's mark, and a presence dot, in five sizes.", "src/Avatar.ts"],
 		"avatar-group": ["Avatar Group", "Overlapping faces with a +3 that opens everyone, for reviewers, editors and members.", "src/Avatar.ts"],
 		skeleton: ["Skeleton", "Placeholder shapes that match the layout they stand in for, with one sweep of light that respects reduced motion.", "src/Skeleton.ts"],
+		slider: ["Slider", "Pick a number or a range by dragging, with steps, marks, the keyboard and the value over the thumb.", "src/Slider.ts"],
 		tooltip: ["Tooltip", "A short hint on hover or focus: a shortcut or a cut-off name. The first waits; its neighbours show at once.", "src/Tip.ts"],
 		progress: ["Progress", "How far a task has got, as a bar or a ring, with a label and its value, or a sweep while the amount is unknown.", "src/Progress.ts"],
 	},
