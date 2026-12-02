@@ -328,6 +328,9 @@ interface RowExtras<M> {
 	readonly branch?: View.Input<M> | undefined
 }
 
+/** each message's row, to put focus back on once its edit field closes */
+const MessageRow = Html.ref("Thread.message", "li")
+
 const row = <M, R = never>(
 	h: Html.H<M>,
 	grouped: Grouped<ThreadMessage>,
@@ -341,6 +344,7 @@ const row = <M, R = never>(
 	const { tools, editor, branch } = extras
 	return h.li
 		.key(m.id)
+		.ref(MessageRow.at(m.id))
 		.attrs({
 			"aria-label": grouped.first || mine ? undefined : `${m.actor.name}, ${timeOf(m.at, format)}`,
 			// a tap focuses the message, which shows its actions on a touch screen
@@ -641,10 +645,17 @@ const threadBehavior = (editInPlace: boolean) => ({
 			const body = editing.draft.trim()
 			if (found === undefined || body === "") return $.model
 			// an unchanged message closes the field without asking the app for anything
-			if (body === found.body.trim()) return $.evolve({ editing: null })
-			return $.evolve({ editing: null }).emit(ThreadViewEvents.RequestedAction({ message: editing.id, action: "edit", body }))
+			// focus goes back to the message, not the page body, once the field closes
+			const back = HtmlCommand.focus(MessageRow.at(editing.id), silent)
+			if (body === found.body.trim()) return $.evolve({ editing: null }).run(back)
+			return $.evolve({ editing: null })
+				.run(back)
+				.emit(ThreadViewEvents.RequestedAction({ message: editing.id, action: "edit", body }))
 		},
-		ClickedCancelEdit: ($) => ($.model.editing == null ? $.model : $.evolve({ editing: null })),
+		ClickedCancelEdit: ($) =>
+			$.model.editing == null
+				? $.model
+				: $.evolve({ editing: null }).run(HtmlCommand.focus(MessageRow.at($.model.editing.id), silent)),
 	}),
 })
 

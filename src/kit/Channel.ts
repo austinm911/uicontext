@@ -866,10 +866,11 @@ export interface ChannelOptions<M> extends View.Child.Options<ChannelProps, Chan
 /** A channel's timeline: days, grouped messages, threads, reactions and private replies. */
 export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 	const props = options.props
-	const now = props.now ?? new Date().toISOString()
+	const messages = uniqueMessages(props.messages).filter((m) => m.ephemeral !== true || props.me !== undefined)
+	// without `now`, days are labelled from the newest message, so the view stays pure
+	const now = props.now ?? messages.at(-1)?.at ?? "1970-01-01T00:00:00Z"
 	const scope = `${options.key ?? props.label}`
 	const pickerId = (message: string) => `react-${scope}-${message}`.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")
-	const messages = uniqueMessages(props.messages).filter((m) => m.ephemeral !== true || props.me !== undefined)
 	const unreadId = messages[firstUnread(messages, props.lastRead, props.me)]?.id
 	const unreadCount = unreadId === undefined ? 0 : messages.slice(messages.findIndex((m) => m.id === unreadId)).filter((m) => m.actor.id !== props.me).length
 	// the "New" line goes before the first unread message, which starts a fresh group

@@ -38,7 +38,11 @@ export const AskAgent = Html.component({
 		// The app accepts the message: the composer clears its draft once `outcome` names the request
 		SentMessage: ($, { text, request }) =>
 			$.evolve({
-				sent: (sent) => [...sent, { id: `m${sent.length + 1}`, actor: me, at: new Date().toISOString(), body: text }],
+				// a real app stamps the time where it stores the message; the example counts minutes
+				sent: (sent) => [
+					...sent,
+					{ id: `m${sent.length + 1}`, actor: me, at: `2026-12-01T09:${String(40 + sent.length).padStart(2, "0")}:00Z`, body: text },
+				],
 				outcome: request === undefined ? null : { _tag: "Accepted", request },
 			}),
 		RequestedStopScout: ($) => $.evolve({ running: false }),
