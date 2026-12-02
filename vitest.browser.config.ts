@@ -1,6 +1,7 @@
 import stylex from "@stylexjs/unplugin"
 import { playwright } from "@vitest/browser-playwright"
 import { defineConfig } from "vitest/config"
+import { exampleMeta } from "./www/examples.plugin.ts"
 import type { BrowserCommand } from "vitest/node"
 
 const chrome = process.env["CHROME_PATH"]
@@ -26,7 +27,7 @@ const dragBy: BrowserCommand<[selector: string, dx: number, dy: number]> = async
 }
 
 export default defineConfig({
-	plugins: [stylex.vite({ devMode: "full", useCSSLayers: true })],
+	plugins: [stylex.vite({ devMode: "full", useCSSLayers: true }), exampleMeta()],
 	test: {
 		include: ["test/browser/**/*.browser.ts"],
 		browser: {

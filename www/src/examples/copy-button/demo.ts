@@ -1,0 +1,39 @@
+import type { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { CopyButton } from "../../../../src/CopyButton.ts"
+import { sx } from "../../../../src/Sx.ts"
+import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+
+const styles = stylex.create({
+	list: { display: "grid", gap: space.md, inlineSize: "min(100%, 30rem)", margin: 0 },
+	row: { display: "grid", gridTemplateColumns: "6rem minmax(0, 1fr) auto", alignItems: "center", gap: space.md },
+	term: { color: color.muted, fontSize: font.sm },
+	value: {
+		margin: 0,
+		minWidth: 0,
+		paddingBlock: space.xs,
+		paddingInline: space.sm,
+		overflow: "hidden",
+		textOverflow: "ellipsis",
+		whiteSpace: "nowrap",
+		borderRadius: radius.sm,
+		backgroundColor: color.raised,
+		fontSize: font.sm,
+	},
+})
+
+const values = [
+	{ key: "webhook", label: "Webhook URL", value: "https://hooks.northpeak.example/in/7f3a9c" },
+	{ key: "workspace", label: "Workspace ID", value: "ws_01HZK4M8Q2" },
+]
+
+export const CopyValues = <M>(h: Html.H<M>) =>
+	h.dl.attrs(sx(styles.list)).children(values.map((item) =>
+		h.div.key(item.key).attrs(sx(styles.row)).children(
+			h.dt.attrs(sx(styles.term)).children(item.label),
+			h.dd.attrs(sx(styles.value)).children(h.code.children(item.value)),
+			// the visible label is short; the accessible name says what it copies
+			CopyButton(h, { key: item.key, props: { value: item.value, label: "Copy", accessibleName: `Copy the ${item.label}` } }),
+		)))
+
+export const example = { title: "Copy values" }
