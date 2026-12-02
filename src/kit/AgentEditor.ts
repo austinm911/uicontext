@@ -7,6 +7,7 @@ import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { DialogBody } from "../Dialog.ts"
 import { sx } from "../Sx.ts"
+import { initials } from "../domain/Format.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Tone } from "../variants.ts"
 import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
@@ -66,13 +67,6 @@ const hues = stylex.create({
 })
 const hueList = [hues.h0, hues.h1, hues.h2, hues.h3, hues.h4, hues.h5, hues.h6, hues.h7]
 
-const initialsOf = (name: string) =>
-	name
-		.split(/\s+/u)
-		.map((w) => w[0] ?? "")
-		.join("")
-		.slice(0, 2)
-		.toUpperCase()
 
 /** An agent's avatar. Decorative: the agent's name always sits beside it. */
 export const AgentAvatar = <M>(
@@ -102,7 +96,7 @@ export const AgentAvatar = <M>(
 				picture?.emoji === undefined ? hueList[hash % hueList.length] : avatarStyles.emoji,
 			),
 		})
-		.children(picture?.emoji ?? initialsOf(agent.name))
+		.children(picture?.emoji ?? initials(agent.name))
 }
 
 // ---------------------------------------------------------------------------
