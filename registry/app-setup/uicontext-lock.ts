@@ -82,15 +82,21 @@ const record = async (cwd: string, ref: string, names: ReadonlyArray<string>, re
 	console.log(`Recorded ${names.join(", ")} at ${ref} in ${LOCK}.`)
 }
 
+interface Change {
+	readonly item: string
+	readonly path: string
+	readonly change: "missing" | "edited"
+}
+
 /** Every installed file whose content differs from what was recorded, or that is gone. */
-export const changes = (cwd: string, lock: Lock) =>
+const changes = (cwd: string, lock: Lock): ReadonlyArray<Change> =>
 	Object.entries(lock.items).flatMap(([name, item]) =>
-		Object.entries(item.files).flatMap(([path, recorded]) =>
+		Object.entries(item.files).flatMap(([path, recorded]): ReadonlyArray<Change> =>
 			!existsSync(join(cwd, path))
-				? [{ item: name, path, change: "missing" as const }]
+				? [{ item: name, path, change: "missing" }]
 				: hash(join(cwd, path)) === recorded
 					? []
-					: [{ item: name, path, change: "edited" as const }],
+					: [{ item: name, path, change: "edited" }],
 		),
 	)
 
