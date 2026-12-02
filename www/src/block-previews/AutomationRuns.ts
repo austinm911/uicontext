@@ -46,6 +46,7 @@ export const AutomationRunsPreview = Html.component({
 			RequestedReplay: ({ ids }) => Message.Replayed({ ids }),
 			RequestedStop: ({ id }) => Message.Stopped({ id }),
 			RequestedDelete: ({ ids }) => Message.Deleted({ ids }),
+			RequestedMore: () => undefined,
 		},
 	}),
 })

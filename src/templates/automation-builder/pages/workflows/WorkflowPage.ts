@@ -198,28 +198,30 @@ export class AnswerAssistant extends Command.Service<AnswerAssistant>()("automat
 }
 
 const stacked = "@container (max-width: 880px)"
+// the split's children ask the split, by name: the setup panel is a container of its own
+const split = "@container editor (max-width: 880px)"
 const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
 	split: {
 		display: "grid",
 		gridTemplateColumns: { default: "minmax(0, 1fr) minmax(20rem, 28rem)", [stacked]: "minmax(0, 1fr)" },
 		gridTemplateRows: "minmax(0, 1fr)",
-		flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden",
+		flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden", containerType: "inline-size", containerName: "editor",
 	},
 	// on a narrow page the canvas and the setup take turns
-	canvas: { display: { default: "block", [stacked]: "block" }, minWidth: 0, minHeight: 0, padding: { default: space.lg, [narrow]: space.sm }, overflow: "auto", backgroundColor: color.app },
-	canvasAway: { display: { default: "block", [stacked]: "none" } },
+	canvas: { display: "block", minWidth: 0, minHeight: 0, padding: { default: space.lg, [narrow]: space.sm }, overflow: "auto", backgroundColor: color.app },
+	canvasAway: { display: { default: "block", [split]: "none" } },
 	inspector: {
-		display: { default: "flex", [stacked]: "none" }, flexDirection: "column", gap: space.md, minWidth: 0, minHeight: 0, overflowY: "auto",
+		display: { default: "flex", [split]: "none" }, flexDirection: "column", gap: space.md, minWidth: 0, minHeight: 0, overflowY: "auto",
 		padding: { default: space.xl, [narrow]: space.lg }, containerType: "inline-size",
-		borderInlineStartWidth: { default: 1, [stacked]: 0 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
+		borderInlineStartWidth: { default: 1, [split]: 0 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
 	},
-	inspectorHere: { display: { default: "flex", [stacked]: "flex" } },
-	back: { display: { default: "none", [stacked]: "inline-flex" }, alignSelf: "flex-start" },
+	inspectorHere: { display: "flex" },
+	back: { display: { default: "none", [split]: "block" } },
 	panelTitle: { color: color.muted, fontSize: font.sm, margin: 0, fontWeight: 500 },
 	assistant: {
-		display: { default: "flex", [stacked]: "none" }, flexDirection: "column", minWidth: 0, minHeight: 0,
-		borderInlineStartWidth: { default: 1, [stacked]: 0 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
+		display: { default: "flex", [split]: "none" }, flexDirection: "column", minWidth: 0, minHeight: 0,
+		borderInlineStartWidth: { default: 1, [split]: 0 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
 	},
 	assistantBack: { paddingInline: space.lg, paddingTop: space.md },
 	loading: { padding: space.xl },
@@ -324,8 +326,7 @@ const toCanvas = (steps: ReadonlyArray<Step>, all: ReadonlyArray<Step>, numbers:
 		const app = appOf(s.app)
 		return {
 			id: s.id, kind: s.kind, number: numbers.get(s.id), title: titleOf(s), app: app?.name, disabled: s.disabled,
-			...(app?.emoji === undefined ? {} : { picture: { emoji: app.emoji } }),
-			status: problem === undefined ? "ready" as const : problem === "Reconnect the account" || problem === "App not allowed" ? "error" as const : "attention" as const,
+						status: problem === undefined ? "ready" as const : problem === "Reconnect the account" || problem === "App not allowed" ? "error" as const : "attention" as const,
 			...(problem === undefined ? {} : { statusText: problem }),
 			...(s.paths.length === 0 ? {} : {
 				paths: s.paths.map((p, i): CanvasPath => {
@@ -351,8 +352,7 @@ const dataFor = (steps: ReadonlyArray<Step>, id: string, numbers: ReadonlyMap<st
 		const output = outputOf(s)
 		return [{
 			step: s.id, label: `${numbers.get(s.id) ?? ""}. ${titleOf(s)}`, app: app?.name,
-			...(app?.emoji === undefined ? {} : { picture: { emoji: app.emoji } }),
-			fields: event.outputs.map((o) => ({ path: o.path, label: o.label, type: o.type, sample: output[o.path] ?? o.sample })),
+						fields: event.outputs.map((o) => ({ path: o.path, label: o.label, type: o.type, sample: output[o.path] ?? o.sample })),
 		}]
 	})
 
@@ -476,9 +476,9 @@ export const WorkflowPageNoDeps = Html.component({
 		const fresh = (prefix: string, n: number) => `${prefix}-${n}`
 		switch (message._tag) {
 			case "Selected":
-				return findStep(steps, message.step) === undefined ? m : $.evolve({ selected: message.step, detail: true, assistant: (a) => ({ ...a, open: false }) })
+				return findStep(steps, message.step) === undefined ? m : $.evolve({ selected: message.step, detail: true, publish: { state: "closed", note: "", problems: [] }, assistant: (a) => ({ ...a, open: false }) })
 			case "SelectedPath":
-				return findPath(steps, message.path) === undefined ? m : $.evolve({ selected: message.path, detail: true, assistant: (a) => ({ ...a, open: false }) })
+				return findPath(steps, message.path) === undefined ? m : $.evolve({ selected: message.path, detail: true, publish: { state: "closed", note: "", problems: [] }, assistant: (a) => ({ ...a, open: false }) })
 			case "ClickedBackToSteps":
 				return $.evolve({ detail: false })
 			case "Added": {
@@ -681,8 +681,8 @@ export const WorkflowPageNoDeps = Html.component({
 		const savedText = saving ? "Saving…" : workflow === undefined ? "" : live === null ? "Draft saved" : workflow.changed ? `Draft saved · v${live} is live` : `v${live} is live`
 		const publishing = model.publish
 		const versions = AsyncResult.getOrElse(h.queries.versions, () => [] as ReadonlyArray<Version>)
-		const backButton = Button(h, { size: "sm", emphasis: "ghost" }).attrs(sx(styles.back)).on("click", WorkflowPageMessage.ClickedBackToSteps())
-			.children(h.span.attrs({ "aria-hidden": "true" }).children("‹ "), "Back to steps")
+		const backButton = h.div.attrs(sx(styles.back)).children(Button(h, { size: "sm", emphasis: "ghost" }).on("click", WorkflowPageMessage.ClickedBackToSteps())
+			.children(h.span.attrs({ "aria-hidden": "true" }).children("‹ "), "Back to steps"))
 
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, {

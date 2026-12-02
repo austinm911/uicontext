@@ -362,7 +362,6 @@ export const pickerApps: ReadonlyArray<StepPickerApp> = apps.map((a) => ({
 	description: a.description,
 	...(a.builtIn === undefined ? {} : { builtIn: true }),
 	...(a.disabled === undefined ? {} : { disabled: a.disabled }),
-	...(a.emoji === undefined ? {} : { picture: { emoji: a.emoji } }),
 	events: a.events.map((e) => ({ id: e.id, label: e.label, kind: e.kind, description: e.description })),
 }))
 

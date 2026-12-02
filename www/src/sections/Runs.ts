@@ -117,6 +117,7 @@ export const RunsSection = Html.component({
 							RequestedReplay: ({ ids }) => Message.Replayed({ ids }),
 							RequestedStop: ({ id }) => Message.Stopped({ id }),
 							RequestedDelete: ({ ids }) => Message.Deleted({ ids }),
+							RequestedMore: () => undefined,
 						},
 					}),
 					open !== undefined &&
@@ -159,6 +160,8 @@ export const RunsSection = Html.component({
 							onEmit: {
 								RequestedReplay: ({ ids }) => Message.Replayed({ ids }),
 								RequestedStop: ({ id }) => Message.Stopped({ id }),
+								RequestedReplayFromStep: () => undefined,
+								RequestedFix: () => undefined,
 							},
 						}),
 				),

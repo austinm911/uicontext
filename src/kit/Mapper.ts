@@ -803,6 +803,7 @@ const styles = stylex.create({
 	check: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm, minHeight: { default: 28, [coarse]: 44 } },
 	box: { width: 16, height: 16, margin: 0, accentColor: color.accent },
 	row: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
+	reconnect: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: space.sm },
 	// a condition: data, a comparison, a value; stacked when the panel is narrow
 	rules: { display: "flex", flexDirection: "column", gap: space.md },
 	matchRow: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, fontSize: font.sm, color: color.muted },
@@ -1649,7 +1650,7 @@ export const StepConfigurator = Html.component({
 					h.div.key("account").attrs(sx(fieldStyles.label)).children(
 						select("account", "Account", account, (value) => StepConfiguratorMessage.ChoseAccount({ value })),
 						account.reconnect !== undefined &&
-							h.div.attrs(sx(styles.row)).children(
+							h.div.attrs(sx(styles.reconnect)).children(
 								NoticeView(h, { tone: "warning", text: account.reconnect }),
 								p.can.includes("connect") &&
 									Button(h, { size: "sm", tone: "primary" })

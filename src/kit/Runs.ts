@@ -103,7 +103,7 @@ const Pending = Schema.NullOr(
 		from: Schema.Literals(["failed", "start"]),
 		ids: Schema.Array(Schema.String),
 		/** a replay from this step, rather than from the failed step or the start */
-		step: Schema.optional(Schema.String),
+		step: Schema.optionalKey(Schema.String),
 	}),
 )
 

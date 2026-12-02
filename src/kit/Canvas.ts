@@ -593,7 +593,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 		// a touch target of 40px around the 22px circle
-		"::before": { content: '""', position: "absolute", inset: { default: -4, [coarse]: -9 } },
+		"::before": { content: '""', position: "absolute", inset: -9 },
 	},
 	// paths: side by side under a bar that joins them, or stacked in a narrow pane
 	branches: {
@@ -616,30 +616,28 @@ const styles = stylex.create({
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: color.lineStrong,
 		backgroundColor: { default: "transparent", [stacked]: `color-mix(in srgb, ${color.app} 60%, transparent)` },
-		"::before": {
-			content: '""',
-			position: "absolute",
-			top: 0,
-			insetInline: 0,
-			height: 1,
-			backgroundColor: color.lineStrong,
-			display: { default: "block", [stacked]: "none" },
-		},
-		"::after": {
-			content: '""',
-			position: "absolute",
-			top: 0,
-			left: "calc(50% - 0.5px)",
-			width: 1,
-			height: 18,
-			backgroundColor: color.lineStrong,
-			display: { default: "block", [stacked]: "none" },
-		},
+	},
+	// the bar that joins the paths, and each path’s stem down from it; gone when paths stack
+	joiner: {
+		position: "absolute",
+		top: 0,
+		insetInline: 0,
+		height: 1,
+		backgroundColor: color.lineStrong,
+		display: { default: "block", [stacked]: "none" },
 	},
 	// the bar starts and ends at the outer branches' centers
-	branchFirst: { "::before": { insetInlineStart: "50%" } },
-	branchLast: { "::before": { insetInlineEnd: "50%" } },
-	branchOnly: { "::before": { display: "none" } },
+	joinerFirst: { insetInlineStart: "50%" },
+	joinerLast: { insetInlineEnd: "50%" },
+	stem: {
+		position: "absolute",
+		top: 0,
+		left: "calc(50% - 0.5px)",
+		width: 1,
+		height: 18,
+		backgroundColor: color.lineStrong,
+		display: { default: "block", [stacked]: "none" },
+	},
 	pathLabel: {
 		display: "inline-flex",
 		flexDirection: "column",
@@ -989,15 +987,18 @@ export const WorkflowCanvas = Html.component({
 						...paths.map((branch, i, all) =>
 							h.div
 								.key(branch.id)
-								.attrs(
-									sx(
-										styles.branch,
-										all.length === 1 && styles.branchOnly,
-										all.length > 1 && i === 0 && styles.branchFirst,
-										all.length > 1 && i === all.length - 1 && !(s.kind === "paths" && p.can.includes("add") && p.readOnly === undefined) && styles.branchLast,
-									),
-								)
+								.attrs(sx(styles.branch))
 								.children(
+									all.length > 1 &&
+										h.span.attrs({
+											"aria-hidden": "true",
+											...sx(
+												styles.joiner,
+												i === 0 && styles.joinerFirst,
+												i === all.length - 1 && !(s.kind === "paths" && p.can.includes("add") && p.readOnly === undefined) && styles.joinerLast,
+											),
+										}),
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.stem) }),
 									s.kind === "loop"
 										? h.span.attrs(sx(styles.loopMark)).children(`↻ ${branch.label}`)
 										: h.button
