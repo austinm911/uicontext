@@ -4,6 +4,7 @@ import { roundTrip, SampleLatency } from "../../shared/sample.ts"
 import {
 	type Agent, type AgentFile, AgentNotFound, AgentRefused, type Entry, type MemoryEntry, type Routine, scheduleFrom, type Screen, type Session, type Skill,
 } from "../domain/Agent.ts"
+import { type Card, respond } from "./intents.ts"
 import { seed, type State, work } from "./seed.ts"
 
 // Every read and write the bot console makes goes through this service. Queries and Commands
@@ -25,6 +26,46 @@ export interface RoutineFields {
 	readonly name: string
 	readonly instruction: string
 	readonly schedules: ReadonlyArray<string>
+}
+
+const priyaCard: Card = {
+	title: "Reply to Priya Anand", tool: "mail.send",
+	fields: [
+		{ label: "To", value: "priya.anand@alder-supply.example" },
+		{ label: "Subject", value: "Re: Remittance for invoice 4410" },
+		{ label: "Message", value: "Hi Priya, thanks for the remittance. We've matched the $1,920.00 to invoice 4410 and marked it paid.\n\nBest,\nAda", kind: "long" },
+	],
+	choices: [{ id: "send", label: "Send", primary: true }, { id: "discard", label: "Discard", dismiss: true }],
+	then: {
+		send: { doing: ["Sending"], reply: "Sent. Inbox is at 2.", status: "Inbox at 2. Reply to Priya sent." },
+		discard: { reply: "Discarded the draft. It's still in your inbox when you want it.", status: "Inbox at 3. Draft discarded." },
+	},
+}
+
+const payCard: Card = {
+	title: "Pay 3 invoices due Friday", tool: "payments.send",
+	fields: [
+		{ label: "To", value: "Alder Supply" },
+		{ label: "Invoices", value: "4410, 4416, 4421" },
+		{ label: "Total", value: "$4,182.50" },
+		{ label: "From", value: "Operating account ••4417" },
+	],
+	choices: [{ id: "pay", label: "Approve & pay", primary: true }, { id: "later", label: "Not now", dismiss: true }],
+	then: {
+		pay: { doing: ["Paying Alder Supply"], reply: "Paid. Alder Supply gets $4,182.50 on Wednesday.", status: "Paid 3 invoices. $4,182.50.", file: { name: "Alder Supply payment confirmation.pdf", size: 96_000, detail: "1 page" } },
+		later: { reply: "Okay. I'll ask again Thursday morning.", status: "3 invoices due Friday. Asking Thursday." },
+	},
+}
+
+const statementsCard: Card = {
+	title: "Read your card statements", tool: "cards.statements.read",
+	fields: [{ label: "Account", value: "Business card ••4417" }, { label: "Months", value: "November" }],
+	choices: [{ id: "once", label: "Allow once", primary: true }, { id: "always", label: "Always allow" }, { id: "skip", label: "Skip", dismiss: true }],
+	then: {
+		once: { doing: ["Reading November's statement", "Matching receipts"], reply: "Matched 13 receipts. One is missing a total: Harbor Café, November 21.", status: "13 coded, one missing a total." },
+		always: { doing: ["Reading November's statement", "Matching receipts"], reply: "Matched 13 receipts. One is missing a total: Harbor Café, November 21. I'll read statements on my own from now on.", status: "13 coded, one missing a total." },
+		skip: { reply: "Skipped. I'll code from the receipts alone and flag what doesn't match.", status: "Coding from receipts only." },
+	},
 }
 
 export class Agents extends Context.Service<Agents, {
@@ -62,6 +103,8 @@ export class Agents extends Context.Service<Agents, {
 		const runs = new Map<string, Fiber.Fiber<void, unknown>>()
 		/** agents whose screen a person has taken since it asked */
 		const tookOver = new Set<string>()
+		/** what each card does next, by choice; the seeded inbox card is one */
+		const follow = new Map<string, Card["then"]>([["i3", priyaCard.then]])
 		let ids = 100
 		const nextId = (prefix: string) => `${prefix}${++ids}`
 		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
@@ -102,18 +145,17 @@ export class Agents extends Context.Service<Agents, {
 		const finish = (agent: string) => Effect.gen(function* () {
 			yield* patchSession(agent, (s) => ({ ...s, running: false, screen: { ...s.screen, state: "idle" } }))
 		})
-		const card = (agent: string, card: Omit<Extract<Entry, { _tag: "Action" }>, "_tag" | "id" | "at" | "state">) => Effect.gen(function* () {
-			yield* append(agent, { _tag: "Action", id: nextId("card-"), at: yield* now, state: { _tag: "Pending" }, ...card })
+		const card = (agent: string, spec: Card) => Effect.gen(function* () {
+			const id = nextId("card-")
+			follow.set(id, spec.then)
+			yield* append(agent, { _tag: "Action", id, at: yield* now, state: { _tag: "Pending" }, title: spec.title, tool: spec.tool, fields: spec.fields, choices: spec.choices })
 		})
 
 		/** What an agent does with a message: a script of steps, events, cards and an answer. */
 		const run = (agent: Agent, text: string, mentions: ReadonlyArray<string>) => Effect.gen(function* () {
-			const job = work[agent.id] ?? {
-				url: "https://notes.example/new", page: { title: "Notes", lines: [text] }, doing: ["Reading what you sent"],
-				answer: "Got it. I'll take it from here and tell you when it's done.", status: "On it.",
-			}
+			const job = work[agent.id]
 			const s = yield* SubscriptionRef.get(state)
-			yield* setScreen(agent.id, { state: "live", url: job.url, page: job.page })
+			yield* setScreen(agent.id, { state: "live" })
 			yield* pause(3)
 			const reply = yield* startReply(agent.id)
 
@@ -150,10 +192,11 @@ export class Agents extends Context.Service<Agents, {
 				return
 			}
 
-			yield* work_(agent.id, reply, job.doing)
+			const errandy = job !== undefined && !/\?\s*$/u.test(text) && job.topics.test(text)
 
-			if (agent.id === "bills") {
-				// the portal wants a code from the person's phone: hand the screen over and wait
+			// paying a supplier: the portal wants a code from the person's phone, so hand the screen over and wait
+			if (agent.id === "bills" && job !== undefined && errandy && /\b(pay|paying|invoices?|bills?)\b/iu.test(text)) {
+				yield* work_(agent.id, reply, job.doing)
 				yield* setScreen(agent.id, {
 					control: "offered", note: "The portal wants the code sent to your phone. Take over to enter it; I'll wait.",
 					page: { title: "Alder Supply · Sign in", lines: ["Enter the 6-digit code we sent to ••• 0417", "Code: ______"], highlight: 1 },
@@ -171,80 +214,66 @@ export class Agents extends Context.Service<Agents, {
 				const next = yield* startReply(agent.id)
 				yield* work_(agent.id, next, ["Reading the invoices"])
 				yield* say(agent.id, next, job.answer)
-				yield* card(agent.id, {
-					title: "Pay 3 invoices due Friday", tool: "payments.send",
-					fields: [
-						{ label: "To", value: "Alder Supply" },
-						{ label: "Invoices", value: "4410, 4416, 4421" },
-						{ label: "Total", value: "$4,182.50" },
-						{ label: "From", value: "Operating account ••4417" },
-					],
-					choices: [{ id: "pay", label: "Approve & pay", primary: true }, { id: "later", label: "Not now", dismiss: true }],
-				})
+				yield* card(agent.id, payCard)
 				yield* report(agent.id, job.status, "waiting")
 				return
 			}
 
-			yield* say(agent.id, reply, job.answer)
-			if (agent.id === "inbox") {
-				yield* card(agent.id, {
-					title: "Reply to Priya Anand", tool: "mail.send",
-					fields: [
-						{ label: "To", value: "priya.anand@alder-supply.example" },
-						{ label: "Subject", value: "Re: Remittance for invoice 4410" },
-						{ label: "Message", value: "Hi Priya, thanks for the remittance. We've matched the $1,920.00 to invoice 4410 and marked it paid.\n\nBest,\nAda", kind: "long" },
-					],
-					choices: [{ id: "send", label: "Send", primary: true }, { id: "discard", label: "Discard", dismiss: true }],
-				})
-				yield* report(agent.id, job.status, "waiting")
-				return
-			}
-			if (agent.id === "receipts") {
-				yield* card(agent.id, {
-					title: "Read your card statements", tool: "cards.statements.read",
-					fields: [{ label: "Account", value: "Business card ••4417" }, { label: "Months", value: "November" }],
-					choices: [{ id: "once", label: "Allow once", primary: true }, { id: "always", label: "Always allow" }, { id: "skip", label: "Skip", dismiss: true }],
-				})
+			// reading card statements needs the person's OK first
+			if (agent.id === "receipts" && job !== undefined && errandy) {
+				yield* work_(agent.id, reply, job.doing)
+				yield* say(agent.id, reply, "I need to read your card statements to match these. Is that all right?")
+				yield* card(agent.id, statementsCard)
 				yield* report(agent.id, "Needs your OK to read statements.", "waiting")
 				return
 			}
-			yield* report(agent.id, job.status)
+
+			const response = respond(agent, text, job, s.agents.filter((a) => a.id !== agent.id).map((a) => ({ id: a.id, name: a.name, job: work[a.id] })))
+			switch (response._tag) {
+				case "Errand": {
+					yield* setScreen(agent.id, { state: "live", url: response.url, page: response.page })
+					yield* work_(agent.id, reply, response.doing)
+					yield* say(agent.id, reply, response.answer)
+					yield* card(agent.id, response.card)
+					yield* report(agent.id, response.status, "waiting")
+					return
+				}
+				case "Answer": {
+					if (response.page !== undefined) yield* setScreen(agent.id, { state: "live", ...(response.url === undefined ? {} : { url: response.url }), page: response.page })
+					yield* work_(agent.id, reply, response.doing)
+					yield* say(agent.id, reply, response.answer)
+					// the inbox's own work ends in a reply waiting to send
+					if (agent.id === "inbox" && errandy) {
+						yield* card(agent.id, priyaCard)
+						yield* report(agent.id, response.status, "waiting")
+						return
+					}
+					yield* report(agent.id, response.status)
+					return
+				}
+				case "Clarify": {
+					yield* say(agent.id, reply, response.answer)
+					yield* report(agent.id, response.status)
+					return
+				}
+			}
 		}).pipe(
 			Effect.ensuring(Effect.andThen(Effect.sync(() => runs.delete(agent.id)), finish(agent.id))),
 		)
 
-		/** What happens after the person answers a card. */
-		const followUp = (agent: string, title: string, choice: string) => Effect.gen(function* () {
+		/** What happens after the person answers a card: the card says, by choice. */
+		const followUp = (agent: string, entry: string, choice: string) => Effect.gen(function* () {
 			yield* patchSession(agent, (s) => ({ ...s, running: true }))
+			const next = follow.get(entry)?.[choice]
 			const reply = yield* startReply(agent)
-			if (title.startsWith("Reply to")) {
-				if (choice === "send") {
-					yield* work_(agent, reply, ["Sending"])
-					yield* say(agent, reply, "Sent. Inbox is at 2.")
-					yield* report(agent, "Inbox at 2. Reply to Priya sent.")
-				} else {
-					yield* say(agent, reply, "Discarded the draft. It's still in your inbox when you want it.")
-					yield* report(agent, "Inbox at 3. Draft discarded.")
-				}
-			} else if (title.startsWith("Pay")) {
-				if (choice === "pay") {
-					yield* work_(agent, reply, ["Paying Alder Supply"])
-					yield* say(agent, reply, "Paid. Alder Supply gets $4,182.50 on Wednesday.", [{ id: nextId("file-"), name: "Alder Supply payment confirmation.pdf", size: 96_000, detail: "1 page" }])
-					yield* report(agent, "Paid 3 invoices. $4,182.50.")
-				} else {
-					yield* say(agent, reply, "Okay. I'll ask again Thursday morning.")
-					yield* report(agent, "3 invoices due Friday. Asking Thursday.")
-				}
-			} else {
-				if (choice === "skip") {
-					yield* say(agent, reply, "Skipped. I'll code from the receipts alone and flag what doesn't match.")
-					yield* report(agent, "Coding from receipts only.")
-				} else {
-					yield* work_(agent, reply, ["Reading November's statement", "Matching receipts"])
-					yield* say(agent, reply, work[agent]?.answer ?? "Done.")
-					yield* report(agent, work[agent]?.status ?? "Done.")
-				}
+			if (next === undefined) {
+				yield* say(agent, reply, "Done.")
+				yield* report(agent, "Done.")
+				return
 			}
+			if (next.doing !== undefined) yield* work_(agent, reply, next.doing)
+			yield* say(agent, reply, next.reply, next.file === undefined ? [] : [{ id: nextId("file-"), ...next.file }])
+			yield* report(agent, next.status)
 		}).pipe(Effect.ensuring(Effect.andThen(Effect.sync(() => runs.delete(agent)), finish(agent))))
 
 		return Agents.of({
@@ -290,7 +319,9 @@ export class Agents extends Context.Service<Agents, {
 				if (runs.has(agent)) return yield* new AgentRefused({ reason: "Wait for the current reply to finish." })
 				const at = yield* now
 				yield* patchEntry(agent, entry, (e) => (e._tag === "Action" ? { ...e, state: { _tag: "Answered", choice, at, actor: { id: "ada", name: "Ada Okafor", kind: "person" } } } : e))
-				runs.set(agent, yield* Effect.forkDetach(followUp(agent, target.title, choice)))
+				// running before the work starts, so a watcher never sees the card answered and the agent idle
+				yield* patchSession(agent, (s) => ({ ...s, running: true }))
+				runs.set(agent, yield* Effect.forkDetach(followUp(agent, entry, choice)))
 			})),
 			markRead: (agent) => patchAgent(agent, (a) => (a.unread ? { ...a, unread: false } : a)),
 			create: ({ name, persona, job }) => roundTrip(Effect.gen(function* () {

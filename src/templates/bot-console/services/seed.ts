@@ -21,6 +21,8 @@ export interface Job {
 	readonly doing: ReadonlyArray<string>
 	readonly answer: string
 	readonly status: string
+	/** the words that make a message this agent's business */
+	readonly topics: RegExp
 }
 
 interface Seat {
@@ -40,6 +42,7 @@ const seats: ReadonlyArray<Seat> = [
 		id: "chief", name: "Chief of Staff", persona: { shape: "circle", color: "purple" }, ago: 4, pinned: true,
 		status: "Morning check-in done. All on track, no blockers.",
 		work: {
+			topics: /\b(?:halcyon|pilot|sso|on track|blocker|priorit|team|board|status|latest|update)/iu,
 			url: "https://crm.harborpine.example/accounts/halcyon", page: { title: "Halcyon Health · Pilot", lines: ["Stage: Pilot planning", "Open item: SSO before pilot", "Owner: Ada Okafor", "Next call: Thursday, 10:00 AM", "Contract value: $86,000"], highlight: 1 },
 			doing: ["Opening the CRM", "Reading Thursday's call notes"],
 			answer: "Halcyon's pilot plan is current. The one open item is SSO, which their IT lead owns and expects by Thursday.",
@@ -50,6 +53,7 @@ const seats: ReadonlyArray<Seat> = [
 		id: "inbox", name: "Inbox", persona: { shape: "drop", color: "blue" }, ago: 15, pinned: true, state: "waiting",
 		status: "Inbox at 3. Two need replies.",
 		work: {
+			topics: /\b(?:inbox|e-?mails?|mail|repl(?:y|ies)|priya|thread)/iu,
 			url: "https://mail.harborpine.example/inbox", page: { title: "Inbox · 3", lines: ["Priya Anand · Remittance for invoice 4410", "Marcus Lee · Thursday's pilot call", "Kestrel Foods · Revised PO 44710"], highlight: 0 },
 			doing: ["Opening your inbox", "Reading Priya's reply"],
 			answer: "Drafted a reply to Priya. Send it?",
@@ -60,6 +64,7 @@ const seats: ReadonlyArray<Seat> = [
 		id: "calendar", name: "Calendar", persona: { shape: "cloud", color: "green" }, ago: 50, pinned: true,
 		status: "Moved Thursday's 1:1. Conflict cleared.",
 		work: {
+			topics: /\b(?:calendar|meeting|1:1|free|busy|availab|thursday|friday|week)/iu,
 			url: "https://calendar.harborpine.example/week", page: { title: "This week", lines: ["Mon 10:00 · Pipeline review", "Tue 14:00 · Halcyon prep", "Thu 10:00 · Halcyon pilot call", "Thu 15:30 · 1:1 with Marcus", "Fri 16:00 · Team update"], highlight: 3 },
 			doing: ["Checking this week", "Finding a free half hour"],
 			answer: "You're free Thursday from 2:00 to 3:30 PM and Friday morning. Want me to hold one?",
@@ -70,6 +75,7 @@ const seats: ReadonlyArray<Seat> = [
 		id: "recruiting", name: "Recruiting", persona: { shape: "circle", color: "brown" }, ago: 23, unread: true,
 		status: "Shortlist of 5 ready for your review.",
 		work: {
+			topics: /\b(?:candidate|shortlist|hire|hiring|recruit|design lead|interview|portfolio)/iu,
 			url: "https://jobs.harborpine.example/design-lead", page: { title: "Design lead · 48 applicants", lines: ["Jo Tanaka · 9 yrs · Portfolio ✓", "Ólafur Darri · 7 yrs · Portfolio ✓", "Seán O'Brien · 11 yrs · Referred", "Mei Lin · 6 yrs · Portfolio ✓", "Amara Okoye · 8 yrs · Portfolio ✓"] },
 			doing: ["Opening the applicants", "Comparing portfolios"],
 			answer: "Jo and Seán are the strongest. Both can start in January. Want me to book first calls?",
@@ -80,6 +86,7 @@ const seats: ReadonlyArray<Seat> = [
 		id: "outreach", name: "Outreach", persona: { shape: "blob", color: "teal" }, ago: 40,
 		status: "14 drafts queued for approval.",
 		work: {
+			topics: /\b(?:outreach|sequence|drafts?|prospect|clinic|opened)/iu,
 			url: "https://crm.harborpine.example/sequences", page: { title: "Q1 clinic outreach", lines: ["14 drafts · waiting", "Opened last week: 38%", "Replies: 6", "Meetings booked: 2"], highlight: 0 },
 			doing: ["Opening the sequence", "Checking last week's replies"],
 			answer: "Six replies last week, two meetings booked. The 14 new drafts follow the same opener.",
@@ -90,6 +97,7 @@ const seats: ReadonlyArray<Seat> = [
 		id: "support", name: "Support", persona: { shape: "pill", color: "red" }, ago: 60 * 18,
 		status: "9 resolved, 1 escalated.",
 		work: {
+			topics: /\b(?:tickets?|support|escalat|customer|login|bug)/iu,
 			url: "https://help.harborpine.example/queue", page: { title: "Support queue", lines: ["#2291 · Login loop on mobile · escalated", "#2290 · Invoice copy · resolved", "#2288 · Export to CSV · resolved"], highlight: 0 },
 			doing: ["Opening the queue", "Reading the escalated ticket"],
 			answer: "The escalated ticket is a login loop on mobile. Engineering has it; I told the customer to expect a fix Wednesday.",
@@ -100,6 +108,7 @@ const seats: ReadonlyArray<Seat> = [
 		id: "receipts", name: "Receipts", persona: { shape: "triangle", color: "pink" }, ago: 60 * 24 * 6,
 		status: "13 coded, one missing a total.",
 		work: {
+			topics: /\b(?:receipts?|expenses?|statements?|card|coded)/iu,
 			url: "https://cards.harborpine.example/statements", page: { title: "Business card ••4417", lines: ["Nov 21 · Harbor Café · —", "Nov 20 · Marlow Freight · $1,240.00", "Nov 19 · Office supplies · $86.40"], highlight: 0 },
 			doing: ["Opening the card portal"],
 			answer: "Matched 13 receipts. One is missing a total: Harbor Café, November 21.",
@@ -110,6 +119,7 @@ const seats: ReadonlyArray<Seat> = [
 		id: "bills", name: "Vendor Bills", persona: { shape: "square", color: "amber" }, ago: 60 * 26,
 		status: "Pulled 7 invoices from vendor portals.",
 		work: {
+			topics: /\b(?:invoices?|bills?|vendor|supplier|alder|due)/iu,
 			url: "https://portal.alder-supply.example/invoices", page: { title: "Alder Supply · Invoices", lines: ["4410 · $1,920.00 · due Friday", "4416 · $1,402.50 · due Friday", "4421 · $860.00 · due Friday"] },
 			doing: ["Opening the supplier portal"],
 			answer: "Signed in. Three invoices are due Friday, $4,182.50 in all. Pay them?",
@@ -120,6 +130,7 @@ const seats: ReadonlyArray<Seat> = [
 		id: "homes", name: "Home Search", persona: { shape: "hexagon", color: "green" }, ago: 60 * 24 * 2,
 		status: "2 new listings under budget.",
 		work: {
+			topics: /\b(?:listings?|house|home|open house|quarry|budget|yard)/iu,
 			url: "https://homes.example/search", page: { title: "Saved search · 3 bed", lines: ["14 Alder Lane · $612,000 · new", "9 Quarry Road · $589,000 · new", "201 Harbor St · $640,000"], highlight: 0 },
 			doing: ["Checking new listings"],
 			answer: "Two new listings under $620,000. 9 Quarry Road has the bigger yard and an open house Saturday.",
@@ -130,6 +141,7 @@ const seats: ReadonlyArray<Seat> = [
 		id: "travel", name: "Travel", persona: { shape: "blob", color: "orange" }, ago: 60 * 24 * 3,
 		status: "Fares to Lisbon dropped $84.",
 		work: {
+			topics: /\b(?:flights?|fares?|lisbon|trip|travel|porto|hotel)/iu,
 			url: "https://fares.example/lisbon", page: { title: "Boston → Lisbon · Mar 12", lines: ["Nonstop 7:05 PM · $612 (was $696)", "1 stop 9:40 PM · $544", "Nonstop 10:15 PM · $701"], highlight: 0 },
 			doing: ["Checking fares"],
 			answer: "The 7:05 PM nonstop is $612, down $84. Fares usually rise again in two weeks.",
@@ -140,6 +152,7 @@ const seats: ReadonlyArray<Seat> = [
 		id: "night", name: "Night Shift", persona: { shape: "square", color: "blue" }, ago: 105,
 		status: "Digest ready for 7:00 AM.",
 		work: {
+			topics: /\b(?:digest|overnight|tomorrow|morning)/iu,
 			url: "https://notes.harborpine.example/digest", page: { title: "Morning digest", lines: ["3 decisions waiting", "Halcyon pilot call Thursday", "Payroll closes Wednesday"] },
 			doing: ["Writing the digest"],
 			answer: "Tomorrow's digest will lead with the three decisions waiting on you.",

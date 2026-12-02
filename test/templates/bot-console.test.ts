@@ -62,6 +62,31 @@ describe("bot console: sample Agents service", () => {
 			expect((yield* Effect.flip(agents.answer("bills", card!.id, "pay")))._tag).toBe("AgentRefused")
 		})))
 
+	it("answers what was asked: an errand ends in a card, a question in an answer, anything else in one question back", () =>
+		run(Effect.gen(function* () {
+			const agents = yield* Agents
+			const last = (agent: string, tag: "Reply" | "Action") => settled(agents, agent).pipe(Effect.map((s) => [...(s?.entries ?? [])].reverse().find((e) => e._tag === tag)))
+
+			yield* agents.send("chief", "Book a table for 4 at 7 tonight near the office", [])
+			const table = yield* last("chief", "Action")
+			expect(table).toMatchObject({ _tag: "Action", title: "Book Osteria Nove · 7:00 PM · 4 people" })
+			expect(yield* last("chief", "Reply")).toMatchObject({ text: expect.stringContaining("table for 4 at 7:00 PM") })
+			yield* agents.answer("chief", table!.id, "book")
+			expect(yield* last("chief", "Reply")).toMatchObject({ text: expect.stringContaining("Booked.") })
+
+			yield* agents.send("calendar", "Am I free Thursday afternoon?", [])
+			expect(yield* last("calendar", "Reply")).toMatchObject({ text: expect.stringContaining("Thursday from 2:00 to 3:30 PM") })
+
+			yield* agents.send("chief", "When does my Lisbon flight leave?", [])
+			expect(yield* last("chief", "Reply")).toMatchObject({ text: expect.stringContaining("That's Travel's job") })
+
+			yield* agents.send("homes", "Sort out the parking permit", [])
+			expect(yield* last("homes", "Reply")).toMatchObject({ text: "Got it: you'd like me to sort out the parking permit. One question before I start: when do you need it by?" })
+
+			yield* agents.send("support", "Email Marcus that the login fix ships Wednesday", [])
+			expect(yield* last("support", "Action")).toMatchObject({ title: "Email Marcus", fields: [{ label: "To", value: "marcus@harborpine.example" }, expect.anything()] })
+		})))
+
 	it("refuses a second message while one runs, a duplicate agent name, and a schedule without a time", () =>
 		run(Effect.gen(function* () {
 			const agents = yield* Agents
