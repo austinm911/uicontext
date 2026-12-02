@@ -239,7 +239,7 @@ describe("K-DIFF line comments", () => {
 		const html = await renderHtml(Diff, props)
 		expect(html).toContain('aria-label="3 comments on line 2"')
 		expect(html).toContain('aria-label="Comment on line 2"')
-		expect(html).toContain('aria-label="Comment on removed line 2"')
+		expect(html).toContain('aria-label="Comment on line 2 of the old version"')
 		await Effect.runPromise(
 			Effect.scoped(
 				Effect.gen(function* () {
