@@ -231,7 +231,13 @@ export interface ToastPreviewItem extends Omit<ToastInput, "timeout"> {
  * picture of a feature. They're hidden from assistive technology and take no input. Use `Toaster` and
  * `showToast` for toasts people see.
  */
-export const ToastPreview = <M>(h: Html.H<M>, options: { readonly toasts: ReadonlyArray<ToastPreviewItem> }) =>
+export const ToastPreview = <M>(
+	h: Html.H<M>,
+	options: {
+		/** the toasts to draw, oldest first */
+		readonly toasts: ReadonlyArray<ToastPreviewItem>
+	},
+) =>
 	h.div.attrs({ "aria-hidden": "true", inert: "", ...sx(styles.stillStack) }).children(
 		options.toasts.map((toast) => {
 			const variant = toast.variant ?? "neutral"

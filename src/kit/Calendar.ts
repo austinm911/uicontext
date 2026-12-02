@@ -23,7 +23,9 @@ import { Empty } from "./States.ts"
 export const CalendarProps = Schema.Struct({
 	/** what these records are: "Tasks" */
 	label: Schema.String,
+	/** the records to show, in the order the app gives them */
 	records: Schema.Array(Item),
+	/** the fields the records share: their kinds, choices and formats */
 	fields: Schema.Array(Property),
 	/** how records show: `start` is the date field they sit on (the first date field by default), with `filter`, `sort` and `hidden` */
 	view: Schema.optional(ViewInput),
@@ -39,7 +41,9 @@ export const CalendarProps = Schema.Struct({
 	today: Schema.optional(Schema.String),
 	/** the first day of the week, 0 (Sunday) to 6; Sunday by default */
 	weekStart: Schema.optional(Schema.Number),
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
+	/** the id agents know this view by; the label by default */
 	agentId: Schema.optional(Schema.String),
 })
 export type CalendarProps = typeof CalendarProps.Type

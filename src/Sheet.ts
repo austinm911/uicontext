@@ -169,12 +169,19 @@ const styles = stylex.create({
 export const SheetPreview = <M, C extends View.Children<M>, F extends View.Children<M> = []>(
 	h: Html.H<M>,
 	options: {
+		/** the edge it's drawn against; right by default */
 		readonly side?: SheetSide
+		/** the width of a side sheet */
 		readonly size?: "sm" | "md" | "lg"
+		/** the sheet's heading */
 		readonly title: string
+		/** a sentence under the heading */
 		readonly description?: string
+		/** the sheet's body */
 		readonly children: C
+		/** actions at the bottom, the primary one last */
 		readonly footer?: F
+		/** extra StyleX styles for the panel */
 		readonly style?: Style
 	},
 ) => {
@@ -245,6 +252,7 @@ const swipe = { right: "right", left: "left", bottom: "down" } as const
 export interface SheetOptions<M, C extends View.Children<M>, F extends View.Children<M>> {
 	/** names the sheet among others in the same view; needed for more than one */
 	readonly key?: string
+	/** whether the sheet shows; the caller keeps it */
 	readonly open: boolean
 	/** the edge it slides in from; right by default */
 	readonly side?: SheetSide
@@ -252,6 +260,7 @@ export interface SheetOptions<M, C extends View.Children<M>, F extends View.Chil
 	readonly size?: "sm" | "md" | "lg"
 	/** the sheet's heading and accessible name */
 	readonly title: string
+	/** a sentence under the heading, read with it as the sheet's description */
 	readonly description?: string
 	/** a trigger asked to open it */
 	readonly onRequestedOpen?: M
@@ -259,6 +268,7 @@ export interface SheetOptions<M, C extends View.Children<M>, F extends View.Chil
 	readonly onRequestedClose: M
 	/** the button that opens it: apply `sheet.trigger` to a button builder, so focus comes back to it */
 	readonly trigger?: (sheet: SheetParts<M>) => View.Input<M>
+	/** the sheet's body */
 	readonly children: C
 	/** actions at the bottom, the primary one last */
 	readonly footer?: F
@@ -267,6 +277,7 @@ export interface SheetOptions<M, C extends View.Children<M>, F extends View.Chil
 	 * message, or undefined to let the key through. Keys typed into a text field never reach it.
 	 */
 	readonly onKeyDown?: (press: SheetKeyPress) => M | undefined
+	/** extra StyleX styles for the panel */
 	readonly style?: Style
 }
 

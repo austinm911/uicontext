@@ -54,9 +54,13 @@ export const TimelineDependency = Schema.Struct({ from: Schema.String, to: Schem
 export type TimelineDependency = typeof TimelineDependency.Type
 
 export const TimelineProps = Schema.Struct({
+	/** the view's accessible name, such as the collection's */
 	label: Schema.String,
+	/** the id agents know this view by; the label by default */
 	agentId: Schema.optional(Schema.String),
+	/** the records to show, in the order the app gives them */
 	records: Schema.Array(Item),
+	/** the fields the records share: their kinds, choices and formats */
 	fields: Schema.Array(Property),
 	/**
 	 * how the records show: `start` and `end` are the date fields a bar runs between (the first and
@@ -69,15 +73,21 @@ export const TimelineProps = Schema.Struct({
 	bar: Schema.optional(Schema.Array(Schema.String)),
 	/** the first and last day shown, as ISO dates */
 	from: Schema.String,
+	/** the last day the timeline shows, as an ISO date */
 	to: Schema.String,
+	/** the width of one column: a day, a week or a month; week by default */
 	scale: Schema.optional(Schema.Literals(["day", "week", "month"])),
 	/** today, as an ISO date: a line marks it */
 	today: Schema.optional(Schema.String),
+	/** dated markers drawn across every row, such as a release */
 	milestones: Schema.optional(Schema.Array(TimelineMilestone)),
 	/** lines between bars; one that's violated (`to` starts on or before `from` ends) is red */
 	dependencies: Schema.optional(Schema.Array(TimelineDependency)),
+	/** why nothing can be edited; set, every value shows read-only with this reason */
 	readOnly: Schema.optional(Schema.String),
+	/** how each requested change settled: pending, accepted, or refused with a reason */
 	outcomes: Schema.optional(Schema.Array(Outcome)),
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
 export type TimelineProps = typeof TimelineProps.Type

@@ -690,9 +690,13 @@ export const Pill = <M>(h: Html.H<M>, option: PropertyOption) =>
 export const ValueView = <M>(
 	h: Html.H<M>,
 	options: {
+		/** the field the value belongs to, which decides how it's drawn */
 		readonly property: Property
+		/** the value to show; undefined shows it empty */
 		readonly value: Value | undefined
+		/** for dense rows: a choice with a glyph shows only the glyph, and fewer attachments show */
 		readonly compact?: boolean
+		/** the locale numbers and dates are formatted in; the browser's by default */
 		readonly locale?: string | undefined
 		/** an empty value shows its words ("No assignee"), as a property panel does */
 		readonly labelEmpty?: boolean

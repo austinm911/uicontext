@@ -107,6 +107,7 @@ export const TableProps = Schema.Struct({
 	label: Schema.String,
 	/** this table's id for agents, unique on the page; `table:<label>` by default */
 	agentId: Schema.optional(Schema.String),
+	/** the records to show, in the order the app gives them */
 	records: Schema.Array(Item),
 	/** every field, in its own order; the view hides and orders them */
 	fields: Schema.Array(Property),
@@ -124,6 +125,7 @@ export const TableProps = Schema.Struct({
 	shortcuts: Schema.optional(Schema.Array(FieldShortcut)),
 	/** a checkbox per row and the action bar; true by default */
 	selectable: Schema.optional(Schema.Boolean),
+	/** actions offered on each record, such as archive or delete */
 	actions: Schema.optional(Schema.Array(ItemAction)),
 	/** an "add row" button with this label, emitting `RequestedCreate`; absent hides it (a synced table) */
 	create: Schema.optional(Schema.String),
@@ -139,13 +141,17 @@ export const TableProps = Schema.Struct({
 	hideable: Schema.optional(Schema.Boolean),
 	/** why nothing here can be edited: "You can view this table, not edit it" */
 	readOnly: Schema.optional(Schema.String),
+	/** show placeholder rows while the records load */
 	loading: Schema.optional(Schema.Boolean),
+	/** what the grid says when there are no records: a title and a hint */
 	empty: Schema.optional(Schema.Struct({ title: Schema.String, hint: Schema.optional(Schema.String) })),
+	/** how each requested change settled: pending, accepted, or refused with a reason */
 	outcomes: Schema.optional(Schema.Array(Outcome)),
 	/** a sentence about the last bulk action or a table-level refusal */
 	notice: Schema.optional(Schema.NullOr(Schema.String)),
 	/** a row's height in pixels; 32 by default */
 	rowHeight: Schema.optional(Schema.Number),
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
 export type TableProps = typeof TableProps.Type
@@ -232,6 +238,7 @@ export const TableEvents = UiSchema.TaggedEnum({
 	...RecordViewEvents,
 	/** a cell's button: "Run agent", "Retry", a button field's press */
 	RequestedCellAction: { item: Schema.String, key: Schema.String, action: Schema.String },
+	/** the "+" header was pressed: open a field editor to add a field */
 	RequestedAddColumn: {},
 	/** one of `columnActions` on a column (title for the first) */
 	RequestedColumnAction: { key: Schema.String, action: Schema.String },

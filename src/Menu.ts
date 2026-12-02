@@ -69,9 +69,11 @@ type FlatEntry = typeof FlatEntry.Type
 export const MenuProps = Schema.Struct({
 	/** the button's text, and its accessible name */
 	label: Schema.String,
+	/** the menu's actions, checkbox and radio items, separators, labels and submenus, in order */
 	entries: Schema.Array(MenuEntry),
 	/** show only an icon on the button (the label still names it): "⋯" by default */
 	iconOnly: Schema.optional(Schema.Boolean),
+	/** the icon the button shows instead of its label, by name */
 	icon: Schema.optional(Schema.String),
 	/** outline (the default) or ghost, as Button's */
 	emphasis: Schema.optional(Schema.Literals(["outline", "ghost"])),
@@ -79,6 +81,7 @@ export const MenuProps = Schema.Struct({
 	size: Schema.optional(Schema.Literals(["xs", "sm", "md"])),
 	/** which edge of the button the menu lines up with */
 	align: Schema.optional(Schema.Literals(["start", "end"])),
+	/** the button can't open the menu */
 	disabled: Schema.optional(Schema.Boolean),
 })
 export type MenuProps = typeof MenuProps.Type
@@ -451,7 +454,12 @@ export const Menu = Html.component({
  */
 export const MenuPreview = <M>(
 	h: Html.H<M>,
-	options: { readonly entries: ReadonlyArray<MenuEntry>; readonly highlighted?: string },
+	options: {
+		/** the items to draw, as `Menu` takes them */
+		readonly entries: ReadonlyArray<MenuEntry>
+		/** the value of the item drawn as highlighted, as if the pointer were on it */
+		readonly highlighted?: string
+	},
 ) => {
 	const gutter = checkable(options.entries)
 	const blank = () => gutter && h.span.attrs(sx(styles.gutter))

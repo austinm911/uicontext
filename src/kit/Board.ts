@@ -92,7 +92,9 @@ export const BoardProps = Schema.Struct({
 	label: Schema.String,
 	/** this board's id for agents, unique on the page; `board:<label>` by default */
 	agentId: Schema.optional(Schema.String),
+	/** the records to show, in the order the app gives them */
 	records: Schema.Array(Item),
+	/** the fields the records share: their kinds, choices and formats */
 	fields: Schema.Array(Property),
 	/**
 	 * how the records show: `groupBy` is the field whose choices are the columns (the first select
@@ -110,15 +112,21 @@ export const BoardProps = Schema.Struct({
 	hiddenColumns: Schema.optional(Schema.Array(Schema.String)),
 	/** a "+" on each column header, emitting `RequestedCreate` with the column's value */
 	create: Schema.optional(Schema.String),
+	/** show a checkbox on each record, and report the selection */
 	selectable: Schema.optional(Schema.Boolean),
+	/** actions offered on each record, such as archive or delete */
 	actions: Schema.optional(Schema.Array(ItemAction)),
 	/** single keys that open a field's picker on the focused card: `{ key: "s", field: "status" }` */
 	shortcuts: Schema.optional(Schema.Array(FieldShortcut)),
 	/** why cards can't be moved here: "You can view this board, not edit it" */
 	readOnly: Schema.optional(Schema.String),
+	/** show placeholder rows while the records load */
 	loading: Schema.optional(Schema.Boolean),
+	/** how each requested change settled: pending, accepted, or refused with a reason */
 	outcomes: Schema.optional(Schema.Array(Outcome)),
+	/** a message about the whole view, such as a failed save */
 	notice: Schema.optional(Schema.NullOr(Schema.String)),
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
 export type BoardProps = typeof BoardProps.Type

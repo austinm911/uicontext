@@ -103,7 +103,9 @@ export const ListProps = Schema.Struct({
 	label: Schema.String,
 	/** this list's id for agents, unique on the page; `list:<label>` by default */
 	agentId: Schema.optional(Schema.String),
+	/** the records to show, in the order the app gives them */
 	records: Schema.Array(Item),
+	/** the fields the records share: their kinds, choices and formats */
 	fields: Schema.Array(Property),
 	/** how the records show: its filter, sort, groupBy, hidden and order */
 	view: Schema.optional(ViewInput),
@@ -119,6 +121,7 @@ export const ListProps = Schema.Struct({
 	reorderable: Schema.optional(Schema.Boolean),
 	/** names a group header's + button ("New issue"), which emits `RequestedCreate` with the group; absent hides it */
 	create: Schema.optional(Schema.String),
+	/** show placeholder rows while the records load */
 	loading: Schema.optional(Schema.Boolean),
 	/** the empty state; `create` adds a button that emits `RequestedCreate` */
 	empty: Schema.optional(
