@@ -1,74 +1,130 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
+import {
+	describeConditions, earlierSteps, editStep, findStep, numbering, problemsOf, resolve,
+} from "../../src/templates/automation-builder/domain/Workflow.ts"
 import { WorkflowRoute } from "../../src/templates/automation-builder/routes.ts"
 import { Workflows } from "../../src/templates/automation-builder/services/Workflows.ts"
+import { seedConnections, seedWorkflows } from "../../src/templates/automation-builder/services/seed.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // The workflow builder's sample service: what a backend must do for the template to work, checked
-// against the in-memory implementation, and the routes every screen links with.
+// against the in-memory implementation, and the domain helpers the editor builds on.
 
 const at = "2026-11-30T14:00:00.000Z"
 const run = <A, E>(effect: Effect.Effect<A, E, Workflows>) =>
 	Effect.runPromise(effect.pipe(Effect.provide(Workflows.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, 0))))))
+const lead = seedWorkflows.find((w) => w.id === "lead-intake")!
+
+describe("workflow builder: domain", () => {
+	it("numbers steps inside paths and loops", () => {
+		const numbers = numbering(lead.steps)
+		expect([numbers.get("form"), numbers.get("size"), numbers.get("contact"), numbers.get("notify"), numbers.get("reply"), numbers.get("log")])
+			.toEqual(["1", "3", "3A.1", "3A.2", "3B.1", "4"])
+	})
+
+	it("offers each step only the data of steps a run finishes before it", () => {
+		expect(earlierSteps(lead.steps, "notify")?.map((s) => s.id)).toEqual(["form", "has-email", "contact"])
+		expect(earlierSteps(lead.steps, "reply")?.map((s) => s.id)).toEqual(["form", "has-email"])
+		expect(earlierSteps(lead.steps, "big")?.map((s) => s.id)).toEqual(["form", "has-email"])
+	})
+
+	it("resolves pills to samples and says rules in words", () => {
+		expect(resolve("{{form.name}} at {{form.company}}", lead.steps)).toBe("Iris Morrow at Halcyon Health")
+		const size = findStep(lead.steps, "size")!
+		expect(describeConditions(size.paths[0]!.conditions, lead.steps)).toBe("Company size is more than 200")
+	})
+
+	it("lists what needs setup: an expired account, an empty field, data from a removed step", () => {
+		expect(problemsOf(lead.steps, seedConnections)).toEqual([{ step: "reply", text: "Reconnect the account" }])
+		const broken = editStep(lead.steps, "contact", (s) => ({ ...s, fields: { ...s.fields, email: "{{gone.email}}", name: "" } }))
+		expect(problemsOf(broken, seedConnections).map((p) => p.text)).toContain("Uses data that’s gone")
+		const churn = seedWorkflows.find((w) => w.id === "churn-alert")!
+		expect(problemsOf(churn.steps, seedConnections)).toEqual([{ step: "owner", text: "Fill in Message" }])
+	})
+})
 
 describe("workflow builder: sample Workflows service", () => {
-	it("lists the workflows with their runs", () =>
+	it("lists the workflows with their runs and what needs setup", () =>
 		run(Effect.gen(function* () {
 			const workflows = yield* Workflows
 			const all = yield* workflows.list
-			expect(all.map((w) => [w.id, w.status, w.runs])).toEqual([["lead-intake", "draft", 2], ["pipeline-digest", "on", 3], ["churn-alert", "off", 0]])
+			expect(all.map((w) => [w.id, w.status, w.runs, w.problems])).toEqual([["lead-intake", "draft", 2, 1], ["pipeline-digest", "on", 3, 0], ["churn-alert", "off", 0, 1]])
 			expect(all[0]?.lastRun?.status).toBe("failed")
 			expect((yield* Effect.flip(workflows.get("nope")))._tag).toBe("WorkflowNotFound")
 		})))
 
-	it("saves steps, tests one, and tests the workflow up to the first step that isn't set up", () =>
+	it("plays seed runs through the paths: the small company fails at the expired account, the big one succeeds", () =>
 		run(Effect.gen(function* () {
 			const workflows = yield* Workflows
-			const churn = yield* workflows.get("churn-alert")
-			expect((yield* workflows.testStep("churn-alert", "owner")).ok).toBe(false)
-			const failed = yield* workflows.test("churn-alert", at)
-			expect(failed).toMatchObject({ status: "failed", startedAt: at, trigger: "Test" })
-			expect((yield* workflows.run("churn-alert", failed.id))?.steps.map((s) => s.status)).toEqual(["succeeded", "succeeded", "failed"])
-			yield* workflows.saveSteps("churn-alert", churn.steps.map((s) => (s.id === "owner" ? { ...s, mapping: "@iris" } : s)))
-			expect((yield* workflows.testStep("churn-alert", "owner")).ok).toBe(true)
-			const passed = yield* workflows.test("churn-alert", at)
-			expect(passed.status).toBe("succeeded")
-			expect((yield* workflows.runs("churn-alert")).map((r) => r.id)).toEqual([passed.id, failed.id])
+			const [failed, passed] = yield* workflows.runs("lead-intake")
+			const failedSteps = (yield* workflows.run("lead-intake", failed!.id))!.steps
+			expect(failedSteps.map((s) => [s.id, s.status])).toEqual([["form", "succeeded"], ["has-email", "succeeded"], ["size", "succeeded"], ["reply", "failed"], ["log", "skipped"]])
+			expect(failedSteps.find((s) => s.id === "reply")?.fix?.label).toBe("Reconnect Mail")
+			const passedSteps = (yield* workflows.run("lead-intake", passed!.id))!.steps
+			expect(passedSteps.map((s) => s.id)).toEqual(["form", "has-email", "size", "contact", "notify", "log"])
+			expect(passed?.status).toBe("succeeded")
 		})))
 
-	it("replays runs and deletes them", () =>
+	it("tests a step with the samples before it, and refuses one that isn't set up", () =>
 		run(Effect.gen(function* () {
 			const workflows = yield* Workflows
-			const [replay] = yield* workflows.replay("lead-intake", ["run-seed-2"], "failed", at)
-			expect(replay?.trigger).toBe("Replay from the failed step")
-			const history = yield* workflows.runs("lead-intake")
-			expect(history[0]?.id).toBe(replay?.id)
-			expect(history.find((r) => r.id === "run-seed-2")?.replayCount).toBe(1)
-			yield* workflows.deleteRuns("lead-intake", ["run-seed-1"])
-			expect((yield* workflows.run("lead-intake", "run-seed-1"))).toBe(null)
+			const ok = yield* workflows.testStep("lead-intake", "notify", at)
+			expect(ok.status).toBe("succeeded")
+			expect(ok.input.message).toContain("Iris Morrow from Halcyon Health (240 people)")
+			const bad = yield* workflows.testStep("lead-intake", "reply", at)
+			expect(bad.status).toBe("failed")
+			expect(bad.error).toContain("sign-in expired")
 		})))
 
-	it("applies and undoes the assistant's proposals on the steps", () =>
+	it("publishes only when every step is set up, then turns on and off", () =>
 		run(Effect.gen(function* () {
 			const workflows = yield* Workflows
-			yield* workflows.answer("lead-intake", "accept", ["fallback-email"])
-			const mapping = () => Effect.map(workflows.get("lead-intake"), (w) => w.steps.find((s) => s.id === "contact")?.mapping)
-			expect(yield* mapping()).toBe("{{form.email ?? form.work_email}}")
-			yield* workflows.answer("lead-intake", "undo", ["fallback-email"])
-			expect(yield* mapping()).toBe("{{form.email}}")
-			yield* workflows.answer("lead-intake", "dismiss", ["sales-channel"])
-			expect((yield* workflows.assistant("lead-intake")).changes.map((c) => c.status)).toEqual(["undone", "dismissed"])
-			yield* workflows.ask("lead-intake", { text: "How many steps?", mode: "ask", at })
-			expect((yield* workflows.assistant("lead-intake")).messages.at(-1)?.body).toContain("3 steps")
+			const refused = yield* Effect.flip(workflows.publish("lead-intake", "", at))
+			expect(refused._tag === "NotReadyToPublish" && refused.problems.map((p) => p.step)).toEqual(["reply"])
+			expect((yield* Effect.flip(workflows.setOn("lead-intake", true)))._tag).toBe("NeverPublished")
+			yield* workflows.connect("mail", "mail-maya")
+			const published = yield* workflows.publish("lead-intake", "First version", at)
+			expect(published).toMatchObject({ live: 1, status: "on", changed: false })
+			expect((yield* workflows.setOn("lead-intake", false)).status).toBe("off")
+			expect((yield* workflows.versions("lead-intake")).map((v) => [v.number, v.note])).toEqual([[1, "First version"]])
+		})))
+
+	it("restores an earlier version into the draft", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const restored = yield* workflows.restore("pipeline-digest", 1)
+			expect(restored.steps.map((s) => s.id)).toEqual(["weekly", "post"])
+			expect(restored.changed).toBe(true)
+		})))
+
+	it("replays a run from a step, reusing the steps before it", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const [failed] = yield* workflows.runs("lead-intake")
+			yield* workflows.connect("mail", "mail-maya")
+			const replay = yield* workflows.replayFromStep("lead-intake", failed!.id, "size", at)
+			const steps = (yield* workflows.run("lead-intake", replay.id))!.steps
+			expect(steps.filter((s) => s.reused === true).map((s) => s.id)).toEqual(["form", "has-email"])
+			expect((yield* workflows.runs("lead-intake")).find((r) => r.id === failed!.id)?.replayCount).toBe(1)
+		})))
+
+	it("applies and undoes the assistant's proposals on a step's field", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const email = () => Effect.map(workflows.get("lead-intake"), (w) => findStep(w.steps, "contact")?.fields.email)
+			yield* workflows.answer("lead-intake", "accept", ["work-email"])
+			expect(yield* email()).toBe("{{form.work_email}}")
+			yield* workflows.answer("lead-intake", "undo", ["work-email"])
+			expect(yield* email()).toBe("{{form.email}}")
 		})))
 
 	it("creates a draft with an empty trigger", () =>
 		run(Effect.gen(function* () {
 			const workflows = yield* Workflows
 			const created = yield* workflows.create({ title: "Renewal reminder" })
-			expect(created).toMatchObject({ title: "Renewal reminder", status: "draft" })
-			expect(created.steps).toHaveLength(1)
-			expect((yield* workflows.list).map((w) => w.id)).toContain(created.id)
+			expect(created).toMatchObject({ title: "Renewal reminder", status: "draft", live: null })
+			expect(created.steps.map((s) => [s.kind, s.app])).toEqual([["trigger", ""]])
 		})))
 })
 
@@ -76,8 +132,9 @@ describe("workflow builder: routes", () => {
 	it("prints and parses every screen", () => {
 		expect(WorkflowRoute.print(WorkflowRoute.Workflows())).toBe("/")
 		expect(WorkflowRoute.print(WorkflowRoute.Workflow({ params: { id: "lead-intake" } }))).toBe("/workflows/lead-intake")
+		expect(WorkflowRoute.print(WorkflowRoute.Workflow({ params: { id: "lead-intake" }, search: { step: "reply" } }))).toBe("/workflows/lead-intake?step=reply")
 		expect(WorkflowRoute.print(WorkflowRoute.Runs({ params: { id: "lead-intake" } }))).toBe("/workflows/lead-intake/runs")
-		expect(WorkflowRoute.print(WorkflowRoute.Run({ params: { id: "lead-intake", run: "run-seed-2" } }))).toBe("/workflows/lead-intake/runs/run-seed-2")
+		expect(WorkflowRoute.print(WorkflowRoute.Run({ params: { id: "lead-intake", run: "run-1" } }))).toBe("/workflows/lead-intake/runs/run-1")
 		const unknown = WorkflowRoute.parse("/nowhere/at/all")
 		expect(unknown._tag === "Some" && unknown.value._tag).toBe("NotFound")
 	})
