@@ -1,0 +1,115 @@
+import { Schema } from "effect"
+
+// Chat: what an AI chat app talks about besides its messages. The models a person can pick and what
+// each is good at, how full a conversation's context window is, and the conversations and projects
+// in the sidebar. Times are ISO strings, sizes are tokens, prices are US dollars per million tokens.
+
+/** What a model can do beyond text in and text out. */
+export const ModelCapability = Schema.Literals(["vision", "reasoning", "fast", "tools", "files"])
+export type ModelCapability = typeof ModelCapability.Type
+
+/** The words people read for each capability. */
+export const capabilityLabel: Readonly<Record<ModelCapability, string>> = {
+	vision: "Vision",
+	reasoning: "Reasoning",
+	fast: "Fast",
+	tools: "Tools",
+	files: "Files",
+}
+
+export const ChatModel = Schema.Struct({
+	id: Schema.String,
+	/** what people call it: "Swift 2" */
+	name: Schema.String,
+	/** the heading it sits under in the picker: a family or a provider */
+	group: Schema.String,
+	/** one short line on what it's for: "Everyday tasks, quick answers" */
+	description: Schema.optional(Schema.String),
+	capabilities: Schema.Array(ModelCapability),
+	/** the context window, in tokens */
+	context: Schema.Number,
+	/** dollars per million tokens, in and out */
+	price: Schema.optional(Schema.Struct({ input: Schema.Number, output: Schema.Number })),
+	/** why it can't be picked right now ("On the Pro plan"), or left out */
+	unavailable: Schema.optional(Schema.String),
+})
+export type ChatModel = typeof ChatModel.Type
+
+/** "128K", "1M", "2.4K", "900": a token count as people read it. */
+export const formatTokens = (n: number): string => {
+	if (!Number.isFinite(n) || n < 0) return "—"
+	if (n < 1000) return String(Math.round(n))
+	const [value, unit] = n >= 1_000_000 ? [n / 1_000_000, "M"] : [n / 1000, "K"]
+	const rounded = value >= 100 ? Math.round(value) : Math.round(value * 10) / 10
+	return `${rounded}${unit}`
+}
+
+/** "$", "$$" or "$$$": how a model's output price compares, for a glance in a list. */
+export const costTier = (model: Pick<ChatModel, "price">): 1 | 2 | 3 | undefined => {
+	if (model.price === undefined) return undefined
+	return model.price.output < 5 ? 1 : model.price.output < 30 ? 2 : 3
+}
+
+const dollars = (n: number) => (n < 1 ? `$${n.toFixed(2)}` : Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`)
+
+/** "$3 in, $15 out per million tokens": the price in words. */
+export const priceText = (model: Pick<ChatModel, "price">): string | undefined =>
+	model.price === undefined ? undefined : `${dollars(model.price.input)} in, ${dollars(model.price.output)} out per million tokens`
+
+/** Where a conversation's context window goes, in tokens. */
+export const ContextUsage = Schema.Struct({
+	/** the window's size */
+	limit: Schema.Number,
+	/** instructions, memory and tools the app sends with every turn */
+	system: Schema.Number,
+	/** attached files and images */
+	files: Schema.Number,
+	/** the messages so far */
+	conversation: Schema.Number,
+})
+export type ContextUsage = typeof ContextUsage.Type
+
+export const usedTokens = (usage: ContextUsage) => usage.system + usage.files + usage.conversation
+
+/** How full the window is, from 0 to 1. */
+export const contextShare = (usage: ContextUsage) => (usage.limit <= 0 ? 1 : Math.min(1, usedTokens(usage) / usage.limit))
+
+/** From here on the meter warns: the next long answer may not fit. */
+export const CONTEXT_WARNING = 0.8
+
+/** A rough count for text before a tokenizer has seen it: about four characters a token. */
+export const estimateTokens = (text: string) => Math.ceil(text.length / 4)
+
+export const ChatProject = Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+})
+export type ChatProject = typeof ChatProject.Type
+
+/** A conversation as the sidebar lists it. */
+export const ConversationSummary = Schema.Struct({
+	id: Schema.String,
+	/** "Untitled chat" until the app names it */
+	title: Schema.String,
+	/** when it last changed, ISO */
+	updatedAt: Schema.String,
+	pinned: Schema.optional(Schema.Boolean),
+	/** the project it's filed under, or left out */
+	project: Schema.optional(Schema.NullOr(Schema.String)),
+	/** a link to it is live */
+	shared: Schema.optional(Schema.Boolean),
+})
+export type ConversationSummary = typeof ConversationSummary.Type
+
+/** How a person rated a reply. */
+export const Rating = Schema.Literals(["good", "bad"])
+export type Rating = typeof Rating.Type
+
+/** What a person can say went wrong with a reply, as quick picks. */
+export const feedbackReasons = [
+	{ id: "inaccurate", label: "Not accurate" },
+	{ id: "unhelpful", label: "Not helpful" },
+	{ id: "instructions", label: "Didn't follow instructions" },
+	{ id: "long", label: "Too long" },
+	{ id: "unsafe", label: "Harmful or unsafe" },
+] as const

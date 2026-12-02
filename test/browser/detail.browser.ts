@@ -1,10 +1,12 @@
+import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { expect, it } from "vitest"
-import { page } from "vitest/browser"
+import { page, userEvent } from "vitest/browser"
+import { Outcome } from "../../src/domain/Outcome.ts"
 import { Ring } from "../../src/Glyph.ts"
 import { Detail } from "../../src/kit/Detail.ts"
-import type { Property } from "../../src/kit/Property.ts"
+import { type Property, Value } from "../../src/kit/Property.ts"
 import { sx } from "../../src/Sx.ts"
 import { scheme } from "../../src/themes.stylex.ts"
 import { color } from "../../src/tokens.stylex.ts"
@@ -87,6 +89,45 @@ it.each(["light", "dark"] as const)("uses the visible status labels as the menu 
 		await expect.element(progressOption.element().querySelector("svg")).toBeVisible()
 		const current = page.getByRole("menuitem", { name: "Backlog", exact: true })
 		await expect.element(current).toHaveAttribute("aria-current", "true")
+	} finally {
+		await dispose()
+	}
+})
+
+const EditMessage = UiSchema.TaggedEnum({ Edited: { request: Schema.String, key: Schema.String, value: Value } })
+const Editable = Html.component({
+	name: "DetailUndoHost",
+	model: Schema.Struct({ values: Schema.Record(Schema.String, Value), outcomes: Schema.Array(Outcome) }),
+	message: EditMessage,
+}).make({
+	init: () => ({ values: { status: "backlog" }, outcomes: [] }),
+	update: {
+		Edited: ($, { request, key, value }) =>
+			$.evolve({ values: (v) => ({ ...v, [key]: value }), outcomes: (o) => [...o, { _tag: "Accepted", request }] }),
+	},
+	view: (h, model) =>
+		Detail(h, {
+			props: { record: { id: "issue", title: "Fix the export", values: model.values }, fields: [status], outcomes: model.outcomes },
+			onEmit: {
+				RequestedOpen: () => undefined,
+				RequestedEdit: ({ request, key, value }) => EditMessage.Edited({ request, key, value }),
+				RequestedAction: () => undefined,
+			},
+		}),
+})
+
+it("Mod+Z takes back the last edit and Mod+Shift+Z puts it back", async () => {
+	const { dispose } = mount(Editable, {})
+	try {
+		await page.getByRole("button", { name: "Status: Backlog", exact: true }).click()
+		await page.getByRole("menuitem", { name: "Done", exact: true }).click()
+		const done = page.getByRole("button", { name: "Status: Done", exact: true })
+		await expect.element(done).toHaveFocus()
+		await userEvent.keyboard("{Control>}z{/Control}")
+		await expect.element(page.getByRole("button", { name: "Status: Backlog", exact: true })).toBeVisible()
+		await expect.element(page.getByText("Undid the change to Status")).toBeInTheDocument()
+		await userEvent.keyboard("{Control>}{Shift>}z{/Shift}{/Control}")
+		await expect.element(done).toBeVisible()
 	} finally {
 		await dispose()
 	}

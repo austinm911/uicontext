@@ -10,7 +10,7 @@ import { Item, Property, RecordViewEvents, Value } from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { motionStyles } from "../Motion.ts"
-import { ToastProvider } from "../Toast.ts"
+import { showToast, ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import {
 	BusyMark,
@@ -75,6 +75,11 @@ export const DetailProps = Schema.Struct({
 	panel: Schema.optional(Schema.Array(Schema.String)),
 	/** the title can be edited here */
 	titleEditable: Schema.optional(Schema.Boolean),
+	/**
+	 * after each edit, a toast saying what changed, with id `edited:<request>`: give it Undo through
+	 * the Toaster's `action` and put back the value the app had. Mod+Z here undoes too, toast or not.
+	 */
+	undoToast: Schema.optional(Schema.Boolean),
 	/** what the trail above the title says: ["Engineering", "ENG-12"] */
 	trail: Schema.optional(Schema.Array(Schema.String)),
 	/** a line above the body, such as a duplicate notice, with an optional button */
@@ -108,6 +113,10 @@ export const DetailProps = Schema.Struct({
 })
 export type DetailProps = typeof DetailProps.Type
 
+/** one edit the person made: its field, and the values before and after */
+const Change = Schema.Struct({ key: Schema.String, before: Value, after: Value })
+type Change = typeof Change.Type
+
 export const DetailModel = Schema.Struct({
 	nonce: Schema.String,
 	seq: Schema.Number,
@@ -121,6 +130,11 @@ export const DetailModel = Schema.Struct({
 	toasted: Schema.Array(Schema.String),
 	/** the person folded the side panel away */
 	panelClosed: Schema.optional(Schema.Boolean),
+	/** what Mod+Z takes back, newest last, and what Mod+Shift+Z puts back */
+	undo: Schema.optional(Schema.Array(Change)),
+	redo: Schema.optional(Schema.Array(Change)),
+	/** what the last undo or redo did, read out */
+	undone: Schema.optional(Schema.String),
 })
 export type DetailModel = typeof DetailModel.Type
 
@@ -142,6 +156,7 @@ export const DetailMessage = UiSchema.TaggedEnum({
 	PressedKey: { key: Schema.String },
 	RefusedEdits: { requests: Schema.Array(Schema.String) },
 	ToggledPanel: {},
+	PressedUndo: { redo: Schema.Boolean },
 })
 export type DetailMessage = typeof DetailMessage.Type
 
@@ -631,20 +646,34 @@ export const Detail = Html.component({
 		const back = (key: string) =>
 			key === TITLE ? HtmlCommand.focus(TitleEditor, silent) : HtmlCommand.focus(Field.at(key), silent)
 
-		const commit = (key: string, value: Value, keepOpen = false) => {
+		const commit = (key: string, value: Value, keepOpen = false, history?: { readonly undo: ReadonlyArray<Change>; readonly redo: ReadonlyArray<Change> }) => {
 			const property = propertyOf(props, key)
 			if (property === undefined || lockedReason(props, key) !== undefined) return $.evolve(closed)
-			if (invalidValue(property, value) !== undefined || sameValue(shownValue(model, props, key), value)) {
+			const before = shownValue(model, props, key)
+			if (invalidValue(property, value) !== undefined || sameValue(before, value)) {
 				return $.evolve(keepOpen ? {} : closed)
 			}
 			const request = `${model.nonce}.${model.seq}`
-			return $.evolve({
+			// a new edit starts a new future; an undo or redo passes the history it leaves
+			const undo = history?.undo ?? [...(model.undo ?? []), { key, before: before ?? null, after: value }].slice(-50)
+			const redo = history?.redo ?? []
+			const step = $.evolve({
 				editing: keepOpen ? model.editing : null,
 				draft: keepOpen ? model.draft : "",
 				query: keepOpen ? model.query : "",
 				seq: model.seq + 1,
 				pending: [...pending, { request, item: props.record.id, key, value }],
+				undo,
+				redo,
+				undone: history === undefined ? "" : model.undone ?? "",
 			}).emit(DetailEvents.RequestedEdit({ request, item: props.record.id, key, value }))
+			if (props.undoToast !== true || history !== undefined) return step
+			const shown = (v: Value | undefined) => formatValue(property, v, props.locale) || "empty"
+			return step.send(ToastProvider, showToast({
+				id: `edited:${request}`,
+				title: `${property.label} changed`,
+				description: `${shown(before)} → ${shown(value)}`,
+			}))
 		}
 
 		return DetailMessage.match(message, {
@@ -719,6 +748,21 @@ export const Detail = Html.component({
 				return to === null || to === undefined ? $.model : $.emit(DetailEvents.RequestedOpen({ item: to }))
 			},
 			ToggledPanel: () => $.evolve({ panelClosed: model.panelClosed !== true }),
+			PressedUndo: ({ redo }) => {
+				if (model.editing !== null) return $.model
+				const from = (redo ? model.redo : model.undo) ?? []
+				const change = from.at(-1)
+				if (change === undefined) return $.model
+				const rest = from.slice(0, -1)
+				const to = [...((redo ? model.undo : model.redo) ?? []), change].slice(-50)
+				const history = redo ? { undo: to, redo: rest } : { undo: rest, redo: to }
+				const target = redo ? change.after : change.before
+				const undone = `${redo ? "Redid" : "Undid"} the change to ${propertyOf(props, change.key)?.label ?? change.key}`
+				// already there (the app changed it meanwhile): the change still moves, nothing is asked
+				return sameValue(shownValue(model, props, change.key), target)
+					? $.evolve({ ...history, undone })
+					: commit(change.key, target, false, history).evolve({ undone })
+			},
 			PressedKey: ({ key }) => {
 				const to = key === "j" ? props.position?.next : key === "k" ? props.position?.previous : undefined
 				return model.editing !== null || to === null || to === undefined
@@ -853,16 +897,19 @@ export const Detail = Html.component({
 		return h.div
 			.attrs(sx(styles.root))
 			.on("keydown", ({ key, editable, ctrl, meta, alt, shift }) =>
-				position !== undefined && !editable && !ctrl && !meta && !alt && !shift && (key === "j" || key === "k")
-					? DetailMessage.PressedKey({ key })
-					: undefined,
+				// Mod+Z takes back the last edit made here, Mod+Shift+Z puts it back; a text field keeps its own
+				!editable && (ctrl || meta) && !alt && key.toLowerCase() === "z"
+					? DetailMessage.PressedUndo({ redo: shift })
+					: position !== undefined && !editable && !ctrl && !meta && !alt && !shift && (key === "j" || key === "k")
+						? DetailMessage.PressedKey({ key })
+						: undefined,
 			)
 			.children(
 			h.div
 				.attrs({ "aria-live": "polite", ...sx(styles.live) })
 				.children(
 					refused.length === 0
-						? ""
+						? model.undone ?? ""
 						: `${propertyOf(props, refused.at(-1)!.key)?.label ?? ""}: ${refused.at(-1)!.message}`,
 				),
 			h.div.attrs(sx(styles.main)).children(
