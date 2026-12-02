@@ -100,3 +100,25 @@ Not done: ArrowUp from the body's first line doesn't return to the title (the ed
 | Loading and empty views | the last view stays dimmed while loading; an empty view says so and offers New ticket | — |
 
 Not fixed: the views menu trigger is the shared Menu button, 28px tall on touch (the Button family's sizes).
+
+## Citations (`src/kit/Cite.ts`)
+
+| Interaction | Result before | Fix |
+| --- | --- | --- |
+| Hover chip 2, focus it by Tab | source card shows title, where it lives and the quoted snippet; the chip's name is "Source 2: Customer interviews: onboarding (Research)", the snippet its description | — |
+| 390px: tap a chip near the right edge | **card ran 135px off the screen** | under 480px the card is a strip along the bottom of the screen |
+| 390px touch target | 18px chip | hit area grows to 40px on coarse pointers (`::before`), the chip doesn't |
+| Unavailable source | plain named marker, "No longer available" on the card | — |
+| `[n]` markers in Markdown (`CitedProse`) | become chips; markers naming no citation stay text | — |
+
+Not fixed: Escape doesn't hide the card (it's CSS on hover and focus; moving away hides it), and a
+chip at the very top of a scroller shows its card clipped above. Tried anchor positioning with
+fallbacks, but every chip shares one anchor name and `anchor-scope` isn't available to StyleX yet.
+
+## Markdown (`src/kit/Prose.ts`)
+
+| Interaction | Result before | Fix |
+| --- | --- | --- |
+| 390px: table with four columns, long code line, long URL | table and code scroll inside their boxes; URLs wrap anywhere | (saved work) tables in a scroller, `overflowWrap: anywhere` |
+| Raw HTML, `javascript:` links in pasted text | shown as text; nothing runs | — |
+| Images, lists, quotes, headings in dark theme | readable | — |

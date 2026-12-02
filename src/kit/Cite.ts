@@ -83,14 +83,17 @@ const styles = stylex.create({
 	number: { minWidth: 18, justifyContent: "center", paddingInline: space.xxs },
 	// the chip and its source card
 	frame: { position: "relative", display: "inline-block", verticalAlign: "baseline", textIndent: 0 },
+	// above its chip; on a phone, where a card beside a chip runs off the screen, a strip along the
+	// bottom of the screen
 	card: {
-		position: "absolute",
+		position: { default: "absolute", "@media (max-width: 480px)": "fixed" },
 		zIndex: 20,
-		bottom: "calc(100% + 6px)",
-		insetInlineStart: 0,
+		bottom: { default: "calc(100% + 6px)", "@media (max-width: 480px)": space.sm },
+		insetInlineStart: { default: 0, "@media (max-width: 480px)": space.sm },
+		insetInlineEnd: { default: "auto", "@media (max-width: 480px)": space.sm },
 		boxSizing: "border-box",
-		width: "max-content",
-		maxWidth: "min(300px, 80vw)",
+		width: { default: "max-content", "@media (max-width: 480px)": "auto" },
+		maxWidth: { default: "min(300px, calc(100vw - 16px))", "@media (max-width: 480px)": "none" },
 		paddingBlock: space.md,
 		paddingInline: space.lg,
 		borderRadius: radius.md,
