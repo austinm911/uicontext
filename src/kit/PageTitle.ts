@@ -698,7 +698,10 @@ export const PageTitle = Html.component({
 							})
 							.value(p.title)
 							.onMount(ShowTitle({ value: p.title }))
-							.on("input", ({ value }) => PageTitleMessage.UpdatedTitle({ value }))
+							// typing, pasting and undo carry an input type. Hydration over a prerendered page can replay
+							// an input with none and an empty value, which would erase the title: that one is dropped
+							.on("input", ({ value, inputType }) =>
+								inputType === "" && value === "" && p.title !== "" ? undefined : PageTitleMessage.UpdatedTitle({ value }))
 							.on(
 								"keydown",
 								({ key, shift, ctrl, meta, alt, selectionStart }) => {

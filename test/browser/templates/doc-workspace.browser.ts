@@ -64,4 +64,19 @@ describe("doc workspace template", () => {
 		await userEvent.keyboard("{End} log")
 		await until(() => [...root.querySelectorAll('a[href="/pages/p-weekly"]')].some((a) => a.textContent?.includes("Weekly notes log") === true), "the tree shows the new title")
 	})
+
+	it("names a new page first, and keeps fast typing when the person leaves at once", async () => {
+		const root = start()
+		await until(() => title(root).includes("Shared docs spec"), "the start page loads")
+		;(await find<HTMLButtonElement>(root, 'button[aria-label="Add a page inside Product"]')).click()
+		await until(() => document.activeElement?.getAttribute("aria-label") === "Page title", "the new page's title has the caret")
+		await userEvent.keyboard("Launch plan{Enter}")
+		await userEvent.keyboard("Ship on Thursday")
+		// straight to another page, before any pause in the typing
+		await userEvent.click(await find<HTMLAnchorElement>(root, '[role="tree"] a[href="/pages/p-roadmap"]'))
+		await until(() => title(root).includes("Roadmap 2027"), "the other page opens")
+		;(await find<HTMLAnchorElement>(root, '[role="tree"] a[href^="/pages/page-"]')).click()
+		await until(() => title(root) === "Launch plan", "the new page kept its title")
+		await until(() => text(root).includes("Ship on Thursday"), "and its body")
+	})
 })

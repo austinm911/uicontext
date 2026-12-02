@@ -32,7 +32,11 @@ export const DocWorkspaceMessage = UiSchema.TaggedEnum({
 	RequestedOpenTrash: {},
 })
 
-const DocWorkspaceProps = Schema.Struct({ route: Schema.optional(DocWorkspaceRoute) })
+const DocWorkspaceProps = Schema.Struct({
+	route: Schema.optional(DocWorkspaceRoute),
+	/** who is signed in, for the sidebar; the sample person when left out */
+	account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
+})
 const DocWorkspaceModel = Schema.Struct({ route: DocWorkspaceRoute, now: Schema.String })
 type DocWorkspaceModel = typeof DocWorkspaceModel.Type
 
@@ -81,7 +85,7 @@ export const DocWorkspaceNoDeps = Html.component({
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(TemplateFrame(h, {
 			app: { name: "Fieldnotes", mark: "F", href: homeHref() },
 			agentId: "doc-workspace-shell",
-			account: { name: me.name, meta: "Product" },
+			account: h.props.account ?? { name: me.name, meta: "Product" },
 			current: route._tag === "Trash" ? "trash" : undefined,
 			sidebarTop: PagesSidebar(h, { props: { current } }),
 			sections: [{ items: [{ id: "trash", label: "Trash", href: trashHref(), icon: "trash", count: trashed === 0 ? undefined : trashed }] }],

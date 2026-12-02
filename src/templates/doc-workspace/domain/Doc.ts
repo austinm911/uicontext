@@ -133,7 +133,8 @@ export const taskView = { order: ["status", "owner", "due"], widths: { status: 1
 
 export const taskViews: ReadonlyArray<DatabaseView> = [
 	{ id: "all", label: "All tasks", layout: "table" },
-	{ id: "mine", label: "My tasks", layout: "list" },
+	{ id: "mine", label: "My tasks", layout: "table" },
+	{ id: "board", label: "Board", layout: "board" },
 ]
 
 export const roles: ReadonlyArray<RoleOption> = [

@@ -1,16 +1,17 @@
-import { Command, Component, Router, UiSchema } from "@effect/ui"
+import { Command, Component, Router, Subscription, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
 import { Value } from "../../../../domain/Record.ts"
-import { Block, Range } from "../../../../kit/Blocks.ts"
+import { Block, Embed, insertDatabase, Range } from "../../../../kit/Blocks.ts"
 import { Breadcrumbs } from "../../../../kit/Breadcrumbs.ts"
 import { Comments, type CommentThread } from "../../../../kit/Comments.ts"
 import { Editor, type MentionOption } from "../../../../kit/Editor.ts"
+import { Board } from "../../../../kit/Board.ts"
 import { InlineDatabase } from "../../../../kit/InlineDatabase.ts"
 import { PageTitle } from "../../../../kit/PageTitle.ts"
 import { trailOf, type TreePage } from "../../../../kit/PageTree.ts"
@@ -43,7 +44,9 @@ import { Docs, DocsLive } from "../../services/Docs.ts"
 // `/pages/:id` (and `/`, the start page): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; then blocks you move with their handles, `/` to insert anything,
 // an inline database of tasks, mentions, and comments on a range of the text. Share the page from
-// the header. Every change is a Command below with an optimistic patch of the page, so typing,
+// the header. The title and the body are what the person is writing, kept in the Model and saved
+// half a second after typing stops (and when focus leaves the body), so a fast typist never waits on
+// a queue of saves. Every other change is a Command below with an optimistic patch of the page, so
 // editing a cell or resolving a thread shows at once and settles when the page refetches.
 
 export const PagePageMessage = UiSchema.TaggedEnum({
@@ -52,7 +55,11 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	ChoseIcon: { icon: Schema.NullOr(Schema.String) },
 	ChoseCover: { cover: Schema.NullOr(Schema.String) },
 	EditedBody: { blocks: Schema.Array(Block) },
+	/** typing paused, or focus left the body: save what changed */
+	RequestedSave: {},
 	ChoseEditorCommand: { command: Schema.String, block: Schema.String },
+	/** the database asked for in the body exists: its block goes after `block` */
+	CreatedCollection: { block: Schema.String, embed: Embed },
 	OpenedMention: { page: Schema.String },
 	BreadcrumbOpened: { page: Schema.String },
 	// comments
@@ -117,6 +124,28 @@ export class EditPage extends Command.Service<EditPage>()("doc-workspace/EditPag
 	],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id, patch }) => Effect.ignore(docs.editPage(id, patch))))
+}
+
+/** Puts the caret in the comments panel's box once it shows, so a new comment starts with typing. */
+const FocusCommentBox = Command.make("doc-workspace/FocusCommentBox", {}, () =>
+	Effect.gen(function* () {
+		for (let tries = 0; tries < 40; tries++) {
+			const box = document.querySelector<HTMLTextAreaElement>('[data-comments-panel] textarea')
+			if (box !== null) {
+				box.focus()
+				return Component.noop
+			}
+			yield* Effect.sleep("25 millis")
+		}
+		return Component.noop
+	}))
+
+export class CreateCollection extends Command.Service<CreateCollection>()("doc-workspace/CreateCollection", {
+	args: { block: Schema.String },
+	success: PagePageMessage,
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ block }) =>
+		Effect.map(docs.createCollection, (embed) => PagePageMessage.CreatedCollection({ block, embed }))))
 }
 
 export class AddDatabase extends Command.Service<AddDatabase>()("doc-workspace/AddDatabase", {
@@ -223,7 +252,7 @@ const edited = (at: string, now: string) => {
 	if (minutes < 1) return "Edited just now"
 	if (minutes < 60) return `Edited ${minutes} min ago`
 	if (minutes < 24 * 60) return `Edited ${Math.round(minutes / 60)} hr ago`
-	return `Edited ${new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" }).format(Date.parse(at))}`
+	return `Edited ${new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(Date.parse(at))}`
 }
 
 const mentionOptions = (pages: ReadonlyArray<TreePage>): ReadonlyArray<MentionOption> => [
@@ -341,6 +370,13 @@ const PagePageModel = Schema.Struct({
 	draft: Schema.NullOr(Schema.Struct({ range: Range, quote: Schema.String })),
 	outcomes: Schema.Array(Outcome),
 	sharing: Schema.Boolean,
+	/** the title and body as the person is writing them; null until they change */
+	title: Schema.NullOr(Schema.String),
+	body: Schema.NullOr(Schema.Array(Block)),
+	/** the title or body changed since the last save */
+	unsaved: Schema.Boolean,
+	/** changes so far: each restarts the autosave's wait */
+	edits: Schema.Number,
 })
 type PagePageModel = typeof PagePageModel.Type
 const PagePageProps = Schema.Struct({ id: Schema.String, now: Schema.String })
@@ -375,17 +411,36 @@ export const PagePageNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, draft: null, outcomes: [], sharing: false }),
 }).make({
-	init: () => ({ commentsOpen: false, active: null, draft: null, outcomes: [], sharing: false }),
-	subscriptions: ($) => [PageAgent($)],
+	init: () => ({ commentsOpen: false, active: null, draft: null, outcomes: [], sharing: false, title: null, body: null, unsaved: false, edits: 0 }),
+	subscriptions: ($) => [
+		PageAgent($),
+		// autosave while something is unsaved; `edits` in the key makes it a debounce
+		$.model.unsaved && Subscription.make("DocPage/autosave", $.model.edits, () =>
+			Stream.fromEffect(Effect.as(Effect.sleep("500 millis"), PagePageMessage.RequestedSave()))),
+	],
 	update: {
-		EditedTitle: ($, { title }) => $.run(EditPage.make({ id: $.props.id, patch: { title } })),
+		EditedTitle: ($, { title }) => $.evolve({ title, unsaved: true, edits: (n) => n + 1 }),
+		RequestedSave: ($) => {
+			const { title, body, unsaved } = $.model
+			if (!unsaved) return $.model
+			const patch = { ...(title === null ? {} : { title }), ...(body === null ? {} : { blocks: body }) }
+			return $.evolve({ unsaved: false }).run(EditPage.make({ id: $.props.id, patch }))
+		},
 		ChoseIcon: ($, { icon }) => $.run(EditPage.make({ id: $.props.id, patch: { icon } })),
 		ChoseCover: ($, { cover }) => $.run(EditPage.make({ id: $.props.id, patch: { cover } })),
-		EditedBody: ($, { blocks }) => $.run(EditPage.make({ id: $.props.id, patch: { blocks } })),
-		ChoseEditorCommand: ($, { command, block }) => (command === "database" ? $.run(AddDatabase.make({ page: $.props.id, block })) : $.model),
+		EditedBody: ($, { blocks }) => $.evolve({ body: blocks, unsaved: true, edits: (n) => n + 1 }),
+		ChoseEditorCommand: ($, { command, block }) => (command === "database" ? $.run(CreateCollection.make({ block })) : $.model),
+		CreatedCollection: ($, { block, embed }) => {
+			const shown = $.model.body ?? (AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null)
+			if (shown === null) return $.model
+			// ids from the collection's, so the update stays pure
+			let n = 0
+			const { blocks } = insertDatabase(shown, block, embed, () => `${embed.id}-b${n++}`)
+			return $.evolve({ body: blocks, unsaved: true, edits: (e) => e + 1 })
+		},
 		OpenedMention: ($, { page }) => $.run(push(DocWorkspaceRoute.Page({ params: { id: page } }))),
 		BreadcrumbOpened: ($, { page }) => $.run(push(DocWorkspaceRoute.Page({ params: { id: page } }))),
-		AskedToComment: ($, { range, text }) => $.evolve({ draft: { range, quote: text }, commentsOpen: true, active: null }),
+		AskedToComment: ($, { range, text }) => $.evolve({ draft: { range, quote: text }, commentsOpen: true, active: null }).run(FocusCommentBox.make()),
 		OpenedComment: ($, { comment }) => $.evolve({ active: comment, commentsOpen: true, draft: null }),
 		ToggledComments: ($) => $.evolve({ commentsOpen: !$.model.commentsOpen, active: null, draft: null }),
 		ShowedAllComments: ($) => $.evolve({ active: null, draft: null }),
@@ -446,7 +501,9 @@ export const PagePageNoDeps = Html.component({
 					actions: [h.a.attrs({ href: homeHref() }).children("Go to the start page")] })
 				: h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading page", shape: "text", count: 8 }))))
 		}
-		const { page, collections, anchors, sharing } = loaded
+		const { collections, anchors, sharing } = loaded
+		// the page as the person is writing it
+		const page = { ...loaded.page, title: model.title ?? loaded.page.title, blocks: model.body ?? loaded.page.blocks }
 		const shownAnchors = anchors.map((a) => {
 			const thread = threads.find((t) => t.id === a.id)
 			return { ...a, count: thread?.comments.length ?? a.count ?? 1, ...(thread?.resolved === true ? { resolved: true } : {}) }
@@ -500,7 +557,7 @@ export const PagePageNoDeps = Html.component({
 								OpenedLink: () => undefined,
 								OpenedMention: ({ mention }) => (mention.kind === "page" ? PagePageMessage.OpenedMention({ page: mention.id }) : undefined),
 								OpenedComment: ({ comment }) => PagePageMessage.OpenedComment({ comment }),
-								Blurred: () => undefined,
+								Blurred: () => PagePageMessage.RequestedSave(),
 								RequestedUpload: () => undefined,
 							},
 							slots: {
@@ -518,7 +575,29 @@ export const PagePageNoDeps = Html.component({
 											RequestedCreate: () => PagePageMessage.AddedRecord({ collection }),
 										},
 										slots: {
-											view: h.div
+											view: found.view === "board"
+												? Board(h, {
+													key: `${block.id}:board`,
+													props: {
+														label: found.title,
+														agentId: `doc-workspace-board:${block.id}`,
+														records: items,
+														fields: taskFields,
+														view: { layout: "board", groupBy: "status" },
+														card: [{ key: "owner" }, { key: "due" }],
+														create: "New task",
+													},
+													onEmit: {
+														RequestedEdit: ({ item, key, value }) => PagePageMessage.EditedRecord({ collection, item, key, value }),
+														RequestedOpen: () => undefined,
+														RequestedCreate: () => PagePageMessage.AddedRecord({ collection }),
+														RequestedAction: () => undefined,
+														RequestedReorder: () => undefined,
+														RequestedView: () => undefined,
+														Selected: () => undefined,
+													},
+												})
+												: h.div
 												.attrs(sx(styles.stage))
 												.style({ "--table-height": `${Math.max(3, items.length + 1) * 37 + 46}px` })
 												.children(
@@ -557,7 +636,7 @@ export const PagePageNoDeps = Html.component({
 					),
 				),
 				model.commentsOpen &&
-					h.aside.attrs({ "aria-label": "Comments", ...sx(styles.panel) }).children(
+					h.aside.attrs({ "aria-label": "Comments", "data-comments-panel": "", ...sx(styles.panel) }).children(
 						h.div.attrs(sx(styles.panelHead)).children(
 							h.h2.attrs(sx(styles.panelTitle)).children(model.draft !== null ? "New comment" : model.active !== null ? "Discussion" : "Comments"),
 							h.button
@@ -579,7 +658,6 @@ export const PagePageNoDeps = Html.component({
 								newThread: model.draft !== null,
 								outcomes: model.outcomes,
 								now,
-								timeZone: "UTC",
 								can: ["comment", "resolve"],
 								empty: "",
 							},
@@ -631,7 +709,7 @@ export const PagePageNoDeps = Html.component({
 /** The page with its queries and Commands, over the root's `Docs`. */
 export const PagePage = PagePageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
-		GetPage.layer, GetWorkspace.layer, EditPage.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer,
+		GetPage.layer, GetWorkspace.layer, EditPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer,
 		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer,
 	).pipe(Layer.provide(DocsLive)),
 ))

@@ -395,9 +395,13 @@ export const menuItems = (
 	if (trigger === null) return []
 	if (trigger.kind === "mention" || trigger.kind === "page") {
 		// `[[` links a page: people and agents aren't offered
-		const options = (props.mentionOptions ?? []).filter(
-			(option) => trigger.kind === "mention" || !isPerson({ kind: option.kind, id: option.id, label: option.label }),
-		)
+		// what's typed narrows the list, best match first, also when the app answers with every option
+		const options = (props.mentionOptions ?? [])
+			.filter((option) => trigger.kind === "mention" || !isPerson({ kind: option.kind, id: option.id, label: option.label }))
+			.map((option) => ({ option, score: trigger.query === "" ? 1 : fuzzyScore(trigger.query, option.label, option.detail === undefined ? [] : [option.detail]) }))
+			.filter(({ score }) => score > 0)
+			.sort((a, b) => b.score - a.score)
+			.map(({ option }) => option)
 		return options.map((option) => ({
 			_tag: "Mention",
 			key: `${option.kind}:${option.id}`,

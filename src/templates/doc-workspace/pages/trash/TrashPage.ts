@@ -44,7 +44,7 @@ export class DeletePageForever extends Command.Service<DeletePageForever>()("doc
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page }) => docs.deleteForever(page)))
 }
 
-const day = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" })
+const day = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" })
 
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 720, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },

@@ -64,6 +64,27 @@ describe("doc workspace: sample Docs service", () => {
 			expect(yield* docs.trash).toHaveLength(0)
 		})))
 
+	it("makes a database for a page's body, and stamps a new page as just edited", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const embed = yield* docs.createCollection
+			expect(embed).toMatchObject({ kind: "database", title: "Untitled database" })
+			yield* docs.editPage("p-roadmap", { blocks: [{ id: "x", type: "database", content: [], embed }] })
+			expect((yield* docs.page("p-roadmap")).collections[embed.id]?.items).toEqual([])
+			const page = yield* docs.createPage({ parent: null, section: "private" })
+			const created = yield* docs.page(page.id)
+			expect(Date.now() - Date.parse(created.editedAt)).toBeLessThan(60_000)
+		})))
+
+	it("moves the sample's times to now", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const detail = yield* docs.page("p-spec")
+			// the sample's newest comment was written 100 minutes before it ends
+			const newest = Date.parse(detail.threads[1]!.comments[0]!.at)
+			expect(Math.abs(Date.now() - newest - 100 * 60_000)).toBeLessThan(60_000)
+		})))
+
 	it("adds a database and edits its records", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs

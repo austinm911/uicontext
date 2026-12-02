@@ -3,11 +3,13 @@ import { type Block, type Inline, makeBlock, mentionRef } from "../../../kit/Blo
 import type { CommentThread } from "../../../kit/Comments.ts"
 import type { EditorComment } from "../../../kit/Editor.ts"
 import { type Collection, me, type Page, people, type Sharing } from "../domain/Doc.ts"
+import type { SampleTime } from "../../shared/sample.ts"
 import { pageHref } from "../routes.ts"
 
 // The sample workspace the in-memory service starts from: a product team's pages, a spec with a
-// database of launch tasks, comments on its text, sharing and a trash. Delete this file once your
-// backend serves real pages.
+// database of launch tasks, comments on its text, sharing and a trash. Times are written as of
+// `sampleNow` and moved to when the service starts, so the demo reads fresh. Delete this file once
+// your backend serves real pages.
 
 const text = (value: string, marks?: Inline["marks"]): Inline => (marks === undefined ? { text: value } : { text: value, marks })
 const person = (id: string, name: string): Inline => ({ text: name, mention: mentionRef("person", id, name) })
@@ -35,10 +37,10 @@ const specBlocks: ReadonlyArray<Block> = [
 
 const notes = (id: string, line: string): ReadonlyArray<Block> => [p(`${id}-1`, text(line))]
 
-export const pagesSeed: ReadonlyArray<Page> = [
+export const pagesSeed = (time: SampleTime): ReadonlyArray<Page> => [
 	{ id: "p-product", title: "Product", icon: "📘", section: "workspace", blocks: notes("product", "Everything the product team is working on.") },
 	{ id: "p-spec", title: "Shared docs spec", icon: "📝", parent: "p-product", cover: "gradient:dusk", blocks: specBlocks,
-		record: { id: "p-spec", title: "Shared docs spec", values: { status: "review", owner: "maya", target: "2027-01-14", team: ["editor", "platform"] } } },
+		record: { id: "p-spec", title: "Shared docs spec", values: { status: "review", owner: "maya", target: time.day("2027-01-14"), team: ["editor", "platform"] } } },
 	{ id: "p-roadmap", title: "Roadmap 2027", icon: "🧭", parent: "p-product", blocks: notes("roadmap", "Themes for the year, by quarter.") },
 	{ id: "p-research", title: "Research notes", icon: "🧪", parent: "p-product", blocks: notes("research", "Interviews and what we learned.") },
 	{ id: "p-fieldwork", title: "Interview: Fieldwork", icon: "🎙️", parent: "p-research", blocks: notes("fieldwork", "Specs go stale within a week of kickoff.") },
@@ -52,32 +54,32 @@ export const pagesSeed: ReadonlyArray<Page> = [
 	{ id: "p-reading", title: "Reading list", icon: "📌", section: "private", blocks: notes("reading", "Things to read this month.") },
 ]
 
-export const trashSeed: ReadonlyArray<{ readonly page: Page; readonly children: ReadonlyArray<Page>; readonly deletedAt: string }> = [
-	{ page: { id: "p-pricing-old", title: "Pricing draft (old)", icon: "🏷️", section: "workspace", blocks: notes("pricing", "Superseded by the 2027 plan.") }, children: [], deletedAt: "2026-11-27T16:20:00.000Z" },
+export const trashSeed = (time: SampleTime): ReadonlyArray<{ readonly page: Page; readonly children: ReadonlyArray<Page>; readonly deletedAt: string }> => [
+	{ page: { id: "p-pricing-old", title: "Pricing draft (old)", icon: "🏷️", section: "workspace", blocks: notes("pricing", "Superseded by the 2027 plan.") }, children: [], deletedAt: time.instant("2026-11-27T16:20:00.000Z") },
 ]
 
 export const favoritesSeed: ReadonlyArray<string> = ["p-spec", "p-roadmap"]
 
-const tasksSeed: ReadonlyArray<Item> = [
+const tasksSeed = (time: SampleTime): ReadonlyArray<Item> => [
 	["Block handles and drag to reorder", "done", "theo", "2026-12-04"],
 	["Page tree with favorites and private pages", "doing", "maya", "2026-12-09"],
 	["Comments anchored to text", "doing", "ana", "2026-12-11"],
 	["Inline databases in pages", "todo", "iris", "2026-12-16"],
 	["Sharing and the trash", "todo", "maya", "2026-12-18"],
-].map(([title, status, owner, due], i) => ({ id: `task-${i + 1}`, title: title!, values: { status: status!, owner: owner!, due: due! } }))
+].map(([title, status, owner, due], i) => ({ id: `task-${i + 1}`, title: title!, values: { status: status!, owner: owner!, due: time.day(due!) } }))
 
-export const collectionsSeed: Readonly<Record<string, Collection>> = { tasks: { title: "Launch tasks", items: tasksSeed, view: "all" } }
+export const collectionsSeed = (time: SampleTime): Readonly<Record<string, Collection>> => ({ tasks: { title: "Launch tasks", items: tasksSeed(time), view: "all" } })
 
 /** The page the sample comments sit on. */
 export const commentedPage = "p-spec"
 
-export const threadsSeed: ReadonlyArray<CommentThread> = [
+export const threadsSeed = (time: SampleTime): ReadonlyArray<CommentThread> => [
 	{ id: "c-drift", quote: "drift apart within a week", comments: [
-		{ id: "c1", actor: people[1]!, at: "2026-11-30T10:12:00.000Z", body: "Do we have a number for this? The Fieldwork interview said a week, Pollen said two." },
-		{ id: "c2", actor: me, at: "2026-11-30T11:40:00.000Z", body: "Fair. I'll soften it to \"within weeks\" unless we find data.", mine: true },
+		{ id: "c1", actor: people[1]!, at: time.instant("2026-11-30T10:12:00.000Z"), body: "Do we have a number for this? The Fieldwork interview said a week, Pollen said two." },
+		{ id: "c2", actor: me, at: time.instant("2026-11-30T11:40:00.000Z"), body: "Fair. I'll soften it to \"within weeks\" unless we find data.", mine: true },
 	] },
 	{ id: "c-resolve", quote: "resolve when the text changes", comments: [
-		{ id: "c3", actor: people[2]!, at: "2026-11-30T12:05:00.000Z", body: "Resolve automatically, or mark them outdated and let the author decide?" },
+		{ id: "c3", actor: people[2]!, at: time.instant("2026-11-30T12:05:00.000Z"), body: "Resolve automatically, or mark them outdated and let the author decide?" },
 	] },
 ]
 
@@ -96,4 +98,4 @@ export const sharingSeed: Sharing = {
 }
 
 /** When the sample pages were last edited. */
-export const editedSeed = "2026-11-30T13:20:00.000Z"
+export const editedSeed = (time: SampleTime) => time.instant("2026-11-30T13:20:00.000Z")
