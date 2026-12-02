@@ -33,6 +33,7 @@ the component so each result is a value, not a screenshot. Widths tried: 390, 76
 | `@an` mention, `[[road` page link, Backspace into a mention | inserts chips; Backspace removes the whole chip | — |
 | Comment on a selection | highlight and bubble appear | — |
 | Escape → choose block, Alt+Shift+Down, Mod+D (with toggle children), Backspace, undo | correct | — |
+| Hover "Four", drag its handle above "Hello" with the mouse, undo | the drop line shows above "Hello"; order becomes Four, Hello, Two, Three; undo restores | — |
 | IME: composition steps, commit, Enter during composition, undo | composed text stays one edit; Enter confirms instead of splitting | — |
 | 1,000 pasted blocks: paste, type, Enter, undo | paste 203 ms; typing 17 ms median, 20 ms p90 per key on a loaded machine | — |
 | 390px touch: tap, `/` menu, select text | menu fits; toolbar 2px past the screen edge, tools 28px tall | popovers capped at `100vw - 16px`, toolbar scrolls sideways, tools 40px on coarse pointers |
