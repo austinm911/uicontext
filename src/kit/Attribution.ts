@@ -54,11 +54,23 @@ const styles = stylex.create({
 		alignItems: "center",
 		columnGap: space.xs,
 		rowGap: space.xxs,
+		maxWidth: "100%",
+		minWidth: 0,
 		fontSize: font.sm,
 		color: color.faint,
 		lineHeight: 1.4,
 	},
-	name: { color: color.muted, fontWeight: 500, textDecoration: "none" },
+	// a long name ends in an ellipsis rather than pushing the line wider than its container
+	name: {
+		minWidth: 0,
+		maxWidth: "100%",
+		overflow: "hidden",
+		textOverflow: "ellipsis",
+		whiteSpace: "nowrap",
+		color: color.muted,
+		fontWeight: 500,
+		textDecoration: "none",
+	},
 	nameLink: { textDecoration: { default: "none", ":hover": "underline" } },
 	agent: { color: color.agent },
 	dot: { color: color.faint },
@@ -106,8 +118,8 @@ const MARKS: Record<ActorKind, string> = { person: "", agent: "âœ¦", routine: "â
 const NameOf = <M>(h: Html.H<M>, actor: Actor) => {
 	const style = sx(styles.name, actor.kind !== "person" && styles.agent, actor.href !== undefined && styles.nameLink)
 	return actor.href !== undefined
-		? h.a.attrs({ href: actor.href, ...style }).children(actor.name)
-		: h.span.attrs(style).children(actor.name)
+		? h.a.attrs({ href: actor.href, title: actor.name, ...style }).children(actor.name)
+		: h.span.attrs({ title: actor.name, ...style }).children(actor.name)
 }
 
 /** The whole sentence, for a title or a screen reader. */

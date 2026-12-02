@@ -618,6 +618,7 @@ export const PagePageNoDeps = Html.component({
 					RequestedRemove: ({ id }) => PagePageMessage.RemovedShareEntry({ id }),
 					RequestedGeneral: ({ value }) => PagePageMessage.ChangedGeneralAccess({ value }),
 					RequestedInviteLink: () => undefined,
+					RequestedInvite: () => undefined,
 					RequestedClose: () => PagePageMessage.ToggledShare({ open: false }),
 				},
 			}),

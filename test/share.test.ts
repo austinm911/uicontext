@@ -80,6 +80,7 @@ const Page = Html.component({
 				RequestedRemove: ({ id }) => PageMessage.Removed({ id }),
 				RequestedGeneral: ({ value }) => PageMessage.General({ value }),
 				RequestedInviteLink: () => PageMessage.Invited(),
+				RequestedInvite: () => undefined,
 				RequestedClose: () => undefined,
 			},
 		}),

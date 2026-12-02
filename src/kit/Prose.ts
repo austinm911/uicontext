@@ -179,14 +179,14 @@ const attempt = (text: string) => {
 	return document
 }
 
-/** A link or image to a scheme Markdown refuses (`javascript:`, `data:`): its target, as Markdown writes it. */
-const REFUSED_TARGET = /\]\(\s*<?(?!(?:https?|mailto|tel):)[a-z][a-z0-9+.-]*:[^)\s>]*>?/giu
+/** A link or image to a scheme Markdown refuses (`javascript:`, `data:`), with its words. */
+const REFUSED_LINK = /!?\[([^\]]*)\]\(\s*<?(?!(?:https?|mailto|tel):)[a-z][a-z0-9+.-]*:(?:[^()\s>]|\([^()\s]*\))*>?(?:\s+"[^"]*")?\s*\)/giu
 
 /**
- * One link to a refused scheme would turn the whole text plain; drop just that target instead, so the
- * rest still reads as Markdown and the link's words stay as text.
+ * One link to a refused scheme would turn the whole text plain; keep just its words instead, so the
+ * rest still reads as Markdown.
  */
-const parse = (text: string) => attempt(text) ?? attempt(text.replaceAll(REFUSED_TARGET, "](#"))
+const parse = (text: string) => attempt(text) ?? attempt(text.replaceAll(REFUSED_LINK, "$1"))
 
 export const Prose = <M>(h: Html.H<M>, text: string, options: ProseOptions<M> = {}) => {
 	const document = parse(text)

@@ -92,6 +92,7 @@ export const ShareSection = Html.component({
 			RequestedRemove: ({ id }: { readonly id: string }) => Message.Removed({ id }),
 			RequestedGeneral: ({ value }: { readonly value: string }) => Message.General({ value }),
 			RequestedInviteLink: () => Message.MadeInvite(),
+			RequestedInvite: () => undefined,
 			RequestedClose: () => Message.Closed(),
 		}
 		const page = {

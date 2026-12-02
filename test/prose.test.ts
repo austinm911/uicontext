@@ -31,4 +31,24 @@ describe("Prose", () => {
 		expect(classOf(cited, "p")).toBe(classOf(plain, "p"))
 		expect(cited).toContain('aria-label="Source 1: Q3 forecast"')
 	})
+
+	it("keeps the rest as Markdown when one link has an unsafe target, and drops only that target", async () => {
+		const html = await serverHtml((h) => Prose(h, "**Steps**: try [this fix](javascript:alert(document.cookie)) now.\n\n- one"))
+		expect(html).toContain("<strong>Steps</strong>")
+		expect(html).toContain("this fix")
+		expect(html).not.toContain("javascript")
+		expect(html).toMatch(/<li[^>]*>/u)
+	})
+
+	it("keeps an ordered list's first number, and wraps a table in a frame that scrolls", async () => {
+		const html = await serverHtml((h) => Prose(h, "3. Deploy\n4. Watch\n\n| A | B |\n| :- | -: |\n| x | 12 |"))
+		expect(html).toMatch(/<ol [^>]*start="3"/u)
+		expect(html).toMatch(/<div [^>]*role="region"[^>]*><table/u)
+		expect(html).toMatch(/<th [^>]*scope="col"/u)
+	})
+
+	it("draws images with their description, loaded lazily", async () => {
+		const html = await serverHtml((h) => Prose(h, "![Queue depth over a week](https://example.com/q.png)"))
+		expect(html).toMatch(/<img [^>]*alt="Queue depth over a week"[^>]*loading="lazy"|<img [^>]*loading="lazy"[^>]*alt="Queue depth over a week"/u)
+	})
 })
