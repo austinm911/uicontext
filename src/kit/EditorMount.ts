@@ -21,6 +21,7 @@ import {
 	imageSrc,
 	indentBlocks,
 	insertImage,
+	linkAt,
 	inlineShortcut,
 	insertText,
 	isCollapsed,
@@ -568,6 +569,18 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	let trigger: Trigger | null = null
 	let selection: Range | null = null
 	let lastNonce = first.select?.nonce ?? -1
+	// Enter or Tab picked from the menu: the component makes the edit and puts the caret back. Text
+	// typed before that lands is held here and typed at the new caret, so "/head⏎Plan" typed at speed
+	// still makes a heading that says "Plan".
+	let picking: { typed: string; timer: ReturnType<typeof setTimeout> } | null = null
+	const flushPicked = () => {
+		if (picking === null) return
+		const { typed, timer } = picking
+		picking = null
+		clearTimeout(timer)
+		const at = read()
+		if (typed !== "" && at !== null) apply(insertText(doc, at, typed), "typing")
+	}
 	let focused = false
 	let tabOut = false
 	let pendingMarks: ReadonlyArray<Mark> | null = null
@@ -1330,6 +1343,12 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 
 	on<InputEvent>(root, "beforeinput", (event) => {
 		if (event.isComposing || composing) return
+		if (picking !== null) {
+			// held until the menu's edit lands (see `picking`)
+			event.preventDefault()
+			if (event.inputType === "insertText" && event.data !== null) picking.typed += event.data
+			return
+		}
 		const sel = read()
 		if (sel === null) return
 		selection = sel
@@ -1554,6 +1573,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		if (menuShown && !mod && (key === "ArrowDown" || key === "ArrowUp" || key === "Enter" || key === "Tab" || key === "Escape")) {
 			event.preventDefault()
 			if (key === "Escape") setTrigger(null)
+			// if the component never answers (nothing to pick), what was typed still lands
+			if ((key === "Enter" || key === "Tab") && picking === null) picking = { typed: "", timer: setTimeout(flushPicked, 600) }
 			report({ _tag: "PressedMenuKey", key, blocks: doc })
 			return
 		}
@@ -1639,7 +1660,11 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			event.preventDefault()
 			return markRange(mark)
 		}
-		if (lower === "k" && !event.shiftKey) {
+		// Mod+K links a selection or edits the link at the caret. Then the editor claims the key with
+		// preventDefault, and the page's global shortcuts (a command menu) skip a claimed key; anywhere
+		// else Mod+K is the page's. (Stopping propagation here would also stop the runtime's own events.)
+		const linking = lower === "k" && !event.shiftKey ? read() : null
+		if (linking !== null && (!isCollapsed(linking) || linkAt(doc, linking.focus) !== undefined)) {
 			event.preventDefault()
 			report({ _tag: "PressedShortcut", shortcut: "link" })
 			return
@@ -1868,7 +1893,6 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			const handle = target?.closest?.("[data-block-handle]") ?? null
 			if (handle === null || g === null || !g.contains(handle) || event.button !== 0 || hovered === null) return
 			// the handle drags on a press; its menu opens on a click without a drag
-			event.stopPropagation()
 			event.preventDefault()
 			const ids = blockSel.includes(hovered) ? blockSel : [hovered]
 			drag = { x: event.clientX, y: event.clientY, ids: withChildren(doc, ids), shift: event.shiftKey, active: false, before: undefined }
@@ -2043,6 +2067,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			root.focus({ preventScroll: true })
 			write(next.select.range)
 			report({ _tag: "Selected", selection: next.select.range })
+			flushPicked()
 			if (next.select.slash === true) {
 				const at = next.select.range.focus
 				setTrigger({ kind: "slash", block: at.block, from: Math.max(0, at.offset - 1), query: "" })

@@ -328,8 +328,11 @@ describe("K-EDITOR in the browser", () => {
 		expect(held()).toBe("paragraph:Start")
 		// a caret inside the link shows its card: open, edit and remove
 		await userEvent.keyboard("{ArrowLeft}{ArrowRight}")
-		const remove = await find<HTMLButtonElement>(root, '[role="toolbar"] button:nth-of-type(3)')
-		expect(remove.textContent).toBe("Remove")
+		await until(
+			() => [...root.querySelectorAll<HTMLButtonElement>('[role="toolbar"] button')].some((b) => b.textContent === "Remove" && b.checkVisibility()),
+			"the link card shows",
+		)
+		const remove = [...root.querySelectorAll<HTMLButtonElement>('[role="toolbar"] button')].find((b) => b.textContent === "Remove")!
 		await userEvent.click(remove)
 		await until(() => editor.querySelector("a") === null, "the link is removed")
 	})
