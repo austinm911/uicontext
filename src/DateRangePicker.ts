@@ -95,6 +95,8 @@ const styles = stylex.create({
 		padding: { default: space.sm, [phone]: space.md },
 		overflowX: { default: "visible", [phone]: "auto" },
 		scrollbarWidth: "none",
+		borderTopWidth: 0,
+		borderInlineStartWidth: 0,
 		borderInlineEndWidth: { default: 1, [phone]: 0 },
 		borderBottomWidth: { default: 0, [phone]: 1 },
 		borderStyle: "solid",
