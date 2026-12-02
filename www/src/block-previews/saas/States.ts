@@ -39,7 +39,7 @@ const worstNotices: ReadonlyArray<Notice> = Array.from({ length: 120 }, (_, i) =
 }))
 
 const app = stylex.create({
-	frame: { containerType: "inline-size", minHeight: 620, backgroundColor: color.app, color: color.fg, fontFamily: font.sans },
+	frame: { containerType: "inline-size", minHeight: 620, color: color.fg, fontFamily: font.sans },
 	bar: { display: "flex", alignItems: "center", gap: space.md, paddingInline: space.xl, height: 56, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, backgroundColor: color.panel },
 	brand: { display: "flex", alignItems: "center", gap: space.sm, fontWeight: 600, fontSize: font.sm, marginInlineEnd: "auto" },
 	page: { padding: space.xxl, display: "grid", gap: space.md, maxWidth: 640 },
@@ -135,7 +135,7 @@ export const NoAccessPreview = Html.component({ name: "NoAccessPreview", model: 
 // Empty states, four at once
 
 const grid = stylex.create({
-	root: { containerType: "inline-size", backgroundColor: color.app, padding: space.xl },
+	root: { containerType: "inline-size", padding: space.xl },
 	grid: { display: "grid", gap: space.xl, gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 760px)": "repeat(2, minmax(0, 1fr))" } },
 	cell: { display: "grid", gap: space.sm, minWidth: 0 },
 	caption: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted, letterSpacing: "0.04em", textTransform: "uppercase" },

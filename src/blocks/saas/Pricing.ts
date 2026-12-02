@@ -73,7 +73,6 @@ const styles = stylex.create({
 		containerType: "inline-size",
 		boxSizing: "border-box",
 		inlineSize: "100%",
-		backgroundColor: color.app,
 		color: color.fg,
 		fontFamily: font.sans,
 	},

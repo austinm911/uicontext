@@ -64,7 +64,6 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		inlineSize: "100%",
 		minHeight: "100%",
-		backgroundColor: color.app,
 		color: color.fg,
 		fontFamily: font.sans,
 	},

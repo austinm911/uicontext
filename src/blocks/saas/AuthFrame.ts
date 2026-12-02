@@ -42,7 +42,6 @@ export const authStyles = stylex.create({
 		flexDirection: "column",
 		minHeight: "100%",
 		inlineSize: "100%",
-		backgroundColor: color.app,
 		color: color.fg,
 		fontFamily: font.sans,
 	},

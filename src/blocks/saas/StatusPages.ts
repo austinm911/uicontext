@@ -25,7 +25,6 @@ const styles = stylex.create({
 		placeItems: "center",
 		minHeight: "100%",
 		inlineSize: "100%",
-		backgroundColor: color.app,
 		color: color.fg,
 		fontFamily: font.sans,
 	},

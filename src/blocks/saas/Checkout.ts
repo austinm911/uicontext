@@ -180,7 +180,7 @@ const silent = () => Component.noop
 const clampSeats = (n: number, props: CheckoutProps) => Math.min(props.maxSeats, Math.max(props.minSeats, Math.round(n)))
 
 const styles = stylex.create({
-	root: { containerType: "inline-size", boxSizing: "border-box", inlineSize: "100%", backgroundColor: color.app, color: color.fg, fontFamily: font.sans },
+	root: { containerType: "inline-size", boxSizing: "border-box", inlineSize: "100%", color: color.fg, fontFamily: font.sans },
 	layout: {
 		display: "grid",
 		gap: { default: space.xxl, "@container (min-width: 880px)": 48 },

@@ -141,7 +141,6 @@ const app = stylex.create({
 		display: "grid",
 		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 640px)": "200px minmax(0, 1fr)" },
 		minHeight: 460,
-		backgroundColor: color.app,
 		color: color.fg,
 		fontFamily: font.sans,
 	},
