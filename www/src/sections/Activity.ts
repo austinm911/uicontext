@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { Activity, ActivityEntry } from "../../../src/kit/Activity.ts"
-import type { Actor } from "../../../src/kit/Attribution.ts"
+import type { Actor } from "../../../src/domain/Actor.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 import { statusOptions } from "./List.ts"
@@ -19,11 +19,11 @@ const status = (value: string) => {
 }
 
 const entries: ReadonlyArray<ActivityEntry> = [
-	{ id: "e1", by: ada, action: "created the issue", at: "2026-11-27T09:12:00Z" },
-	{ id: "e2", by: ada, action: "set the priority to", to: { label: "High" }, at: "2026-11-27T09:13:00Z" },
+	{ id: "e1", actor: ada, action: "created the issue", at: "2026-11-27T09:12:00Z" },
+	{ id: "e2", actor: ada, action: "set the priority to", to: { label: "High" }, at: "2026-11-27T09:13:00Z" },
 	{
 		id: "e3",
-		by: triage,
+		actor: triage,
 		onBehalfOf: ada,
 		via: "team chat",
 		action: "added the label",
@@ -33,7 +33,7 @@ const entries: ReadonlyArray<ActivityEntry> = [
 	},
 	{
 		id: "e4",
-		by: rule,
+		actor: rule,
 		action: "changed the status",
 		from: status("backlog"),
 		to: status("todo"),
@@ -41,7 +41,7 @@ const entries: ReadonlyArray<ActivityEntry> = [
 	},
 	{
 		id: "e5",
-		by: ada,
+		actor: ada,
 		action: "edited the description",
 		restore: "Restore this version",
 		at: "2026-11-29T10:41:00Z",
@@ -63,7 +63,7 @@ export const ActivitySection = Html.component({
 					...all,
 					{
 						id: `e${all.length + 1}`,
-						by: ada,
+						actor: ada,
 						action: "changed the status",
 						from: status("todo"),
 						to: status("doing"),

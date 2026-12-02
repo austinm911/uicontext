@@ -52,19 +52,26 @@ describe("K-ATTRIB", () => {
 	const ben = { id: "u2", name: "Ben", kind: "person" as const }
 
 	it("says who acted, for whom, through what, and who approved", () => {
-		expect(attributionText({ action: "Sent", by: agent, onBehalfOf: ana, via: "#support", approvedBy: ben })).toBe(
+		expect(attributionText({ action: "Sent", actor: agent, onBehalfOf: ana, via: "#support", approvedBy: ben })).toBe(
 			"Sent by Scout on behalf of Ana via #support, approved by Ben",
 		)
-		expect(attributionText({ by: ana })).toBe("Ana")
+		expect(attributionText({ actor: ana })).toBe("Ana")
 	})
 
 	it("renders the line with a time element, and a compact mark named by the sentence", async () => {
 		const html = await serverHtml((h) => [
-			Attribution(h, { action: "Posted", by: agent, onBehalfOf: ana, at: "2026-11-29T10:00:00Z", href: "/t/1" }),
-			Attribution(h, { by: agent, onBehalfOf: ana, compact: true }),
+			Attribution(h, { action: "Posted", actor: agent, onBehalfOf: ana, at: "2026-11-29T10:00:00Z", href: "/t/1" }),
+			Attribution(h, { actor: agent, onBehalfOf: ana, compact: true }),
 		])
 		expect(html).toContain('datetime="2026-11-29T10:00:00Z"')
 		expect(html).toContain('href="/t/1"')
 		expect(html).toMatch(/role="img"[^>]*aria-label="Scout on behalf of Ana"/u)
+	})
+
+	it("formats the time in the given locale and time zone", async () => {
+		const html = await serverHtml((h) => [
+			Attribution(h, { actor: agent, at: "2026-11-29T23:30:00Z", locale: "en-US", timeZone: "Asia/Tokyo" }),
+		])
+		expect(html).toContain("Nov 30, 2026")
 	})
 })

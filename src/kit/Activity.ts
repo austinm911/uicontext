@@ -7,7 +7,8 @@ import { buttonStyle } from "../Button.ts"
 import { Avatar, Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { color, font, radius, space } from "../tokens.stylex.ts"
-import { Actor } from "./Attribution.ts"
+import { Actor } from "../domain/Actor.ts"
+import { formatTime } from "../domain/Time.ts"
 
 // The timeline shows an object's history oldest first by default and groups nearby entries by
 // actor. Entries can identify who an agent acted for, where a change came from, and its before and
@@ -19,7 +20,8 @@ export type ActivityValue = typeof ActivityValue.Type
 
 export const ActivityEntry = Schema.Struct({
 	id: Schema.String,
-	by: Actor,
+	/** who did it */
+	actor: Actor,
 	/** the person an agent, routine or integration acted for */
 	onBehalfOf: Schema.optional(Actor),
 	/** The source of the change, such as "team chat", "the API", or "MCP". */
@@ -57,6 +59,8 @@ export const ActivityProps = Schema.Struct({
 	restoreDisabled: Schema.optional(Schema.String),
 	loading: Schema.optional(Schema.Boolean),
 	locale: Schema.optional(Schema.String),
+	/** the time zone times are shown in; the reader's when left out */
+	timeZone: Schema.optional(Schema.String),
 })
 export type ActivityProps = typeof ActivityProps.Type
 
@@ -83,7 +87,7 @@ export const groupEntries = (entries: ReadonlyArray<ActivityEntry>) => {
 		if (
 			last !== undefined &&
 			prev !== undefined &&
-			prev.by.id === entry.by.id &&
+			prev.actor.id === entry.actor.id &&
 			prev.onBehalfOf?.id === entry.onBehalfOf?.id &&
 			prev.via === entry.via &&
 			prev.restore === undefined &&
@@ -108,12 +112,10 @@ const UNITS: ReadonlyArray<[Intl.RelativeTimeFormatUnit, number]> = [
 ]
 
 /** "2 hours ago" from `now`, or a date when there's no `now`. */
-export const timeText = (at: string, now: string | undefined, locale: string | undefined) => {
+export const timeText = (at: string, now: string | undefined, locale: string | undefined, timeZone?: string) => {
 	const date = new Date(at)
 	if (Number.isNaN(date.getTime())) return at
-	if (now === undefined) {
-		return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date)
-	}
+	if (now === undefined) return formatTime(at, { locale, timeZone })
 	const seconds = (date.getTime() - new Date(now).getTime()) / 1000
 	const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
 	for (const [unit, size] of UNITS) {
@@ -125,7 +127,7 @@ export const timeText = (at: string, now: string | undefined, locale: string | u
 /** An entry as one sentence, for agents and screen readers. */
 export const entryText = (entry: ActivityEntry) =>
 	[
-		entry.by.name,
+		entry.actor.name,
 		entry.onBehalfOf !== undefined && `for ${entry.onBehalfOf.name}`,
 		entry.via !== undefined && `via ${entry.via}`,
 		entry.action,
@@ -163,7 +165,7 @@ const ActivityAgent = Agent.contract({
 				id: e.id,
 				text: entryText(e),
 				at: e.at,
-				agent: e.by.kind !== "person",
+				agent: e.actor.kind !== "person",
 				restorable: e.restore !== undefined,
 			})),
 		}),
@@ -322,7 +324,7 @@ export const Activity = Html.component({
 				!compact && h.li.attrs({ "aria-hidden": "true", role: "presentation", ...sx(styles.rail) }),
 				...groups.map((group) => {
 					const first = group[0]!
-					const actor = first.by
+					const actor = first.actor
 					return h.li
 						.key(first.id)
 						.attrs(sx(styles.group, compact && styles.compactGroup))
@@ -339,7 +341,7 @@ export const Activity = Html.component({
 										.attrs(sx(styles.body))
 										.children(
 											h.p.attrs(sx(styles.line)).children(
-												i === 0 && name(entry.by),
+												i === 0 && name(entry.actor),
 												i === 0 && entry.onBehalfOf !== undefined && h.span.children("for"),
 												i === 0 && entry.onBehalfOf !== undefined && name(entry.onBehalfOf),
 												i === 0 && entry.via !== undefined && h.span.children(`via ${entry.via}`),
@@ -354,10 +356,10 @@ export const Activity = Html.component({
 												h.time
 													.attrs({
 														datetime: entry.at,
-														title: timeText(entry.at, undefined, props.locale),
+														title: timeText(entry.at, undefined, props.locale, props.timeZone),
 														...sx(styles.time),
 													})
-													.children(timeText(entry.at, props.now, props.locale)),
+													.children(timeText(entry.at, props.now, props.locale, props.timeZone)),
 												entry.href !== undefined && dot(),
 												entry.href !== undefined &&
 													h.a.attrs({ href: entry.href, ...sx(styles.link) }).children("Open"),

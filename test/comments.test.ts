@@ -2,7 +2,7 @@ import { HtmlCommand, HtmlServer } from "@effect/ui/html"
 import { Story } from "@effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
-import type { Actor } from "../src/kit/Attribution.ts"
+import type { Actor } from "../src/domain/Actor.ts"
 import {
 	Comments,
 	CommentsEvents,
@@ -29,9 +29,9 @@ const props = (extra: Partial<CommentsProps> = {}): CommentsProps => ({
 		{
 			id: "t1",
 			comments: [
-				{ id: "c1", by: alan, body: "Paging is off by one.", at: "2026-11-29T09:00:00Z" },
-				{ id: "c2", by: ada, body: "Agreed.", at: "2026-11-29T09:05:00Z", mine: true },
-				{ id: "c3", by: scout, body: "Looking…", at: "2026-11-29T09:06:00Z", streaming: true },
+				{ id: "c1", actor: alan, body: "Paging is off by one.", at: "2026-11-29T09:00:00Z" },
+				{ id: "c2", actor: ada, body: "Agreed.", at: "2026-11-29T09:05:00Z", mine: true },
+				{ id: "c3", actor: scout, body: "Looking…", at: "2026-11-29T09:06:00Z", streaming: true },
 			],
 		},
 	],
@@ -74,7 +74,7 @@ describe("Comments logic", () => {
 		s.send(CommentsMessage.PostedComment({ thread: null }))
 		const request = s.model.pending[0]!.request
 		s.emitted(CommentsEvents.RequestedPost({ request, thread: null, body: "the secret is 42", mentions: [] }))
-		const refused = Story.start(Comments, props({ outcomes: [{ request, refused: "No secrets in comments." }] }))
+		const refused = Story.start(Comments, props({ outcomes: [{ _tag: "Refused", request, reason: "No secrets in comments." }] }))
 		expect(refused.model.pending).toEqual([])
 		s.send(CommentsMessage.ClickedDismiss({ request }))
 		expect(s.model.drafts[":new"]).toBe("the secret is 42")
@@ -121,7 +121,7 @@ describe("Comments on the server", () => {
 						...withMention.threads[0]!,
 						comments: [
 							...withMention.threads[0]!.comments,
-							{ id: "c4", by: alan, body: "Thanks @Ada Lovelace", at: "2026-11-29T09:07:00Z" },
+							{ id: "c4", actor: alan, body: "Thanks @Ada Lovelace", at: "2026-11-29T09:07:00Z" },
 						],
 					},
 				],

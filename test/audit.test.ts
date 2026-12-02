@@ -19,13 +19,13 @@ const entries: ReadonlyArray<AuditEntry> = [
 		id: "e1",
 		at: "2026-11-29T16:02:00Z",
 		actor: { id: "scout", name: "Scout", kind: "agent" },
-		onBehalfOf: "Ana",
+		onBehalfOf: { id: "ana", name: "Ana", kind: "person" },
 		via: "MCP",
 		action: "Posted a reply in",
 		target: { label: "Launch thread", href: "/t/1" },
 		place: "#design",
 		kind: "session",
-		outcome: { kind: "done", label: "Approved by Ben" },
+		result: { status: "succeeded", label: "Approved by Ben" },
 		rowAction: "End session",
 	},
 	{
@@ -35,7 +35,7 @@ const entries: ReadonlyArray<AuditEntry> = [
 		action: "Called api.example.com",
 		place: "#incidents",
 		kind: "network",
-		outcome: { kind: "refused", label: "Blocked", reason: "Outside the allowed hosts" },
+		result: { status: "refused", label: "Blocked", reason: "Outside the allowed hosts" },
 	},
 	{
 		id: "e3",
@@ -43,7 +43,7 @@ const entries: ReadonlyArray<AuditEntry> = [
 		actor: { id: "ben", name: "Ben Okafor", kind: "person" },
 		action: "Changed the spend limit to $500",
 		kind: "settings",
-		outcome: { kind: "done" },
+		result: { status: "succeeded" },
 		detail: "was $300",
 	},
 ]
@@ -92,7 +92,7 @@ const Page = Html.component({
 				agentId: "audit",
 				label: "Activity",
 				entries: filterAudit(entries, filters, model.selected).map((e) =>
-					model.ended.includes(e.id) ? { ...e, outcome: { kind: "info" as const, label: "Ended" } } : e,
+					model.ended.includes(e.id) ? { ...e, result: { status: "info" as const, label: "Ended" } } : e,
 				),
 				filters,
 				selected: model.selected,
@@ -158,7 +158,7 @@ describe("K-AUDIT", () => {
 					actor: "Scout",
 					actorKind: "agent",
 					onBehalfOf: "Ana",
-					outcome: "Approved by Ben",
+					result: "Approved by Ben",
 					rowAction: "End session",
 				})
 				const bad = yield* act([{ id: "audit", action: "ChoseFilter", input: { filter: "kind", value: "games" } }])
@@ -171,11 +171,11 @@ describe("K-AUDIT", () => {
 						id: "audit",
 						action: "ClickedRowAction",
 						input: { id: "e1" },
-						target: { id: "e1", rowAction: "End session", outcome: "Approved by Ben" },
+						target: { id: "e1", rowAction: "End session", result: "Approved by Ben" },
 					},
 				])
 				expect(ended.results[0].error).toBeUndefined()
-				expect((yield* snapshot("audit")).state.entries[0].outcome).toBe("Ended")
+				expect((yield* snapshot("audit")).state.entries[0].result).toBe("Ended")
 			}),
 		).then(() =>
 			run(
@@ -186,7 +186,7 @@ describe("K-AUDIT", () => {
 							id: "audit",
 							action: "ClickedRowAction",
 							input: { id: "e1" },
-							target: { id: "e1", rowAction: "End session", outcome: "Approved by Ben" },
+							target: { id: "e1", rowAction: "End session", result: "Approved by Ben" },
 						},
 					])
 					expect(refused.results[0].error).toContain("needs a person to confirm")

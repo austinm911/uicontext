@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import type { Actor } from "../../../src/kit/Attribution.ts"
+import type { Actor } from "../../../src/domain/Actor.ts"
 import { Inbox, InboxItem } from "../../../src/kit/Inbox.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, radius } from "../../../src/tokens.stylex.ts"
@@ -23,7 +23,7 @@ const items: ReadonlyArray<InboxItem> = [
 		prefix: "ENG-12",
 		title: "Export to CSV drops the last row",
 		summary: "Scout needs a decision: ship the fix behind a flag?",
-		by: scout,
+		actor: scout,
 		glyph: glyph("doing"),
 		href: "#ENG-12",
 		at: "2026-11-29T11:40:00Z",
@@ -39,7 +39,7 @@ const items: ReadonlyArray<InboxItem> = [
 		prefix: "ENG-31",
 		title: "Notifications arrive twice",
 		summary: "Ada mentioned you: “can you take a look?”",
-		by: ada,
+		actor: ada,
 		glyph: glyph("todo"),
 		href: "#ENG-31",
 		at: "2026-11-29T10:05:00Z",
@@ -50,7 +50,7 @@ const items: ReadonlyArray<InboxItem> = [
 		prefix: "ENG-7",
 		title: "Sign-in link expires too early",
 		summary: "Alan changed the status to In Review",
-		by: alan,
+		actor: alan,
 		glyph: glyph("review"),
 		href: "#ENG-7",
 		at: "2026-11-28T16:20:00Z",
@@ -61,7 +61,7 @@ const items: ReadonlyArray<InboxItem> = [
 		prefix: "ENG-2",
 		title: "Bulk move between teams",
 		summary: "Scout asked to merge its pull request",
-		by: scout,
+		actor: scout,
 		glyph: glyph("done"),
 		href: "#ENG-2",
 		at: "2026-11-28T09:00:00Z",
@@ -74,7 +74,7 @@ const items: ReadonlyArray<InboxItem> = [
 		prefix: "ENG-40",
 		title: "Document the webhook payloads",
 		summary: "Assigned to you",
-		by: ada,
+		actor: ada,
 		glyph: glyph("backlog"),
 		href: "#ENG-40",
 		at: "2026-11-27T12:00:00Z",
