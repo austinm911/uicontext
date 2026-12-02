@@ -198,10 +198,8 @@ export const IconButton = <M>(h: Html.H<M>, options: { readonly label: string; r
 		type: "button",
 		"aria-label": options.label,
 		title: options.label,
-		disabled: options.disabled === true,
 		...(options.pressed === undefined ? {} : { "aria-pressed": options.pressed ? "true" : "false" }),
-		...sx(styles.icon, options.pressed === true && styles.iconOn),
-	}).on("click", options.onClick).children(InspectorIcon(h, options.icon))
+		...sx(styles.icon, options.pressed === true && styles.iconOn) }).disabled(options.disabled === true).on("click", options.onClick).children(InspectorIcon(h, options.icon))
 
 /** One group of the properties panel: a title, actions beside it, and its controls. */
 export const InspectorSection = <M, C extends View.Children<M>, A extends View.Children<M> = never>(h: Html.H<M>, options: {
@@ -449,9 +447,9 @@ export const EffectList = <M>(h: Html.H<M>, options: {
 				},
 			})
 			return h.div.key(effect.id).attrs(sx(styles.effectRow, !visible && styles.paintHidden)).children(
-				h.select.attrs({ "aria-label": "Effect", disabled: options.disabled === true, ...sx(styles.select) })
+				h.select.attrs({ "aria-label": "Effect", ...sx(styles.select) }).disabled(options.disabled === true)
 					.on("change", ({ value }) => options.onKind(effect.id, value as EffectKind))
-					.children((Object.keys(effectNames) as Array<EffectKind>).map((k) => h.option.key(k).attrs({ value: k, selected: k === effect.kind }).children(effectNames[k]))),
+					.children((Object.keys(effectNames) as Array<EffectKind>).map((k) => h.option.key(k).attrs({ value: k }).selected(k === effect.kind).children(effectNames[k]))),
 				IconButton(h, { label: visible ? "Hide effect" : "Show effect", icon: visible ? "eye" : "eyeOff", onClick: options.onToggle(effect.id, !visible), disabled: options.disabled === true }),
 				IconButton(h, { label: "Remove effect", icon: "minus", onClick: options.onRemove(effect.id), disabled: options.disabled === true }),
 				h.div.attrs(sx(styles.effectFields)).children(
@@ -494,18 +492,18 @@ export const TypeControls = <M>(h: Html.H<M>, options: {
 			},
 		})
 	return h.div.attrs(sx(styles.paints)).children(
-		h.select.attrs({ "aria-label": "Font", disabled: options.disabled === true, ...sx(styles.select, v.family !== null && dyn.family(v.family)) })
+		h.select.attrs({ "aria-label": "Font", ...sx(styles.select, v.family !== null && dyn.family(v.family)) }).disabled(options.disabled === true)
 			.on("change", ({ value }) => options.onFamily(value))
 			.children(
-				v.family === null && h.option.attrs({ value: "", selected: true, disabled: true }).children("Mixed"),
-				[...new Set([...fontFamilies, ...(v.family === null ? [] : [v.family])])].map((f) => h.option.key(f).attrs({ value: f, selected: f === v.family, ...sx(dyn.family(f)) }).children(f)),
+				v.family === null && h.option.attrs({ value: "" }).selected(true).disabled(true).children("Mixed"),
+				[...new Set([...fontFamilies, ...(v.family === null ? [] : [v.family])])].map((f) => h.option.key(f).attrs({ value: f, ...sx(dyn.family(f)) }).selected(f === v.family).children(f)),
 			),
 		InspectorRow(h, [
-			h.select.attrs({ "aria-label": "Weight", disabled: options.disabled === true, ...sx(styles.select) })
+			h.select.attrs({ "aria-label": "Weight", ...sx(styles.select) }).disabled(options.disabled === true)
 				.on("change", ({ value }) => options.onNumber("weight", Number(value), false))
 				.children(
-					v.weight === null && h.option.attrs({ value: "", selected: true, disabled: true }).children("Mixed"),
-					weights.map(([w, name]) => h.option.key(String(w)).attrs({ value: String(w), selected: w === v.weight }).children(name)),
+					v.weight === null && h.option.attrs({ value: "" }).selected(true).disabled(true).children("Mixed"),
+					weights.map(([w, name]) => h.option.key(String(w)).attrs({ value: String(w) }).selected(w === v.weight).children(name)),
 				),
 			number("size", "Aa", "Font size", { min: 1, precision: 1 }),
 		]),

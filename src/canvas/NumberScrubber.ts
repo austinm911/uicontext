@@ -260,10 +260,7 @@ export const NumberScrubber = Html.component({
 				spellcheck: "false",
 				"aria-label": p.name,
 				placeholder: p.value === null ? "Mixed" : undefined,
-				disabled,
-				value: model.draft ?? shown,
-				...sx(styles.input),
-			})
+				...sx(styles.input) }).disabled(disabled).value(model.draft ?? shown)
 				.on("input", ({ value }) => NumberScrubberMessage.UpdatedInput({ text: value }))
 				.on("blur", () => NumberScrubberMessage.BlurredInput())
 				.on("keydown", ({ key, shift, alt }) =>

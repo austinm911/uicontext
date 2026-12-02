@@ -350,9 +350,7 @@ export const ColorPicker = Html.component({
 				"aria-label": f.label,
 				spellcheck: "false",
 				autocomplete: "off",
-				value: model.draft?.field === f.field ? model.draft.text : f.text,
-				...sx(styles.input),
-			})
+				...sx(styles.input) }).value(model.draft?.field === f.field ? model.draft.text : f.text)
 				.on("input", ({ value }) => ColorPickerMessage.UpdatedField({ field: f.field, text: value }))
 				.on("blur", () => ColorPickerMessage.CommittedField())
 				.on("keydown", ({ key }) => (key === "Enter" ? ColorPickerMessage.CommittedField() : undefined), { preventDefault: true })
@@ -372,10 +370,8 @@ export const ColorPicker = Html.component({
 					type: "button",
 					"aria-label": "Pick a colour from the screen",
 					title: model.noEyedropper ? "This browser can't pick from the screen" : "Pick from the screen",
-					disabled: model.noEyedropper,
 					"aria-pressed": model.picking ? "true" : "false",
-					...sx(styles.eyedropper, model.picking && styles.eyedropperOn),
-				}).on("click", ColorPickerMessage.ClickedEyedropper()).children(
+					...sx(styles.eyedropper, model.picking && styles.eyedropperOn) }).disabled(model.noEyedropper).on("click", ColorPickerMessage.ClickedEyedropper()).children(
 					h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }).children(
 						h.path.attrs({ d: "m2 22 1-1h3l9-9M3 21v-3l9-9m3 6 2-2-6-6 2-2a2.1 2.1 0 0 1 3 0l3 3a2.1 2.1 0 0 1 0 3l-2 2" }),
 					),
@@ -400,7 +396,7 @@ export const ColorPicker = Html.component({
 				h.select.attrs({ "aria-label": "Colour format", ...sx(styles.select) })
 					.on("change", ({ value }) => ColorPickerMessage.PickedFormat({ format: value === "rgb" ? "rgb" : value === "hsl" ? "hsl" : "hex" }))
 					.children(
-						(["hex", "rgb", "hsl"] as const).map((f) => h.option.key(f).attrs({ value: f, selected: model.format === f }).children(f === "hex" ? "Hex" : f.toUpperCase())),
+						(["hex", "rgb", "hsl"] as const).map((f) => h.option.key(f).attrs({ value: f }).selected(model.format === f).children(f === "hex" ? "Hex" : f.toUpperCase())),
 					),
 				h.div.attrs(sx(styles.inputs)).children(fields.map(field)),
 				showAlpha ? field({ field: "a", label: "Opacity", text: `${pct(rgb.a)}%` }) : h.span(),

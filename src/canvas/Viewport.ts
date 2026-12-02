@@ -1731,14 +1731,12 @@ export const CanvasViewport = Html.component({
 						"aria-label": s.kind === "sticky" ? "Note text" : "Text",
 						spellcheck: "false",
 						rows: "1",
-						value: model.draft,
 						...sx(
 							styles.editor, s.kind === "sticky" && styles.editorSticky,
 							dyn.place("0px", "0px", px(Math.max(s.w, 40)), px(Math.max(s.h, font.size * font.lineHeight))),
 							dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y, 1)}px) scale(${camera.zoom})`),
 							dyn.type(`${font.family}, Inter, ui-sans-serif, system-ui, sans-serif`, px(font.size), String(font.weight), String(font.lineHeight), px(font.letterSpacing), s.kind === "sticky" ? "center" : font.align, textColor),
-						),
-					})
+						) }).value(model.draft)
 						.on("input", ({ value }) => CanvasViewportMessage.UpdatedDraft({ text: value }))
 						.on("blur", () => CanvasViewportMessage.FinishedDraft())
 						.on("keydown", ({ key, meta, ctrl }) => key === "Escape" || (key === "Enter" && (meta || ctrl)) ? CanvasViewportMessage.PressedDraftKey({ key, mod: meta || ctrl }) : undefined, { preventDefault: true })

@@ -1,12 +1,12 @@
 import { Command, Component, Mount, Subscription, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Queue, Schema, Stream } from "effect"
+import { Effect, Layer, Queue, Schema, Stream } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
 import { answerCanvas, CanvasState, canvasState, changeCanvas } from "../../../canvas/Editor.ts"
 import { canRedo, canUndo } from "../../../canvas/History.ts"
-import { indexScene, isConnector, type Shape } from "../../../canvas/Scene.ts"
+import { indexScene, isConnector, Shape } from "../../../canvas/Scene.ts"
 import { defaultDrawStyle, styleChanges, StylePanel, type StylePick, withStyle } from "../../../canvas/StylePanel.ts"
 import { boardTools, ToolPalette } from "../../../canvas/ToolPalette.ts"
 import { CanvasTool, CanvasViewport, CanvasViewportEvents, DrawStyle } from "../../../canvas/Viewport.ts"
@@ -66,15 +66,18 @@ const BoardPageMessage = UiSchema.TaggedEnum({
 })
 type BoardPageMessage = typeof BoardPageMessage.Type
 
-const SaveShapes = Command.make("whiteboard/SaveShapes", { args: { id: Schema.String, shapes: Schema.Array(Schema.Any), seq: Schema.Number }, mode: "switch" },
-	({ id, shapes, seq }) => Effect.gen(function* () {
-		yield* Effect.sleep("700 millis")
-		const boards = yield* Boards
-		return yield* boards.saveShapes(id, shapes as ReadonlyArray<Shape>).pipe(Effect.match({
+export class SaveShapes extends Command.Service<SaveShapes>()("whiteboard/SaveShapes", {
+	args: { id: Schema.String, shapes: Schema.Array(Shape), seq: Schema.Number },
+	success: BoardPageMessage,
+	mode: "switch",
+}) {
+	static readonly layer = this.toLayer(Boards.useSync((boards) => ({ id, shapes, seq }) =>
+		// a burst of strokes saves once, after it settles
+		Effect.andThen(Effect.sleep("700 millis"), boards.saveShapes(id, shapes)).pipe(Effect.match({
 			onSuccess: () => BoardPageMessage.SucceededSave({ seq }),
 			onFailure: () => BoardPageMessage.FailedSave({ seq }),
-		}))
-	}))
+		}))))
+}
 
 const MeasureWidth = Mount.makeStream("BoardPage.MeasureWidth", {}, (node: HTMLElement) =>
 	Stream.callback<BoardPageMessage>((queue) =>
@@ -184,7 +187,7 @@ export const BoardPageNoDeps = Html.component({
 		const p = $.props
 		const save = (next: BoardPageModel) => {
 			const seq = next.saveSeq + 1
-			return $.set({ ...next, save: "saving", saveSeq: seq }).run(SaveShapes({ id: p.initialBoard.id, shapes: next.canvas.shapes, seq }))
+			return $.set({ ...next, save: "saving", saveSeq: seq }).run(SaveShapes.make({ id: p.initialBoard.id, shapes: next.canvas.shapes, seq }))
 		}
 		const groupOf = (tool: string) => {
 			const group = boardTools.find((g) => g.tools.some((t) => t.tool === tool))
@@ -329,8 +332,8 @@ export const BoardPageNoDeps = Html.component({
 						shown: m.shown as Readonly<Record<string, CanvasTool>>,
 						onPick: (picked) => BoardPageMessage.PickedTool({ tool: picked }),
 						...(!m.phone && { end: [
-							h.button.key("undo").attrs({ type: "button", "aria-label": "Undo", title: "Undo (⌘Z)", disabled: !canUndo(m.canvas.history), ...sx(styles.undo) }).on("click", BoardPageMessage.ClickedUndo()).children("↶"),
-							h.button.key("redo").attrs({ type: "button", "aria-label": "Redo", title: "Redo (⇧⌘Z)", disabled: !canRedo(m.canvas.history), ...sx(styles.undo) }).on("click", BoardPageMessage.ClickedRedo()).children("↷"),
+							h.button.key("undo").attrs({ type: "button", "aria-label": "Undo", title: "Undo (⌘Z)", ...sx(styles.undo) }).disabled(!canUndo(m.canvas.history)).on("click", BoardPageMessage.ClickedUndo()).children("↶"),
+							h.button.key("redo").attrs({ type: "button", "aria-label": "Redo", title: "Redo (⇧⌘Z)", ...sx(styles.undo) }).disabled(!canRedo(m.canvas.history)).on("click", BoardPageMessage.ClickedRedo()).children("↷"),
 						] }),
 					})),
 				),
@@ -359,4 +362,4 @@ export const BoardPageNoDeps = Html.component({
 	},
 })
 
-export const BoardPage = BoardPageNoDeps.pipe(Component.provide(BoardsLive))
+export const BoardPage = BoardPageNoDeps.pipe(Component.provide(SaveShapes.layer.pipe(Layer.provideMerge(BoardsLive))))

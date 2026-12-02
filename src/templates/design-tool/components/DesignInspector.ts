@@ -128,7 +128,7 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 					h.label.key(`${prop}-l`).attrs({ for: `variant-${prop}` }).children(prop[0]!.toUpperCase() + prop.slice(1)),
 					h.select.key(`${prop}-s`).attrs({ id: `variant-${prop}`, ...sx(styles.select) })
 						.on("change", ({ value }) => on.variant(prop, value))
-						.children(values.map((v) => h.option.key(v).attrs({ value: v, selected: options.currentVariant?.[prop] === v }).children(v[0]!.toUpperCase() + v.slice(1)))),
+						.children(values.map((v) => h.option.key(v).attrs({ value: v }).selected(options.currentVariant?.[prop] === v).children(v[0]!.toUpperCase() + v.slice(1)))),
 				]),
 			),
 			one?.kind === "instance" && h.div.attrs(sx(styles.actions)).children(
@@ -159,7 +159,7 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 					h.div.attrs(sx(styles.autoFields)).children(
 						h.select.attrs({ "aria-label": "Direction", ...sx(styles.select) })
 							.on("change", ({ value }) => on.direction(value === "row" ? "row" : "column"))
-							.children(h.option.attrs({ value: "column", selected: layout.direction === "column" }).children("Vertical"), h.option.attrs({ value: "row", selected: layout.direction === "row" }).children("Horizontal")),
+							.children(h.option.attrs({ value: "column" }).selected(layout.direction === "column").children("Vertical"), h.option.attrs({ value: "row" }).selected(layout.direction === "row").children("Horizontal")),
 						num("gap", layout.direction === "row" ? "↔" : "↕", "Gap between items", layout.gap, { min: 0 }),
 					),
 				),
@@ -172,11 +172,11 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 				allFrames && one !== null && one.parent === null && one.componentSet !== true && h.select.attrs({ "aria-label": "Frame size", ...sx(styles.select) })
 					.on("change", ({ value }) => on.preset(value))
 					.children(
-						h.option.attrs({ value: "", selected: true, disabled: true }).children(framePresets.find((p) => p.w === one.w && p.h === one.h)?.label ?? "Custom size"),
+						h.option.attrs({ value: "" }).selected(true).disabled(true).children(framePresets.find((p) => p.w === one.w && p.h === one.h)?.label ?? "Custom size"),
 						framePresets.map((p) => h.option.key(p.value).attrs({ value: p.value }).children(`${p.label} · ${p.w}×${p.h}`)),
 					),
 				allFrames && h.label.attrs(sx(styles.check)).children(
-					h.input.attrs({ type: "checkbox", checked: frames.every((f) => f.clip === true) }).on("change", ({ checked }) => on.clip(checked)),
+					h.input.attrs({ type: "checkbox" }).checked(frames.every((f) => f.clip === true)).on("change", ({ checked }) => on.clip(checked)),
 					"Clip content",
 				),
 			],

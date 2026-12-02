@@ -504,7 +504,7 @@ export const LayerTree = Html.component({
 							: h.span.attrs({ "aria-hidden": "true", ...sx(styles.spacer) }),
 						h.span.attrs(sx(styles.icon, isComponent && styles.component)).children(Glyph(h, kindIcons[iconOf(s)])),
 						renaming
-							? h.input.ref(NameRef).attrs({ type: "text", "aria-label": "Layer name", value: model.renaming!.name, ...sx(styles.input) })
+							? h.input.ref(NameRef).attrs({ type: "text", "aria-label": "Layer name", ...sx(styles.input) }).value(model.renaming!.name)
 								.on("input", ({ value }) => LayerTreeMessage.UpdatedName({ name: value }))
 								.on("blur", () => LayerTreeMessage.FinishedRename())
 								.on("keydown", ({ key }) => key === "Enter" ? LayerTreeMessage.FinishedRename() : key === "Escape" ? LayerTreeMessage.CancelledRename() : undefined, { preventDefault: true })

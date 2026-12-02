@@ -1,7 +1,7 @@
 import { Command, Component, Mount, Router, Subscription, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Queue, Schema, Stream } from "effect"
+import { Effect, Layer, Queue, Schema, Stream } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
 import { canvasColor } from "../../../canvas/canvas.stylex.ts"
@@ -152,7 +152,7 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	UpdatedVersionName: { name: Schema.String },
 	SubmittedVersionName: {},
 	CancelledVersionName: {},
-	SucceededSaveVersion: { version: Schema.Any },
+	SucceededSaveVersion: { saved: Schema.Boolean },
 	PickedFileMenu: { value: Schema.String },
 	// saving and presence
 	SucceededSave: { seq: Schema.Number },
@@ -162,28 +162,29 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 })
 export type FilePageMessage = typeof FilePageMessage.Type
 
-const SavePages = Command.make("design-tool/SavePages", { args: { id: Schema.String, pages: Schema.Array(DesignPage), wires: Schema.Array(CanvasWire), at: Schema.String, seq: Schema.Number }, mode: "switch" },
-	({ id, pages, wires, at, seq }) =>
-		Effect.gen(function* () {
-			// a burst of edits saves once, after it settles
-			yield* Effect.sleep("700 millis")
-			const design = yield* Design
-			return yield* design.savePages(id, pages, wires, at).pipe(Effect.match({
-				onSuccess: () => FilePageMessage.SucceededSave({ seq }),
-				onFailure: () => FilePageMessage.FailedSave({ seq }),
-			}))
-		}),
-)
+export class SavePages extends Command.Service<SavePages>()("design-tool/SavePages", {
+	args: { id: Schema.String, pages: Schema.Array(DesignPage), wires: Schema.Array(CanvasWire), at: Schema.String, seq: Schema.Number },
+	success: FilePageMessage,
+	mode: "switch",
+}) {
+	static readonly layer = this.toLayer(Design.useSync((design) => ({ id, pages, wires, at, seq }) =>
+		// a burst of edits saves once, after it settles
+		Effect.andThen(Effect.sleep("700 millis"), design.savePages(id, pages, wires, at)).pipe(Effect.match({
+			onSuccess: () => FilePageMessage.SucceededSave({ seq }),
+			onFailure: () => FilePageMessage.FailedSave({ seq }),
+		}))))
+}
 
-const SaveVersion = Command.make("design-tool/SaveVersion", { args: { id: Schema.String, name: Schema.String, pages: Schema.Array(DesignPage), at: Schema.String } },
-	({ id, name, pages, at }) => Effect.gen(function* () {
-		const design = yield* Design
-		return yield* design.saveVersion(id, name, pages, at).pipe(Effect.match({
-			onSuccess: (version) => FilePageMessage.SucceededSaveVersion({ version }),
-			onFailure: () => FilePageMessage.SucceededSaveVersion({ version: null }),
-		}))
-	}),
-)
+export class SaveVersion extends Command.Service<SaveVersion>()("design-tool/SaveVersion", {
+	args: { id: Schema.String, name: Schema.String, pages: Schema.Array(DesignPage), at: Schema.String },
+	success: FilePageMessage,
+}) {
+	static readonly layer = this.toLayer(Design.useSync((design) => ({ id, name, pages, at }) =>
+		design.saveVersion(id, name, pages, at).pipe(Effect.match({
+			onSuccess: () => FilePageMessage.SucceededSaveVersion({ saved: true }),
+			onFailure: () => FilePageMessage.SucceededSaveVersion({ saved: false }),
+		}))))
+}
 
 const MeasureWidth = Mount.makeStream("FilePage.MeasureWidth", {}, (node: HTMLElement) =>
 	Stream.callback<FilePageMessage>((queue) =>
@@ -438,7 +439,7 @@ export const FilePageNoDeps = Html.component({
 		const viewOnly = m.layout === "phone" || m.viewing !== null
 		const save = (next: FilePageModel) => {
 			const seq = next.saveSeq + 1
-			return $.set({ ...next, save: "saving", saveSeq: seq }).run(SavePages({ id: p.initialFile.id, pages: withPages(next), wires: next.wires, at: p.now, seq }))
+			return $.set({ ...next, save: "saving", saveSeq: seq }).run(SavePages.make({ id: p.initialFile.id, pages: withPages(next), wires: next.wires, at: p.now, seq }))
 		}
 		const apply = (changes: ReadonlyArray<CanvasChange>, live = false, group?: string) => {
 			if (changes.length === 0 || viewOnly) return $.set(m)
@@ -732,7 +733,7 @@ export const FilePageNoDeps = Html.component({
 				const name = m.naming?.trim() ?? ""
 				if (name === "") return $.set({ ...m, naming: null })
 				return $.set({ ...m, naming: null, versions: [{ id: `v-${m.nonce.slice(0, 6)}-${m.edit}`, name, author: p.initialFile.me.name, at: p.now }, ...m.versions] })
-					.run(SaveVersion({ id: p.initialFile.id, name, pages: withPages(m), at: p.now }))
+					.run(SaveVersion.make({ id: p.initialFile.id, name, pages: withPages(m), at: p.now }))
 			}
 			case "CancelledVersionName":
 				return $.set({ ...m, naming: null })
@@ -839,8 +840,8 @@ export const FilePageNoDeps = Html.component({
 					h.select.attrs({ id: "link-target", ...sx(styles.select) })
 						.on("change", ({ value }) => FilePageMessage.PickedLinkTarget({ from: s.id, to: value }))
 						.children(
-							h.option.attrs({ value: "", selected: wire === undefined }).children("None"),
-							frames.filter((f) => f.id !== s.id).map((f) => h.option.key(f.id).attrs({ value: f.id, selected: wire?.to === f.id }).children(f.name)),
+							h.option.attrs({ value: "" }).selected(wire === undefined).children("None"),
+							frames.filter((f) => f.id !== s.id).map((f) => h.option.key(f.id).attrs({ value: f.id }).selected(wire?.to === f.id).children(f.name)),
 						),
 					wire !== undefined && h.p.attrs(sx(styles.hint)).children("Smart animate · 300ms ease out"),
 					wire !== undefined && Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedRemoveLink({ id: wire.id })).children("Remove link"),
@@ -906,7 +907,7 @@ export const FilePageNoDeps = Html.component({
 				m.naming !== null
 					? h.div.key("naming").attrs(sx(styles.group)).children(
 						h.label.attrs({ for: "version-name", ...sx(styles.groupTitle) }).children("Name this version"),
-						h.input.attrs({ id: "version-name", type: "text", value: m.naming, placeholder: "Handoff — sprint 15", autofocus: true, ...sx(styles.nameInput) })
+						h.input.attrs({ id: "version-name", type: "text", placeholder: "Handoff — sprint 15", ...sx(styles.nameInput) }).value(m.naming)
 							.on("input", ({ value }) => FilePageMessage.UpdatedVersionName({ name: value }))
 							.on("keydown", ({ key }) => (key === "Enter" ? FilePageMessage.SubmittedVersionName() : key === "Escape" ? FilePageMessage.CancelledVersionName() : undefined), { preventDefault: true }),
 						h.div.attrs(sx(styles.tabs)).children(
@@ -991,8 +992,8 @@ export const FilePageNoDeps = Html.component({
 						onPick: (picked) => FilePageMessage.PickedTool({ tool: picked }),
 						...(!phone && { mode: { value: m.mode, options: ["design", "prototype", "inspect"] as const, onPick: (mode: CanvasMode) => FilePageMessage.PickedMode({ mode }) } }),
 						...(canEdit && { end: [
-							h.button.key("undo").attrs({ type: "button", "aria-label": "Undo", title: "Undo (⌘Z)", disabled: !canUndo(m.canvas.history), ...sx(undoStyles.button) }).on("click", FilePageMessage.ClickedUndo()).children("↶"),
-							h.button.key("redo").attrs({ type: "button", "aria-label": "Redo", title: "Redo (⇧⌘Z)", disabled: !canRedo(m.canvas.history), ...sx(undoStyles.button) }).on("click", FilePageMessage.ClickedRedo()).children("↷"),
+							h.button.key("undo").attrs({ type: "button", "aria-label": "Undo", title: "Undo (⌘Z)", ...sx(undoStyles.button) }).disabled(!canUndo(m.canvas.history)).on("click", FilePageMessage.ClickedUndo()).children("↶"),
+							h.button.key("redo").attrs({ type: "button", "aria-label": "Redo", title: "Redo (⇧⌘Z)", ...sx(undoStyles.button) }).disabled(!canRedo(m.canvas.history)).on("click", FilePageMessage.ClickedRedo()).children("↷"),
 						] }),
 					})),
 				),
@@ -1079,4 +1080,4 @@ const inspectorEvents = {
 }
 
 /** The editor with its save Commands' service. */
-export const FilePage = FilePageNoDeps.pipe(Component.provide(DesignLive))
+export const FilePage = FilePageNoDeps.pipe(Component.provide(Layer.mergeAll(SavePages.layer, SaveVersion.layer).pipe(Layer.provideMerge(DesignLive))))
