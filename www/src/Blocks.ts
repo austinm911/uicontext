@@ -16,6 +16,13 @@ const previews = {
 	"assistant-panel": Component.lazy("WorkflowAssistant", () => import("./examples/assistant-panel.ts").then((m) => m.WorkflowAssistant)),
 	"sign-in": Component.lazy("SignInPreview", () => import("./block-previews/saas/SignIn.ts").then((m) => m.SignInPreview)),
 	"sign-in-split": Component.lazy("SignInSplitPreview", () => import("./block-previews/saas/SignIn.ts").then((m) => m.SignInSplitPreview)),
+	"sign-up": Component.lazy("SignUpPreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.SignUpPreview)),
+	"forgot-password": Component.lazy("ForgotPasswordPreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.ForgotPasswordPreview)),
+	"reset-password": Component.lazy("ResetPasswordPreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.ResetPasswordPreview)),
+	"two-factor-setup": Component.lazy("TwoFactorSetupPreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.TwoFactorSetupPreview)),
+	"two-factor-challenge": Component.lazy("TwoFactorChallengePreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.TwoFactorChallengePreview)),
+	"verify-email": Component.lazy("VerifyEmailPreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.VerifyEmailPreview)),
+	"accept-invite": Component.lazy("AcceptInvitePreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.AcceptInvitePreview)),
 } as const satisfies Record<BlockSlug, unknown>
 
 export const preloadBlockDemo = (slug: BlockSlug): Promise<void> => previews[slug].preload()
