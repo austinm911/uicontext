@@ -39,7 +39,7 @@ import {
 	worstRuns,
 } from "../../www/src/examples/_shared/worst-case.ts"
 import { viewOf } from "../../src/domain/Record.ts"
-import { find, mount } from "./harness.ts"
+import { find, mount, until } from "./harness.ts"
 
 // The record, people and conversation components with the worst realistic data, at their real
 // width, at 320px and at the width 200% zoom leaves: nothing runs past the edge, no avatar is
@@ -198,6 +198,14 @@ for (const [name, width, view] of cases) {
 					root.style.setProperty("overflow", "visible")
 					root.style.setProperty("height", "auto")
 					await find(root, "*")
+					// measured once the markup holds still, not mid-render on a busy machine
+					let last = ""
+					await until(() => {
+						const now = root.innerHTML
+						const still = now === last
+						last = now
+						return still
+					}, `${name} settles`)
 					await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 					if (import.meta.env["VITE_WORST_SHOTS"]) {
 						await page.screenshot({ element: root, path: `${import.meta.env["VITE_WORST_SHOTS"]}/${name}-${label}-${scheme}.png`.replaceAll(" ", "_") })

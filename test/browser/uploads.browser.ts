@@ -98,7 +98,9 @@ it("takes files from the picker, a drop on the zone, a drop on the page and a pa
 	const text = new DataTransfer()
 	text.setData("text/plain", "hello")
 	zone.dispatchEvent(new DragEvent("dragenter", { dataTransfer: text, bubbles: true, cancelable: true }))
-	await new Promise((resolve) => setTimeout(resolve, 100))
+	// a paste after it lands once the drag would have, without a wall-clock wait
+	document.body.dispatchEvent(new ClipboardEvent("paste", { clipboardData: files(new File(["d"], "after.png", { type: "image/png" })), bubbles: true, cancelable: true }))
+	await until(() => logOf(m.root).includes("picked after.png"), "the later paste arrives")
 	expect(zone.dataset["over"]).toBeUndefined()
 })
 

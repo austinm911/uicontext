@@ -10,6 +10,7 @@ import {
 	anchorToField,
 	calendarIconPath,
 	chevronPath,
+	focusInto,
 	fromCalendarDay,
 	pickerStyles,
 	sheetBackdrop,
@@ -165,7 +166,7 @@ export const DatePicker = Html.component({
 	subscriptions: ($) => [DatePickerAgent($)],
 	update: ($, message: DatePickerMessage) => {
 		const p = $.props
-		const opened = () => $.evolve({ open: true, month: openingMonth(p), text: "" })
+		const opened = () => $.evolve({ open: true, month: openingMonth(p), text: "" }).run(focusInto(`${idOf(p)}-calendar`))
 		const pick = (value: IsoDate | null) => {
 			const closed = $.evolve({ open: false, text: "" })
 			return value === p.value ? closed : closed.emit(DatePickerEvents.Picked({ value }))
@@ -215,7 +216,8 @@ export const DatePicker = Html.component({
 		const p = h.props
 		const id = idOf(p)
 		const popoverId = `${id}-calendar`
-		const month = model.month ?? openingMonth(p)
+		// closed, the calendar already follows the value, so opening doesn't move it under the focus
+		const month = (model.open ? model.month : null) ?? openingMonth(p)
 		const { min, max } = boundsOf(rulesOf(p))
 		const shownYear = partsOf(month)!.year
 		const todayYear = partsOf(p.today)!.year
