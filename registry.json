@@ -4,10 +4,174 @@
   "homepage": "https://uicontext.com",
   "items": [
     {
+      "name": "app-setup",
+      "type": "registry:item",
+      "title": "App Setup",
+      "description": "The build and page setup an app needs: Vite with StyleX, a base stylesheet, TypeScript settings and the WebMCP polyfill for development.",
+      "devDependencies": [
+        "@stylexjs/unplugin@0.19.2",
+        "@w3c/webmcp-polyfill@0.2.0",
+        "vite@8.3.8"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "registry/app-setup/base.css",
+          "type": "registry:file",
+          "target": "~/src/base.css"
+        },
+        {
+          "path": "registry/app-setup/tsconfig.uicontext.json",
+          "type": "registry:file",
+          "target": "~/tsconfig.uicontext.json"
+        },
+        {
+          "path": "registry/app-setup/uicontext-lock.ts",
+          "type": "registry:file",
+          "target": "~/scripts/uicontext-lock.ts"
+        },
+        {
+          "path": "registry/app-setup/vite.config.ts",
+          "type": "registry:file",
+          "target": "~/vite.config.ts"
+        },
+        {
+          "path": "registry/app-setup/webmcp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/app-setup/webmcp.ts"
+        }
+      ]
+    },
+    {
+      "name": "app-bootstrap",
+      "type": "registry:item",
+      "title": "App Bootstrap",
+      "description": "Start an app from its routes: sign-in in front, the shell and pages behind it, ids, the server connection and agent tools.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "devDependencies": [
+        "webmcp-types@0.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AppTheme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Controls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Controls.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/agent/AgentConfirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/AgentConfirm.ts"
+        },
+        {
+          "path": "src/agent/AgentPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/AgentPage.ts"
+        },
+        {
+          "path": "src/agent/WebMcp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/WebMcp.ts"
+        },
+        {
+          "path": "src/app/AuthGate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/AuthGate.ts"
+        },
+        {
+          "path": "src/app/Connection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/Connection.ts"
+        },
+        {
+          "path": "src/app/Ids.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/Ids.ts"
+        },
+        {
+          "path": "src/app/createApp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/createApp.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/kit/Session.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Session.ts"
+        },
+        {
+          "path": "src/themes.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/themes.stylex.ts"
+        },
+        {
+          "path": "src/tokenValues.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokenValues.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "themes",
       "type": "registry:item",
       "title": "Themes",
-      "description": "Color, type and spacing tokens with light, dark and app themes you can nest.",
+      "description": "Color, type and spacing tokens, status, priority and choice colors, and light, dark and app themes you can nest.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2"
       ],
@@ -18,9 +182,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AppTheme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
           "path": "src/themes.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/themes.stylex.ts"
+        },
+        {
+          "path": "src/tokenValues.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokenValues.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -6440,6 +6614,11 @@
           "target": "~/src/ui/uicontext/tokens.stylex.ts"
         },
         {
+          "path": "src/AppTheme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
           "path": "src/Badge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Badge.ts"
@@ -6578,6 +6757,26 @@
           "path": "src/agent/WebMcp.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/WebMcp.ts"
+        },
+        {
+          "path": "src/app/AuthGate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/AuthGate.ts"
+        },
+        {
+          "path": "src/app/Connection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/Connection.ts"
+        },
+        {
+          "path": "src/app/Ids.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/Ids.ts"
+        },
+        {
+          "path": "src/app/createApp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/createApp.ts"
         },
         {
           "path": "src/button.stylex.ts",
@@ -7083,6 +7282,11 @@
           "path": "src/themes.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/themes.stylex.ts"
+        },
+        {
+          "path": "src/tokenValues.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokenValues.ts"
         },
         {
           "path": "src/tokens.stylex.ts",

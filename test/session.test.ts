@@ -1,10 +1,20 @@
-import { MessageLog, Route, UiSchema } from "@effect/ui"
+import { MessageLog, Query, Route, UiSchema } from "@effect/ui"
 import { Locator, TestHost } from "@effect/ui/testing"
 import { Effect, Layer, Option, Redacted, Schema, type Scope } from "effect"
 import { Html, HtmlServer } from "@effect/ui/html"
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { describe, expect, it } from "vitest"
-import { AuthScreen, arrivalOf, authWords, MeResult } from "../src/kit/Session.ts"
+import {
+	AuthScreen,
+	arrivalOf,
+	authPathsLayer,
+	authPathsUnder,
+	authWords,
+	defaultAuthPaths,
+	Me,
+	MeResult,
+	resolveAuthPaths,
+} from "../src/kit/Session.ts"
 import { run } from "./kit-harness.ts"
 
 // K-AUTH on packages/identity's routes: the words per arrival, an invitation read first, and what each
@@ -265,4 +275,83 @@ describe("K-AUTH", () => {
 				expect(root.get(Locator.attr("type", "submit")).attrs).toHaveProperty("disabled")
 			}),
 		))
+})
+
+describe("session routes", () => {
+	it("default to /api/auth and move under a base or by single route", () => {
+		expect(defaultAuthPaths).toEqual({
+			me: "/api/auth/me",
+			signIn: "/api/auth/sign-in",
+			signUp: "/api/auth/sign-up",
+			signOut: "/api/auth/sign-out",
+			invitation: "/api/auth/invitation",
+		})
+		expect(resolveAuthPaths(undefined)).toBe(defaultAuthPaths)
+		expect(resolveAuthPaths("/auth/")).toEqual(authPathsUnder("/auth"))
+		expect(resolveAuthPaths({ me: "/session" })).toEqual({ ...defaultAuthPaths, me: "/session" })
+		expect(resolveAuthPaths({ base: "/v2/auth", signIn: "/login" })).toEqual({
+			...authPathsUnder("/v2/auth"),
+			signIn: "/login",
+		})
+		expect(resolveAuthPaths({ signOut: "/bye" }, authPathsUnder("/a"))).toEqual({ ...authPathsUnder("/a"), signOut: "/bye" })
+	})
+
+	it("signs in at the routes a component above provides", () =>
+		run(
+			Effect.gen(function* () {
+				const fake = server({ "POST /auth/sign-in": { status: 200, body: {} } })
+				const root = yield* mount({ arrival: { _tag: "SignIn" }, claimed: true }, fake.layer).pipe(
+					Effect.provide(authPathsLayer("/auth")),
+				)
+				yield* settle
+				const [email, password] = root.all(Locator.tag("input")) as Array<any>
+				Locator.fire(email, "input", { value: "ana@example.com" })
+				Locator.fire(password, "input", { value: "correct horse" })
+				yield* TestHost.settle
+				Locator.fire(root.get(Locator.tag("form")), "submit", {})
+				yield* settle
+				expect(fake.asked.map((a) => `${a.method} ${a.path}`)).toEqual(["POST /auth/sign-in"])
+			}),
+		))
+
+	it("lets the screen's own paths win over the provided ones", () =>
+		run(
+			Effect.gen(function* () {
+				const fake = server({
+					"GET /people/invite": { status: 200, body: { valid: true, email: null, role: "member" } },
+					"POST /people/join": { status: 200, body: {} },
+				})
+				const root = yield* mount(
+					{
+						arrival: arrivalOf({ join: { id: "inv1", code: "k1" } }),
+						claimed: true,
+						paths: { invitation: "/people/invite", signUp: "/people/join" },
+					},
+					fake.layer,
+				).pipe(Effect.provide(authPathsLayer("/auth")))
+				yield* settle
+				const [name, email, password] = root.all(Locator.tag("input")) as Array<any>
+				Locator.fire(name, "input", { value: "Bo" })
+				Locator.fire(email, "input", { value: "bo@example.com" })
+				Locator.fire(password, "input", { value: "correct horse" })
+				yield* TestHost.settle
+				Locator.fire(root.get(Locator.tag("form")), "submit", {})
+				yield* settle
+				expect(fake.asked.map((a) => `${a.method} ${a.path}`)).toEqual(["GET /people/invite", "POST /people/join"])
+			}),
+		))
+
+	it("reads who is signed in from the provided route", async () => {
+		const fake = server({
+			"GET /auth/me": {
+				status: 200,
+				body: { claimed: true, member: { id: "u1", name: "Ana", email: "ana@example.com", role: "owner" } },
+			},
+		})
+		const me = await Effect.runPromise(
+			Me.get({}).pipe(Effect.provide(Layer.merge(Me.layer, Query.layer())), Effect.provide(fake.layer), Effect.provide(authPathsLayer({ me: "/auth/me" }))),
+		)
+		expect(me.member?.name).toBe("Ana")
+		expect(fake.asked.map((a) => a.path)).toEqual(["/auth/me"])
+	})
 })

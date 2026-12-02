@@ -15,7 +15,7 @@ Each layer builds only on the layers below it.
 
 | Layer | What it is | Takes | Examples |
 | --- | --- | --- | --- |
-| **Tokens** | Color, type, space, radius, shadow and motion, as themes | — | `color.fg`, `space.md`, the status and choice palettes |
+| **Tokens** | Color, type, space, radius, shadow and motion, as themes | — | `color.fg`, `space.md`, the status, priority and choice palettes |
 | **Primitives** | One job, no domain knowledge | values and callbacks | Button, Input, Switch, Badge, Avatar, Tooltip |
 | **Overlays** | Surfaces above the page | open state and content | Dialog, Sheet, Popover, Menu, Command Menu, Toast |
 | **Components** | One domain concept, fully interactive | domain data (records, messages, runs) and outcomes | Data Grid, Board, Thread, Composer, Run History |
@@ -24,7 +24,8 @@ Each layer builds only on the layers below it.
 
 A component never fetches or writes. It shows the data it's given and emits requests; the app
 decides. Blocks wire components together; templates add routes, sign-in, the app shell, the agent
-layer and service interfaces the app implements.
+layer and service interfaces the app implements. A template starts from `app-setup` (the build and page
+setup) and `app-bootstrap` (`createApp`: routes, sign-in, the shell, the theme and the agent layer).
 
 ## Glossary
 
@@ -111,6 +112,8 @@ These are what make pieces interchangeable.
 
 Public names use the words people search for. Install names keep their current slugs as aliases,
 so existing installs keep working.
+
+**Getting started**: App Setup *(new)*, App Bootstrap *(new)*.
 
 **Foundations**: Themes, Tokens.
 

@@ -58,3 +58,31 @@ describe("token contrast (WCAG AA)", () => {
 		}
 	}
 })
+
+// The status, priority and choice palettes color labels as well as glyphs, so each one reaches 4.5:1
+// on every surface of every theme, in light and dark.
+describe("status, priority and choice contrast (WCAG AA)", () => {
+	const palettes = { status: semantic.status, priority: semantic.priority, choice: semantic.choice } as const
+	for (const [name, overrides] of all) {
+		const color: ReadonlyMap<string, Pair> = new Map(Object.entries({ ...semantic.color, ...overrides }))
+		for (const mode of ["light", "dark"] as const) {
+			it(`${name}, ${mode}`, () => {
+				const failures: Array<string> = []
+				for (const [group, palette] of Object.entries(palettes)) {
+					for (const [key, value] of Object.entries(palette as Record<string, Pair>)) {
+						for (const s of surfaces) {
+							const r = ratio(value[mode], color.get(s)![mode])
+							if (r < 4.5) failures.push(`${group}.${key} on ${s}: ${r.toFixed(2)}`)
+						}
+					}
+				}
+				expect(failures).toEqual([])
+			})
+		}
+	}
+
+	it("names a color for every select choice", async () => {
+		const { OptionTone } = await import("../src/domain/Record.ts")
+		expect(Object.keys(semantic.choice).toSorted()).toEqual([...OptionTone.literals].toSorted())
+	})
+})

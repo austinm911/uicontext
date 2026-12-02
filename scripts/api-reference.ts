@@ -375,7 +375,8 @@ export const buildApi = (): Readonly<Record<string, ApiItem>> => {
 		for (const [slug, [, , ...sources]] of Object.entries(group)) {
 			const item = registry.items.find((i) => i.name === slug)
 			result[slug] = {
-				entries: sources.flatMap(entriesOf),
+				// configuration and stylesheets have no API to list
+				entries: sources.filter((source) => /\.[cm]?ts$/u.test(source)).flatMap(entriesOf),
 				files: (item?.files ?? []).map((f) => f.target.replace(/^~\//u, "")).filter((f) => !f.endsWith("/LICENSE")),
 				dependencies: (item?.dependencies ?? []).map((d) => d.replace(/@(?:https?:\/\/[^\s]+|[\d^~][^@\s]*)$/u, "")),
 			}

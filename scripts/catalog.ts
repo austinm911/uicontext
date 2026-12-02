@@ -5,8 +5,32 @@
 type CatalogEntry = readonly [title: string, description: string, ...sources: string[]]
 
 export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEntry>>>> = {
+	"Getting Started": {
+		"app-setup": [
+			"App Setup",
+			"The build and page setup an app needs: Vite with StyleX, a base stylesheet, TypeScript settings and the WebMCP polyfill for development.",
+			"registry/app-setup/vite.config.ts",
+			"registry/app-setup/base.css",
+			"registry/app-setup/tsconfig.uicontext.json",
+			"registry/app-setup/webmcp.ts",
+			"registry/app-setup/uicontext-lock.ts",
+		],
+		"app-bootstrap": [
+			"App Bootstrap",
+			"Start an app from its routes: sign-in in front, the shell and pages behind it, ids, the server connection and agent tools.",
+			"src/app/createApp.ts",
+			"src/app/AuthGate.ts",
+			"src/app/Ids.ts",
+			"src/app/Connection.ts",
+		],
+	},
 	Foundations: {
-		themes: ["Themes", "Color, type and spacing tokens with light, dark and app themes you can nest.", "src/themes.stylex.ts"],
+		themes: [
+			"Themes",
+			"Color, type and spacing tokens, status, priority and choice colors, and light, dark and app themes you can nest.",
+			"src/themes.stylex.ts",
+			"src/AppTheme.ts",
+		],
 		controls: ["Control Styles", "Shared styles for native buttons and fields, to use on your own elements.", "src/Controls.ts"],
 		layout: ["Layout", "Page frames, breadcrumbs and empty states for simple screens.", "src/Layout.ts"],
 	},

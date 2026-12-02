@@ -1,0 +1,236 @@
+import { Component, Head, Router, UiSchema, type View } from "@effect/ui"
+import { BrowserHost, BrowserRouter, Html, HtmlHead } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Layer, Redacted, Schema } from "effect"
+import { FetchHttpClient } from "effect/http"
+import { AgentConfirm, layer as agentConfirmLayer } from "../agent/AgentConfirm.ts"
+import { type AllowList, layer as agentPageLayer, type TaskTool } from "../agent/AgentPage.ts"
+import { type AppTheme, themeAttrs } from "../AppTheme.ts"
+import {
+	type Arrival,
+	type AuthCopy,
+	type AuthPathOverrides,
+	authPathsLayer,
+	arrivalOf,
+	Me,
+	type SignedInMember,
+	SignOut,
+} from "../kit/Session.ts"
+import { type Style, sx } from "../Sx.ts"
+import { scheme } from "../themes.stylex.ts"
+import { color, font } from "../tokens.stylex.ts"
+import { AuthGate } from "./AuthGate.ts"
+import { ConnectionNotice, ConnectionStatus, connectionStatus, currentConnectionStatus } from "./Connection.ts"
+
+// The start of an app: the root component and the browser entry, from the app's routes and what each
+// route shows. It holds the current route, gates everything behind sign-in, applies the theme, says
+// when the browser is offline, and (with `agent`) mounts the confirmation dialog for agent steps.
+//
+//   // src/app.ts
+//   export const app = createApp({
+//     routes: AppRoute,
+//     page: (h, { route, me }) => AppRoute.match(route, { Home: () => HomePage(h, { key: "home", props: { me } }), … }),
+//     shell: (h, { page }) => AppShell(h, { slots: { sidebar: Sidebar(h), main: page } }),
+//     agent: { allow },
+//   })
+//
+//   // src/entry.ts
+//   import "./ui/uicontext/app-setup/webmcp.ts"
+//   import "./base.css"
+//   import { app } from "./app.ts"
+//   app.run()
+//
+// `app.App` is an ordinary root component: mount or hydrate it yourself when the app needs more
+// than `run` does.
+
+/** The root's messages: the route changed, the browser went offline or came back. */
+export const AppMessage = UiSchema.TaggedEnum({
+	ChangedRoute: { route: Schema.Unknown },
+	ChangedConnection: { status: ConnectionStatus },
+})
+export type AppMessage = typeof AppMessage.Type
+
+/** What a page and the shell are drawn from: the route, and who is signed in. */
+export interface AppContext<Route> {
+	readonly route: Route
+	readonly me: SignedInMember
+}
+
+/** What the app shows when sign-in is off: the route alone. */
+export interface OpenAppContext<Route> {
+	readonly route: Route
+}
+
+export interface AuthOptions<Route> {
+	/** the session routes: a base ("/auth") or single routes; `/api/auth/*` by default */
+	readonly paths?: string | AuthPathOverrides
+	/** the sign-in screen's words */
+	readonly copy?: AuthCopy
+	/** the submit button: the accent (default), or solid neutral */
+	readonly tone?: "accent" | "neutral"
+	/**
+	 * How the person arrived, from the route. By default a `Claim` route's `search.code` is the owner's
+	 * claim link and a `Join` route's `params.id` and `search.code` are an invitation.
+	 */
+	readonly arrival?: (route: Route) => Arrival
+}
+
+export interface AgentOptions {
+	/** what agents may touch: "Component.Action", "Component.*", or a bare "Component" to read */
+	readonly allow: AllowList
+	readonly tasks?: ReadonlyArray<TaskTool>
+	/** how long a consequential step waits for a person: 2 minutes by default */
+	readonly confirmTimeout?: Parameters<typeof agentConfirmLayer>[0] extends infer O
+		? O extends { readonly timeout?: infer T }
+			? T
+			: never
+		: never
+}
+
+type Context<Route, Auth> = [Auth] extends [false] ? OpenAppContext<Route> : AppContext<Route>
+
+export interface CreateAppOptions<
+	Routes extends Router.Routes,
+	Auth extends AuthOptions<Routes["Type"]> | false,
+	RP,
+	RS,
+> {
+	/** the root component's name, for the message log and agents: "App" by default */
+	readonly name?: string
+	/** the app's route union, with a `/*` catch-all */
+	readonly routes: Routes
+	/** what the current route shows; key each page by `routes.printPath(route)` */
+	readonly page: (h: Html.H<AppMessage>, context: Context<Routes["Type"], Auth>) => View.Input<AppMessage, RP>
+	/** the frame around every page, such as `AppShell` with the page in its `main` slot */
+	readonly shell?: (
+		h: Html.H<AppMessage>,
+		context: Context<Routes["Type"], Auth> & { readonly page: View.Input<AppMessage, RP> },
+	) => View.Input<AppMessage, RS>
+	/** sign-in before the app (the default), with its routes and words; `false` for an open app */
+	readonly auth?: Auth
+	/** a theme from `createAppTheme`, or StyleX themes and styles for the root */
+	readonly theme?: AppTheme | ReadonlyArray<Style>
+	/** the page's agent tools and the confirmation dialog for consequential steps */
+	readonly agent?: AgentOptions
+	/** the document title around each page's: `(title) => \`${title} · Acme\`` */
+	readonly title?: (title: string) => string
+	/** the document language: "en" by default */
+	readonly lang?: string
+	/** the words shown while the browser is offline, or `false` to show nothing */
+	readonly offline?: string | false
+}
+
+const styles = stylex.create({
+	root: {
+		height: "100%",
+		backgroundColor: color.app,
+		color: color.fg,
+		fontFamily: font.sans,
+		fontSize: font.base,
+	},
+})
+
+/** The arrival a route stands for, by the conventional `Claim` and `Join` routes. */
+export const arrivalFromRoute = (route: unknown): Arrival => {
+	if (typeof route !== "object" || route === null || !("_tag" in route)) return { _tag: "SignIn" }
+	const { _tag, params, search } = route as {
+		readonly _tag: string
+		readonly params?: { readonly id?: unknown }
+		readonly search?: { readonly code?: unknown }
+	}
+	const code = search?.code
+	const raw = typeof code === "string" || Redacted.isRedacted(code) ? (code as string | Redacted.Redacted<string>) : undefined
+	if (_tag === "Claim" && raw !== undefined) return arrivalOf({ claim: raw })
+	if (_tag === "Join" && typeof params?.id === "string") return arrivalOf({ join: { id: params.id, code: raw } })
+	return { _tag: "SignIn" }
+}
+
+/** Builds the app's root component and its browser entry. */
+export const createApp = <
+	Routes extends Router.Routes,
+	RP = never,
+	RS = never,
+	Auth extends AuthOptions<Routes["Type"]> | false = AuthOptions<Routes["Type"]>,
+>(
+	options: CreateAppOptions<Routes, Auth, RP, RS>,
+) => {
+	type Route = Routes["Type"]
+	const routes = options.routes
+	const routeSchema = routes as unknown as Schema.Codec<Route>
+	const auth: AuthOptions<Route> | false = options.auth ?? {}
+	const agent = options.agent
+	const offline = options.offline ?? "You're offline. Changes will be sent when you reconnect."
+	const theme = options.theme
+	const rootAttrs =
+		theme === undefined
+			? sx(styles.root, scheme.system)
+			: "style" in theme && typeof theme.style === "string" && !Array.isArray(theme)
+				? themeAttrs(theme as AppTheme, sx(styles.root))
+				: sx(styles.root, scheme.system, ...(theme as ReadonlyArray<Style>))
+
+	const draw = (h: Html.H<AppMessage>, context: Context<Route, Auth>) => {
+		const page = options.page(h, context)
+		return options.shell === undefined ? page : options.shell(h, { ...context, page })
+	}
+
+	const Root = Html.component({
+		name: options.name ?? "App",
+		props: Schema.Struct({ route: routeSchema }),
+		model: Schema.Struct({ route: routeSchema, connection: ConnectionStatus }),
+		message: AppMessage,
+		queries: { me: { query: Me, args: () => (auth === false ? undefined : {}) } },
+	}).make({
+		init: ($) => ({ route: $.props.route, connection: currentConnectionStatus() }),
+		update: {
+			// a whole Model: `evolve` can't check a field whose type is the app's own route union
+			ChangedRoute: ($, { route }) => ({ ...$.model, route: route as Route }),
+			ChangedConnection: ($, { status }) => $.evolve({ connection: status }),
+		},
+		subscriptions: ({ model }) => [
+			Router.subscription(routes, model.route, (route) => AppMessage.ChangedRoute({ route })),
+			connectionStatus((status) => AppMessage.ChangedConnection({ status })),
+		],
+		head: () => [Head.titleTemplate(options.title ?? ((title) => title)), HtmlHead.lang(options.lang ?? "en")],
+		view: (h, model) =>
+			h.div.attrs(rootAttrs).children(
+				auth === false
+					? draw(h, { route: model.route } as Context<Route, Auth>)
+					: AuthGate(h, {
+							session: h.queries.me,
+							arrival: (auth.arrival ?? arrivalFromRoute)(model.route),
+							copy: auth.copy,
+							tone: auth.tone,
+							// signing out unmounts the app, so the next person starts it fresh
+							signedIn: (me) => draw(h, { route: model.route, me } as Context<Route, Auth>),
+						}),
+				offline !== false && ConnectionNotice(h, model.connection, offline),
+				agent !== undefined && AgentConfirm(h, {}),
+			),
+	})
+
+	// The session lives as long as the app: who is signed in, signing out, and where its routes are.
+	const session = Layer.mergeAll(Me.layer, SignOut.layer).pipe(
+		Layer.provideMerge(authPathsLayer(auth === false ? {} : (auth.paths ?? {}))),
+	)
+	const App = Root.pipe(Component.provide(session)) as unknown as typeof Root
+
+	/** The browser entry as a Layer: the router, fetch and (with `agent`) the page's agent tools. */
+	const layer = (root: Element) => {
+		const mounted = BrowserHost.mount(App, Router.props(routes), root) as Layer.Layer<never, never, any>
+		const platform = mounted.pipe(Layer.provide([BrowserRouter.layer({ routes }), FetchHttpClient.layer]))
+		if (agent === undefined) return platform as Layer.Layer<never>
+		return platform.pipe(
+			Layer.provide(agentPageLayer(agent.tasks === undefined ? { allow: agent.allow } : { allow: agent.allow, tasks: agent.tasks })),
+			Layer.provide(agentConfirmLayer(agent.confirmTimeout === undefined ? {} : { timeout: agent.confirmTimeout })),
+		) as Layer.Layer<never>
+	}
+
+	/** Mounts the app into `#app` (or `root`) and runs it for the life of the page. */
+	const run = (root: Element | string = "#app") => {
+		const element = typeof root === "string" ? document.querySelector(root) : root
+		if (element === null) throw new Error(`createApp: nothing matches ${String(root)} to mount the app into.`)
+		return Layer.launch(layer(element)).pipe(Effect.runFork)
+	}
+
+	return { App, routes, layer, run }
+}

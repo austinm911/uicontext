@@ -27,7 +27,9 @@ const repository = "https://github.com/checkfu/uicontext/blob/main/"
 /** Where an installed file comes from in this repository. */
 const sourceOf = (target: string) =>
 	target.startsWith("src/ui/uicontext/components/") ? `src/${target.slice("src/ui/uicontext/components/".length)}`
-		: `registry/${target.slice("src/ui/uicontext/".length)}`
+		: target.startsWith("src/ui/uicontext/") ? `registry/${target.slice("src/ui/uicontext/".length)}`
+		// the app setup files that install at the app's root, such as vite.config.ts
+		: `registry/app-setup/${target.slice(target.lastIndexOf("/") + 1)}`
 
 export const InstallBlock = Html.component({
 	name: "InstallBlock",

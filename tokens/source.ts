@@ -78,6 +78,39 @@ export const semantic = {
 		neutral: pair("#66666f", "#a1a1aa"),
 		agent: pair("#6d3fd6", "#c4b5fd"),
 	},
+	// A record's workflow status, as an issue tracker shows it. Record status is data the app defines
+	// (a select field's choices); these are the colors its choices start from. Text-safe: each reads
+	// at 4.5:1 on every surface, so a status can color its label as well as its glyph.
+	status: {
+		triage: pair("#a34a0b", "#fb923c"),
+		backlog: pair("#66666f", "#9a9aa3"),
+		todo: pair("#4b4b55", "#c4c4cc"),
+		progress: pair("#875c05", "#facc15"),
+		review: pair("#1d4ed8", "#60a5fa"),
+		blocked: pair("#c4302b", "#f87171"),
+		done: pair("#4f46e5", "#a5b4fc"),
+		canceled: pair("#66666f", "#a1a1aa"),
+	},
+	// How urgent a record is, from urgent to no priority. Text-safe like `status`.
+	priority: {
+		urgent: pair("#c4302b", "#f87171"),
+		high: pair("#a34a0b", "#fb923c"),
+		medium: pair("#875c05", "#facc15"),
+		low: pair("#1d4ed8", "#60a5fa"),
+		none: pair("#66666f", "#9a9aa3"),
+	},
+	// A select choice's color (the domain's OptionTone), for pills, tags and labels. Text-safe; mix one
+	// with the surface for a fill: `color-mix(in srgb, ${choice.green} 14%, ${color.panel})`.
+	choice: {
+		gray: pair("#66666f", "#a1a1aa"),
+		red: pair("#c4302b", "#f87171"),
+		orange: pair("#a34a0b", "#fb923c"),
+		yellow: pair("#875c05", "#facc15"),
+		green: pair("#13723a", "#4ade80"),
+		blue: pair("#1d4ed8", "#60a5fa"),
+		indigo: pair("#4f46e5", "#a5b4fc"),
+		purple: pair("#6d3fd6", "#c4b5fd"),
+	},
 	font: {
 		sans: '"Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif',
 		mono: '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',

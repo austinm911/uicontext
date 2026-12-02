@@ -1,0 +1,206 @@
+import { Route, Router } from "@effect/ui"
+import { Locator, TestHost } from "@effect/ui/testing"
+import { Effect, Layer, Redacted, Schema, type Scope } from "effect"
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
+import { describe, expect, it } from "vitest"
+import { createAppTheme } from "../src/AppTheme.ts"
+import { arrivalFromRoute, createApp } from "../src/app/createApp.ts"
+import { IdSchema, Ids, IdsLive, idFrom, isId } from "../src/app/Ids.ts"
+import { sameOrigin } from "../src/app/Connection.ts"
+import { run } from "./kit-harness.ts"
+
+// The app bootstrap: the auth gate in front of the app, the session routes it reads, and the root's
+// own pieces (arrival from the route, theme). The server is a fake HttpClient that records each call.
+
+const AppRoute = Route.union({
+	Home: Route.make("/"),
+	Claim: Route.make("/claim", { search: { code: Schema.optional(Schema.String) } }),
+	Join: Route.make("/join/:id", { params: { id: Schema.String }, search: { code: Schema.optional(Schema.String) } }),
+	NotFound: Route.make("/*"),
+})
+
+const server = (answers: Record<string, { status: number; body: unknown }>) => {
+	const asked: Array<string> = []
+	const client = HttpClient.make((request, url) =>
+		Effect.sync(() => {
+			const route = `${request.method} ${url.pathname}`
+			asked.push(route)
+			const answer = answers[route] ?? { status: 404, body: { error: "Not found." } }
+			return HttpClientResponse.fromWeb(
+				request,
+				new Response(JSON.stringify(answer.body), { status: answer.status, headers: { "content-type": "application/json" } }),
+			)
+		}),
+	)
+	const based = client.pipe(HttpClient.mapRequest(HttpClientRequest.prependUrl("http://app.test")))
+	return { asked, layer: Layer.succeed(HttpClient.HttpClient, based) }
+}
+
+const signedIn = { claimed: true, member: { id: "u1", name: "Ana", email: "ana@example.com", role: "owner" } }
+const signedOut = { claimed: true, member: null }
+
+const mount = (App: unknown, url: string, layer: Layer.Layer<HttpClient.HttpClient>) =>
+	Effect.gen(function* () {
+		const route = AppRoute.parse(url)
+		if (route._tag === "None") throw new Error(`no route for ${url}`)
+		return yield* (
+			TestHost.mount as (
+				c: unknown,
+				p: unknown,
+			) => Effect.Effect<TestHost.TestRoot<any, any, any, any>, never, TestHost.TestHost | Scope.Scope>
+		)(App, { route: route.value })
+	}).pipe(Effect.provide(Layer.mergeAll(layer, Router.memory({ routes: AppRoute, url }))))
+
+const settle = Effect.gen(function* () {
+	for (let i = 0; i < 10; i++) {
+		yield* Effect.sleep("2 millis")
+		yield* TestHost.settle
+	}
+})
+
+const page = createApp({
+	routes: AppRoute,
+	page: (h, { route, me }) => h.p.attrs({ "data-page": route._tag }).children(`Hello, ${me.name}`),
+	shell: (h, { page }) => h.section.attrs({ "aria-label": "Workspace" }).children(page),
+})
+
+describe("createApp", () => {
+	it("shows sign-in while nobody is signed in", () =>
+		run(
+			Effect.gen(function* () {
+				const fake = server({ "GET /api/auth/me": { status: 200, body: signedOut } })
+				const root = yield* mount(page.App, "/", fake.layer)
+				yield* settle
+				expect(root.get(Locator.tag("form")).attrs?.["aria-label"]).toBe("Log in")
+				expect(root.text()).not.toContain("Hello")
+				expect(fake.asked).toEqual(["GET /api/auth/me"])
+			}),
+		))
+
+	it("shows the page inside the shell once someone is signed in", () =>
+		run(
+			Effect.gen(function* () {
+				const fake = server({ "GET /api/auth/me": { status: 200, body: signedIn } })
+				const root = yield* mount(page.App, "/", fake.layer)
+				yield* settle
+				expect(root.text()).toContain("Hello, Ana")
+				expect(root.get(Locator.attr("aria-label", "Workspace"))).toBeDefined()
+				expect(root.all(Locator.tag("form"))).toHaveLength(0)
+			}),
+		))
+
+	it("reads the session from the routes the app names", () =>
+		run(
+			Effect.gen(function* () {
+				const app = createApp({
+					routes: AppRoute,
+					auth: { paths: "/auth" },
+					page: (h, { me }) => h.p.children(`Hello, ${me.name}`),
+				})
+				const fake = server({ "GET /auth/me": { status: 200, body: signedIn } })
+				const root = yield* mount(app.App, "/", fake.layer)
+				yield* settle
+				expect(fake.asked).toEqual(["GET /auth/me"])
+				expect(root.text()).toContain("Hello, Ana")
+			}),
+		))
+
+	it("signs in at the app's routes and then shows the app", () =>
+		run(
+			Effect.gen(function* () {
+				const app = createApp({
+					routes: AppRoute,
+					auth: { paths: { signIn: "/login" } },
+					page: (h, { me }) => h.p.children(`Hello, ${me.name}`),
+				})
+				let session: unknown = signedOut
+				const asked: Array<string> = []
+				const client = HttpClient.make((request, url) =>
+					Effect.sync(() => {
+						const route = `${request.method} ${url.pathname}`
+						asked.push(route)
+						if (route === "POST /login") session = signedIn
+						const body = route === "GET /api/auth/me" ? session : {}
+						return HttpClientResponse.fromWeb(
+							request,
+							new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } }),
+						)
+					}),
+				).pipe(HttpClient.mapRequest(HttpClientRequest.prependUrl("http://app.test")))
+				const root = yield* mount(app.App, "/", Layer.succeed(HttpClient.HttpClient, client))
+				yield* settle
+				const [email, password] = root.all(Locator.tag("input")) as Array<any>
+				Locator.fire(email, "input", { value: "ana@example.com" })
+				Locator.fire(password, "input", { value: "correct horse" })
+				yield* TestHost.settle
+				Locator.fire(root.get(Locator.tag("form")), "submit", {})
+				yield* settle
+				expect(asked).toEqual(["GET /api/auth/me", "POST /login", "GET /api/auth/me"])
+				expect(root.text()).toContain("Hello, Ana")
+			}),
+		))
+
+	it("asks nothing of the server when sign-in is off", () =>
+		run(
+			Effect.gen(function* () {
+				const app = createApp({
+					routes: AppRoute,
+					auth: false,
+					page: (h, { route }) => h.p.children(`Open at ${route._tag}`),
+				})
+				const fake = server({})
+				const root = yield* mount(app.App, "/", fake.layer)
+				yield* settle
+				expect(root.text()).toContain("Open at Home")
+				expect(fake.asked).toEqual([])
+			}),
+		))
+
+	it("opens a claim or an invitation from the conventional routes", () => {
+		expect(arrivalFromRoute(AppRoute.Home())).toEqual({ _tag: "SignIn" })
+		expect(arrivalFromRoute(AppRoute.Claim({ search: { code: "c1" } }))).toEqual({ _tag: "Claim", code: Redacted.make("c1") })
+		expect(arrivalFromRoute(AppRoute.Join({ params: { id: "i1" }, search: { code: "k1" } }))).toEqual({
+			_tag: "Join",
+			id: "i1",
+			code: Redacted.make("k1"),
+		})
+		expect(arrivalFromRoute(AppRoute.Join({ params: { id: "i1" }, search: {} }))).toEqual({ _tag: "SignIn" })
+	})
+
+	it("puts the app's theme on its root", () =>
+		run(
+			Effect.gen(function* () {
+				const theme = createAppTheme({ accent: "#1868b7", scheme: "light" })
+				const app = createApp({ routes: AppRoute, auth: false, theme, page: (h) => h.p.children("Themed") })
+				const root = yield* mount(app.App, "/", server({}).layer)
+				yield* settle
+				expect(String(root.get(Locator.tag("div")).attrs?.["style"])).toContain("color-scheme: light")
+			}),
+		))
+})
+
+describe("ids", () => {
+	it("mints prefixed, sortable ids that never repeat", async () => {
+		const [a, b] = await Effect.runPromise(
+			Effect.gen(function* () {
+				const newId = yield* Ids
+				return [yield* newId("iss"), yield* newId("iss")] as const
+			}).pipe(Effect.provide(IdsLive)),
+		)
+		expect(a).toMatch(/^iss_[0-9a-z]{26}$/u)
+		expect(a < b).toBe(true)
+		expect(isId("iss", a)).toBe(true)
+		expect(isId("c", a)).toBe(false)
+		expect(idFrom("c", "01J9ABC")).toBe("c_01j9abc")
+		expect(Schema.is(IdSchema("iss"))(a)).toBe(true)
+		expect(Schema.is(IdSchema("iss"))("c_1")).toBe(false)
+	})
+})
+
+describe("connection", () => {
+	it("addresses the API on the page's origin", () => {
+		expect(sameOrigin("/api", "http", "https://app.example")).toBe("https://app.example/api")
+		expect(sameOrigin("/api", "ws", "https://app.example")).toBe("wss://app.example/api")
+		expect(sameOrigin("/api", "ws", "http://localhost:5173")).toBe("ws://localhost:5173/api")
+	})
+})
