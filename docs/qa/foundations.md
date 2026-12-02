@@ -67,3 +67,66 @@ switch; arrows in a radio group skip the disabled plan and wrap; arrows in a rea
 focus without picking; a segmented control skips the disabled Year and wraps. Dark at 390px checked.
 Examples added: `checkbox/`, `switch/`, `radio-group/`, `segmented-control/` (usage, demo and two
 or three named examples each).
+
+## dialog
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Open, Tab ×4, Escape, press outside | Focus starts on Cancel, Tab cycles Archive ↔ Cancel, Escape and outside press close, focus returns to the trigger; the page doesn't scroll under it | — |
+| Alert dialog: press on the dimmed page | Stayed open (right) but focus jumped to the dialog's frame | A press on the backdrop keeps focus where it was. `KeepLayerEscape` mount, `src/Dialog.ts` |
+| 390px | A centered card far from the thumb | Under 640px the dialog is a full-width sheet at the bottom, rounded on top, rising in, with the safe-area inset. `src/Dialog.ts` styles |
+| Form dialog | Focus starts in the email field | — |
+
+## sheet
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Open, Tab ×12, Escape, at 1440 and 390 | Focus on Close, stays inside, page doesn't scroll, Escape returns focus to Filters | — |
+| Drag a bottom sheet down 300px | Closes, focus back on its trigger | — |
+
+## menu
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Trigger 40px from the bottom of a short window | Opens above | — |
+| Trigger at the right edge | Stays on screen | — |
+| Arrows, typeahead “d”, Escape | Moves, jumps to Duplicate, focus back on the trigger | — |
+| Rows on a touch screen | 32px | 40px on coarse pointers; the `xs` trigger too. `src/Menu.ts` |
+
+## popover
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Gallery preview's “Copy link” | Did nothing | Examples rewritten around a working Copy Button; `popover/` folder added with a still |
+| Tab to Copy, Enter | Clipboard holds the link; popover stays open | — |
+| Escape, press outside, open a second popover | Each closes the open one; focus returns to the trigger | — |
+| Near the bottom edge | Flips above its trigger | — |
+
+## picker (Combobox)
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Type “rev”, Enter | Status becomes In review, focus back on the trigger | — |
+| Type “qqq” | “No matches” | “No priority matches “qqq”” |
+| A property someone else owns | No way to show it locked | `readOnly` opens the list but ignores picks; `disabled` doesn't open (`aria-disabled`); agents can't pick either. `src/Picker.ts` |
+| Touch | 32px trigger and rows | 40px on coarse pointers |
+| Docs | Gallery only | `picker/` folder: properties panel, compact rows in a list, read-only and disabled |
+
+## toast
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Three variants, then the same id again | Stack of three; the same id replaces, not duplicates | — |
+| Swipe sideways | Not supported | Swipe past 56px or flick to dismiss; a short drag springs back; vertical drags scroll. A mount on the toast's text moves the toast through a CSS variable, then presses its close button so the provider hears an ordinary dismissal. `SwipeToDismiss`, `src/Toast.ts` |
+| Undo action | Closes the toast and the app restores (“Restored 1 issue”) | — |
+| Close button at 390px | 28px | Buttons are 40px tall on coarse pointers (all sizes). `src/Button.ts`, `registry/button.ts` |
+| F6 on the docs page | Didn't enter the stack: the page holds several Toasters | Works with one Toaster (as in an app); covered by a browser test |
+
+Tests: `test/browser/overlays.browser.ts` (swipe dismisses, short drag springs back, F6 in and out).
+
+## copy-button
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Click with clipboard permission | Clipboard held the value; “Copied” appeared beside the button and pushed the row | The button's label turns into a check and “Copied” in place, at a fixed width; a hidden status announces it; it reverts after 1.6s |
+| Clipboard refused | “Select the text to copy it.” | “Couldn't copy. Select the text and copy it.” in the danger color |

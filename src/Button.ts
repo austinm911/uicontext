@@ -35,9 +35,10 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
-	sm: { height: 28, paddingInline: space.md, gap: space.xs, fontSize: font.sm },
-	md: { height: 32, paddingInline: space.lg, fontSize: font.sm },
-	lg: { height: 40, paddingInline: space.xl, borderRadius: radius.lg, fontSize: font.base },
+	// a finger needs 40px, whatever the size under a pointer
+	sm: { height: { default: 28, "@media (pointer: coarse)": 40 }, paddingInline: space.md, gap: space.xs, fontSize: font.sm },
+	md: { height: { default: 32, "@media (pointer: coarse)": 40 }, paddingInline: space.lg, fontSize: font.sm },
+	lg: { height: { default: 40, "@media (pointer: coarse)": 44 }, paddingInline: space.xl, borderRadius: radius.lg, fontSize: font.base },
 	iconOnly: { paddingInline: 0, aspectRatio: "1" },
 	// emphasis × tone: the tone sets one custom property, the emphasis decides how it's used
 	solid: {

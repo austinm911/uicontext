@@ -30,6 +30,8 @@ type PickerProps = {
 	readonly name: string
 	readonly options: ReadonlyArray<PickerOption>
 	readonly selected: string | null
+	readonly disabled?: boolean | undefined
+	readonly readOnly?: boolean | undefined
 }
 
 /** Agents read the current value and the choices, and pick one by value, as a person would. */
@@ -49,7 +51,7 @@ const PickerAgent = Agent.contract({
 	actions: {
 		PickedOption: {
 			description: "Choose one of the choices by its value (see page_query)",
-			enabled: (_model, props) => props.options.length > 0,
+			enabled: (_model, props) => props.options.length > 0 && props.disabled !== true && props.readOnly !== true,
 			check: (_model, props, message: { readonly value: string }) =>
 				props.options.some((o) => o.value === message.value) ? undefined : `${message.value} isn't one of the choices.`,
 			// the value is the parent's: done once the new value comes back through props
@@ -65,7 +67,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		height: 32,
+		height: { default: 32, "@media (pointer: coarse)": 40 },
 		width: "100%",
 		paddingInline: space.md,
 		borderRadius: radius.md,
@@ -81,8 +83,9 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	compact: { height: 28, width: "auto", paddingInline: space.sm },
+	compact: { height: { default: 28, "@media (pointer: coarse)": 40 }, width: "auto", paddingInline: space.sm },
 	label: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	disabled: { opacity: 0.5, cursor: "not-allowed", backgroundColor: { default: "transparent", ":hover": "transparent" } },
 	content: {
 		// opens with a short fade and lift from the trigger
 		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
@@ -122,7 +125,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		height: 32,
+		height: { default: 32, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderRadius: radius.sm,
 		fontSize: font.base,
@@ -164,6 +167,10 @@ export const Picker = Html.component({
 		empty: PickerOption,
 		/** an icon-only button (a row in a list), or the full row with its label (a properties panel) */
 		compact: Schema.optional(Schema.Boolean),
+		/** the value can't be changed or the list opened, as when the plan or a permission rules it out */
+		disabled: Schema.optional(Schema.Boolean),
+		/** the list opens to show the choices, but none can be picked: someone else owns the value */
+		readOnly: Schema.optional(Schema.Boolean),
 	}),
 	model: Schema.Struct({ open: Schema.Boolean, query: Schema.String, highlighted: Schema.NullOr(Schema.String) }),
 	message: PickerMessage,
@@ -172,14 +179,17 @@ export const Picker = Html.component({
 	init: () => ({ open: false, query: "", highlighted: null }),
 	subscriptions: ($) => ($.props.agent === false ? [] : [PickerAgent($)]),
 	update: {
-		RequestedOpen: ($) => $.evolve({ open: true }),
+		RequestedOpen: ($) => ($.props.disabled === true ? $.model : $.evolve({ open: true })),
 		RequestedClose: ($) => $.evolve({ open: false, query: "", highlighted: null }),
 		RequestedQuery: ($, { query }) => $.evolve({ query }),
 		Highlighted: ($, { value }) => $.evolve({ highlighted: value }),
-		PickedOption: ($, { value }) => (value === $.props.selected ? $.model : $.emit(PickerEvents.Picked({ value }))),
+		PickedOption: ($, { value }) =>
+			value === $.props.selected || $.props.readOnly === true || $.props.disabled === true
+				? $.model
+				: $.emit(PickerEvents.Picked({ value })),
 	},
 	view: (h, model) => {
-		const { name, options, selected, empty, compact } = h.props
+		const { name, options, selected, empty, compact, disabled, readOnly } = h.props
 		const current = options.find((o) => o.value === selected) ?? empty
 		return Menu(h, {
 			props: {
@@ -205,8 +215,9 @@ export const Picker = Html.component({
 						.trigger({ element: h.button })
 						.attrs({
 							"aria-label": `${name}: ${current.label}`,
-							title: name,
-							...sx(styles.trigger, compact === true && styles.compact, model.open && styles.open),
+							"aria-disabled": disabled === true ? "true" : undefined,
+							title: readOnly === true ? `${name} (read-only)` : name,
+							...sx(styles.trigger, compact === true && styles.compact, model.open && styles.open, disabled === true && styles.disabled),
 						})
 						.children(
 							GlyphView(h, current.glyph),
@@ -221,7 +232,7 @@ export const Picker = Html.component({
 								.attrs(sx(styles.content))
 								.children(
 									menu.input(h.input).attrs({
-										placeholder: `Change ${name.toLowerCase()}…`,
+										placeholder: readOnly === true ? `Find a ${name.toLowerCase()}…` : `Change ${name.toLowerCase()}…`,
 										"aria-label": `Filter ${name.toLowerCase()}`,
 										...sx(styles.input),
 									}),
@@ -239,7 +250,7 @@ export const Picker = Html.component({
 														o.value === selected && h.span.attrs({ "aria-hidden": "true", ...sx(styles.check) }).children("✓"),
 													),
 											),
-											menu.empty(h.div)?.attrs(sx(styles.empty)).children("No matches"),
+											menu.empty(h.div)?.attrs(sx(styles.empty)).children(`No ${name.toLowerCase()} matches “${model.query.trim()}”`),
 										),
 								),
 						),

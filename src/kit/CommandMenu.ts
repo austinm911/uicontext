@@ -419,9 +419,12 @@ const sweep = stylex.keyframes({ from: { backgroundPosition: "-40% 0" }, to: { b
 
 const styles = stylex.create({
 	dialog: {
-		width: "min(92vw, 640px)",
 		// near the top on a phone, so its keyboard doesn't cover the results
 		marginTop: { default: "12vh", "@media (max-width: 640px)": 8 },
+		// a phone shows other dialogs as a sheet from the bottom; this one stays a card at the top
+		marginInline: { default: null, "@media (max-width: 640px)": 8 },
+		width: { default: "min(92vw, 640px)", "@media (max-width: 640px)": "auto" },
+		borderRadius: radius.lg,
 		marginBottom: "auto",
 		maxHeight: "min(70vh, 560px)",
 		overflow: "hidden",
@@ -493,7 +496,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		minHeight: 36,
+		minHeight: { default: 36, "@media (pointer: coarse)": 44 },
 		paddingInline: space.md,
 		borderRadius: radius.sm,
 		color: color.fg,

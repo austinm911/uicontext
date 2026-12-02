@@ -30,13 +30,14 @@ const styles = stylex.create({
 		transitionDuration: motion.base,
 		transitionTimingFunction: motion.ease,
 	},
-	// centers the window; presses beside it fall through to the backdrop
+	// centers the window; presses beside it fall through to the backdrop. On a phone the window sits
+	// at the bottom, full width, where a thumb reaches its actions.
 	viewport: {
 		position: "fixed",
 		inset: 0,
 		display: "grid",
-		placeItems: "center",
-		padding: space.lg,
+		placeItems: { default: "center", "@media (max-width: 640px)": "end stretch" },
+		padding: { default: space.lg, "@media (max-width: 640px)": 0 },
 		pointerEvents: "none",
 	},
 	dialog: {
@@ -47,23 +48,25 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: { default: radius.lg, "@media (max-width: 640px)": `${radius.xl} ${radius.xl} 0 0` },
+		paddingBlockEnd: { default: 0, "@media (max-width: 640px)": "env(safe-area-inset-bottom)" },
 		backgroundColor: color.overlay,
 		color: color.fg,
 		boxShadow: shadow.lg,
 		fontSize: font.base,
 		pointerEvents: "auto",
 		outline: "none",
-		// enter and exit: the window stays shown until these finish
+		// enter and exit: the window stays shown until these finish; on a phone it rises from the edge
 		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
-		scale: { default: 1, ":is([data-starting-style], [data-ending-style])": 0.97 },
-		transitionProperty: "opacity, scale",
+		scale: { default: 1, ":is([data-starting-style], [data-ending-style])": { default: 0.97, "@media (max-width: 640px)": 1 } },
+		translate: { default: "0 0", ":is([data-starting-style], [data-ending-style])": { default: "0 0", "@media (max-width: 640px)": "0 24px" } },
+		transitionProperty: "opacity, scale, translate",
 		transitionDuration: motion.base,
 		transitionTimingFunction: motion.ease,
 	},
-	sm: { width: "min(92vw, 400px)" },
-	md: { width: "min(92vw, 560px)" },
-	lg: { width: "min(92vw, 800px)" },
+	sm: { width: { default: "min(92vw, 400px)", "@media (max-width: 640px)": "100%" } },
+	md: { width: { default: "min(92vw, 560px)", "@media (max-width: 640px)": "100%" } },
+	lg: { width: { default: "min(92vw, 800px)", "@media (max-width: 640px)": "100%" } },
 	header: { display: "flex", flexDirection: "column", gap: space.sm, paddingInline: space.xxl, paddingTop: space.xxl },
 	title: { margin: 0, fontSize: font.lg, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg },
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
@@ -124,8 +127,20 @@ const KeepLayerEscape = Mount.makeStream("Dialog.KeepLayerEscape", {}, (node: HT
 						event.preventDefault()
 					}
 				}
+				// a press on the dimmed page, which a dialog that waits for an answer ignores, leaves focus on
+				// the control that had it rather than moving it to the dialog's frame
+				const mousedown = (event: MouseEvent) => {
+					const target = event.target
+					if (target instanceof Element && node.contains(target) && target.closest("[data-dialog-backdrop]") !== null) {
+						event.preventDefault()
+					}
+				}
 				node.ownerDocument.addEventListener("keydown", keydown, { capture: true })
-				return () => node.ownerDocument.removeEventListener("keydown", keydown, { capture: true })
+				node.addEventListener("mousedown", mousedown)
+				return () => {
+					node.ownerDocument.removeEventListener("keydown", keydown, { capture: true })
+					node.removeEventListener("mousedown", mousedown)
+				}
 			}),
 			(cleanup) => Effect.sync(cleanup),
 		),
@@ -159,7 +174,7 @@ export const Dialog = <M, C extends View.Children<M>>(h: Html.H<M>, options: Dia
 					role: options.alert === true ? "alertdialog" : undefined,
 				})
 				.children(
-					dialog.backdrop(h.div)?.attrs(sx(styles.backdrop)),
+					dialog.backdrop(h.div)?.attrs({ "data-dialog-backdrop": "", ...sx(styles.backdrop) }),
 					dialog
 						.viewport(h.div)
 						.attrs(sx(styles.viewport))
