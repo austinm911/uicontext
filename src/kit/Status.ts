@@ -46,10 +46,10 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 	},
 	dot: { width: 6, height: 6, borderRadius: radius.full, flexShrink: 0 },
+	// the dot stays beside the first line however the text wraps
 	notice: {
 		display: "flex",
-		flexWrap: "wrap",
-		alignItems: "baseline",
+		alignItems: "flex-start",
 		gap: space.md,
 		margin: 0,
 		paddingInline: space.lg,
@@ -99,8 +99,9 @@ const dotTone = stylex.create({
 })
 
 const noticeDot = stylex.create({
-	// an empty box sits on the text baseline; lift it to the x-height
-	dot: { width: 6, height: 6, marginBottom: 1, marginInlineEnd: -2, borderRadius: radius.full, flexShrink: 0 },
+	// centered on the first line: half of what the line height leaves around the 6px dot
+	dot: { width: 6, height: 6, marginTop: "calc((1.45em - 6px) / 2)", marginInlineEnd: -2, borderRadius: radius.full, flexShrink: 0 },
+	text: { flexGrow: 1, minWidth: 0, overflowWrap: "anywhere" },
 })
 
 /** A status as a hairline pill with a colored dot: "Running", "Paused", "Failed". */
@@ -124,9 +125,12 @@ export const NoticeView = <M>(h: Html.H<M>, notice: Notice) =>
 		.children(
 			notice.tone !== "neutral" &&
 				h.span.attrs({ "aria-hidden": "true", ...sx(noticeDot.dot, dotTone[notice.tone]) }),
-			notice.text,
-			notice.href !== undefined &&
-				h.a.attrs({ href: notice.href, ...sx(styles.link) }).children(notice.linkLabel ?? "Learn more"),
+			h.span.attrs(sx(noticeDot.text)).children(
+				notice.text,
+				notice.href !== undefined && " ",
+				notice.href !== undefined &&
+					h.a.attrs({ href: notice.href, ...sx(styles.link) }).children(notice.linkLabel ?? "Learn more"),
+			),
 		)
 
 /** Text for screen readers only. */

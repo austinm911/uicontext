@@ -46,7 +46,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	item: { borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
 	name: { display: "grid", gap: space.xxs, minWidth: 0 },
-	title: { fontWeight: 600, fontSize: font.base },
+	// two lines at most, so a long name can't push the list apart
+	title: { fontWeight: 600, fontSize: font.base, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" },
 	hint: { color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	cell: { display: { default: "flex", [narrow]: "none" }, alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm, minWidth: 0 },
 	status: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
@@ -75,7 +76,7 @@ const Row = <M>(h: Html.H<M>, workflow: WorkflowSummary, now: string) =>
 	h.li.key(workflow.id).attrs(sx(styles.item)).children(h.a.attrs({ href: workflowHref(workflow.id), ...sx(styles.row) }).children(
 		h.span.attrs(sx(styles.name)).children(
 			h.span.attrs(sx(styles.title)).children(workflow.title),
-			h.span.attrs(sx(styles.hint)).children(`${workflow.steps} ${workflow.steps === 1 ? "step" : "steps"}${workflow.problems > 0 ? ` · ${workflow.problems} need setup` : ""} · ${workflow.apps.join(", ")}`),
+			h.span.attrs(sx(styles.hint)).children(`${workflow.steps} ${workflow.steps === 1 ? "step" : "steps"}${workflow.problems > 0 ? ` · ${workflow.problems} ${workflow.problems === 1 ? "needs" : "need"} setup` : ""} · ${workflow.apps.join(", ")}`),
 		),
 		h.span.attrs(sx(styles.status)).children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, workflow.status === "on" && styles.on, workflow.status === "draft" && styles.draft) }),

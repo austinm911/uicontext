@@ -78,11 +78,22 @@ export class Team extends Context.Service<Team, {
 				yield* append(channel, { id, actor: me, at, body })
 			})),
 			ask: ({ channel, id, body: text, at }) => Stream.unwrap(Effect.gen(function* () {
-				const reply = replyTo(text, channel)
-				const written = yield* Ref.make("")
 				const pause = yield* Effect.service(SampleLatency)
 				// Scout reads the channel before it writes, as a real run would
 				yield* roundTrip(pause > 0 ? Effect.sleep(Duration.millis(900)) : Effect.void)
+				// a change request becomes an approval in place, or is done at once when approvals are off
+				const action = actionFor(text, id)
+				if (action !== undefined) {
+					if ((yield* Ref.get(settings)).askBeforeChanges) {
+						yield* Ref.update(approvals, (all) => [...all, { ...action.approval, channel, done: action.done, declined: action.declined }])
+						yield* append(channel, { id, actor: scout, onBehalfOf: me, at, body: "" })
+						return Stream.empty
+					}
+					yield* append(channel, { id, actor: scout, onBehalfOf: me, at, status: { status: "succeeded", label: action.approval.title }, body: action.done })
+					return Stream.succeed(action.done)
+				}
+				const reply = replyTo(text, channel)
+				const written = yield* Ref.make("")
 				return Stream.fromIterable(reply.split(/(?<=\s)/u)).pipe(
 					Stream.mapEffect((word) => (pause > 0 ? Effect.as(Effect.sleep(Duration.millis(30)), word) : Effect.succeed(word))),
 					Stream.tap((word) => Ref.update(written, (so) => so + word)),
@@ -132,12 +143,13 @@ export class Team extends Context.Service<Team, {
 				}
 				if (approval.state._tag !== "Pending") return yield* new TeamRefused({ reason: "Someone already answered this request." })
 				yield* Ref.update(approvals, (all) => all.map((a) => (a.message === message ? { ...a, state: { _tag: "Answered" as const, choice, actor: me, at } } : a)))
-				if (approval.thread === undefined) return yield* append(approval.channel, afterDecision(choice === "approve", id, at))
-				// a thread's approval is answered in the thread
 				const approved = choice === "approve"
+				if (approval.done === undefined) return yield* append(approval.channel, afterDecision(approved, id, at))
 				const after: ChannelMessage = approved
-					? { id, actor: scout, onBehalfOf: me, at, status: { status: "succeeded", label: approval.title }, body: approval.done ?? "Done." }
+					? { id, actor: scout, onBehalfOf: me, at, status: { status: "succeeded", label: approval.title }, body: approval.done }
 					: { id, actor: scout, at, ephemeral: true, body: approval.declined ?? "Okay, I left it." }
+				// answered where it was asked: in its thread, or in the channel
+				if (approval.thread === undefined) return yield* append(approval.channel, after)
 				yield* Ref.update(threads, (all) => ({ ...all, [approval.thread!]: [...(all[approval.thread!] ?? []), after] }))
 			})),
 			settings: roundTrip(Ref.get(settings)),

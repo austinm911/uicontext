@@ -22,9 +22,11 @@ describe("coding agent: sample Sessions service", () => {
 			const sessions = yield* Sessions
 			const started = yield* sessions.start({ repo: "fieldwork/workspace", task: "Add pagination to the audit log API" })
 			const waiting = (yield* until(started.id, "waiting"))!
-			expect(waiting.files.map((f) => f.path)).toEqual(["src/audit/query.ts", "src/audit/routes.ts", "test/add-pagination-to-the-audit-log.test.ts"])
-			expect(waiting.changed).toEqual(["src/audit/routes.ts", "test/add-pagination-to-the-audit-log.test.ts"])
+			expect(waiting.files.map((f) => f.path)).toEqual(["src/audit/types.ts", "src/audit/routes.ts", "test/audit/routes.test.ts"])
+			expect(waiting.changed).toEqual(["src/audit/routes.ts", "test/audit/routes.test.ts"])
 			expect(waiting.files.find((f) => f.path === "src/audit/routes.ts")?.after).toContain("cursor")
+			// it restated the task as a plan before it started
+			expect(waiting.messages[1]?.body).toBe("I’ll add pagination to the audit log API in src/audit/routes.ts, cover it in test/audit/routes.test.ts, and ask before I run the tests.")
 			expect(waiting.gate?.state).toBe("pending")
 			yield* sessions.answerGate({ id: started.id, gate: waiting.gate!.id, approve: true })
 			const review = (yield* until(started.id, "review"))!
@@ -32,6 +34,18 @@ describe("coding agent: sample Sessions service", () => {
 			expect(review.terminal).toHaveLength(1)
 			expect(review.steps.filter((s) => s.title.includes("bun test"))).toHaveLength(1)
 			expect(review.pullRequest?.state).toBe("draft")
+		})))
+
+	it("changes the file and adds the test the task's words point at", () =>
+		run(Effect.gen(function* () {
+			const sessions = yield* Sessions
+			const started = yield* sessions.start({ repo: "fieldwork/notifications", task: "Add retry with backoff to the webhook sender" })
+			const waiting = (yield* until(started.id, "waiting"))!
+			expect(waiting.changed).toEqual(["src/webhooks/send.ts", "test/webhooks/send.test.ts"])
+			expect(waiting.files.find((f) => f.path === "src/webhooks/send.ts")?.after).toContain("sendWithRetry")
+			// a task that names nothing known changes the repository's own file, with its test beside it
+			const other = yield* sessions.start({ repo: "fieldwork/billing", task: "Tidy things up" })
+			expect((yield* until(other.id, "waiting"))!.changed).toEqual(["src/invoices/totals.ts", "test/invoices/totals.test.ts"])
 		})))
 
 	it("takes a note on a finished change as a request to revise it", () =>

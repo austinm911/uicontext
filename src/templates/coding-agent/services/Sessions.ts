@@ -1,12 +1,19 @@
 import { Clock, Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
 import { SampleLatency, roundTrip } from "../../shared/sample.ts"
 import { engineer, failing, owner, type Session, SessionNotFound, SessionRefused } from "../domain/Session.ts"
-import { newPlan, previewFor, reminderFix, sampleEdit, seedSessions, workingCopies } from "./seed.ts"
+import { newPlan, previewFor, reminderFix, seedSessions, taskEdit } from "./seed.ts"
 
 // Every read and write the coding agent makes goes through this service: your runner (a sandbox,
 // a CI worker, a hosted agent API) behind one interface. Sessions are live: `list` and `watch`
 // stream every change, so the timeline, plan and panes move as the agent works. To use your
 // backend, implement `Sessions` and point `SessionsLive` at your Layer.
+
+/** The agent restates the task as its plan, in one sentence, before it starts. */
+const planOf = (repo: string, title: string) => {
+	const { file, test } = taskEdit(repo, title)
+	const ask = title.charAt(0).toLowerCase() + title.slice(1)
+	return `I’ll ${ask} in ${file.path}, cover it in ${test.path}, and ask before I run the tests.`
+}
 
 export interface SessionsShape {
 	/** every session, newest first, and again after each change */
@@ -90,7 +97,7 @@ export class Sessions extends Context.Service<Sessions, SessionsShape>()("coding
 		const begin = (id: string) => Effect.gen(function* () {
 			yield* pace
 			yield* change(id, (s, at) => {
-				const read = workingCopies[s.repo] ?? []
+				const { read } = taskEdit(s.repo, s.title)
 				return {
 					...s,
 					plan: tick(s, 1),
@@ -102,7 +109,7 @@ export class Sessions extends Context.Service<Sessions, SessionsShape>()("coding
 			})
 			yield* pace
 			yield* change(id, (s, at) => {
-				const { file, test } = sampleEdit(s.repo, s.title)
+				const { file, test } = taskEdit(s.repo, s.title)
 				return {
 				...s,
 				state: "waiting",
@@ -155,7 +162,7 @@ export class Sessions extends Context.Service<Sessions, SessionsShape>()("coding
 				const title = (text.split("\n")[0] ?? text).slice(0, 72)
 				const session: Session = {
 					id: `session-${n}`, title, repo, branch: `agent/session-${n}`, base: "main", revision: 0, state: "working", startedAt: at,
-					messages: [{ id: "task", actor: owner, at, body: text }, say("On it. I’ll read the code first.", at, "ack")],
+					messages: [{ id: "task", actor: owner, at, body: text }, say(planOf(repo, title), at, "ack")],
 					plan: newPlan(), steps: [], gate: null, files: [], changed: [], tests: [], terminal: [], pullRequest: null, preview: null,
 				}
 				yield* SubscriptionRef.update(ref, (all) => [session, ...all])

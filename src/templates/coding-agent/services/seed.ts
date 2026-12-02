@@ -266,9 +266,6 @@ export function total(lines: ReadonlyArray<Line>) {
 	],
 }
 
-/** "Add pagination to the audit log API" → "add-pagination-to-the-audit". */
-export const slugOf = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "").split("-").slice(0, 6).join("-") || "change"
-
 /**
  * The change the sample agent makes in each repository, whatever the task says: real-looking code
  * for the diff, the editor and the pull request. A real runner reports the agent's own edits.
@@ -332,14 +329,132 @@ export function total(lines: ReadonlyArray<Line>) {
 	},
 }
 
+/** Where a task's words point in a codebase: the folder and the file the agent opens. */
+const areas: ReadonlyArray<{ readonly words: RegExp; readonly folder: string; readonly file: string; readonly name: string }> = [
+	{ words: /webhook/iu, folder: "webhooks", file: "send", name: "send" },
+	{ words: /audit/iu, folder: "audit", file: "routes", name: "listAudit" },
+	{ words: /remind/iu, folder: "reminders", file: "schedule", name: "schedule" },
+	{ words: /invoice|rounding|vat|tax/iu, folder: "invoices", file: "totals", name: "total" },
+	{ words: /search|index/iu, folder: "search", file: "query", name: "search" },
+	{ words: /date|time ?zone|calendar/iu, folder: "dates", file: "format", name: "formatDate" },
+	{ words: /e-?mail|notif/iu, folder: "email", file: "send", name: "sendEmail" },
+	{ words: /login|sign.?in|session|auth/iu, folder: "auth", file: "session", name: "signIn" },
+	{ words: /export|csv/iu, folder: "exports", file: "csv", name: "toCsv" },
+]
+
+/** The change a task's verb and words ask for, written into the function the agent opens. */
+const changes: ReadonlyArray<{ readonly words: RegExp; readonly body: (name: string) => string; readonly test: (name: string) => string }> = [
+	{
+		words: /retr(y|ies)|backoff/iu,
+		body: (name) => `/** Tries again on a failure, waiting 200 ms, then 400, then 800. */
+export async function ${name}WithRetry(input: Input, attempts = 3) {
+	for (let attempt = 0; ; attempt++) {
+		try {
+			return await ${name}(input)
+		} catch (error) {
+			if (attempt + 1 >= attempts) throw error
+			await sleep(200 * 2 ** attempt)
+		}
+	}
+}
+`,
+		test: (name) => `it("retries with backoff, then gives up", async () => {
+	const flaky = failing(2)
+	await expect(${name}WithRetry(flaky.input)).resolves.toBeDefined()
+	expect(flaky.calls).toBe(3)
+})
+`,
+	},
+	{
+		words: /paginat|cursor|page/iu,
+		body: (name) => `/** One page at a time: \`limit\` items after \`cursor\`, and the cursor for the next page. */
+export async function ${name}Page(input: Input, cursor?: string, limit = 50) {
+	const items = await ${name}({ ...input, after: cursor, limit: limit + 1 })
+	const page = items.slice(0, limit)
+	return { items: page, next: items.length > limit ? page.at(-1)?.id ?? null : null }
+}
+`,
+		test: (name) => `it("pages with a cursor", async () => {
+	const first = await ${name}Page(input, undefined, 2)
+	const second = await ${name}Page(input, first.next ?? undefined, 2)
+	expect(second.items[0]?.id).not.toBe(first.items[1]?.id)
+})
+`,
+	},
+	{
+		words: /cache|speed|faster|slow/iu,
+		body: (name) => `const cache = new Map<string, Promise<Output>>()
+
+/** The same answer for the same input within a minute, without asking again. */
+export function ${name}Cached(input: Input) {
+	const key = JSON.stringify(input)
+	const hit = cache.get(key)
+	if (hit !== undefined) return hit
+	const pending = ${name}(input)
+	cache.set(key, pending)
+	setTimeout(() => cache.delete(key), 60_000)
+	return pending
+}
+`,
+		test: (name) => `it("answers a repeat from the cache", async () => {
+	await ${name}Cached(input)
+	await ${name}Cached(input)
+	expect(calls).toBe(1)
+})
+`,
+	},
+	{
+		words: /validat|check|reject/iu,
+		body: (name) => `/** Refuses input that's missing what the call needs, with a reason a person can act on. */
+export async function ${name}Checked(input: Input) {
+	if (input.id.trim() === "") throw new InvalidInput("Give it an id.")
+	return ${name}(input)
+}
+`,
+		test: (name) => `it("rejects an empty id with a reason", async () => {
+	await expect(${name}Checked({ ...input, id: "" })).rejects.toThrow("Give it an id.")
+})
+`,
+	},
+]
+
+/** "Add retry with backoff to the webhook sender": where the change goes, the change, and its test. */
+export const taskEdit = (repo: string, title: string) => {
+	const area = areas.find((a) => a.words.test(title))
+	const change = changes.find((c) => c.words.test(title))
+	// no area or change named in the task: the repository's own file and change
+	if (area === undefined || change === undefined) {
+		const { file, test } = sampleEdit(repo, title)
+		return { read: workingCopies[repo] ?? [], file, test }
+	}
+	const path = `src/${area.folder}/${area.file}.ts`
+	const before = `import type { Input, Output } from "./types.ts"
+import { client } from "../client.ts"
+
+/** ${area.folder[0]!.toUpperCase()}${area.folder.slice(1)}: ${area.file}. */
+export async function ${area.name}(input: Input): Promise<Output> {
+	return client.${area.name}(input)
+}
+`
+	const types = { path: `src/${area.folder}/types.ts`, text: `export interface Input {\n\treadonly id: string\n}\n\nexport interface Output {\n\treadonly id: string\n}\n` }
+	const after = `${before.replace('import { client } from "../client.ts"', 'import { client } from "../client.ts"\nimport { sleep } from "../time.ts"')}\n${change.body(area.name)}`
+	const test = {
+		path: `test/${area.folder}/${area.file}.test.ts`, before: null,
+		after: `import { describe, expect, it } from "vitest"\n\ndescribe(${JSON.stringify(title)}, () => {\n${change.test(area.name).split("\n").map((line) => (line === "" ? line : `\t${line}`)).join("\n")}})\n`,
+	}
+	return { read: [{ path, text: before }, types], file: { path, before, after }, test }
+}
+
 /** The agent's edit for a task: the repository's first file changed, and a new test beside it. */
-export const sampleEdit = (repo: string, title: string) => {
+const sampleEdit = (repo: string, title: string) => {
 	const [main] = workingCopies[repo] ?? []
 	const path = main?.path ?? "src/index.ts"
 	const edit = edits[repo]
 	const after = edit?.after ?? `${main?.text ?? ""}\n// ${title}\n`
+	// the test sits beside what it tests: test/reminders/schedule.test.ts for src/reminders/schedule.ts
+	const named = path.replace(/^src\//u, "").replace(/\.ts$/u, "")
 	const test = {
-		path: `test/${slugOf(title)}.test.ts`, before: null,
+		path: `test/${named}.test.ts`, before: null,
 		after: `import { describe, expect, it } from "vitest"\n\ndescribe(${JSON.stringify(title)}, () => {\n${(edit?.test ?? "it(\"works\", () => expect(true).toBe(true))\n").split("\n").map((line) => (line === "" ? line : `\t${line}`)).join("\n")}})\n`,
 	}
 	return { file: { path, before: main?.text ?? null, after }, test }

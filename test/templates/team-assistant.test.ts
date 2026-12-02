@@ -1,4 +1,4 @@
-import { Effect, Layer } from "effect"
+import { Effect, Layer, Stream } from "effect"
 import { describe, expect, it } from "vitest"
 import { Team } from "../../src/templates/team-assistant/services/Team.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
@@ -34,5 +34,14 @@ describe("team assistant: Scout in threads", () => {
 			expect((yield* team.thread("triage", "t2")).replies.at(-1)?.body).toBe("PAY-415 is closed.")
 			yield* team.reply({ channel: "triage", parent: "t2", id: "r12", body: "Thanks all", at })
 			expect((yield* team.thread("triage", "t2")).replies.at(-1)?.body).toBe("Thanks all")
+		})))
+	it("turns a change asked for in the channel into an approval card there", () =>
+		run(Effect.gen(function* () {
+			const team = yield* Team
+			yield* Stream.runDrain(team.ask({ channel: "triage", id: "c1", body: "@Scout assign PAY-418 to Ben", at }))
+			const approval = (yield* team.channel("triage")).approvals.find((a) => a.message === "c1")!
+			expect(approval.title).toBe("Assign PAY-418 to Ben Okafor")
+			yield* team.answer({ message: "c1", digest: approval.digest, choice: "approve", id: "c2", at })
+			expect((yield* team.channel("triage")).messages.at(-1)?.body).toBe("PAY-418 is assigned to Ben Okafor.")
 		})))
 })

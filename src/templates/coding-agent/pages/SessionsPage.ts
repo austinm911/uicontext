@@ -24,14 +24,16 @@ const styles = stylex.create({
 	label: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, color: color.faint, fontSize: font.xs, fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase" },
 	list: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
 		backgroundColor: color.panel, boxShadow: shadow.sm, overflow: "hidden" },
-	row: { display: "grid", gridTemplateColumns: { default: "auto minmax(0, 1fr) auto auto", "@container (max-width: 640px)": "auto minmax(0, 1fr) auto" },
-		alignItems: "center", gap: space.md, paddingBlock: space.md, paddingInline: space.lg, color: color.fg, textDecoration: "none",
+	// on a phone the badge drops below the title, so the title keeps the width
+	row: { display: "grid", gridTemplateColumns: { default: "auto minmax(0, 1fr) auto auto", "@container (max-width: 640px)": "auto minmax(0, 1fr)" },
+		alignItems: { default: "center", "@container (max-width: 640px)": "start" }, rowGap: space.xs, gap: space.md, paddingBlock: space.md, paddingInline: space.lg, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", ":hover": color.hover }, transitionProperty: "background-color", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	divider: { borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
-	dot: { width: 8, height: 8, borderRadius: radius.full },
+	dot: { width: 8, height: 8, borderRadius: radius.full, flexShrink: 0, marginTop: { default: 0, "@container (max-width: 640px)": 6 } },
+	badge: { gridColumn: { default: "auto", "@container (max-width: 640px)": "2" }, justifySelf: "start" },
 	text: { display: "grid", gap: 2, minWidth: 0 },
-	title: { fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: { fontSize: font.sm, fontWeight: 500, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" },
 	meta: { color: color.muted, fontSize: font.xs, fontFamily: font.mono, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	progress: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", display: { default: "block", "@container (max-width: 640px)": "none" } },
 	newLink: { display: "inline-flex", alignItems: "center", gap: space.xs, height: 28, paddingInline: space.md, borderRadius: radius.md, textDecoration: "none",
@@ -45,7 +47,9 @@ const ago = (at: string, now: string) => {
 	if (minutes < 1) return "just now"
 	if (minutes < 60) return `${minutes} min ago`
 	const hours = Math.round(minutes / 60)
-	return hours < 24 ? `${hours} h ago` : `${Math.round(hours / 24)} d ago`
+	if (hours < 24) return `${hours} h ago`
+	// after a week a date reads better than a count of days
+	return hours < 24 * 7 ? `${Math.round(hours / 24)} d ago` : new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" })
 }
 
 const groupOf = (session: Session) =>
@@ -81,7 +85,7 @@ export const SessionsPageNoDeps = Html.component({
 					h.span.attrs(sx(styles.meta)).children(`${session.repo} · ${session.branch} · ${ago(session.startedAt, h.props.now)}`),
 				),
 				h.span.attrs(sx(styles.progress)).children(`${done}/${session.plan.length} steps`),
-				StatusBadge(h, stateBadge(session)),
+				h.span.attrs(sx(styles.badge)).children(StatusBadge(h, stateBadge(session))),
 			))
 		}
 		return h.div.attrs(sx(frame.page)).children(

@@ -22,9 +22,11 @@ export const timeZone: string = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 const units: ReadonlyArray<readonly [Intl.RelativeTimeFormatUnit, number]> = [["day", 86_400_000], ["hour", 3_600_000], ["minute", 60_000]]
 
-/** "2 minutes ago", "in 3 hours", "now": how far `iso` is from `now`. */
+/** "2 minutes ago", "in 3 hours", "Nov 20": how far `iso` is from `now`. */
 export const since = (iso: string, now: string): string => {
 	const ms = Date.parse(iso) - Date.parse(now)
+	// after a week a date reads better than a count of days
+	if (Math.abs(ms) >= 7 * 86_400_000) return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone })
 	const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" })
 	for (const [unit, size] of units) if (Math.abs(ms) >= size) return rtf.format(Math.round(ms / size), unit)
 	return "just now"
