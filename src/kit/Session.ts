@@ -1,7 +1,7 @@
 import { Command, Component, Query, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Option, Redacted, Schema } from "effect"
+import { Context, Effect, Layer, Option, Redacted, Schema } from "effect"
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { AsyncResult } from "effect/reactivity"
 import { buttonStyle } from "../Button.ts"
@@ -10,15 +10,84 @@ import { Field, field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
 import { color, font, space } from "../tokens.stylex.ts"
 
-// The session, on packages/identity's routes: who is signed in (`Me`), signing in or making an account
-// from the owner's claim link or an invitation (`AuthScreen`), and signing out (`SignOut`). Every app
-// has the same routes, so every app uses these as they are, with its own words in `copy`.
+// The session: who is signed in (`Me`), signing in or making an account from the owner's claim link
+// or an invitation (`AuthScreen`), and signing out (`SignOut`). Apps use these as they are, with
+// their own words in `copy`. The routes default to these, and `AuthPaths` moves them:
 //
 //   GET  /api/auth/me           { claimed, member }
 //   POST /api/auth/sign-in      { email, password }
 //   POST /api/auth/sign-up      { email, name, password, claimCode? | invitation? }
 //   POST /api/auth/sign-out
 //   GET  /api/auth/invitation   ?id&code: { valid, email, role }
+
+/** Where each session route lives. */
+export const AuthPathsSchema = Schema.Struct({
+	me: Schema.String,
+	signIn: Schema.String,
+	signUp: Schema.String,
+	signOut: Schema.String,
+	invitation: Schema.String,
+})
+export type AuthPathsShape = typeof AuthPathsSchema.Type
+
+/** Some of the session routes, to replace the defaults. `base` moves them all under one path. */
+export const AuthPathOverrides = Schema.Struct({
+	base: Schema.optional(Schema.String),
+	me: Schema.optional(Schema.String),
+	signIn: Schema.optional(Schema.String),
+	signUp: Schema.optional(Schema.String),
+	signOut: Schema.optional(Schema.String),
+	invitation: Schema.optional(Schema.String),
+})
+export type AuthPathOverrides = typeof AuthPathOverrides.Type
+
+/** The session routes under one base path: `authPathsUnder("/auth")` gives `/auth/me`, `/auth/sign-in`… */
+export const authPathsUnder = (base: string): AuthPathsShape => {
+	const root = base.replace(/\/+$/u, "")
+	return {
+		me: `${root}/me`,
+		signIn: `${root}/sign-in`,
+		signUp: `${root}/sign-up`,
+		signOut: `${root}/sign-out`,
+		invitation: `${root}/invitation`,
+	}
+}
+
+/** The routes every app starts with. */
+export const defaultAuthPaths: AuthPathsShape = authPathsUnder("/api/auth")
+
+/**
+ * The full set of routes, from a base path or from overrides on top of `from`. A named route wins
+ * over `base`, and a route nobody names keeps the one in `from`.
+ */
+export const resolveAuthPaths = (
+	paths: string | AuthPathOverrides | undefined,
+	from: AuthPathsShape = defaultAuthPaths,
+): AuthPathsShape => {
+	if (paths === undefined) return from
+	if (typeof paths === "string") return authPathsUnder(paths)
+	const start = paths.base === undefined ? from : authPathsUnder(paths.base)
+	return {
+		me: paths.me ?? start.me,
+		signIn: paths.signIn ?? start.signIn,
+		signUp: paths.signUp ?? start.signUp,
+		signOut: paths.signOut ?? start.signOut,
+		invitation: paths.invitation ?? start.invitation,
+	}
+}
+
+/**
+ * The session routes the queries and commands call: `/api/auth/*` unless a component above provides
+ * `authPathsLayer(...)`. The app bootstrap provides it from its `auth.paths` option.
+ */
+export const AuthPaths: Context.Reference<AuthPathsShape> = Context.Reference<AuthPathsShape>(
+	"uicontext/session/AuthPaths",
+	{ defaultValue: () => defaultAuthPaths },
+)
+
+/** Moves the session routes for every component below: a base path, or single routes. */
+export const authPathsLayer = (paths: string | AuthPathOverrides): Layer.Layer<never> =>
+	Layer.succeed(AuthPaths, resolveAuthPaths(paths)) as Layer.Layer<never>
 
 /** Refreshed whenever the session changes: sign-in, sign-up, sign-out. */
 export const SessionTag = Query.Tag("session")
@@ -46,8 +115,9 @@ export class Me extends Query.Service<Me>()("session/Me", {
 	static readonly layer = this.toLayer(
 		Effect.gen(function* () {
 			const http = yield* HttpClient.HttpClient
+			const paths = yield* AuthPaths
 			return () =>
-				http.get("/api/auth/me").pipe(
+				http.get(paths.me).pipe(
 					Effect.flatMap(HttpClientResponse.schemaBodyJson(MeResult)),
 					Effect.orElseSucceed(() => ({ claimed: true, member: null })),
 				)
@@ -62,7 +132,8 @@ export class SignOut extends Command.Service<SignOut>()("session/SignOut", {
 	static readonly layer = this.toLayer(
 		Effect.gen(function* () {
 			const http = yield* HttpClient.HttpClient
-			return () => http.execute(HttpClientRequest.post("/api/auth/sign-out")).pipe(Effect.ignore, Effect.as(Component.noop))
+			const paths = yield* AuthPaths
+			return () => http.execute(HttpClientRequest.post(paths.signOut)).pipe(Effect.ignore, Effect.as(Component.noop))
 		}),
 	)
 }
@@ -98,18 +169,20 @@ export type InvitationPreview = typeof InvitationPreview.Type
 
 /** What an invitation link offers: the email it was sent to (if any) and the role. */
 export class Invitation extends Query.Service<Invitation>()("session/Invitation", {
-	args: { id: Schema.String, code: Schema.Redacted(Schema.String) },
+	/** `path`: the screen's own invitation route, over the provided `AuthPaths` */
+	args: { id: Schema.String, code: Schema.Redacted(Schema.String), path: Schema.optional(Schema.String) },
 	success: InvitationPreview,
 	staleTime: "5 minutes",
 }) {
 	static readonly layer = this.toLayer(
 		Effect.gen(function* () {
 			const http = yield* HttpClient.HttpClient
-			return ({ id, code }) =>
+			const paths = yield* AuthPaths
+			return ({ id, code, path }) =>
 				id === ""
 					? Effect.succeed({ valid: false as const })
 					: http
-							.get(`/api/auth/invitation?id=${encodeURIComponent(id)}&code=${encodeURIComponent(Redacted.value(code))}`)
+							.get(`${path ?? paths.invitation}?id=${encodeURIComponent(id)}&code=${encodeURIComponent(Redacted.value(code))}`)
 							.pipe(
 								Effect.flatMap(HttpClientResponse.schemaBodyJson(InvitationPreview)),
 								// can't tell: let them try, and the sign-up says what's wrong
@@ -146,21 +219,30 @@ const post = (path: string, body: unknown) =>
 
 /** Sign in, or make an account with a claim or invitation link. A success refreshes the session. */
 export class Authenticate extends Command.Service<Authenticate>()("session/Authenticate", {
-	args: { arrival: Arrival, email: Schema.String, name: Schema.String, password: Schema.Redacted(Schema.String) },
+	args: {
+		arrival: Arrival,
+		email: Schema.String,
+		name: Schema.String,
+		password: Schema.Redacted(Schema.String),
+		/** the screen's own routes, over the provided `AuthPaths` */
+		paths: Schema.optional(AuthPathOverrides),
+	},
 	success: AuthMessage,
 	invalidates: () => [SessionTag],
 }) {
 	static readonly layer = this.toLayer(
 		Effect.gen(function* () {
 			const http = yield* HttpClient.HttpClient
-			return ({ arrival, email, name, password }) => {
+			const provided = yield* AuthPaths
+			return ({ arrival, email, name, password, paths: overrides }) => {
+				const paths = resolveAuthPaths(overrides, provided)
 				const secret = Redacted.value(password)
 				const call =
 					arrival._tag === "SignIn"
-						? post("/api/auth/sign-in", { email, password: secret })
+						? post(paths.signIn, { email, password: secret })
 						: arrival._tag === "Claim"
-							? post("/api/auth/sign-up", { email, name, password: secret, claimCode: Redacted.value(arrival.code) })
-							: post("/api/auth/sign-up", {
+							? post(paths.signUp, { email, name, password: secret, claimCode: Redacted.value(arrival.code) })
+							: post(paths.signUp, {
 									email,
 									name,
 									password: secret,
@@ -196,6 +278,8 @@ export const AuthScreenProps = Schema.Struct({
 	copy: Schema.optional(AuthCopy),
 	/** the submit button: the accent (default), or solid neutral for apps that keep color for status */
 	tone: Schema.optional(Schema.Literals(["accent", "neutral"])),
+	/** this screen's session routes, over the ones a component above provides with `authPathsLayer` */
+	paths: Schema.optional(AuthPathOverrides),
 })
 export type AuthScreenProps = typeof AuthScreenProps.Type
 
@@ -234,6 +318,10 @@ const styles = stylex.create({
 
 const noInvitation = { id: "", code: Redacted.make("") }
 
+/** The invitation route a screen's own paths name, if they name one (directly or by `base`). */
+const invitationPath = (paths: AuthPathOverrides | undefined) =>
+	paths?.invitation ?? (paths?.base === undefined ? undefined : authPathsUnder(paths.base).invitation)
+
 /**
  * K-AUTH: sign in, or make an account from the owner's claim link or an invitation. One form with
  * real inputs (autocomplete, constraint validation). The password is a plain string in the Model so
@@ -256,8 +344,12 @@ export const AuthScreenNoDeps = Html.component({
 	queries: {
 		invitation: {
 			query: Invitation,
-			args: ({ props }) =>
-				props.arrival._tag === "Join" ? { id: props.arrival.id, code: props.arrival.code } : noInvitation,
+			args: ({ props }) => {
+				if (props.arrival._tag !== "Join") return noInvitation
+				const path = invitationPath(props.paths)
+				const { id, code } = props.arrival
+				return path === undefined ? { id, code } : { id, code, path }
+			},
 		},
 	},
 }).make({
@@ -274,6 +366,7 @@ export const AuthScreenNoDeps = Html.component({
 					email: $.model.email ?? invitedEmail($.queries.invitation) ?? "",
 					name: $.model.name,
 					password: Redacted.make($.model.password),
+					...($.props.paths === undefined ? {} : { paths: $.props.paths }),
 				}),
 			),
 		SucceededAuth: ($) => $.evolve({ error: null }),
