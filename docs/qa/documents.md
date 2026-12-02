@@ -197,3 +197,28 @@ more"), and names agents acting for a person and the channel they came through.
 | Open a group, then Show 25 earlier (×6) | **the open group folded again**: earlier entries by the same actor joined it and changed its key | a group stays open while any of its entries was opened |
 | Show 25 earlier on 2,400 entries | 350 ms; focus stays on the button with the new count | — |
 | Dark theme | readable | — |
+
+## Attribution (`src/kit/Attribution.ts`)
+
+| Interaction | Result before | Fix |
+| --- | --- | --- |
+| A person; an agent for a person, approved by another; a routine via the issue tracker; an integration via the API; an AI-set value | each reads as a sentence with the agent's name in the agent color | — |
+| A 70-character agent name at 390px | wraps by phrase; the name truncates with its full text in `title` and in the accessible text | (saved work) |
+
+## Sharing (`src/kit/Share.ts`)
+
+The saved work added typed and pasted email invites as chips, suggestions from `candidates`,
+roles, general access with a confirmation before widening, Copy link with "Link copied", removal
+with a confirmation, inherited and locked entries, a read-only view, and a dialog.
+
+| Interaction | Result before | Fix |
+| --- | --- | --- |
+| Type `not-an-email`, Enter | "“not-an-email” isn't an email address." | — |
+| Type two emails separated by a comma, Enter; Invite | two chips; "Inviting 2 people…"; both join the list as "Invited" with the chosen role | — |
+| Paste `lena@…; omar@…` and a line `bad@@x` with ⌘V | the two become chips; `bad@@x` stays in the field and is flagged on Enter | — |
+| Type `mi`, ArrowDown, Enter; Backspace | picks Mira Patel; Backspace removes the chip | — |
+| Change Ben's role | settles to "Can view" | — |
+| Remove Ben, then Escape | Escape did nothing; after Keep, focus fell to the page | Escape keeps him; focus returns to his Remove button (`RemoveButton`) |
+| General access → Anyone with the link | the question read "…no sign-in needed.. Continue?" | "Change to “Anyone with the link”? Anyone who has the link can open it, no sign-in needed."; Escape cancels |
+| Copy link | copies the address; "Link copied" | — |
+| Dialog at 390px: open, Escape | opens with focus in the search field, fits the screen; Escape returns focus to Share | — |

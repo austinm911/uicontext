@@ -735,6 +735,8 @@ const withTokens = (props: ShareProps, picked: ReadonlyArray<SharePick>, tokens:
 }
 
 const KeepButton = Html.ref("Share.keep", "button")
+/** Where focus goes back to when a removal is called off. */
+const RemoveButton = Html.ref("Share.remove", "button")
 const QueryInput = Html.ref("Share.query", "input")
 const PersonSelect = Html.ref("Share.person", "select")
 const GeneralSelect = Html.ref("Share.general", "select")
@@ -776,7 +778,10 @@ export const Share = Html.component({
 			changeProblem($.props, id, role) === undefined ? $.emit(ShareEvents.RequestedRole({ id, role })) : $.model,
 		ClickedRemove: ($, { id }) =>
 			removeProblem($.props, id) === undefined ? $.evolve({ removing: id }).run(focus(KeepButton.at(id))) : $.model,
-		ClickedKeep: ($) => $.evolve({ removing: null }),
+		ClickedKeep: ($) => {
+			const removing = $.model.removing
+			return removing === null ? $.model : $.evolve({ removing: null }).run(focus(RemoveButton.at(removing)))
+		},
 		ConfirmedRemove: ($, { id }) =>
 			removeProblem($.props, id) === undefined
 				? $.evolve({ removing: null }).emit(ShareEvents.RequestedRemove({ id }))
@@ -1118,6 +1123,7 @@ export const Share = Html.component({
 							canChange &&
 								!removing &&
 								Button(h, { size: "sm", emphasis: "ghost" })
+									.ref(RemoveButton.at(entry.id))
 									.attrs({ "aria-label": `Remove ${label}` })
 									.on("click", ShareMessage.ClickedRemove({ id: entry.id }))
 									.children("Remove"),
@@ -1129,6 +1135,7 @@ export const Share = Html.component({
 					removing &&
 						h.div
 							.attrs({ role: "group", "aria-label": `Remove ${label}?`, ...sx(styles.confirm) })
+							.on("keydown", ({ key }) => (key === "Escape" ? ShareMessage.ClickedKeep() : undefined))
 							.children(
 								h.p
 									.attrs(sx(styles.confirmText))
@@ -1198,11 +1205,12 @@ export const Share = Html.component({
 					widening !== undefined &&
 						h.div
 							.attrs({ role: "group", "aria-label": "Confirm wider access", ...sx(styles.confirm) })
+							.on("keydown", ({ key }) => (key === "Escape" ? ShareMessage.CancelledGeneral() : undefined))
 							.children(
 								h.p
 									.attrs(sx(styles.confirmText))
 									.children(
-										`${widening.label}: ${widening.description ?? "more people will be able to open it"}. Continue?`,
+										`Change to “${widening.label}”? ${(widening.description ?? "More people will be able to open it.").replace(/\.?$/u, ".")}`,
 									),
 								Button(h, { size: "sm" }).on("click", ShareMessage.CancelledGeneral()).children("Cancel"),
 								Button(h, { size: "sm", tone: "warning" })
