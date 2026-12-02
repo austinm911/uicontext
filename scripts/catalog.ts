@@ -130,7 +130,8 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	},
 	Automation: {
 		canvas: ["Workflow Canvas", "Lay out an automation's trigger and steps, and connect them.", "src/kit/Canvas.ts"],
-		mapper: ["Step Configurator", "Fill a step's inputs from earlier steps, with sample data.", "src/kit/Mapper.ts"],
+		mapper: ["Step Configurator", "Set up a workflow step: its app, account and fields mapped from earlier steps, then test it.", "src/kit/Mapper.ts"],
+		"step-picker": ["Step Picker", "Choose what a workflow step does from a searchable catalog of apps and events.", "src/kit/StepPicker.ts"],
 		runs: ["Run History", "Every run of an automation, its status, and each step's result.", "src/kit/Runs.ts"],
 		routine: ["Routines", "Schedules and triggers that start an agent or an automation.", "src/kit/Routine.ts"],
 	},

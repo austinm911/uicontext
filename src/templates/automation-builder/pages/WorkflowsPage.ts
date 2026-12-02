@@ -77,7 +77,7 @@ const Row = <M>(h: Html.H<M>, workflow: WorkflowSummary) =>
 	h.li.key(workflow.id).attrs(sx(styles.item)).children(h.a.attrs({ href: workflowHref(workflow.id), ...sx(styles.row) }).children(
 		h.span.attrs(sx(styles.name)).children(
 			h.span.attrs(sx(styles.title)).children(workflow.title),
-			h.span.attrs(sx(styles.hint)).children(`${workflow.steps} steps · ${workflow.apps.join(", ")}`),
+			h.span.attrs(sx(styles.hint)).children(`${workflow.steps} ${workflow.steps === 1 ? "step" : "steps"}${workflow.problems > 0 ? ` · ${workflow.problems} need setup` : ""} · ${workflow.apps.join(", ")}`),
 		),
 		h.span.attrs(sx(styles.status)).children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, workflow.status === "on" && styles.on, workflow.status === "draft" && styles.draft) }),
