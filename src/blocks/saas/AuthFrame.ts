@@ -65,6 +65,7 @@ export const authStyles = stylex.create({
 	brand: {
 		display: "inline-flex",
 		alignItems: "center",
+		minHeight: 40,
 		gap: space.md,
 		color: color.fg,
 		fontSize: font.lg,
@@ -150,6 +151,8 @@ export const authStyles = stylex.create({
 		transitionDuration: "150ms",
 	},
 	quietLink: { color: color.muted, fontWeight: 400 },
+	// a link or text button on its own line: a finger gets a 40px target
+	tap: { display: { default: null, "@media (pointer: coarse)": "inline-flex" }, alignItems: "center", minHeight: { default: null, "@media (pointer: coarse)": 40 } },
 	alert: {
 		display: "flex",
 		gap: space.md,
@@ -309,8 +312,8 @@ export const FormAlert = <M>(
 
 /** A button that reads as a link: "Forgot password?", "Use a recovery code". */
 export const TextButton = <M>(h: Html.H<M>, quiet = false) =>
-	h.button.attrs({ type: "button", ...sx(authStyles.link, quiet && authStyles.quietLink) })
+	h.button.attrs({ type: "button", ...sx(authStyles.link, quiet && authStyles.quietLink, authStyles.tap) })
 
-/** A link styled as the frame's links. */
-export const TextLink = <M>(h: Html.H<M>, href: string, quiet = false) =>
-	h.a.attrs({ href, ...sx(authStyles.link, quiet && authStyles.quietLink) })
+/** A link styled as the frame's links; `alone` when it isn't inside a sentence, for a bigger touch target. */
+export const TextLink = <M>(h: Html.H<M>, href: string, quiet = false, alone = false) =>
+	h.a.attrs({ href, ...sx(authStyles.link, quiet && authStyles.quietLink, alone && authStyles.tap) })

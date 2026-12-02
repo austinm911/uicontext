@@ -31,7 +31,7 @@ const styles = stylex.create({
 
 /** "Back to sign in", under the card. */
 const BackToSignIn = <M>(h: Html.H<M>, href: string) =>
-	h.p.attrs(sx(authStyles.foot)).children(TextLink(h, href, true).attrs(sx(authStyles.link, authStyles.quietLink, styles.back)).children(Icon(h, "arrowLeft", 14), "Back to sign in"))
+	h.p.attrs(sx(authStyles.foot)).children(TextLink(h, href, true).attrs(sx(authStyles.link, authStyles.quietLink, authStyles.tap, styles.back)).children(Icon(h, "arrowLeft", 14), "Back to sign in"))
 
 // ---------------------------------------------------------------------------
 // ForgotPassword

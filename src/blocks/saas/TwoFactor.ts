@@ -234,7 +234,7 @@ export const TwoFactorSetup = Html.component({
 		return AuthFrame(h, {
 			brand: props.brand,
 			wide: true,
-			footer: h.p.attrs(sx(authStyles.foot)).children(TextLink(h, props.links.cancel, true).children("Set up later")),
+			footer: h.p.attrs(sx(authStyles.foot)).children(TextLink(h, props.links.cancel, true, true).children("Set up later")),
 			children: [
 				Steps(h, 1),
 				AuthHeader(h, { align: "start", title: "Connect an authenticator app", lede: "Each time you sign in, you’ll also enter a code from the app on your phone." }),

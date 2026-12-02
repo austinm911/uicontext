@@ -79,6 +79,8 @@ const styles = stylex.create({
 	reason: { display: "block", color: color.muted, marginTop: space.xs, fontStyle: "italic" },
 	cell: { textAlign: "center", borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, verticalAlign: "middle" },
 	digest: { paddingBlock: space.xl, maxWidth: 360 },
+	// the box is 16px; a finger gets the cell around it
+	hit: { position: "relative", "::after": { content: '""', position: "absolute", inset: { default: -4, "@media (pointer: coarse)": -12 } } },
 })
 
 export const NotificationSettings = Html.component({
@@ -126,6 +128,7 @@ export const NotificationSettings = Html.component({
 												checked: all,
 												indeterminate: count > 0 && !all,
 												ariaLabel: `All ${channel.label.toLowerCase()} notifications`,
+												style: styles.hit,
 												onToggle: (checked) => NotificationSettingsMessage.ToggledColumn({ channel: channel.id, on: checked }),
 											}),
 										),
@@ -151,6 +154,7 @@ export const NotificationSettings = Html.component({
 													checked: on.has(key),
 													readOnly: lockedOf(event, channel.id),
 													ariaLabel: `${event.label}: ${channel.label}`,
+													style: styles.hit,
 													onToggle: (checked) => NotificationSettingsMessage.ToggledCell({ event: event.id, channel: channel.id, on: checked }),
 												}),
 											)

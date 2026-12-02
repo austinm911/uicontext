@@ -202,7 +202,7 @@ export const SignIn = Html.component({
 						!byLink && h.div.attrs(sx(styles.field)).children(
 							h.div.attrs(sx(styles.labelRow)).children(
 								h.label.attrs({ for: "sign-in-password", ...sx(styles.label) }).children("Password"),
-								h.span.attrs(sx(styles.small)).children(TextLink(h, props.links.forgotPassword, true).children("Forgot password?")),
+								h.span.attrs(sx(styles.small)).children(TextLink(h, props.links.forgotPassword, true, true).children("Forgot password?")),
 							),
 							PasswordInput(h, {
 								field: {
