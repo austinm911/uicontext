@@ -206,3 +206,4 @@ toasts and popups drawn above an open dialog stay visible and usable. Its option
 | Dialog | new `key`; by default the dialog is named by `label` (or `labelledBy`) | give two dialogs in one view different labels, or a `key` when the label changes while it's open |
 | Dialog | `KeepLayerEscape` is gone: Escape inside a menu or popover above the dialog closes only that layer by itself | remove it from your own dialogs |
 | Status | `ConfirmDialog` takes `key`, `"confirm"` by default | pass a `key` for a second confirmation in the same view |
+| Menu, Sheet, Toast | new `MenuPreview`, `SheetPreview` and `ToastPreview` draw each overlay as it looks open, with no behaviour, for docs pages and pictures | nothing |

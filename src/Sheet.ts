@@ -127,9 +127,105 @@ const styles = stylex.create({
 		borderTopColor: color.line,
 	},
 	keys: { display: "contents" },
+	// a preview: a stretch of page with the sheet drawn over it, at rest
+	frame: {
+		position: "relative",
+		boxSizing: "border-box",
+		width: "100%",
+		height: 400,
+		overflow: "hidden",
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.lg,
+		backgroundColor: color.app,
+		display: "flex",
+	},
+	// the page under the sheet, sketched in a few lines so the dimming reads
+	framePage: {
+		position: "absolute",
+		inset: 0,
+		display: "flex",
+		flexDirection: "column",
+		gap: space.lg,
+		padding: space.xl,
+	},
+	frameLine: { height: 10, borderRadius: radius.full, backgroundColor: color.lineStrong },
+	line40: { width: "40%" },
+	line60: { width: "60%" },
+	line70: { width: "70%" },
+	frameBackdrop: { position: "absolute", inset: 0, backgroundColor: "rgb(0 0 0 / 0.4)" },
+	stillPopup: { position: "relative", height: "100%", maxWidth: "calc(100% - 48px)", transform: "none" },
+	stillBottom: { height: "auto", maxWidth: "100%", maxHeight: "85%", marginTop: "auto" },
 	x: { width: 14, height: 14 },
 	stroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" },
 })
+
+/**
+ * A sheet drawn as it looks open, over a stretch of page, with no behaviour: for a docs page or a
+ * picture of a feature. It's hidden from assistive technology and takes no input. Use `Sheet` for a
+ * sheet people use.
+ */
+export const SheetPreview = <M, C extends View.Children<M>, F extends View.Children<M> = []>(
+	h: Html.H<M>,
+	options: {
+		readonly side?: SheetSide
+		readonly size?: "sm" | "md" | "lg"
+		readonly title: string
+		readonly description?: string
+		readonly children: C
+		readonly footer?: F
+		readonly style?: Style
+	},
+) => {
+	const side = options.side ?? "right"
+	return h.div
+		.attrs({
+			"aria-hidden": "true",
+			inert: "",
+			...sx(styles.frame, side === "right" && styles.viewportRight, side === "left" && styles.viewportLeft, options.style),
+		})
+		.children(
+			h.div
+				.attrs(sx(styles.framePage))
+				.children(
+					h.div.attrs(sx(styles.frameLine, styles.line40)),
+					h.div.attrs(sx(styles.frameLine, styles.line70)),
+					h.div.attrs(sx(styles.frameLine, styles.line60)),
+					h.div.attrs(sx(styles.frameLine, styles.line70)),
+					h.div.attrs(sx(styles.frameLine, styles.line40)),
+				),
+			h.div.attrs(sx(styles.frameBackdrop)),
+			h.div
+				.attrs(
+					sx(
+						styles.popup,
+						styles[side],
+						side !== "bottom" && styles[options.size ?? "md"],
+						styles.stillPopup,
+						side === "bottom" && styles.stillBottom,
+					),
+				)
+				.children(
+					side === "bottom" && h.div.attrs(sx(styles.handle)),
+					h.header.attrs(sx(styles.header)).children(
+						h.div.attrs(sx(styles.headings)).children(
+							h.h2.attrs(sx(styles.title)).children(options.title),
+							options.description !== undefined && h.p.attrs(sx(styles.description)).children(options.description),
+						),
+						h.span
+							.attrs(sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.close })))
+							.children(
+								h.svg
+									.attrs({ viewBox: "0 0 14 14", ...sx(styles.x) })
+									.children(h.path.attrs({ d: "M3.5 3.5l7 7M10.5 3.5l-7 7", ...sx(styles.stroke) })),
+							),
+					),
+					h.div.attrs(sx(styles.body)).children(options.children),
+					options.footer !== undefined && h.footer.attrs(sx(styles.footer)).children(options.footer),
+				),
+		)
+}
 
 type DrawerView<M> = Parameters<typeof Drawer<M>>[1]["view"]
 export type SheetParts<M> = Parameters<DrawerView<M>>[0]

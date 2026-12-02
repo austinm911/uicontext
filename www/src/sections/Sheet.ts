@@ -6,7 +6,7 @@ import { Badge } from "../../../src/Badge.ts"
 import { Button, buttonStyle } from "../../../src/Button.ts"
 import { Checkbox } from "../../../src/Checkbox.ts"
 import { FormField, Input } from "../../../src/FormControls.ts"
-import { Sheet } from "../../../src/Sheet.ts"
+import { Sheet, SheetPreview } from "../../../src/Sheet.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
@@ -43,6 +43,23 @@ const Message = UiSchema.TaggedEnum({
 
 const labels = ["Bug", "Feature", "Design", "Performance"]
 
+// the filters sheet's fields; `prefix` keeps the ids of the drawing apart from the real sheet's
+const FiltersBody = <M>(h: Html.H<M>, checked: ReadonlyArray<string>, prefix: string, onToggle: (label: string, checked: boolean) => M) =>
+	h.div.attrs(sx(styles.stack)).children(
+		FormField(h, { id: h.id(`${prefix}assignee`), label: "Assignee" }, (attrs) => Input(h).attrs({ ...attrs, placeholder: "Anyone" })),
+		h.div.attrs({ role: "group", "aria-labelledby": h.id(`${prefix}labels`), ...sx(styles.group) }).children(
+			h.p.attrs({ id: h.id(`${prefix}labels`), ...sx(styles.legend) }).children("Labels"),
+			...labels.map((label) =>
+				Checkbox(h, {
+					key: `${prefix}${label}`,
+					checked: checked.includes(label),
+					label,
+					onToggle: (on) => onToggle(label, on),
+				}),
+			),
+		),
+	)
+
 export const SheetSection = Html.component({
 	name: "SheetSection",
 	model: Schema.Struct({ open: Schema.NullOr(Which), labels: Schema.Array(Schema.String) }),
@@ -69,22 +86,7 @@ export const SheetSection = Html.component({
 						onRequestedOpen: Message.RequestedOpen({ which: "filters" }),
 						onRequestedClose: Message.RequestedClose({ which: "filters" }),
 						trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle())).children("Filters"),
-						children: [
-							h.div.attrs(sx(styles.stack)).children(
-								FormField(h, { id: h.id("assignee"), label: "Assignee" }, (attrs) => Input(h).attrs({ ...attrs, placeholder: "Anyone" })),
-								h.div.attrs({ role: "group", "aria-labelledby": h.id("labels"), ...sx(styles.group) }).children(
-									h.p.attrs({ id: h.id("labels"), ...sx(styles.legend) }).children("Labels"),
-									...labels.map((label) =>
-										Checkbox(h, {
-											key: label,
-											checked: model.labels.includes(label),
-											label,
-											onToggle: (checked) => Message.ToggledLabel({ label, checked }),
-										}),
-									),
-								),
-							),
-						],
+						children: [FiltersBody(h, model.labels, "", (label, checked) => Message.ToggledLabel({ label, checked }))],
 						footer: [
 							Button(h, { emphasis: "ghost" }).on("click", Message.RequestedClose({ which: "filters" })).children("Cancel"),
 							Button(h, { tone: "primary" }).on("click", Message.RequestedClose({ which: "filters" })).children("Apply filters"),
@@ -127,6 +129,16 @@ export const SheetSection = Html.component({
 						],
 					}),
 				),
+				// the filters sheet as it looks open; the buttons above open the real sheets
+				SheetPreview(h, {
+					title: "Filters",
+					description: "Narrow the issues on this board.",
+					children: [FiltersBody(h, model.labels, "preview-", (label, checked) => Message.ToggledLabel({ label, checked }))],
+					footer: [
+						Button(h, { emphasis: "ghost" }).children("Cancel"),
+						Button(h, { tone: "primary" }).children("Apply filters"),
+					],
+				}),
 			],
 		}),
 })
