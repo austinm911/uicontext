@@ -1,5 +1,6 @@
 import type { Html } from "@effect/ui/html"
-import type { View } from "@effect/ui"
+import { Subscription, type View } from "@effect/ui"
+import { Effect, Stream } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
@@ -101,3 +102,15 @@ export const StarterShell = <M, R>(h: Html.H<M>, options: {
 		),
 	),
 )
+
+/** When the sample data was written; a starter's clock starts here and moves to the real time. */
+export const sampleNow = "2026-11-30T13:45:00.000Z"
+
+/**
+ * The starter's clock. `update` stamps new messages and runs from `model.now`, so it stays pure;
+ * this subscription reads the real time and sends it in every 15 seconds.
+ */
+export const starterClock = <M>(ticked: (now: string) => M) =>
+	Subscription.make("starter-clock", null, () =>
+		Stream.tick("15 seconds").pipe(Stream.mapEffect(() => Effect.sync(() => ticked(new Date().toISOString())))),
+	)
