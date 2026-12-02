@@ -2,6 +2,7 @@ import { Schema } from "effect"
 import type { CanvasStepKind } from "../../../kit/Canvas.ts"
 import type { MapperDataType, MapperOperator } from "../../../kit/Mapper.ts"
 import type { StepPickerApp } from "../../../kit/StepPicker.ts"
+import { fresh, timeZone } from "../../shared/clock.ts"
 
 // The catalog: every app and built-in tool a step can use, what each event asks for, what it
 // returns, and the sample records a trigger finds. It's configuration the app owns; add your
@@ -77,8 +78,11 @@ const formOutputs: ReadonlyArray<OutputSpec> = [
 	{ path: "company", label: "Company", type: "text", sample: "Halcyon Health" },
 	{ path: "company_size", label: "Company size", type: "number", sample: "240" },
 	{ path: "message", label: "Message", type: "text", sample: "We’d like a demo for our care coordination team." },
-	{ path: "submitted_at", label: "Submitted at", type: "date", sample: "2026-11-30T13:40:00Z" },
+	{ path: "submitted_at", label: "Submitted at", type: "date", sample: fresh("2026-11-30T13:40:00Z") },
 ]
+
+/** "Nov 30": the day of a sample time, moved with the clock like the time itself. */
+const day = (iso: string) => new Date(fresh(iso)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone })
 
 export const apps: ReadonlyArray<AppSpec> = [
 	{
@@ -113,12 +117,12 @@ export const apps: ReadonlyArray<AppSpec> = [
 					{ id: "amount", label: "How long", kind: "text", required: true, type: "number", placeholder: "30" },
 					{ id: "unit", label: "Unit", kind: "select", required: true, options: [{ value: "minutes", label: "Minutes" }, { value: "hours", label: "Hours" }, { value: "days", label: "Days" }] },
 				],
-				outputs: [{ path: "resumed_at", label: "Resumed at", type: "date", sample: "2026-11-30T14:10:00Z" }],
+				outputs: [{ path: "resumed_at", label: "Resumed at", type: "date", sample: fresh("2026-11-30T14:10:00Z") }],
 			},
 			{
 				id: "until", label: "Delay until", kind: "action", description: "Waits until a date and time.", testNote: "Tests skip the wait.",
 				fields: [{ id: "until", label: "Until", kind: "text", required: true, type: "date", placeholder: "2026-12-01 09:00" }],
-				outputs: [{ path: "resumed_at", label: "Resumed at", type: "date", sample: "2026-12-01T09:00:00Z" }],
+				outputs: [{ path: "resumed_at", label: "Resumed at", type: "date", sample: fresh("2026-12-01T09:00:00Z") }],
 			},
 		],
 	},
@@ -222,9 +226,9 @@ export const apps: ReadonlyArray<AppSpec> = [
 			fields: [{ id: "form", label: "Form", kind: "select", required: true, options: [{ value: "inquiries", label: "Website inquiries" }, { value: "cancellation", label: "Cancellation survey" }, { value: "event", label: "Event sign-up" }] }],
 			outputs: formOutputs,
 			samples: [
-				{ id: "resp-118", label: "Iris Morrow, Halcyon Health", detail: "Nov 30 · “We’d like a demo for our care coordination team.”", values: Object.fromEntries(formOutputs.map((o) => [o.path, o.sample])) },
-				{ id: "resp-117", label: "Tomas Reyes, Northwind Freight", detail: "Nov 29 · No work email", values: { name: "Tomas Reyes", email: "tomas@reyes.example", work_email: "", company: "Northwind Freight", company_size: "38", message: "Pricing for 40 seats?", submitted_at: "2026-11-29T16:05:00Z" } },
-				{ id: "resp-116", label: "Ana Lindqvist, Brightline Studio", detail: "Nov 28", values: { name: "Ana Lindqvist", email: "ana@brightline.example", work_email: "ana@brightline.example", company: "Brightline Studio", company_size: "12", message: "Do you integrate with our calendar?", submitted_at: "2026-11-28T10:12:00Z" } },
+				{ id: "resp-118", label: "Iris Morrow, Halcyon Health", detail: `${day("2026-11-30T13:40:00Z")} · “We’d like a demo for our care coordination team.”`, values: Object.fromEntries(formOutputs.map((o) => [o.path, o.sample])) },
+				{ id: "resp-117", label: "Tomas Reyes, Northwind Freight", detail: `${day("2026-11-29T16:05:00Z")} · No work email`, values: { name: "Tomas Reyes", email: "tomas@reyes.example", work_email: "", company: "Northwind Freight", company_size: "38", message: "Pricing for 40 seats?", submitted_at: fresh("2026-11-29T16:05:00Z") } },
+				{ id: "resp-116", label: "Ana Lindqvist, Brightline Studio", detail: day("2026-11-28T10:12:00Z"), values: { name: "Ana Lindqvist", email: "ana@brightline.example", work_email: "ana@brightline.example", company: "Brightline Studio", company_size: "12", message: "Do you integrate with our calendar?", submitted_at: fresh("2026-11-28T10:12:00Z") } },
 			],
 		}],
 	},

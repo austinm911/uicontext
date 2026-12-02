@@ -1,10 +1,11 @@
 import { Command, Component, Router, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Html, HtmlKeyboard } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import * as Agent from "../../../../../agent/Agent.ts"
 import { Button } from "../../../../../Button.ts"
 import { FormField, Select, Textarea } from "../../../../../FormControls.ts"
+import { Kbd } from "../../../../../Kbd.ts"
 import { sx } from "../../../../../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../shared/Frame.ts"
@@ -61,6 +62,8 @@ const NewSessionAgent = Agent.contract({
 })
 
 const styles = stylex.create({
+	// the shortcut sits quietly inside the button, after its label
+	hint: { marginInlineStart: space.sm, opacity: 0.7 },
 	body: { display: "grid", alignContent: "start", gap: space.xl, width: "100%", maxWidth: 680, marginInline: "auto",
 		paddingBlock: space.xxl, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
 	card: { display: "grid", gap: space.xl, padding: space.xl, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
@@ -106,12 +109,15 @@ export const NewSessionPageNoDeps = Html.component({
 					.children(repositories.map((repo) => h.option.key(repo).attr("value", repo).children(repo)))),
 				FormField(h, { id: "new-session-task", label: "Task", ...(model.error === null ? {} : { error: model.error }) }, (attrs) =>
 					Textarea(h, { style: styles.task }).attrs({ ...attrs, placeholder: "Make retries reuse the delivery key…", autofocus: "" }).value(model.task)
-						.on("input", ({ value }) => NewSessionPageMessage.DraftedTask({ task: value }))),
+						.on("input", ({ value }) => NewSessionPageMessage.DraftedTask({ task: value }))
+						// ⌘↵ starts it from the task, as the button's hint says
+						.on("keydown", HtmlKeyboard.shortcuts([{ key: "Enter", mod: true, whileTyping: true, message: NewSessionPageMessage.SubmittedTask() }]), { preventDefault: true })),
 				h.div.attrs({ role: "group", "aria-label": "Suggestions", ...sx(styles.suggestions) }).children(suggestions.map((task) =>
 					h.button.key(task).attrs({ type: "button", ...sx(styles.suggestion) }).on("click", NewSessionPageMessage.PickedSuggestion({ task })).children(task))),
 				h.div.attrs(sx(styles.footer)).children(
 					h.a.attrs({ href: sessionsHref(), ...sx(styles.cancel) }).children("Cancel"),
-					Button(h, { tone: "primary", type: "submit" }).disabled(model.starting).children(model.starting ? "Starting…" : "Start session"),
+					Button(h, { tone: "primary", type: "submit" }).attrs({ "aria-keyshortcuts": "Meta+Enter Control+Enter" }).disabled(model.starting)
+						.children(model.starting ? "Starting…" : "Start session", !model.starting && Kbd(h, "mod+enter", { size: "sm", style: styles.hint })),
 				),
 			),
 		)),

@@ -1,12 +1,19 @@
-import { Clock, Context, Duration, Effect, Layer, Stream, SubscriptionRef } from "effect"
+import { Clock, Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
 import { SampleLatency, roundTrip } from "../../shared/sample.ts"
 import { engineer, failing, owner, type Session, SessionNotFound, SessionRefused } from "../domain/Session.ts"
-import { newPlan, previewFor, reminderFix, seedSessions } from "./seed.ts"
+import { newPlan, previewFor, reminderFix, seedSessions, taskEdit } from "./seed.ts"
 
 // Every read and write the coding agent makes goes through this service: your runner (a sandbox,
 // a CI worker, a hosted agent API) behind one interface. Sessions are live: `list` and `watch`
 // stream every change, so the timeline, plan and panes move as the agent works. To use your
 // backend, implement `Sessions` and point `SessionsLive` at your Layer.
+
+/** The agent restates the task as its plan, in one sentence, before it starts. */
+const planOf = (repo: string, title: string) => {
+	const { file, test } = taskEdit(repo, title)
+	const ask = title.charAt(0).toLowerCase() + title.slice(1)
+	return `I’ll ${ask} in ${file.path}, cover it in ${test.path}, and ask before I run the tests.`
+}
 
 export interface SessionsShape {
 	/** every session, newest first, and again after each change */
@@ -23,6 +30,8 @@ export interface SessionsShape {
 	readonly note: (note: { readonly id: string; readonly text: string }) => Effect.Effect<Session, SessionNotFound>
 	/** a person's edit to a file in the session's working copy */
 	readonly saveFile: (edit: { readonly id: string; readonly path: string; readonly value: string }) => Effect.Effect<Session, SessionRefused | SessionNotFound>
+	/** stops the agent where it is; a note picks the work back up */
+	readonly stop: (id: string) => Effect.Effect<Session, SessionRefused | SessionNotFound>
 	/** marks the session's pull request ready and asks for review */
 	readonly requestReview: (id: string) => Effect.Effect<Session, SessionRefused | SessionNotFound>
 }
@@ -50,25 +59,26 @@ export class Sessions extends Context.Service<Sessions, SessionsShape>()("coding
 		})
 		const say = (body: string, at: string, id: string) => ({ id, actor: engineer, at, body })
 		const tick = (session: Session, done: number) => session.plan.map((item, i) => ({ ...item, status: i < done ? "done" as const : i === done ? "in-progress" as const : "not-started" as const }))
-		const background = <A, E>(effect: Effect.Effect<A, E>) => Effect.asVoid(Effect.forkIn(Effect.ignore(effect), scope))
+		// each session's work in progress, so Stop can interrupt it
+		const working = new Map<string, Fiber.Fiber<void>>()
+		const background = <A, E>(effect: Effect.Effect<A, E>, id?: string) => Effect.flatMap(Effect.forkIn(Effect.asVoid(Effect.ignore(effect)), scope), (fiber) =>
+			Effect.sync(() => { if (id !== undefined) working.set(id, fiber) }))
 
-		/** After an approved gate: run it, run the tests, open a draft pull request, wait for review. */
+		/** After an approved gate: run the tests it asked for, open a draft pull request, wait for review. */
 		const finish = (id: string) => Effect.gen(function* () {
 			yield* pace
-			yield* change(id, (s) => ({
-				...s,
-				steps: s.steps.map((step) => (step.status === "waiting" || step.status === "running" ? { ...step, status: "succeeded" as const, duration: "2.6s" } : step)),
-				plan: tick(s, s.plan.length - 2),
-				terminal: [...s.terminal, { id: `run-${s.terminal.length}`, cwd: `~/work/${s.repo.split("/")[1]}`, command: s.gate?.command ?? "bun test", exitCode: 0, output: [{ text: "Done." }] }],
-			}))
-			yield* pace
-			yield* change(id, (s) => ({
-				...s,
-				tests: s.tests.length > 0 ? s.tests : [{ title: "Covers the new behavior", passed: true, detail: "The new test passes with the change." }, { title: "Existing suite", passed: true, detail: "Nothing else changed." }],
-				terminal: [...s.terminal, { id: `test-${s.terminal.length}`, cwd: `~/work/${s.repo.split("/")[1]}`, command: "bun test", exitCode: 0, output: [{ text: "✓ Covers the new behavior\n✓ Existing suite\n2 passed · 0 failed" }] }],
-				steps: [...s.steps, { id: `test-${s.steps.length}`, title: "Ran bun test", status: "succeeded" as const, duration: "1.9s", result: "2 passed · 0 failed" }],
-				plan: tick(s, s.plan.length - 1),
-			}))
+			yield* change(id, (s) => {
+				const tests = s.tests.length > 0 ? s.tests : [{ title: s.title, passed: true, detail: "The new test passes with the change." }, { title: "Existing suite", passed: true, detail: "Nothing else changed: 41 tests." }]
+				const summary = `${tests.filter((t) => t.passed).length} passed · ${tests.filter((t) => !t.passed).length} failed`
+				return {
+					...s,
+					tests,
+					steps: s.steps.map((step) => (step.status === "waiting" || step.status === "running" ? { ...step, status: "succeeded" as const, duration: "2.6s", result: summary } : step)),
+					plan: tick(s, s.plan.length - 1),
+					terminal: [...s.terminal, { id: `run-${s.terminal.length}`, cwd: `~/work/${s.repo.split("/")[1]}`, command: s.gate?.command ?? "bun test", exitCode: 0,
+						output: [{ text: `${tests.map((t) => `${t.passed ? "✓" : "✗"} ${t.title}`).join("\n")}\n\n${summary}` }] }],
+				}
+			})
 			yield* pace
 			yield* change(id, (s, at) => ({
 				...s,
@@ -86,24 +96,53 @@ export class Sessions extends Context.Service<Sessions, SessionsShape>()("coding
 		/** A new session's first steps: read, edit, then ask before running anything. */
 		const begin = (id: string) => Effect.gen(function* () {
 			yield* pace
-			yield* change(id, (s, at) => ({
-				...s,
-				plan: tick(s, 1),
-				steps: [...s.steps, { id: "read", title: "Read the code involved", status: "succeeded" as const, duration: "0.8s", result: "src/index.ts\nsrc/routes.ts" }],
-				messages: [...s.messages, say("I found where this lives. Making the change now.", at, "read")],
-			}))
+			yield* change(id, (s, at) => {
+				const { read } = taskEdit(s.repo, s.title)
+				return {
+					...s,
+					plan: tick(s, 1),
+					// what it read opens in the editor, unchanged, beside what it changes later
+					files: read.map((f) => ({ path: f.path, before: f.text, after: f.text })),
+					steps: [...s.steps, { id: "read", title: `Read ${read.length} ${read.length === 1 ? "file" : "files"}`, status: "succeeded" as const, duration: "0.8s", result: read.map((f) => f.path).join("\n") }],
+					messages: [...s.messages, say(`It lives in ${read[0]?.path ?? "the source"}. Making the change now.`, at, "read")],
+				}
+			})
 			yield* pace
-			yield* change(id, (s, at) => ({
+			yield* change(id, (s, at) => {
+				const { file, test } = taskEdit(s.repo, s.title)
+				return {
 				...s,
 				state: "waiting",
 				plan: tick(s, 2),
-				files: [...s.files, { path: "src/change.ts", before: null, after: `// ${s.title}\nexport const enabled = true\n` }],
-				changed: [...s.changed, "src/change.ts"],
-				steps: [...s.steps, { id: "edit", title: "Edited src/change.ts", status: "succeeded" as const, duration: "2.2s" },
+				files: [...s.files.filter((f) => f.path !== file.path), file, test],
+				changed: [...s.changed, file.path, test.path],
+				steps: [...s.steps, { id: "edit", title: `Edited ${file.path}`, status: "succeeded" as const, duration: "2.2s" },
+					{ id: "test-file", title: `Added ${test.path}`, status: "succeeded" as const, duration: "0.6s" },
 					{ id: "run", title: "Run bun test", status: "waiting" as const, input: "bun test" }],
 				gate: { id: `gate-${at}`, title: "Run the test suite", tool: "shell.run", command: "bun test", reason: "Runs the tests in the session’s sandbox.", state: "pending" },
-				messages: [...s.messages, say("The change is in. May I run the test suite?", at, "ask")],
-			}))
+				messages: [...s.messages, say("The change is in, with a test. May I run the test suite?", at, "ask")],
+				}
+			})
+		})
+
+		/** A request on a finished revision: the agent says what it'll do, revises, retests, and waits for review again. */
+		const revise = (id: string, text: string) => Effect.gen(function* () {
+			yield* pace
+			yield* change(id, (s) => ({ ...s, steps: [...s.steps, { id: `revise-${s.steps.length}`, title: "Revising the change", status: "running" as const, input: text }] }))
+			yield* pace
+			yield* change(id, (s, at) => {
+				const target = s.changed.find((path) => !path.startsWith("test/")) ?? s.changed[0]
+				const files = s.files.map((f) => (f.path === target ? { ...f, after: `${f.after.trimEnd()}\n\n// Revision ${s.revision + 1}: ${text.split("\n")[0]?.slice(0, 80) ?? ""}\n` } : f))
+				return {
+					...s, state: "review", revision: s.revision + 1, files,
+					steps: s.steps.map((step) => (step.status === "running" ? { ...step, status: "succeeded" as const, duration: "3.1s", ...(target === undefined ? {} : { result: `Edited ${target}` }) } : step)),
+					terminal: [...s.terminal, { id: `revise-${s.terminal.length}`, cwd: `~/work/${s.repo.split("/")[1]}`, command: "bun test", exitCode: 0,
+						output: [{ text: `${s.tests.map((t) => `✓ ${t.title}`).join("\n")}\n\n${s.tests.length} passed · 0 failed` }] }],
+					tests: s.tests.map((t) => ({ ...t, passed: true })),
+					pullRequest: s.pullRequest === null ? null : { ...s.pullRequest, review: s.pullRequest.review === "approved" ? "none" : s.pullRequest.review },
+					messages: [...s.messages, say(`Done in revision ${s.revision + 1}${target === undefined ? "" : `: ${target}`}. The tests still pass.`, at, `revised-${s.messages.length}`)],
+				}
+			})
 		})
 
 		return Sessions.of({
@@ -123,11 +162,11 @@ export class Sessions extends Context.Service<Sessions, SessionsShape>()("coding
 				const title = (text.split("\n")[0] ?? text).slice(0, 72)
 				const session: Session = {
 					id: `session-${n}`, title, repo, branch: `agent/session-${n}`, base: "main", revision: 0, state: "working", startedAt: at,
-					messages: [{ id: "task", actor: owner, at, body: text }, say("On it. I’ll read the code first.", at, "ack")],
+					messages: [{ id: "task", actor: owner, at, body: text }, say(planOf(repo, title), at, "ack")],
 					plan: newPlan(), steps: [], gate: null, files: [], changed: [], tests: [], terminal: [], pullRequest: null, preview: null,
 				}
 				yield* SubscriptionRef.update(ref, (all) => [session, ...all])
-				yield* background(begin(session.id))
+				yield* background(begin(session.id), session.id)
 				return session
 			})),
 			answerGate: ({ id, gate, approve }) => roundTrip(Effect.gen(function* () {
@@ -144,7 +183,7 @@ export class Sessions extends Context.Service<Sessions, SessionsShape>()("coding
 					...s, state: "working", gate: s.gate === null ? null : { ...s.gate, state: "approved", answeredAt: at },
 					steps: s.steps.map((step) => (step.status === "waiting" ? { ...step, status: "running" as const } : step)),
 				}))
-				yield* background(finish(id))
+				yield* background(finish(id), id)
 				return updated
 			})),
 			review: ({ id, revision, action }) => roundTrip(Effect.gen(function* () {
@@ -182,9 +221,27 @@ export class Sessions extends Context.Service<Sessions, SessionsShape>()("coding
 				}))
 				return fixing
 			})),
-			note: ({ id, text }) => roundTrip(change(id, (s, at) => ({
-				...s, messages: [...s.messages, { id: `note-${s.messages.length}`, actor: owner, at, body: text }],
-			}))),
+			note: ({ id, text }) => roundTrip(Effect.gen(function* () {
+				const session = yield* find(id)
+				// a note on a finished revision is a request: the agent revises; mid-work it's kept for later
+				const revising = (session.state === "review" || session.state === "stopped") && session.pullRequest !== null
+				const restarting = session.state === "stopped" && session.pullRequest === null
+				const updated = yield* change(id, (s, at) => ({
+					...s,
+					state: revising ? "fixing" : restarting ? "working" : s.state,
+					messages: [...s.messages, { id: `note-${s.messages.length}`, actor: owner, at, body: text },
+						say(revising ? "On it. I’ll make that change and run the tests again."
+							: restarting ? "Picking it back up from the start, with your note."
+							: s.state === "approved" ? "This revision is approved. Start a new session for further changes."
+							: "Noted. I’ll fold that in before I open the pull request.", at, `reply-${s.messages.length}`)],
+				}))
+				if (revising) yield* background(revise(id, text), id)
+				if (restarting) {
+					yield* change(id, (s) => ({ ...s, plan: newPlan(), steps: [], files: [], changed: [], tests: [], gate: null }))
+					yield* background(begin(id), id)
+				}
+				return updated
+			})),
 			saveFile: ({ id, path, value }) => roundTrip(Effect.gen(function* () {
 				const session = yield* find(id)
 				if (session.state === "approved") return yield* new SessionRefused({ reason: "This revision is approved. Start a new session to change it." })
@@ -193,6 +250,19 @@ export class Sessions extends Context.Service<Sessions, SessionsShape>()("coding
 					...s,
 					files: s.files.map((f) => (f.path === path ? { ...f, after: value } : f)),
 					changed: s.changed.includes(path) ? s.changed : [...s.changed, path],
+				}))
+			})),
+			stop: (id) => roundTrip(Effect.gen(function* () {
+				const session = yield* find(id)
+				if (session.state !== "working" && session.state !== "fixing") return yield* new SessionRefused({ reason: "The agent isn’t working on this right now." })
+				const fiber = working.get(id)
+				if (fiber !== undefined) yield* Fiber.interrupt(fiber)
+				working.delete(id)
+				return yield* change(id, (s, at) => ({
+					...s, state: "stopped",
+					steps: s.steps.map((step) => (step.status === "running" || step.status === "queued" ? { ...step, status: "stopped" as const } : step)),
+					plan: s.plan.map((item) => (item.status === "in-progress" ? { ...item, status: "not-started" as const } : item)),
+					messages: [...s.messages, say("Stopped. Nothing else runs until you send a note.", at, `stopped-${s.messages.length}`)],
 				}))
 			})),
 			requestReview: (id) => roundTrip(Effect.gen(function* () {

@@ -6,8 +6,10 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
 import { Empty, Skeleton } from "../../../kit/States.ts"
+import { formatDateTime } from "../../../kit/Status.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { since, timeZone } from "../../shared/clock.ts"
 import { frame, PageBar, TemplateIcon } from "../../shared/Frame.ts"
 import { statusLabel, type WorkflowSummary, WorkflowsTag } from "../domain/Workflow.ts"
 import { ListWorkflows } from "../queries/ListWorkflows.ts"
@@ -44,7 +46,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	item: { borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
 	name: { display: "grid", gap: space.xxs, minWidth: 0 },
-	title: { fontWeight: 600, fontSize: font.base },
+	// two lines at most, so a long name can't push the list apart
+	title: { fontWeight: 600, fontSize: font.base, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" },
 	hint: { color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	cell: { display: { default: "flex", [narrow]: "none" }, alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm, minWidth: 0 },
 	status: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
@@ -69,15 +72,11 @@ const WorkflowsPageAgent = Agent.contract({
 	actions: { ClickedNewWorkflow: { description: "Create a draft workflow and open its editor" } },
 })
 
-/** "Nov 30, 13:42", in UTC, from an ISO time. */
-const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-const when = (iso: string) => `${months[Number(iso.slice(5, 7)) - 1] ?? ""} ${Number(iso.slice(8, 10))}, ${iso.slice(11, 16)}`
-
-const Row = <M>(h: Html.H<M>, workflow: WorkflowSummary) =>
+const Row = <M>(h: Html.H<M>, workflow: WorkflowSummary, now: string) =>
 	h.li.key(workflow.id).attrs(sx(styles.item)).children(h.a.attrs({ href: workflowHref(workflow.id), ...sx(styles.row) }).children(
 		h.span.attrs(sx(styles.name)).children(
 			h.span.attrs(sx(styles.title)).children(workflow.title),
-			h.span.attrs(sx(styles.hint)).children(`${workflow.steps} ${workflow.steps === 1 ? "step" : "steps"}${workflow.problems > 0 ? ` · ${workflow.problems} need setup` : ""} · ${workflow.apps.join(", ")}`),
+			h.span.attrs(sx(styles.hint)).children(`${workflow.steps} ${workflow.steps === 1 ? "step" : "steps"}${workflow.problems > 0 ? ` · ${workflow.problems} ${workflow.problems === 1 ? "needs" : "need"} setup` : ""} · ${workflow.apps.join(", ")}`),
 		),
 		h.span.attrs(sx(styles.status)).children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, workflow.status === "on" && styles.on, workflow.status === "draft" && styles.draft) }),
@@ -85,12 +84,15 @@ const Row = <M>(h: Html.H<M>, workflow: WorkflowSummary) =>
 		),
 		h.span.attrs(sx(styles.cell)).children(`${workflow.runs} ${workflow.runs === 1 ? "run" : "runs"}`),
 		h.span.attrs(sx(styles.cell, workflow.lastRun?.status === "failed" && styles.failed)).children(
-			workflow.lastRun === null ? "Never run" : `${workflow.lastRun.status === "failed" ? "Failed" : "Ran"} ${when(workflow.lastRun.startedAt)}`,
+			workflow.lastRun === null ? "Never run" : h.span.children(`${workflow.lastRun.status === "failed" ? "Failed" : "Ran"} `,
+				h.time.attrs({ datetime: workflow.lastRun.startedAt, title: formatDateTime(workflow.lastRun.startedAt, { timeZone }) }).children(since(workflow.lastRun.startedAt, now))),
 		),
 	))
 
 export const WorkflowsPageNoDeps = Html.component({
 	name: "WorkflowsPage",
+	/** the app's clock, for "2 minutes ago" */
+	props: Schema.Struct({ now: Schema.String }),
 	model: WorkflowsPageModel,
 	message: WorkflowsPageMessage,
 	queries: { workflows: { query: ListWorkflows, args: () => ({}) } },
@@ -117,10 +119,12 @@ export const WorkflowsPageNoDeps = Html.component({
 				),
 				AsyncResult.isSuccess(result)
 					? result.value.length === 0
-						? Empty(h, { title: "No workflows yet", hint: "Create one to connect a trigger to the steps that follow it." })
+						? Empty(h, { title: "No workflows yet", hint: "Create one to connect a trigger to the steps that follow it.",
+							actions: [Button(h, { tone: "primary", size: "sm" }).attrs({ disabled: creating ? "" : undefined })
+								.on("click", WorkflowsPageMessage.ClickedNewWorkflow()).children("New workflow")] })
 						: h.div.children(
 							h.div.attrs({ "aria-hidden": "true", ...sx(styles.head) }).children(h.span.children("Workflow"), h.span.children("Status"), h.span.children("Runs"), h.span.children("Last run")),
-							h.ul.attrs({ "aria-label": "Workflows", ...sx(styles.list) }).children(result.value.map((workflow) => Row(h, workflow))),
+							h.ul.attrs({ "aria-label": "Workflows", ...sx(styles.list) }).children(result.value.map((workflow) => Row(h, workflow, h.props.now))),
 						)
 					: Skeleton(h, { label: "Loading workflows", shape: "rows", count: 3 }),
 			)),

@@ -3,10 +3,9 @@ import { Html } from "@effect/ui/html"
 import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { AgentConfirm } from "../../agent/AgentConfirm.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
-import { clock, sampleNow } from "../shared/clock.ts"
+import { clock, clockStart, timeZone } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
 import { me, SessionNotFound, SessionRefused, stateDot } from "./domain/Session.ts"
@@ -76,9 +75,6 @@ const CodingAgentProps = Schema.Struct({ route: Schema.optional(CodingAgentRoute
 const CodingAgentModel = Schema.Struct({ route: CodingAgentRoute, now: Schema.String, error: Schema.NullOr(Schema.String) })
 type CodingAgentModel = typeof CodingAgentModel.Type
 
-/** The time zone times show in. With sign-in, this comes from the person's settings. */
-const timeZone = "America/Los_Angeles"
-
 const FollowLinks = followLinks("CodingAgent/FollowLinks", CodingAgentRoute, (href) => CodingAgentMessage.FollowedLink({ href }))
 
 const CodingAgentContract = Agent.contract({
@@ -110,7 +106,7 @@ export const CodingAgentNoDeps = Html.component({
 	message: CodingAgentMessage,
 	queries: { sessions: { query: ListSessions, args: () => ({}) } },
 }).make({
-	init: ($) => ({ route: $.props.route ?? CodingAgentRoute.Sessions(), now: sampleNow, error: null }),
+	init: ($) => ({ route: $.props.route ?? CodingAgentRoute.Sessions(), now: clockStart, error: null }),
 	subscriptions: ($) => [
 		Router.subscription(CodingAgentRoute, $.model.route, (route) => CodingAgentMessage.ChangedRoute({ route })),
 		clock((now) => CodingAgentMessage.Ticked({ now })),
@@ -155,7 +151,6 @@ export const CodingAgentNoDeps = Html.component({
 					})),
 				}),
 			}),
-			AgentConfirm(h, {}),
 		)
 	},
 })

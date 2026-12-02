@@ -1,21 +1,19 @@
-import { Router } from "@effect/ui"
-import { BrowserHost } from "@effect/ui/html"
-import { Effect, Layer } from "effect"
-import * as AgentApp from "../../agent/AgentApp.ts"
+import { createApp } from "../../app/createApp.ts"
 import { allow, tasks } from "./agent.ts"
 import { CodingAgentApp } from "./App.ts"
 import { CodingAgentRoute } from "./routes.ts"
 
-// The browser entry: mount the app on the browser's Router, with the agent tools. Import this from
-// your page's script and give the element a height, such as `#app { height: 100dvh }`. Platform
-// Layers only: the app provides its own services.
-const root = document.getElementById("app")
-if (root === null) throw new Error("The coding agent mounts in an element with the id app.")
-
-const Main = AgentApp.platform(BrowserHost.mount(CodingAgentApp, Router.props(CodingAgentRoute), root), {
+// The browser entry: the coding agent on the browser's Router, with the agent tools and the dialog a
+// person answers before an agent takes a consequential step. Import this from your page's script and
+// give the element a height, such as `#app { height: 100dvh }`. Sign-in is off: pass `auth` (its
+// routes and words) once your backend has sessions, and every page waits behind it.
+export const app = createApp({
+	name: "CodingAgentRoot",
 	routes: CodingAgentRoute,
-	allow,
-	tasks,
+	auth: false,
+	agent: { allow, tasks },
+	title: (title) => `${title} · Workbench`,
+	page: (h, { route }) => CodingAgentApp(h, { key: "app", props: { route } }),
 })
 
-Layer.launch(Main).pipe(Effect.runFork)
+app.run()

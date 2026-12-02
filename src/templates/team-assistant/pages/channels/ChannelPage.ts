@@ -13,6 +13,7 @@ import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { ThreadPane } from "../../../../kit/ThreadPane.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
+import { since } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { type AssistantSettings, type ChannelDetail, me, members, MessagesTag, scout, workingLabel } from "../../domain/Team.ts"
 import { GetChannel } from "../../queries/GetChannel.ts"
@@ -123,6 +124,9 @@ const ChannelPageModel = Schema.Struct({
 	sent: Schema.Number,
 })
 type ChannelPageModel = typeof ChannelPageModel.Type
+/** How long Scout's request waits for an answer: a day from when it asked. */
+const approvalWindow = 24 * 60 * 60 * 1000
+
 const ChannelPageProps = Schema.Struct({ channel: Schema.String, thread: Schema.NullOr(Schema.String), now: Schema.String })
 type ChannelPageProps = typeof ChannelPageProps.Type
 
@@ -278,6 +282,17 @@ export const ChannelPageNoDeps = Html.component({
 		].filter((m) => !model.dismissed.includes(m.id)).map(apply)
 		const running = working?.status === "running"
 		const approvals = detail?.approvals ?? []
+		// Scout's approval sits in the timeline or the thread, in the message that asks for it
+		const approvalIn = (m: ChannelMessage) => {
+			const approval = approvals.find((a) => a.message === m.id)
+			return approval === undefined ? undefined : Approval(h, {
+				key: approval.id,
+				props: { ...approval, actor: scout, can: model.answering ? [] : ["answer"],
+					whoMayAnswer: model.answering ? "Recording your decision…" : undefined,
+					expires: approval.state._tag === "Pending" ? `Expires ${since(new Date(Date.parse(m.at) + approvalWindow).toISOString(), now)}` : undefined },
+				onEmit: { Chose: ({ choice }) => ChannelPageMessage.ChoseApproval({ message: approval.message, digest: approval.digest, choice }) },
+			})
+		}
 		const threadResult = h.queries.thread
 		const parent = thread === null ? undefined : messages.find((m) => m.id === thread)
 			?? (AsyncResult.isSuccess(threadResult) ? threadResult.value.parent : undefined)
@@ -307,17 +322,7 @@ export const ChannelPageNoDeps = Html.component({
 							key: id,
 							props: { label: `#${name}`, agentId: `team-assistant-channel:${id}`, messages, me: me.id, now, typing: running ? [scout] : [] },
 							onEmit: channelEvents,
-							// Scout's approval sits in the timeline, in the message that asks for it
-							renderBody: (m) => {
-								const approval = approvals.find((a) => a.message === m.id)
-								return approval === undefined ? undefined : Approval(h, {
-									key: approval.id,
-									props: { ...approval, actor: scout, can: model.answering ? [] : ["answer"],
-										whoMayAnswer: model.answering ? "Recording your decision…" : undefined,
-										expires: approval.state._tag === "Pending" ? "Expires in 30 min" : undefined },
-									onEmit: { Chose: ({ choice }) => ChannelPageMessage.ChoseApproval({ message: approval.message, digest: approval.digest, choice }) },
-								})
-							},
+							renderBody: approvalIn,
 						}),
 						h.div.attrs(sx(styles.composer)).children(
 							model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
@@ -349,6 +354,7 @@ export const ChannelPageNoDeps = Html.component({
 									key: `thread:${parent.id}`,
 									props: { label: "Thread", agentId: `team-assistant-thread:${parent.id}`, messages: threadMessages, me: me.id, now, thread: true },
 									onEmit: channelEvents,
+									renderBody: approvalIn,
 								}),
 							composer: thread !== null && Composer(h, {
 								key: `reply:${thread}`,

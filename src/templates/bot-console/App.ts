@@ -3,10 +3,9 @@ import { Html } from "@effect/ui/html"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { AgentConfirm } from "../../agent/AgentConfirm.ts"
 import { Empty, Skeleton } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
-import { clock, sampleNow } from "../shared/clock.ts"
+import { clock, clockStart } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
 import { BotList } from "./components/BotList.ts"
@@ -84,7 +83,7 @@ export const BotConsoleNoDeps = Html.component({
 	queries: { bots: { query: ListBots, args: () => ({}) } },
 	restore: (model) => ({ ...model, starring: null }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? BotConsoleRoute.Home(), now: sampleNow, starring: null }),
+	init: ($) => ({ route: $.props.route ?? BotConsoleRoute.Home(), now: clockStart, starring: null }),
 	subscriptions: ($) => [
 		Router.subscription(BotConsoleRoute, $.model.route, (route) => BotConsoleMessage.ChangedRoute({ route })),
 		clock((now) => BotConsoleMessage.Ticked({ now })),
@@ -147,7 +146,6 @@ export const BotConsoleNoDeps = Html.component({
 				}],
 				main: main(),
 			}),
-			AgentConfirm(h, {}),
 		)
 	},
 })

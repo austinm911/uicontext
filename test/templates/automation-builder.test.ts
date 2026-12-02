@@ -61,6 +61,9 @@ describe("workflow builder: sample Workflows service", () => {
 			const failedSteps = (yield* workflows.run("lead-intake", failed!.id))!.steps
 			expect(failedSteps.map((s) => [s.id, s.status])).toEqual([["form", "succeeded"], ["has-email", "succeeded"], ["size", "succeeded"], ["reply", "failed"], ["log", "skipped"]])
 			expect(failedSteps.find((s) => s.id === "reply")?.fix?.label).toBe("Reconnect Mail")
+			// the failed step still shows what it was given, so its input can be checked
+			expect(JSON.parse(failedSteps.find((s) => s.id === "reply")?.input ?? "{}")).toMatchObject({ To: "tomas@reyes.example" })
+			expect(failed?.cost).toEqual({ value: 1, unit: "task" })
 			const passedSteps = (yield* workflows.run("lead-intake", passed!.id))!.steps
 			expect(passedSteps.map((s) => s.id)).toEqual(["form", "has-email", "size", "contact", "notify", "log"])
 			expect(passed?.status).toBe("succeeded")
@@ -117,6 +120,23 @@ describe("workflow builder: sample Workflows service", () => {
 			expect(yield* email()).toBe("{{form.work_email}}")
 			yield* workflows.answer("lead-intake", "undo", ["work-email"])
 			expect(yield* email()).toBe("{{form.email}}")
+		})))
+
+	it("turns a request that names an app step into a proposal to add it, on the path it points at", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			yield* workflows.ask("lead-intake", { text: "Also add a Task Board task for big companies", mode: "build", at })
+			const { changes, messages } = yield* workflows.assistant("lead-intake")
+			const added = changes.at(-1)!
+			expect(added).toMatchObject({ title: "Add “Create task” in Task Board", status: "proposed", target: { label: "Path · Large company" } })
+			expect(messages.at(-1)?.body).toContain("Large company")
+			const big = () => Effect.map(workflows.get("lead-intake"), (w) => findStep(w.steps, "size")!.paths[0]!.steps.map((s) => s.app))
+			yield* workflows.answer("lead-intake", "accept", [added.id])
+			expect(yield* big()).toEqual(["crm", "chat", "tasks"])
+			yield* workflows.answer("lead-intake", "undo", [added.id])
+			expect(yield* big()).toEqual(["crm", "chat"])
+			yield* workflows.ask("lead-intake", { text: "make it nicer", mode: "build", at })
+			expect((yield* workflows.assistant("lead-intake")).messages.at(-1)?.body).toContain("The proposals below")
 		})))
 
 	it("creates a draft with an empty trigger", () =>

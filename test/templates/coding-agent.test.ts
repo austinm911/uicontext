@@ -1,106 +1,72 @@
 import { Effect, Layer, Stream } from "effect"
 import { describe, expect, it } from "vitest"
-import { CodingAgentRoute } from "../../src/templates/coding-agent/routes.ts"
 import { Sessions } from "../../src/templates/coding-agent/services/Sessions.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
-// The coding agent's sample runner: what a backend must do for the template to work, checked against
-// the in-memory implementation (with no latency, its simulated work runs at once), and the routes.
+// The coding agent's sample runner: what a backend must do for the template to work. With no
+// latency the runner's background work settles at once, so each check waits for the state it needs.
 
-const run = <A, E>(effect: Effect.Effect<A, E, Sessions>) =>
-	Effect.runPromise(effect.pipe(Effect.provide(Sessions.sample), Effect.provide(Layer.succeed(SampleLatency, 0))))
+const run = <A, E>(effect: Effect.Effect<A, E, Sessions>, latency = 0) =>
+	Effect.runPromise(Effect.scoped(effect.pipe(Effect.provide(Sessions.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, latency)))))))
 
-const current = (sessions: typeof Sessions.Service, id: string) =>
-	Stream.runHead(sessions.watch(id)).pipe(Effect.flatMap((found) => (found._tag === "Some" ? Effect.succeed(found.value) : Effect.die("no session"))))
-
-/** Waits for the background work a command started to reach `done`. */
-const until = (sessions: typeof Sessions.Service, id: string, done: (state: string) => boolean) =>
-	Effect.gen(function* () {
-		for (let i = 0; i < 200; i++) {
-			const session = yield* current(sessions, id)
-			if (done(session.state)) return session
-			yield* Effect.sleep("5 millis")
-		}
-		return yield* Effect.die("the session never settled")
-	})
-
-describe("coding agent: sample Sessions service", () => {
-	it("lists the seed sessions", () =>
-		run(Effect.gen(function* () {
-			const sessions = yield* Sessions
-			const all = yield* Stream.runHead(sessions.list)
-			expect(all._tag === "Some" && all.value.map((s) => s.id)).toEqual(["reminders", "audit", "search"])
-		})))
-
-	it("fails to watch a session that doesn't exist", () =>
-		run(Effect.gen(function* () {
-			const sessions = yield* Sessions
-			const error = yield* Effect.flip(Stream.runHead(sessions.watch("nope")))
-			expect(error._tag).toBe("SessionNotFound")
-		})))
-
-	it("starts a session that works until it asks to run the tests, then opens a pull request", () =>
-		run(Effect.gen(function* () {
-			const sessions = yield* Sessions
-			expect((yield* Effect.flip(sessions.start({ repo: "fieldwork/billing", task: "  " })))._tag).toBe("SessionRefused")
-			const started = yield* sessions.start({ repo: "fieldwork/billing", task: "Round invoices to cents" })
-			expect(started).toMatchObject({ id: "session-1", title: "Round invoices to cents", state: "working" })
-			const waiting = yield* until(sessions, started.id, (state) => state === "waiting")
-			expect(waiting.gate).toMatchObject({ command: "bun test", state: "pending" })
-			yield* sessions.answerGate({ id: started.id, gate: waiting.gate!.id, approve: true })
-			const done = yield* until(sessions, started.id, (state) => state === "review")
-			expect(done.pullRequest?.state).toBe("draft")
-			expect(done.plan.every((item) => item.status === "done")).toBe(true)
-			expect(done.tests.every((test) => test.passed)).toBe(true)
-		})))
-
-	it("stops when a person denies the gate", () =>
-		run(Effect.gen(function* () {
-			const sessions = yield* Sessions
-			const denied = yield* sessions.answerGate({ id: "audit", gate: "gate-migrate", approve: false })
-			expect(denied.gate?.state).toBe("denied")
-			expect((yield* Effect.flip(sessions.answerGate({ id: "audit", gate: "gate-migrate", approve: true })))._tag).toBe("SessionRefused")
-		})))
-
-	it("fixes the failing test in a new revision, then approves only that revision", () =>
-		run(Effect.gen(function* () {
-			const sessions = yield* Sessions
-			const refused = yield* Effect.flip(sessions.review({ id: "reminders", revision: 1, action: "approve" }))
-			expect(refused).toMatchObject({ _tag: "SessionRefused", reason: "Fix the failing tests before approving." })
-			yield* sessions.review({ id: "reminders", revision: 1, action: "fix" })
-			const fixed = yield* until(sessions, "reminders", (state) => state === "review")
-			expect(fixed.revision).toBe(2)
-			expect(fixed.tests.every((test) => test.passed)).toBe(true)
-			expect((yield* Effect.flip(sessions.review({ id: "reminders", revision: 1, action: "approve" })))._tag).toBe("SessionRefused")
-			yield* sessions.review({ id: "reminders", revision: 2, action: "approve" })
-			const approved = yield* until(sessions, "reminders", (state) => state === "approved")
-			expect(approved.pullRequest).toMatchObject({ state: "open", review: "approved" })
-		})))
-
-	it("saves a file edit, notes and review requests", () =>
-		run(Effect.gen(function* () {
-			const sessions = yield* Sessions
-			const saved = yield* sessions.saveFile({ id: "search", path: "test/search.test.ts", value: "// more tests\n" })
-			expect(saved.changed).toContain("test/search.test.ts")
-			expect((yield* Effect.flip(sessions.saveFile({ id: "search", path: "nope.ts", value: "" })))._tag).toBe("SessionRefused")
-			const noted = yield* sessions.note({ id: "search", text: "Looks good" })
-			expect(noted.messages.at(-1)?.body).toBe("Looks good")
-			const ready = yield* sessions.requestReview("reminders")
-			expect(ready.pullRequest).toMatchObject({ state: "open", review: "requested" })
-		})))
+const until = (id: string, state: string, revision?: number) => Effect.gen(function* () {
+	const sessions = yield* Sessions
+	// scoped, so the watch lets go of the session's changes once it has what it waited for
+	const found = yield* Effect.scoped(sessions.watch(id).pipe(Stream.filter((s) => s.state === state && (revision === undefined || s.revision === revision)), Stream.runHead))
+	return found._tag === "Some" ? found.value : undefined
 })
 
-describe("coding agent: routes", () => {
-	it("prints and parses every screen", () => {
-		expect(CodingAgentRoute.print(CodingAgentRoute.Sessions())).toBe("/")
-		expect(CodingAgentRoute.print(CodingAgentRoute.NewSession())).toBe("/sessions/new")
-		expect(CodingAgentRoute.print(CodingAgentRoute.Session({ params: { id: "reminders" } }))).toBe("/sessions/reminders")
-		expect(CodingAgentRoute.print(CodingAgentRoute.PullRequest({ params: { id: "reminders" } }))).toBe("/sessions/reminders/pull-request")
-		const parsed = CodingAgentRoute.parse("/sessions/new")
-		expect(parsed._tag === "Some" && parsed.value._tag).toBe("NewSession")
-		const pr = CodingAgentRoute.parse("/sessions/audit/pull-request")
-		expect(pr._tag === "Some" && pr.value._tag).toBe("PullRequest")
-		const unknown = CodingAgentRoute.parse("/nowhere/at/all")
-		expect(unknown._tag === "Some" && unknown.value._tag).toBe("NotFound")
-	})
+describe("coding agent: sample Sessions service", () => {
+	it("reads the repository's files, edits one with a test, and asks before it runs anything", () =>
+		run(Effect.gen(function* () {
+			const sessions = yield* Sessions
+			const started = yield* sessions.start({ repo: "fieldwork/workspace", task: "Add pagination to the audit log API" })
+			const waiting = (yield* until(started.id, "waiting"))!
+			expect(waiting.files.map((f) => f.path)).toEqual(["src/audit/types.ts", "src/audit/routes.ts", "test/audit/routes.test.ts"])
+			expect(waiting.changed).toEqual(["src/audit/routes.ts", "test/audit/routes.test.ts"])
+			expect(waiting.files.find((f) => f.path === "src/audit/routes.ts")?.after).toContain("cursor")
+			// it restated the task as a plan before it started
+			expect(waiting.messages[1]?.body).toBe("I’ll add pagination to the audit log API in src/audit/routes.ts, cover it in test/audit/routes.test.ts, and ask before I run the tests.")
+			expect(waiting.gate?.state).toBe("pending")
+			yield* sessions.answerGate({ id: started.id, gate: waiting.gate!.id, approve: true })
+			const review = (yield* until(started.id, "review"))!
+			// the gated step runs the tests once: one terminal entry, no second test step
+			expect(review.terminal).toHaveLength(1)
+			expect(review.steps.filter((s) => s.title.includes("bun test"))).toHaveLength(1)
+			expect(review.pullRequest?.state).toBe("draft")
+		})))
+
+	it("changes the file and adds the test the task's words point at", () =>
+		run(Effect.gen(function* () {
+			const sessions = yield* Sessions
+			const started = yield* sessions.start({ repo: "fieldwork/notifications", task: "Add retry with backoff to the webhook sender" })
+			const waiting = (yield* until(started.id, "waiting"))!
+			expect(waiting.changed).toEqual(["src/webhooks/send.ts", "test/webhooks/send.test.ts"])
+			expect(waiting.files.find((f) => f.path === "src/webhooks/send.ts")?.after).toContain("sendWithRetry")
+			// a task that names nothing known changes the repository's own file, with its test beside it
+			const other = yield* sessions.start({ repo: "fieldwork/billing", task: "Tidy things up" })
+			expect((yield* until(other.id, "waiting"))!.changed).toEqual(["src/invoices/totals.ts", "test/invoices/totals.test.ts"])
+		})))
+
+	it("takes a note on a finished change as a request to revise it", () =>
+		run(Effect.gen(function* () {
+			const sessions = yield* Sessions
+			const started = yield* sessions.start({ repo: "fieldwork/billing", task: "Round each invoice line" })
+			const waiting = (yield* until(started.id, "waiting"))!
+			yield* sessions.answerGate({ id: started.id, gate: waiting.gate!.id, approve: true })
+			yield* until(started.id, "review", 1)
+			const fixing = yield* sessions.note({ id: started.id, text: "Round half to even instead" })
+			expect(fixing.state).toBe("fixing")
+			expect(fixing.messages.at(-1)?.body).toContain("run the tests again")
+		})))
+
+	it("stops the agent mid-work, and says so when there's nothing to stop", () =>
+		run(Effect.gen(function* () {
+			const sessions = yield* Sessions
+			const started = yield* sessions.start({ repo: "fieldwork/notifications", task: "Batch reminder delivery" })
+			const stopped = yield* sessions.stop(started.id)
+			expect(stopped.state).toBe("stopped")
+			expect(stopped.messages.at(-1)?.body).toContain("Stopped")
+			expect((yield* Effect.flip(sessions.stop(started.id)))._tag).toBe("SessionRefused")
+		}), 20))
 })

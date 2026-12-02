@@ -8910,6 +8910,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AppTheme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
@@ -8985,11 +8990,6 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
-          "path": "src/agent/AgentApp.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/agent/AgentApp.ts"
-        },
-        {
           "path": "src/agent/AgentConfirm.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/AgentConfirm.ts"
@@ -9003,6 +9003,21 @@
           "path": "src/agent/WebMcp.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/WebMcp.ts"
+        },
+        {
+          "path": "src/app/AuthGate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/AuthGate.ts"
+        },
+        {
+          "path": "src/app/Connection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/Connection.ts"
+        },
+        {
+          "path": "src/app/createApp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/createApp.ts"
         },
         {
           "path": "src/blocks/AssistantPanel.ts",
@@ -9103,6 +9118,11 @@
           "path": "src/kit/Runs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Runs.ts"
+        },
+        {
+          "path": "src/kit/Session.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Session.ts"
         },
         {
           "path": "src/kit/States.ts",
@@ -9263,6 +9283,11 @@
           "path": "src/themes.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/themes.stylex.ts"
+        },
+        {
+          "path": "src/tokenValues.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokenValues.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -9704,9 +9729,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AppTheme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Controls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Controls.ts"
         },
         {
           "path": "src/CopyButton.ts",
@@ -9744,11 +9779,6 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
-          "path": "src/agent/AgentApp.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/agent/AgentApp.ts"
-        },
-        {
           "path": "src/agent/AgentConfirm.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/AgentConfirm.ts"
@@ -9762,6 +9792,21 @@
           "path": "src/agent/WebMcp.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/WebMcp.ts"
+        },
+        {
+          "path": "src/app/AuthGate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/AuthGate.ts"
+        },
+        {
+          "path": "src/app/Connection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/Connection.ts"
+        },
+        {
+          "path": "src/app/createApp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/createApp.ts"
         },
         {
           "path": "src/button.stylex.ts",
@@ -9842,6 +9887,11 @@
           "path": "src/kit/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/kit/Session.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Session.ts"
         },
         {
           "path": "src/kit/Shell.ts",
@@ -9982,6 +10032,11 @@
           "path": "src/themes.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/themes.stylex.ts"
+        },
+        {
+          "path": "src/tokenValues.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokenValues.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -10328,9 +10383,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AppTheme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Controls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Controls.ts"
         },
         {
           "path": "src/CopyButton.ts",
@@ -10383,11 +10448,6 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
-          "path": "src/agent/AgentApp.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/agent/AgentApp.ts"
-        },
-        {
           "path": "src/agent/AgentConfirm.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/AgentConfirm.ts"
@@ -10401,6 +10461,21 @@
           "path": "src/agent/WebMcp.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/WebMcp.ts"
+        },
+        {
+          "path": "src/app/AuthGate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/AuthGate.ts"
+        },
+        {
+          "path": "src/app/Connection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/Connection.ts"
+        },
+        {
+          "path": "src/app/createApp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/createApp.ts"
         },
         {
           "path": "src/button.stylex.ts",
@@ -10481,6 +10556,11 @@
           "path": "src/kit/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/kit/Session.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Session.ts"
         },
         {
           "path": "src/kit/States.ts",
@@ -10598,6 +10678,11 @@
           "target": "~/src/ui/uicontext/components/themes.stylex.ts"
         },
         {
+          "path": "src/tokenValues.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokenValues.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -10628,6 +10713,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AppTheme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AppTheme.ts"
         },
         {
           "path": "src/Button.ts",
@@ -10675,11 +10765,6 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
-          "path": "src/agent/AgentApp.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/agent/AgentApp.ts"
-        },
-        {
           "path": "src/agent/AgentConfirm.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/AgentConfirm.ts"
@@ -10693,6 +10778,21 @@
           "path": "src/agent/WebMcp.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/WebMcp.ts"
+        },
+        {
+          "path": "src/app/AuthGate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/AuthGate.ts"
+        },
+        {
+          "path": "src/app/Connection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/Connection.ts"
+        },
+        {
+          "path": "src/app/createApp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/createApp.ts"
         },
         {
           "path": "src/button.stylex.ts",
@@ -10763,6 +10863,11 @@
           "path": "src/kit/Routine.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Routine.ts"
+        },
+        {
+          "path": "src/kit/Session.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Session.ts"
         },
         {
           "path": "src/kit/SettingList.ts",
@@ -10943,6 +11048,11 @@
           "path": "src/themes.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/themes.stylex.ts"
+        },
+        {
+          "path": "src/tokenValues.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokenValues.ts"
         },
         {
           "path": "src/tokens.stylex.ts",

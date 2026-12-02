@@ -39,7 +39,7 @@ describe("team assistant template", () => {
 
 	it("asks Scout and streams its answer into the channel", async () => {
 		const root = start(TeamAssistantRoute.Channel({ params: { channel: "general" } }))
-		await until(() => text(root).includes("Standup moves to 10:15"), "general loads")
+		await until(() => text(root).includes("Standup moves 15 minutes later"), "general loads")
 		const field = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message #general"]')
 		await userEvent.type(field, "@Scout summarize this channel")
 		await userEvent.keyboard("{Escape}{Enter}")
