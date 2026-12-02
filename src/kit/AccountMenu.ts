@@ -133,6 +133,7 @@ const AccountMenuAgent = Agent.contract({
 })
 
 const styles = stylex.create({
+	root: { minInlineSize: 0 },
 	trigger: {
 		display: "flex",
 		alignItems: "center",
@@ -302,7 +303,7 @@ export const AccountMenu = Html.component({
 		})
 		const workspaces = (props.workspaces ?? []).length > 0 ? workspacesOf(props) : []
 		const items = props.items ?? []
-		return h.div.children(
+		return h.div.attrs(sx(styles.root)).children(
 			h.button
 				.ref(Trigger)
 				.attrs({
