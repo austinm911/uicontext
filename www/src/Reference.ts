@@ -22,30 +22,35 @@ const Table = <M>(h: Html.H<M>, caption: string, head: ReadonlyArray<string>, ro
 		),
 	)
 
-const PropRows = <M>(h: Html.H<M>, rows: ReadonlyArray<ApiRow>) =>
+/** A cell that names its column, so a phone can show each row as a labeled card. */
+const Cell = <M>(h: Html.H<M>, label: string) => h.td.attr("data-label", label)
+
+const PropRows = <M>(h: Html.H<M>, rows: ReadonlyArray<ApiRow>, defaults: boolean) =>
 	rows.map((row) =>
 		h.tr.key(row.name).children(
-			h.td.children(h.code.attr("class", "api-name").children(row.name), row.required ? h.span.attr("class", "api-required").children("required") : null),
-			h.td.children(h.code.attr("class", "type-chip").children(row.type)),
-			h.td.children(row.default === null ? h.span.attr("class", "api-none").children("—") : h.code.attr("class", "type-chip type-chip--plain").children(row.default)),
-			h.td.children(row.description === "" ? h.span.attr("class", "api-none").children("—") : Prose(h, row.description)),
+			Cell(h, "Name").children(h.code.attr("class", "api-name").children(row.name), row.required ? h.span.attr("class", "api-required").children("required") : null),
+			Cell(h, "Type").children(h.code.attr("class", "type-chip").children(row.type)),
+			defaults ? Cell(h, "Default").attrs({ "data-empty": row.default === null ? "" : undefined }).children(row.default === null ? h.span.attr("class", "api-none").children("—") : h.code.attr("class", "type-chip type-chip--plain").children(row.default)) : null,
+			Cell(h, "Description").attrs({ "data-empty": row.description === "" ? "" : undefined }).children(row.description === "" ? h.span.attr("class", "api-none").children("—") : Prose(h, row.description)),
 		),
 	)
 
-const Entry = <M>(h: Html.H<M>, entry: ApiEntry, single: boolean): View.Content<M> =>
-	h.div.key(entry.name).attr("class", "api-entry").children(
+const Entry = <M>(h: Html.H<M>, entry: ApiEntry, single: boolean): View.Content<M> => {
+	// A Default column with nothing in it is noise: show it only when some prop has a default.
+	const defaults = entry.props.some((row) => row.default !== null)
+	return h.div.key(entry.name).attr("class", "api-entry").children(
 		single ? null : h.h3.attrs({ id: `api-${entry.name.toLowerCase()}` }).children(entry.name, h.span.attr("class", "api-kind").children(entry.kind === "component" ? "Component" : "View function")),
 		...(entry.props.length === 0 ? [] : [
 			h.h4.children(entry.kind === "component" ? "Props" : "Options"),
-			Table(h, `${entry.name} ${entry.kind === "component" ? "props" : "options"}`, ["Name", "Type", "Default", "Description"], PropRows(h, entry.props)),
+			Table(h, `${entry.name} ${entry.kind === "component" ? "props" : "options"}`, defaults ? ["Name", "Type", "Default", "Description"] : ["Name", "Type", "Description"], PropRows(h, entry.props, defaults), defaults ? "props" : "props api-table--no-default"),
 		]),
 		...(entry.events.length === 0 ? [] : [
 			h.h4.children("Events"),
 			Table(h, `${entry.name} events`, ["Event", "Payload", "Description"], entry.events.map((row) =>
 				h.tr.key(row.name).children(
-					h.td.children(h.code.attr("class", "api-name").children(row.name)),
-					h.td.children(h.code.attr("class", "type-chip").children(row.type)),
-					h.td.children(row.description === "" ? h.span.attr("class", "api-none").children("—") : Prose(h, row.description)),
+					Cell(h, "Event").children(h.code.attr("class", "api-name").children(row.name)),
+					Cell(h, "Payload").children(h.code.attr("class", "type-chip").children(row.type)),
+					Cell(h, "Description").attrs({ "data-empty": row.description === "" ? "" : undefined }).children(row.description === "" ? h.span.attr("class", "api-none").children("—") : Prose(h, row.description)),
 				)), "events"),
 		]),
 		...(entry.slots.length === 0 ? [] : [
@@ -56,11 +61,12 @@ const Entry = <M>(h: Html.H<M>, entry: ApiEntry, single: boolean): View.Content<
 			h.h4.children("Agent actions"),
 			Table(h, `What agents can do with ${entry.name}`, ["Action", "Description"], entry.agent.map((action) =>
 				h.tr.key(action.name).children(
-					h.td.children(h.code.attr("class", "api-name").children(action.name), action.consequential ? h.span.attr("class", "api-required").children("asks first") : null),
-					h.td.children(action.description === "" ? h.span.attr("class", "api-none").children("—") : Prose(h, action.description)),
+					Cell(h, "Action").children(h.code.attr("class", "api-name").children(action.name), action.consequential ? h.span.attr("class", "api-required").children("asks first") : null),
+					Cell(h, "Description").attrs({ "data-empty": action.description === "" ? "" : undefined }).children(action.description === "" ? h.span.attr("class", "api-none").children("—") : Prose(h, action.description)),
 				)), "actions"),
 		]),
 	)
+}
 
 export const ComponentReference = Html.component({
 	name: "ComponentReference",
