@@ -163,7 +163,6 @@ const monorepoTree = `acme/
       └─ src/ui/uicontext/ installed source`
 
 const componentsJson = `{
-  "$schema": "https://ui.shadcn.com/schema.json",
   "tsx": true,
   "rsc": false,
   "aliases": {
