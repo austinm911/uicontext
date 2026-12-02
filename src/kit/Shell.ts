@@ -228,7 +228,7 @@ const termStyles = stylex.create({
 	log: { display: "flex", flexDirection: "column", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
 	entry: { display: "flex", flexDirection: "column", gap: space.xxs },
 	prompt: { display: "flex", alignItems: "baseline", gap: space.sm, margin: 0, overflowWrap: "anywhere" },
-	cwd: { color: color.info },
+	cwd: { color: color.info, whiteSpace: "nowrap" },
 	dollar: { color: color.faint, userSelect: "none" },
 	command: { color: color.fg, fontWeight: 600 },
 	out: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: color.muted },
@@ -239,7 +239,10 @@ const termStyles = stylex.create({
 	head: { display: "flex", alignItems: "flex-start", gap: space.sm, minWidth: 0 },
 	headGrow: { flexGrow: 1, minWidth: 0 },
 	copy: {
-		flexShrink: 0,
+		// shrinks to the button on a narrow screen, so "Copied" wraps under it instead of overflowing
+		flexShrink: 1,
+		display: "flex",
+		justifyContent: "flex-end",
 		marginBlock: -2,
 		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: 1, "@media (hover: none)": 1 },
 		transitionProperty: "opacity",
