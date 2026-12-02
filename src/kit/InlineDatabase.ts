@@ -1,0 +1,330 @@
+import { Component, UiSchema } from "@effect/ui"
+import { Html, HtmlCommand } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { Can } from "../domain/Permission.ts"
+import { sx } from "../Sx.ts"
+import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+
+// InlineDatabase: a view of records living inside a document. It draws the frame (the collection's
+// title, a switcher between its saved views, open and new) and the app draws the records in the
+// `view` slot with any record view: Table, Board, Gallery, List or Calendar. It owns no data: a new
+// title, another view, a new record or opening it full page are requests.
+//
+// Inside the Editor, render it in the editor's `databases` slot with the database block's id as
+// `block`; the editor places it over that block, and the block grows with it.
+//
+//   InlineDatabase(h, {
+//     key: block.id,
+//     props: { block: block.id, title: "Launch tasks", views, view: model.view, count: tasks.length },
+//     onEmit: { RequestedView: ({ view }) => Msg.PickedView({ view }), ... },
+//     slots: { view: Table(h, { ... }) },
+//   })
+
+export const DatabaseLayout = Schema.Literals(["table", "board", "gallery", "list", "calendar"])
+export type DatabaseLayout = typeof DatabaseLayout.Type
+
+/** A saved view of the collection: its name and how it lays the records out. */
+export const DatabaseView = Schema.Struct({ id: Schema.String, label: Schema.String, layout: DatabaseLayout })
+export type DatabaseView = typeof DatabaseView.Type
+
+export const InlineDatabaseProps = Schema.Struct({
+	/** the database block's id in the document (or any id unique on the page outside an editor) */
+	block: Schema.String,
+	/** the collection's name */
+	title: Schema.String,
+	views: Schema.Array(DatabaseView),
+	/** the view shown now, by id */
+	view: Schema.String,
+	/** how many records the view shows */
+	count: Schema.optional(Schema.Number),
+	/** "edit" renames the collection, "create" adds records; both by default */
+	can: Schema.optional(Can(["edit", "create"])),
+	/** the add button's words: "New task" */
+	create: Schema.optional(Schema.String),
+})
+export type InlineDatabaseProps = typeof InlineDatabaseProps.Type
+
+const InlineDatabaseModel = Schema.Struct({ renaming: Schema.Boolean, draft: Schema.String })
+
+const InlineDatabaseMessage = UiSchema.TaggedEnum({
+	ClickedTitle: {},
+	UpdatedTitleDraft: { value: Schema.String },
+	PressedTitleKey: { key: Schema.String },
+	BlurredTitle: {},
+	ClickedView: { view: Schema.String },
+	PressedViewKey: { view: Schema.String, key: Schema.String },
+	ClickedOpen: {},
+	ClickedCreate: {},
+})
+
+export const InlineDatabaseEvents = UiSchema.TaggedEnum({
+	/** show another saved view */
+	RequestedView: { block: Schema.String, view: Schema.String },
+	RequestedTitle: { block: Schema.String, title: Schema.String },
+	/** open the collection as a page of its own */
+	RequestedOpen: { block: Schema.String },
+	RequestedCreate: { block: Schema.String },
+})
+
+/** Leaving `can` out allows both. */
+const may = (props: InlineDatabaseProps, action: "edit" | "create") => props.can === undefined || props.can.includes(action)
+
+const TitleInput = Html.ref("InlineDatabase.title", "input")
+const ViewTab = Html.ref("InlineDatabase.view", "button")
+const silent = () => Component.noop
+
+const icons: Record<DatabaseLayout, string> = {
+	table: "M2.5 3.5h11v9h-11zM2.5 6.5h11M2.5 9.5h11M6.5 6.5v6",
+	board: "M2.5 3.5h3v9h-3zM6.5 3.5h3v6h-3zM10.5 3.5h3v7.5h-3z",
+	gallery: "M2.5 3.5h5v4h-5zM8.5 3.5h5v4h-5zM2.5 8.5h5v4h-5zM8.5 8.5h5v4h-5z",
+	list: "M5.5 4.5h8M5.5 8h8M5.5 11.5h8M2.5 4.5h.01M2.5 8h.01M2.5 11.5h.01",
+	calendar: "M2.5 4h11v9h-11zM2.5 7h11M5.5 2.5v3M10.5 2.5v3",
+}
+
+const styles = stylex.create({
+	frame: {
+		position: "relative",
+		display: "flex",
+		flexDirection: "column",
+		gap: space.sm,
+		paddingBlock: space.md,
+		pointerEvents: "auto",
+		boxSizing: "border-box",
+		minWidth: 0,
+	},
+	heading: { margin: 0, marginInlineStart: `calc(-1 * ${space.xs})`, minWidth: 0, flexShrink: 0, maxWidth: "60%", fontSize: "inherit" },
+	header: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.xs, minHeight: 32 },
+	titleButton: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.sm,
+		minWidth: 0,
+		maxWidth: "100%",
+		height: 30,
+		paddingInline: space.xs,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.lg,
+		fontWeight: 600,
+		letterSpacing: "-0.01em",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	titleText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	titleInput: {
+		boxSizing: "border-box",
+		width: "min(320px, 100%)",
+		height: 30,
+		paddingInline: space.xs,
+		marginInlineStart: `calc(-1 * ${space.xs})`,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: color.hover,
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.lg,
+		fontWeight: 600,
+		letterSpacing: "-0.01em",
+		outline: { default: "none", ":focus": `2px solid ${color.focusRing}` },
+	},
+	count: { color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
+	spacer: { flexGrow: 1 },
+	tabs: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.xxs,
+		minWidth: 0,
+		overflowX: "auto",
+		scrollbarWidth: "none",
+	},
+	tab: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.sm,
+		flexShrink: 0,
+		height: 28,
+		paddingInline: space.md,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: { default: color.muted, ":hover": color.fg },
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontWeight: 500,
+		cursor: "pointer",
+		transitionProperty: "background-color, color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
+	tabOn: { color: color.fg, backgroundColor: { default: color.selected, ":hover": color.selected } },
+	icon: { width: 14, height: 14, flexShrink: 0 },
+	actions: { display: "flex", alignItems: "center", gap: space.xs },
+	ghost: {
+		display: "inline-flex",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: space.xs,
+		height: 28,
+		minWidth: 28,
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: { default: color.muted, ":hover": color.fg },
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontWeight: 500,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	primary: {
+		backgroundColor: { default: color.accent, ":hover": `color-mix(in srgb, ${color.accent} 88%, ${color.panel})` },
+		color: { default: color.accentFg, ":hover": color.accentFg },
+		paddingInline: space.md,
+	},
+	body: { minWidth: 0, overflowX: "auto", borderRadius: radius.md },
+})
+
+const LayoutIcon = <M>(h: Html.H<M>, layout: DatabaseLayout) =>
+	h.svg
+		.attrs({
+			viewBox: "0 0 16 16",
+			"aria-hidden": "true",
+			fill: "none",
+			stroke: "currentColor",
+			"stroke-width": "1.3",
+			"stroke-linecap": "round",
+			"stroke-linejoin": "round",
+			...sx(styles.icon),
+		})
+		.children(h.path.attr("d", icons[layout]))
+
+export const InlineDatabase = Html.component({
+	name: "InlineDatabase",
+	props: InlineDatabaseProps,
+	model: InlineDatabaseModel,
+	message: InlineDatabaseMessage,
+	events: InlineDatabaseEvents,
+	slots: ["view"],
+}).make({
+	init: () => ({ renaming: false, draft: "" }),
+	update: {
+		ClickedTitle: ($) =>
+			may($.props, "edit")
+				? $.evolve({ renaming: true, draft: $.props.title }).run(HtmlCommand.select(TitleInput, silent))
+				: $.model,
+		UpdatedTitleDraft: ($, { value }) => $.evolve({ draft: value }),
+		PressedTitleKey: ($, { key }) => {
+			if (key === "Escape") return $.evolve({ renaming: false })
+			if (key !== "Enter") return $.model
+			const title = $.model.draft.trim()
+			const step = $.evolve({ renaming: false })
+			return title === "" || title === $.props.title ? step : step.emit(InlineDatabaseEvents.RequestedTitle({ block: $.props.block, title }))
+		},
+		BlurredTitle: ($) => {
+			if (!$.model.renaming) return $.model
+			const title = $.model.draft.trim()
+			const step = $.evolve({ renaming: false })
+			return title === "" || title === $.props.title ? step : step.emit(InlineDatabaseEvents.RequestedTitle({ block: $.props.block, title }))
+		},
+		ClickedView: ($, { view }) =>
+			view === $.props.view ? $.model : $.emit(InlineDatabaseEvents.RequestedView({ block: $.props.block, view })),
+		PressedViewKey: ($, { view, key }) => {
+			// the views are one tab stop: the arrow keys move between them and show each
+			const views = $.props.views
+			const at = views.findIndex((v) => v.id === view)
+			const next =
+				key === "ArrowRight" ? views[(at + 1) % views.length] : key === "ArrowLeft" ? views[(at - 1 + views.length) % views.length] : key === "Home" ? views[0] : key === "End" ? views.at(-1) : undefined
+			if (next === undefined || next.id === view) return $.model
+			return $.emit(InlineDatabaseEvents.RequestedView({ block: $.props.block, view: next.id })).run(
+				HtmlCommand.focus(ViewTab.at(next.id), silent),
+			)
+		},
+		ClickedOpen: ($) => $.emit(InlineDatabaseEvents.RequestedOpen({ block: $.props.block })),
+		ClickedCreate: ($) =>
+			may($.props, "create") ? $.emit(InlineDatabaseEvents.RequestedCreate({ block: $.props.block })) : $.model,
+	},
+	view: (h, model) => {
+		const p = h.props
+		const titleId = h.id("title")
+		return h.section
+			.attrs({
+				"data-database-for": p.block,
+				"aria-labelledby": titleId,
+				...sx(styles.frame),
+			})
+			.children(
+				h.div.attrs(sx(styles.header)).children(
+					model.renaming
+						? h.input
+								.ref(TitleInput)
+								.attrs({ id: titleId, type: "text", "aria-label": "Database name", ...sx(styles.titleInput) })
+								.value(model.draft)
+								.on("input", ({ value }) => InlineDatabaseMessage.UpdatedTitleDraft({ value }))
+								.on("keydown", ({ key }) => (key === "Enter" || key === "Escape" ? InlineDatabaseMessage.PressedTitleKey({ key }) : undefined))
+								.on("blur", InlineDatabaseMessage.BlurredTitle())
+						: h.h3
+								.attrs({ id: titleId, ...sx(styles.heading) })
+								.children(
+									may(p, "edit")
+										? h.button
+												.attrs({ type: "button", title: "Rename", ...sx(styles.titleButton) })
+												.on("click", InlineDatabaseMessage.ClickedTitle())
+												.children(h.span.attrs(sx(styles.titleText)).children(p.title))
+										: h.span.attrs(sx(styles.titleButton)).children(h.span.attrs(sx(styles.titleText)).children(p.title)),
+								),
+					p.count !== undefined && h.span.attrs(sx(styles.count)).children(String(p.count)),
+					h.span.attrs(sx(styles.spacer)),
+					h.div
+						.attrs({ role: "tablist", "aria-label": `${p.title} views`, ...sx(styles.tabs) })
+						.children(
+							...p.views.map((v) => {
+								const on = v.id === p.view
+								return h.button
+									.key(v.id)
+									.ref(ViewTab.at(v.id))
+									.attrs({
+										type: "button",
+										role: "tab",
+										"aria-selected": on ? "true" : "false",
+										tabindex: on ? "0" : "-1",
+										...sx(styles.tab, on && styles.tabOn),
+									})
+									.on("click", InlineDatabaseMessage.ClickedView({ view: v.id }))
+									.on(
+										"keydown",
+										({ key }) =>
+											key === "ArrowRight" || key === "ArrowLeft" || key === "Home" || key === "End"
+												? InlineDatabaseMessage.PressedViewKey({ view: v.id, key })
+												: undefined,
+										{ preventDefault: true },
+									)
+									.children(LayoutIcon(h, v.layout), v.label)
+							}),
+						),
+					h.div.attrs(sx(styles.actions)).children(
+						h.button
+							.attrs({ type: "button", "aria-label": `Open ${p.title} as a page`, title: "Open as a page", ...sx(styles.ghost) })
+							.on("click", InlineDatabaseMessage.ClickedOpen())
+							.children(
+								h.svg
+									.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(styles.icon) })
+									.children(h.path.attr("d", "M9.5 2.5h4v4M13.5 2.5 8 8M12 9.5v4h-9.5v-9.5h4")),
+							),
+						may(p, "create") &&
+							h.button
+								.attrs({ type: "button", ...sx(styles.ghost, styles.primary) })
+								.on("click", InlineDatabaseMessage.ClickedCreate())
+								.children(p.create ?? "New"),
+					),
+				),
+				h.div.attrs({ role: "tabpanel", "aria-labelledby": titleId, ...sx(styles.body) }).children(h.slots.view),
+			)
+	},
+})
