@@ -876,6 +876,21 @@ const commentTargets = (props: DiffProps, model: DiffModel): ReadonlyArray<DiffL
 }
 
 const CommentCursor = Html.ref("Diff.commentCursor", "button")
+const AcceptButton = Html.ref("Diff.accept", "button")
+const RejectButton = Html.ref("Diff.reject", "button")
+
+/**
+ * Where focus goes after a decision: the pressed button turns disabled with it, so focus moves on to
+ * the next change still to decide, or to the other choice on this one, instead of dropping to the page.
+ */
+const afterDecision = (props: DiffProps, hunk: string, decision: Decision) => {
+	const hunks = computed(props).hunks
+	const at = hunks.findIndex((h) => h.key === hunk)
+	const decisions: Readonly<Record<string, Decision>> = { ...(props.decisions ?? {}), [hunk]: decision }
+	const next = [...hunks.slice(at + 1), ...hunks.slice(0, Math.max(0, at))].find((h) => decisions[h.key] === undefined)
+	const target = next !== undefined ? AcceptButton.at(next.key) : decision === "accepted" ? RejectButton.at(hunk) : AcceptButton.at(hunk)
+	return HtmlCommand.focus(target, () => Component.noop)
+}
 
 const DiffAgent = contract({
 	component: "Diff",
@@ -998,11 +1013,11 @@ export const Diff = Html.component({
 	update: {
 		ClickedAccept: ($, { hunk }) =>
 			open($.props) && computed($.props).hunks.some((h) => h.key === hunk)
-				? $.emit(DiffEvents.Decided({ id: $.props.id, hunk, decision: "accepted" }))
+				? $.emit(DiffEvents.Decided({ id: $.props.id, hunk, decision: "accepted" })).run(afterDecision($.props, hunk, "accepted"))
 				: $.model,
 		ClickedReject: ($, { hunk }) =>
 			open($.props) && computed($.props).hunks.some((h) => h.key === hunk)
-				? $.emit(DiffEvents.Decided({ id: $.props.id, hunk, decision: "rejected" }))
+				? $.emit(DiffEvents.Decided({ id: $.props.id, hunk, decision: "rejected" })).run(afterDecision($.props, hunk, "rejected"))
 				: $.model,
 		ClickedAcceptAll: ($) => (open($.props) ? $.emit(DiffEvents.DecidedAll({ id: $.props.id, decision: "accepted" })) : $.model),
 		ClickedRejectAll: ($) => (open($.props) ? $.emit(DiffEvents.DecidedAll({ id: $.props.id, decision: "rejected" })) : $.model),
@@ -1141,12 +1156,14 @@ export const Diff = Html.component({
 								.children(decision === "accepted" ? "✓ Accepted" : "Rejected"),
 						open(p) &&
 							h.button
+								.ref(RejectButton.at(hunk.key))
 								.attrs({ type: "button", "aria-label": `Reject the change at line ${hunk.afterStart}`, ...sx(...buttonStyle({ ...small, emphasis: "ghost" })) })
 								.disabled(decision === "rejected")
 								.on("click", DiffMessage.ClickedReject({ hunk: hunk.key }))
 								.children("Reject"),
 						open(p) &&
 							h.button
+								.ref(AcceptButton.at(hunk.key))
 								.attrs({
 									type: "button",
 									"aria-label": `Accept the change at line ${hunk.afterStart}`,
