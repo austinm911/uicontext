@@ -165,7 +165,8 @@ export const gridKeymap: ReadonlyArray<{ readonly keys: ReadonlyArray<string>; r
 
 const styles = stylex.create({
 	keymap: {
-		display: "grid",
+		// a touch-only screen has no keys to press, so the legend would be noise there
+		display: { default: "grid", "@media (hover: none) and (pointer: coarse)": "none" },
 		gridTemplateColumns: "max-content 1fr",
 		alignItems: "center",
 		columnGap: space.lg,

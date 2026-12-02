@@ -476,11 +476,44 @@ const ListAgent = Agent.contract({
 const NARROW = "@media (max-width: 640px)"
 
 const styles = stylex.create({
+	// the selection's actions float over the rows' foot, so choosing a row never pushes the rows down
+	// and the next tap lands where the person aimed
+	floatingBar: {
+		position: "absolute",
+		insetInline: 0,
+		bottom: space.lg,
+		zIndex: 4,
+		boxSizing: "border-box",
+		width: "max-content",
+		maxWidth: `calc(100% - ${space.xl} - ${space.xl})`,
+		marginInline: "auto",
+		display: "flex",
+		alignItems: "center",
+		flexWrap: "wrap",
+		gap: space.sm,
+		minHeight: 40,
+		paddingInline: space.md,
+		paddingBlock: space.xs,
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.overlay,
+		boxShadow: shadow.lg,
+		fontSize: font.sm,
+		color: color.muted,
+		opacity: { default: 1, "@starting-style": 0 },
+		translate: { default: "0 0", "@starting-style": { default: "0 8px", "@media (prefers-reduced-motion: reduce)": "0 0" } },
+		transitionProperty: "opacity, translate",
+		transitionDuration: motion.enter,
+		transitionTimingFunction: motion.easeOut,
+	},
 	root: {
 		display: "flex",
 		flexDirection: "column",
 		height: "100%",
 		minHeight: 0,
+		position: "relative",
 		color: color.fg,
 		fontSize: font.base,
 	},
@@ -629,22 +662,38 @@ const styles = stylex.create({
 		flexShrink: 0,
 		flexBasis: { default: 0, [NARROW]: "calc(100% - 64px)" },
 		minWidth: { default: "32%", [NARROW]: 0 },
+		// on a phone the title takes two lines rather than ending after a few words
+		height: { default: 28, [NARROW]: "auto" },
+		minHeight: 28,
 		gap: space.sm,
 		overflow: "hidden",
 	},
 	check: { margin: 0, accentColor: color.accent, flexShrink: 0 },
+	// a fingertip reaches the row's checkbox anywhere within 40px of it, not only on the 13px box
+	hit: {
+		position: "relative",
+		display: "inline-flex",
+		flexShrink: 0,
+		"::after": { content: '""', position: "absolute", inset: { default: -4, "@media (pointer: coarse)": -14 } },
+	},
 	prefix: {
 		flexShrink: 0,
 		fontSize: font.sm,
 		fontVariantNumeric: "tabular-nums",
 		color: color.faint,
 		minWidth: { default: 56, [NARROW]: 0 },
+		// on a phone the title needs the room more than the id does; the peek and the page show it
+		display: { default: null, [NARROW]: "none" },
 	},
 	titleText: {
 		minWidth: 0,
 		overflow: "hidden",
 		textOverflow: "ellipsis",
-		whiteSpace: "nowrap",
+		whiteSpace: { default: "nowrap", [NARROW]: "normal" },
+		display: { default: null, [NARROW]: "-webkit-box" },
+		WebkitLineClamp: { default: null, [NARROW]: 2 },
+		WebkitBoxOrient: { default: null, [NARROW]: "vertical" },
+		overflowWrap: "anywhere",
 		fontWeight: 500,
 		color: "inherit",
 		textDecoration: { default: "none", ":hover": "underline" },
@@ -1307,7 +1356,7 @@ export const List = Html.component({
 
 		const actionBar =
 			selectable && selected.size > 0
-				? h.div.attrs({ role: "toolbar", "aria-label": `${props.label}: selected rows`, ...sx(styles.bar) }).children(
+				? h.div.attrs({ role: "toolbar", "aria-label": `${props.label}: selected rows`, ...sx(styles.floatingBar) }).children(
 						h.span.attrs(sx(styles.barCount)).children(`${selected.size} selected`),
 						...(props.actions ?? []).map((a) =>
 							h.button
@@ -1523,15 +1572,17 @@ export const List = Html.component({
 								props.reorderable === true &&
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.handle) }).children("⋮⋮"),
 								selectable &&
-									h.input
-										.attrs({
-											type: "checkbox",
-											tabindex: "-1",
-											"aria-label": `Select ${item.title}`,
-											...sx(styles.check),
-										})
-										.checked(isSelected)
-										.on("click", ({ shift }) => ListMessage.ClickedSelect({ item: item.id, shift })),
+									h.label.attrs(sx(styles.hit)).children(
+										h.input
+											.attrs({
+												type: "checkbox",
+												tabindex: "-1",
+												"aria-label": `Select ${item.title}`,
+												...sx(styles.check),
+											})
+											.checked(isSelected)
+											.on("click", ({ shift }) => ListMessage.ClickedSelect({ item: item.id, shift })),
+									),
 								item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
 								item.href === undefined
 									? h.span.attrs(sx(styles.titleText)).children(item.title)

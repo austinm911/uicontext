@@ -180,6 +180,24 @@ describe("K-TABLE in the browser", () => {
 		expect(output.textContent).toBe("p1:stage:run p1:stage:run")
 	})
 
+	it("choosing a row shows its actions without moving the rows", async () => {
+		const mounted = mount(Table, {
+			label: "Deals",
+			title: { label: "Deal" },
+			records: [
+				{ id: "d1", title: "Northwind Freight", values: {} },
+				{ id: "d2", title: "Halcyon Health", values: {} },
+			],
+			fields: [],
+		}, { width: 600 })
+		dispose = mounted.dispose
+		const second = await find<HTMLInputElement>(mounted.root, "input[aria-label='Select Halcyon Health']")
+		const before = second.getBoundingClientRect().top
+		second.click()
+		await until(() => mounted.root.querySelector("[role=toolbar]") !== null, "the selection's actions show")
+		expect(second.getBoundingClientRect().top).toBe(before)
+	})
+
 	it("in a narrow frame the footer's notes wrap whole, never a word per line", async () => {
 		const mounted = mount(Table, {
 			label: "Deals",

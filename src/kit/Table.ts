@@ -26,7 +26,7 @@ import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
 import { showToast, ToastProvider } from "../Toast.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { filterItems } from "./Filter.ts"
 import { Peek } from "./Peek.ts"
@@ -880,11 +880,44 @@ const TableAgent = Agent.contract({
 
 
 const styles = stylex.create({
+	// the selection's actions float over the rows' foot, so choosing a row never pushes the rows down
+	// and the next tap lands where the person aimed
+	floatingBar: {
+		position: "absolute",
+		insetInline: 0,
+		bottom: space.lg,
+		zIndex: 4,
+		boxSizing: "border-box",
+		width: "max-content",
+		maxWidth: `calc(100% - ${space.xl} - ${space.xl})`,
+		marginInline: "auto",
+		display: "flex",
+		alignItems: "center",
+		flexWrap: "wrap",
+		gap: space.sm,
+		minHeight: 40,
+		paddingInline: space.md,
+		paddingBlock: space.xs,
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.overlay,
+		boxShadow: shadow.lg,
+		fontSize: font.sm,
+		color: color.muted,
+		opacity: { default: 1, "@starting-style": 0 },
+		translate: { default: "0 0", "@starting-style": { default: "0 8px", "@media (prefers-reduced-motion: reduce)": "0 0" } },
+		transitionProperty: "opacity, translate",
+		transitionDuration: motion.enter,
+		transitionTimingFunction: motion.easeOut,
+	},
 	root: {
 		display: "flex",
 		flexDirection: "column",
 		height: "100%",
 		minHeight: 0,
+		position: "relative",
 		containerType: "inline-size",
 		color: color.fg,
 		fontSize: font.base,
@@ -1208,10 +1241,17 @@ const styles = stylex.create({
 	leadInner: { display: "flex", alignItems: "center", justifyContent: "space-between", height: "100%" },
 	// the row number and the checkbox share one slot: the checkbox shows on hover, focus or selection
 	slot: { display: "grid", placeItems: "center", width: 22 },
+	// a fingertip reaches the row's checkbox anywhere within 40px of it, not only on the 13px box
+	hit: {
+		position: "relative",
+		"::after": { content: '""', position: "absolute", inset: { default: -4, "@media (pointer: coarse)": -9 } },
+	},
 	slotPart: { gridRow: "1", gridColumn: "1" },
 	rowNumber: {
 		opacity: {
 			default: 1,
+			// a touch screen has no hover to reveal the checkbox, so the checkbox shows instead
+			"@media (hover: none)": 0,
 			[stylex.when.ancestor(":hover")]: 0,
 			[stylex.when.ancestor(":focus-within")]: 0,
 			[stylex.when.ancestor("[aria-selected=true]")]: 0,
@@ -1220,6 +1260,7 @@ const styles = stylex.create({
 	revealed: {
 		opacity: {
 			default: 0,
+			"@media (hover: none)": 1,
 			[stylex.when.ancestor(":hover")]: 1,
 			[stylex.when.ancestor(":focus-within")]: 1,
 			[stylex.when.ancestor("[aria-selected=true]")]: 1,
@@ -2293,7 +2334,7 @@ export const Table = Html.component({
 
 		const actionBar =
 			selectable && selected.size > 0
-				? h.div.attrs({ role: "toolbar", "aria-label": `${props.label}: selected rows`, ...sx(styles.bar) }).children(
+				? h.div.attrs({ role: "toolbar", "aria-label": `${props.label}: selected rows`, ...sx(styles.floatingBar) }).children(
 						h.span.attrs(sx(styles.barCount)).children(`${selected.size} selected`),
 						...(props.actions ?? []).map((a) =>
 							h.button
@@ -2856,7 +2897,7 @@ export const Table = Html.component({
 									.on("click", TableMessage.ClickedRowNumber({ item: item.id }))
 									.children(
 										h.span.attrs(sx(styles.leadInner)).children(
-											h.span.attrs(sx(styles.slot)).children(
+											(selectable ? h.label : h.span).attrs(sx(styles.slot, selectable && styles.hit)).children(
 												h.span.attrs(sx(styles.slotPart, selectable && styles.rowNumber)).children(String(index + 1)),
 												selectable &&
 													h.input
