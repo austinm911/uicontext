@@ -98,6 +98,11 @@ describe("AgentEditor", () => {
 				expect(s.model.drafts.instructions).toBe("Find the {Company} company.")
 				expect(s.model.caret).toBe(19)
 				s.resolve(HtmlCommand.Focus, { found: true }).resolve(HtmlCommand.Select, { found: true })
+				// right after a word, the field gets a space, so it never glues to the text
+				s.send({ _tag: "UpdatedInstructions", text: "Reply in English.", caret: 17 })
+				s.send({ _tag: "ChoseToken", insert: "{Plan}" })
+				expect(s.model.drafts.instructions).toBe("Reply in English. {Plan}")
+				s.resolve(HtmlCommand.Focus, { found: true }).resolve(HtmlCommand.Select, { found: true })
 			}),
 		))
 
