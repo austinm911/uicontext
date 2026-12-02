@@ -532,16 +532,18 @@ const styles = stylex.create({
 	},
 	// "…" and "+": quiet until the row is hovered or has focus
 	// over the end of the title, on the row's own color, so the title has the whole width until then
+	// over the title's end on hover; on touch, where they always show, beside the title so they never cover it
 	actions: {
-		position: "absolute",
+		position: { default: "absolute", "@media (hover: none)": "static" },
 		insetInlineEnd: 3,
 		insetBlock: 0,
 		display: "flex",
 		alignItems: "center",
+		flexShrink: 0,
 		gap: 1,
-		paddingInlineStart: space.md,
+		paddingInlineStart: { default: space.md, "@media (hover: none)": 0 },
 		borderRadius: radius.sm,
-		backgroundImage: `linear-gradient(to right, transparent, ${color.hover} ${space.md})`,
+		backgroundImage: { default: `linear-gradient(to right, transparent, ${color.hover} ${space.md})`, "@media (hover: none)": "none" },
 		opacity: { default: 0, [stylex.when.ancestor(":hover")]: 1, ":focus-within": 1, ":has([data-popup-open])": 1, "@media (hover: none)": 1 },
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,

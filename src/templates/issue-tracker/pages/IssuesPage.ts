@@ -1,16 +1,20 @@
-import { Command, Component, Mount, Router, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Component, Mount, Router, Subscription, UiSchema } from "@effect/ui"
+import { Html, HtmlKeyboard, HtmlSubscription } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Queue, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../../Dialog.ts"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../Dialog.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { type Item, type SavedView, Value, View } from "../../../domain/Record.ts"
-import { FormField, Input } from "../../../FormControls.ts"
+import { FormField, Input, Textarea } from "../../../FormControls.ts"
 import { Kbd } from "../../../Kbd.ts"
+import { Menu } from "../../../Menu.ts"
+import { Switch } from "../../../Switch.ts"
+import { showToast, ToastProvider } from "../../../Toast.ts"
 import { Board } from "../../../kit/Board.ts"
+import { CommandMenu } from "../../../kit/CommandMenu.ts"
 import { filterItems, ViewToolbar } from "../../../kit/Filter.ts"
 import { List } from "../../../kit/List.ts"
 import { Edit } from "../../../kit/Property.ts"
@@ -20,6 +24,7 @@ import { sx } from "../../../Sx.ts"
 import { Toaster } from "../../../Toast.ts"
 import { color, font, motion, space } from "../../../tokens.stylex.ts"
 import { frame, PageBar, TemplateIcon } from "../../shared/Frame.ts"
+import { commandOf, navigationCommands } from "../commands.ts"
 import { IssuesTag, issueFields, issueShortcuts, ViewsTag } from "../domain/Issue.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { ListViews } from "../queries/ListViews.ts"
@@ -45,7 +50,12 @@ export const IssuesPageMessage = UiSchema.TaggedEnum({
 	RequestedCreateIssue: { title: Schema.String, status: Schema.optional(Schema.String), priority: Schema.optional(Schema.String), assignee: Schema.optional(Schema.String) },
 	ClosedDialog: {},
 	DraftedTitle: { title: Schema.String },
+	DraftedDescription: { text: Schema.String },
+	PickedDraftValue: { key: Schema.String, value: Schema.String },
+	ToggledCreateMore: { on: Schema.Boolean },
 	SubmittedIssue: {},
+	/** the new issue's highlight has had its moment */
+	FadedFresh: {},
 	Resized: { compact: Schema.Boolean },
 	SucceededUpdateIssue: { request: Schema.String },
 	FailedUpdateIssue: { request: Schema.String, reason: Schema.String },
@@ -53,6 +63,9 @@ export const IssuesPageMessage = UiSchema.TaggedEnum({
 	FailedCreateIssue: { reason: Schema.String },
 	SucceededSaveView: { id: Schema.String },
 	SucceededDeleteView: { id: Schema.String },
+	RequestedCommand: { id: Schema.String },
+	/** j or k with focus outside the issues: move into them */
+	PressedMoveKey: {},
 })
 type IssuesPageMessage = typeof IssuesPageMessage.Type
 
@@ -72,7 +85,7 @@ export class UpdateIssue extends Command.Service<UpdateIssue>()("issue-tracker/U
 }
 
 export class CreateIssue extends Command.Service<CreateIssue>()("issue-tracker/CreateIssue", {
-	args: { title: Schema.String, values: Schema.Record(Schema.String, Value) },
+	args: { title: Schema.String, values: Schema.Record(Schema.String, Value), description: Schema.optional(Schema.String) },
 	success: IssuesPageMessage,
 	invalidates: () => [IssuesTag],
 }) {
@@ -100,6 +113,26 @@ export class DeleteView extends Command.Service<DeleteView>()("issue-tracker/Del
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id }) =>
 		Effect.as(issues.deleteView(id), IssuesPageMessage.SucceededDeleteView({ id }))))
 }
+
+/** Focuses the issues' current row or card, unless focus is already among them. */
+const FocusIssues = Command.make("IssuesPage/FocusIssues", {}, () => Effect.sync(() => {
+	const stage = document.querySelector<HTMLElement>("[data-issues-stage]")
+	if (stage === null || stage.contains(document.activeElement)) return Component.noop
+	stage.querySelector<HTMLElement>('[tabindex="0"]')?.focus()
+	return Component.noop
+}))
+
+/** Back to the title for the next issue, when "Create more" keeps the dialog open. */
+const FocusTitle = Command.make("IssuesPage/FocusTitle", {}, () => Effect.sync(() => {
+	document.querySelector<HTMLInputElement>("#new-issue-title")?.focus()
+	return Component.noop
+}))
+
+/** Where a new issue starts, before the person picks otherwise. */
+const newIssueDefaults: Readonly<Record<string, Value>> = { status: "planned", priority: "normal", assignee: null, label: null }
+const NONE = ":none"
+/** The fields a new issue's chips set, in order. */
+const chipFields = ["status", "priority", "assignee", "label"] as const
 
 const ObserveLayout = Mount.makeStream("IssuesPage/ObserveLayout", {}, (node: HTMLElement) =>
 	Stream.callback<IssuesPageMessage>((queue) => Effect.acquireRelease(Effect.sync(() => {
@@ -130,6 +163,11 @@ const styles = stylex.create({
 	hints: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, marginInlineStart: "auto", color: color.faint, fontSize: font.xs },
 	hint: { display: "inline-flex", alignItems: "center", gap: space.xs },
 	legend: { paddingInline: space.xl, paddingBottom: space.lg, paddingTop: space.xs, maxWidth: 560 },
+	createForm: { display: "grid" },
+	createBody: { display: "grid", gap: space.lg },
+	createDescription: { resize: "vertical", minBlockSize: 96 },
+	chips: { display: "flex", flexWrap: "wrap", gap: space.sm },
+	more: { marginInlineEnd: "auto", display: "flex", alignItems: "center" },
 	newLabel: { display: { default: "inline", "@container (max-width: 480px)": "none" } },
 })
 
@@ -152,7 +190,13 @@ const IssuesPageModel = Schema.Struct({
 	/** the create dialog: the group it was asked from, or null when closed */
 	creating: Schema.NullOr(Schema.Struct({ group: Schema.optional(Schema.String) })),
 	draft: Schema.String,
+	/** the new issue's description, its fields, and whether the dialog stays for the next one */
+	draftDescription: Schema.String,
+	draftValues: Schema.Record(Schema.String, Value),
+	createMore: Schema.Boolean,
 	createError: Schema.NullOr(Schema.String),
+	/** the issue just created, highlighted for a moment */
+	fresh: Schema.NullOr(Schema.String),
 	compact: Schema.Boolean,
 })
 type IssuesPageModel = typeof IssuesPageModel.Type
@@ -196,10 +240,22 @@ export const IssuesPageNoDeps = Html.component({
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, creating: null, outcomes: [], createError: null }),
+	restore: (model) => ({ ...model, creating: null, outcomes: [], createError: null, fresh: null }),
+	reads: { toast: { owner: ToastProvider, optional: true } },
 }).make({
-	init: () => ({ config: null, query: "", outcomes: [], creating: null, draft: "", createError: null, compact: false }),
-	subscriptions: ($) => [IssuesAgent($)],
+	init: () => ({ config: null, query: "", outcomes: [], creating: null, draft: "", draftDescription: "", draftValues: {}, createMore: false, createError: null, fresh: null, compact: false }),
+	subscriptions: ($) => [
+		IssuesAgent($),
+		// c starts an issue, as in the command menu; never while typing or with a dialog open
+		HtmlSubscription.shortcuts([
+			{ key: "c", message: IssuesPageMessage.RequestedCreate({}) },
+			// j and k work from anywhere on the page, as in the list itself
+			{ key: "j", message: IssuesPageMessage.PressedMoveKey() },
+			{ key: "k", message: IssuesPageMessage.PressedMoveKey() },
+		]),
+		$.model.fresh !== null && Subscription.make("IssuesPage/fade", $.model.fresh, () =>
+			Stream.fromEffect(Effect.as(Effect.sleep("1600 millis"), IssuesPageMessage.FadedFresh()))),
+	],
 	update: {
 		RequestedView: ($, { view }) => $.evolve({ config: { view: $.props.view, value: view } }),
 		SelectedView: ($, { view }) => {
@@ -222,20 +278,44 @@ export const IssuesPageNoDeps = Html.component({
 		SucceededUpdateIssue: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedUpdateIssue: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
 		RequestedOpen: ($, { item }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id: item } })).pipe(Command.asNoop)),
-		RequestedCreate: ($, { group }) => $.evolve({ creating: group === undefined ? {} : { group }, draft: "", createError: null }),
+		RequestedCreate: ($, { group }) => {
+			// a "+" in a group starts the issue in that group
+			const config = draftOf($.model, $.props) ?? savedView(AsyncResult.getOrElse($.queries.views, () => []), $.props.view)?.view
+			const grouped = group !== undefined && config?.groupBy != null ? { [config.groupBy]: group || null } : {}
+			return $.evolve({ creating: group === undefined ? {} : { group }, draft: "", draftDescription: "", draftValues: { ...newIssueDefaults, ...grouped }, createError: null })
+		},
+		DraftedDescription: ($, { text }) => $.evolve({ draftDescription: text }),
+		PickedDraftValue: ($, { key, value }) => $.evolve({ draftValues: (v) => ({ ...v, [key]: value === NONE ? null : value }) }),
+		ToggledCreateMore: ($, { on }) => $.evolve({ createMore: on }),
+		FadedFresh: ($) => $.evolve({ fresh: null }),
 		RequestedCreateIssue: ($, { title, ...values }) =>
 			$.run(CreateIssue.make({ title, values: pick(values) }).pipe(Command.afterRefetch("3 seconds"))),
 		ClosedDialog: ($) => $.evolve({ creating: null }),
 		DraftedTitle: ($, { title }) => $.evolve({ draft: title, createError: null }),
 		SubmittedIssue: ($) => {
-			const { draft, creating } = $.model
-			const config = draftOf($.model, $.props) ?? savedView(AsyncResult.getOrElse($.queries.views, () => []), $.props.view)?.view
-			if (creating === null || draft.trim() === "") return $.model
-			const grouped = creating.group !== undefined && config?.groupBy != null ? { [config.groupBy]: creating.group || null } : {}
-			return $.run(CreateIssue.make({ title: draft, values: grouped }).pipe(Command.afterRefetch("3 seconds")))
+			const { draft, creating, draftValues, draftDescription } = $.model
+			if (creating === null) return $.model
+			if (draft.trim() === "") return $.evolve({ createError: "Give the issue a title." })
+			return $.run(CreateIssue.make({ title: draft, values: draftValues, description: draftDescription }).pipe(Command.afterRefetch("3 seconds")))
 		},
-		SucceededCreateIssue: ($) => $.evolve({ creating: null, draft: "", query: "" }),
+		SucceededCreateIssue: ($, { id }) => {
+			const posted = $.send(ToastProvider, showToast({ id: `created:${id}`, title: `Created ENG-${id}`, variant: "success" }))
+			return $.model.createMore
+				? posted.evolve({ draft: "", draftDescription: "", query: "", fresh: id }).run(FocusTitle.make())
+				: posted.evolve({ creating: null, draft: "", draftDescription: "", query: "", fresh: id })
+		},
 		FailedCreateIssue: ($, { reason }) => $.evolve({ createError: reason }),
+		PressedMoveKey: ($) => $.run(FocusIssues.make()),
+		RequestedCommand: ($, { id }) => {
+			const command = commandOf(id)
+			const views = AsyncResult.getOrElse($.queries.views, () => [])
+			switch (command?._tag) {
+				case "create": return $.evolve({ creating: {}, draft: "", draftDescription: "", draftValues: newIssueDefaults, createError: null })
+				case "view": return views.some((v) => v.id === command.id) ? $.run(Router.push(IssueTrackerRoute, routeOf(views, command.id)).pipe(Command.asNoop)) : $.model
+				case "issue": return $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id: command.id } })).pipe(Command.asNoop))
+				default: return $.model
+			}
+		},
 	},
 	view: (h, model) => {
 		const { query, outcomes, creating, draft, compact } = model
@@ -248,7 +328,9 @@ export const IssuesPageNoDeps = Html.component({
 		const label = saved?.label ?? (AsyncResult.isSuccess(viewsResult) ? "View not found" : "Issues")
 		const view = draftOf(model, h.props) ?? saved?.view
 		const needle = query.trim().toLowerCase()
-		const records = needle === "" ? issues : issues.filter((item) => `${item.prefix} ${item.title}`.toLowerCase().includes(needle))
+		// each title links to its page, so a click, a middle click and "copy link" all work
+		const linked = issues.map((item) => ({ ...item, href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: item.id } })) }))
+		const records = needle === "" ? linked : linked.filter((item) => `${item.prefix} ${item.title}`.toLowerCase().includes(needle))
 		const common = {
 			RequestedEdit: (e: Edit) => IssuesPageMessage.RequestedEdit(e),
 			RequestedOpen: ({ item }: { readonly item: string }) => IssuesPageMessage.RequestedOpen({ item }),
@@ -269,7 +351,8 @@ export const IssuesPageNoDeps = Html.component({
 			return view.layout === "board"
 				? Board(h, { key, props: { label: "Issues", agentId: `issue-tracker-board:${key}`, records, fields, view: shown, shortcuts: issueShortcuts, outcomes, card, create: "New issue", locale: "en-US" },
 					onEmit: common })
-				: List(h, { key, props: { label: "Issues", agentId: `issue-tracker-list:${key}`, records, fields, view: shown, shortcuts: issueShortcuts, outcomes, columns: listColumns,
+				// a narrow list gives its width to titles: no checkboxes (j/k and x still select) and no ids
+				: List(h, { key, props: { label: "Issues", agentId: `issue-tracker-list:${key}`, records: compact ? records.map(({ prefix: _, ...item }) => item) : records, fields, selectable: !compact, view: shown, shortcuts: issueShortcuts, outcomes, columns: listColumns, fresh: model.fresh === null ? [] : [model.fresh],
 					create: "New issue", rowHeight: 40, locale: "en-US",
 					empty: { title: "No issues match this view", hint: "Change the filter or clear the search.", create: "New issue" } },
 				onEmit: common })
@@ -301,7 +384,7 @@ export const IssuesPageNoDeps = Html.component({
 					RequestedEditField: () => undefined,
 				},
 			})),
-			h.div.attrs(sx(styles.stage)).children(stage()),
+			h.div.attrs({ "data-issues-stage": "", ...sx(styles.stage) }).children(stage()),
 			h.details.attrs(sx(styles.footer)).children(
 				h.summary.attrs(sx(styles.summary)).children(
 					h.span.children("Keyboard shortcuts"),
@@ -314,14 +397,62 @@ export const IssuesPageNoDeps = Html.component({
 				),
 				h.div.attrs(sx(styles.legend)).children(KeymapLegend(h, collectionKeymap(issueShortcuts), "Issue keyboard shortcuts")),
 			),
-			Dialog(h, { open: creating !== null, label: "New issue", size: "sm", onClose: IssuesPageMessage.ClosedDialog(), children: [
-				h.form.attrs(sx(frame.modal)).on("submit", IssuesPageMessage.SubmittedIssue()).children(
-					DialogHeader(h, { title: "New issue" }),
-					FormField(h, { id: "new-issue-title", label: "Title", ...(model.createError === null ? {} : { error: model.createError }) }, (attrs) =>
-						Input(h).attrs({ ...attrs, required: "", autofocus: "" }).value(draft).on("input", ({ value }) => IssuesPageMessage.DraftedTitle({ title: value }))),
-					DialogFooter(h, [Button(h).on("click", IssuesPageMessage.ClosedDialog()).children("Cancel"),
-						Button(h, { tone: "primary" }).attr("type", "submit").children("Create issue")]),
-				),
+			CommandMenu(h, {
+				key: "commands",
+				props: { label: "Commands", agentId: "issue-tracker-commands", placeholder: "Jump to a view or an issue…",
+					commands: navigationCommands(issues, views, { create: true }) },
+				onEmit: { RequestedCommand: ({ id }) => IssuesPageMessage.RequestedCommand({ id }), Searched: () => undefined, Opened: () => undefined, Closed: () => undefined },
+			}),
+			Dialog(h, { open: creating !== null, label: "New issue", size: "md", onClose: IssuesPageMessage.ClosedDialog(), children: [
+				h.form
+					.attrs({ novalidate: "", ...sx(styles.createForm) })
+					.on("submit", IssuesPageMessage.SubmittedIssue())
+					// Mod+Enter creates from the title, the description or a chip
+					.on("keydown", HtmlKeyboard.shortcuts([{ key: "Enter", mod: true, whileTyping: true, message: IssuesPageMessage.SubmittedIssue() }]), { preventDefault: true })
+					.children(
+						DialogHeader(h, { title: "New issue" }),
+						DialogBody(h, [h.div.attrs(sx(styles.createBody)).children(
+							FormField(h, { id: "new-issue-title", label: "Title", ...(model.createError === null ? {} : { error: model.createError }) }, (attrs) =>
+								Input(h).attrs({ ...attrs, autofocus: "", autocomplete: "off", placeholder: "What needs doing?" })
+									.value(draft).on("input", ({ value }) => IssuesPageMessage.DraftedTitle({ title: value }))),
+							FormField(h, { id: "new-issue-description", label: "Description", description: "Optional. Markdown works." }, (attrs) =>
+								Textarea(h, { style: styles.createDescription }).attrs({ ...attrs, rows: "4" })
+									.value(model.draftDescription).on("input", ({ value }) => IssuesPageMessage.DraftedDescription({ text: value }))),
+							h.div.attrs({ role: "group", "aria-label": "Fields", ...sx(styles.chips) }).children(chipFields.map((key) => {
+								const field = fields.find((f) => f.key === key)!
+								const current = model.draftValues[key] ?? null
+								const chosen = field.options?.find((o) => o.value === current)?.label ?? field.empty ?? `No ${field.label.toLowerCase()}`
+								return Menu(h, {
+									key: `chip:${key}`,
+									props: {
+										label: `${field.label}: ${chosen}`,
+										size: "sm",
+										entries: [{
+											_tag: "Radio", group: key, label: field.label, value: current === null ? NONE : String(current),
+											options: [
+												...(field.kind === "person" || key === "label" ? [{ value: NONE, label: field.empty ?? `No ${field.label.toLowerCase()}` }] : []),
+												...(field.options ?? []).map((o) => ({ value: o.value, label: o.label })),
+											],
+										}],
+									},
+									onEmit: {
+										Picked: () => undefined,
+										Toggled: () => undefined,
+										PickedRadio: ({ group, value }) => IssuesPageMessage.PickedDraftValue({ key: group, value }),
+									},
+								})
+							})),
+						)]),
+						DialogFooter(h, [
+							h.div.attrs(sx(styles.more)).children(Switch(h, {
+								checked: model.createMore, size: "sm", label: "Create more",
+								onToggle: (on) => IssuesPageMessage.ToggledCreateMore({ on }),
+							})),
+							Button(h).attr("type", "button").on("click", IssuesPageMessage.ClosedDialog()).children("Cancel"),
+							Button(h, { tone: "primary" }).attrs({ type: "submit", "aria-keyshortcuts": "Meta+Enter Control+Enter" })
+								.children("Create issue", Kbd(h, "mod+enter", { size: "sm", tone: "inherit" })),
+						]),
+					),
 			] }),
 		)] }))
 	},

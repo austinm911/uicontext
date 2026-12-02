@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
-import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
 import { IssueTrackerRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 
@@ -49,7 +49,9 @@ describe("issue tracker: sample Issues service", () => {
 			const issues = yield* Issues
 			const detail = yield* issues.get("42")
 			expect(detail.issue.title).toBe("Recover drafts after a tab closes")
-			expect(detail.description).toContain("draft")
+			expect(detail.description.map((b) => b.type)).toContain("todo")
+			expect(detail.threads.length).toBe(2)
+			expect(detail.activity[0]?.action).toBe("created the issue")
 			expect((yield* Effect.flip(issues.get("nope")))._tag).toBe("IssueNotFound")
 		})))
 
@@ -64,6 +66,51 @@ describe("issue tracker: sample Issues service", () => {
 			yield* issues.deleteView(saved.id)
 			expect((yield* issues.views).some((v) => v.id === saved.id)).toBe(false)
 		})))
+})
+
+describe("issue tracker: the issue's description, discussion and history", () => {
+	it("saves a description, and records each field change with its before and after", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			yield* issues.describe("41", [{ id: "b1", type: "paragraph", content: [{ text: "Cap invites at 50 an hour." }] }])
+			yield* issues.update({ id: "41", key: "priority", value: "low" })
+			yield* issues.update({ id: "41", key: "assignee", value: "noor" })
+			const detail = yield* issues.get("41")
+			expect(detail.description[0]?.content[0]?.text).toBe("Cap invites at 50 an hour.")
+			expect(detail.activity.map((a) => [a.action, a.from?.label ?? null, a.to?.label ?? null])).toEqual([
+				["changed the priority", "High", "Low"],
+				["assigned", null, "Noor Patel"],
+			])
+			expect((yield* Effect.flip(issues.describe("nope", [])))._tag).toBe("IssueNotFound")
+		})))
+
+	it("posts, replies, edits and deletes comments, and refuses an empty one", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const first = yield* issues.comment({ issue: "41", thread: null, body: " Which limit do we start with? " })
+			expect(first).toMatchObject({ body: "Which limit do we start with?", mine: true })
+			const [thread] = (yield* issues.get("41")).threads
+			yield* issues.comment({ issue: "41", thread: thread!.id, body: "50 an hour." })
+			yield* issues.editComment("41", first.id, "Which limit first?")
+			let threads = (yield* issues.get("41")).threads
+			expect(threads[0]?.comments.map((c) => c.body)).toEqual(["Which limit first?", "50 an hour."])
+			expect(threads[0]?.comments[0]?.edited).toBe(true)
+			yield* issues.deleteComment("41", first.id)
+			threads = (yield* issues.get("41")).threads
+			expect(threads[0]?.comments.map((c) => c.body)).toEqual(["50 an hour."])
+			expect((yield* Effect.flip(issues.comment({ issue: "41", thread: null, body: "  " })))._tag).toBe("IssueRefused")
+		})))
+})
+
+describe("sample times", () => {
+	it("move to when the service starts, keeping their distance from the sample's now", () => {
+		const time = sampleTimeAt(Date.parse("2027-03-10T09:00:00.000Z"))
+		// written 15 minutes before the sample's now: still 15 minutes ago
+		expect(time.instant("2026-11-30T13:30:00.000Z")).toBe("2027-03-10T08:45:00.000Z")
+		// due four days after the sample's day: four days from today
+		expect(time.day("2026-12-04")).toBe("2027-03-14")
+		expect(time.day("2026-11-30T17:30:00.000Z")).toBe("2027-03-10T17:30:00.000Z")
+	})
 })
 
 describe("issue tracker: routes", () => {

@@ -64,4 +64,32 @@ describe("doc workspace template", () => {
 		await userEvent.keyboard("{End} log")
 		await until(() => [...root.querySelectorAll('a[href="/pages/p-weekly"]')].some((a) => a.textContent?.includes("Weekly notes log") === true), "the tree shows the new title")
 	})
+
+	it("names a new page first, and keeps fast typing when the person leaves at once", async () => {
+		const root = start()
+		await until(() => title(root).includes("Shared docs spec"), "the start page loads")
+		;(await find<HTMLButtonElement>(root, 'button[aria-label="Add a page inside Product"]')).click()
+		await until(() => document.activeElement?.getAttribute("aria-label") === "Page title", "the new page's title has the caret")
+		await userEvent.keyboard("Launch plan{Enter}")
+		await userEvent.keyboard("Ship on Thursday")
+		// straight to another page, before any pause in the typing
+		await userEvent.click(await find<HTMLAnchorElement>(root, '[role="tree"] a[href="/pages/p-roadmap"]'))
+		await until(() => title(root).includes("Roadmap 2027"), "the other page opens")
+		;(await find<HTMLAnchorElement>(root, '[role="tree"] a[href^="/pages/page-"]')).click()
+		await until(() => title(root) === "Launch plan", "the new page kept its title")
+		await until(() => text(root).includes("Ship on Thursday"), "and its body")
+	})
+
+	it("shows who links here, jumps with the switcher, and opens today's note ready to write", async () => {
+		const root = start(DocWorkspaceRoute.Page({ params: { id: "p-research" } }))
+		await until(() => text(root).includes("Linked from 1 page"), "the backlinks show")
+		await userEvent.keyboard("{Meta>}k{/Meta}")
+		await userEvent.type(await find<HTMLInputElement>(document.body, 'input[role="combobox"]'), "pollen")
+		await userEvent.keyboard("{Enter}")
+		await until(() => title(root) === "Interview: Pollen", "the switcher opens the page")
+		;(await find<HTMLAnchorElement>(root, 'a[href="/today"]')).click()
+		await until(() => (root.querySelector('[data-editor]') ?? null) === document.activeElement && title(root) !== "", "today's note opens with the caret in its body")
+		await userEvent.keyboard("Standup")
+		await until(() => text(root).includes("Standup"), "writing lands in the note")
+	})
 })

@@ -176,8 +176,19 @@ const CloseOnLink = Mount.makeStream("AppShell.CloseOnLink", {}, (node: HTMLElem
 						Queue.offerUnsafe(queue, null)
 					}
 				}
+				// the app put the caret in a field on the page (a page made from the sidebar, named first): the
+				// drawer gets out of the way, as it does for a link
+				const focusout = (event: FocusEvent) => {
+					const to = event.relatedTarget
+					if (!(to instanceof HTMLElement) || node.contains(to)) return
+					if (to.isContentEditable || to.matches("input, textarea")) Queue.offerUnsafe(queue, null)
+				}
 				node.addEventListener("click", click)
-				return () => node.removeEventListener("click", click)
+				node.addEventListener("focusout", focusout)
+				return () => {
+					node.removeEventListener("click", click)
+					node.removeEventListener("focusout", focusout)
+				}
 			}),
 			(cleanup) => Effect.sync(cleanup),
 		),

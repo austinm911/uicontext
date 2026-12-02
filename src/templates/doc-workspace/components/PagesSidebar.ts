@@ -31,6 +31,20 @@ export const PagesSidebarMessage = UiSchema.TaggedEnum({
 	SucceededTrashPage: { page: Schema.String, next: Schema.NullOr(Schema.String) },
 })
 
+/** Puts the caret in a new page's title once its page shows, so the person names it first. */
+const FocusNewTitle = Command.make("doc-workspace/FocusNewTitle", { args: { page: Schema.String } }, ({ page }) =>
+	Effect.gen(function* () {
+		for (let tries = 0; tries < 40; tries++) {
+			const title = document.querySelector<HTMLTextAreaElement>(`[data-page-title="${CSS.escape(page)}"]`)
+			if (title !== null) {
+				title.focus()
+				return Component.noop
+			}
+			yield* Effect.sleep("50 millis")
+		}
+		return Component.noop
+	}))
+
 export class CreatePage extends Command.Service<CreatePage>()("doc-workspace/CreatePage", {
 	args: { parent: Schema.NullOr(Schema.String), section: PageSection },
 	success: PagesSidebarMessage,
@@ -125,7 +139,7 @@ export const PagesSidebarNoDeps = Html.component({
 	update: {
 		RequestedOpenPage: ($, { page }) => $.run(push(DocWorkspaceRoute.Page({ params: { id: page } }))),
 		RequestedCreatePage: ($, place) => $.run(CreatePage.make(place).pipe(Command.afterRefetch("3 seconds"))),
-		SucceededCreatePage: ($, { id }) => $.run(push(DocWorkspaceRoute.Page({ params: { id } }))),
+		SucceededCreatePage: ($, { id }) => $.run(push(DocWorkspaceRoute.Page({ params: { id } }))).run(FocusNewTitle.make({ page: id })),
 		RequestedRenamePage: ($, change) => $.run(RenamePage.make(change)),
 		RequestedMovePage: ($, move) => $.run(MovePage.make(move)),
 		RequestedFavoritePage: ($, change) => $.run(FavoritePage.make(change)),

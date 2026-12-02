@@ -719,7 +719,8 @@ const styles = stylex.create({
 	cardRefused: { borderColor: { default: color.danger, ":hover": color.danger } },
 	cardLocked: { cursor: "not-allowed" },
 	cardAttention: { backgroundColor: `color-mix(in srgb, ${color.warning} 4%, ${color.overlay})` },
-	top: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 18, paddingInlineEnd: 24 },
+	// clears the peek button, which grows to a 40px target on touch; left out when it would be empty
+	top: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 18, paddingInlineEnd: { default: 24, "@media (pointer: coarse)": 40 } },
 	check: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -778,6 +779,8 @@ const styles = stylex.create({
 	prefix: { color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	corner: { marginInlineStart: "auto", display: "flex", alignItems: "center", gap: space.xs },
 	title: {
+		// first on a card with no top row: it clears the peek button itself
+		paddingInlineEnd: { default: 0, ":first-child": { default: 24, "@media (pointer: coarse)": 40 } },
 		display: "-webkit-box",
 		WebkitBoxOrient: "vertical",
 		WebkitLineClamp: 2,
@@ -1522,7 +1525,7 @@ export const Board = Html.component({
 							.on("focusin", BoardMessage.FocusedCard({ item: item.id }))
 							.on("click", ({ shift, ctrl, meta }) => BoardMessage.ClickedCard({ item: item.id, shift, mod: ctrl || meta }))
 							.children(
-								h.div.attrs(sx(styles.top)).children(
+								(item.prefix !== undefined || item.busy !== undefined || corner.length > 0) && h.div.attrs(sx(styles.top)).children(
 									item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
 									item.busy !== undefined && BusyMark(h, item.busy),
 									corner.length > 0 &&

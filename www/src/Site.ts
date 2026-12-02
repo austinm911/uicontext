@@ -297,8 +297,8 @@ export const Site = Html.component({
 									label: "Search documentation",
 									placeholder: "Search docs, components and blocks…",
 									trigger: "Search documentation…",
-									// a page whose example is a command menu keeps ⌘K for that example
-									shortcut: !(route._tag === "Component" && route.params.slug === "command-menu"),
+									// a page whose example is a command menu, or an app template with its own, keeps ⌘K for it
+									shortcut: !(route._tag === "Component" && route.params.slug === "command-menu") && starter === undefined,
 								},
 								onEmit: {
 									RequestedCommand: ({ id }) => Message.PickedSearchResult({ href: id }),

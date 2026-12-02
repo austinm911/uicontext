@@ -68,6 +68,9 @@ describe("writing a page on a page with a command menu", () => {
 		await userEvent.keyboard(" the spec")
 		await until(() => held() === "paragraph:Start the spec", "the typing reaches the app")
 		await userEvent.keyboard("{Shift>}{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}{/Shift}")
+		await until(() => window.getSelection()?.toString() === "spec", "the selection covers the word")
+		// selectionchange is delivered after the key; let it reach the editor before Mod+K
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 		await userEvent.keyboard(`{${mod()}>}k{/${mod()}}`)
 		const input = await find<HTMLInputElement>(mounted.root, 'input[name="href"]')
 		await until(() => document.activeElement === input, "focus is in the link form")

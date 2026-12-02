@@ -3,7 +3,7 @@ import type { Actor } from "../../../domain/Actor.ts"
 import { type Item, type Property, type SavedView, type Value } from "../../../domain/Record.ts"
 import { ProposedChange } from "../../../blocks/AssistantPanel.ts"
 import { ThreadMessage } from "../../../kit/Thread.ts"
-import { roundTrip } from "../../shared/sample.ts"
+import { roundTrip, type SampleTime, sampleTime } from "../../shared/sample.ts"
 import {
 	applyEdit, asValue, compute, crmAssistant, crmMe, type Data, fieldsWithLinks, linkCompanies, linksOf, noun, RecordNotFound, RecordRefused,
 	type RecordDetail, refusal, removeRecords, type TableName, type ViewDraft,
@@ -20,6 +20,18 @@ import {
 /** The assistant beside the tables: what was said, and what it proposes. */
 export const AssistantState = Schema.Struct({ messages: Schema.Array(ThreadMessage), changes: Schema.Array(ProposedChange) })
 export type AssistantState = typeof AssistantState.Type
+
+/** Moves every date field of the sample records by the sample's shift. */
+const freshDates = (records: ReadonlyArray<Item>, fields: ReadonlyArray<Property>, time: SampleTime): ReadonlyArray<Item> => {
+	const dates = fields.filter((f) => f.kind === "date").map((f) => f.key)
+	return records.map((record) => ({
+		...record,
+		values: { ...record.values, ...Object.fromEntries(dates.flatMap((key) => {
+			const value = record.values[key]
+			return typeof value === "string" && value !== "" ? [[key, time.day(value)]] : []
+		})) },
+	}))
+}
 
 export class Base extends Context.Service<Base, {
 	readonly records: (table: TableName) => Effect.Effect<ReadonlyArray<Item>>
@@ -50,10 +62,15 @@ export class Base extends Context.Service<Base, {
 	 * would: a company can't be Won without a contract file.
 	 */
 	static readonly sample = Layer.effect(Base, Effect.gen(function* () {
-		const data = yield* Ref.make<Data>(compute({ Companies: companiesSeed, Contacts: contactsSeed }))
+		// the sample's dates move to today, so "closes in 2 weeks" stays true
+		const time = yield* sampleTime
+		const data = yield* Ref.make<Data>(compute({
+			Companies: freshDates(companiesSeed, companyFields, time),
+			Contacts: freshDates(contactsSeed, contactFields, time),
+		}))
 		const fields = yield* Ref.make<Readonly<Record<TableName, ReadonlyArray<Property>>>>({ Companies: companyFields, Contacts: contactFields })
 		const views = yield* Ref.make<Readonly<Record<TableName, ReadonlyArray<SavedView>>>>({ Companies: companyViews, Contacts: contactViews })
-		const talk = yield* Ref.make<AssistantState>({ messages: assistantGreeting, changes: assistantChanges })
+		const talk = yield* Ref.make<AssistantState>({ messages: assistantGreeting.map((m) => ({ ...m, at: time.instant(m.at) })), changes: assistantChanges })
 		const next = yield* Ref.make(1)
 		const find = (table: TableName, id: string) => Effect.flatMap(Ref.get(data), (all) => {
 			const record = all[table].find((r) => r.id === id)

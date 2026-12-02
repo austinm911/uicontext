@@ -7,7 +7,7 @@ import { AssistantMode, AssistantPanel } from "../../blocks/AssistantPanel.ts"
 import { accepted, Outcome, refused } from "../../domain/Outcome.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
-import { clock, sampleNow } from "../shared/clock.ts"
+import { clock, clockStart } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
 import { AssistantTag, crmAssistant, crmMe, RecordsTag, TableName, tableOf, tableSlug } from "./domain/Base.ts"
@@ -115,7 +115,11 @@ const TablesAgent = Agent.contract({
 
 export const TablesNoDeps = Html.component({
 	name: "Tables",
-	props: Schema.Struct({ route: Schema.optional(TablesRoute) }),
+	props: Schema.Struct({
+		route: Schema.optional(TablesRoute),
+		/** who is signed in, for the sidebar; the sample person when left out */
+		account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
+	}),
 	model: TablesModel,
 	message: TablesMessage,
 	queries: {
@@ -129,7 +133,7 @@ export const TablesNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, assistant: { ...model.assistant, asking: false, outcomes: [] } }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? TablesRoute.Home(), now: sampleNow, assistant: { open: false, mode: "build", asking: false, outcomes: [] } }),
+	init: ($) => ({ route: $.props.route ?? TablesRoute.Home(), now: clockStart, assistant: { open: false, mode: "build", asking: false, outcomes: [] } }),
 	subscriptions: ($) => [
 		Router.subscription(TablesRoute, $.model.route, (route) => TablesMessage.ChangedRoute({ route })),
 		clock((now) => TablesMessage.Ticked({ now })),
@@ -168,7 +172,7 @@ export const TablesNoDeps = Html.component({
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(TemplateFrame(h, {
 			app: { name: "Fieldnotes", mark: "F", href: home },
 			agentId: "tables-shell",
-			account: { name: crmMe.name, meta: "Customer CRM" },
+			account: h.props.account ?? { name: crmMe.name, meta: "Customer CRM" },
 			current: currentView === undefined ? table : `view:${currentView}`,
 			sections: [
 				{ label: "Tables", items: TableName.literals.map((name) => ({

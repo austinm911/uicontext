@@ -1,6 +1,10 @@
 import { Query } from "@effect/ui"
 import { Schema } from "effect"
+import type { Actor } from "../../../domain/Actor.ts"
 import { Item, SavedView, Value, View, type FieldShortcut, type Property } from "../../../domain/Record.ts"
+import { ActivityEntry } from "../../../kit/Activity.ts"
+import { Block } from "../../../kit/Blocks.ts"
+import { CommentThread } from "../../../kit/Comments.ts"
 
 // The issue tracker's nouns. An issue is a Record (`Item`): a title, a prefix such as ENG-42 and its
 // field values. The fields, their choices and the keyboard shortcuts are configuration the app owns;
@@ -9,12 +13,23 @@ import { Item, SavedView, Value, View, type FieldShortcut, type Property } from 
 export const Issue = Item
 export type Issue = Item
 
-/** An issue with its description, as the issue page shows it. */
-export const IssueDetail = Schema.Struct({ issue: Item, description: Schema.NullOr(Schema.String) })
+/** An issue as its page shows it: the description's blocks, the discussion, and what changed. */
+export const IssueDetail = Schema.Struct({
+	issue: Item,
+	description: Schema.Array(Block),
+	/** each top-level comment with its replies */
+	threads: Schema.Array(CommentThread),
+	/** oldest first */
+	activity: Schema.Array(ActivityEntry),
+})
 export type IssueDetail = typeof IssueDetail.Type
 
-/** What a new issue starts with. */
-export const NewIssue = Schema.Struct({ title: Schema.String, values: Schema.Record(Schema.String, Value) })
+/** A comment to post: a reply in `thread`, or a new thread when it's null. */
+export const NewComment = Schema.Struct({ issue: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String })
+export type NewComment = typeof NewComment.Type
+
+/** What a new issue starts with: a title, its fields, and a description in Markdown. */
+export const NewIssue = Schema.Struct({ title: Schema.String, values: Schema.Record(Schema.String, Value), description: Schema.optional(Schema.String) })
 export type NewIssue = typeof NewIssue.Type
 
 /** One field change on one issue. */
@@ -72,3 +87,7 @@ export const issueShortcuts: ReadonlyArray<FieldShortcut & { readonly label: str
 
 /** The person using the app. With sign-in, this comes from the session. */
 export const me = { id: "maya", name: "Maya Chen", meta: "Engineering" } as const
+
+/** Everyone who can be assigned or mentioned, as actors. */
+export const members: ReadonlyArray<Actor> = people.map((p) => ({ id: p.value, name: p.label, kind: "person" as const }))
+export const meActor: Actor = { id: me.id, name: me.name, kind: "person" }

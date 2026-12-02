@@ -1,10 +1,10 @@
 import { Clock, Context, Effect, Layer, Ref } from "effect"
 import type { Item, Value } from "../../../domain/Record.ts"
-import { type Embed, insertDatabase } from "../../../kit/Blocks.ts"
+import { type Block, type Embed, insertDatabase, plainText } from "../../../kit/Blocks.ts"
 import type { CommentThread } from "../../../kit/Comments.ts"
 import type { EditorComment } from "../../../kit/Editor.ts"
 import { ancestorsOf, movePage, type TreePage } from "../../../kit/PageTree.ts"
-import { roundTrip } from "../../shared/sample.ts"
+import { roundTrip, sampleTime } from "../../shared/sample.ts"
 import {
 	type Collection,
 	me,
@@ -40,6 +40,8 @@ export class Docs extends Context.Service<Docs, {
 	readonly workspace: Effect.Effect<Workspace>
 	readonly page: (id: string) => Effect.Effect<PageDetail, PageNotFound>
 	readonly trash: Effect.Effect<ReadonlyArray<TrashEntry>>
+	/** the daily note for `day` (YYYY-MM-DD), made with `title` in `section` the first time; answers its id */
+	readonly dailyNote: (note: { readonly day: string; readonly title: string; readonly section: "workspace" | "private" }) => Effect.Effect<string>
 	readonly createPage: (place: { readonly parent: string | null; readonly section: "workspace" | "private" }) => Effect.Effect<Page>
 	readonly editPage: (id: string, patch: PagePatch) => Effect.Effect<void, PageNotFound>
 	readonly movePage: (move: PageMove) => Effect.Effect<void>
@@ -49,6 +51,8 @@ export class Docs extends Context.Service<Docs, {
 	readonly trashPage: (id: string) => Effect.Effect<string | null, PageNotFound>
 	readonly restorePage: (id: string) => Effect.Effect<string, PageNotFound>
 	readonly deleteForever: (id: string) => Effect.Effect<void>
+	/** makes an empty database for a page's body to show; the page saves its block with its blocks */
+	readonly createCollection: Effect.Effect<Embed>
 	/** adds a database block after `block` on the page */
 	readonly addDatabase: (page: string, block: string) => Effect.Effect<void, PageNotFound>
 	readonly editCollection: (id: string, change: { readonly title?: string | undefined; readonly view?: string | undefined }) => Effect.Effect<void>
@@ -72,17 +76,22 @@ export class Docs extends Context.Service<Docs, {
 			readonly anchors: ReadonlyArray<{ readonly page: string; readonly comment: EditorComment }>
 			readonly sharing: Sharing
 			readonly edited: Readonly<Record<string, string>>
+			/** daily notes by day */
+			readonly daily: Readonly<Record<string, string>>
 			readonly next: number
 		}
+		const time = yield* sampleTime
+		const edited = editedSeed(time)
 		const state = yield* Ref.make<State>({
-			pages: pagesSeed,
+			pages: pagesSeed(time),
 			favorites: favoritesSeed,
-			trash: trashSeed,
-			collections: collectionsSeed,
-			threads: threadsSeed.map((thread) => ({ page: commentedPage, thread })),
+			trash: trashSeed(time),
+			collections: collectionsSeed(time),
+			threads: threadsSeed(time).map((thread) => ({ page: commentedPage, thread })),
 			anchors: anchorsSeed.map((comment) => ({ page: commentedPage, comment })),
 			sharing: sharingSeed,
 			edited: {},
+			daily: {},
 			next: 1,
 		})
 		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
@@ -119,13 +128,31 @@ export class Docs extends Context.Service<Docs, {
 					threads: s.threads.filter((t) => t.page === page).map((t) => t.thread),
 					anchors: s.anchors.filter((a) => a.page === page).map((a) => a.comment),
 					sharing: s.sharing,
-					editedAt: s.edited[page] ?? editedSeed,
+					editedAt: s.edited[page] ?? edited,
+					linkedFrom: s.pages.flatMap((p) => {
+						if (p.id === page) return []
+						const linking = p.blocks.find((b) => linksTo(b, page))
+						if (linking === undefined) return []
+						return [{ id: p.id, title: p.title, ...(p.icon === undefined ? {} : { icon: p.icon }), excerpt: plainText(linking.content) }]
+					}),
 				}
 			})),
 			trash: roundTrip(Effect.map(Ref.get(state), (s) => s.trash)),
+			dailyNote: ({ day, title, section }) => roundTrip(Effect.gen(function* () {
+				const s = yield* Ref.get(state)
+				const known = s.daily[day]
+				if (known !== undefined && s.pages.some((p) => p.id === known)) return known
+				const page: Page = { id: `daily-${day}`, title, icon: "🗓️", section, blocks: [] }
+				const at = yield* now
+				yield* Ref.update(state, (s) => ({
+					...s, pages: [...s.pages.filter((p) => p.id !== page.id), page], daily: { ...s.daily, [day]: page.id }, edited: { ...s.edited, [page.id]: at },
+				}))
+				return page.id
+			})),
 			createPage: ({ parent, section }) => roundTrip(Effect.gen(function* () {
 				const page: Page = { id: yield* id("page"), title: "", blocks: [], ...(parent === null ? { section } : { parent }) }
-				yield* Ref.update(state, (s) => ({ ...s, pages: [...s.pages, page] }))
+				const at = yield* now
+				yield* Ref.update(state, (s) => ({ ...s, pages: [...s.pages, page], edited: { ...s.edited, [page.id]: at } }))
 				return page
 			})),
 			editPage: (page, patch) => roundTrip(edit(page, (p) => {
@@ -176,6 +203,11 @@ export class Docs extends Context.Service<Docs, {
 				return restored.id
 			})),
 			deleteForever: (page) => roundTrip(Ref.update(state, (s) => ({ ...s, trash: s.trash.filter((t) => t.page.id !== page) }))),
+			createCollection: roundTrip(Effect.gen(function* () {
+				const collection = yield* id("db")
+				yield* Ref.update(state, (s) => ({ ...s, collections: { ...s.collections, [collection]: { title: "Untitled database", items: [], view: "all" } } }))
+				return { kind: "database", id: collection, title: "Untitled database" } satisfies Embed
+			})),
 			addDatabase: (page, block) => roundTrip(Effect.gen(function* () {
 				const collection = yield* id("db")
 				const embed: Embed = { kind: "database", id: collection, title: "Untitled database" }
@@ -235,6 +267,9 @@ export class Docs extends Context.Service<Docs, {
 		})
 	}))
 }
+
+/** The block mentions `page`. */
+const linksTo = (block: Block, page: string) => block.content.some((inline) => inline.mention?.kind === "page" && inline.mention.id === page)
 
 /** The implementation the app runs. Swap in your backend's Layer here. */
 export const DocsLive = Docs.sample

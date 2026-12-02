@@ -63,6 +63,18 @@ describe("K-EDITOR", () => {
 		expect(html).toMatch(/<\/ol><p/u)
 	})
 
+	it("narrows `@` to what's typed, best match first", () => {
+		const people = { ...props, mentionOptions: [
+			{ kind: "person" as const, id: "maya", label: "Maya Chen" },
+			{ kind: "person" as const, id: "ana", label: "Ana Ruiz" },
+		] }
+		const labels = (query: string) => menuItems(people, { kind: "mention", block: "b2", from: 0, query })
+			.map((i) => (i._tag === "Mention" ? i.option.label : ""))
+		expect(labels("")).toEqual(["Maya Chen", "Ana Ruiz"])
+		expect(labels("ana")).toEqual(["Ana Ruiz"])
+		expect(labels("zzz")).toEqual([])
+	})
+
 	it("offers block types for `/`, filtered by what's typed, with the app's commands first", () => {
 		const all = menuItems(props, { kind: "slash", block: "b2", from: 0, query: "" })
 		expect(all[0]).toMatchObject({ _tag: "Command", group: "AI" })

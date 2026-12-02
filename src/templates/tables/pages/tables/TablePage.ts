@@ -5,7 +5,7 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button, Toggle } from "../../../../Button.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { type Item, Property, type SavedView, Value, View } from "../../../../domain/Record.ts"
 import { FormField, Input } from "../../../../FormControls.ts"
@@ -153,7 +153,7 @@ const styles = stylex.create({
 	scroll: { overflowY: "auto" },
 	loading: { padding: space.xl },
 	form: { paddingBlock: space.xl, paddingInline: space.lg, backgroundColor: color.app },
-	formCard: { maxWidth: 620, marginInline: "auto", borderRadius: radius.lg, backgroundColor: color.panel, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	formCard: { width: "100%", maxWidth: 620, boxSizing: "border-box", marginInline: "auto", borderRadius: radius.lg, backgroundColor: color.panel, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
 	label: { display: { default: "inline", [stacked]: "none" } },
 })
 
@@ -384,11 +384,11 @@ export const TablePageNoDeps = Html.component({
 				},
 			}),
 			Dialog(h, { open: creating !== null, label: `New ${one}`, size: "sm", onClose: TablePageMessage.ClosedDialog(), children: [
-				h.form.attrs(sx(frame.modal)).on("submit", TablePageMessage.SubmittedCreate()).children(
+				h.form.on("submit", TablePageMessage.SubmittedCreate()).children(
 					DialogHeader(h, { title: `New ${one}` }),
-					FormField(h, { id: "new-record-name", label: table === "Companies" ? "Company name" : "Full name" }, (attrs) =>
-						Input(h).attrs({ ...attrs, required: "", autofocus: "" }).value(draft).on("input", ({ value }) => TablePageMessage.DraftedTitle({ title: value }))),
-					DialogFooter(h, [Button(h).on("click", TablePageMessage.ClosedDialog()).children("Cancel"),
+					DialogBody(h, [FormField(h, { id: "new-record-name", label: table === "Companies" ? "Company name" : "Full name" }, (attrs) =>
+						Input(h).attrs({ ...attrs, required: "", autofocus: "" }).value(draft).on("input", ({ value }) => TablePageMessage.DraftedTitle({ title: value })))]),
+					DialogFooter(h, [Button(h).attr("type", "button").on("click", TablePageMessage.ClosedDialog()).children("Cancel"),
 						Button(h, { tone: "primary" }).attr("type", "submit").children(`Create ${one}`)]),
 				),
 			] }),

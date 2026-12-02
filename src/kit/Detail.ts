@@ -118,6 +118,8 @@ export const DetailModel = Schema.Struct({
 	dismissed: Schema.Array(Schema.String),
 	/** refused requests already posted as toasts */
 	toasted: Schema.Array(Schema.String),
+	/** the person folded the side panel away */
+	panelClosed: Schema.optional(Schema.Boolean),
 })
 export type DetailModel = typeof DetailModel.Type
 
@@ -138,6 +140,7 @@ export const DetailMessage = UiSchema.TaggedEnum({
 	ClickedStep: { by: Schema.Literals([1, -1]) },
 	PressedKey: { key: Schema.String },
 	RefusedEdits: { requests: Schema.Array(Schema.String) },
+	ToggledPanel: {},
 })
 export type DetailMessage = typeof DetailMessage.Type
 
@@ -296,6 +299,7 @@ const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(
 
 const styles = stylex.create({
 	root: {
+		containerType: "inline-size",
 		display: "flex",
 		flexWrap: "wrap",
 		alignItems: "flex-start",
@@ -412,15 +416,40 @@ const styles = stylex.create({
 		borderColor: color.line,
 		backgroundColor: color.panel,
 		boxShadow: shadow.sm,
+		// once the panel wraps under the body (a phone), it moves to the top, where fields are set first
+		order: { default: 0, "@container (max-width: 820px)": -1 },
 	},
 	asideTitle: {
 		margin: 0,
-		paddingInline: space.sm,
-		paddingBlock: space.sm,
 		fontSize: font.sm,
 		fontWeight: 500,
 		color: color.muted,
 	},
+	asideToggle: {
+		display: "flex",
+		alignItems: "center",
+		justifyContent: "space-between",
+		gap: space.sm,
+		inlineSize: "100%",
+		minBlockSize: { default: 32, "@media (pointer: coarse)": 44 },
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		color: "inherit",
+		font: "inherit",
+		textAlign: "start",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
+	asideChevron: {
+		color: color.faint,
+		transitionProperty: "rotate",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+	asideChevronClosed: { rotate: "-90deg" },
 	row: {
 		display: "grid",
 		gridTemplateColumns: "104px minmax(0, 1fr)",
@@ -688,6 +717,7 @@ export const Detail = Html.component({
 				const to = by === 1 ? props.position?.next : props.position?.previous
 				return to === null || to === undefined ? $.model : $.emit(DetailEvents.RequestedOpen({ item: to }))
 			},
+			ToggledPanel: () => $.evolve({ panelClosed: model.panelClosed !== true }),
 			PressedKey: ({ key }) => {
 				const to = key === "j" ? props.position?.next : key === "k" ? props.position?.previous : undefined
 				return model.editing !== null || to === null || to === undefined
@@ -1032,9 +1062,15 @@ export const Detail = Html.component({
 							)
 					}
 
+					const open = model.panelClosed !== true
 					return h.aside.attrs({ "aria-label": props.panelLabel ?? "Properties", ...sx(styles.aside) }).children(
-						h.h2.attrs(sx(styles.asideTitle)).children(props.panelLabel ?? "Properties"),
-						...panel.map((property) => fieldView(property)),
+						h.h2.attrs(sx(styles.asideTitle)).children(
+							h.button
+								.attrs({ type: "button", "aria-expanded": String(open), ...sx(styles.asideToggle) })
+								.on("click", DetailMessage.ToggledPanel())
+								.children(props.panelLabel ?? "Properties", h.span.attrs({ "aria-hidden": "true", ...sx(styles.asideChevron, !open && styles.asideChevronClosed) }).children("⌄")),
+						),
+						...(open ? panel.map((property) => fieldView(property)) : []),
 						menu
 							.positioner(h.div)
 							.attrs(sx(styles.positioner))

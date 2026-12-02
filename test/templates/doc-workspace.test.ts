@@ -64,6 +64,44 @@ describe("doc workspace: sample Docs service", () => {
 			expect(yield* docs.trash).toHaveLength(0)
 		})))
 
+	it("makes a database for a page's body, and stamps a new page as just edited", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const embed = yield* docs.createCollection
+			expect(embed).toMatchObject({ kind: "database", title: "Untitled database" })
+			yield* docs.editPage("p-roadmap", { blocks: [{ id: "x", type: "database", content: [], embed }] })
+			expect((yield* docs.page("p-roadmap")).collections[embed.id]?.items).toEqual([])
+			const page = yield* docs.createPage({ parent: null, section: "private" })
+			const created = yield* docs.page(page.id)
+			expect(Date.now() - Date.parse(created.editedAt)).toBeLessThan(60_000)
+		})))
+
+	it("lists the pages that link to a page, with the linking words", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const research = yield* docs.page("p-research")
+			expect(research.linkedFrom).toEqual([{ id: "p-spec", title: "Shared docs spec", icon: "📝", excerpt: "Research lives in Research notes. Questions go to Theo Robinson." }])
+			expect((yield* docs.page("p-roadmap")).linkedFrom).toEqual([])
+		})))
+
+	it("makes the day's note once, then answers the same page", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const first = yield* docs.dailyNote({ day: "2026-12-02", title: "Wednesday, December 2", section: "private" })
+			const again = yield* docs.dailyNote({ day: "2026-12-02", title: "Wednesday, December 2", section: "private" })
+			expect(again).toBe(first)
+			expect((yield* docs.workspace).pages.find((p) => p.id === first)).toMatchObject({ title: "Wednesday, December 2", section: "private" })
+		})))
+
+	it("moves the sample's times to now", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const detail = yield* docs.page("p-spec")
+			// the sample's newest comment was written 100 minutes before it ends
+			const newest = Date.parse(detail.threads[1]!.comments[0]!.at)
+			expect(Math.abs(Date.now() - newest - 100 * 60_000)).toBeLessThan(60_000)
+		})))
+
 	it("adds a database and edits its records", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs

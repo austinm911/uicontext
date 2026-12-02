@@ -8,6 +8,8 @@ export const DocWorkspaceRoute = Route.union({
 	Home: Route.make("/"),
 	Page: Route.make("/pages/:id", { params: { id: Schema.String } }),
 	Trash: Route.make("/trash"),
+	/** today's daily note: opens it, making it first if needed */
+	Today: Route.make("/today"),
 	NotFound: Route.make("/*"),
 })
 export type DocWorkspaceRoute = typeof DocWorkspaceRoute.Type
@@ -15,3 +17,4 @@ export type DocWorkspaceRoute = typeof DocWorkspaceRoute.Type
 export const pageHref = (id: string) => DocWorkspaceRoute.print(DocWorkspaceRoute.Page({ params: { id } }))
 export const homeHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Home())
 export const trashHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Trash())
+export const todayHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Today())

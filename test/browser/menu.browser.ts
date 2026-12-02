@@ -75,6 +75,8 @@ describe("Menu in the browser", () => {
 		await userEvent.keyboard("{ArrowDown}")
 		await until(() => focusedText().startsWith("Move to"), "ArrowDown moves to the submenu item")
 		const submenuItem = document.activeElement as HTMLElement
+		// the submenu trigger is ready once it says it has a popup
+		await until(() => (document.activeElement as HTMLElement | null)?.getAttribute("aria-haspopup") === "menu", "the submenu trigger has focus")
 		await userEvent.keyboard("{ArrowRight}")
 		await until(() => focusedText() === "Billing", "ArrowRight opens the submenu onto its first item")
 		expect(submenuItem.getAttribute("aria-expanded")).toBe("true")

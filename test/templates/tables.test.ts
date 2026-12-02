@@ -95,3 +95,14 @@ describe("database: routes", () => {
 		expect(unknown._tag === "Some" && unknown.value._tag).toBe("NotFound")
 	})
 })
+
+describe("database: sample dates", () => {
+	it("move to today, keeping their distance from when the sample was written", () =>
+		run(Effect.gen(function* () {
+			const base = yield* Base
+			const fieldwork = (yield* base.records("Companies")).find((r) => r.title === "Fieldwork")!
+			// written as renewing 18 days after the sample's day
+			const days = (Date.parse(String(fieldwork.values["renewal"])) - Date.parse(new Date().toISOString().slice(0, 10))) / 86_400_000
+			expect(days).toBe(18)
+		})))
+})
