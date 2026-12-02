@@ -5642,6 +5642,11 @@
           "target": "~/src/ui/uicontext/components/kit/AgentEditor.ts"
         },
         {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
+        },
+        {
           "path": "src/kit/Status.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
@@ -6733,6 +6738,11 @@
           "target": "~/src/ui/uicontext/components/kit/Canvas.ts"
         },
         {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
+        },
+        {
           "path": "src/kit/States.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/States.ts"
@@ -6832,6 +6842,11 @@
           "target": "~/src/ui/uicontext/components/kit/Mapper.ts"
         },
         {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
+        },
+        {
           "path": "src/kit/States.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/States.ts"
@@ -6919,6 +6934,11 @@
           "path": "src/kit/AgentEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/AgentEditor.ts"
+        },
+        {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
         },
         {
           "path": "src/kit/States.ts",
@@ -7162,6 +7182,11 @@
           "path": "src/kit/RoutineEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/RoutineEditor.ts"
+        },
+        {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
         },
         {
           "path": "src/kit/States.ts",
@@ -8220,6 +8245,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/kit/KeepFocus.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/KeepFocus.ts"
         },
         {
           "path": "src/kit/Members.ts",
@@ -9460,6 +9490,11 @@
           "target": "~/src/ui/uicontext/components/kit/InlineDatabase.ts"
         },
         {
+          "path": "src/kit/KeepFocus.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/KeepFocus.ts"
+        },
+        {
           "path": "src/kit/List.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/List.ts"
@@ -9618,6 +9653,11 @@
           "path": "src/kit/Shell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Shell.ts"
+        },
+        {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
         },
         {
           "path": "src/kit/Skills.ts",
@@ -11459,6 +11499,11 @@
           "path": "src/kit/Session.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Session.ts"
+        },
+        {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
         },
         {
           "path": "src/kit/States.ts",
@@ -13846,6 +13891,11 @@
           "path": "src/kit/Shell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Shell.ts"
+        },
+        {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
         },
         {
           "path": "src/kit/Skills.ts",

@@ -27,7 +27,6 @@ const Host = Html.component({
 	view: (h, model) =>
 		Members(h, {
 			props: {
-				label: "Members",
 				people: [{ id: "ada", name: "Ada Lovelace", kind: "person", role: "owner" }],
 				roles: [{ value: "owner", label: "Owner" }, { value: "member", label: "Member" }],
 				me: "ada",
