@@ -7,7 +7,7 @@ import { CommandMenu } from "../../kit/CommandMenu.ts"
 import { trailOf } from "../../kit/PageTree.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
-import { clock, sampleNow } from "../shared/clock.ts"
+import { clock, clockStart } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
 import { PagesSidebar } from "./components/PagesSidebar.ts"
@@ -71,7 +71,7 @@ export const DocWorkspaceNoDeps = Html.component({
 	message: DocWorkspaceMessage,
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
-	init: ($) => ({ route: $.props.route ?? DocWorkspaceRoute.Home(), now: sampleNow }),
+	init: ($) => ({ route: $.props.route ?? DocWorkspaceRoute.Home(), now: clockStart }),
 	subscriptions: ($) => [
 		Router.subscription(DocWorkspaceRoute, $.model.route, (route) => DocWorkspaceMessage.ChangedRoute({ route })),
 		clock((now) => DocWorkspaceMessage.Ticked({ now })),

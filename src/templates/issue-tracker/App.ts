@@ -7,7 +7,7 @@ import { filterItems } from "../../kit/Filter.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
-import { clock, sampleNow } from "../shared/clock.ts"
+import { clock, clockStart } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
 import { issueFields, me } from "./domain/Issue.ts"
@@ -71,7 +71,7 @@ export const IssueTrackerNoDeps = Html.component({
 		views: { query: ListViews, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: sampleNow }),
+	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: clockStart }),
 	subscriptions: ($) => [
 		Router.subscription(IssueTrackerRoute, $.model.route, (route) => IssueTrackerMessage.ChangedRoute({ route })),
 		clock((now) => IssueTrackerMessage.Ticked({ now })),
