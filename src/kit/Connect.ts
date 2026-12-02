@@ -342,7 +342,7 @@ const styles = stylex.create({
 	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: space.md },
 	search: { flexGrow: 1, minWidth: 200, maxWidth: 360 },
 	select: { height: 32, paddingInline: space.md, borderRadius: radius.md },
-	count: { margin: 0, color: color.faint, fontSize: font.sm },
+	count: { margin: 0, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	grid: {
 		display: "grid",
 		gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",

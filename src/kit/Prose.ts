@@ -15,7 +15,8 @@ const styles = stylex.create({
 	plain: { whiteSpace: "pre-wrap" },
 	// the rhythm between blocks is a gap, not margins, so a page's own margin reset can't erase it
 	flow: { display: "flex", flexDirection: "column", gap: "0.7em" },
-	p: { margin: 0 },
+	// a comfortable line: about 65 characters, however wide the column
+	p: { margin: 0, maxInlineSize: "65ch" },
 	heading: {
 		margin: 0,
 		paddingTop: { default: "0.5em", ":first-child": 0 },

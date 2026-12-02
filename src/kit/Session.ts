@@ -8,6 +8,7 @@ import { buttonStyle } from "../Button.ts"
 import { ActorKind, Member } from "../domain/Actor.ts"
 import { Field, field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { color, font, radius, space } from "../tokens.stylex.ts"
 
 // The session: who is signed in (`Me`), signing in or making an account from the owner's claim link
@@ -233,8 +234,8 @@ export const rateLimitReason = (retryAfter: string | undefined) => {
 	if (!Number.isFinite(seconds) || seconds <= 0) return "Too many attempts. Wait a few minutes, then try again."
 	const minutes = Math.ceil(seconds / 60)
 	return seconds < 60
-		? `Too many attempts. Try again in ${Math.ceil(seconds)} seconds.`
-		: `Too many attempts. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`
+		? `Too many attempts. Try again in ${formatCount(Math.ceil(seconds), "second")}.`
+		: `Too many attempts. Try again in ${formatCount(minutes, "minute")}.`
 }
 
 const post = (path: string, body: unknown, ok: typeof AuthMessage.Type = AuthMessage.SucceededAuth()) =>

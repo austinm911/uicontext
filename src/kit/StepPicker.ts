@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
 import { Skeleton } from "./States.ts"
@@ -375,7 +376,7 @@ const styles = stylex.create({
 	optionName: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	optionHint: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	optionReason: { fontSize: font.sm, color: color.danger },
-	meta: { fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
+	meta: { fontSize: font.xs, color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	chevron: { color: color.faint },
 	kindDot: {
 		display: "inline-flex",
@@ -489,10 +490,10 @@ export const StepPicker = Html.component({
 			count === 0
 				? "No results"
 				: open !== undefined
-					? `${open.name}: ${count} ${count === 1 ? "choice" : "choices"}`
+					? `${open.name}: ${formatCount(count, "choice")}`
 					: model.query.trim() === ""
 						? ""
-						: `${count} ${count === 1 ? "result" : "results"}`
+						: formatCount(count, "result")
 
 		const optionView = (o: Option) => {
 			const isActive = active?.key === o.key

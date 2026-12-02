@@ -23,6 +23,7 @@ import { GlyphView } from "../Glyph.ts"
 import { EmptyState } from "../Layout.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
 import { showToast, ToastProvider } from "../Toast.ts"
 import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
@@ -903,7 +904,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		color: color.muted,
 	},
-	barCount: { fontWeight: 500, color: color.fg, marginInlineEnd: space.sm },
+	barCount: { fontWeight: 500, color: color.fg, marginInlineEnd: space.sm, fontVariantNumeric: "tabular-nums" },
 	notice: { color: color.danger, fontSize: font.sm },
 	refusal: {
 		display: "inline-flex",
@@ -2755,7 +2756,7 @@ export const Table = Html.component({
 										role: "gridcell",
 										colspan: String(widths.length),
 										tabindex: focus.item === id ? "0" : "-1",
-										"aria-label": `${layout.grouped?.label ?? "Group"}: ${group.label}, ${group.items.length} ${group.items.length === 1 ? "row" : "rows"}`,
+										"aria-label": `${layout.grouped?.label ?? "Group"}: ${group.label}, ${formatCount(group.items.length, "row", "rows", props.locale)}`,
 										...sx(styles.groupCell),
 									})
 									.on("focusin", TableMessage.FocusedCell({ item: id, key: focus.key }))
@@ -2818,7 +2819,7 @@ export const Table = Html.component({
 										.attrs({
 											"aria-label":
 												targetCount > 1
-													? `${editingProperty.label} for ${targetCount} rows`
+													? `${editingProperty.label} for ${formatCount(targetCount, "row", "rows", props.locale)}`
 													: `${editingProperty.label}: ${formatValue(editingProperty, editingValue, props.locale) || "empty"}`,
 											...sx(styles.trigger),
 										})
@@ -2962,7 +2963,7 @@ export const Table = Html.component({
 													targetCount > 1 &&
 														h.div
 															.attrs(sx(styles.menuHead))
-															.children(`${editingProperty?.label ?? ""} · ${targetCount} rows`),
+															.children(`${editingProperty?.label ?? ""} · ${formatCount(targetCount, "row", "rows", props.locale)}`),
 													menu.input(h.input).attrs({
 														placeholder:
 															editingProperty === undefined
@@ -3034,7 +3035,7 @@ export const Table = Html.component({
 			h.div
 				.attrs(sx(styles.footer))
 				.children(
-					`${new Intl.NumberFormat(props.locale).format(layout.order.length)} ${layout.order.length === 1 ? "row" : "rows"}`,
+					formatCount(layout.order.length, "row", "rows", props.locale),
 					layout.order.length < props.records.length &&
 						h.span.children(`· ${new Intl.NumberFormat(props.locale).format(props.records.length - layout.order.length)} filtered out`),
 					props.readOnly !== undefined && h.span.children(`· ${props.readOnly}`),

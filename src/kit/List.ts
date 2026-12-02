@@ -20,6 +20,7 @@ import {
 import { GlyphView } from "../Glyph.ts"
 import { EmptyState } from "../Layout.ts"
 import { sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
 import { ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
@@ -1692,7 +1693,7 @@ export const List = Html.component({
 																editingProperty === undefined
 																	? ""
 																	: bulk > 1
-																		? `${editingProperty.label} for ${bulk} records…`
+																		? `${editingProperty.label} for ${formatCount(bulk, "record")}…`
 																		: `${editingProperty.label}…`,
 															"aria-label":
 																editingProperty === undefined

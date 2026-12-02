@@ -9,6 +9,7 @@ import { buttonStyle } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import { Empty, Skeleton } from "./States.ts"
 
@@ -534,7 +535,7 @@ export const Members = Html.component({
 							.children(
 								searching
 									? `${matching.length} of ${people.length} match`
-									: `${total} ${total === 1 ? "member" : "members"}`,
+									: formatCount(total, "member"),
 							),
 						matching.length === 0
 							? Empty(h, {

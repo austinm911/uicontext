@@ -7,6 +7,7 @@ import { buttonStyle } from "../Button.ts"
 import { Avatar } from "../Glyph.ts"
 import { Kbd } from "../Kbd.ts"
 import { sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Actor } from "../domain/Actor.ts"
 import { Message } from "../domain/Message.ts"
@@ -1095,11 +1096,11 @@ export const Comments = Html.component({
 					.key(`fold:${thread.id}`)
 					.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.fold) })
 					.on("click", CommentsMessage.ClickedShowReplies({ thread: thread.id }))
-					.children(`Show ${hidden} more ${hidden === 1 ? "reply" : "replies"}`),
+					.children(`Show ${formatCount(hidden, "more reply", "more replies", props.locale)}`),
 				...all.slice(-3).map(commentView),
 			]
 		}
-		const count = (n: number) => `${n} ${n === 1 ? "comment" : "comments"}`
+		const count = (n: number) => formatCount(n, "comment", "comments", props.locale)
 		const threadView = (thread: CommentThread) => {
 			const posting = shownPending.filter((p) => p.thread === thread.id && !isSettledOutcome(outcomeOf(p.request)))
 			if (thread.resolved === true) {

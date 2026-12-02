@@ -345,7 +345,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	description: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.45 },
-	meta: { margin: 0, fontSize: font.xs, color: color.faint },
+	meta: { margin: 0, fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	body: { margin: 0, fontSize: font.sm },
 	summary: { cursor: "pointer", fontSize: font.xs, color: color.muted, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	pre: {

@@ -896,7 +896,7 @@ const styles = stylex.create({
 	boxRound: { borderRadius: radius.full },
 	textarea: { minBlockSize: 112 },
 	noMatch: { margin: 0, padding: space.lg, color: color.muted, fontSize: font.sm },
-	count: { color: color.faint, fontSize: font.xs, fontWeight: 400, marginInlineStart: space.sm },
+	count: { color: color.faint, fontSize: font.xs, fontWeight: 400, marginInlineStart: space.sm, fontVariantNumeric: "tabular-nums" },
 	checkRow: { display: "flex", alignItems: "flex-start", gap: space.md },
 	checkText: { display: "grid", gap: space.xxs, paddingBlockStart: 1 },
 	checkLabel: { fontSize: font.base, fontWeight: 500, lineHeight: 1.4, cursor: "pointer" },

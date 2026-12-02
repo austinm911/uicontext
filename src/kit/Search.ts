@@ -289,7 +289,7 @@ const styles = stylex.create({
 	noticeBad: { color: color.danger },
 	sourcesList: { fontSize: font.sm, color: color.muted },
 	summary: { cursor: "pointer", color: color.muted, fontSize: font.sm },
-	count: { margin: 0, color: color.faint, fontSize: font.sm },
+	count: { margin: 0, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	list: { display: "flex", flexDirection: "column", gap: space.px, margin: 0, padding: 0, listStyle: "none" },
 	busy: { opacity: 0.6 },
 	result: {

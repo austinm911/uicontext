@@ -246,7 +246,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 	},
 	reason: { fontSize: font.sm, color: color.warning },
-	progress: { fontSize: font.sm, color: color.muted },
+	progress: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	refusal: { margin: 0, fontSize: font.sm, color: color.danger },
 	select: {
 		appearance: "none",

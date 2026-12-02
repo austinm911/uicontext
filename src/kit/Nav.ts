@@ -617,6 +617,7 @@ const styles = stylex.create({
 	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
 	dot: { flexShrink: 0, width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.accent },
 	badge: {
+		fontVariantNumeric: "tabular-nums",
 		flexShrink: 0,
 		paddingInline: space.sm,
 		borderRadius: radius.full,

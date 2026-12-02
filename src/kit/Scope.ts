@@ -7,6 +7,7 @@ import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { allows, Can } from "../domain/Permission.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 
 // K-SCOPE: settings that inherit downward (organization → workspace → team or channel), showing
@@ -487,7 +488,7 @@ export const ScopeTree = <M>(
 							h.span.attrs(sx(styles.nodeLabel)).children(node.label),
 							count > 0 &&
 								h.span
-									.attrs({ "aria-label": `${count} ${count === 1 ? "override" : "overrides"}`, ...sx(styles.overrides) })
+									.attrs({ "aria-label": formatCount(count, "override"), ...sx(styles.overrides) })
 									.children(String(count)),
 						),
 					node.children !== undefined && node.children.length > 0 && list(node.children, false),

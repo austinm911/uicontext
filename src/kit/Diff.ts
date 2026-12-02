@@ -5,6 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { contract } from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
+import { formatCount, formatNumber } from "../domain/Format.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 
 // K-DIFF: before and after, for text or code. Lines are compared with Myers' algorithm and the words
@@ -975,7 +976,7 @@ const FinalDiffAgent = contract({
 	},
 })
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`
+const plural = (n: number, one: string, many = `${one}s`) => formatCount(n, one, many)
 
 const revealIn = (model: DiffModel, gap: number, change: (r: { readonly start: number; readonly end: number }) => { readonly start: number; readonly end: number }) => ({
 	...model.revealed,
@@ -1247,7 +1248,7 @@ export const Diff = Html.component({
 										h.button
 											.attrs({ type: "button", ...sx(styles.more) })
 											.on("click", DiffMessage.ClickedShowMore())
-											.children(`Show ${Math.min(rest, DIFF_PAGE).toLocaleString("en-US")} more`),
+											.children(`Show ${formatNumber(Math.min(rest, DIFF_PAGE))} more`),
 										rest > DIFF_PAGE &&
 											h.button.attrs({ type: "button", ...sx(styles.more) }).on("click", DiffMessage.ClickedShowAll()).children("Show all"),
 									),
@@ -1637,8 +1638,8 @@ export const ChangedFiles = Html.component({
 			h.div.attrs(sx(fileStyles.bar)).children(
 				h.h2.attrs(sx(fileStyles.barTitle)).children(plural(p.files.length, "file"), " changed"),
 				h.span.attrs(sx(styles.counts)).children(
-					h.span.attrs({ role: "img", "aria-label": `${added} lines added`, ...sx(styles.plus) }).children(`+${added.toLocaleString("en-US")}`),
-					h.span.attrs({ role: "img", "aria-label": `${removed} lines removed`, ...sx(styles.minus) }).children(`−${removed.toLocaleString("en-US")}`),
+					h.span.attrs({ role: "img", "aria-label": `${formatCount(added, "line")} added`, ...sx(styles.plus) }).children(`+${formatNumber(added)}`),
+					h.span.attrs({ role: "img", "aria-label": `${formatCount(removed, "line")} removed`, ...sx(styles.minus) }).children(`−${formatNumber(removed)}`),
 				),
 				h.button
 					.attrs({ type: "button", "aria-expanded": model.treeOpen ? "true" : "false", "aria-controls": navId, ...sx(...buttonStyle({ size: "sm", emphasis: "outline" }), fileStyles.treeToggle) })

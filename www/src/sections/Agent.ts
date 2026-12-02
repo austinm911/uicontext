@@ -8,6 +8,7 @@ import { AgentCard, AgentEditor } from "../../../src/kit/AgentEditor.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
+import { formatCount } from "../../../src/domain/Format.ts"
 
 // K-AGENT: agents as cards in a gallery, and one agent's settings. The section owns the values, as an
 // app would: every change the editor asks for is applied here and comes back through props.
@@ -179,7 +180,7 @@ export const AgentSection = Html.component({
 								description: model.description,
 								status: { tone: "success", label: "Active" },
 								owner: "Ada Lovelace",
-								facts: [`${model.tools.length} tools`, "Last run 2 hr ago"],
+								facts: [formatCount(model.tools.length, "tool"), "Last run 2 hr ago"],
 								href: "#agent-research",
 								primary: { on: model.primary === "research" },
 								agentId: "gallery-agent-card-research",

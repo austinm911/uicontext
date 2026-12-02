@@ -18,6 +18,7 @@ import {
 } from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
+import { formatCount, formatNumber } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
 import { ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
@@ -546,7 +547,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		color: color.muted,
 	},
-	barCount: { fontWeight: 500, color: color.fg, marginInlineEnd: space.sm },
+	barCount: { fontWeight: 500, color: color.fg, marginInlineEnd: space.sm, fontVariantNumeric: "tabular-nums" },
 	notice: { color: color.danger, fontSize: font.sm },
 	board: {
 		display: "flex",
@@ -1609,8 +1610,8 @@ export const Board = Html.component({
 						const overLimit = limit !== undefined && items.length > limit
 						const countLabel =
 							limit === undefined
-								? `${items.length} ${items.length === 1 ? "card" : "cards"}`
-								: `${items.length} of ${limit} cards${overLimit ? ", over the limit" : ""}`
+								? formatCount(items.length, "card", "cards", props.locale)
+								: `${formatNumber(items.length, props.locale)} of ${formatCount(limit, "card", "cards", props.locale)}${overLimit ? ", over the limit" : ""}`
 						const canAdd = props.create !== undefined && props.readOnly === undefined
 						const collapsed = model.collapsed.includes(group.value)
 						const drop = () =>

@@ -295,7 +295,7 @@ const styles = stylex.create({
 	hint: { margin: 0, fontSize: font.xs, color: color.faint },
 	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm, minWidth: 0 },
 	footerEnd: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, marginInlineStart: "auto" },
-	meta: { fontSize: font.xs, color: color.faint },
+	meta: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	link: {
 		padding: 0,
 		borderWidth: 0,

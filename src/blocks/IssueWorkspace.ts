@@ -6,6 +6,7 @@ import { Outcome } from "../domain/Outcome.ts"
 import { Item, Property } from "../domain/Record.ts"
 import { Input, Select } from "../FormControls.ts"
 import { sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { Detail, DetailEvents } from "../kit/Detail.ts"
 import { Edit, ItemAction, ValueView } from "../kit/Property.ts"
 import { Prose } from "../kit/Prose.ts"
@@ -87,7 +88,7 @@ export const IssueWorkspace = Html.component({
 							h.option.key(option.value).attr("value", option.value).children(option.label),
 						)),
 				),
-				h.p.attrs(sx(workspace.muted)).children(`${visible.length} ${visible.length === 1 ? "issue" : "issues"}`),
+				h.p.attrs(sx(workspace.muted)).children(formatCount(visible.length, "issue")),
 				visible.length === 0 ? h.p.attrs(sx(workspace.muted)).children("No issues match these filters.") :
 					h.ul.attrs({ "aria-label": "Issues", ...sx(styles.list) }).children(visible.map((item) =>
 						h.li.key(item.id).attrs(sx(styles.item)).children(
