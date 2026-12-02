@@ -36,9 +36,12 @@ export async function run({ page }) {
 	assert.equal(await form.count(), 0)
 	assert.deepEqual(server.asked, ["GET /auth/me", "POST /auth/sign-in", "GET /auth/me"])
 
-	// the theme's accent and the system scheme sit on the app's root
-	const style = await page.locator("#app > div").first().getAttribute("style")
-	assert.match(style ?? "", /color-scheme: light dark/u)
+	// the app's root follows the page's color scheme, so a reader's light or dark pick on <html> sticks
+	const schemes = await page.evaluate(() => ({
+		root: getComputedStyle(document.querySelector("#app > div")).colorScheme,
+		page: getComputedStyle(document.documentElement).colorScheme,
+	}))
+	assert.equal(schemes.root, schemes.page)
 
 	await page.getByRole("link", { name: "Projects" }).click()
 	await page.getByRole("heading", { name: "Projects" }).waitFor()
