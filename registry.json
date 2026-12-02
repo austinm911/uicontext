@@ -1439,6 +1439,11 @@
           "target": "~/src/ui/uicontext/components/kit/States.ts"
         },
         {
+          "path": "src/kit/cite.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/cite.stylex.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -3209,6 +3214,11 @@
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
         },
         {
+          "path": "src/kit/cite.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/cite.stylex.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -3354,6 +3364,7 @@
       "description": "A view of records inside a document, with its title and a switcher between its views.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -3364,9 +3375,29 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
           "path": "src/domain/Permission.ts",
@@ -3382,6 +3413,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -3417,6 +3453,11 @@
           "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -3447,6 +3488,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -3470,6 +3516,11 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -5382,6 +5433,11 @@
           "path": "src/kit/Summary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Summary.ts"
+        },
+        {
+          "path": "src/kit/cite.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/cite.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -7598,6 +7654,11 @@
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
         },
         {
+          "path": "src/kit/cite.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/cite.stylex.ts"
+        },
+        {
           "path": "src/kit/editor.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/editor.stylex.ts"
@@ -8685,6 +8746,11 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RecordKeys.ts",
@@ -10108,6 +10174,11 @@
           "path": "src/kit/appShell.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
+        },
+        {
+          "path": "src/kit/cite.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/cite.stylex.ts"
         },
         {
           "path": "src/templates/personal-assistant/App.ts",
