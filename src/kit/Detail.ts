@@ -423,7 +423,8 @@ const styles = stylex.create({
 		order: { default: 0, "@container (max-width: 820px)": -1 },
 	},
 	asideTitle: {
-		gridColumn: "1 / -1",
+		gridColumnStart: 1,
+		gridColumnEnd: -1,
 		margin: 0,
 		fontSize: font.sm,
 		fontWeight: 500,
