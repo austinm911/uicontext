@@ -1,5 +1,8 @@
 import { Schema } from "effect"
+import type { Actor } from "../../domain/Actor.ts"
 import type { RunStep, RunSummary } from "../../kit/Runs.ts"
+import type { ThreadMessage } from "../../kit/Thread.ts"
+import type { ProposedChange } from "../AssistantPanel.ts"
 
 export const Step = Schema.Struct({
 	id: Schema.String,
@@ -43,3 +46,26 @@ export const seedSteps: Readonly<Record<string, ReadonlyArray<RunStep>>> = {
 		{ id: "notify", title: "Notify the team", status: "succeeded" },
 	],
 }
+
+export const builder: Actor = { id: "maya", name: "Maya Chen", kind: "person" }
+export const assistant: Actor = { id: "relay-assistant", name: "Relay", kind: "agent" }
+
+export const assistantGreeting: ReadonlyArray<ThreadMessage> = [
+	{ id: "ask-0", actor: builder, at: "2026-11-30T13:40:00Z", body: "Make sure sales hears about every new lead, and stop contacts failing when there's no email." },
+	{ id: "answer-0", actor: assistant, at: "2026-11-30T13:40:00Z", reasoning: { seconds: 5 },
+		body: "The last test failed because the inquiry had only a work email. I'd fall back to it, and post new leads where sales reads them." },
+]
+
+// Each proposal changes one step's mapping; accepting applies `after`, undo restores `before`.
+export const proposals: ReadonlyArray<ProposedChange> = [
+	{
+		id: "fallback-email", title: "Fall back to the work email", status: "proposed",
+		target: { id: "contact", label: "Step 2 · Create contact" },
+		change: { _tag: "Diff", kind: "code", before: "{{form.email}}", after: "{{form.email ?? form.work_email}}" },
+	},
+	{
+		id: "sales-channel", title: "Post new leads in #sales", status: "proposed",
+		target: { id: "notify", label: "Step 3 · Notify the team" },
+		change: { _tag: "Diff", kind: "code", before: "#new-accounts", after: "#sales" },
+	},
+]
