@@ -373,7 +373,7 @@ const layoutFrames = (shapes: ReadonlyArray<Shape>): ReadonlyArray<Shape> => {
 		const fixedMain = kids.filter((k) => !fillMain.includes(k)).reduce((sum, k) => sum + main(k), 0)
 		const hugW = frame.sizingW === "hug", hugH = frame.sizingH === "hug"
 		const innerMain = (row ? frame.w - pl - pr : frame.h - pt - pb)
-		const fillSize = fillMain.length === 0 ? 0 : Math.max(0, (innerMain - fixedMain - gaps) / fillMain.length)
+		const fillSize = fillMain.length === 0 ? 0 : Math.max(0, Math.floor((innerMain - fixedMain - gaps) / fillMain.length))
 		const sized = kids.map((k) => {
 			const w = row && k.sizingW === "fill" ? fillSize : !row && k.sizingW === "fill" ? frame.w - pl - pr : k.w
 			const h = !row && k.sizingH === "fill" ? fillSize : row && k.sizingH === "fill" ? frame.h - pt - pb : k.h
@@ -389,8 +389,8 @@ const layoutFrames = (shapes: ReadonlyArray<Shape>): ReadonlyArray<Shape> => {
 		for (const k of sized) {
 			const freeCross = (row ? h - pt - pb : w - pl - pr) - (row ? k.h : k.w)
 			const crossAt = (row ? frame.y + pt : frame.x + pl) + alignOffset(row ? layout.alignY : layout.alignX, freeCross)
-			const x = row ? cursor : crossAt
-			const y = row ? crossAt : cursor
+			const x = Math.round(row ? cursor : crossAt)
+			const y = Math.round(row ? crossAt : cursor)
 			const before = moved.get(k.id)!
 			moved.set(k.id, { ...before, w: k.w, h: k.h })
 			shift(k.id, x - before.x, y - before.y)
@@ -425,8 +425,9 @@ export const resizeChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<s
 	const index = indexScene(shapes)
 	const sx = from.w === 0 ? 1 : to.w / from.w
 	const sy = from.h === 0 ? 1 : to.h / from.h
-	const mapX = (x: number) => to.x + (x - from.x) * sx
-	const mapY = (y: number) => to.y + (y - from.y) * sy
+	// every edge lands on a whole pixel, so scaled contents stay crisp and read as integers
+	const mapX = (x: number) => Math.round(to.x + (x - from.x) * sx)
+	const mapY = (y: number) => Math.round(to.y + (y - from.y) * sy)
 	const roots = topmost(index, ids)
 	const all = new Set(roots.flatMap((id) => [id, ...descendantsOf(index, id).map((d) => d.id)]))
 	return patch([...all].map((id) => {
@@ -435,7 +436,8 @@ export const resizeChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<s
 		return {
 			id,
 			patch: {
-				x: mapX(s.x), y: mapY(s.y), w: Math.abs(s.w * sx), h: Math.abs(s.h * sy),
+				x: Math.min(mapX(s.x), mapX(s.x + s.w)), y: Math.min(mapY(s.y), mapY(s.y + s.h)),
+				w: Math.max(1, Math.abs(mapX(s.x + s.w) - mapX(s.x))), h: Math.max(1, Math.abs(mapY(s.y + s.h) - mapY(s.y))),
 				...(s.points && { points: s.points.map(([px, py]) => [px * Math.abs(sx), py * Math.abs(sy)] as const) }),
 				...(s.from && { from: end(s.from)! }),
 				...(s.to && { to: end(s.to)! }),

@@ -9,7 +9,7 @@ import { makeRequestNonce } from "../kit/RequestNonce.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import {
-	boxToScreen, Camera, centerOn, fitBounds, gridSpacing, initialCamera, panBy, stepZoom, toScreen, toWorld, visibleBounds,
+	boxToScreen, Camera, centerOn, fitBounds, fitWidth, gridSpacing, initialCamera, panBy, stepZoom, toScreen, toWorld, visibleBounds,
 	wheelZoom, zoomAt, zoomLabel,
 } from "./Camera.ts"
 import { canvasColor } from "./canvas.stylex.ts"
@@ -478,6 +478,8 @@ const stickyTools: ReadonlySet<CanvasTool> = new Set(["hand", "pen", "highlighte
 
 const SNAP_PX = 5
 const DRAG_PX = 3
+/** A world point on the pixel grid: everything drawn lands on whole pixels. */
+const whole = (p: Point): Point => ({ x: Math.round(p.x), y: Math.round(p.y) })
 
 const snapTargets = (index: SceneIndex, ids: ReadonlyArray<string>, view: Box): ReadonlyArray<Box> => {
 	const moving = new Set(ids.flatMap((id) => [id, ...descendantsOf(index, id).map((d) => d.id)]))
@@ -574,8 +576,8 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 		const lh = fontSize * (shape.font?.lineHeight ?? 1.4)
 		// a text box grows to fit its lines; a note keeps its size
 		const grow = shape.kind === "text" ? {
-			h: Math.max(shape.h, lines.length * lh),
-			w: Math.max(shape.w, ...lines.map((l) => l.length * fontSize * 0.56 + 4)),
+			h: Math.ceil(Math.max(shape.h, lines.length * lh)),
+			w: Math.ceil(Math.max(shape.w, ...lines.map((l) => l.length * fontSize * 0.56 + 4))),
 		} : {}
 		return { model: next, events: [change([patch([{ id: shape.id, patch: { text, ...grow } }])])] }
 	}
@@ -592,6 +594,9 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 			? union((index.children.get(null) ?? []).filter((s) => !isHidden(index, s)).map((s) => boundsOf(index, s)))
 			: index.byId.has(target) ? boundsOf(index, index.byId.get(target)!) : null
 		if (bounds === null || size.w === 0) return null
+		// a tall, narrow viewport fits a wide board by its width
+		const narrow = size.w < 560 && size.h > size.w && bounds.w / bounds.h > size.w / size.h
+		if (target === "all" && narrow) return fitWidth(bounds, size, { maxZoom: 1 })
 		return fitBounds(bounds, size, { maxZoom: target === "all" ? 1 : 8, padding: Math.min(64, size.w / 8) })
 	}
 	const fit = (target: string): Camera | null => {
@@ -653,7 +658,7 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 			}
 			if (edit && editTools.has(tool)) {
 				const leaf = message.target === null ? null : pickTarget(index, message.target, null, false)
-				return out({ ...pre, gesture: { _tag: "Creating", kind: tool, start: p, current: p, from: tool === "arrow" || tool === "line" ? leaf : null, to: null } })
+				return out({ ...pre, gesture: { _tag: "Creating", kind: tool, start: whole(p), current: whole(p), from: tool === "arrow" || tool === "line" ? leaf : null, to: null } })
 			}
 			// the select tool
 			if (message.handle !== null && message.handle !== "") {
@@ -746,7 +751,8 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 					const keepRatio = message.shift || single?.kind === "image"
 					const options = { keepRatio: single?.kind === "image" ? !message.shift : keepRatio, fromCenter: message.alt }
 					if (rotation !== 0 && single !== undefined && !isConnector(single)) {
-						return { model: { ...base, gesture: { ...g, to: resizeTurned(g.from, rotation, g.handle, dx, dy, options), guides: [] } }, events: presence }
+						const turned = resizeTurned(g.from, rotation, g.handle, dx, dy, options)
+						return { model: { ...base, gesture: { ...g, to: { x: Math.round(turned.x), y: Math.round(turned.y), w: Math.max(1, Math.round(turned.w)), h: Math.max(1, Math.round(turned.h)) }, guides: [] } }, events: presence }
 					}
 					let to = resizeBox(g.from, g.handle, dx, dy, options)
 					let guides: ReadonlyArray<Guide> = []
@@ -773,13 +779,13 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 				case "Marquee":
 					return { model: { ...base, gesture: { ...g, current: p } }, events: presence }
 				case "Creating": {
-					let current = p
+					let current = whole(p)
 					if (message.shift) {
 						const dx = p.x - g.start.x, dy = p.y - g.start.y
 						if (g.kind === "line" || g.kind === "arrow") {
 							const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4)
 							const len = Math.hypot(dx, dy)
-							current = { x: g.start.x + Math.cos(angle) * len, y: g.start.y + Math.sin(angle) * len }
+							current = whole({ x: g.start.x + Math.cos(angle) * len, y: g.start.y + Math.sin(angle) * len })
 						} else {
 							const s = Math.max(Math.abs(dx), Math.abs(dy))
 							current = { x: g.start.x + Math.sign(dx || 1) * s, y: g.start.y + Math.sign(dy || 1) * s }
@@ -868,7 +874,7 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 						const sizes: Partial<Record<ShapeKind, readonly [number, number]>> = { frame: [100, 100], rect: [100, 100], ellipse: [100, 100], text: [120, 24], sticky: [200, 200] }
 						const [w, h] = sizes[kind] ?? [100, 100]
 						const b = drag ? boxFromPoints(g.start, g.current) : kind === "text" ? box(g.start.x, g.start.y - 12, w, h) : box(g.start.x - w / 2, g.start.y - h / 2, w, h)
-						shape = newShape(props, kind, id, { x: round(b.x), y: round(b.y), w: round(Math.max(1, b.w)), h: round(Math.max(1, b.h)) })
+						shape = newShape(props, kind, id, { x: Math.round(b.x), y: Math.round(b.y), w: Math.max(1, Math.round(b.w)), h: Math.max(1, Math.round(b.h)) })
 					}
 					const board = kind === "frame" ? null : boardAt(index, g.start, new Set())
 					const changes: Array<CanvasChange> = [create([board === null ? shape : { ...shape, parent: board }])]
@@ -880,10 +886,10 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 				case "Drawing": {
 					if (g.points.length < 2) return { model: done, events: [] }
 					const xs = g.points.map((q) => q[0]), ys = g.points.map((q) => q[1])
-					const x = Math.min(...xs), y = Math.min(...ys)
+					const x = Math.floor(Math.min(...xs)), y = Math.floor(Math.min(...ys))
 					const id = idAt(0)
 					const highlight = props.tool === "highlighter"
-					const shape = newShape(props, "draw", id, { x, y, w: Math.max(1, Math.max(...xs) - x), h: Math.max(1, Math.max(...ys) - y) }, {
+					const shape = newShape(props, "draw", id, { x, y, w: Math.max(1, Math.ceil(Math.max(...xs)) - x), h: Math.max(1, Math.ceil(Math.max(...ys)) - y) }, {
 						points: g.points.map(([px, py]) => [round(px - x), round(py - y)] as const),
 						...(highlight && { highlight: true, strokeWidth: (props.drawStyle?.strokeWidth ?? 2) * 6, strokes: [{ id: `${id}-s`, color: "#FFD43B", opacity: 0.5 }] }),
 					})
@@ -1416,7 +1422,9 @@ const SelectionBox = (h: H, camera: Camera, b: Box, rotation: number, options: {
 	)
 }
 
-const formatSize = (n: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(round(n, 2))
+// geometry is whole pixels; the pill says so even for a layer imported with fractions
+const formatSize = (n: number) => new Intl.NumberFormat("en-US").format(Math.round(n))
+const formatAngle = (n: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(n)
 
 const GuideLines = (h: H, camera: Camera, guides: ReadonlyArray<Guide>, gaps: ReadonlyArray<Gap>) => [
 	...guides.map((g, i) => {
@@ -1702,7 +1710,7 @@ export const CanvasViewport = Html.component({
 				}),
 				selScreen !== null && gesture._tag !== "Marquee" && !singleConnector && (() => {
 					const b = selBox!
-					const label = gesture._tag === "Rotating" ? `${formatSize(gesture.angle)}°` : `${formatSize(b.w)} × ${formatSize(b.h)}`
+					const label = gesture._tag === "Rotating" ? `${formatAngle(gesture.angle)}°` : `${formatSize(b.w)} × ${formatSize(b.h)}`
 					return h.div.key("pill").attrs({ ...sx(styles.pill, (selectionShape?.kind === "component" || selectionShape?.kind === "instance") && styles.pillComponent, dyn.at(`translate(${round(selScreen.x + selScreen.w / 2, 1)}px, ${round(selScreen.y + selScreen.h + 8, 1)}px)`)) }).children(label)
 				})(),
 				gaps.map((g, i) => {

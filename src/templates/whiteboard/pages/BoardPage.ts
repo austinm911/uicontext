@@ -134,9 +134,12 @@ const styles = stylex.create({
 		outlineOffset: -2,
 	},
 	sectionButton: { width: "100%", borderWidth: 0, fontFamily: "inherit", textAlign: "start", cursor: "pointer", marginTop: space.sm, color: color.muted },
-	stage: { position: "relative", minWidth: 0, minHeight: 0 },
+	stage: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0, minHeight: 0 },
+	stageStyled: { gridTemplateColumns: "minmax(0, 1fr) 232px" },
+	canvasCell: { position: "relative", minWidth: 0, minHeight: 0 },
+	styleDock: { minHeight: 0, overflowY: "auto", padding: space.md, borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.panel },
+	styleFlat: { width: "100%", padding: 0, boxShadow: "none", backgroundColor: "transparent" },
 	dock: { position: "absolute", insetInline: 0, bottom: space.lg, display: "flex", justifyContent: "center", paddingInline: space.lg, pointerEvents: "none", zIndex: 2 },
-	stylePanel: { position: "absolute", top: space.lg, insetInlineStart: space.lg, zIndex: 2, pointerEvents: "none" },
 	comments: { display: "flex", flexDirection: "column", minHeight: 0, overflowY: "auto", borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
 	commentsSheet: { position: "absolute", insetInline: 0, bottom: 0, maxHeight: "60%", zIndex: 3, backgroundColor: color.panel, borderStartStartRadius: radius.xl, borderStartEndRadius: radius.xl, boxShadow: shadow.lg },
 	commentsHead: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingInline: space.md, paddingBlock: space.sm, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, fontSize: font.xs, fontWeight: 600 },
@@ -312,7 +315,7 @@ export const BoardPageNoDeps = Html.component({
 					sections.map((s) => h.a.key(s.id).attrs({ href: sectionHref(s.id), ...sx(styles.section) }).children(s.name)),
 					h.button.attrs({ type: "button", ...sx(styles.section, styles.sectionButton) }).on("click", BoardPageMessage.ClickedFitAll()).children("Whole board"),
 				),
-				h.main.key("stage").attrs({ "aria-label": "Board", ...sx(styles.stage) }).children(
+				h.main.key("stage").attrs({ "aria-label": "Board", ...sx(styles.stage, showStyle && styles.stageStyled) }).children(h.div.key("canvas").attrs(sx(styles.canvasCell)).children(
 					CanvasViewport(h, {
 						key: "board",
 						props: {
@@ -332,11 +335,6 @@ export const BoardPageNoDeps = Html.component({
 						},
 						onEmit: (event) => BoardPageMessage.RequestedCanvas({ event }),
 					}),
-					showStyle && h.div.attrs(sx(styles.stylePanel)).children(StylePanel(h, {
-						value: m.style,
-						onPick: (pick) => BoardPageMessage.PickedStyle({ pick }),
-						show: { route: tool === "arrow" || tool === "line" || sel.some(isConnector), sticky: tool === "sticky" || sel.some((s) => s.kind === "sticky") },
-					})),
 					h.div.attrs(sx(styles.dock)).children(ToolPalette(h, {
 						tool,
 						groups: m.phone ? boardTools.filter((g) => g.id === "pointer" || g.id === "laser").concat([{ id: "comment", tools: [{ tool: "comment", label: "Comment", shortcut: "c" }] }]) : [...boardTools, { id: "comment", tools: [{ tool: "comment", label: "Comment", shortcut: "c" }] }],
@@ -346,6 +344,14 @@ export const BoardPageNoDeps = Html.component({
 							h.button.key("undo").attrs({ type: "button", "aria-label": "Undo", title: "Undo (⌘Z)", ...sx(styles.undo) }).disabled(!canUndo(m.canvas.history)).on("click", BoardPageMessage.ClickedUndo()).children("↶"),
 							h.button.key("redo").attrs({ type: "button", "aria-label": "Redo", title: "Redo (⇧⌘Z)", ...sx(styles.undo) }).disabled(!canRedo(m.canvas.history)).on("click", BoardPageMessage.ClickedRedo()).children("↷"),
 						] }),
+					})),
+				),
+					// docked beside the board, so it never covers what is selected
+					showStyle && h.div.key("style").attrs(sx(styles.styleDock)).children(StylePanel(h, {
+						value: m.style,
+						onPick: (pick) => BoardPageMessage.PickedStyle({ pick }),
+						show: { route: tool === "arrow" || tool === "line" || sel.some(isConnector), sticky: tool === "sticky" || sel.some((s) => s.kind === "sticky") },
+						style: styles.styleFlat,
 					})),
 				),
 				showComments && h.aside.key("comments").attrs({ "aria-label": "Comments", ...sx(styles.comments, m.phone && styles.commentsSheet) }).onMount(FocusComposer({ open: m.draftPin === null ? "" : `${m.draftPin.x},${m.draftPin.y}` })).children(

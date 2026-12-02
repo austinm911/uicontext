@@ -56,6 +56,16 @@ export const fitBounds = (bounds: Box, viewport: { readonly w: number; readonly 
 	return { zoom, x: bounds.x + bounds.w / 2 - viewport.w / 2 / zoom, y: bounds.y + bounds.h / 2 - viewport.h / 2 / zoom }
 }
 
+/**
+ * The camera that fills a narrow viewport with the content's width, from its top: on a phone a
+ * wide board fitted whole is a sliver between empty bands, so people scroll down instead.
+ */
+export const fitWidth = (bounds: Box, viewport: { readonly w: number; readonly h: number }, options: { readonly padding?: number; readonly maxZoom?: number } = {}): Camera => {
+	const padding = options.padding ?? 16
+	const zoom = clampZoom(Math.min(options.maxZoom ?? 1, Math.max(1, viewport.w - padding * 2) / Math.max(1, bounds.w)))
+	return { zoom, x: bounds.x + bounds.w / 2 - viewport.w / 2 / zoom, y: bounds.y - (padding * 2) / zoom }
+}
+
 /** Keeps the zoom and puts `point` in the middle of the viewport. */
 export const centerOn = (camera: Camera, point: Point, viewport: { readonly w: number; readonly h: number }): Camera =>
 	({ ...camera, x: point.x - viewport.w / 2 / camera.zoom, y: point.y - viewport.h / 2 / camera.zoom })

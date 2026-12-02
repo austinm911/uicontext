@@ -100,7 +100,7 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 }) => {
 	const { shapes, on } = options
 	const one = shapes.length === 1 ? shapes[0]! : null
-	const rel = (axis: "x" | "y") => common(shapes.map((s, i) => Math.round((s[axis] - (options.parents[i]?.[axis] ?? 0)) * 100) / 100))
+	const rel = (axis: "x" | "y") => common(shapes.map((s, i) => Math.round(s[axis] - (options.parents[i]?.[axis] ?? 0))))
 	const num = (field: NumberField, label: string, name: string, value: number | null, extra: { readonly min?: number; readonly max?: number; readonly unit?: string; readonly precision?: number; readonly step?: number } = {}) =>
 		NumberScrubber(h, {
 			key: `field-${field}`,
@@ -142,7 +142,7 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 			title: "Position",
 			children: [
 				AlignBar(h, { count: shapes.length, onAlign: on.align, onDistribute: on.distribute }),
-				InspectorRow(h, [num("x", "X", "X position", rel("x")), num("y", "Y", "Y position", rel("y"))]),
+				InspectorRow(h, [num("x", "X", "X position", rel("x"), { precision: 0 }), num("y", "Y", "Y position", rel("y"), { precision: 0 })]),
 				InspectorRow(h, [num("rotation", "°", "Rotation", common(shapes.map((s) => s.rotation ?? 0)), { unit: "°", precision: 1 }), h.span()]),
 			],
 		}),
@@ -151,7 +151,7 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 			title: anyLayout ? "Auto layout" : "Layout",
 			actions: allFrames ? [IconButton(h, { label: anyLayout ? "Remove auto layout" : "Add auto layout", icon: anyLayout ? "minus" : "plus", onClick: on.autoLayout(!anyLayout) })] : undefined,
 			children: [
-				InspectorRow(h, [num("w", "W", "Width", common(shapes.map((s) => Math.round(s.w * 100) / 100)), { min: 1 }), num("h", "H", "Height", common(shapes.map((s) => Math.round(s.h * 100) / 100)), { min: 1 })]),
+				InspectorRow(h, [num("w", "W", "Width", common(shapes.map((s) => Math.round(s.w))), { min: 1, precision: 0 }), num("h", "H", "Height", common(shapes.map((s) => Math.round(s.h))), { min: 1, precision: 0 })]),
 				(anyLayout || inLayout) && SizingControl(h, { axis: "w", value: common(shapes.map((s) => s.sizingW ?? "fixed")), allow: ["fixed", ...(anyLayout ? ["hug" as const] : []), ...(inLayout ? ["fill" as const] : [])], onPick: (v) => on.sizing("w", v) }),
 				(anyLayout || inLayout) && SizingControl(h, { axis: "h", value: common(shapes.map((s) => s.sizingH ?? "fixed")), allow: ["fixed", ...(anyLayout ? ["hug" as const] : []), ...(inLayout ? ["fill" as const] : [])], onPick: (v) => on.sizing("h", v) }),
 				anyLayout && layout !== null && h.div.attrs(sx(styles.auto)).children(

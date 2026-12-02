@@ -21,7 +21,7 @@ const box = (id: string, name: string, x: number, y: number, w: number, h: numbe
 const link = (id: string, from: string, to: string, route: "straight" | "elbow" | "curved" = "elbow"): Shape =>
 	({ id, kind: "arrow", name: "Connector", x: 0, y: 0, w: 0, h: 0, from: { x: 0, y: 0, shape: from }, to: { x: 0, y: 0, shape: to }, route, strokes: [{ id: `${id}-s`, color: ink }], strokeWidth: 2 })
 
-const flowX = 0, flowY = 620
+const flowX = 0, flowY = 760
 const flow: ReadonlyArray<Shape> = [
 	{ id: "flow", kind: "frame", name: "Release flow", x: flowX, y: flowY, w: 1400, h: 420, fills: [{ id: "flow-f", color: "#FFFFFF" }], radius: 12 },
 	...box("f-merge", "Merge", flowX + 60, flowY + 170, 180, 80, "Merge to main", "ellipse", "#E6F4EA"),
@@ -38,15 +38,15 @@ const flow: ReadonlyArray<Shape> = [
 	link("l6", "f-ship", "f-done"),
 ]
 
-const title: Shape = { id: "title", kind: "text", name: "Title", x: 0, y: -120, w: 900, h: 52, text: "Sprint 14 retro — Habit app", fills: [{ id: "title-f", color: ink }], font: font(40, 700) }
-const subtitle: Shape = { id: "subtitle", kind: "text", name: "Subtitle", x: 0, y: -60, w: 900, h: 28, text: "Add notes to each section. Vote with a dot. 20 minutes.", fills: [{ id: "subtitle-f", color: "#5E6470" }], font: font(20) }
+const title: Shape = { id: "title", kind: "text", name: "Title", x: 0, y: -210, w: 900, h: 52, text: "Sprint 14 retro — Habit app", fills: [{ id: "title-f", color: ink }], font: font(40, 700) }
+const subtitle: Shape = { id: "subtitle", kind: "text", name: "Subtitle", x: 0, y: -146, w: 900, h: 28, text: "Add notes to each section. Vote with a dot. 20 minutes.", fills: [{ id: "subtitle-f", color: "#5E6470" }], font: font(20) }
 
 const sketch: Shape = {
-	id: "sketch", kind: "draw", name: "Drawing", x: 1520, y: 120, w: 200, h: 120,
+	id: "sketch", kind: "draw", name: "Drawing", x: 1500, y: 90, w: 200, h: 120,
 	points: [[0, 100], [30, 60], [60, 80], [90, 30], [120, 50], [150, 10], [200, 0]],
 	strokes: [{ id: "sketch-s", color: "#E5484D" }], strokeWidth: 4,
 }
-const sketchLabel: Shape = { id: "sketch-label", kind: "text", name: "Text", x: 1520, y: 260, w: 260, h: 24, text: "Crash-free sessions, up and to the right", fills: [{ id: "sketch-label-f", color: "#E5484D" }], font: font(16, 500) }
+const sketchLabel: Shape = { id: "sketch-label", kind: "text", name: "Text", x: 1500, y: 230, w: 300, h: 24, text: "Crash-free sessions, up and to the right", fills: [{ id: "sketch-label-f", color: "#E5484D" }], font: font(16, 500) }
 
 const shapes: ReadonlyArray<Shape> = [
 	title, subtitle,
@@ -61,7 +61,7 @@ const shapes: ReadonlyArray<Shape> = [
 		note("i2", 230, 40, "Too many meetings on Tuesday", orange),
 		note("i3", 30, 240, "Specs changed after handoff", pink),
 	]),
-	...section("actions", "Actions", 1400, 300, 460, 260, [
+	...section("actions", "Actions", 1420, 400, 460, 260, [
 		note("a1", 30, 40, "Quarantine flaky tests — Tom", blue),
 		note("a2", 250, 40, "Freeze specs at handoff — Priya", yellow),
 	]),
@@ -83,7 +83,7 @@ const threads: ReadonlyArray<BoardThread> = [
 	{ id: "t-flaky", x: 900, y: 60, shape: "i1", comments: [
 		{ id: "c1", actor: person(members[1]!), body: "Three of the five failures were the same date test.", at: minutesAgo(12) },
 	] },
-	{ id: "t-rollout", x: 1100, y: 700, shape: "f-ship", comments: [
+	{ id: "t-rollout", x: 1100, y: 840, shape: "f-ship", comments: [
 		{ id: "c2", actor: person(members[2]!), body: "Should staged rollout start at 5% or 10%?", at: minutesAgo(6) },
 	] },
 ]

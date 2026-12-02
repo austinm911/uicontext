@@ -1,7 +1,7 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { SegmentedControl } from "../SegmentedControl.ts"
-import { sx } from "../Sx.ts"
+import { type Style, sx } from "../Sx.ts"
 import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import { type CanvasChange, indexScene, isConnector, patch, type Shape } from "./Scene.ts"
 import type { DrawStyle } from "./Viewport.ts"
@@ -133,6 +133,8 @@ export const StylePanel = <M>(h: Html.H<M>, options: {
 	readonly onPick: (pick: StylePick) => M
 	/** show what applies: connectors add the route, notes their color */
 	readonly show?: { readonly route?: boolean; readonly sticky?: boolean }
+	/** StyleX styles applied after the panel's own: a docked panel drops its float */
+	readonly style?: Style
 }) => {
 	const v = options.value
 	const swatchRow = (label: string, colors: ReadonlyArray<{ readonly name: string; readonly color: string }>, current: string, pick: (c: string) => StylePick, shape: "dot" | "note") =>
@@ -142,7 +144,7 @@ export const StylePanel = <M>(h: Html.H<M>, options: {
 				...sx(styles.swatch, current.toUpperCase() === c.color.toUpperCase() && styles.swatchOn),
 			}).on("click", options.onPick(pick(c.color))).children(h.span.attrs({ "aria-hidden": "true", ...sx(shape === "dot" ? styles.dot : styles.note, dyn.fill(c.color)) }))),
 		)
-	return h.div.attrs({ role: "group", "aria-label": "Style", ...sx(styles.panel) }).children(
+	return h.div.attrs({ role: "group", "aria-label": "Style", ...sx(styles.panel, options.style) }).children(
 		swatchRow("Color", boardColors, v.stroke, (c) => ({ _tag: "color", color: c }), "dot"),
 		SegmentedControl(h, { key: "fill", label: "Fill", size: "sm", fullWidth: true, value: fillModeOf(v), options: [{ value: "none", label: "None" }, { value: "tint", label: "Tint" }, { value: "solid", label: "Solid" }], onPick: (mode) => options.onPick({ _tag: "fill", mode: mode as FillMode }) }),
 		SegmentedControl(h, { key: "dash", label: "Line", size: "sm", fullWidth: true, value: v.dash, options: [{ value: "solid", label: "Solid" }, { value: "dashed", label: "Dashed" }, { value: "dotted", label: "Dotted" }], onPick: (dash) => options.onPick({ _tag: "dash", dash: dash as DrawStyle["dash"] }) }),
