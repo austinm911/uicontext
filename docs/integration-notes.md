@@ -18,6 +18,8 @@ Put the transcript in `ConversationViewport`'s `content` slot. Label the region 
 
 Store `Changed.blocks` at once and save in the background. When save responses can arrive out of order, pass `sync: { revision: 0 }` from the first mount and send each edit's `Changed.change` back as `sync.acknowledged`. Apply a response only if its revision, session and sequence still match. For restores, untracked edits and remounts, raise `sync.revision` and clear the acknowledgement.
 
+A pasted, dropped or chosen picture becomes an `image` block at once, shown from a local `blob:` preview with `uploading: true`, and the editor emits `RequestedUpload` with the block's id, the file's name, size and type, and `preview`. Fetch the file from `preview`, store it, then send the block back with its address in `image.src` and without `uploading`. If the upload is refused, remove the block or say why in its caption.
+
 ## Memory
 
 Pass `outcome: null` while saving. Put each entry's revision in `entries[].revision`; a correction returns it as `baseRevision`. Use it in the write. For a reset that reaches beyond the loaded rows, pass `resetScope` with a count, a description or both.

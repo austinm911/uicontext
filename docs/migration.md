@@ -309,3 +309,12 @@ New: **Step Picker** (`src/kit/StepPicker.ts`), a searchable catalog of apps and
 | Editor | pasting onto an empty line keeps the pasted blocks' types, and a `<b style="font-weight:normal">` wrapper isn't bold | nothing |
 | Document Blocks | a toggle renders as `details` and `summary` with its nested blocks inside, so readers can open it | style toggles by `details`/`summary` instead of hidden siblings |
 | Blocks | `updateBlock` removes any field passed as `undefined` (it took only `color` off before) | nothing |
+| Comments | `RequestedEdit` and `RequestedDelete` carry a `request` id and settle from `outcomes` like a post; new `RequestedReaction` and `Comment.reactions` | handle `RequestedReaction`; answer edits and deletes in `outcomes` with the same `request` |
+| Comments | with no reactions, "Add a reaction" sits in the comment's header; resolving a thread moves focus to "Show N resolved" | nothing |
+| Diff | new line comments: `comments`, `openComment`, `can: ["comment"]`, the `thread` slot, and the events `RequestedComment` and `OpenedComment` | add both events to `onEmit` (`() => undefined` if you don't take comments) |
+| Diff | new `ChangedFiles`: several files with a tree, comment counts, and one layout switch | use it for a pull request's files instead of a list of `Diff`s |
+| Pull Request | new `reviewers`, `requiredApprovals`, `mergeable`, check `required` and `description`; new events `RequestedMerge` and `RequestedRerun`, answered through `outcome` | add both events to `onEmit`; pass `can: ["merge", "rerun"]` to offer them |
+| Page Title | `RequestedCover` may carry `position` (0–100) after "Reposition"; new `coverPosition` | store `position` with the cover and pass it back as `coverPosition` |
+| Page Tree | a drag that rests on a closed page opens it; an empty rename is refused | nothing |
+| Sharing | new `inviteEmails` lets people type or paste addresses; new event `RequestedInvite` with `request`, `emails` and `role` | handle `RequestedInvite` and answer it in `outcomes` with the same `request` |
+| Inline Database | new `loading` and `empty`; the views menu is a radio group | nothing |
