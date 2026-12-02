@@ -73,7 +73,7 @@ or three named examples each).
 | Tried | Result | Fix |
 | --- | --- | --- |
 | Open, Tab ×4, Escape, press outside | Focus starts on Cancel, Tab cycles Archive ↔ Cancel, Escape and outside press close, focus returns to the trigger; the page doesn't scroll under it | — |
-| Alert dialog: press on the dimmed page | Stayed open (right) but focus jumped to the dialog's frame | A press on the backdrop keeps focus where it was. `KeepLayerEscape` mount, `src/Dialog.ts` |
+| Alert dialog: press on the dimmed page | Stayed open (right) but focus jumped to the dialog's frame | Tried preventing the backdrop's mousedown; reverted (see “Regression” below). Left as the kit does it |
 | 390px | A centered card far from the thumb | Under 640px the dialog is a full-width sheet at the bottom, rounded on top, rising in, with the safe-area inset. `src/Dialog.ts` styles |
 | Form dialog | Focus starts in the email field | — |
 
@@ -277,3 +277,17 @@ Tests: `test/browser/scheme.browser.ts`, `test/app-theme.test.ts`. Migration not
 | “chst” after the change | Change status… still first, with its page's commands under it | — |
 
 Tests: `test/browser/command-menu.browser.ts` (“finds commands on inner pages from the top, and letters inside words”), `test/command-menu.test.ts` (asgn ranges, ranking).
+
+## Regression: canvas step removal (review)
+
+`test/browser/canvas-step-controls.browser.ts`, “keeps a protected step selectable and a sibling movable”, failed on this branch in most runs at “the sibling can still be removed”.
+
+| Checked | Result |
+| --- | --- |
+| Which step the confirmation held, and its button | “Delete “4. Write record”?”, confirm enabled, one dialog open, focus on it: the right step, not the protected one |
+| Did Enter click it | No click reached the button on failing runs; Menu sizing and ConfirmDialog weren't involved |
+| Bisect, 4–6 runs each | main's Dialog: 4/4 pass. This branch's Dialog: 2 of 4 runs failed. Only the backdrop mousedown handler and `data-dialog-backdrop`: 1 of 4 failed. Only the phone-sheet styles: 6/6 pass, then 3/3 more |
+| Cause | The `mousedown` handler `KeepLayerEscape` added to keep focus off the dialog's frame. Cancelling a mousedown on the backdrop fights the kit's own press and focus tracking, and the following Enter didn't activate the button. Adding any event listener to trace it made it pass, so the timing was this fragile |
+| Fix | Removed the handler and the attribute; the dialog keeps its phone-sheet styles. `src/Dialog.ts` |
+
+The test keeps the reviewer's change: it looks the confirm button up after focus enters the dialog and checks its text is “Delete”.

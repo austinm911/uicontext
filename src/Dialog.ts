@@ -127,20 +127,8 @@ const KeepLayerEscape = Mount.makeStream("Dialog.KeepLayerEscape", {}, (node: HT
 						event.preventDefault()
 					}
 				}
-				// a press on the dimmed page, which a dialog that waits for an answer ignores, leaves focus on
-				// the control that had it rather than moving it to the dialog's frame
-				const mousedown = (event: MouseEvent) => {
-					const target = event.target
-					if (target instanceof Element && node.contains(target) && target.closest("[data-dialog-backdrop]") !== null) {
-						event.preventDefault()
-					}
-				}
 				node.ownerDocument.addEventListener("keydown", keydown, { capture: true })
-				node.addEventListener("mousedown", mousedown)
-				return () => {
-					node.ownerDocument.removeEventListener("keydown", keydown, { capture: true })
-					node.removeEventListener("mousedown", mousedown)
-				}
+				return () => node.ownerDocument.removeEventListener("keydown", keydown, { capture: true })
 			}),
 			(cleanup) => Effect.sync(cleanup),
 		),
@@ -174,7 +162,7 @@ export const Dialog = <M, C extends View.Children<M>>(h: Html.H<M>, options: Dia
 					role: options.alert === true ? "alertdialog" : undefined,
 				})
 				.children(
-					dialog.backdrop(h.div)?.attrs({ "data-dialog-backdrop": "", ...sx(styles.backdrop) }),
+					dialog.backdrop(h.div)?.attrs(sx(styles.backdrop)),
 					dialog
 						.viewport(h.div)
 						.attrs(sx(styles.viewport))
