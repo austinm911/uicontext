@@ -3,42 +3,34 @@ import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
 
 // What a browser agent may do in the personal assistant. The page's fixed tools (snapshot, query,
 // act) reach every component listed in `allow`; the task tools are named shortcuts. Approvals are
-// consequential: an agent names the proposal's digest, and a person confirms.
+// consequential: an agent can open them, and a person answers.
 
 export const tasks: ReadonlyArray<TaskTool> = [
 	{
 		name: "personal_assistant_open",
-		title: "Open a page",
-		description: "Open a page of the personal assistant: today, chat, tasks or approvals.",
-		target: { id: "personal-assistant", action: "RequestedOpenPage" },
-		input: Schema.Struct({ page: Schema.Literals(["today", "chat", "tasks", "approvals"]) }),
+		title: "Open a task or an assistant",
+		description: "Open a task by its id, or an assistant's tasks by its id: main, accounts, purchasing, email, reports, payroll, personal.",
+		target: { id: "personal-assistant", action: "RequestedOpen" },
+		input: Schema.Struct({ task: Schema.optional(Schema.String), assistant: Schema.optional(Schema.String) }),
 	},
 	{
-		name: "personal_assistant_ask",
-		title: "Ask the assistant",
-		description: "Ask the assistant about the person's day, calendar or tasks. Works on Today and Chat.",
-		target: { id: "personal-assistant-chat", action: "RequestedAsk" },
-		input: Schema.Struct({ text: Schema.String }),
-	},
-	{
-		name: "personal_assistant_add_task",
-		title: "Add a task",
-		description: "Add a task to the person's list. Works on the Tasks page.",
-		target: { id: "personal-assistant-tasks", action: "RequestedAddTask" },
-		input: Schema.Struct({ title: Schema.String }),
+		name: "personal_assistant_start_task",
+		title: "Start a task",
+		description: "Give an assistant a task in plain words. Open the new-task page first.",
+		target: { id: "personal-assistant-new-task", action: "RequestedTask" },
+		input: Schema.Struct({ assistant: Schema.String, text: Schema.String }),
 	},
 ]
 
 export const allow: AllowList = {
 	actions: [
 		"PersonalAssistant.*",
-		"AssistantChat.*",
-		"TasksPage.*",
+		"TaskPage.*",
+		"NewTaskPage.*",
 		"AppShell.*",
 		"Approval.*",
 		"Composer.*",
-		"Thread",
-		"Summary",
+		"Menu.*",
 	],
 	tasks: tasks.map((task) => task.name),
 }
