@@ -53,9 +53,11 @@ const styles = stylex.create({
 		},
 	},
 	card: { borderRadius: radius.md },
+	// icon, duration and chevron sit on the first line when a long title wraps
 	summary: {
 		display: "flex",
-		alignItems: "center",
+		alignItems: "flex-start",
+		lineHeight: "20px",
 		gap: space.md,
 		minHeight: 32,
 		paddingInline: space.md,
@@ -74,7 +76,7 @@ const styles = stylex.create({
 	},
 	plainSummary: { cursor: "default", backgroundColor: "transparent" },
 	title: { flexGrow: 1, minWidth: 0, color: color.fg, overflowWrap: "anywhere" },
-	meta: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
+	meta: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	failed: { color: color.danger },
 	body: {
 		display: "flex",
@@ -103,16 +105,19 @@ const styles = stylex.create({
 	// a running step's ring turns
 	spin: {
 		display: "inline-flex",
+		alignSelf: "flex-start",
+		marginBlockStart: 3,
 		flexShrink: 0,
 		animationName: { default: stylex.keyframes({ to: { transform: "rotate(360deg)" } }), "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1.2s",
 		animationTimingFunction: "linear",
 		animationIterationCount: "infinite",
 	},
-	ringBox: { display: "inline-flex", flexShrink: 0 },
+	ringBox: { display: "inline-flex", alignItems: "center", flexShrink: 0, height: 20 },
 	chevron: {
 		width: 12,
 		height: 12,
+		marginBlockStart: 4,
 		flexShrink: 0,
 		color: color.faint,
 		transitionProperty: "transform",

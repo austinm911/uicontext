@@ -485,4 +485,45 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"A read-only list says why above it, and a refused change is announced.",
 		"Plain-language rules are a list with a labelled field to add one, and each Remove button names its rule. Agents must name the rule or tool they change.",
 	],
+	"chart-foundation": [
+		"Every chart is a named figure with a hidden table of its data, and View as table shows that table instead of the plot.",
+		"The legend's entries are toggle buttons (`aria-pressed`). A hidden series keeps its color when it comes back.",
+		"Loading is a status, a failure is an alert with Retry, and both keep the plot's height so nothing moves.",
+	],
+	"line-chart": [
+		"Tab to the plot, then Left and Right step through the points, Home and End jump to the ends, and Page Up and Page Down move a tenth. Each step is announced with every series' value.",
+		"Enter selects the point being read; Escape stops reading. Hover and tap show the same values in a tooltip, which never holds anything the table doesn't.",
+	],
+	"area-chart": [
+		"The arrow keys step through each x and announce every series and the total; percent stacks read each share with its count.",
+		"The hidden table lists every value, and View as table shows it.",
+	],
+	"bar-chart": [
+		"The arrow keys step through the categories, Up and Down for sideways bars, and announce every series at that category.",
+		"Long category names are shortened on the axis only; the tooltip, the announcement and the table use them in full.",
+	],
+	"combo-chart": [
+		"Each axis is titled with the series it measures, and every value is announced in its own format as the arrow keys move.",
+	],
+	"pie-chart": [
+		"Tab to the donut, then the arrow keys read each slice's value and share of the total. Enter selects it.",
+		"The total in the middle is part of the chart's name, and the table lists every slice, including those folded into Other.",
+	],
+	"radial-chart": [
+		"Each ring is a `meter` with its value, maximum and a spoken value such as “72 of 100, 72%”.",
+	],
+	sparkline: [
+		"A sparkline is one image whose name says where the trend went: from, to, low and high.",
+	],
+	heatmap: [
+		"Tab to the calendar: Left and Right move a week, Up and Down a day, and each day is announced with its count.",
+		"The shade is never the only cue: the tooltip, the announcement and the table give every day's number.",
+	],
+	funnel: [
+		"An ordered list: each step reads its count, its share of the first step and of the step before.",
+		"When steps can be picked they're toggle buttons (`aria-pressed`).",
+	],
+	stat: [
+		"The change is read in words, with its direction and whether that's good: “Up 8.4% vs October, an improvement”. Color only repeats it.",
+	],
 }

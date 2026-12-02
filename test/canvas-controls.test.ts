@@ -1,6 +1,9 @@
+import { HtmlCommand } from "@effect/ui/html"
+import { Story } from "@effect/ui/testing"
+import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import { cssOf } from "../src/canvas/InspectPanel.ts"
-import { dropChanges } from "../src/canvas/LayerTree.ts"
+import { dropChanges, LayerTree } from "../src/canvas/LayerTree.ts"
 import { evaluateNumber } from "../src/canvas/NumberScrubber.ts"
 import { applyChanges, indexScene, inFrame, type Shape } from "../src/canvas/Scene.ts"
 import { defaultDrawStyle, styleChanges, withStyle } from "../src/canvas/StylePanel.ts"
@@ -44,6 +47,18 @@ describe("picking on the canvas", () => {
 		// a board with layers on it is picked by its name label, not its empty area
 		expect(pickTarget(index, "board", null, false)).toBeNull()
 	})
+})
+
+describe("layer tree rename", () => {
+	it("selects the whole name, so typing replaces it", () =>
+		Effect.runPromise(Effect.scoped(Effect.gen(function* () {
+			const s = yield* Story.make(LayerTree, { label: "Layers", shapes: [rect("card")], selection: [] })
+			s.send({ _tag: "DoubleClickedRow", id: "card" })
+			expect(s.model.renaming).toEqual({ id: "card", name: "card" })
+			s.resolve(HtmlCommand.Focus, { found: true })
+			s.resolve(HtmlCommand.Select, { found: true })
+			expect(s.current.pending).toEqual([])
+		}))))
 })
 
 describe("layer tree drops", () => {

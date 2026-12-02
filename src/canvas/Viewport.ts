@@ -1113,7 +1113,9 @@ const styles = stylex.create({
 		userSelect: "none",
 		WebkitUserSelect: "none",
 		overscrollBehavior: "none",
-		outline: "none",
+		// a ring inside the edge when the keyboard brings focus here; none for a click
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
 		fontFamily: font.sans,
 		color: color.fg,
 	},

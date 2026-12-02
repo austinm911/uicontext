@@ -1,6 +1,7 @@
 import { Component, UiSchema } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { ShowText } from "./ShowText.ts"
 import { Option, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
@@ -1315,6 +1316,7 @@ export const StepConfigurator = Html.component({
 									...sx(styles.segment, last && styles.segmentLast),
 								})
 								.value(text)
+								.onMount(ShowText({ value: text }))
 								.on("input", ({ value: next, selectionStart }) =>
 									StepConfiguratorMessage.UpdatedField({ field: editor, text: next, caret: selectionStart, segment: i }),
 								)

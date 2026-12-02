@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Redacted, Schema } from "effect"
-import { ShownOnce, Vault, VaultItem } from "../../../../src/kit/Secret.ts"
+import { SecretField, SecretValues, ShownOnce, Vault, VaultItem } from "../../../../src/kit/Secret.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 40rem)", display: "flex", flexDirection: "column", gap: 16 } })
@@ -12,6 +12,9 @@ const Message = UiSchema.TaggedEnum({
 	Removed: { id: Schema.String },
 	Replaced: { id: Schema.String },
 	Done: {},
+	RequestedAddSecret: {},
+	SavedNewSecret: { values: SecretValues },
+	CancelledNewSecret: {},
 })
 
 const maya = { id: "maya", name: "Maya Chen", kind: "person" } as const
@@ -33,10 +36,10 @@ const seed: ReadonlyArray<VaultItem> = [
 
 export const ProjectSecrets = Html.component({
 	name: "ProjectSecrets",
-	model: Schema.Struct({ items: Schema.Array(VaultItem), fresh: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({ items: Schema.Array(VaultItem), fresh: Schema.NullOr(Schema.String), adding: Schema.Boolean, added: Schema.Number }),
 	message: Message,
 }).make({
-	init: () => ({ items: seed, fresh: null }),
+	init: () => ({ items: seed, fresh: null, adding: false, added: 0 }),
 	update: {
 		// a real app asks its server for the new value; here it's made up
 		Rotated: ($, { id }) =>
@@ -47,9 +50,50 @@ export const ProjectSecrets = Html.component({
 		Removed: ($, { id }) => $.evolve({ items: (items) => items.filter((i) => i.id !== id) }),
 		Replaced: ($, { id }) => $.evolve({ items: (items) => items.map((i) => (i.id === id ? { ...i, saved: { at: "2026-12-01T10:00:00Z", actor: maya } } : i)) }),
 		Done: ($) => $.evolve({ fresh: null }),
+		RequestedAddSecret: ($) => $.evolve({ adding: true }),
+		CancelledNewSecret: ($) => $.evolve({ adding: false }),
+		// a real app sends the value to its vault and keeps only a hint; the name is plain text
+		SavedNewSecret: ($, { values }) => {
+			const name = values["name"] === undefined ? "" : Redacted.value(values["name"]).trim().toUpperCase()
+			const value = values["value"] === undefined ? "" : Redacted.value(values["value"])
+			return $.evolve({
+				adding: false,
+				added: (n) => n + 1,
+				items: (items) => [
+					{
+						id: `new-${$.model.added + 1}`,
+						name: name === "" ? "UNNAMED_SECRET" : name,
+						kind: "API key",
+						scopes: ["Production"],
+						saved: { at: "2026-12-01T10:00:00Z", actor: maya, hint: `ends in ${value.slice(-4)}` },
+						can: ["replace", "rotate", "remove"],
+					},
+					...items,
+				],
+			})
+		},
 	},
 	view: (h, model) =>
 		h.div.attrs(sx(styles.frame)).children(
+			model.adding &&
+				SecretField(h, {
+					key: `new-${model.added}`,
+					props: {
+						agentId: "vault-demo-new",
+						label: "New secret",
+						saved: null,
+						inputs: [
+							{ name: "name", label: "Name", secret: false, placeholder: "STRIPE_API_KEY", autocomplete: "off" },
+							{ name: "value", label: "Value" },
+						],
+						cancel: { label: "Cancel" },
+					},
+					onEmit: {
+						RequestedSave: ({ values }) => Message.SavedNewSecret({ values }),
+						RequestedRemove: () => undefined,
+						RequestedCancel: () => Message.CancelledNewSecret(),
+					},
+				}),
 			model.fresh !== null &&
 				ShownOnce(h, {
 					key: model.fresh,
@@ -64,7 +108,7 @@ export const ProjectSecrets = Html.component({
 			Vault(h, {
 				props: { label: "Secrets", agentId: "vault-demo", items: model.items, addLabel: "Add secret", timeZone: "UTC" },
 				onEmit: {
-					RequestedAdd: () => undefined,
+					RequestedAdd: () => Message.RequestedAddSecret(),
 					RequestedReplace: ({ id }) => Message.Replaced({ id }),
 					RequestedRemove: ({ id }) => Message.Removed({ id }),
 					RequestedRotate: ({ id }) => Message.Rotated({ id }),

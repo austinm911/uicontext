@@ -8,6 +8,7 @@ import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { buttonStyle } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { Avatar } from "../Glyph.ts"
+import { KeepFocus } from "./KeepFocus.ts"
 import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
 import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
@@ -276,6 +277,8 @@ const MembersAgent = Agent.contract({
 })
 
 const styles = stylex.create({
+	// a control whose change is saving: still focusable, visibly on hold
+	held: { opacity: 0.5, cursor: "default" },
 	root: { display: "flex", flexDirection: "column", gap: space.xl, minWidth: 0 },
 	section: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0 },
 	sectionHead: { display: "flex", alignItems: "baseline", gap: space.md, flexWrap: "wrap" },
@@ -394,11 +397,11 @@ export const Members = Html.component({
 						MembersEvents.RequestedInvite({ email: $.model.email.trim(), role: inviteRoleOf($.props, $.model) }),
 					),
 		ChangedRole: ($, { person, role }) =>
-			roleProblem($.props, person, role) === undefined && personOf($.props, person)?.role !== role
+			roleProblem($.props, person, role) === undefined && personOf($.props, person)?.role !== role && pendingOf($.props.outcome) !== person
 				? $.emit(MembersEvents.RequestedRole({ person, role }))
 				: $.model,
 		ClickedRemove: ($, { person }) =>
-			removeProblem($.props, person) === undefined
+			removeProblem($.props, person) === undefined && pendingOf($.props.outcome) !== person
 				? $.evolve({ removing: person }).run(HtmlCommand.focus(KeepButton.at(person), silent))
 				: $.model,
 		ClickedKeep: ($) => {
@@ -487,8 +490,8 @@ export const Members = Html.component({
 								busy && h.span.attrs({ role: "status", ...sx(styles.tag) }).children("Saving…"),
 								canEdit
 									? h.select
-											.attrs({ "aria-label": `${p.name}'s role`, ...sx(field.input, styles.select) })
-											.disabled(busy)
+											// held, not disabled, while it saves: disabling the focused control drops focus to the page
+											.attrs({ "aria-label": `${p.name}'s role`, "aria-disabled": busy ? "true" : undefined, ...sx(field.input, styles.select, busy && styles.held) })
 											.on("change", ({ value }) => MembersMessage.ChangedRole({ person: p.id, role: value }))
 											.children(
 												...props.roles.map((r) =>
@@ -499,8 +502,7 @@ export const Members = Html.component({
 								canRemove &&
 									h.button
 										.ref(RemoveButton.at(p.id))
-										.attrs({ type: "button", "aria-label": `Remove ${p.name}`, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
-										.disabled(busy)
+										.attrs({ type: "button", "aria-label": `Remove ${p.name}`, "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), busy && styles.held) })
 										.on("click", MembersMessage.ClickedRemove({ person: p.id }))
 										.children("Remove"),
 							),
@@ -553,7 +555,7 @@ export const Members = Html.component({
 											}
 										: {}),
 								})
-							: h.ul.attrs({ id: `${searchId}-list`, "aria-label": "Members", ...sx(styles.card) }).children(...visible.map(personRow)),
+							: h.ul.attrs({ id: `${searchId}-list`, "aria-label": "Members", ...sx(styles.card) }).onMount(KeepFocus({})).children(...visible.map(personRow)),
 						matching.length > visible.length &&
 							h.div
 								.attrs(sx(styles.more))
@@ -575,7 +577,7 @@ export const Members = Html.component({
 						h.h3.attrs({ id: `${searchId}-pending`, ...sx(styles.sectionTitle) }).children("Pending invitations"),
 						h.p.attrs(sx(styles.count)).children(String(invitations.length)),
 					),
-				h.ul.attrs({ "aria-labelledby": `${searchId}-pending`, ...sx(styles.card) }).children(
+				h.ul.attrs({ "aria-labelledby": `${searchId}-pending`, ...sx(styles.card) }).onMount(KeepFocus({})).children(
 					...invitations.map((inv) => {
 						const busy = pending === inv.id
 						const who = inv.email ?? "Anyone with the link"
@@ -597,14 +599,12 @@ export const Members = Html.component({
 									h.span.attrs(sx(styles.role)).children(roleLabel(props, inv.role)),
 									props.invite !== undefined &&
 										h.button
-											.attrs({ type: "button", "aria-label": `Resend the invitation to ${who}`, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
-											.disabled(busy)
+											.attrs({ type: "button", "aria-label": `Resend the invitation to ${who}`, "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), busy && styles.held) })
 											.on("click", MembersMessage.ClickedResend({ invitation: inv.id }))
 											.children("Resend"),
 									props.invite !== undefined &&
 										h.button
-											.attrs({ type: "button", "aria-label": `Revoke the invitation to ${who}`, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", tone: "danger" })) })
-											.disabled(busy)
+											.attrs({ type: "button", "aria-label": `Revoke the invitation to ${who}`, "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", tone: "danger" }), busy && styles.held) })
 											.on("click", MembersMessage.ClickedRevoke({ invitation: inv.id }))
 											.children("Revoke"),
 								),

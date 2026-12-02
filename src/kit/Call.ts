@@ -177,9 +177,10 @@ const styles = stylex.create({
 		backgroundColor: color.app,
 		color: color.fg,
 	},
-	stageHead: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
-	stageTitle: { margin: 0, fontSize: font.base, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	stageMeta: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	// on a narrow stage the count and who's speaking drop below the name rather than squeeze it to "#desig…"
+	stageHead: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.xs, minWidth: 0 },
+	stageTitle: { margin: 0, minWidth: 0, maxWidth: "100%", fontSize: font.base, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	stageMeta: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	tiles: {
 		display: "grid",
 		gridTemplateColumns: { default: "repeat(auto-fit, minmax(180px, 1fr))", "@container (max-width: 420px)": "repeat(2, minmax(0, 1fr))" },

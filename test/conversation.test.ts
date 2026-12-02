@@ -104,6 +104,23 @@ describe("Approval's answered footer", () => {
 			}),
 		),
 	)
+
+	it("reads the choice's answered label: Approved, not Approve", () =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const { html } = yield* HtmlServer.renderToHtml(Approval, {
+					id: "email",
+					title: "Email finance",
+					fields: [],
+					digest: "email:finance:7f3a",
+					actor: { id: "a1", name: "Scout", kind: "agent" },
+					choices: [{ id: "allow", label: "Approve", answered: "Approved" }],
+					can: [],
+					state: { _tag: "Answered", choice: "allow", actor: { id: "u1", name: "Ada", kind: "person" }, at: "" },
+				})
+				expect(html).toContain(">Approved · Ada</span>")
+			}),
+		))
 })
 
 describe("Approval's agent contract", () => {

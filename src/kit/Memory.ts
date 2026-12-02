@@ -370,6 +370,7 @@ const styles = stylex.create({
 	},
 	text: { margin: 0, lineHeight: 1.5, overflowWrap: "anywhere" },
 	row: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
+	actions: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, marginInlineStart: "auto" },
 	meta: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	link: { color: color.muted, textUnderlineOffset: 2, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	readOnly: { fontSize: font.xs, color: color.faint, fontStyle: "italic" },
@@ -567,6 +568,8 @@ export const MemoryViewer = Html.component({
 								meta.join(" · "),
 							),
 						e.readOnly !== undefined && h.span.attrs(sx(styles.readOnly)).children(e.readOnly),
+						// the buttons wrap as one group, so Forget never drops to a line of its own
+						h.span.attrs(sx(styles.actions)).children(
 						e.state === "proposed" &&
 							p.can.includes("approve") &&
 							Button(h, { size: "sm", tone: "primary" })
@@ -598,6 +601,7 @@ export const MemoryViewer = Html.component({
 								.disabled(!may(p, "forget", e.id))
 								.on("click", MemoryViewerMessage.ClickedForget({ entry: e.id }))
 								.children(busy("forget", e.id) ? "Forgetting…" : "Forget"),
+						),
 					),
 				)
 		}

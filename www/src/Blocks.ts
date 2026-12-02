@@ -11,6 +11,7 @@ import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 const previews = {
 	"issue-workspace": Component.lazy("IssueWorkspacePreview", () => import("./block-previews/IssueWorkspace.ts").then((m) => m.IssueWorkspacePreview)),
 	"automation-runs": Component.lazy("AutomationRunsPreview", () => import("./block-previews/AutomationRuns.ts").then((m) => m.AutomationRunsPreview)),
+	dashboard: Component.lazy("DashboardPreview", () => import("./block-previews/Dashboard.ts").then((m) => m.DashboardPreview)),
 	"agent-workspace": Component.lazy("AgentWorkspacePreview", () => import("./block-previews/AgentWorkspace.ts").then((m) => m.AgentWorkspacePreview)),
 	"assistant-panel": Component.lazy("WorkflowAssistant", () => import("./examples/assistant-panel.ts").then((m) => m.WorkflowAssistant)),
 } as const
