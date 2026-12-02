@@ -15,7 +15,7 @@ import { Popover, PopoverTrigger } from "../../src/Popover.ts"
 import { PageHeader as CompactPageHeader } from "../../src/compact-dashboard/page-header.ts"
 import { NoticeView, StatusBadge } from "../../src/kit/Status.ts"
 import { sx } from "../../src/Sx.ts"
-import { color } from "../../src/tokens.stylex.ts"
+import { choice, color, priority, status } from "../../src/tokens.stylex.ts"
 
 const Message = UiSchema.TaggedEnum({
 	PopoverChanged: { open: Schema.Boolean },
@@ -34,6 +34,10 @@ const statuses = [
 		glyph: { _tag: "Ring" as const, color: color.done, progress: 1, mark: "check" as const, label: "Done" },
 	},
 ] as const
+/** A StyleX variable group's tokens by name, without its internal keys. */
+const tokensOf = (group: object): Readonly<Record<string, string>> =>
+	Object.fromEntries(Object.entries(group).filter((entry): entry is [string, string] => typeof entry[1] === "string" && !entry[0].startsWith("__")))
+
 const projects = [
 	{ id: "site", name: "Website", owner: "Maya", status: "In progress" },
 	{ id: "docs", name: "Docs", owner: "Eli", status: "Complete" },
@@ -160,8 +164,25 @@ export const ControlPreview = Html.component({
 				return row(
 					statuses.map(({ glyph, label }) => h.span.attr("class", "glyph-sample").children(GlyphView(h, glyph), label)),
 				)
+			case "themes": {
+				// each palette's colors, as labels in their own color on a tinted pill
+				const swatches = (name: string, palette: Readonly<Record<string, string>>) =>
+					h.div.key(name).attrs({ class: "preview-row", role: "list", "aria-label": name }).children(
+						Object.entries(palette).map(([key, value]) =>
+							h.span.key(key).attrs({
+								role: "listitem",
+								class: "token-pill",
+								style: `color: ${value}; background-color: color-mix(in srgb, ${value} 12%, transparent)`,
+							}).children(key)),
+					)
+				return h.div.attr("class", "preview-stack").children(
+					row([Button(h, { tone: "primary" }).children("Save changes"), Button(h).children("Cancel")]),
+					swatches("Status", tokensOf(status)),
+					swatches("Priority", tokensOf(priority)),
+					swatches("Choice", tokensOf(choice)),
+				)
+			}
 			case "controls":
-			case "themes":
 				return h.div.attr("class", "preview-stack").children(
 					FormField(h, { id: "preview-project-name", label: "Project name" }, (attrs) => [
 						Input(h).attrs({ ...attrs, placeholder: "Operations" }),

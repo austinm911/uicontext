@@ -10,10 +10,11 @@ import { BlocksCatalog, blockHref, blockOf, blocksHref, starterOf } from "./Bloc
 import { Catalog } from "./Catalog.ts"
 import { categories, componentHref, componentIndex, componentOf, previewOf } from "./components.ts"
 import {
-	ComponentDocument, DocsLayout, DocsNav, Intro, Installation, aiInterfacesHref, componentLinks, docPages, installationLinks, introLinks,
+	ComponentDocument, DocsLayout, DocsNav, Intro, aiInterfacesHref, componentLinks, docPages, introLinks,
 	preloadComponentDocument,
 } from "./Docs.ts"
 import { examplesOf } from "./examples/index.ts"
+import { Installation, installationLinks, Updating, updatingLinks } from "./Installation.ts"
 import { Icon } from "./icons.ts"
 import { absolute, ogImage, pageAt, repository, siteDescription, siteName, siteUrl } from "./pages.ts"
 import { preloadPreview } from "./Preview.ts"
@@ -28,6 +29,7 @@ export const SiteRoute = Route.union({
 	Home: Route.make("/"),
 	Docs: Route.make("/docs"),
 	Installation: Route.make("/docs/installation"),
+	Updating: Route.make("/docs/updating"),
 	AiInterfaces: Route.make(aiInterfacesHref),
 	Components: Route.make("/docs/components"),
 	Component: Route.make("/docs/components/:slug", { params: { slug: Schema.String } }),
@@ -231,6 +233,7 @@ export const Site = Html.component({
 				case "Home": return Landing(h, { fallback })
 				case "Docs": return DocsLayout(h, "/docs", [Intro(h)], introLinks)
 				case "Installation": return DocsLayout(h, current, [Installation(h)], installationLinks)
+				case "Updating": return DocsLayout(h, current, [Updating(h)], updatingLinks)
 				case "AiInterfaces": return DocsLayout(h, current, [AiInterfaces(h)], aiInterfaceLinks)
 				case "Components": return DocsLayout(h, current, [Catalog(h, { props: {} })])
 				case "Component": if (item !== undefined) return DocsLayout(h, current, [ComponentDocument(h, item)], componentLinks(item.slug))
@@ -255,7 +258,7 @@ export const Site = Html.component({
 				),
 			)
 		}
-		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "AiInterfaces"
+		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "Updating" || route._tag === "AiInterfaces"
 		const componentsActive = route._tag === "Components" || route._tag === "Component"
 		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview"
 		const mainLinks = () => [

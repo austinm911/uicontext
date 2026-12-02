@@ -30,21 +30,58 @@ npx shadcn@latest add checkfu/uicontext/coding-agent-workspace
 npx shadcn@latest add checkfu/uicontext/personal-assistant
 ```
 
-### App setup
+### Start an app
 
-- Set TypeScript’s `strict` and `exactOptionalPropertyTypes` options and include `ES2023` or later and `DOM` in the TypeScript library types. UiContext uses the Effect UI snapshot pinned in [package.json](package.json) and the [matching upstream guide](https://github.com/Effect-TS/ui/blob/9d672ab/LLMS.md).
-- Configure your [StyleX build integration](https://stylexjs.com/docs/learn/installation/vite/). With Vite, import a base CSS file from your app entry point so generated rules have a stylesheet.
-- Set `color-scheme: light dark` on the app root to follow the device setting. Apply a theme from the `themes` item to customize a subtree.
-
-Bun projects installing items that use `@effect/ui-kit` need this entry in their root `package.json` `overrides` before running `add`. Bun otherwise tries to resolve the preview’s peer dependency on npm.
+Pin Effect UI in the root `package.json` first. Every item installs the same snapshot, and Bun needs the override before `add` resolves `@effect/ui-kit`'s peer dependency. UiContext follows the [matching upstream guide](https://github.com/Effect-TS/ui/blob/9d672ab/LLMS.md).
 
 ```json
 {
   "overrides": {
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab"
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+    "effect": "4.1.7"
   }
 }
 ```
+
+Then add the setup and the bootstrap:
+
+```sh
+npx shadcn@latest add checkfu/uicontext/app-setup
+npx shadcn@latest add checkfu/uicontext/app-bootstrap checkfu/uicontext/app-shell
+```
+
+- `app-setup` installs `vite.config.ts` with the StyleX plugin, `src/base.css` (the scheme, the type and a reset in StyleX's lowest layer), `tsconfig.uicontext.json` (strict, `exactOptionalPropertyTypes`, ES2023 and DOM) for your `tsconfig.json` to extend, the WebMCP polyfill for development, and `scripts/uicontext-lock.ts`. In an existing app the CLI skips files you already have; merge those by hand as [Installation](https://uicontext.com/docs/installation#existing-app) describes.
+- `app-bootstrap` installs `createApp`: give it your routes and what each route shows, and it builds the root component (sign-in first, then the shell and the page, the theme, an offline notice, agent tools) and the browser entry. It also installs the `Ids` generator and the `connection` helper for the app's API client.
+
+```ts
+export const app = createApp({
+  routes: AppRoute,
+  auth: { paths: "/api/auth" },
+  page: (h, { route, me }) => AppRoute.match(route, { Home: () => HomePage(h, { key: "home", props: { me } }), NotFound: () => NotFound(h) }),
+  shell: (h, { page }) => AppShell(h, { props: {}, onEmit: () => undefined, slots: { main: page } }),
+  agent: { allow },
+})
+
+app.run() // in src/entry.ts
+```
+
+The session routes default to `/api/auth/*`. Move them with `auth.paths` (a base path or single routes), with `authPathsLayer` in an app that keeps its own root, or with `AuthScreen`'s `paths` prop.
+
+In a monorepo, run `add` with `--cwd apps/web`. Files install relative to the package that holds `components.json`, whatever its aliases. Pin shared versions once in the root with Bun's catalog:
+
+```json
+{
+  "workspaces": {
+    "packages": ["apps/*"],
+    "catalog": { "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab", "effect": "4.1.7", "@stylexjs/stylex": "0.19.2" }
+  },
+  "overrides": { "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab", "effect": "4.1.7" }
+}
+```
+
+Record what you installed so updates are diffable: `node scripts/uicontext-lock.ts record <sha> <items…>` writes `uicontext.lock.json`, and `node scripts/uicontext-lock.ts status` lists the installed files you have edited since. See [Updating](https://uicontext.com/docs/updating) and [the migration table](docs/migration.md).
+
+Apply a theme from the `themes` item to a subtree, or build one from your accent with `createAppTheme({ accent })`. The `status`, `priority` and `choice` token groups color record states and select choices.
 
 ### Compose native controls
 

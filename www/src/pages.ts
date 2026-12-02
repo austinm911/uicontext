@@ -90,9 +90,18 @@ export const pageAt = (path: string): Page => {
 		case "docs/installation":
 			return {
 				title: "Installation",
-				description: "Set up Effect UI, StyleX and TypeScript in your app, then add UiContext components with the shadcn CLI.",
+				description: "Start a new Effect UI app in minutes: app setup, the bootstrap and a first component. Or add UiContext to an existing app or a monorepo package.",
 				path: "/docs/installation",
 				crumbs: [docs, { name: "Installation", path: "/docs/installation" }],
+				kind: "doc",
+				index: true,
+			}
+		case "docs/updating":
+			return {
+				title: "Updating",
+				description: "Record which UiContext items an app installed in uicontext.lock.json, then update an item to a newer commit and review the diff.",
+				path: "/docs/updating",
+				crumbs: [docs, { name: "Updating", path: "/docs/updating" }],
 				kind: "doc",
 				index: true,
 			}
@@ -140,6 +149,7 @@ export const allPaths: ReadonlyArray<string> = [
 	"/",
 	"/docs",
 	"/docs/installation",
+	"/docs/updating",
 	"/docs/ai-interfaces",
 	"/docs/components",
 	...componentEntries.map(([slug]) => `/docs/components/${slug}`),
@@ -180,6 +190,7 @@ export const llmsTxt = () => {
 		"",
 		link("Introduction", "/docs", pageAt("/docs").description),
 		link("Installation", "/docs/installation", pageAt("/docs/installation").description),
+		link("Updating", "/docs/updating", pageAt("/docs/updating").description),
 		link("Build AI interfaces", "/docs/ai-interfaces", pageAt("/docs/ai-interfaces").description),
 		link("Components", "/docs/components", pageAt("/docs/components").description),
 		link("Blocks", "/blocks", pageAt("/blocks").description),

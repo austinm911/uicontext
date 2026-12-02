@@ -20,6 +20,8 @@ export const componentOf = (slug: string) => components.find((item) => item.slug
 const previewAliases: Readonly<Record<string, string>> = {
 	"account-menu": "app-shell",
 	"agent-editor": "agent",
+	"app-bootstrap": "session",
+	"app-setup": "themes",
 	"agent-tools": "agent",
 	approval: "conversation",
 	ask: "conversation",

@@ -32,6 +32,7 @@ const ContractExample = Component.lazy("ContractExample", () => import("./Contra
 export const docPages = [
 	{ href: "/docs", label: "Introduction" },
 	{ href: "/docs/installation", label: "Installation" },
+	{ href: "/docs/updating", label: "Updating" },
 	{ href: aiInterfacesHref, label: "AI interfaces" },
 	{ href: componentIndex, label: "Components" },
 ] as const
@@ -102,15 +103,15 @@ const NeighborLink = <M>(h: Html.H<M>, neighbor: Neighbor, direction: string, ic
 		? h.span.attrs({ class: "icon-button", "aria-disabled": "true" }).children(Icon(h, icon, 16))
 		: h.a.attrs({ href: neighbor.href, class: "icon-button", "aria-label": `${direction}: ${neighbor.label}`, title: neighbor.label }).children(Icon(h, icon, 16))
 
-const pageNeighbors = (href: string): readonly [Neighbor, Neighbor] => {
+export const pageNeighbors = (href: string): readonly [Neighbor, Neighbor] => {
 	const index = docPages.findIndex((page) => page.href === href)
 	return [docPages[index - 1], docPages[index + 1]]
 }
 
-const Section = <M>(h: Html.H<M>, id: string, title: string, children: View.Children<M, never>): View.Content<M> =>
+export const Section = <M>(h: Html.H<M>, id: string, title: string, children: View.Children<M, never>): View.Content<M> =>
 	h.section.attrs({ id, class: "doc-section" }).children(h.h2.children(title), ...children)
 
-const Code = <M>(h: Html.H<M>, source: string, label: string, lang = "ts"): View.Content<M> =>
+export const Code = <M>(h: Html.H<M>, source: string, label: string, lang = "ts"): View.Content<M> =>
 	h.div.attr("class", "code-card").children(
 		h.div.attr("class", "code-card-copy").children(CopyIcon(h, { key: source, props: { value: source, label: `Copy ${label}` } })),
 		CodeLines(h, { lines: highlight(source), lang, numbers: false, label }),
@@ -148,46 +149,11 @@ export function Intro<M>(h: Html.H<M>): View.Content<M> {
 
 export const introLinks = [["how-it-works", "How it works"], ["one-language", "One domain language"], ["whats-inside", "What’s inside"]] as const
 
-const setup = [
-	["effect-ui", "Pin Effect UI", "Use the Effect UI snapshot the registry installs. Its exact version and overrides are recorded in package.json."],
-	["stylex", "Configure StyleX", "Add the StyleX plugin to your app’s build and import a base stylesheet at your entry point."],
-	["typescript", "Set up TypeScript", "Enable strict and exactOptionalPropertyTypes. Include ES2023 or newer and DOM in your library types."],
-] as const
-
-export function Installation<M>(h: Html.H<M>): View.Content<M> {
-	const [previous, next] = pageNeighbors("/docs/installation")
-	return h.article.attrs({ class: "doc-page", "data-copy-page": "" }).children(
-		DocHeader(h, { trail: [{ href: "/docs", label: "Docs" }, { label: "Installation" }], title: "Installation", description: "Set up Effect UI and StyleX in your app, then add components with the shadcn CLI.", previous, next }),
-		Section(h, "add-a-component", "Add a component", [
-			InstallBlock(h, { key: "form-controls", props: { item: "form-controls" } }),
-			h.p.children("Components install under ", h.code.children("src/ui/uicontext/components/"), ". The ", h.code.children("button"), " item installs at ", h.code.children("src/ui/uicontext/button.ts"), "."),
-			h.p.children("Add ", h.code.children("#<commit-sha>"), " to the item name to pin its source to a revision."),
-		]),
-		...setup.map(([id, title, description]) => Section(h, id, title, [
-			h.p.children(description),
-			id === "effect-ui" ? h.a.attr("href", sourceHref("package.json")).children("View the pinned dependencies", Icon(h, "diagonal", 13))
-				: id === "stylex" ? h.a.attr("href", "https://stylexjs.com/docs/learn/installation/vite/").children("StyleX setup for Vite", Icon(h, "diagonal", 13)) : null,
-		])),
-		Section(h, "bun-workspaces", "Bun workspaces", [
-			h.p.children("For items that use ", h.code.children("@effect/ui-kit"), ", set a root package override for ", h.code.children("@effect/ui"), " to the registry’s pinned snapshot."),
-			h.a.attr("href", sourceHref("README.md") + "#app-setup").children("View the override", Icon(h, "diagonal", 13)),
-		]),
-		Section(h, "full-registry", "Install everything", [
-			h.p.children("Every component, theme and helper at once."),
-			InstallBlock(h, { key: "all", props: { item: "all" } }),
-		]),
-	)
-}
-
-export const installationLinks = [
-	["add-a-component", "Add a component"],
-	...setup.map(([id, title]) => [id, title] as const),
-	["bun-workspaces", "Bun workspaces"],
-	["full-registry", "Install everything"],
-] as const
-
 /** Code for items whose preview isn't an example file yet. */
 const usage: Readonly<Record<string, string>> = {
+	"app-setup": '// tsconfig.json\n{\n  "extends": "./tsconfig.uicontext.json",\n  "include": ["src"]\n}\n\n// src/entry.ts\nimport "./ui/uicontext/app-setup/webmcp.ts"\nimport "./base.css"',
+	"app-bootstrap": 'import { createApp } from "./ui/uicontext/components/app/createApp.ts"\nimport { AppRoute } from "./routes.ts"\n\nexport const app = createApp({\n  routes: AppRoute,\n  auth: { paths: "/api/auth" },\n  page: (h, { route, me }) => AppRoute.match(route, {\n    Home: () => HomePage(h, { key: "home", props: { me } }),\n    NotFound: () => h.h1.children("Page not found"),\n  }),\n  shell: (h, { page }) => AppShell(h, { props: {}, onEmit: () => undefined, slots: { main: page } }),\n})\n\n// src/entry.ts\napp.run()',
+	themes: 'import { createAppTheme } from "./ui/uicontext/components/AppTheme.ts"\nimport { choice, priority, status } from "./ui/uicontext/components/tokens.stylex.ts"\n\n// An app theme from its accent; text on the accent is picked for contrast.\nexport const theme = createAppTheme({\n  accent: { light: "#0b6bcb", dark: "#5aa9ff" },\n  scheme: "system",\n})\ntheme.issues // [] when the accent passes WCAG AA\n\n// Status, priority and choice colors read at 4.5:1 on every surface.\nconst styles = stylex.create({\n  done: { color: status.done },\n  urgent: { color: priority.urgent },\n  pill: { backgroundColor: `color-mix(in srgb, ${choice.green} 14%, transparent)`, color: choice.green },\n})',
 	"data-table": 'import { DataTable } from "./ui/uicontext/components/DataTable.ts"\n\nDataTable(h, {\n  caption: "Projects",\n  rows,\n  rowKey: (row) => row.id,\n  empty: "No projects yet.",\n  columns: [{ key: "name", heading: "Name", rowHeader: true, cell: (row) => row.name }],\n})',
 	"copy-button": 'import { CopyButton } from "./ui/uicontext/components/CopyButton.ts"\n\nCopyButton(h, { props: { value: "workflow.run", label: "Copy" } })',
 	"button-family": 'import { Button, Toggle } from "./ui/uicontext/components/Button.ts"\n\nButton(h, { tone: "primary" }).children("Save changes")\nToggle(h, { pressed }).on("click", ClickedPin()).children("Pin")',
