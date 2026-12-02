@@ -48,6 +48,13 @@ export const AppShellProps = Schema.Struct({
 	collapsed: Schema.optional(Schema.Boolean),
 	/** this shell's id for agents */
 	agentId: Schema.optional(Schema.String),
+	/**
+	 * The page draws the narrow frame's sidebar button in its own header, with `SidebarButton`, so
+	 * a phone gets one header row instead of the shell's bar above the page's. Give `sidebarId` too.
+	 */
+	headerToggle: Schema.optional(Schema.Boolean),
+	/** the sidebar's element id, for a `SidebarButton` the page draws; generated when left out */
+	sidebarId: Schema.optional(Schema.String),
 })
 export type AppShellProps = typeof AppShellProps.Type
 
@@ -261,6 +268,11 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 	},
 	railShown: { display: "flex" },
+	// the page's header holds the narrow button: no bar on top, the collapsed column still shows
+	railNoBar: { display: "none" },
+	railCollapsedNoBar: { display: { default: "flex", [narrowQuery]: "none" } },
+	// a page header's sidebar button: shown only while the sidebar is a drawer
+	headerToggle: { display: { default: "none", [narrowQuery]: "inline-flex" }, flexShrink: 0 },
 	sidebar: {
 		boxSizing: "border-box",
 		display: { default: "flex", [narrowQuery]: { default: "none", ":popover-open": "flex" } },
@@ -407,6 +419,18 @@ const SidebarIcon = <M>(h: Html.H<M>) =>
 			h.path.attrs({ d: "M6 3v10" }),
 		)
 
+/**
+ * The narrow frame's sidebar button, for a page that draws it in its own header (`headerToggle` on
+ * the shell). It opens the drawer the browser's way, through `popovertarget`, so the shell hears it
+ * like its own button. Hidden while the sidebar sits beside the page.
+ *
+ *   SidebarButton(h, { sidebarId: "chats-sidebar", label: "Show chats" })
+ */
+export const SidebarButton = <M>(h: Html.H<M>, options: { readonly sidebarId: string; readonly label: string }) =>
+	h.button
+		.attrs({ type: "button", popovertarget: options.sidebarId, "aria-label": options.label, title: options.label, ...sx(styles.toggle, styles.headerToggle) })
+		.children(SidebarIcon(h))
+
 const CloseIcon = <M>(h: Html.H<M>) =>
 	h.svg
 		.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", ...sx(styles.icon) })
@@ -506,7 +530,7 @@ export const AppShellComponent = Html.component({
 	},
 	view: (h, model) => {
 		const label = h.props.label ?? "Sidebar"
-		const sidebarId = h.id("sidebar")
+		const sidebarId = h.props.sidebarId ?? h.id("sidebar")
 		const shown = model.narrow ? model.drawer : !model.collapsed
 		const toggleLabel = shown ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`
 		const resizer = (side: "sidebar" | "panel", value: number, name: string, controls: string) =>
@@ -550,7 +574,7 @@ export const AppShellComponent = Html.component({
 			.onMount(Frame({ sidebar: model.sidebar, panel: model.panel }))
 			.children(
 				h.div.attrs(sx(styles.inner)).children(
-					h.div.attrs(sx(styles.rail, model.collapsed && styles.railShown)).children(toggle("rail")),
+					h.div.attrs(sx(styles.rail, model.collapsed && styles.railShown, h.props.headerToggle === true && (model.collapsed ? styles.railCollapsedNoBar : styles.railNoBar))).children(toggle("rail")),
 					h.aside
 						.attrs({
 							id: sidebarId,
