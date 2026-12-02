@@ -1,6 +1,6 @@
 # UiContext
 
-Components and app templates for [Effect UI](https://github.com/Effect-TS/ui) and StyleX. Installing an item copies its source into your app, so you own and edit it.
+Components and app templates for [Effect UI](https://github.com/Effect-TS/ui) and StyleX. Installing an item copies its source into your app.
 
 [Docs](https://uicontext.com/docs) · [Components](https://uicontext.com/docs/components) · [Templates](https://uicontext.com/blocks)
 
@@ -49,12 +49,6 @@ bun run verify    # everything CI runs
 | Rebuild the registry | `bun run registry:generate` |
 | Rebuild the API reference | `bun run api:generate` |
 | Change theme values | edit `tokens/source.ts`, then `bun run tokens` |
-
-Read these before you change components:
-- [Design domain](docs/design-domain.md)
-- [Writing examples](docs/writing-examples.md)
-- [Integration notes](docs/integration-notes.md)
-- [Migration](docs/migration.md)
 
 ## Deploy
 

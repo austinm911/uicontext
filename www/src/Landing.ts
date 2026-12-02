@@ -6,7 +6,7 @@ import { type CommandItem, CommandMenu } from "../../src/kit/CommandMenu.ts"
 import { color } from "../../src/tokens.stylex.ts"
 import { starters } from "../../scripts/starters.ts"
 import { blockHref, blocksHref } from "./BlockCatalog.ts"
-import { componentHref, componentIndex, components } from "./components.ts"
+import { componentHref, componentIndex } from "./components.ts"
 import { CopyIcon } from "./Copy.ts"
 import { IssueBoard } from "./examples/board/demo.ts"
 import { AskAgent } from "./examples/composer/demo.ts"
@@ -50,14 +50,6 @@ const palette: ReadonlyArray<{ readonly group: string; readonly rows: ReadonlyAr
 ]
 
 const templates = Object.entries(starters).map(([slug, starter]) => ({ slug, ...starter }))
-const kinds = [
-	["Issue trackers", "Lists, boards, triage by keyboard"],
-	["Doc workspaces", "Pages, blocks, comments"],
-	["Workflow builders", "Canvas, mapping, run history"],
-	["Databases", "Typed grids, views, record detail"],
-	["Coding agents", "Sessions, diffs, terminals"],
-	["Team assistants", "Threads, approvals, inbox"],
-] as const
 
 const Tile = <M>(
 	h: Html.H<M>,
@@ -82,14 +74,9 @@ export const Landing = Html.component({
 		const install = installCommandFor("npm", "board")
 		return h.div.attr("class", "landing").children(
 			h.section.attrs({ class: "hero", "aria-labelledby": "hero-title" }).children(
-				h.a.attrs({ href: blocksHref, class: "hero-pill" }).children(
-					h.span.attr("class", "hero-pill-tag").children("New"),
-					"Templates for whole apps",
-					Icon(h, "right", 14),
-				),
 				h.h1.attr("id", "hero-title").children("Build the whole app, ", h.br, "agents included."),
 				h.p.attr("class", "hero-sub").children(
-					`${components.length} editable components for Effect UI and StyleX. Data grids, boards, threads, approvals and run history that share one domain language, so they snap together. Install the source and own it.`,
+					"Components and app templates for Effect UI and StyleX. They share one data model, so they fit together. The source is yours.",
 				),
 				h.div.attr("class", "hero-actions").children(
 					h.a.attrs({ href: "/docs", class: "pill-link pill-link--primary pill-link--lg" }).children("Get started", Icon(h, "arrow", 15)),
@@ -138,17 +125,11 @@ export const Landing = Html.component({
 				Tile(h, { area: "board", label: "Board", href: componentHref("board"), flush: true, children: [IssueBoard(h, {})] }),
 				Tile(h, { area: "runs", label: "Run history", href: componentHref("runs"), flush: true, children: [AutomationRuns(h, {})] }),
 			),
-			h.section.attrs({ class: "landing-kinds", "aria-labelledby": "kinds-title" }).children(
-				h.h2.attr("id", "kinds-title").children("One kit for every kind of app"),
-				h.p.attr("class", "section-sub").children("The same records, actors and runs flow through every piece, so a board, a grid and a thread can sit side by side in one product."),
-				h.ul.attr("class", "kind-grid").children(kinds.map(([title, detail]) =>
-					h.li.key(title).children(h.strong.children(title), h.span.children(detail)))),
-			),
 			h.section.attrs({ class: "landing-templates", "aria-labelledby": "templates-title" }).children(
 				h.div.attr("class", "section-head").children(
 					h.div.children(
 						h.h2.attr("id", "templates-title").children("Start from a working app"),
-						h.p.attr("class", "section-sub").children("Templates wire the components into complete screens with sample data, ready to point at your backend."),
+						h.p.attr("class", "section-sub").children("Complete screens with sample data. Point them at your backend."),
 					),
 					h.a.attrs({ href: blocksHref, class: "pill-link" }).children("All templates", Icon(h, "arrow", 14)),
 				),
