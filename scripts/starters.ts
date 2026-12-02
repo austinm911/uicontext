@@ -29,6 +29,11 @@ export const starters = {
 		description: "Read a morning brief, ask about your day, organize tasks, and review proposed actions.",
 		entry: "PersonalAssistant",
 	},
+	"team-assistant": {
+		title: "Team assistant",
+		description: "Channels and threads where a team mentions its agent, approves its changes, and tunes its settings.",
+		entry: "TeamAssistant",
+	},
 } as const
 
 export const starterSource = (file: string) => `src/blocks/starters/${file}.ts`
