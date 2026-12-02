@@ -6,7 +6,6 @@ import type { DatabaseView } from "../../kit/InlineDatabase.ts"
 import type { TreePage } from "../../kit/PageTree.ts"
 import type { Item, Property } from "../../kit/Property.ts"
 import type { RoleOption, ShareEntry } from "../../kit/Share.ts"
-import type { TableColumn } from "../../kit/Table.ts"
 
 // The sample workspace: a product team's pages, a spec with a database of launch tasks, comments on
 // its text, sharing and a trash. Replace it with your pages and records.
@@ -95,7 +94,8 @@ export const taskFields: ReadonlyArray<Property> = [
 	{ key: "owner", label: "Owner", kind: "person", options: people.filter((a) => a.kind === "person").map((a) => ({ value: a.id, label: a.name })) },
 	{ key: "due", label: "Due", kind: "date" },
 ]
-export const taskColumns: ReadonlyArray<TableColumn> = [{ key: "status", width: 130 }, { key: "owner", width: 150 }, { key: "due", width: 110 }]
+/** The task database's view: which columns show, in what order and how wide. */
+export const taskView = { order: ["status", "owner", "due"], widths: { status: 130, owner: 150, due: 110 } }
 
 export const tasksSeed: ReadonlyArray<Item> = [
 	["Block handles and drag to reorder", "done", "theo", "2026-12-04"],
