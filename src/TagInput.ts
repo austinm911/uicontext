@@ -160,7 +160,7 @@ export const TagInputEvents = UiSchema.TaggedEnum({
 	RequestedTags: { tags: Schema.Array(Schema.String) },
 })
 
-const TagInputMessage = UiSchema.TaggedEnum({
+export const TagInputMessage = UiSchema.TaggedEnum({
 	RequestedOpenList: {},
 	RequestedCloseList: {},
 	RequestedText: { text: Schema.String },
@@ -232,6 +232,15 @@ export const TagInput = Html.component({
 		PickedTags: ($, { tags }) => {
 			const created = tags.filter((t) => t.startsWith(CREATE)).map((t) => t.slice(CREATE.length))
 			const kept = tags.filter((t) => !t.startsWith(CREATE))
+			// Enter on a row of a list drawn before the last keys (the list can lag fast typing, as "Add
+			// “BU”" for "BUG"): the person meant the text as it is now
+			const rows = shownOf($.props, $.model.text).map((r) => r.value)
+			const added = [...created.map((t) => CREATE + t), ...kept.filter((t) => !$.props.tags.includes(t))]
+			if (added.some((t) => !rows.includes(t))) {
+				if ($.model.text.trim() === "") return $.model
+				const { tags: next, error } = admit($.props, $.props.tags, [$.model.text])
+				return next.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", error }).emit(TagInputEvents.RequestedTags({ tags: next }))
+			}
 			// the kit removed a chip, or added a suggestion; a "create" row adds the typed text
 			if (created.length === 0) {
 				const { tags: next, error } = kept.length > $.props.tags.length ? admit($.props, $.props.tags, kept.slice($.props.tags.length)) : { tags: kept, error: null }

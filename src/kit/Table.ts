@@ -1311,8 +1311,13 @@ const styles = stylex.create({
 	footer: {
 		display: "flex",
 		alignItems: "center",
-		gap: space.md,
-		height: 32,
+		// in a narrow frame its notes take a second line, each kept whole
+		flexWrap: "wrap",
+		columnGap: space.md,
+		minHeight: 32,
+		boxSizing: "border-box",
+		paddingBlock: space.xxs,
+		whiteSpace: "nowrap",
 		paddingInline: space.lg,
 		borderTopWidth: 1,
 		borderTopStyle: "solid",

@@ -11,6 +11,8 @@ const styles = stylex.create({
 	list: { display: "grid", inlineSize: "min(100%, 30rem)", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg },
 	row: {
 		display: "flex",
+		// a grid item sizes to its nowrap title unless told it may be narrower
+		minInlineSize: 0,
 		alignItems: "center",
 		gap: space.xs,
 		paddingInline: space.md,

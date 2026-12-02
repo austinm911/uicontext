@@ -873,6 +873,7 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .blocks-screen-jump { display: none; }
 .blocks-screen-jump svg { rotate: 90deg; }
 .blocks-group { display: grid; gap: 1rem; min-width: 0; }
+.blocks-screens { display: grid; gap: 3rem; min-width: 0; scroll-margin-top: 5rem; }
 .blocks-group-heading { display: grid; gap: .25rem; }
 .blocks-group-heading h2 { font-size: 1.1875rem; line-height: 1.3; font-weight: 600; letter-spacing: -.015em; }
 .blocks-group-heading p { max-width: 44rem; color: var(--muted); font-size: .9375rem; line-height: 1.55; }

@@ -133,4 +133,13 @@ describe("K-SHELL in the browser", () => {
 		await userEvent.keyboard("{Enter}")
 		await until(() => document.activeElement?.getAttribute("aria-label")?.startsWith("Hide") === true, "and back on Hide")
 	})
+
+	it("Enter on the sidebar's edge collapses it and keeps focus on the button that brings it back", async () => {
+		const mounted = mount(Host, {}, { width: 1000, height: 500 })
+		dispose = mounted.dispose
+		const edge = await find<HTMLElement>(mounted.root, '[role="separator"]')
+		edge.focus()
+		await userEvent.keyboard("{Enter}")
+		await until(() => document.activeElement?.getAttribute("aria-label")?.startsWith("Show") === true, "focus is on the Show button, not the page")
+	})
 })

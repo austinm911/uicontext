@@ -556,6 +556,15 @@ const domPointIn = (container: HTMLElement, offset: number): readonly [Node, num
 
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/u.test(navigator.platform)
 
+const unsent = new WeakMap<Element, () => ReadonlyArray<Block> | null>()
+
+/**
+ * The blocks an editor holds that it reported and hasn't had back as `blocks` yet: typing its
+ * component may never see when the page leaves first. Null when there's none, or the editor uses
+ * `sync`. A page saving as the person leaves reads it from the element with `data-editor`.
+ */
+export const unsentBlocks = (root: Element): ReadonlyArray<Block> | null => unsent.get(root)?.() ?? null
+
 const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorReport) => void) => {
 	let args = first
 	let doc: ReadonlyArray<Block> = ensureLine(first.blocks)
@@ -563,6 +572,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	// Without `sync`, the edits reported and not yet back as args, oldest first: on a busy page an
 	// echo can arrive after more typing, and drawing it would drop what was typed since.
 	const echoes: Array<string> = []
+	unsent.set(root, () => (echoes.length > 0 ? doc : null))
 	const session = first.sync === undefined ? "" : newBlockId()
 	let revision = first.sync?.revision
 	let sequence = 0
@@ -964,8 +974,11 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		}
 	}
 
+	// when the key that makes the edit was pressed: a busy page handles keys late, and typing that
+	// came in one run stays one undo step however long the page took to get to it
+	let keyAt: number | null = null
 	const record = (kind: string) => {
-		const now = Date.now()
+		const now = keyAt ?? performance.now()
 		if (kind === lastKind && (kind === "typing" || kind === "deleting") && now - lastTime < 1200) {
 			lastTime = now
 			return
@@ -1351,6 +1364,14 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	// ---- events ----
 
 	on<InputEvent>(root, "beforeinput", (event) => {
+		keyAt = event.timeStamp
+		try {
+			beforeInput(event)
+		} finally {
+			keyAt = null
+		}
+	})
+	const beforeInput = (event: InputEvent) => {
 		if (event.isComposing || composing) return
 		if (picking !== null) {
 			// held until the menu's edit lands (see `picking`)
@@ -1456,7 +1477,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			return
 		}
 		record("typing")
-	})
+	}
 
 	on<InputEvent>(root, "input", (event) => {
 		if (composing || event.isComposing) return

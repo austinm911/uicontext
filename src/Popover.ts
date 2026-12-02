@@ -16,6 +16,16 @@ import { color, motion, radius, shadow, space } from "./tokens.stylex.ts"
 // CSSOM, which a strict CSP allows (an inline style attribute it would block). Where anchor
 // positioning isn't supported, the same mount places the popover below its trigger by measuring.
 
+// a side popover with no room on either side, as on a phone, drops below its trigger
+const below = stylex.positionTry({
+	top: "anchor(bottom)",
+	bottom: "auto",
+	left: "anchor(left)",
+	right: "auto",
+	marginTop: space.xs,
+	marginLeft: 0,
+})
+
 const styles = stylex.create({
 	popover: {
 		boxSizing: "border-box",
@@ -46,7 +56,14 @@ const styles = stylex.create({
 	bottomStart: { inset: "auto", top: "anchor(bottom)", left: "anchor(left)", marginTop: space.xs, transformOrigin: "top left" },
 	bottomEnd: { inset: "auto", top: "anchor(bottom)", right: "anchor(right)", marginTop: space.xs, transformOrigin: "top right" },
 	topStart: { inset: "auto", bottom: "anchor(top)", left: "anchor(left)", marginBottom: space.xs, transformOrigin: "bottom left" },
-	rightStart: { inset: "auto", top: "anchor(top)", left: "anchor(right)", marginLeft: space.xs, transformOrigin: "top left" },
+	rightStart: {
+		inset: "auto",
+		top: "anchor(top)",
+		left: "anchor(right)",
+		marginLeft: space.xs,
+		transformOrigin: "top left",
+		positionTryFallbacks: `flip-inline, ${below}`,
+	},
 })
 
 export type Placement = "bottom-start" | "bottom-end" | "top-start" | "right-start"
