@@ -62,6 +62,10 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		progress: ["Progress", "How far a task has got, as a bar or a ring, with a label and its value, or a sweep while the amount is unknown.", "src/Progress.ts"],
 	},
 	Forms: {
+		form: ["Form", "A form from one Effect Schema: errors in plain words on blur and submit, an error summary, async checks, server errors on their fields, and focus on the first field to fix.", "src/forms/Form.ts", "src/forms/FormLayout.ts"],
+		"form-layout": ["Form Layout", "Labels with hints and required or optional marks, sections that sit beside or above their fields, two-column rows, and a save bar that guards unsaved changes.", "src/forms/FormLayout.ts"],
+		"repeating-fields": ["Repeating Fields", "Rows of fields to add, remove and reorder by drag or keyboard, with a minimum and a maximum: invites, line items.", "src/forms/RepeatingFields.ts"],
+		"form-wizard": ["Form Wizard", "A long form in steps: each step checks its own fields, optional steps can be skipped, a review at the end, and progress kept across reloads.", "src/forms/Wizard.ts", "src/forms/Draft.ts"],
 		"date-field": ["Date Field", "A date typed part by part in the reader's order, with arrow keys, paste, min and max, and an error that says what's wrong.", "src/DateField.ts"],
 		"date-picker": ["Date Picker", "A date field with a calendar: keyboard navigation, month and year jumps, typed words like “next fri”, and a sheet on phones.", "src/DatePicker.ts"],
 		"date-range-picker": ["Date Range Picker", "Pick a start and an end on two months, or a preset such as Last 7 days, with an optional comparison period.", "src/DateRangePicker.ts"],
