@@ -300,7 +300,7 @@ export const AvatarUpload = Html.component({
 				size: "sm",
 				children: [
 					DialogHeader(h, { title: circle ? "Crop your photo" : "Crop the logo", titleId }),
-					DialogBody(h, h.div.attrs(sx(styles.crop)).children(
+					DialogBody(h, [h.div.attrs(sx(styles.crop)).children(
 						editing !== null &&
 							h.div.key(editing.src).onMount(HoldObjectUrl({ url: editing.src }).pipe(Mount.map(() => Component.noop))).children(
 								ImageCrop(h, {
@@ -310,7 +310,7 @@ export const AvatarUpload = Html.component({
 								}),
 							),
 						model.error !== null && h.p.key("error").attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
-					)),
+					)]),
 					DialogFooter(h, [
 						Button(h).on("click", AvatarUploadMessage.ClickedCancelCrop()).disabled(model.rendering).children("Cancel"),
 						Button(h, { tone: "primary" })

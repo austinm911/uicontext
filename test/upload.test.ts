@@ -105,7 +105,7 @@ describe("crop arithmetic", () => {
 })
 
 describe("Uploads service", () => {
-	const run = <A>(effect: Effect.Effect<A, never, Uploads>, fail?: Parameters<typeof simulatedTransport>[0]["fail"]) =>
+	const run = <A>(effect: Effect.Effect<A, never, Uploads>, fail?: NonNullable<Parameters<typeof simulatedTransport>[0]>["fail"]) =>
 		Effect.runPromise(effect.pipe(Effect.provide(Layer.effect(Uploads, makeUploads(simulatedTransport({ bytesPerSecond: 2_000_000, tick: "5 millis", ...(fail ? { fail } : {}) }), { concurrency: 2 })))))
 	const latest = Effect.flatMap(Effect.service(Uploads), (u) => Stream.runHead(u.items).pipe(Effect.map((o) => (o._tag === "Some" ? o.value : []))))
 	const until = (check: (items: ReadonlyArray<{ readonly outcome?: { readonly _tag: string } | undefined }>) => boolean) =>
