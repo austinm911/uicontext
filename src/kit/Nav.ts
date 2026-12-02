@@ -532,7 +532,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		width: "100%",
-		height: 24,
+		height: { default: 24, "@media (pointer: coarse)": 36 },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -570,7 +570,8 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		height: 28,
+		// a fingertip needs 40px; a mouse gets the denser row
+		height: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInlineEnd: space.md,
 		borderRadius: radius.md,
 		color: { default: color.muted, ":hover": color.fg },

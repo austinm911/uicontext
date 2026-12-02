@@ -401,10 +401,13 @@ const styles = stylex.create({
 	bannerDanger: { "::before": { backgroundColor: color.danger } },
 	bannerText: { flexGrow: 1 },
 	aside: {
-		display: "flex",
-		flexDirection: "column",
-		gap: space.xxs,
-		flexGrow: 0,
+		// one column beside the body; spanning a tablet-wide row, two
+		display: "grid",
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 600px) and (max-width: 820px)": "repeat(2, minmax(0, 1fr))" },
+		columnGap: space.lg,
+		rowGap: space.xxs,
+		// wrapped under the body it spans the row rather than leaving half of it blank
+		flexGrow: { default: 0, "@container (max-width: 820px)": 1 },
 		flexShrink: 0,
 		flexBasis: 320,
 		maxWidth: "100%",
@@ -420,6 +423,7 @@ const styles = stylex.create({
 		order: { default: 0, "@container (max-width: 820px)": -1 },
 	},
 	asideTitle: {
+		gridColumn: "1 / -1",
 		margin: 0,
 		fontSize: font.sm,
 		fontWeight: 500,
@@ -470,7 +474,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.sm,
 		minWidth: 0,
-		minHeight: 30,
+		minHeight: { default: 30, "@media (pointer: coarse)": 40 },
 		boxSizing: "border-box",
 		paddingInline: space.sm,
 		paddingBlock: space.xxs,

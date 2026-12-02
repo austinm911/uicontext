@@ -296,7 +296,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		height: 26,
+		height: { default: 26, "@media (pointer: coarse)": 36 },
 		paddingInline: space.md,
 		borderWidth: 1,
 		borderStyle: "solid",
