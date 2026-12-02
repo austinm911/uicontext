@@ -285,7 +285,16 @@ const problemsOf = (issue: SchemaIssue.Issue, base: ReadonlyArray<string>, root:
 type Fields = Schema.Struct.Fields
 
 /** What the controls hold: the encoded side, with every key present (an empty optional field holds ""). */
-export type ValuesOf<S extends Schema.Struct<Fields>> = { readonly [K in keyof S["Encoded"]]-?: Exclude<S["Encoded"][K], undefined> }
+export type ValuesOf<S extends Schema.Struct<Fields>> = { readonly [K in keyof S["Encoded"]]-?: Typed<Exclude<S["Encoded"][K], undefined>> }
+
+/** What a control can hold before the Schema accepts it: any string where a choice of strings is asked for, "" included. */
+export type Typed<T> = T extends string
+	? string
+	: T extends ReadonlyArray<infer U>
+		? ReadonlyArray<Typed<U>>
+		: T extends object
+			? { readonly [K in keyof T]-?: Typed<Exclude<T[K], undefined>> }
+			: T
 
 export interface FormOptions {
 	/** when a field starts showing its errors; `onBlur` by default */

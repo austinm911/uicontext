@@ -52,7 +52,7 @@ const styles = stylex.create({
 		minInlineSize: 0,
 	},
 	three: { gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 480px)": "repeat(3, minmax(0, 1fr))" } },
-	full: { gridColumn: "1 / -1" },
+	full: { gridColumnStart: "1", gridColumnEnd: "-1" },
 	actions: {
 		display: "flex",
 		flexWrap: "wrap",

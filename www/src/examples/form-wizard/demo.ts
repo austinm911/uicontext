@@ -209,12 +209,14 @@ export const OnboardingWizardNoDeps = Html.component({
 								onRemove: (id) => Message.ClickedRemoveInvite({ id }),
 								row: (row, index) => {
 									const path = `invites.${row.id}.email`
-									return FormField(h, { id: fieldId(ID, path), label: "Email", labelStyle: rowLabel, ...errorOf(path) }, (attrs) =>
-										Input(h, { invalid: checked.field(path).error !== undefined })
-											.attrs({ ...attrs, type: "email", autocomplete: "off", placeholder: "name@northwind.example", "aria-label": `Email, teammate ${index + 1}` })
-											.value(row.email)
-											.on("input", ({ value }) => Message.UpdatedField({ name: path, value }))
-											.on("blur", Message.BlurredField({ name: path })))
+									return [
+										FormField(h, { id: fieldId(ID, path), label: "Email", labelStyle: rowLabel, ...errorOf(path) }, (attrs) =>
+											Input(h, { invalid: checked.field(path).error !== undefined })
+												.attrs({ ...attrs, type: "email", autocomplete: "off", placeholder: "name@northwind.example", "aria-label": `Email, teammate ${index + 1}` })
+												.value(row.email)
+												.on("input", ({ value }) => Message.UpdatedField({ name: path, value }))
+												.on("blur", Message.BlurredField({ name: path }))),
+									]
 								},
 							})
 						: WizardReview(h, [
@@ -252,7 +254,7 @@ export const OnboardingWizardNoDeps = Html.component({
 				busy: model.finishing,
 				nextLabel: step === "review" ? (model.finishing ? "Creating…" : "Create workspace") : "Continue",
 				...(model.kept ? { saved: "Progress saved in this browser" } : {}),
-				children: h.div.attrs(sx(styles.fields)).children(body),
+				children: [h.div.attrs(sx(styles.fields)).children(body)],
 			}),
 		)
 	},

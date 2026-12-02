@@ -4,9 +4,9 @@ import { FieldGrid, FormBody, FormSection, LeaveGuard, SaveBar } from "../../../
 
 // Sections beside or above their fields, two fields to a row, and the save bar last in the form.
 // LeaveGuard holds back links and asks before the tab closes while there are unsaved changes.
-export const ProfileForm = <M, A extends View.Children<M>, B extends View.Children<M>>(
+export const ProfileForm = <M>(
 	h: Html.H<M>,
-	options: { readonly name: A; readonly email: B; readonly dirty: boolean; readonly changes: number; readonly saving: boolean; readonly onSubmit: M; readonly onDiscard: M; readonly onLeave: (href: string) => M },
+	options: { readonly name: View.Content<M>; readonly email: View.Content<M>; readonly dirty: boolean; readonly changes: number; readonly saving: boolean; readonly onSubmit: M; readonly onDiscard: M; readonly onLeave: (href: string) => M },
 ) =>
 	h.form.attrs({ novalidate: "" }).on("submit", options.onSubmit).children(
 		LeaveGuard(h, { when: options.dirty, onLeave: options.onLeave }),

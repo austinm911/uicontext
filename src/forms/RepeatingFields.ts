@@ -1,4 +1,4 @@
-import { Mount, type View } from "@effect/ui"
+import { Component, Mount, type View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
@@ -46,17 +46,17 @@ const styles = stylex.create({
 	row: {
 		position: "relative",
 		display: "flex",
-		alignItems: { default: "flex-start" },
+		alignItems: "flex-start",
 		gap: space.sm,
-		padding: { default: space.md, "@container rows (min-width: 520px)": 0 },
-		borderWidth: { default: 1, "@container rows (min-width: 520px)": 0 },
+		padding: { default: space.md, "@container rows (min-width: 520px)": "0" },
+		borderWidth: { default: "1px", "@container rows (min-width: 520px)": "0" },
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: radius.md,
 		backgroundColor: { default: color.panel, "@container rows (min-width: 520px)": "transparent", ":is([data-dragging])": color.panel },
 		// lifted while dragged
-		zIndex: { default: null, ":is([data-dragging])": 1 },
-		boxShadow: { default: null, ":is([data-dragging])": shadow.lg },
+		zIndex: { default: "auto", ":is([data-dragging])": 1 },
+		boxShadow: { default: "none", ":is([data-dragging])": shadow.lg },
 		minInlineSize: 0,
 	},
 	fields: {
@@ -344,8 +344,8 @@ export const RepeatingFields = <M, R extends { readonly id: string }, C extends 
 	const reorder = options.onMove !== undefined && count > 1 && options.disabled !== true
 	const instructions = `${options.id}-reorder-help`
 	return h.fieldset
-		.attrs({ "aria-describedby": options.description === undefined ? undefined : `${options.id}-description`, ...sx(styles.root, columns.template(options.columns), options.style) })
-		.onMount(ManageRows({ noun: options.noun }).pipe(Mount.map(({ id, to }) => options.onMove?.(id, to))))
+		.attrs({ "aria-describedby": options.description === undefined ? undefined : `${options.id}-description`, ...sx(styles.root, columns.template(options.columns) as unknown as Style, options.style) })
+		.onMount(ManageRows({ noun: options.noun }).pipe(Mount.map(({ id, to }) => (options.onMove === undefined ? Component.noop : options.onMove(id, to)))))
 		.children(
 			h.legend.attrs(sx(styles.legend)).children(options.legend),
 			options.description === undefined ? null : h.p.attrs({ id: `${options.id}-description`, ...sx(styles.description) }).children(options.description),
