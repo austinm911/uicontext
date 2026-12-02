@@ -1,45 +1,257 @@
-import type { Item, Property } from "../../kit/Property.ts"
-import type { TableColumn } from "../../kit/Table.ts"
+import { defaultView, type FieldShortcut, type Item, type Property, type SavedView } from "../../domain/Record.ts"
 
-const shared: ReadonlyArray<Property> = [
-	{ key: "stage", label: "Status", kind: "select", options: [
-		{ value: "active", label: "Active", tone: "green" },
-		{ value: "review", label: "Needs review", tone: "orange" },
-		{ value: "new", label: "New", tone: "blue" },
-	] },
+// A small CRM base: companies and the people at them, linked both ways. Every field kind shows up
+// somewhere, and each table has saved views over several layouts, the companies' intake form among them.
+
+const owners = [
+	{ value: "iris", label: "Iris Chen", glyph: { _tag: "Person", id: "iris", name: "Iris Chen", agent: false } },
+	{ value: "theo", label: "Theo Robinson", glyph: { _tag: "Person", id: "theo", name: "Theo Robinson", agent: false } },
+	{ value: "lena", label: "Lena Ortiz", glyph: { _tag: "Person", id: "lena", name: "Lena Ortiz", agent: false } },
+	{ value: "relay", label: "Relay (agent)", glyph: { _tag: "Person", id: "relay", name: "Relay", agent: true } },
+] as const
+
+const stage: Property = {
+	key: "stage",
+	label: "Stage",
+	kind: "select",
+	options: [
+		{ value: "lead", label: "Lead", tone: "gray" },
+		{ value: "qualified", label: "Qualified", tone: "blue" },
+		{ value: "proposal", label: "Proposal", tone: "purple" },
+		{ value: "negotiation", label: "Negotiation", tone: "orange" },
+		{ value: "won", label: "Won", tone: "green" },
+		{ value: "lost", label: "Lost", tone: "red" },
+	],
+}
+
+const companies = [
+	["Morrow Studio", "Design", 28, "won", "iris", 48000, 1, 5, "morrow.example", "2027-01-14", "2026-11-24", true],
+	["Fieldwork", "Software", 74, "negotiation", "theo", 126000, 0.7, 4, "fieldwork.example", "2026-12-18", "2026-11-23", true],
+	["Common Thread", "Retail", 103, "proposal", "lena", 88000, 0.45, 3, "commonthread.example", "2027-02-03", "2026-11-22", false],
+	["Northline", "Logistics", 0, "qualified", "relay", 0, 0.3, 2, "northline.example", null, "2026-11-21", false],
+	["Pollen Labs", "Research", 16, "won", "iris", 32000, 1, 4, "pollen.example", "2026-12-09", "2026-11-20", true],
+	["Paper Plane", "Education", 42, "lead", "theo", 21000, 0.1, 2, "paperplane.example", null, "2026-11-18", false],
+	["Wayfinder", "Logistics", 210, "negotiation", "lena", 240000, 0.65, 5, "wayfinder.example", "2026-12-22", "2026-11-17", true],
+	["Harbor & Pine", "Hospitality", 61, "lost", "theo", 54000, 0, 1, "harborpine.example", null, "2026-10-30", false],
+	["Lumen Health", "Healthcare", 380, "proposal", "iris", 310000, 0.4, 3, "lumenhealth.example", "2027-03-01", "2026-11-25", true],
+	["Brightwater", "Energy", 145, "qualified", "relay", 120000, 0.25, 3, "brightwater.example", null, "2026-11-19", false],
+] as const
+
+const contacts = [
+	["Samira Desai", "c1", "VP Operations", "samira@fieldwork.example", "+1 415 555 0142", 5, "2026-11-23"],
+	["Avery Grant", "c0", "Founder", "avery@morrow.example", "+1 212 555 0188", 4, "2026-11-24"],
+	["Julian Rivera", "c5", "Head of IT", "julian@paperplane.example", "+44 20 7946 0123", 2, "2026-11-18"],
+	["Sydney Hall", "c6", "COO", "sydney@wayfinder.example", "+1 312 555 0110", 5, "2026-11-17"],
+	["Miles Park", "c4", "Research Lead", "miles@pollen.example", "+1 617 555 0133", 3, "2026-11-20"],
+	["Iman Okafor", "c8", "CFO", "iman@lumenhealth.example", "+1 646 555 0177", 4, "2026-11-25"],
+	["Grace Liu", "c1", "Engineering Manager", "grace@fieldwork.example", "+1 415 555 0168", 3, "2026-11-21"],
+	["Owen Brooks", "c2", "Buyer", "owen@commonthread.example", "+1 503 555 0101", 2, "2026-11-22"],
+	["Nadia Haddad", "c9", "Procurement", "nadia@brightwater.example", "+1 713 555 0119", 3, "2026-11-19"],
+	["Lucas Meyer", "c3", "Founder", "lucas@northline.example", "+49 30 901820", 1, "2026-11-21"],
+] as const
+
+const companyIds = companies.map((_, i) => `c${i}`)
+const contactIds = contacts.map((_, i) => `p${i}`)
+
+export const companyFields: ReadonlyArray<Property> = [
+	stage,
+	{ key: "owner", label: "Owner", kind: "person", empty: "No owner", options: owners },
+	{
+		key: "industry",
+		label: "Industry",
+		kind: "select",
+		options: ["Design", "Software", "Retail", "Logistics", "Research", "Education", "Hospitality", "Healthcare", "Energy"].map(
+			(label) => ({ value: label, label }),
+		),
+	},
+	{ key: "arr", label: "ARR", kind: "number", format: { style: "currency", currency: "USD", decimals: 0 }, empty: "No ARR", emptyAs: "dash" },
+	{ key: "probability", label: "Win chance", kind: "number", format: { style: "percent" } },
+	{ key: "health", label: "Health", kind: "rating", max: 5 },
+	{ key: "headcount", label: "Employees", kind: "number", format: { style: "integer" } },
+	{ key: "website", label: "Website", kind: "url" },
+	{
+		key: "contacts",
+		label: "Contacts",
+		kind: "relation",
+		relation: { target: "Contacts" },
+		options: contacts.map(([name], i) => ({ value: contactIds[i]!, label: name })),
+	},
+	{
+		key: "people",
+		label: "People",
+		kind: "rollup",
+		rollup: { relation: "contacts", field: "title", aggregate: "count" },
+		result: "number",
+	},
+	{
+		key: "perSeat",
+		label: "ARR per seat",
+		kind: "formula",
+		formula: 'prop("ARR") / prop("Employees")',
+		result: "number",
+		format: { style: "currency", currency: "USD", decimals: 0 },
+	},
+	{ key: "renewal", label: "Renewal", kind: "date" },
+	{ key: "updated", label: "Last touch", kind: "date" },
+	{ key: "champion", label: "Champion", kind: "checkbox" },
+	{ key: "contracts", label: "Contracts", kind: "attachment" },
+]
+
+export const contactFields: ReadonlyArray<Property> = [
+	{
+		key: "company",
+		label: "Company",
+		kind: "relation",
+		relation: { target: "Companies", multiple: false },
+		options: companies.map(([name], i) => ({ value: companyIds[i]!, label: name })),
+	},
+	{ key: "role", label: "Role", kind: "text" },
+	{ key: "email", label: "Email", kind: "email" },
+	{ key: "phone", label: "Phone", kind: "phone" },
+	{ key: "engagement", label: "Engagement", kind: "rating", max: 5 },
+	{
+		key: "companyArr",
+		label: "Company ARR",
+		kind: "rollup",
+		rollup: { relation: "company", field: "arr", aggregate: "max" },
+		result: "number",
+		format: { style: "currency", currency: "USD", decimals: 0 },
+	},
+	{ key: "owner", label: "Owner", kind: "person", empty: "No owner", options: owners },
 	{ key: "updated", label: "Last touch", kind: "date" },
 ]
-export const contactFields: ReadonlyArray<Property> = [
-	{ key: "company", label: "Company", kind: "text" }, { key: "email", label: "Email", kind: "text" }, ...shared,
-]
-export const companyFields: ReadonlyArray<Property> = [
-	{ key: "sector", label: "Industry", kind: "text" }, { key: "headcount", label: "Employees", kind: "number" }, ...shared,
-]
-export const contactColumns: ReadonlyArray<TableColumn> = [
-	{ key: "company", width: 145 }, { key: "stage", width: 125 }, { key: "email", width: 220 }, { key: "updated", width: 143 },
-]
-export const companyColumns: ReadonlyArray<TableColumn> = [
-	{ key: "sector", width: 152 }, { key: "stage", width: 125 }, { key: "headcount", width: 145 }, { key: "updated", width: 143 },
-]
-const contacts = [
-	["Iris Chen", "Morrow Studio", "iris@morrow.example", "active", "2026-11-24"],
-	["Samira Desai", "Fieldwork", "samira@fieldwork.example", "review", "2026-11-23"],
-	["Theo Robinson", "Common Thread", "theo@common.example", "active", "2026-11-22"],
-	["Lena Ortiz", "Northline", "lena@northline.example", "new", "2026-11-21"],
-	["Miles Park", "Pollen", "miles@pollen.example", "active", "2026-11-20"],
-	["Avery Grant", "Morrow Studio", "avery@morrow.example", "review", "2026-11-19"],
-	["Julian Rivera", "Paper Plane", "julian@paperplane.example", "new", "2026-11-18"],
-	["Sydney Hall", "Wayfinder", "sydney@wayfinder.example", "active", "2026-11-17"],
-] as const
-const companies = [
-	["Morrow Studio", "Design", 28, "active", "2026-11-24"], ["Fieldwork", "Software", 74, "review", "2026-11-23"],
-	["Common Thread", "Retail", 103, "active", "2026-11-22"], ["Northline", "Services", 47, "new", "2026-11-21"],
-	["Pollen", "Research", 16, "active", "2026-11-20"], ["Paper Plane", "Education", 42, "new", "2026-11-18"],
-	["Wayfinder", "Logistics", 210, "active", "2026-11-17"],
-] as const
-export const contactsSeed: ReadonlyArray<Item> = contacts.map(([title, company, email, stage, updated], i) => ({
-	id: `contact-${i}`, title, values: { company, email, stage, updated },
+
+const contactsOf = (company: string) => contacts.flatMap(([, at], i) => (at === company ? [contactIds[i]!] : []))
+
+/** ARR per seat, as the formula computes it; nothing when either side is zero. */
+const perSeatOf = (arr: number, headcount: number) => (arr === 0 || headcount === 0 ? null : Math.round(arr / headcount))
+
+export const companiesSeed: ReadonlyArray<Item> = companies.map(
+	([title, industry, headcount, stageValue, owner, arr, probability, health, site, renewal, updated, champion], i) => {
+		const id = companyIds[i]!
+		const people = contactsOf(id)
+		return {
+			id,
+			title,
+			values: {
+				stage: stageValue,
+				owner,
+				industry,
+				arr: arr === 0 ? null : arr,
+				probability,
+				health,
+				headcount,
+				website: `https://${site}`,
+				contacts: people,
+				people: people.length,
+				perSeat: perSeatOf(arr, headcount),
+				renewal,
+				updated,
+				champion,
+				contracts:
+					stageValue === "won" || stageValue === "negotiation"
+						? [`https://files.example/${id}/Master%20agreement.pdf`, `https://files.example/${id}/Order%20form.pdf`]
+						: [],
+			},
+			...(headcount === 0
+				? { cells: { perSeat: { status: "error" as const, note: "Employees is 0, so ARR per seat divides by zero" } } }
+				: {}),
+		}
+	},
+)
+
+export const contactsSeed: ReadonlyArray<Item> = contacts.map(([title, company, role, email, phone, engagement, updated], i) => ({
+	id: contactIds[i]!,
+	title,
+	values: {
+		company: [company],
+		role,
+		email,
+		phone,
+		engagement,
+		companyArr: companies[Number(company.slice(1))]?.[5] ?? null,
+		owner: companies[Number(company.slice(1))]?.[4] ?? null,
+		updated,
+	},
 }))
-export const companiesSeed: ReadonlyArray<Item> = companies.map(([title, sector, headcount, stage, updated], i) => ({
-	id: `company-${i}`, title, values: { sector, headcount, stage, updated },
-}))
+
+export const companyViews: ReadonlyArray<SavedView> = [
+	{
+		id: "companies",
+		label: "All companies",
+		shared: true,
+		view: defaultView("table", { widths: { stage: 128, arr: 120, contacts: 190 } }),
+	},
+	{
+		id: "pipeline",
+		label: "Pipeline",
+		shared: true,
+		view: defaultView("board", {
+			groupBy: "stage",
+			sort: [{ key: "arr", direction: "desc" }],
+			hidden: ["website", "contracts", "contacts", "headcount", "perSeat", "renewal", "industry", "champion"],
+		}),
+	},
+	{
+		id: "renewals",
+		label: "Renewals",
+		view: defaultView("calendar", {
+			start: "renewal",
+			filter: { match: "all", conditions: [{ key: "renewal", op: "isNotEmpty", value: null }] },
+		}),
+	},
+	{
+		id: "big",
+		label: "Over $100k",
+		view: defaultView("list", {
+			filter: { match: "all", conditions: [{ key: "arr", op: "gte", value: 100000 }] },
+			sort: [{ key: "arr", direction: "desc" }],
+			groupBy: "owner",
+		}),
+	},
+	{
+		id: "intake",
+		label: "Intake form",
+		shared: true,
+		view: defaultView("form", {
+			form: {
+				title: "Tell us about your company",
+				description: "We'll set up a workspace for your team and reply within one business day.",
+				fields: [
+					{ key: "title", label: "Company name", required: true },
+					{ key: "website", required: true, help: "Your company's site, so we can match your domain." },
+					{ key: "industry", required: true },
+					{ key: "headcount", label: "How many people work there?" },
+					{ key: "stage", hidden: true },
+				],
+				defaults: { stage: "lead" },
+				submitLabel: "Send",
+				success: "Thanks! Someone from our team will be in touch tomorrow.",
+			},
+		}),
+	},
+]
+
+export const contactViews: ReadonlyArray<SavedView> = [
+	{ id: "contacts", label: "All contacts", shared: true, view: defaultView("table") },
+	{
+		id: "engaged",
+		label: "Most engaged",
+		view: defaultView("list", {
+			filter: { match: "all", conditions: [{ key: "engagement", op: "gte", value: 4 }] },
+			sort: [{ key: "engagement", direction: "desc" }],
+		}),
+	},
+	{ id: "by-owner", label: "By owner", view: defaultView("board", { groupBy: "owner", hidden: ["phone", "companyArr"] }) },
+]
+
+/** Single keys that change a field on the focused or selected records. */
+export const companyShortcuts: ReadonlyArray<FieldShortcut> = [
+	{ key: "s", field: "stage" },
+	{ key: "o", field: "owner" },
+	{ key: "h", field: "health" },
+]
+export const contactShortcuts: ReadonlyArray<FieldShortcut> = [
+	{ key: "o", field: "owner" },
+	{ key: "e", field: "engagement" },
+]

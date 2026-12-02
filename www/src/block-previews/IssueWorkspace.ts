@@ -5,7 +5,7 @@ import { IssueWorkspace } from "../../../src/blocks/IssueWorkspace.ts"
 import { Edit, Item, TITLE } from "../../../src/kit/Property.ts"
 import type { Property } from "../../../src/kit/Property.ts"
 
-const properties: ReadonlyArray<Property> = [
+const fields: ReadonlyArray<Property> = [
 	{ key: "status", label: "Status", kind: "select", options: [
 		{ value: "todo", label: "To do", tone: "gray" }, { value: "doing", label: "In progress", tone: "blue" },
 		{ value: "review", label: "In review", tone: "purple" }, { value: "done", label: "Done", tone: "green" },
@@ -44,7 +44,7 @@ export const IssueWorkspacePreview = Html.component({
 		issue.id !== item ? issue : key === TITLE ? { ...issue, title: String(value ?? "") } : { ...issue, values: { ...issue.values, [key]: value } },
 	) }) },
 	view: (h, { issues }) => IssueWorkspace(h, {
-		props: { workspace: "Fieldwork / Engineering", issues, properties, descriptions },
+		props: { workspace: "Fieldwork / Engineering", issues, fields, descriptions },
 		onEmit: { RequestedEdit: ({ request, item, key, value }) => Message.Edited({ request, item, key, value }), RequestedAction: () => undefined },
 	}),
 })

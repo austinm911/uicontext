@@ -1,114 +1,439 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../Button.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../../Dialog.ts"
-import { FormField, Input, Select } from "../../FormControls.ts"
+import { accepted, Outcome, refused } from "../../domain/Outcome.ts"
+import { Item, Property, SavedView, type Value, View } from "../../domain/Record.ts"
+import { FormField, Input } from "../../FormControls.ts"
 import { sx } from "../../Sx.ts"
+import { Toaster } from "../../Toast.ts"
+import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { Board } from "../../kit/Board.ts"
+import { Calendar, shiftMonth } from "../../kit/Calendar.ts"
 import { Detail } from "../../kit/Detail.ts"
-import { Edit, Item, Sort, TITLE } from "../../kit/Property.ts"
+import { FieldEditor } from "../../kit/FieldEditor.ts"
+import { filterItems, ViewToolbar } from "../../kit/Filter.ts"
+import { FormView } from "../../kit/FormView.ts"
+import { List } from "../../kit/List.ts"
+import { Edit, TITLE } from "../../kit/Property.ts"
 import { Table } from "../../kit/Table.ts"
 import { StarterIcon, StarterLink, StarterShell, starter } from "./StarterShell.ts"
-import { companiesSeed, companyColumns, companyFields, contactColumns, contactFields, contactsSeed } from "./Tables.data.ts"
+import {
+	companiesSeed,
+	companyFields,
+	companyShortcuts,
+	companyViews,
+	contactFields,
+	contactShortcuts,
+	contactsSeed,
+	contactViews,
+} from "./Tables.data.ts"
 
-const Dataset = Schema.Literals(["Contacts", "Companies"])
-const View = Schema.Literals(["all", "active", "review"])
+// A CRM base: companies and their contacts, linked both ways. The View Toolbar on top holds the saved
+// views, the layout switcher (table, board, list, calendar, form), Sort, Group, Fields and the filter
+// chips; whichever record view the layout names draws the same records, fields and view below it.
+// The app owns every write: it applies edits, keeps both sides of the relation in step, recomputes
+// the rollups and the formula, and refuses one rule (a company can't be Won without a contract file),
+// which puts the old value back and posts a toast.
+
+const Dataset = Schema.Literals(["Companies", "Contacts"])
+type Dataset = typeof Dataset.Type
+type Data = { readonly Companies: ReadonlyArray<Item>; readonly Contacts: ReadonlyArray<Item> }
+
+const SaveView = { view: Schema.NullOr(Schema.String), label: Schema.String, config: View, request: Schema.optional(Schema.String) }
 const Message = UiSchema.TaggedEnum({
-	Switched: { dataset: Dataset }, Filtered: { view: View }, Searched: { query: Schema.String },
-	Sorted: { sort: Schema.NullOr(Sort) }, Grouped: {}, Opened: { item: Schema.String }, Closed: {}, StartedCreate: {},
-	Drafted: { title: Schema.String }, Created: {}, Edited: Edit.fields,
+	SwitchedDataset: { dataset: Dataset },
+	SearchedRecords: { query: Schema.String },
+	RequestedView: { view: View },
+	SelectedView: { view: Schema.String },
+	RequestedSaveView: SaveView,
+	RequestedDeleteView: { view: Schema.String },
+	RequestedEditField: { key: Schema.NullOr(Schema.String) },
+	RequestedSaveField: { request: Schema.String, field: Property },
+	RequestedDeleteField: { request: Schema.String, key: Schema.String },
+	ClosedFieldEditor: {},
+	RequestedEdit: Edit.fields,
+	RequestedAction: { action: Schema.String, items: Schema.Array(Schema.String) },
+	RequestedOpen: { item: Schema.String },
+	RequestedCreate: { group: Schema.optional(Schema.String) },
+	RequestedSubmit: { request: Schema.String, values: Schema.Record(Schema.String, Schema.Unknown) },
+	ChoseMonth: { month: Schema.String },
+	ClosedRecord: {},
+	DraftedTitle: { title: Schema.String },
+	SubmittedCreate: {},
 })
-const views = { all: "All records", active: "Active", review: "Needs review" } as const
+type Message = typeof Message.Type
 
-/** Two tables in one workspace. Replace the in-memory reads and writes with your own data service. */
+const styles = stylex.create({
+	search: { width: "14rem", maxWidth: "38vw" },
+	bar: { paddingInline: space.xl, paddingTop: space.md, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	stage: { position: "relative", display: "flex", flexDirection: "column", minWidth: 0, height: 560, overflow: "hidden" },
+	scroll: { overflowY: "auto" },
+	months: { position: "absolute", insetBlockStart: space.lg, insetInlineEnd: space.lg, display: "flex", gap: space.xs, zIndex: 1 },
+	detail: { padding: space.xl, paddingBottom: 0 },
+	people: { display: "grid", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
+	person: { display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.md, paddingBlock: space.sm,
+		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, fontSize: font.sm },
+	personName: { fontWeight: 500, color: color.fg },
+	muted: { margin: 0, color: color.muted, fontSize: font.sm },
+	about: { display: "grid", gap: space.sm },
+	aboutTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.muted },
+	form: { paddingBlock: space.xl, paddingInline: space.lg, backgroundColor: color.app },
+	formCard: { maxWidth: 620, marginInline: "auto", borderRadius: radius.lg, backgroundColor: color.panel,
+		borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+})
+
+// --- the app's rules: relations, computed values, refusals --------------------------------------------
+
+const linked = (value: Value | undefined): ReadonlyArray<string> =>
+	Array.isArray(value) ? value : typeof value === "string" && value !== "" ? [value] : []
+
+const withValue = (record: Item, key: string, value: Value): Item =>
+	key === TITLE ? { ...record, title: String(value ?? "") } : { ...record, values: { ...record.values, [key]: value } }
+
+/** Each company's contacts, from each contact's company: the contact's side wins. */
+const linkCompanies = (data: Data): Data => ({
+	...data,
+	Companies: data.Companies.map((company) => {
+		const now = data.Contacts.filter((p) => linked(p.values["company"]).includes(company.id)).map((p) => p.id)
+		const kept = linked(company.values["contacts"]).filter((id) => now.includes(id))
+		return withValue(company, "contacts", [...kept, ...now.filter((id) => !kept.includes(id))])
+	}),
+})
+
+/** The rollups and the formula, recomputed from the values they read. */
+const compute = (data: Data): Data => ({
+	Companies: data.Companies.map((company) => {
+		const { arr, headcount } = company.values
+		const { perSeat: _cell, ...cells } = company.cells ?? {}
+		const zero = headcount === 0
+		return {
+			...company,
+			values: {
+				...company.values,
+				people: linked(company.values["contacts"]).length,
+				perSeat: zero || typeof arr !== "number" || typeof headcount !== "number" ? null : Math.round(arr / headcount),
+			},
+			cells: zero ? { ...cells, perSeat: { status: "error" as const, note: "Employees is 0, so ARR per seat divides by zero" } } : cells,
+		}
+	}),
+	Contacts: data.Contacts.map((contact) => {
+		const arrs = data.Companies.filter((c) => linked(contact.values["company"]).includes(c.id))
+			.flatMap((c) => (typeof c.values["arr"] === "number" ? [c.values["arr"]] : []))
+		return withValue(contact, "companyArr", arrs.length === 0 ? null : Math.max(...arrs))
+	}),
+})
+
+const applyEdit = (data: Data, dataset: Dataset, item: string, key: string, value: Value): Data => {
+	let next: Data = { ...data, [dataset]: data[dataset].map((r) => (r.id === item ? withValue(r, key, value) : r)) }
+	if (dataset === "Companies" && key === "contacts") {
+		const chosen = linked(value)
+		next = { ...next, Contacts: next.Contacts.map((p) =>
+			chosen.includes(p.id) ? withValue(p, "company", [item]) : linked(p.values["company"]).includes(item) ? withValue(p, "company", []) : p) }
+	}
+	if ((dataset === "Companies" && key === "contacts") || (dataset === "Contacts" && key === "company")) next = linkCompanies(next)
+	return compute(next)
+}
+
+/** Why the app won't take this edit, or null when it will. */
+const refusal = (data: Data, dataset: Dataset, item: string, key: string, value: Value): string | null => {
+	const record = data[dataset].find((r) => r.id === item)
+	if (dataset === "Companies" && key === "stage" && value === "won" && record !== undefined && linked(record.values["contracts"]).length === 0) {
+		return `Attach a signed contract to ${record.title} before moving it to Won.`
+	}
+	return null
+}
+
+/** Fields with each relation's choices read from the records it links to, so new titles show up. */
+const fieldsWithLinks = (fields: ReadonlyArray<Property>, data: Data): ReadonlyArray<Property> =>
+	fields.map((field) => {
+		const target = field.relation?.target
+		return field.kind === "relation" && (target === "Companies" || target === "Contacts")
+			? { ...field, options: data[target].map((r) => ({ value: r.id, label: r.title })) }
+			: field
+	})
+
+const removeRecords = (data: Data, dataset: Dataset, ids: ReadonlyArray<string>): Data => {
+	const other = dataset === "Companies" ? "Contacts" : "Companies"
+	const key = dataset === "Companies" ? "company" : "contacts"
+	const next: Data = {
+		...data,
+		[dataset]: data[dataset].filter((r) => !ids.includes(r.id)),
+		[other]: data[other].map((r) => withValue(r, key, linked(r.values[key]).filter((id) => !ids.includes(id)))),
+	}
+	return compute(next)
+}
+
+const asValue = (value: unknown): Value =>
+	value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? value
+		: Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : null
+
+const noun = { Companies: ["company", "companies"], Contacts: ["contact", "contacts"] } as const
+const initialViews = { Companies: companyViews, Contacts: contactViews }
+const shortcuts = { Companies: companyShortcuts, Contacts: contactShortcuts }
+const listColumns = {
+	Companies: [{ key: "stage" }, { key: "industry" }, { key: "health" }, { key: "owner", compact: true }],
+	Contacts: [{ key: "company" }, { key: "role" }, { key: "engagement" }, { key: "owner", compact: true }],
+} as const
+const cards = {
+	Companies: [{ key: "arr" }, { key: "health" }, { key: "industry" }, { key: "renewal" }, { key: "owner", compact: true }],
+	Contacts: [{ key: "company" }, { key: "role" }, { key: "engagement" }, { key: "owner", compact: true }],
+} as const
+const actions = [{ id: "delete", label: "Delete", tone: "danger", consequential: true }] as const
+
+/** The record page's body: a company's people, or where a contact works. */
+const About = <M>(h: Html.H<M>, data: Data, dataset: Dataset, record: Item) => {
+	const other = dataset === "Companies" ? data.Contacts : data.Companies
+	const links = other.filter((r) => linked(record.values[dataset === "Companies" ? "contacts" : "company"]).includes(r.id))
+	return h.section.attrs({ "aria-label": dataset === "Companies" ? "People" : "Company", ...sx(styles.about) }).children(
+		h.h3.attrs(sx(styles.aboutTitle)).children(dataset === "Companies" ? `People at ${record.title}` : "Works at"),
+		links.length === 0
+			? h.p.attrs(sx(styles.muted)).children(dataset === "Companies" ? "No contacts linked yet. Add them under Contacts." : "Not linked to a company yet.")
+			: h.ul.attrs(sx(styles.people)).children(links.map((r) => h.li.key(r.id).attrs(sx(styles.person)).children(
+				h.span.attrs(sx(styles.personName)).children(r.title),
+				h.span.attrs(sx(styles.muted)).children(String(dataset === "Companies" ? (r.values["role"] ?? "") : (r.values["industry"] ?? ""))),
+				h.span.attrs(sx(styles.muted)).children(String(dataset === "Companies" ? (r.values["email"] ?? "") : (r.values["website"] ?? "")).replace(/^https:\/\//u, "")),
+			))),
+	)
+}
+
+/** Two linked tables in one base. Replace the in-memory reads and writes with your own data service. */
 export const Tables = Html.component({
 	name: "TablesStarter",
 	model: Schema.Struct({
-		data: Schema.Struct({ Contacts: Schema.Array(Item), Companies: Schema.Array(Item) }),
-		dataset: Dataset, view: View, query: Schema.String, sort: Schema.NullOr(Sort), grouped: Schema.Boolean,
-		next: Schema.Number, opened: Schema.NullOr(Schema.String), creating: Schema.Boolean, draft: Schema.String,
+		data: Schema.Struct({ Companies: Schema.Array(Item), Contacts: Schema.Array(Item) }),
+		fields: Schema.Struct({ Companies: Schema.Array(Property), Contacts: Schema.Array(Property) }),
+		views: Schema.Struct({ Companies: Schema.Array(SavedView), Contacts: Schema.Array(SavedView) }),
+		dataset: Dataset,
+		/** the saved view shown, and the view as the person has changed it since */
+		active: Schema.NullOr(Schema.String),
+		view: View,
+		query: Schema.String,
+		month: Schema.String,
+		outcomes: Schema.Array(Outcome),
+		/** the field in the editor: its key, "" for a new one, null when closed */
+		editingField: Schema.NullOr(Schema.String),
+		fieldOutcome: Schema.NullOr(Outcome),
+		formOutcome: Schema.NullOr(Outcome),
+		opened: Schema.NullOr(Schema.String),
+		/** the Add record dialog: the group it was asked from, or null when closed */
+		creating: Schema.NullOr(Schema.Struct({ group: Schema.optional(Schema.String) })),
+		draft: Schema.String,
+		next: Schema.Number,
 	}),
 	message: Message,
 	restore: false,
 }).make({
-	init: () => ({ data: { Contacts: contactsSeed, Companies: companiesSeed }, dataset: "Contacts", view: "all", query: "",
-		sort: null, grouped: false, next: 1, opened: null, creating: false, draft: "" }),
+	init: () => ({
+		data: compute({ Companies: companiesSeed, Contacts: contactsSeed }),
+		fields: { Companies: companyFields, Contacts: contactFields },
+		views: initialViews,
+		dataset: "Companies",
+		active: companyViews[0]!.id,
+		view: companyViews[0]!.view,
+		query: "",
+		month: "2026-12",
+		outcomes: [],
+		editingField: null,
+		fieldOutcome: null,
+		formOutcome: null,
+		opened: null,
+		creating: null,
+		draft: "",
+		next: 1,
+	}),
 	update: {
-		Switched: ($, { dataset }) => $.evolve({ dataset, view: "all", query: "", sort: null, opened: null, creating: false }),
-		Filtered: ($, { view }) => $.evolve({ view }),
-		Searched: ($, { query }) => $.evolve({ query }),
-		Sorted: ($, { sort }) => $.evolve({ sort }),
-		Grouped: ($) => $.evolve({ grouped: !$.model.grouped }),
-		Opened: ($, { item }) => $.evolve({ opened: item }),
-		Closed: ($) => $.evolve({ opened: null, creating: false }),
-		StartedCreate: ($) => $.evolve({ creating: true, draft: "" }),
-		Drafted: ($, { title }) => $.evolve({ draft: title }),
-		Created: ($) => {
-			const { dataset, draft, next } = $.model
-			const title = draft.trim()
-			if (!$.model.creating || title === "") return $.model
-			return $.evolve({ data: (data) => ({ ...data, [dataset]: [{ id: `new-${next}`, title, values: { stage: "new" } }, ...data[dataset]] }),
-				creating: false, next: next + 1, view: "all", query: "" })
+		SwitchedDataset: ($, { dataset }) => {
+			const first = $.model.views[dataset][0]
+			return $.evolve({ dataset, active: first?.id ?? null, view: first?.view ?? $.model.view, query: "", opened: null, formOutcome: null })
 		},
-		Edited: ($, { item, key, value }) => {
+		SearchedRecords: ($, { query }) => $.evolve({ query }),
+		RequestedView: ($, { view }) => $.evolve({ view }),
+		SelectedView: ($, { view }) => {
+			const saved = $.model.views[$.model.dataset].find((v) => v.id === view)
+			return saved === undefined ? $.model : $.evolve({ active: saved.id, view: saved.view, formOutcome: null })
+		},
+		RequestedSaveView: ($, { view, label, config }) => {
 			const { dataset } = $.model
-			return $.evolve({ data: (data) => ({ ...data, [dataset]: data[dataset].map((record) => {
-				if (record.id !== item) return record
-				return key === TITLE ? { ...record, title: String(value ?? "") } : { ...record, values: { ...record.values, [key]: value } }
-			}) }) })
+			if (view !== null) {
+				return $.evolve({ views: (all) => ({ ...all, [dataset]: all[dataset].map((v) => (v.id === view ? { ...v, view: config } : v)) }) })
+			}
+			const id = `view-${$.model.next}`
+			return $.evolve({ views: (all) => ({ ...all, [dataset]: [...all[dataset], { id, label, view: config }] }), active: id, next: (n) => n + 1 })
+		},
+		RequestedDeleteView: ($, { view }) => {
+			const { dataset } = $.model
+			const rest = $.model.views[dataset].filter((v) => v.id !== view)
+			const showing = $.model.active === view
+			return $.evolve({
+				views: (all) => ({ ...all, [dataset]: rest }),
+				active: showing ? (rest[0]?.id ?? null) : $.model.active,
+				view: showing && rest[0] !== undefined ? rest[0].view : $.model.view,
+			})
+		},
+		RequestedEditField: ($, { key }) => $.evolve({ editingField: key ?? "", fieldOutcome: null }),
+		RequestedSaveField: ($, { request, field }) => {
+			const { dataset } = $.model
+			return $.evolve({
+				fields: (all) => ({ ...all, [dataset]: all[dataset].some((f) => f.key === field.key)
+					? all[dataset].map((f) => (f.key === field.key ? field : f)) : [...all[dataset], field] }),
+				fieldOutcome: accepted(request),
+			})
+		},
+		RequestedDeleteField: ($, { request, key }) => {
+			const { dataset } = $.model
+			return $.evolve({ fields: (all) => ({ ...all, [dataset]: all[dataset].filter((f) => f.key !== key) }), fieldOutcome: accepted(request) })
+		},
+		ClosedFieldEditor: ($) => $.evolve({ editingField: null }),
+		RequestedEdit: ($, { request, item, key, value }) => {
+			const { data, dataset } = $.model
+			const reason = refusal(data, dataset, item, key, value)
+			return reason !== null
+				? $.evolve({ outcomes: (o) => [...o.slice(-40), refused(request, reason)] })
+				: $.evolve({ data: applyEdit(data, dataset, item, key, value), outcomes: (o) => [...o.slice(-40), accepted(request)] })
+		},
+		RequestedAction: ($, { action, items }) =>
+			action === "delete" ? $.evolve({ data: removeRecords($.model.data, $.model.dataset, items), opened: null }) : $.model,
+		RequestedOpen: ($, { item }) => $.evolve({ opened: item }),
+		RequestedCreate: ($, { group }) => $.evolve({ creating: group === undefined ? {} : { group }, draft: "" }),
+		RequestedSubmit: ($, { request, values }) => {
+			const { dataset, next } = $.model
+			const id = `new-${next}`
+			const { title, ...rest } = values
+			const record: Item = {
+				id,
+				title: typeof title === "string" && title.trim() !== "" ? title.trim() : `Untitled ${noun[dataset][0]}`,
+				values: Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, asValue(v)])),
+			}
+			return $.evolve({
+				data: (data) => compute(linkCompanies({ ...data, [dataset]: [record, ...data[dataset]] })),
+				next: next + 1,
+				formOutcome: accepted(request),
+			})
+		},
+		ChoseMonth: ($, { month }) => $.evolve({ month }),
+		ClosedRecord: ($) => $.evolve({ opened: null, creating: null }),
+		DraftedTitle: ($, { title }) => $.evolve({ draft: title }),
+		SubmittedCreate: ($) => {
+			const { dataset, draft, next, creating, view } = $.model
+			const title = draft.trim()
+			if (creating === null || title === "") return $.model
+			const group = creating.group !== undefined && view.groupBy !== null ? { [view.groupBy]: creating.group } : {}
+			const record: Item = { id: `new-${next}`, title, values: dataset === "Companies" ? { stage: "lead", ...group } : group }
+			return $.evolve({
+				data: (data) => compute(linkCompanies({ ...data, [dataset]: [record, ...data[dataset]] })),
+				creating: null,
+				next: next + 1,
+				query: "",
+			})
 		},
 	},
-	view: (h, { data, dataset, view, query, sort, grouped, opened, creating, draft }) => {
-		const rows = data[dataset]
-		const selected = rows.find(({ id }) => id === opened)
+	view: (h, model) => {
+		const { data, dataset, view, query, month, outcomes, opened, creating, draft } = model
+		const fields = fieldsWithLinks(model.fields[dataset], data)
+		const views = model.views[dataset]
 		const needle = query.trim().toLowerCase()
-		const contacts = dataset === "Contacts"
-		const properties = contacts ? contactFields : companyFields
-		const columns = contacts ? contactColumns : companyColumns
-		const items = rows.filter((row) => (view === "all" || row.values["stage"] === view) &&
-			[row.title, row.values["company"], row.values["email"]].some((value) => typeof value === "string" && value.toLowerCase().includes(needle)))
-		return StarterShell(h, {
-			name: "Fieldnotes", breadcrumb: "Customer CRM", current: dataset, tone: "pine",
+		const records = needle === "" ? data[dataset] : data[dataset].filter((r) => r.title.toLowerCase().includes(needle))
+		const shown = filterItems(records, view.filter, fields).length
+		const record = data[dataset].find((r) => r.id === opened)
+		const one = noun[dataset][0]
+		const editing = model.editingField === null || model.editingField === "" ? null : (fields.find((f) => f.key === model.editingField) ?? null)
+		const common = {
+			RequestedEdit: (e: Edit) => Message.RequestedEdit(e),
+			RequestedOpen: ({ item }: { readonly item: string }) => Message.RequestedOpen({ item }),
+			RequestedCreate: ({ group }: { readonly group?: string | undefined }) => Message.RequestedCreate(group === undefined ? {} : { group }),
+			RequestedAction: ({ action, items }: { readonly action: string; readonly items: ReadonlyArray<string> }) => Message.RequestedAction({ action, items }),
+			RequestedReorder: () => undefined,
+			RequestedView: ({ view }: { readonly view: View }) => Message.RequestedView({ view }),
+			Selected: () => undefined,
+		}
+		const key = `${dataset}:${model.active ?? "unsaved"}:${view.layout}`
+		const recordView = (() => {
+			switch (view.layout) {
+				case "board":
+					return Board(h, { key, props: { label: dataset, records, fields, view, shortcuts: shortcuts[dataset], outcomes, actions,
+						card: cards[dataset], create: `New ${one}` }, onEmit: common })
+				case "list":
+					return List(h, { key, props: { label: dataset, records, fields, view, shortcuts: shortcuts[dataset], outcomes, actions,
+						columns: listColumns[dataset], create: `New ${one}`, rowHeight: 40,
+						empty: { title: `No ${noun[dataset][1]} match this view`, hint: "Change the filter or clear the search." } }, onEmit: common })
+				case "calendar":
+					return h.div.attrs(sx(styles.stage)).children(
+						h.div.attrs({ role: "group", "aria-label": "Month", ...sx(styles.months) }).children(
+							Button(h, { size: "sm", emphasis: "ghost" }).attr("aria-label", "Previous month").on("click", Message.ChoseMonth({ month: shiftMonth(month, -1) })).children("‹"),
+							Button(h, { size: "sm", emphasis: "outline" }).on("click", Message.ChoseMonth({ month: "2026-12" })).children("Today"),
+							Button(h, { size: "sm", emphasis: "ghost" }).attr("aria-label", "Next month").on("click", Message.ChoseMonth({ month: shiftMonth(month, 1) })).children("›"),
+						),
+						Calendar(h, { key, props: { label: dataset, records, fields, view, month, locale: "en-US" },
+							onEmit: { ...common, RequestedMonth: ({ month }) => Message.ChoseMonth({ month }) } }),
+					)
+				case "form":
+					return h.div.attrs(sx(styles.stage, styles.scroll, styles.form)).children(h.div.attrs(sx(styles.formCard)).children(
+						FormView(h, { key, props: { label: `New ${one}`, records, fields, view, outcome: model.formOutcome, locale: "en-US" },
+							onEmit: { ...common, RequestedSubmit: ({ request, values }) => Message.RequestedSubmit({ request, values }) } }),
+					))
+				default:
+					return Table(h, { key, props: { label: dataset, records, fields, view, shortcuts: shortcuts[dataset], outcomes, actions,
+						title: { label: dataset === "Companies" ? "Company" : "Name", width: 200, editable: true },
+						create: `New ${one}`, openable: true, resizable: true, hideable: true, addColumn: "Add a field", rowHeight: 36,
+						columnActions: [{ id: "edit", label: "Edit field" }] },
+					onEmit: { ...common,
+						RequestedAddColumn: () => Message.RequestedEditField({ key: null }),
+						RequestedColumnAction: ({ key }) => Message.RequestedEditField({ key }),
+						RequestedCellAction: () => undefined } })
+			}
+		})()
+		const framed = view.layout === "calendar" || view.layout === "form" ? recordView : h.div.attrs(sx(styles.stage)).children(recordView)
+		return Toaster(h, { children: [StarterShell(h, {
+			name: "Fieldnotes", breadcrumb: "Customer CRM", current: dataset, tone: "pine", navLabel: "Base",
 			nav: Dataset.literals.map((name) => StarterLink(h, { id: name, label: name, icon: name === "Contacts" ? "person" : "building",
-				active: dataset === name, select: Message.Switched({ dataset: name }), count: data[name].length })),
-			actions: [Button(h, { size: "sm", tone: "primary" }).on("click", Message.StartedCreate()).children(StarterIcon(h, "plus"), "Add record")],
+				active: dataset === name, select: Message.SwitchedDataset({ dataset: name }), count: data[name].length })),
+			actions: [
+				h.div.attrs(sx(styles.search)).children(Input(h, { style: starter.control }).attrs({ type: "search", "aria-label": `Search ${dataset.toLowerCase()}`,
+					placeholder: `Search ${dataset.toLowerCase()}…` }).value(query).on("input", ({ value }) => Message.SearchedRecords({ query: value }))),
+				Button(h, { size: "sm", tone: "primary" }).on("click", Message.RequestedCreate({})).children(StarterIcon(h, "plus"), `New ${one}`),
+			],
 			children: [
-				h.div.attrs(sx(starter.heading)).children(h.h2.attrs(sx(starter.title)).children(dataset),
-					h.span.attrs(sx(starter.hint)).children(`${items.length} ${items.length === 1 ? "record" : "records"}`)),
-				h.div.attrs(sx(starter.tools)).children(
-					h.div.attrs(sx(starter.row)).children(
-						h.div.attrs(sx(starter.select)).children(Select(h, { style: starter.control }).attr("aria-label", "Saved view").value(view).on("change", ({ value }) =>
-							Schema.is(View)(value) ? Message.Filtered({ view: value }) : undefined).children(View.literals.map((key) =>
-								h.option.key(key).attr("value", key).children(views[key])))),
-						Button(h, { emphasis: grouped ? "soft" : "outline" }).attr("aria-pressed", String(grouped))
-							.on("click", Message.Grouped()).children("Group by status"),
-					),
-					h.div.attrs(sx(starter.search)).children(Input(h, { style: starter.control }).attrs({ type: "search", "aria-label": "Search records", placeholder: "Search records…" })
-						.value(query).on("input", ({ value }) => Message.Searched({ query: value }))),
-				),
-				h.div.attrs(sx(starter.stage)).children(Table(h, {
+				h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {
 					key: dataset,
-					props: { label: dataset, items, properties, columns, title: { label: "Name", width: 200 }, sort,
-						groupBy: grouped ? "stage" : null, selectable: false, openable: true, resizable: true, create: "Add a record", rowHeight: 37 },
-					onEmit: { RequestedEdit: (event) => Message.Edited(event), RequestedOpen: (event) => Message.Opened(event),
-						RequestedSort: (event) => Message.Sorted(event), RequestedCreate: () => Message.StartedCreate(),
-						RequestedAction: () => undefined, RequestedAddColumn: () => undefined, RequestedCellAction: () => undefined,
-						RequestedColumnAction: () => undefined, ResizedColumn: () => undefined, Selected: () => undefined },
+					props: { label: dataset, fields, view, views, active: model.active, layouts: ["table", "board", "list", "calendar", "form"],
+						count: { shown, total: data[dataset].length }, can: ["editFields"], locale: "en-US" },
+					onEmit: {
+						RequestedView: ({ view }) => Message.RequestedView({ view }),
+						SelectedView: ({ view }) => Message.SelectedView({ view }),
+						RequestedSaveView: (e) => Message.RequestedSaveView(e),
+						RequestedDeleteView: ({ view }) => Message.RequestedDeleteView({ view }),
+						RequestedEditField: ({ key }) => Message.RequestedEditField({ key }),
+					},
 				})),
-				Dialog(h, { open: creating, label: "Add record", size: "sm", onClose: Message.Closed(), children: [
-					h.form.attrs(sx(starter.modal)).on("submit", Message.Created()).children(
-						DialogHeader(h, { title: "Add record" }),
-						FormField(h, { id: "new-record-name", label: "Name" }, (attrs) => Input(h).attrs({ ...attrs, required: "", autofocus: "" })
-							.value(draft).on("input", ({ value }) => Message.Drafted({ title: value }))),
-						DialogFooter(h, [Button(h).on("click", Message.Closed()).children("Cancel"), Button(h, { tone: "primary" }).attr("type", "submit").children("Create record")]),
+				framed,
+				FieldEditor(h, {
+					props: { open: model.editingField !== null, field: editing, fields, outcome: model.fieldOutcome, can: ["delete"], locale: "en-US",
+						targets: Dataset.literals.map((name) => ({ value: name, label: name, fields: model.fields[name] })) },
+					onEmit: {
+						RequestedSaveField: (e) => Message.RequestedSaveField(e),
+						RequestedDeleteField: (e) => Message.RequestedDeleteField(e),
+						RequestedClose: () => Message.ClosedFieldEditor(),
+					},
+				}),
+				Dialog(h, { open: creating !== null, label: `New ${one}`, size: "sm", onClose: Message.ClosedRecord(), children: [
+					h.form.attrs(sx(starter.modal)).on("submit", Message.SubmittedCreate()).children(
+						DialogHeader(h, { title: `New ${one}` }),
+						FormField(h, { id: "new-record-name", label: dataset === "Companies" ? "Company name" : "Full name" }, (attrs) =>
+							Input(h).attrs({ ...attrs, required: "", autofocus: "" }).value(draft).on("input", ({ value }) => Message.DraftedTitle({ title: value }))),
+						DialogFooter(h, [Button(h).on("click", Message.ClosedRecord()).children("Cancel"), Button(h, { tone: "primary" }).attr("type", "submit").children(`Create ${one}`)]),
 					),
 				] }),
-				Dialog(h, { open: selected !== undefined, label: "Record details", size: "lg", onClose: Message.Closed(), children: [
-					selected !== undefined && Detail(h, { key: selected.id, props: { item: selected, properties, titleEditable: true, trail: [dataset] },
-						onEmit: { RequestedEdit: (event) => Message.Edited(event), RequestedAction: () => undefined } }),
-					DialogFooter(h, [Button(h).on("click", Message.Closed()).children("Close")]),
+				Dialog(h, { open: record !== undefined, label: `${one} details`, size: "lg", onClose: Message.ClosedRecord(), children: [
+					record !== undefined && h.div.attrs(sx(styles.detail)).children(Detail(h, { key: record.id,
+						props: { record, fields, outcomes, titleEditable: true, trail: ["Customer CRM", dataset], locale: "en-US" },
+						slots: { body: About(h, data, dataset, record) },
+						onEmit: { RequestedEdit: (e) => Message.RequestedEdit(e), RequestedAction: (e) => Message.RequestedAction(e) } })),
+					DialogFooter(h, [Button(h).on("click", Message.ClosedRecord()).children("Close")]),
 				] }),
 			],
-		})
+		})] })
 	},
 })
