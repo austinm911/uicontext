@@ -103,6 +103,19 @@ defining their own. If you vendored an older version, rename these props, events
 | Search | `canAsk` | `can: ["ask"]` |
 | Search | `SearchAnswer.status` `"done"` | `"succeeded"` |
 
+## Documents
+
+Nothing was renamed. These additions change what a caller of the Editor writes:
+
+| Component | Change | What to do |
+| --- | --- | --- |
+| Editor | new event `OpenedComment` (a comment's highlight or bubble was clicked) | add `OpenedComment` to `onEmit` |
+| Editor | block handles, the block menu and Escape to choose blocks are on unless `compact` | pass `handles: false` to keep a plain editor |
+| Editor | new slot `databases` for the views of `database` blocks | render `InlineDatabase` there, keyed by the block's id |
+| Editor | `Trigger.kind` adds `"page"` (typing `[[`) | code that reads `Trigger` handles the new kind |
+| Blocks | `BlockType` adds `"database"`; `Block` adds `color`; `MentionRef` adds `icon` | a `switch` over `BlockType` adds the case |
+| Menu | `size` adds `"xs"` | none |
+
 ## Kept separate
 
 These look like statuses but describe something other than an execution, so they keep their own

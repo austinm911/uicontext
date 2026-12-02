@@ -75,7 +75,8 @@ export const MenuProps = Schema.Struct({
 	icon: Schema.optional(Schema.String),
 	/** outline (the default) or ghost, as Button's */
 	emphasis: Schema.optional(Schema.Literals(["outline", "ghost"])),
-	size: Schema.optional(Schema.Literals(["sm", "md"])),
+	/** "xs": a 24px icon button, for a row's or a block's actions */
+	size: Schema.optional(Schema.Literals(["xs", "sm", "md"])),
 	/** which edge of the button the menu lines up with */
 	align: Schema.optional(Schema.Literals(["start", "end"])),
 	disabled: Schema.optional(Schema.Boolean),
@@ -163,6 +164,7 @@ const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(
 const styles = stylex.create({
 	chevron: { width: 12, height: 12, flexShrink: 0, marginInlineEnd: -2, color: color.faint },
 	triggerOpen: { backgroundColor: color.hover },
+	xs: { height: 24, minWidth: 24, paddingInline: 0, borderRadius: radius.sm, fontSize: font.sm, color: color.faint },
 	// the browser's popover box, reset: the popup inside carries the look
 	positioner: {
 		margin: 0,
@@ -370,10 +372,11 @@ export const Menu = Html.component({
 							"aria-label": props.iconOnly === true ? props.label : undefined,
 							...sx(
 								...buttonStyle({
-									size: props.size ?? "md",
+									size: props.size === "xs" ? "sm" : (props.size ?? "md"),
 									emphasis: props.emphasis ?? "outline",
 									iconOnly: props.iconOnly === true,
 								}),
+								props.size === "xs" && styles.xs,
 								model.open && styles.triggerOpen,
 							),
 						})

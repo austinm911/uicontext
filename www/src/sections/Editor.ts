@@ -130,6 +130,7 @@ export const EditorSection = Html.component({
 			RequestedAction: () => undefined,
 			OpenedLink: () => undefined,
 			OpenedMention: () => undefined,
+			OpenedComment: () => undefined,
 			Blurred: () => undefined,
 		}
 		return Section(h, {

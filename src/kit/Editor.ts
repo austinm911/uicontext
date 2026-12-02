@@ -1,14 +1,23 @@
-import { Component, Mount, UiSchema } from "@effect/ui"
+import { Command, Component, Mount, UiSchema } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { contract } from "../agent/Agent.ts"
+import { formatKeys } from "../Kbd.ts"
+import { Menu, type MenuEntry } from "../Menu.ts"
 import { type Style, sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import {
 	Block,
+	BlockColor,
 	BlockType,
 	blocksIn,
+	colorBlocks,
+	deleteBlocks,
+	duplicateBlocks,
+	moveBlocks,
+	setTypes,
+	subtreeEnd,
 	contentLength,
 	deleteRange,
 	ensureLine,
@@ -34,7 +43,7 @@ import {
 	toMarkdown,
 	updateBlock,
 } from "./Blocks.ts"
-import { blockStyles, BlocksView } from "./EditorBlocks.ts"
+import { blockStyles, BlocksView, isPerson } from "./EditorBlocks.ts"
 import { AttachEditor, EditorChangeToken, type EditorReport, EditorSync, Trigger } from "./EditorMount.ts"
 
 export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
@@ -51,6 +60,18 @@ export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
 //
 // Before the Mount runs (on the server, in tests, while a read-only person views it) the same blocks
 // render as plain elements with the same styles, so the page doesn't move when it goes live.
+//
+// Blocks have handles (on by default, off in a compact editor): hovering a block shows "+" and a
+// drag handle in the left gutter. Drag the handle to move the block (a line shows where it lands);
+// click it for the block menu: turn into, color, duplicate, copy link, move, delete. From the
+// keyboard: Escape chooses the blocks the caret is in (Up and Down move, Shift extends, Enter goes
+// back to the text), Shift+click adds blocks, Alt+Shift+Up and Down move them, Mod+/ opens the menu,
+// Mod+D duplicates, Backspace deletes. Escape then Tab reaches "+" and the handle.
+//
+// A `database` block is a view of the app's records: the app draws it in the `databases` slot, as
+// an element with `data-database-for` set to the block's id (InlineDatabase does), and the editor
+// places it over the block. Comments on a range (`comments`) are highlighted, each with a bubble in
+// the right margin; clicking either reports `OpenedComment`.
 
 export const SlashCommand = Schema.Struct({
 	id: Schema.String,
@@ -83,8 +104,21 @@ export const MentionOption = Schema.Struct({
 	href: Schema.optional(Schema.String),
 	/** a second line: an email, a page's path */
 	detail: Schema.optional(Schema.String),
+	/** a page's icon (an emoji) */
+	icon: Schema.optional(Schema.String),
 })
 export type MentionOption = typeof MentionOption.Type
+
+/** A discussion on a range of the text. */
+export const EditorComment = Schema.Struct({
+	id: Schema.String,
+	range: Range,
+	/** how many comments the thread has, shown on its bubble */
+	count: Schema.optional(Schema.Number),
+	/** resolved threads keep no highlight */
+	resolved: Schema.optional(Schema.Boolean),
+})
+export type EditorComment = typeof EditorComment.Type
 
 export const EditorProps = Schema.Struct({
 	agentId: Schema.optional(Schema.String),
@@ -109,6 +143,7 @@ export const EditorProps = Schema.Struct({
 	commands: Schema.optional(Schema.Array(SlashCommand)),
 	/** `@` opens the mention menu */
 	mentions: Schema.optional(Schema.Boolean),
+	/** for `@` and `[[`: people, agents and pages (a page option's `detail` is its path) */
 	mentionOptions: Schema.optional(Schema.Array(MentionOption)),
 	mentionsLoading: Schema.optional(Schema.Boolean),
 	/** the app's buttons on the selection toolbar, sent as `RequestedAction` */
@@ -117,6 +152,16 @@ export const EditorProps = Schema.Struct({
 	held: Schema.optional(Schema.NullOr(Range)),
 	/** shows the `aside` slot under the held range (or the selection): an AI prompt, a comment box */
 	aside: Schema.optional(Schema.Boolean),
+	/** block handles, the block menu and block selection; on unless `compact` */
+	handles: Schema.optional(Schema.Boolean),
+	/** the page's address: "Copy link to block" copies it with `#` and the block's id */
+	blockLink: Schema.optional(Schema.String),
+	/** discussions on ranges of the text: highlighted, with a bubble each in the margin */
+	comments: Schema.optional(Schema.Array(EditorComment)),
+	/** the discussion that is open now: its highlight is stronger */
+	activeComment: Schema.optional(Schema.NullOr(Schema.String)),
+	/** block menu keys picked lately (newest first), shown as "Recent" in the `/` menu */
+	recent: Schema.optional(Schema.Array(Schema.String)),
 })
 export type EditorProps = typeof EditorProps.Type
 
@@ -131,8 +176,14 @@ const EditorModel = Schema.Struct({
 	toolbar: Toolbar,
 	linkDraft: Schema.String,
 	linkRange: Schema.NullOr(Range),
-	select: Schema.NullOr(Schema.Struct({ range: Range, nonce: Schema.Number })),
+	select: Schema.NullOr(Schema.Struct({ range: Range, nonce: Schema.Number, slash: Schema.optional(Schema.Boolean) })),
 	nonce: Schema.Number,
+	/** the block the gutter is beside */
+	hovered: Schema.NullOr(Schema.String),
+	/** whole blocks chosen with Escape, Shift+click or the handle */
+	chosen: Schema.Array(Schema.String),
+	/** `/` menu keys picked in this editor, newest first */
+	recent: Schema.Array(Schema.String),
 })
 type EditorModel = typeof EditorModel.Type
 
@@ -148,6 +199,9 @@ export const EditorMessage = UiSchema.TaggedEnum({
 	PressedShortcut: { shortcut: Schema.Literals(["link", "toolbar", "escape"]) },
 	ClickedLink: { href: Schema.String },
 	ClickedMention: { mention: MentionRef },
+	HoveredBlock: { block: Schema.String },
+	ChoseBlocks: { blocks: Schema.Array(Schema.String) },
+	ClickedComment: { comment: Schema.String },
 	// people
 	MovedFocus: { within: Schema.Boolean },
 	HoveredItem: { index: Schema.Number },
@@ -162,6 +216,9 @@ export const EditorMessage = UiSchema.TaggedEnum({
 	ChoseTurnInto: { type: BlockType },
 	ClickedAction: { action: Schema.String },
 	CompletedFocus: {},
+	ClickedAddBlock: {},
+	PickedBlockAction: { value: Schema.String },
+	PickedBlockOption: { group: Schema.String, value: Schema.String },
 	// agents
 	AgentInserted: { after: Schema.NullOr(Schema.String), markdown: Schema.String },
 	AgentReplaced: { block: Schema.String, markdown: Schema.String },
@@ -186,6 +243,8 @@ export const EditorEvents = UiSchema.TaggedEnum({
 	OpenedMention: { id: Schema.String, mention: MentionRef },
 	/** focus left the editor and its parts: a good time to save */
 	Blurred: { id: Schema.String },
+	/** a comment's highlight or bubble was clicked: show its thread */
+	OpenedComment: { id: Schema.String, comment: Schema.String },
 })
 
 // ---------------------------------------------------------------------------
@@ -197,29 +256,31 @@ type BlockItem = {
 	readonly label: string
 	readonly description: string
 	readonly hint?: string
+	/** the key that turns a line into it: Mod+Alt and this */
+	readonly key?: string
 	readonly glyph: string
 	readonly keywords: ReadonlyArray<string>
 }
 
 /** The block types, as the `/` menu offers them. */
 export const blockItems: ReadonlyArray<BlockItem> = [
-	{ type: "paragraph", label: "Text", description: "Just start writing with plain text.", glyph: "Aa", keywords: ["plain", "paragraph"] },
-	{ type: "heading1", label: "Heading 1", description: "Big section heading.", hint: "#", glyph: "H1", keywords: ["h1", "title"] },
-	{ type: "heading2", label: "Heading 2", description: "Medium section heading.", hint: "##", glyph: "H2", keywords: ["h2", "subtitle"] },
-	{ type: "heading3", label: "Heading 3", description: "Small section heading.", hint: "###", glyph: "H3", keywords: ["h3"] },
-	{ type: "bulleted", label: "Bulleted list", description: "A simple bulleted list.", hint: "-", glyph: "•", keywords: ["bullet", "ul", "unordered"] },
-	{ type: "numbered", label: "Numbered list", description: "A list with numbering.", hint: "1.", glyph: "1.", keywords: ["ol", "ordered", "number"] },
-	{ type: "todo", label: "To-do list", description: "Track tasks with check boxes.", hint: "[]", glyph: "☐", keywords: ["todo", "task", "checkbox", "check"] },
-	{ type: "toggle", label: "Toggle list", description: "Hide and show what's inside.", hint: "|>", glyph: "▶", keywords: ["collapse", "details", "fold"] },
+	{ type: "paragraph", label: "Text", description: "Just start writing with plain text.", key: "0", glyph: "Aa", keywords: ["plain", "paragraph"] },
+	{ type: "heading1", label: "Heading 1", description: "Big section heading.", hint: "#", key: "1", glyph: "H1", keywords: ["h1", "title"] },
+	{ type: "heading2", label: "Heading 2", description: "Medium section heading.", hint: "##", key: "2", glyph: "H2", keywords: ["h2", "subtitle"] },
+	{ type: "heading3", label: "Heading 3", description: "Small section heading.", hint: "###", key: "3", glyph: "H3", keywords: ["h3"] },
+	{ type: "bulleted", label: "Bulleted list", description: "A simple bulleted list.", hint: "-", key: "5", glyph: "•", keywords: ["bullet", "ul", "unordered"] },
+	{ type: "numbered", label: "Numbered list", description: "A list with numbering.", hint: "1.", key: "6", glyph: "1.", keywords: ["ol", "ordered", "number"] },
+	{ type: "todo", label: "To-do list", description: "Track tasks with check boxes.", hint: "[]", key: "4", glyph: "☐", keywords: ["todo", "task", "checkbox", "check"] },
+	{ type: "toggle", label: "Toggle list", description: "Hide and show what's inside.", hint: "|>", key: "7", glyph: "▶", keywords: ["collapse", "details", "fold"] },
 	{ type: "quote", label: "Quote", description: "Capture a quote.", hint: ">", glyph: "❝", keywords: ["blockquote", "citation"] },
 	{ type: "callout", label: "Callout", description: "Make writing stand out.", hint: "!", glyph: "💡", keywords: ["note", "info", "tip", "warning"] },
-	{ type: "code", label: "Code", description: "Capture a code snippet.", hint: "```", glyph: "</>", keywords: ["snippet", "pre"] },
+	{ type: "code", label: "Code", description: "Capture a code snippet.", hint: "```", key: "8", glyph: "</>", keywords: ["snippet", "pre"] },
 	{ type: "divider", label: "Divider", description: "Visually divide blocks.", hint: "---", glyph: "—", keywords: ["hr", "line", "separator", "rule"] },
 ]
 
 type MenuItem =
-	| { readonly _tag: "Type"; readonly key: string; readonly item: BlockItem; readonly group: string }
-	| { readonly _tag: "Command"; readonly key: string; readonly command: SlashCommand; readonly group: string }
+	| { readonly _tag: "Type"; readonly key: string; readonly item: BlockItem; readonly group: string; readonly match?: ReadonlyArray<number> }
+	| { readonly _tag: "Command"; readonly key: string; readonly command: SlashCommand; readonly group: string; readonly match?: ReadonlyArray<number> }
 	| { readonly _tag: "Mention"; readonly key: string; readonly option: MentionOption; readonly group: string }
 
 /** The menu heading for each kind of mention. */
@@ -234,20 +295,80 @@ const kindGroups: ReadonlyMap<string, string> = new Map([
 	["file", "Files"],
 ])
 
-const matches = (query: string, label: string, keywords: ReadonlyArray<string>) => {
-	const q = query.trim().toLowerCase()
-	if (q === "") return 2
-	const l = label.toLowerCase()
-	if (l.startsWith(q)) return 3
-	if (keywords.some((k) => k.toLowerCase().startsWith(q))) return 2
-	return l.includes(q) ? 1 : 0
+/**
+ * Where the letters of `query` fall in `text`, in order, or null when they don't all appear. Each
+ * letter prefers the start of a word, so "bl" finds the b and l of "Bulleted list".
+ */
+export const fuzzyIndexes = (query: string, text: string): ReadonlyArray<number> | null => {
+	const q = query.toLowerCase().replaceAll(/\s+/gu, "")
+	const t = text.toLowerCase()
+	const out: Array<number> = []
+	let from = 0
+	for (const ch of q) {
+		let at = -1
+		for (let i = from; i < t.length; i += 1) {
+			if (t[i] !== ch) continue
+			const start = i === 0 || /[\s\-_/]/u.test(t[i - 1] ?? "")
+			if (at < 0) at = i
+			if (start) {
+				at = i
+				break
+			}
+			// a letter right after the last match keeps the run going
+			if (out.length > 0 && i === out.at(-1)! + 1) break
+		}
+		if (at < 0) return null
+		out.push(at)
+		from = at + 1
+	}
+	return out
 }
 
-/** What the menu shows for the current trigger, best first. */
-export const menuItems = (props: EditorProps, trigger: Trigger | null): ReadonlyArray<MenuItem> => {
+/** How well `query` matches a label and its keywords: 0 for not at all. */
+export const fuzzyScore = (query: string, label: string, keywords: ReadonlyArray<string>) => {
+	const q = query.trim().toLowerCase()
+	if (q === "") return 1
+	const l = label.toLowerCase()
+	if (l.startsWith(q)) return 100 - l.length / 100
+	if (keywords.some((k) => k.toLowerCase() === q)) return 90
+	if (l.split(/\s+/u).some((word) => word.startsWith(q))) return 80
+	if (keywords.some((k) => k.toLowerCase().startsWith(q))) return 70
+	if (l.includes(q)) return 60
+	const indexes = fuzzyIndexes(q, label)
+	// the first letters of its words: "bl" for Bulleted list
+	if (indexes !== null && q.length > 1 && indexes.every((i) => i === 0 || /\s/u.test(label[i - 1] ?? ""))) return 75
+	if (indexes !== null) {
+		// tighter runs and earlier letters rank higher
+		const spread = indexes.at(-1)! - indexes[0]!
+		return 40 - Math.min(20, spread) - Math.min(10, indexes[0]!)
+	}
+	return keywords.some((k) => fuzzyIndexes(q, k) !== null) ? 10 : 0
+}
+
+const labelMatch = (query: string, label: string) => {
+	const q = query.trim()
+	if (q === "") return undefined
+	const at = label.toLowerCase().indexOf(q.toLowerCase())
+	if (at >= 0) return Array.from({ length: q.length }, (_, i) => at + i)
+	return fuzzyIndexes(q, label) ?? undefined
+}
+
+/**
+ * What the menu shows for the current trigger, best first. With nothing typed after `/`, the items
+ * picked lately (`recent`, newest first) come first under "Recent".
+ */
+export const menuItems = (
+	props: EditorProps,
+	trigger: Trigger | null,
+	recent: ReadonlyArray<string> = [],
+): ReadonlyArray<MenuItem> => {
 	if (trigger === null) return []
-	if (trigger.kind === "mention") {
-		return (props.mentionOptions ?? []).map((option) => ({
+	if (trigger.kind === "mention" || trigger.kind === "page") {
+		// `[[` links a page: people and agents aren't offered
+		const options = (props.mentionOptions ?? []).filter(
+			(option) => trigger.kind === "mention" || !isPerson({ kind: option.kind, id: option.id, label: option.label }),
+		)
+		return options.map((option) => ({
 			_tag: "Mention",
 			key: `${option.kind}:${option.id}`,
 			option,
@@ -256,28 +377,53 @@ export const menuItems = (props: EditorProps, trigger: Trigger | null): Readonly
 	}
 	const allowed = new Set(props.blockTypes ?? blockItems.map((i) => i.type))
 	const types = blockItems.flatMap((item) => {
-		const score = allowed.has(item.type) ? matches(trigger.query, item.label, [...item.keywords, item.type]) : 0
+		const score = allowed.has(item.type) ? fuzzyScore(trigger.query, item.label, [...item.keywords, item.type]) : 0
 		return score > 0 ? [{ item, score }] : []
 	})
 	const commands = (props.commands ?? []).flatMap((command) => {
-		const score = matches(trigger.query, command.label, command.keywords ?? [])
+		const score = fuzzyScore(trigger.query, command.label, command.keywords ?? [])
 		return score > 0 ? [{ command, score }] : []
 	})
 	const query = trigger.query.trim() !== ""
 	const ranked = <T extends { readonly score: number }>(xs: ReadonlyArray<T>) => (query ? [...xs].sort((a, b) => b.score - a.score) : xs)
+	const commandItem = (command: SlashCommand, key: string, group: string): MenuItem => {
+		const match = labelMatch(trigger.query, command.label)
+		return match === undefined ? { _tag: "Command", key, command, group } : { _tag: "Command", key, command, group, match }
+	}
+	const typeItem = (item: BlockItem, key: string, group: string): MenuItem => {
+		const match = labelMatch(trigger.query, item.label)
+		return match === undefined ? { _tag: "Type", key, item, group } : { _tag: "Type", key, item, group, match }
+	}
+	if (query) {
+		// one list, best match first, each under its own heading
+		const all = [
+			...commands.map(({ command, score }) => ({ score, item: commandItem(command, `c:${command.id}`, command.group ?? "Actions") })),
+			...types.map(({ item, score }) => ({ score, item: typeItem(item, `t:${item.type}`, "Basic blocks") })),
+		].sort((a, b) => b.score - a.score)
+		return all.map((x) => x.item)
+	}
+	const recentItems = recent.slice(0, 3).flatMap((key): ReadonlyArray<MenuItem> => {
+		const type = types.find(({ item }) => `t:${item.type}` === key)
+		if (type !== undefined) return [typeItem(type.item, `r:${key}`, "Recent")]
+		const command = commands.find(({ command }) => `c:${command.id}` === key)
+		return command === undefined ? [] : [commandItem(command.command, `r:${key}`, "Recent")]
+	})
 	// the app's commands come first, as their own groups ("AI"), then the basic blocks
 	return [
-		...ranked(commands).map(
-			({ command }): MenuItem => ({ _tag: "Command", key: `c:${command.id}`, command, group: command.group ?? "Actions" }),
-		),
-		...ranked(types).map(({ item }): MenuItem => ({ _tag: "Type", key: `t:${item.type}`, item, group: "Basic blocks" })),
+		...recentItems,
+		...ranked(commands).map(({ command }) => commandItem(command, `c:${command.id}`, command.group ?? "Actions")),
+		...ranked(types).map(({ item }) => typeItem(item, `t:${item.type}`, "Basic blocks")),
 	]
 }
 
+/** The text a trigger covers: `/query`, `@query`, or `[[query`. */
 const triggerRange = (trigger: Trigger): Range => ({
-	anchor: { block: trigger.block, offset: trigger.from },
+	anchor: { block: trigger.block, offset: trigger.kind === "page" ? trigger.from - 1 : trigger.from },
 	focus: { block: trigger.block, offset: trigger.from + 1 + trigger.query.length },
 })
+
+/** The key a `/` menu item is remembered by in `recent`. */
+const recentKey = (item: MenuItem) => item.key.replace(/^r:/u, "")
 
 /** Picks a block type from the `/` menu: an empty line becomes it; otherwise it goes below. */
 export const applyBlockType = (blocks: ReadonlyArray<Block>, trigger: Trigger, type: BlockType) => {
@@ -437,7 +583,6 @@ const styles = stylex.create({
 		transitionBehavior: "allow-discrete",
 		inset: "auto",
 	},
-	menu: { width: 320, maxHeight: "min(380px, 45vh)", overflowY: "auto", padding: space.xs },
 	group: {
 		paddingInline: space.sm,
 		paddingTop: space.md,
@@ -556,11 +701,265 @@ const styles = stylex.create({
 	},
 	aside: { padding: 0, borderWidth: 0, backgroundColor: "transparent", boxShadow: "none", overflow: "visible" },
 	hidden: { display: "none" },
+	// the `/` menu: the list, a preview of the active block type beside it, and the keys below
+	// flex only while open: a closed popover stays hidden
+	menuFrame: { display: { default: "none", ":popover-open": "flex" }, flexDirection: "column", overflow: "hidden" },
+	menuColumns: { display: "flex", minHeight: 0 },
+	menuList: { width: 300, maxHeight: "min(360px, 42vh)", overflowY: "auto", padding: space.xs, flexShrink: 0, scrollPaddingBlock: space.xl },
+	preview: {
+		display: { default: "flex", "@media (max-width: 640px)": "none" },
+		flexDirection: "column",
+		gap: space.md,
+		width: 232,
+		padding: space.lg,
+		borderInlineStartWidth: 1,
+		borderInlineStartStyle: "solid",
+		borderInlineStartColor: color.line,
+		backgroundColor: color.raised,
+	},
+	previewPage: {
+		padding: space.lg,
+		borderRadius: radius.md,
+		backgroundColor: color.panel,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		fontSize: 12,
+		lineHeight: 1.45,
+		pointerEvents: "none",
+		overflow: "hidden",
+		maxHeight: 150,
+	},
+	previewLabel: { fontSize: font.sm, fontWeight: 600, color: color.fg },
+	previewText: { margin: 0, fontSize: font.xs, color: color.muted, lineHeight: 1.5 },
+	menuFooter: {
+		display: "flex",
+		flexWrap: "wrap",
+		alignItems: "center",
+		gap: space.lg,
+		paddingBlock: space.sm,
+		paddingInline: space.md,
+		borderTopWidth: 1,
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+		color: color.faint,
+		fontSize: font.xs,
+	},
+	footerKey: { display: "inline-flex", alignItems: "center", gap: space.xs },
+	cap: {
+		display: "inline-flex",
+		alignItems: "center",
+		justifyContent: "center",
+		minWidth: 16,
+		height: 16,
+		paddingInline: 3,
+		borderRadius: 4,
+		boxShadow: `inset 0 0 0 1px ${color.lineStrong}`,
+		backgroundColor: color.panel,
+		color: color.muted,
+		fontFamily: "inherit",
+		fontSize: 10,
+		fontWeight: 500,
+	},
+	shortcut: { flexShrink: 0, fontSize: font.xs, color: color.faint, letterSpacing: "0.04em", fontFamily: "inherit" },
+	matched: { color: color.fg, fontWeight: 650, textDecorationLine: "underline", textDecorationColor: `color-mix(in srgb, ${color.fg} 35%, transparent)`, textUnderlineOffset: "0.2em" },
+	// the gutter beside the hovered block: "+" and the handle
+	gutter: {
+		position: "absolute",
+		top: 0,
+		left: 0,
+		zIndex: 2,
+		display: "flex",
+		alignItems: "center",
+		gap: 1,
+		opacity: { default: 0, ":is([data-visible])": 1, ":focus-within": 1, ":has([data-popup-open])": 1 },
+		pointerEvents: { default: "none", ":is([data-visible])": "auto", ":focus-within": "auto", ":has([data-popup-open])": "auto" },
+		transitionProperty: "opacity",
+		transitionDuration: motion.base,
+		transitionTimingFunction: motion.ease,
+	},
+	gutterButton: {
+		display: "inline-flex",
+		alignItems: "center",
+		justifyContent: "center",
+		width: 24,
+		height: 24,
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: { default: color.faint, ":hover": color.fg },
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
+	plus: { width: 14, height: 14 },
+	handle: { display: "inline-flex", cursor: "grab", touchAction: "none" },
+	// where a dragged block lands
+	drop: {
+		position: "absolute",
+		zIndex: 3,
+		width: 0,
+		height: 3,
+		borderRadius: radius.full,
+		backgroundColor: color.info,
+		boxShadow: `0 0 0 1px color-mix(in srgb, ${color.info} 25%, transparent)`,
+		pointerEvents: "none",
+	},
+	// the app's database views, placed over their blocks
+	databases: { position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1 },
+	// the comment bubbles, in the right margin
+	// on a narrow page there's no margin: the highlight itself opens the discussion
+	bubbles: {
+		display: { default: "block", "@media (max-width: 760px)": "none" },
+		position: "absolute",
+		top: 0,
+		bottom: 0,
+		insetInlineStart: { default: "calc(100% + 20px)", "@media (max-width: 760px)": "auto" },
+		insetInlineEnd: { default: "auto", "@media (max-width: 760px)": -8 },
+		width: 0,
+		pointerEvents: "none",
+	},
+	bubble: {
+		position: "absolute",
+		top: 0,
+		insetInlineStart: { default: 0, "@media (max-width: 760px)": "auto" },
+		insetInlineEnd: { default: "auto", "@media (max-width: 760px)": 0 },
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.xs,
+		height: 24,
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: radius.full,
+		backgroundColor: { default: color.panel, ":hover": color.hover },
+		boxShadow: `${shadow.sm}, inset 0 0 0 1px ${color.line}`,
+		color: color.muted,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		fontWeight: 500,
+		fontVariantNumeric: "tabular-nums",
+		cursor: "pointer",
+		pointerEvents: "auto",
+		whiteSpace: "nowrap",
+		transitionProperty: "background-color, color, box-shadow",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	bubbleActive: {
+		color: color.fg,
+		backgroundColor: { default: `color-mix(in srgb, ${color.caution} 18%, ${color.panel})`, ":hover": `color-mix(in srgb, ${color.caution} 26%, ${color.panel})` },
+		boxShadow: `${shadow.sm}, inset 0 0 0 1px color-mix(in srgb, ${color.caution} 50%, transparent)`,
+	},
+	bubbleIcon: { width: 13, height: 13 },
 })
 
 const TurnSelect = Html.ref("Editor.turn", "select")
 const LinkInput = Html.ref("Editor.link", "input")
 const silent = () => Component.noop
+
+/** Copies a link to a block. Nothing to report: the menu has closed. */
+const CopyBlockLink = Command.make("Editor.CopyBlockLink", { args: { text: Schema.String } }, ({ text }) =>
+	Effect.tryPromise(() => navigator.clipboard.writeText(text)).pipe(Effect.ignore, Effect.as(Component.noop)),
+)
+
+const colorLabels: Readonly<Record<BlockColor, string>> = {
+	gray: "Gray",
+	red: "Red",
+	orange: "Orange",
+	yellow: "Yellow",
+	green: "Green",
+	blue: "Blue",
+	indigo: "Indigo",
+	purple: "Purple",
+}
+
+/** The blocks the block menu acts on: the chosen blocks when the handle's block is one of them. */
+const menuTargets = (model: EditorModel) =>
+	model.hovered === null ? model.chosen : model.chosen.includes(model.hovered) ? model.chosen : [model.hovered]
+
+/** The block menu, for the blocks it acts on. */
+export const blockMenuEntries = (props: EditorProps, targets: ReadonlyArray<string>): ReadonlyArray<MenuEntry> => {
+	const blocks = targets.flatMap((id) => props.blocks.filter((b) => b.id === id))
+	const types = new Set(blocks.map((b) => b.type))
+	const colors = new Set(blocks.map((b) => b.color ?? "default"))
+	const text = blocks.some((b) => isTextBlock(b))
+	const allowed = new Set(props.blockTypes ?? blockItems.map((i) => i.type))
+	const many = blocks.length > 1
+	return [
+		{
+			_tag: "Submenu",
+			value: "turn",
+			label: "Turn into",
+			disabled: !text,
+			entries: [
+				{
+					_tag: "Radio",
+					group: "type",
+					value: types.size === 1 ? [...types][0]! : null,
+					options: turnable.filter((i) => allowed.has(i.type)).map((i) => ({ value: i.type, label: i.label })),
+				},
+			],
+		},
+		{
+			_tag: "Submenu",
+			value: "color",
+			label: "Color",
+			entries: [
+				{
+					_tag: "Radio",
+					group: "color",
+					value: colors.size === 1 ? [...colors][0]! : null,
+					options: [
+						{ value: "default", label: "Default" },
+						...BlockColor.literals.map((tone) => ({ value: tone, label: colorLabels[tone] })),
+					],
+				},
+			],
+		},
+		{ _tag: "Separator" },
+		{ _tag: "Item", value: "duplicate", label: many ? "Duplicate blocks" : "Duplicate", shortcut: "mod+d" },
+		...(props.blockLink === undefined || many
+			? []
+			: [{ _tag: "Item" as const, value: "copy-link", label: "Copy link to block" }]),
+		{ _tag: "Item", value: "move-up", label: "Move up", shortcut: "alt+shift+up" },
+		{ _tag: "Item", value: "move-down", label: "Move down", shortcut: "alt+shift+down" },
+		{ _tag: "Separator" },
+		{ _tag: "Item", value: "delete", label: many ? `Delete ${blocks.length} blocks` : "Delete", tone: "danger", shortcut: "backspace" },
+	]
+}
+
+/** A small sample of a block type, drawn in the `/` menu's preview. */
+const previewBlocks = (type: BlockType): ReadonlyArray<Block> => {
+	const line = (id: string, text: string, t: BlockType = "paragraph", extra: Partial<Block> = {}): Block => ({
+		id,
+		type: t,
+		content: [{ text }],
+		...extra,
+	})
+	switch (type) {
+		case "heading1":
+		case "heading2":
+		case "heading3":
+			return [line("a", "Launch plan", type), line("b", "Goals, owners and dates.")]
+		case "bulleted":
+		case "numbered":
+			return [line("a", "Draft the brief", type), line("b", "Review with design", type), line("c", "Ship it", type)]
+		case "todo":
+			return [line("a", "Write the spec", "todo", { checked: true }), line("b", "Share for review", "todo", { checked: false })]
+		case "toggle":
+			return [line("a", "Open questions", "toggle"), line("b", "Pricing for teams", "paragraph", { indent: 1 })]
+		case "quote":
+			return [line("a", "Make it simple, then make it fast.", "quote")]
+		case "callout":
+			return [line("a", "Ship behind a flag first.", "callout")]
+		case "code":
+			return [{ id: "a", type: "code", content: [{ text: "const ok = checks.every(Boolean)" }] }]
+		case "divider":
+			return [line("a", "Above the line"), { id: "b", type: "divider", content: [] }, line("c", "Below it")]
+		default:
+			return [line("a", "Plain text, the way you'd write it.")]
+	}
+}
 
 const turnable = blockItems.filter((i) => i.type !== "divider")
 
@@ -582,8 +981,16 @@ const reportToMessage = (report: EditorReport): EditorMessage => {
 			return EditorMessage.ClickedLink({ href: report.href })
 		case "OpenedMention":
 			return EditorMessage.ClickedMention({ mention: report.mention })
+		case "Hovered":
+			return EditorMessage.HoveredBlock({ block: report.block })
+		case "SelectedBlocks":
+			return EditorMessage.ChoseBlocks({ blocks: report.blocks })
+		case "OpenedComment":
+			return EditorMessage.ClickedComment({ comment: report.comment })
 	}
 }
+
+const handlesOn = (props: EditorProps) => props.handles ?? props.compact !== true
 
 const partId = (props: EditorProps, part: string) => `editor-${props.id.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}-${part}`
 
@@ -602,7 +1009,7 @@ export const Editor = Html.component({
 	model: EditorModel,
 	message: EditorMessage,
 	events: EditorEvents,
-	slots: ["aside"],
+	slots: ["aside", "databases"],
 }).make({
 	init: () => ({
 		live: false,
@@ -615,15 +1022,28 @@ export const Editor = Html.component({
 		linkRange: null,
 		select: null,
 		nonce: 0,
+		hovered: null,
+		chosen: [],
+		recent: [],
 	}),
 	subscriptions: ($) => [EditorAgent($)],
 	update: ($, message) => {
 		const p = $.props
 		const changed = (blocks: ReadonlyArray<Block>) => EditorEvents.Changed({ id: p.id, blocks })
 		const putBack = (range: Range) => ({ range, nonce: $.model.nonce + 1 })
+		const recentList = () => [...(p.recent ?? []), ...$.model.recent.filter((k) => !(p.recent ?? []).includes(k))]
+		const caretAt = (id: string, blocks: ReadonlyArray<Block>) => {
+			const block = blocks.find((b) => b.id === id)
+			const offset = block === undefined || !isTextBlock(block) ? 0 : contentLength(block.content)
+			return { anchor: { block: id, offset }, focus: { block: id, offset } }
+		}
+		const remember = (item: MenuItem) => {
+			const key = recentKey(item)
+			return [key, ...$.model.recent.filter((k) => k !== key)].slice(0, 5)
+		}
 		const pick = (index: number) => {
 			const trigger = $.model.trigger
-			const item = menuItems(p, trigger)[index]
+			const item = menuItems(p, trigger, recentList())[index]
 			if (trigger === null || item === undefined || !editable(p)) return $.evolve({ trigger: null })
 			if (item._tag === "Mention") {
 				const { detail: _, ...ref } = item.option
@@ -634,12 +1054,22 @@ export const Editor = Html.component({
 			}
 			if (item._tag === "Command") {
 				const cleared = deleteRange(p.blocks, triggerRange(trigger))
-				return $.evolve({ trigger: null, select: putBack({ anchor: cleared.caret, focus: cleared.caret }), nonce: (n) => n + 1 })
+				return $.evolve({
+					trigger: null,
+					select: putBack({ anchor: cleared.caret, focus: cleared.caret }),
+					nonce: (n) => n + 1,
+					recent: remember(item),
+				})
 					.emit(changed(cleared.blocks))
 					.emit(EditorEvents.ChoseCommand({ id: p.id, command: item.command.id, block: trigger.block }))
 			}
 			const edit = applyBlockType(p.blocks, trigger, item.item.type)
-			return $.evolve({ trigger: null, select: putBack({ anchor: edit.caret, focus: edit.caret }), nonce: (n) => n + 1 }).emit(
+			return $.evolve({
+				trigger: null,
+				select: putBack({ anchor: edit.caret, focus: edit.caret }),
+				nonce: (n) => n + 1,
+				recent: remember(item),
+			}).emit(
 				changed(edit.blocks),
 			)
 		}
@@ -665,18 +1095,87 @@ export const Editor = Html.component({
 			case "Triggered": {
 				const next = message.trigger
 				const query =
-					next !== null && next.kind === "mention" && next.query !== $.model.trigger?.query
+					next !== null && next.kind !== "slash" && next.query !== $.model.trigger?.query
 						? [EditorEvents.QueriedMention({ id: p.id, query: next.query })]
 						: []
 				const evolved = $.evolve({ trigger: next, active: 0 })
 				return query.length > 0 ? evolved.emit(query[0]!) : evolved
 			}
 			case "PressedMenuKey": {
-				const count = menuItems(p, $.model.trigger).length
+				const count = menuItems(p, $.model.trigger, recentList()).length
+				// the Mount keeps the active option in view
+				const reveal = (active: number) => $.evolve({ active })
 				if (message.key === "Escape") return $.evolve({ trigger: null })
-				if (message.key === "ArrowDown") return $.evolve({ active: count === 0 ? 0 : ($.model.active + 1) % count })
-				if (message.key === "ArrowUp") return $.evolve({ active: count === 0 ? 0 : ($.model.active - 1 + count) % count })
+				if (message.key === "ArrowDown") return reveal(count === 0 ? 0 : ($.model.active + 1) % count)
+				if (message.key === "ArrowUp") return reveal(count === 0 ? 0 : ($.model.active - 1 + count) % count)
 				return count === 0 ? $.evolve({ trigger: null }) : pick($.model.active)
+			}
+			case "HoveredBlock":
+				return $.model.hovered === message.block ? $.model : $.evolve({ hovered: message.block })
+			case "ChoseBlocks":
+				return $.evolve({ chosen: message.blocks })
+			case "ClickedComment":
+				return $.emit(EditorEvents.OpenedComment({ id: p.id, comment: message.comment }))
+			case "ClickedAddBlock": {
+				// "+" opens the `/` menu on a fresh line below the block (or on the block, when it's empty)
+				const id = $.model.hovered
+				const index = id === null ? -1 : p.blocks.findIndex((b) => b.id === id)
+				const block = p.blocks[index]
+				if (!editable(p) || block === undefined) return $.model
+				const empty = block.type === "paragraph" && contentLength(block.content) === 0
+				const line: Block = empty
+					? { ...block, content: [{ text: "/" }] }
+					: { id: newBlockId(), type: "paragraph", content: [{ text: "/" }], ...(block.indent === undefined ? {} : { indent: block.indent }) }
+				const end = subtreeEnd(p.blocks, index)
+				const blocks = empty
+					? p.blocks.map((b) => (b.id === block.id ? line : b))
+					: [...p.blocks.slice(0, end), line, ...p.blocks.slice(end)]
+				const at = { block: line.id, offset: 1 }
+				return $.evolve({ select: { range: { anchor: at, focus: at }, nonce: $.model.nonce + 1, slash: true }, nonce: (n) => n + 1 }).emit(
+					changed(blocks),
+				)
+			}
+			case "PickedBlockAction": {
+				const targets = menuTargets($.model).filter((id) => p.blocks.some((b) => b.id === id))
+				const first = targets[0]
+				if (first === undefined) return $.model
+				if (message.value === "copy-link") {
+					return p.blockLink === undefined ? $.model : $.run(CopyBlockLink.make({ text: `${p.blockLink}#${first}` }))
+				}
+				if (!editable(p)) return $.model
+				const settle = (blocks: ReadonlyArray<Block>, caret: string) =>
+					$.evolve({ select: putBack(caretAt(caret, blocks)), nonce: (n) => n + 1, chosen: [] }).emit(
+						changed(blocks),
+					)
+				switch (message.value) {
+					case "duplicate": {
+						const copy = duplicateBlocks(p.blocks, targets)
+						return settle(copy.blocks, copy.ids[0] ?? first)
+					}
+					case "move-up":
+						return settle(moveBlocks(p.blocks, targets, -1), first)
+					case "move-down":
+						return settle(moveBlocks(p.blocks, targets, 1), first)
+					case "delete": {
+						const index = p.blocks.findIndex((b) => b.id === first)
+						const blocks = deleteBlocks(p.blocks, targets)
+						return settle(blocks, blocks[Math.max(0, index - 1)]?.id ?? blocks[0]!.id)
+					}
+					default:
+						return $.model
+				}
+			}
+			case "PickedBlockOption": {
+				const targets = menuTargets($.model).filter((id) => p.blocks.some((b) => b.id === id))
+				const first = targets[0]
+				if (first === undefined || !editable(p)) return $.model
+				const blocks =
+					message.group === "type"
+						? Schema.is(BlockType)(message.value)
+							? setTypes(p.blocks, targets, message.value)
+							: p.blocks
+						: colorBlocks(p.blocks, targets, Schema.is(BlockColor)(message.value) ? message.value : undefined)
+				return $.evolve({ select: putBack(caretAt(first, blocks)), nonce: (n) => n + 1, chosen: [] }).emit(changed(blocks))
 			}
 			case "HoveredItem":
 				return $.evolve({ active: message.index })
@@ -798,15 +1297,24 @@ export const Editor = Html.component({
 		const p = h.props
 		const ids = {
 			menu: partId(p, "menu"),
+			list: partId(p, "list"),
 			toolbar: partId(p, "toolbar"),
 			aside: partId(p, "aside"),
 			layer: partId(p, "held"),
+			gutter: partId(p, "gutter"),
+			drop: partId(p, "drop"),
+			bubbles: partId(p, "bubbles"),
+			databases: partId(p, "databases"),
 		}
 		if (!editable(p)) {
 			return h.div.attrs(sx(styles.wrap)).children(BlocksView(h, { blocks: p.blocks, label: p.label, compact: p.compact === true }))
 		}
-		const items = menuItems(p, model.trigger)
-		const menuOpen = model.live && model.trigger !== null && (items.length > 0 || model.trigger.kind === "mention")
+		const recent = [...(p.recent ?? []), ...model.recent.filter((k) => !(p.recent ?? []).includes(k))]
+		const items = menuItems(p, model.trigger, recent)
+		const menuOpen = model.live && model.trigger !== null && (items.length > 0 || model.trigger.kind !== "slash")
+		const handles = handlesOn(p)
+		const comments = (p.comments ?? []).filter((c) => c.resolved !== true)
+		const activeItem = items[model.active]
 		const optionId = (i: number) => `${ids.menu}-${i}`
 		const toolbarOpen = showToolbar(model, p)
 		const range = model.selection
@@ -845,7 +1353,7 @@ export const Editor = Html.component({
 						"aria-multiline": "true",
 						"aria-label": p.label,
 						"aria-autocomplete": "list",
-						"aria-controls": menuOpen ? ids.menu : undefined,
+						"aria-controls": menuOpen ? ids.list : undefined,
 						"aria-activedescendant": menuOpen && items.length > 0 ? optionId(model.active) : undefined,
 						contenteditable: "true",
 						spellcheck: "true",
@@ -867,41 +1375,144 @@ export const Editor = Html.component({
 							toolbarId: ids.toolbar,
 							asideId: ids.aside,
 							layerId: ids.layer,
+							handles,
+							gutterId: ids.gutter,
+							dropId: ids.drop,
+							comments: comments.map((c) => ({ id: c.id, range: c.range, active: c.id === p.activeComment })),
+							bubblesId: ids.bubbles,
+							databasesId: ids.databases,
 						}).pipe(Mount.map(reportToMessage)),
 					),
+				// the app's database views, which the editor places over their blocks
+				h.div
+					.key("databases")
+					.attrs({ id: ids.databases, ...sx(styles.databases, !model.live && styles.hidden) })
+					// a root (on the server, in a test) has no parent to fill the slot
+					.children(model.live && h.slots.databases),
+				// "+" and the handle, beside the block under the pointer
+				handles &&
+					model.live &&
+					h.div
+						.key("gutter")
+						.attrs({ id: ids.gutter, ...sx(styles.gutter) })
+						.children(
+							h.button
+								.attrs({
+									type: "button",
+									"aria-label": "Add a block below",
+									title: "Add a block below",
+									"data-block-add": "",
+									...sx(styles.gutterButton),
+								})
+								.on("mousedown", () => EditorMessage.HeldSelection(), keep)
+								.on("click", EditorMessage.ClickedAddBlock())
+								.children(
+									h.svg
+										.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", ...sx(styles.plus) })
+										.children(h.path.attr("d", "M8 3v10M3 8h10")),
+								),
+							h.span
+								.attrs({ "data-block-handle": "", title: "Drag to move, click for actions", ...sx(styles.handle) })
+								.children(
+									Menu(h, {
+										key: "block-menu",
+										props: {
+											label: model.chosen.length > 1 && model.hovered !== null && model.chosen.includes(model.hovered) ? `Actions for ${model.chosen.length} blocks` : "Block actions",
+											entries: blockMenuEntries(p, menuTargets(model)),
+											iconOnly: true,
+											icon: "⠿",
+											emphasis: "ghost",
+											size: "xs",
+										},
+										onEmit: {
+											Picked: ({ value }) => EditorMessage.PickedBlockAction({ value }),
+											Toggled: () => undefined,
+											PickedRadio: ({ group, value }) => EditorMessage.PickedBlockOption({ group, value }),
+										},
+									}),
+								),
+						),
+				handles && h.div.key("drop").attrs({ id: ids.drop, "aria-hidden": "true", ...sx(styles.drop) }),
+				// a bubble in the margin for each discussion on the text
+				comments.length > 0 &&
+					h.div
+						.key("bubbles")
+						.attrs({ id: ids.bubbles, ...sx(styles.bubbles, !model.live && styles.hidden) })
+						.children(
+							...comments.map((c) => {
+								const count = c.count ?? 1
+								const active = c.id === p.activeComment
+								return h.button
+									.key(c.id)
+									.attrs({
+										type: "button",
+										"data-comment-bubble": c.id,
+										"aria-label": `${count} ${count === 1 ? "comment" : "comments"} on “${excerpt(textIn(p.blocks, c.range), 60)}”`,
+										"aria-pressed": active ? "true" : "false",
+										...sx(styles.bubble, active && styles.bubbleActive),
+									})
+									.on("click", EditorMessage.ClickedComment({ comment: c.id }))
+									.children(
+										h.svg
+											.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.4", "stroke-linejoin": "round", ...sx(styles.bubbleIcon) })
+											.children(h.path.attr("d", "M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z")),
+										String(count),
+									)
+							}),
+						),
 				// the `/` and `@` menu: focus stays in the text, the active option is aria-activedescendant
 				h.div
 					.key("menu")
-					.attrs({
-						id: ids.menu,
-						role: "listbox",
-						"aria-label": model.trigger?.kind === "mention" ? "Mention" : "Blocks",
-						...sx(styles.popover, styles.menu),
-					})
+					.attrs({ id: ids.menu, ...sx(styles.popover, styles.menuFrame) })
 					.popover("manual", menuOpen)
 					.children(
-						...items.flatMap((item, index) => {
-							const heading = item.group !== lastGroup ? item.group : null
-							lastGroup = item.group
-							const active = index === model.active
-							const option = h.div
-								.key(item.key)
+						h.div.attrs(sx(styles.menuColumns)).children(
+							h.div
 								.attrs({
-									id: optionId(index),
-									role: "option",
-									"aria-selected": active ? "true" : "false",
-									...sx(styles.item, active && styles.active),
+									id: ids.list,
+									role: "listbox",
+									"aria-label": model.trigger?.kind === "slash" ? "Blocks" : model.trigger?.kind === "page" ? "Link a page" : "Mention",
+									...sx(styles.menuList),
 								})
-								.on("mousedown", () => EditorMessage.PickedItem({ index }), keep)
-								.on("mouseenter", () => (active ? undefined : EditorMessage.HoveredItem({ index })))
-								.children(...menuRow(h, item))
-							return heading === null
-								? [option]
-								: [h.div.key(`g:${heading}`).attrs({ role: "presentation", ...sx(styles.group) }).children(heading), option]
-						}),
-						items.length === 0 &&
-							model.trigger?.kind === "mention" &&
-							h.div.attrs(sx(styles.empty)).children(p.mentionsLoading === true ? "Searching…" : "No results"),
+								.children(
+									...items.flatMap((item, index) => {
+										const heading = item.group !== lastGroup ? item.group : null
+										lastGroup = item.group
+										const active = index === model.active
+										const option = h.div
+											.key(item.key)
+											.attrs({
+												id: optionId(index),
+												role: "option",
+												"aria-selected": active ? "true" : "false",
+												...sx(styles.item, active && styles.active),
+											})
+											.on("mousedown", () => EditorMessage.PickedItem({ index }), keep)
+											.on("mouseenter", () => (active ? undefined : EditorMessage.HoveredItem({ index })))
+											.children(...menuRow(h, item, active))
+										return heading === null
+											? [option]
+											: [h.div.key(`g:${heading}:${index}`).attrs({ role: "presentation", ...sx(styles.group) }).children(heading), option]
+									}),
+									items.length === 0 &&
+										model.trigger !== null &&
+										model.trigger.kind !== "slash" &&
+										h.div.attrs(sx(styles.empty)).children(p.mentionsLoading === true ? "Searching…" : "No results"),
+								),
+							// what the active block type looks like
+							model.trigger?.kind === "slash" &&
+								activeItem?._tag === "Type" &&
+								h.div.attrs({ "aria-hidden": "true", ...sx(styles.preview) }).children(
+									h.div.attrs(sx(styles.previewPage)).children(BlocksView(h, { blocks: previewBlocks(activeItem.item.type), compact: true })),
+									h.span.attrs(sx(styles.previewLabel)).children(activeItem.item.label),
+									h.p.attrs(sx(styles.previewText)).children(activeItem.item.description),
+								),
+						),
+						h.div.attrs({ "aria-hidden": "true", ...sx(styles.menuFooter) }).children(
+							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("↑"), h.kbd.attrs(sx(styles.cap)).children("↓"), "Navigate"),
+							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("↵"), model.trigger?.kind === "slash" ? "Insert" : "Link"),
+							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("Esc"), "Close"),
+						),
 					),
 				// the selection toolbar
 				h.div
@@ -991,7 +1602,21 @@ export const Editor = Html.component({
 	},
 })
 
-const menuRow = <M>(h: Html.H<M>, item: MenuItem) => {
+/** A label with the letters the query matched drawn stronger. */
+const Matched = <M>(h: Html.H<M>, label: string, match: ReadonlyArray<number> | undefined) => {
+	if (match === undefined || match.length === 0) return [label]
+	const hit = new Set(match)
+	const parts: Array<{ text: string; on: boolean }> = []
+	for (let i = 0; i < label.length; i += 1) {
+		const on = hit.has(i)
+		const last = parts.at(-1)
+		if (last !== undefined && last.on === on) last.text += label[i]
+		else parts.push({ text: label[i]!, on })
+	}
+	return parts.map((part, i) => (part.on ? h.span.key(String(i)).attrs(sx(styles.matched)).children(part.text) : part.text))
+}
+
+const menuRow = <M>(h: Html.H<M>, item: MenuItem, active: boolean) => {
 	switch (item._tag) {
 		case "Type":
 			return [
@@ -999,10 +1624,16 @@ const menuRow = <M>(h: Html.H<M>, item: MenuItem) => {
 				h.span
 					.attrs(sx(styles.itemText))
 					.children(
-						h.span.attrs(sx(styles.itemLabel)).children(item.item.label),
+						h.span.attrs(sx(styles.itemLabel)).children(...Matched(h, item.item.label, item.match)),
 						h.span.attrs(sx(styles.itemDescription)).children(item.item.description),
 					),
-				item.item.hint !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.hint) }).children(item.item.hint),
+				// the Markdown that makes it, or its shortcut while it's the active row
+				!active && item.item.hint !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.hint) }).children(item.item.hint),
+				active &&
+					item.item.key !== undefined &&
+					h.kbd
+						.attrs({ "aria-hidden": "true", ...sx(styles.shortcut) })
+						.children(formatKeys(`mod+alt+${item.item.key}`)),
 			]
 		case "Command":
 			return [
@@ -1012,7 +1643,7 @@ const menuRow = <M>(h: Html.H<M>, item: MenuItem) => {
 				h.span
 					.attrs(sx(styles.itemText))
 					.children(
-						h.span.attrs(sx(styles.itemLabel)).children(item.command.label),
+						h.span.attrs(sx(styles.itemLabel)).children(...Matched(h, item.command.label, item.match)),
 						item.command.description !== undefined && h.span.attrs(sx(styles.itemDescription)).children(item.command.description),
 					),
 			]
@@ -1020,7 +1651,11 @@ const menuRow = <M>(h: Html.H<M>, item: MenuItem) => {
 			return [
 				h.span
 					.attrs({ "aria-hidden": "true", ...sx(styles.tile, styles.avatar) })
-					.children(item.option.kind === "person" || item.option.kind === "agent" ? item.option.label.slice(0, 1).toUpperCase() : "↗"),
+					.children(
+						item.option.kind === "person" || item.option.kind === "agent" || item.option.kind === "user"
+							? item.option.label.slice(0, 1).toUpperCase()
+							: (item.option.icon ?? "↗"),
+					),
 				h.span
 					.attrs(sx(styles.itemText))
 					.children(
