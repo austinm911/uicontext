@@ -54,9 +54,9 @@ const styles = stylex.create({
 		},
 		color: color.accentFg,
 		cursor: { default: "pointer", ":disabled": "not-allowed", ":is([data-readonly])": "default" },
-		// on a touch screen a finger gets a 40px target around the small box
+		// a press just beside the small box still lands on it
 		position: "relative",
-		"::after": { content: '""', position: "absolute", inset: { default: 0, "@media (pointer: coarse)": -12 } },
+		"::after": { content: '""', position: "absolute", inset: -8 },
 		opacity: { default: 1, ":disabled": 0.5 },
 		transitionProperty: "background-color, border-color, box-shadow",
 		transitionDuration: motion.fast,

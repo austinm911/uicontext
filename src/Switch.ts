@@ -47,7 +47,7 @@ const styles = stylex.create({
 		borderRadius: radius.full,
 		backgroundColor: { default: color.selected, ":is([data-checked])": color.accent },
 		cursor: { default: "pointer", ":disabled": "not-allowed", ":is([data-readonly])": "default" },
-		"::after": { content: '""', position: "absolute", inset: { default: 0, "@media (pointer: coarse)": "-10px -6px" } },
+		"::after": { content: '""', position: "absolute", inset: "-8px -4px" },
 		opacity: { default: 1, ":disabled": 0.5 },
 		transitionProperty: "background-color, border-color",
 		transitionDuration: motion.base,

@@ -147,15 +147,35 @@ const rangesOf = (positions: ReadonlyArray<number>) =>
 		return ranges
 	}, [])
 
-/** Whether `word` is a subsequence of `lower` from `from` on. */
-const follows = (lower: string, word: string, from: number) => {
-	let at = from
-	for (const char of word) {
-		at = lower.indexOf(char, at)
-		if (at < 0) return false
-		at++
+/**
+ * Places the letters of `word` from index `i` in `lower`, from `from` on: each one right after the
+ * previous (at `prev + 1`) or at the start of a word. The first placement that works, preferring to
+ * continue a run; null when none does.
+ */
+const align = (
+	text: string,
+	lower: string,
+	word: string,
+	i: number,
+	from: number,
+	prev: number,
+	// placements already tried and failed, as "letter:previous", so repeated letters stay cheap
+	failed: Set<string> = new Set(),
+): Array<number> | null => {
+	if (i === word.length) return []
+	if (failed.has(`${i}:${prev}`)) return null
+	const char = word[i]!
+	if (lower[prev + 1] === char && prev + 1 >= from) {
+		const rest = align(text, lower, word, i + 1, prev + 2, prev + 1, failed)
+		if (rest !== null) return [prev + 1, ...rest]
 	}
-	return true
+	for (let at = lower.indexOf(char, from); at >= 0; at = lower.indexOf(char, at + 1)) {
+		if (at === prev + 1 || !startsWord(text, at)) continue
+		const rest = align(text, lower, word, i + 1, at + 1, at, failed)
+		if (rest !== null) return [at, ...rest]
+	}
+	failed.add(`${i}:${prev}`)
+	return null
 }
 
 /** One word against the text: as a whole word, a prefix, a substring, or its letters in order. */
@@ -163,31 +183,15 @@ const matchWord = (text: string, lower: string, word: string): FuzzyMatch | null
 	// whole substrings first, preferring one that starts a word
 	let best: FuzzyMatch | null = null
 	for (let at = lower.indexOf(word); at >= 0; at = lower.indexOf(word, at + 1)) {
-		const score = (at === 0 ? 100 : startsWord(text, at) ? 85 : 60) - Math.min(at, 20) * 0.2
+		// a word anywhere counts the same, so ties keep the app's order; inside a word, earlier is better
+		const score = at === 0 ? 100 : startsWord(text, at) ? 85 : 60 - Math.min(at, 20) * 0.2
 		if (best === null || score > best.score) best = { score, ranges: [[at, at + word.length]] }
 	}
 	if (best !== null) return best
-	// then the letters in order ("chst" finds "Change status"), each at the start of a word where the
-	// rest still fits after it, so acronyms land on the capitals people expect
-	if (!follows(lower, word, 0)) return null
-	const positions: Array<number> = []
-	let from = 0
-	for (let i = 0; i < word.length; i++) {
-		const char = word[i]!
-		const rest = word.slice(i + 1)
-		let pick = -1
-		for (let at = lower.indexOf(char, from); at >= 0; at = lower.indexOf(char, at + 1)) {
-			if (!follows(lower, rest, at + 1)) break
-			if (pick < 0) pick = at
-			// right after the previous letter beats a word start further on
-			if (positions.at(-1) === at - 1 || startsWord(text, at)) {
-				pick = at
-				break
-			}
-		}
-		positions.push(pick)
-		from = pick + 1
-	}
+	// then the letters in order, each starting a word or following the letter before it: "chst"
+	// finds Change status and "gtr" Go to roadmap, while "ana" doesn't find chANge stAtus
+	const positions = align(text, lower, word, 0, 0, -2)
+	if (positions === null) return null
 	const starts = positions.filter((p) => startsWord(text, p)).length
 	const runs = positions.filter((p, i) => i > 0 && positions[i - 1] === p - 1).length
 	const spread = positions.at(-1)! - positions[0]! + 1 - positions.length
@@ -324,16 +328,16 @@ const MarkPlatform = Mount.make("CommandMenu.MarkPlatform", {}, (node: HTMLEleme
 
 /** A label with the characters the query matched in bold. */
 const Highlighted = <M>(h: Html.H<M>, label: string, ranges: ReadonlyArray<readonly [number, number]>) => {
-	const parts: Array<string | ReturnType<typeof h.mark.children>> = []
+	const segments: Array<{ readonly text: string; readonly hit: boolean }> = []
 	let at = 0
 	for (const [start, end] of ranges) {
 		if (start < at) continue
-		if (start > at) parts.push(label.slice(at, start))
-		parts.push(h.mark.attrs(sx(styles.mark)).children(label.slice(start, end)))
+		if (start > at) segments.push({ text: label.slice(at, start), hit: false })
+		segments.push({ text: label.slice(start, end), hit: true })
 		at = end
 	}
-	if (at < label.length) parts.push(label.slice(at))
-	return parts
+	if (at < label.length) segments.push({ text: label.slice(at), hit: false })
+	return segments.map(({ text, hit }) => (hit ? h.mark.attrs(sx(styles.mark)) : h.span).children(text))
 }
 
 const Input = Html.ref("CommandMenu.input", "input")
