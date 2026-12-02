@@ -49,6 +49,9 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"segmented-control": ["Segmented Control", "A compact row of exclusive choices with a sliding indicator.", "src/SegmentedControl.ts"],
 		kbd: ["Kbd", "Keyboard keys and shortcuts such as ⌘K.", "src/Kbd.ts"],
 		badge: ["Badge", "A short label in neutral or toned soft, outline and solid styles.", "src/Badge.ts"],
+		avatar: ["Avatar", "A person's picture or initials on their own color, an agent's mark, and a presence dot, in five sizes.", "src/Avatar.ts"],
+		"avatar-group": ["Avatar Group", "Overlapping faces with a +3 that opens everyone, for reviewers, editors and members.", "src/Avatar.ts"],
+		skeleton: ["Skeleton", "Placeholder shapes that match the layout they stand in for, with one sweep of light that respects reduced motion.", "src/Skeleton.ts"],
 		progress: ["Progress", "How far a task has got, as a bar or a ring, with a label and its value, or a sweep while the amount is unknown.", "src/Progress.ts"],
 	},
 	Overlays: {
