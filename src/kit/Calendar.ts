@@ -185,8 +185,21 @@ const CalendarAgent = Agent.contract({
 
 const line = { borderWidth: 1, borderStyle: "solid", borderColor: color.line } as const
 
+// A calendar narrower than this shows dots on its days and lists the month's records under the grid,
+// since a day is too narrow for a title.
+const NARROW = "@container calendar (max-width: 520px)"
+
 const styles = stylex.create({
-	root: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, padding: space.lg, gap: space.md },
+	root: {
+		display: "flex",
+		flexDirection: "column",
+		flexGrow: 1,
+		minHeight: 0,
+		padding: space.lg,
+		gap: space.md,
+		containerType: "inline-size",
+		containerName: "calendar",
+	},
 	head: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md },
 	title: { margin: 0, marginInlineEnd: "auto", fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg },
 	navGroup: { display: "inline-flex", alignItems: "center", gap: space.xxs },
@@ -232,7 +245,7 @@ const styles = stylex.create({
 	},
 	day: {
 		...line,
-		height: 96,
+		height: { default: 96, [NARROW]: 52 },
 		padding: space.xs,
 		verticalAlign: "top",
 		backgroundColor: color.panel,
@@ -256,7 +269,16 @@ const styles = stylex.create({
 		color: color.muted,
 	},
 	today: { backgroundColor: color.fg, color: color.accentFg, fontWeight: 600 },
-	chips: { display: "flex", flexDirection: "column", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
+	chips: { display: { default: "flex", [NARROW]: "none" }, flexDirection: "column", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
+	// on a narrow calendar a day shows a dot per record (up to three); the agenda below names them
+	dots: { display: { default: "none", [NARROW]: "flex" }, flexWrap: "wrap", gap: 3, paddingInline: space.xxs },
+	dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.accent },
+	agenda: { display: { default: "none", [NARROW]: "grid" }, gap: space.md, margin: 0, padding: 0, listStyle: "none" },
+	agendaDay: { display: "grid", gap: space.xs },
+	agendaDate: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted },
+	agendaToday: { color: color.fg },
+	agendaList: { display: "flex" },
+	agendaChip: { height: 32, lineHeight: "32px", paddingInline: space.md, fontSize: font.sm },
 	chip: {
 		display: "flex",
 		alignItems: "center",
@@ -287,6 +309,7 @@ const styles = stylex.create({
 	chipTitle: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// on a phone a day is too narrow for glyphs: the title alone
 	chipMark: { display: { default: "inline-flex", "@media (max-width: 560px)": "none" }, flexShrink: 0, alignItems: "center" },
+	agendaMark: { display: "inline-flex", flexShrink: 0, alignItems: "center" },
 })
 
 /** A month of days with each record on its date, and links to the months around it. */
@@ -331,13 +354,13 @@ export const Calendar = Html.component({
 		const marks = chipFields(props, date)
 		const tipFields = visibleFields(props.fields, viewOf(props.view, "calendar")).filter((f) => f.key !== date.key)
 		// the fields' glyphs lead and the title takes the rest, so a narrow day still reads the title
-		const chipBody = (item: Item) => [
+		const chipBody = (item: Item, mark: typeof styles.chipMark = styles.chipMark) => [
 			...marks
 				.filter((f) => !isEmpty(item.values[f.key]) || f.error !== undefined)
 				.map((f) =>
 					h.span
 						.key(f.key)
-						.attrs({ "aria-hidden": "true", ...sx(styles.chipMark) })
+						.attrs({ "aria-hidden": "true", ...sx(mark) })
 						.children(ValueView(h, { property: f, value: item.values[f.key], compact: true, locale: props.locale })),
 				),
 			h.span.attrs(sx(styles.chipTitle)).children(item.title === "" ? "Unnamed record" : item.title),
@@ -356,6 +379,17 @@ export const Calendar = Html.component({
 		)
 		const weekday = (style: "short" | "long") => new Intl.DateTimeFormat(props.locale, { weekday: style, timeZone: "UTC" })
 		const dayLabel = new Intl.DateTimeFormat(props.locale, { dateStyle: "full", timeZone: "UTC" })
+		const chip = (item: Item, agenda: boolean) =>
+			item.href === undefined
+				? h.button
+						.attrs({ type: "button", title: tip(item), "aria-label": titleOf(item), ...sx(styles.chip, agenda && styles.agendaChip) })
+						.on("click", CalendarMessage.ActivatedRecord({ item: item.id }))
+						.children(...chipBody(item, agenda ? styles.agendaMark : styles.chipMark))
+				: h.a
+						.attrs({ href: item.href, title: tip(item), "aria-label": titleOf(item), ...sx(styles.chip, agenda && styles.agendaChip) })
+						.children(...chipBody(item, agenda ? styles.agendaMark : styles.chipMark))
+		const agendaDays = weeks.flat().filter((day) => day.startsWith(month) && (days.get(day)?.length ?? 0) > 0)
+		const agendaLabel = new Intl.DateTimeFormat(props.locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
 		const titleId = h.id("calendar-title")
 		const arrow = (glyph: string) => h.span.attrs({ "aria-hidden": "true", ...sx(styles.arrow) }).children(glyph)
 		const nav =
@@ -435,28 +469,30 @@ export const Calendar = Html.component({
 											})
 											.children(String(d.getUTCDate())),
 										records.length > 0 &&
-											h.ul.attrs(sx(styles.chips)).children(
-												...records.map((item) =>
-													h.li
-														.key(item.id)
-														.children(
-															item.href === undefined
-																? h.button
-																		.attrs({ type: "button", title: tip(item), "aria-label": titleOf(item), ...sx(styles.chip) })
-																		.on("click", CalendarMessage.ActivatedRecord({ item: item.id }))
-																		.children(...chipBody(item))
-																: h.a
-																		.attrs({ href: item.href, title: tip(item), "aria-label": titleOf(item), ...sx(styles.chip) })
-																		.children(...chipBody(item)),
-														),
-												),
-											),
+											h.ul.attrs(sx(styles.chips)).children(...records.map((item) => h.li.key(item.id).children(chip(item, false)))),
+										records.length > 0 &&
+											h.span
+												.attrs({ "aria-hidden": "true", ...sx(styles.dots) })
+												.children(...records.slice(0, 3).map((item) => h.span.key(item.id).attrs(sx(styles.dot)))),
 									)
 							}),
 						),
 					),
 				),
 			),
+			agendaDays.length > 0 &&
+				h.ol.attrs({ "aria-label": `${title} agenda`, ...sx(styles.agenda) }).children(
+					...agendaDays.map((day) =>
+						h.li.key(day).attrs(sx(styles.agendaDay)).children(
+							h.h3
+								.attrs(sx(styles.agendaDate, day === today && styles.agendaToday))
+								.children(h.time.attrs({ datetime: day }).children(agendaLabel.format(new Date(`${day}T00:00:00Z`)))),
+							h.ul
+								.attrs(sx(styles.chips, styles.agendaList))
+								.children(...(days.get(day) ?? []).map((item) => h.li.key(item.id).children(chip(item, true)))),
+						),
+					),
+				),
 		)
 	},
 })
