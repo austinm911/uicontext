@@ -14,6 +14,7 @@ import { VoiceInput } from "../../../../chat/VoiceInput.ts"
 import { Dialog, DialogHeader } from "../../../../Dialog.ts"
 import { Rating } from "../../../../domain/Chat.ts"
 import { Composer, ComposerFile } from "../../../../kit/Composer.ts"
+import { SidebarButton } from "../../../../kit/AppShell.ts"
 import { ConversationViewport } from "../../../../kit/ConversationViewport.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { type MessageAction, type ThreadMessage, ThreadView } from "../../../../kit/Thread.ts"
@@ -231,6 +232,8 @@ const ChatPageProps = Schema.Struct({
 	nextId: Schema.String,
 	/** the share dialog is open; the app owns it, so the sidebar's Share can open it too */
 	sharing: Schema.Boolean,
+	/** the app shell's sidebar: on a phone the header's first button opens it */
+	sidebarId: Schema.optional(Schema.String),
 })
 type ChatPageProps = typeof ChatPageProps.Type
 
@@ -614,6 +617,7 @@ export const ChatPageNoDeps = Html.component({
 		const title = conversation?.title ?? (fresh ? "New chat" : "")
 		return h.div.attrs(sx(styles.page)).children(
 			h.header.attrs(sx(styles.bar)).children(
+				h.props.sidebarId !== undefined && SidebarButton(h, { sidebarId: h.props.sidebarId, label: "Show chats" }),
 				h.h1.attrs(sx(styles.title)).children(title),
 				!empty && conversation !== undefined && Button(h, { emphasis: "ghost", size: "sm" })
 					.attrs({ "aria-label": "Share chat", title: "Share" })

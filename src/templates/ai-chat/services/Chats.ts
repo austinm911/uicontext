@@ -6,7 +6,8 @@ import { roundTrip, SampleLatency } from "../../shared/sample.ts"
 import {
 	type ChatList, type ChatNode, ChatNotFound, ChatRefused, type ChatSettings, type Conversation, pathOf, type ReplyChunk, ROOT, titleFrom,
 } from "../domain/Chat.ts"
-import { answerFor, chunksFor, defaultSettings, models, projects, seedConversations, transcriptAt } from "./seed.ts"
+import { answerTo } from "./answers.ts"
+import { chunksFor, defaultSettings, models, projects, seedConversations, transcriptAt } from "./seed.ts"
 
 // Every read and write the chat app makes goes through this service: the chats and their messages,
 // the answers as they stream, sharing, ratings and settings. Queries and Commands capture it; no page
@@ -101,7 +102,7 @@ export class Chats extends Context.Service<Chats, {
 					const question = chat.nodes.find((n) => n.id === request.reply.parent)
 					const variant = chat.nodes.filter((n) => n.parent === request.reply.parent).length
 					const model = models.find((m) => m.id === request.model)
-					const answer = answerFor(question?.body ?? "", (question?.attachments ?? []).some((a) => a.type?.startsWith("image/") === true), variant)
+					const answer = answerTo(question?.body ?? "", (question?.attachments ?? []).some((a) => a.type?.startsWith("image/") === true), variant)
 					const chunks = chunksFor(answer, model, question?.body ?? "")
 					const written = yield* Ref.make({ body: "", thinking: "", seconds: 0, steps: [] as ReadonlyArray<NonNullable<ChatNode["steps"]>[number]>, done: false })
 					return Stream.fromIterable(chunks).pipe(

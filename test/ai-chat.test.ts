@@ -8,7 +8,8 @@ import { speakable } from "../src/chat/ReadAloud.ts"
 import { contextShare, costTier, estimateTokens, formatTokens, priceText } from "../src/domain/Chat.ts"
 import { pathOf, siblingOf, titleFrom, type ChatNode } from "../src/templates/ai-chat/domain/Chat.ts"
 import { Chats } from "../src/templates/ai-chat/services/Chats.ts"
-import { chunksFor, models, topicOf } from "../src/templates/ai-chat/services/seed.ts"
+import { answerTo, kindOf } from "../src/templates/ai-chat/services/answers.ts"
+import { chunksFor, models } from "../src/templates/ai-chat/services/seed.ts"
 import { SampleLatency } from "../src/templates/shared/sample.ts"
 
 // The AI chat pieces' rules: token and price words, the sidebar's date groups and search, the
@@ -106,16 +107,68 @@ describe("conversation versions", () => {
 	})
 })
 
+describe("sample answers match the question", () => {
+	it("maps prompts to the kind of answer they need", () => {
+		const cases: ReadonlyArray<readonly [string, string]> = [
+			["Compare Postgres and SQLite for a desktop app, with a table and a code sample", "compare"],
+			["React vs Vue for a small dashboard?", "compare"],
+			["Write a retry helper in TypeScript", "code"],
+			["A function that slugifies titles", "code"],
+			["SQL window function for running totals", "code"],
+			["Plan a product launch for a mobile app in six weeks", "plan"],
+			["Onboarding checklist for new hires", "plan"],
+			["Rewrite standup notes for the exec update", "write"],
+			["Draft an email to Dana about the export fix", "write"],
+			["Explain CRDTs to a new engineer", "explain"],
+			["Why is my pod stuck in CrashLoopBackOff?", "debug"],
+			["My build fails with a TypeError", "debug"],
+			["Summarize the vendor contract", "summarize"],
+			["Names for an internal deploy bot", "ideas"],
+			["Lisbon trip: three days, no car", "plan"],
+			["Quarterly estimated taxes, sole proprietor", "clarify"],
+			["Write the full guide to deploying this", "long"],
+			["Give me the 500-line table of calling codes", "huge-code"],
+		]
+		expect(cases.map(([prompt]) => [prompt, kindOf(prompt)])).toEqual(cases)
+		expect(kindOf("anything", true)).toBe("image")
+	})
+
+	it("answers a comparison with a table, its recommendation, and the code it asked for", () => {
+		const answer = answerTo("Compare Postgres and SQLite for a desktop app, with a table and a code sample", false, 0)
+		expect(answer.text).toContain("| | Postgres | SQLite |")
+		expect(answer.text).toContain("For a desktop app, **SQLite**")
+		expect(answer.text).toContain("```ts")
+		expect(answer.text).not.toContain("withRetry")
+	})
+
+	it("gives code for code, steps for a plan, prose for writing, a list for ideas", () => {
+		expect(answerTo("Write a retry helper in TypeScript", false, 0).text).toContain("withRetry")
+		expect(answerTo("Write a function to parse csv rows", false, 0).text).toMatch(/export const parseCsvRows/u)
+		expect(answerTo("Plan a team offsite in 4 weeks", false, 0).text).toMatch(/Week 4/u)
+		expect(answerTo("Draft an email to Dana about the export fix", false, 0).text).toContain("Hi Dana,")
+		expect(answerTo("Names for an internal deploy bot", false, 0).text).toMatch(/^Some names for an internal deploy bot:/u)
+	})
+
+	it("restates a request it can't place and asks one question, never an unrelated answer", () => {
+		const answer = answerTo("Quarterly estimated taxes, sole proprietor", false, 0)
+		expect(answer.text).toContain("“Quarterly estimated taxes, sole proprietor”")
+		expect(answer.text.match(/\?/gu)?.length).toBe(1)
+		expect(answer.text).not.toMatch(/```|\|/u)
+	})
+
+	it("writes a different version for Try again", () => {
+		expect(answerTo("Write a retry helper in TypeScript", false, 1).text).not.toBe(answerTo("Write a retry helper in TypeScript", false, 0).text)
+	})
+})
+
 describe("sample Chats service", () => {
 	const run = <A, E>(effect: Effect.Effect<A, E, Chats>) =>
 		Effect.runPromise(effect.pipe(Effect.provide(Chats.sample), Effect.provide(Layer.succeed(SampleLatency, 0))))
 
-	it("answers by topic, with reasoning only from a reasoning model", () => {
-		expect(topicOf("compare postgres vs sqlite", false)).toBe("compare")
-		expect(topicOf("anything", true)).toBe("image")
-		const quick = chunksFor({ text: "Hi", reasoning: "think", topic: "general" }, models.find((m) => m.id === "quill-4-mini"), "x")
+	it("thinks only with a reasoning model", () => {
+		const quick = chunksFor({ text: "Hi", reasoning: "think", kind: "clarify" }, models.find((m) => m.id === "quill-4-mini"), "x")
 		expect(quick.some((c) => c._tag === "Thinking")).toBe(false)
-		const careful = chunksFor({ text: "Hi", reasoning: "think", topic: "general" }, models.find((m) => m.id === "quill-4"), "x")
+		const careful = chunksFor({ text: "Hi", reasoning: "think", kind: "clarify" }, models.find((m) => m.id === "quill-4"), "x")
 		expect(careful[0]?._tag).toBe("Thinking")
 	})
 

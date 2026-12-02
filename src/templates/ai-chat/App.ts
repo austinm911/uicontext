@@ -68,6 +68,9 @@ const AiChatModel = Schema.Struct({
 })
 type AiChatModel = typeof AiChatModel.Type
 
+/** the sidebar's id: the chat's header opens it on a phone */
+const SIDEBAR = "ai-chat-sidebar"
+
 const FollowLinks = followLinks("AiChat/FollowLinks", AiChatRoute, (href) => AiChatMessage.FollowedLink({ href }))
 const push = (route: AiChatRoute) => Router.push(AiChatRoute, route).pipe(Command.asNoop)
 
@@ -146,7 +149,7 @@ export const AiChatNoDeps = Html.component({
 				children: [
 					h.div.attrs(sx(styles.shell)).onMount(TrackWidth({ at: 640 }).pipe(Mount.map((wide) => AiChatMessage.ChangedWidth({ phone: !wide })))).children(
 						AppShell(h, {
-							props: { label: "Chats", agentId: "ai-chat-shell", sidebarWidth: 272 },
+							props: { label: "Chats", agentId: "ai-chat-shell", sidebarWidth: 272, headerToggle: true, sidebarId: SIDEBAR },
 							onEmit: () => undefined,
 							slots: {
 								sidebarHeader: h.a.attrs({ href: homeHref, ...sx(styles.brand) }).children(
@@ -164,7 +167,7 @@ export const AiChatNoDeps = Html.component({
 									? h.div.attrs(sx(frame.page)).children(h.p.children("This page doesn't exist."), h.a.attrs({ href: homeHref }).children("Start a new chat"))
 									: ChatPage(h, {
 										key: chat,
-										props: { id: chat, fresh: route._tag === "Home", now, nextId: `${freshId(model.fresh + 1)}-summary`, sharing: model.sharing === chat },
+										props: { id: chat, fresh: route._tag === "Home", now, sidebarId: SIDEBAR, nextId: `${freshId(model.fresh + 1)}-summary`, sharing: model.sharing === chat },
 										onEmit: {
 											RequestedShare: () => AiChatMessage.RequestedShareChat(),
 											RequestedCloseShare: () => AiChatMessage.RequestedCloseShareChat(),

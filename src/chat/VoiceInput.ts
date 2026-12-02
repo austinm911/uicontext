@@ -99,7 +99,13 @@ const Listen = Mount.makeStream("VoiceInput.Listen", { args: { finish: Schema.Bo
 			offer({ _tag: "Failed", reason: "unavailable" })
 			return
 		}
-		const state = { finish: initial.finish, frame: 0, ticker: 0 as ReturnType<typeof setInterval> | 0 }
+		const state = { finish: initial.finish, frame: 0, ticker: 0 as ReturnType<typeof setInterval> | 0, recorder: undefined as MediaRecorder | undefined }
+		// heard from the start: a finish asked for while the browser still starts the mic isn't missed
+		yield* Stream.runForEach(changes, ({ finish }) => Effect.sync(() => {
+			if (!finish || state.finish) return
+			state.finish = true
+			if (state.recorder !== undefined && state.recorder.state !== "inactive") state.recorder.stop()
+		})).pipe(Effect.forkScoped)
 		const session = yield* Effect.acquireRelease(
 			Effect.tryPromise({ try: () => media.getUserMedia({ audio: true }), catch: (error) => error }).pipe(
 				Effect.map((stream) => {
@@ -143,6 +149,7 @@ const Listen = Mount.makeStream("VoiceInput.Listen", { args: { finish: Schema.Bo
 						if (state.finish) offer({ _tag: "Recorded", audio: new Blob(chunks, { type: recorder.mimeType }), seconds: seconds() })
 					})
 					recorder.start(1000)
+					state.recorder = recorder
 					offer({ _tag: "Started" })
 					return { stream, recorder, audio }
 				}),
@@ -159,12 +166,7 @@ const Listen = Mount.makeStream("VoiceInput.Listen", { args: { finish: Schema.Bo
 				void session.value.audio.close()
 			}),
 		)
-		if (session._tag === "None") return
-		yield* Stream.runForEach(changes, ({ finish }) => Effect.sync(() => {
-			if (!finish || state.finish) return
-			state.finish = true
-			if (session.value.recorder.state !== "inactive") session.value.recorder.stop()
-		})).pipe(Effect.forkScoped)
+		if (session._tag === "Some" && state.finish && session.value.recorder.state !== "inactive") session.value.recorder.stop()
 	})))
 
 const toMessage = (heard: Heard) => {
@@ -312,7 +314,12 @@ export const VoiceInput = Html.component({
 			if (!listening($.model.phase)) return $.model
 			// a short press keeps listening until Send; a held one sends as it ends
 			if ($.model.mode === "pending") return $.model.phase === "listening" ? $.evolve({ mode: "toggle" }).run(HtmlCommand.focus(SendButton, silent)) : $.evolve({ mode: "toggle" })
-			if ($.model.mode === "hold") return $.evolve({ phase: "finishing" })
+			if ($.model.mode === "hold") {
+				// let go before the mic started: nothing was said, so nothing records
+				return $.model.phase === "starting"
+					? $.evolve({ phase: "idle", swallowClick: true }).emit(VoiceInputEvents.Cancelled())
+					: $.evolve({ phase: "finishing" })
+			}
 			return $.model
 		},
 		ClickedMic: ($) => {
