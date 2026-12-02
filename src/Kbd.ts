@@ -138,6 +138,8 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 	},
 	md: { minWidth: 20, height: 20, fontSize: font.xs },
+	// on a filled surface (inside a solid button): the ink of what it sits on, a faint outline
+	inherit: { borderColor: "color-mix(in srgb, currentColor 30%, transparent)", backgroundColor: "transparent", boxShadow: "none", color: "inherit" },
 	sm: { minWidth: 16, height: 16, paddingInline: 3, fontSize: 10 },
 	sr: {
 		position: "absolute",
@@ -154,6 +156,8 @@ const styles = stylex.create({
 
 export interface KbdOptions {
 	readonly size?: "sm" | "md"
+	/** "inherit" takes the color of what it sits on, for a keycap inside a button */
+	readonly tone?: "default" | "inherit"
 	/** ⌘ ⌥ ⇧ on a Mac, Ctrl Alt Shift elsewhere; true by default */
 	readonly mac?: boolean
 	readonly style?: Style
@@ -167,7 +171,7 @@ export const Kbd = <M>(h: Html.H<M>, keys: string | ReadonlyArray<string>, optio
 		.children(
 			h.span.attrs(sx(styles.sr)).children(caps.map((key) => key.spoken).join(" ")),
 			...caps.map((key, index) =>
-				h.kbd.key(`${index}`).attrs({ "aria-hidden": "true", ...sx(styles.cap, styles[size]) }).children(key.cap),
+				h.kbd.key(`${index}`).attrs({ "aria-hidden": "true", ...sx(styles.cap, styles[size], options.tone === "inherit" && styles.inherit) }).children(key.cap),
 			),
 		)
 }
