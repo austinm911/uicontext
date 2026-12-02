@@ -61,7 +61,7 @@ export const TeamChannel = Html.component({
 			Channel(h, {
 				key: "triage",
 				// Ada last read Scout's question: what came after it is marked New
-				props: { label: "#triage", messages, me: ada.id, lastRead: "c4", now, timeZone: "UTC", typing: [ben] },
+				props: { label: "#triage", messages, me: ada.id, lastRead: "c4", now, timeZone: "UTC", typing: [ben], can: ["react", "reply", "edit"] },
 				onEmit: {
 					RequestedReaction: ({ message, emoji, on }) => Message.ReactedChannel({ message, emoji, on }),
 					RequestedDismiss: ({ message }) => Message.DismissedChannelMessage({ message }),

@@ -101,7 +101,8 @@ const ChannelModel = Schema.Struct({
 type ChannelModel = typeof ChannelModel.Type
 
 const EditBox = Html.ref("Channel.editBox", "textarea")
-const EditedRow = Html.ref("Channel.editedRow", "li")
+/** each message's Edit button: focus returns to it when an edit closes (a part, so the ref is the Channel's) */
+const EditButton = Html.ref("Channel.editButton", "button")
 const silent = () => Component.noop
 
 export const ChannelMessages = UiSchema.TaggedEnum({
@@ -645,13 +646,15 @@ const ChannelActions = Html.component({
 			const body = editing.draft.trim()
 			// an empty message isn't an edit: keep the box open, Save stays off
 			if (body === "") return $.model
-			const closed = $.evolve({ editing: null }).run(HtmlCommand.focus(EditedRow, silent))
+			const closed = $.evolve({ editing: null }).run(HtmlCommand.focus(EditButton.at(editing.message), silent))
 			return body === find($.props, editing.message)?.body.trim()
 				? closed
 				: closed.emit(ChannelEvents.RequestedEdit({ message: editing.message, body }))
 		},
 		CancelledEdit: ($) =>
-			$.model.editing === null ? $.model : $.evolve({ editing: null }).run(HtmlCommand.focus(EditedRow, silent)),
+			$.model.editing === null
+				? $.model
+				: $.evolve({ editing: null }).run(HtmlCommand.focus(EditButton.at($.model.editing.message), silent)),
 		ClickedReaction: ($, { message, emoji, on }) =>
 			!canReact($.props) || find($.props, message) === undefined
 				? $.model
@@ -671,7 +674,8 @@ const ChannelActions = Html.component({
 		picker: model.picker,
 		editing: model.editing,
 		returnTo: model.returnTo,
-		edit: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedEdit({ message }))),
+		edit: p.part("button", (button, message: string) =>
+			button.ref(EditButton.at(message)).on("click", ChannelMessages.ClickedEdit({ message }))),
 		editBox: p.part("textarea", (textarea) =>
 			textarea
 				.ref(EditBox)
@@ -743,7 +747,7 @@ const messageRow = <M>(
 			"aria-label": `${m.actor.name}, ${time}${m.ephemeral === true ? ", only visible to you" : ""}`,
 			...sx(styles.row, grouped.first && styles.first, m.ephemeral === true && styles.ephemeral, styles.rowFocus, stylex.defaultMarker()),
 		})
-	return (m.id === (channel.editing?.message ?? channel.returnTo) ? row.ref(EditedRow) : row)
+	return row
 		.children(
 			h.div.attrs(sx(styles.gutter)).children(
 				grouped.first
