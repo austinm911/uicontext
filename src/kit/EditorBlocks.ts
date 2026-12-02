@@ -68,6 +68,8 @@ export const blockStyles = stylex.create({
 	h3: { fontSize: editor.h3, fontWeight: 600, lineHeight: 1.3, marginTop: "0.6em", letterSpacing: "-0.01em" },
 	first: { marginTop: 0 },
 	listItem: { paddingInlineStart: editor.marker },
+	// the ul or ol around a run of list blocks in the read-only view: lays its items out as the page does
+	listGroup: { display: "flex", flexDirection: "column", gap: editor.gap, margin: 0, padding: 0, listStyleType: "none" },
 	list: {
 		"::before": {
 			position: "absolute",
@@ -461,78 +463,105 @@ export const BlocksView = <M>(
 ) => {
 	const numbers = numbering(options.blocks)
 	const hidden = hiddenBlocks(options.blocks)
-	return h.div.attrs({ "aria-label": options.label, ...sx(blockStyles.doc, options.compact === true && blockStyles.compact, options.style) }).children(
-		...options.blocks.map((block, index) => {
-			const attrs = { "data-block": block.id, ...sx(...blockStyle(block, index === 0, hidden.has(block.id))) }
-			switch (block.type) {
-				case "divider":
-					return h.div.attrs(attrs).children(h.hr.attrs(sx(blockStyles.rule)))
-				case "embed": {
-					const e = block.embed
-					if (e === undefined) return h.div.attrs(attrs)
-					const href = e.href === undefined ? undefined : safeHref(e.href)
-					const inner = [
-						h.span.attrs(sx(blockStyles.embedKind)).children(e.kind),
-						h.span.attrs(sx(blockStyles.embedTitle)).children(e.title),
-						e.detail !== undefined && h.span.attrs(sx(blockStyles.embedDetail)).children(e.detail),
-					]
-					return h.div
-						.attrs(attrs)
-						.children(href === undefined ? h.span.attrs(sx(blockStyles.embed)).children(...inner) : h.a.attrs({ href, ...sx(blockStyles.embed) }).children(...inner))
-				}
-				case "database": {
-					const e = block.embed
-					return h.div.attrs(attrs).children(
-						h.div
-							.attrs(sx(blockStyles.databaseCard))
-							.children(
-								h.span.attrs(sx(blockStyles.embedKind)).children("Database"),
-								h.span.attrs(sx(blockStyles.databaseTitle)).children(e?.title ?? "Untitled database"),
-							),
-					)
-				}
-				case "todo":
-					return h.div.attrs(attrs).children(
-						h.span
-							.attrs(sx(...markerStyle(block)))
-							.children(
-								h.input
-									.attrs({ type: "checkbox", "aria-label": "Done", ...sx(blockStyles.check) })
-									.checked(block.checked === true)
-									.disabled(true),
-							),
-						contentView(h, block),
-					)
-				case "toggle":
-					return h.div.attrs(attrs).children(
-						h.span
-							.attrs(sx(...markerStyle(block)))
-							.children(
-								h.span
-									.attrs({ "aria-hidden": "true", ...sx(blockStyles.toggleButton, block.collapsed !== true && blockStyles.toggleOpen) })
-									.children("▶"),
-							),
-						contentView(h, block),
-					)
-				case "callout":
-					return h.div
-						.attrs(attrs)
-						.children(h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.calloutIcon) }).children("💡"), contentView(h, block))
-				case "code":
-					return h.pre
-						.attrs({ ...attrs, "data-language": block.language })
-						.children(
-							block.language !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.codeLabel) }).children(block.language),
-							h.code.attrs(sx(...textStyle(block))).children(block.content.map((i) => i.text).join("")),
-						)
-				case "numbered":
-					return h.div.attrs({ ...attrs, "data-number": String(numbers.get(block.id) ?? 1) }).children(contentView(h, block))
-				default: {
-					const tag = blockTag(block)
-					const el = tag === "h2" ? h.h2 : tag === "h3" ? h.h3 : tag === "h4" ? h.h4 : tag === "blockquote" ? h.blockquote : tag === "p" ? h.p : h.div
-					return el.attrs(attrs).children(contentView(h, block))
-				}
+	const view = (block: Block, index: number) => {
+		const attrs = { "data-block": block.id, ...sx(...blockStyle(block, index === 0, hidden.has(block.id))) }
+		switch (block.type) {
+			case "divider":
+				return h.div.attrs(attrs).children(h.hr.attrs(sx(blockStyles.rule)))
+			case "embed": {
+				const e = block.embed
+				if (e === undefined) return h.div.attrs(attrs)
+				const href = e.href === undefined ? undefined : safeHref(e.href)
+				const inner = [
+					h.span.attrs(sx(blockStyles.embedKind)).children(e.kind),
+					h.span.attrs(sx(blockStyles.embedTitle)).children(e.title),
+					e.detail !== undefined && h.span.attrs(sx(blockStyles.embedDetail)).children(e.detail),
+				]
+				return h.div
+					.attrs(attrs)
+					.children(href === undefined ? h.span.attrs(sx(blockStyles.embed)).children(...inner) : h.a.attrs({ href, ...sx(blockStyles.embed) }).children(...inner))
 			}
-		}),
-	)
+			case "database": {
+				const e = block.embed
+				return h.div.attrs(attrs).children(
+					h.div
+						.attrs(sx(blockStyles.databaseCard))
+						.children(
+							h.span.attrs(sx(blockStyles.embedKind)).children("Database"),
+							h.span.attrs(sx(blockStyles.databaseTitle)).children(e?.title ?? "Untitled database"),
+						),
+				)
+			}
+			case "todo":
+				return h.div.attrs(attrs).children(
+					h.span
+						.attrs(sx(...markerStyle(block)))
+						.children(
+							h.input
+								.attrs({ type: "checkbox", "aria-label": "Done", ...sx(blockStyles.check) })
+								.checked(block.checked === true)
+								.disabled(true),
+						),
+					contentView(h, block),
+				)
+			case "toggle":
+				return h.div.attrs(attrs).children(
+					h.span
+						.attrs(sx(...markerStyle(block)))
+						.children(
+							h.span
+								.attrs({ "aria-hidden": "true", ...sx(blockStyles.toggleButton, block.collapsed !== true && blockStyles.toggleOpen) })
+								.children("▶"),
+						),
+					contentView(h, block),
+				)
+			case "callout":
+				return h.div
+					.attrs(attrs)
+					.children(h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.calloutIcon) }).children("💡"), contentView(h, block))
+			case "code":
+				return h.pre
+					.attrs({ ...attrs, "data-language": block.language })
+					.children(
+						block.language !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.codeLabel) }).children(block.language),
+						h.code.attrs(sx(...textStyle(block))).children(block.content.map((i) => i.text).join("")),
+					)
+			case "bulleted":
+				return h.li.attrs(attrs).children(contentView(h, block))
+			case "numbered":
+				return h.li.attrs({ ...attrs, "data-number": String(numbers.get(block.id) ?? 1) }).children(contentView(h, block))
+			default: {
+				const tag = blockTag(block)
+				const el = tag === "h2" ? h.h2 : tag === "h3" ? h.h3 : tag === "h4" ? h.h4 : tag === "blockquote" ? h.blockquote : tag === "p" ? h.p : h.div
+				return el.attrs(attrs).children(contentView(h, block))
+			}
+		}
+	}
+	// a run of bulleted or numbered blocks is one list, its deeper items included: they keep their
+	// indent and markers from the block styles, so the list adds no space and no marker of its own
+	const children = []
+	for (let index = 0; index < options.blocks.length; ) {
+		const block = options.blocks[index]!
+		if (block.type !== "bulleted" && block.type !== "numbered") {
+			children.push(view(block, index))
+			index += 1
+			continue
+		}
+		const start = index
+		while (index < options.blocks.length && options.blocks[index]!.type === block.type) index += 1
+		const run = options.blocks.slice(start, index)
+		const list = block.type === "numbered" ? h.ol : h.ul
+		children.push(
+			list
+				.attrs(sx(blockStyles.listGroup, run.every((b) => hidden.has(b.id)) && blockStyles.hidden))
+				.children(...run.map((b, i) => view(b, start + i))),
+		)
+	}
+	return h.div
+		.attrs({
+			role: options.label === undefined ? undefined : "group",
+			"aria-label": options.label,
+			...sx(blockStyles.doc, options.compact === true && blockStyles.compact, options.style),
+		})
+		.children(...children)
 }

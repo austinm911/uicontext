@@ -678,7 +678,7 @@ export const Comments = Html.component({
 									)
 							: h.div.children(
 									bodyView(comment.body),
-									comment.streaming === true && h.span.attrs({ "aria-label": "still writing", ...sx(styles.caret) }),
+									comment.streaming === true && h.span.attrs({ role: "img", "aria-label": "still writing", ...sx(styles.caret) }),
 								),
 						comment.streaming === true &&
 							h.button

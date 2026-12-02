@@ -40,6 +40,7 @@ export const layout = stylex.create({
 		fontSize: font.xs,
 		fontWeight: 500,
 		color: color.faint,
+		marginBlock: 0,
 	},
 	navItem: {
 		display: "flex",
@@ -136,7 +137,7 @@ export const NavSection = <M, C extends View.Children<M>>(
 ) =>
 	h.div
 		.attrs(sx(layout.navSection))
-		.children(options.title !== undefined && h.div.attrs(sx(layout.navTitle)).children(options.title), options.children)
+		.children(options.title !== undefined && h.h2.attrs(sx(layout.navTitle)).children(options.title), options.children)
 
 /** A page: its header bar, then its body. */
 export const Page = <M, H extends View.Children<M>, B extends View.Children<M>>(

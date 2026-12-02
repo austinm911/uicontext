@@ -357,7 +357,7 @@ export const Activity = Html.component({
 												entry.from !== undefined &&
 													entry.from !== null &&
 													entry.to !== undefined &&
-													h.span.attrs({ "aria-label": "to", ...sx(styles.arrow) }).children("→"),
+													h.span.attrs({ role: "img", "aria-label": "to", ...sx(styles.arrow) }).children("→"),
 												entry.to !== undefined && entry.to !== null && valueView(entry.to),
 												dot(),
 												h.time

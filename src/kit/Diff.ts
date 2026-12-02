@@ -412,7 +412,7 @@ export const InlineDiff = <M>(h: Html.H<M>, options: {
 	readonly label?: string
 }) =>
 	h.div
-		.attrs({ "aria-label": options.label ?? "Changes", ...sx(styles.inline) })
+		.attrs({ role: "group", "aria-label": options.label ?? "Changes", ...sx(styles.inline) })
 		.children(...wordsView(h, diffWords(options.before, options.after)))
 
 // The missing final newline is worth a note only when it is the difference: when one side ends
@@ -752,8 +752,8 @@ export const Diff = Html.component({
 				h.span
 					.attrs(sx(styles.counts))
 					.children(
-						h.span.attrs({ "aria-label": `${added} added`, ...sx(styles.plus) }).children(`+${added}`),
-						h.span.attrs({ "aria-label": `${removed} removed`, ...sx(styles.minus) }).children(`−${removed}`),
+						h.span.attrs({ role: "img", "aria-label": `${added} added`, ...sx(styles.plus) }).children(`+${added}`),
+						h.span.attrs({ role: "img", "aria-label": `${removed} removed`, ...sx(styles.minus) }).children(`−${removed}`),
 					),
 				p.stale === true && h.span.attrs(sx(styles.minus)).children("No longer current"),
 				h.span.attrs(sx(styles.spacer)),

@@ -288,7 +288,7 @@ export const PullRequestCard = Html.component({
 							p.repository ?? "",
 							p.head !== undefined && p.repository !== undefined && " · ",
 							p.head !== undefined && h.code.attrs(sx(styles.branch)).children(p.head),
-							p.head !== undefined && p.base !== undefined && h.span.attrs({ "aria-label": "into" }).children(" → "),
+							p.head !== undefined && p.base !== undefined && h.span.attrs({ role: "img", "aria-label": "into" }).children(" → "),
 							p.base !== undefined && h.code.attrs(sx(styles.branch)).children(p.base),
 						),
 				),
@@ -301,8 +301,8 @@ export const PullRequestCard = Html.component({
 				h.ul.attrs(sx(styles.facts)).children(
 					p.diff !== undefined &&
 						h.li.attrs(sx(styles.fact)).children(
-							h.span.attrs({ "aria-label": `${p.diff.additions} lines added`, ...sx(styles.add) }).children(`+${p.diff.additions}`),
-							h.span.attrs({ "aria-label": `${p.diff.deletions} lines removed`, ...sx(styles.del) }).children(`−${p.diff.deletions}`),
+							h.span.attrs({ role: "img", "aria-label": `${p.diff.additions} lines added`, ...sx(styles.add) }).children(`+${p.diff.additions}`),
+							h.span.attrs({ role: "img", "aria-label": `${p.diff.deletions} lines removed`, ...sx(styles.del) }).children(`−${p.diff.deletions}`),
 							`in ${p.diff.files} ${p.diff.files === 1 ? "file" : "files"}`,
 						),
 					p.review !== undefined &&

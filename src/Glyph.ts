@@ -209,7 +209,7 @@ export const Avatar = <M>(
 		rules.push(`background:light-dark(hsl(${hue} 70% 93%), hsl(${hue} 30% 22%));color:light-dark(hsl(${hue} 45% 30%), hsl(${hue} 70% 82%))`)
 	}
 	return h.span
-		.attrs({ title: who.name, class: sx(styles.avatar, agent && styles.agentTile).class, style: rules.join(";") })
+		.attrs({ role: "img", "aria-label": who.name, title: who.name, class: sx(styles.avatar, agent && styles.agentTile).class, style: rules.join(";") })
 		.children(
 			who.image !== undefined
 				? h.img.attrs({ src: who.image, alt: "", width: String(size), height: String(size), ...sx(styles.image) })

@@ -468,6 +468,8 @@ export const Inbox = Html.component({
 					case "u":
 						return !canRead(props) ? $.model : $.emit(InboxEvents.RequestedRead({ items: [row.id], read: !row.read }))
 					case "s":
+						// on a snoozed row the key wakes it, as its Wake button does
+						if (snoozed(row, props.now)) return $.emit(InboxEvents.RequestedSnooze({ item: row.id, until: null }))
 						return (props.snoozeChoices ?? []).length === 0 ? $.model : $.evolve({ snoozing: row.id })
 					default:
 						return $.model
@@ -605,7 +607,8 @@ export const Inbox = Html.component({
 								.children(item.read ? "●" : "○"),
 							isSnoozed
 								? h.button
-										.attrs({ type: "button", tabindex: "-1", title: "Wake now", ...sx(styles.tool) })
+										// a snoozed row's way back, so Tab reaches it (the tools show on focus) as well as s
+										.attrs({ type: "button", title: "Wake now (s)", ...sx(styles.tool) })
 										.on("click", InboxMessage.ClickedUnsnooze({ item: item.id }))
 										.children("Wake")
 								: (props.snoozeChoices ?? []).length > 0 &&

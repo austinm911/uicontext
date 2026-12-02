@@ -66,6 +66,15 @@ describe("Inbox", () => {
 		s.emitted(InboxEvents.RequestedSnooze({ item: "n3", until: null }))
 	})
 
+	it("wakes a snoozed row with s, as its Wake button does", () => {
+		const s = Story.start(Inbox, props())
+		s.send(InboxMessage.ChoseView({ view: "snoozed" }))
+		s.send(InboxMessage.FocusedItem({ item: "n3" }))
+		s.send(InboxMessage.PressedKey({ key: "s" }))
+		s.emitted(InboxEvents.RequestedSnooze({ item: "n3", until: null }))
+		expect(s.model.snoozing).toBeNull()
+	})
+
 	it("marks everything read at once", () => {
 		const s = Story.start(Inbox, props())
 		s.send(InboxMessage.ClickedMarkAllRead())

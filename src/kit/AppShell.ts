@@ -512,7 +512,7 @@ export const AppShellComponent = Html.component({
 			.children(
 				h.div.attrs(sx(styles.inner)).children(
 					h.div.attrs(sx(styles.rail, model.collapsed && styles.railShown)).children(toggle()),
-					h.div
+					h.aside
 						.attrs({
 							id: sidebarId,
 							"aria-label": label,
