@@ -127,4 +127,28 @@ export const blocks = {
 		files: auth,
 		uses: ["glyph", "button"],
 	},
+	"workspace-setup": {
+		title: "Workspace setup",
+		description: "Name and address, what it’s for, and who to invite, in three short steps.",
+		category: "onboarding",
+		source: "src/blocks/saas/WorkspaceSetup.ts",
+		files: auth,
+		uses: ["form-controls", "radio-group", "button"],
+	},
+	"welcome-checklist": {
+		title: "Welcome checklist",
+		description: "The first screen of an empty workspace: the steps that make it useful, and how far along it is.",
+		category: "onboarding",
+		source: "src/blocks/saas/WelcomeChecklist.ts",
+		files: [],
+		uses: ["button"],
+	},
+	"tour-hint": {
+		title: "Product tour",
+		description: "One hint at a time beside the control it explains, docked to the bottom on a phone.",
+		category: "onboarding",
+		source: "src/blocks/saas/TourHint.ts",
+		files: [],
+		uses: ["popover", "button"],
+	},
 } as const

@@ -23,6 +23,9 @@ const previews = {
 	"two-factor-challenge": Component.lazy("TwoFactorChallengePreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.TwoFactorChallengePreview)),
 	"verify-email": Component.lazy("VerifyEmailPreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.VerifyEmailPreview)),
 	"accept-invite": Component.lazy("AcceptInvitePreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.AcceptInvitePreview)),
+	"workspace-setup": Component.lazy("WorkspaceSetupPreview", () => import("./block-previews/saas/Onboarding.ts").then((m) => m.WorkspaceSetupPreview)),
+	"welcome-checklist": Component.lazy("WelcomeChecklistPreview", () => import("./block-previews/saas/Onboarding.ts").then((m) => m.WelcomeChecklistPreview)),
+	"tour-hint": Component.lazy("TourHintPreview", () => import("./block-previews/saas/Onboarding.ts").then((m) => m.TourHintPreview)),
 } as const satisfies Record<BlockSlug, unknown>
 
 export const preloadBlockDemo = (slug: BlockSlug): Promise<void> => previews[slug].preload()

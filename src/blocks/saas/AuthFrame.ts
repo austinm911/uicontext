@@ -38,13 +38,16 @@ export const authStyles = stylex.create({
 	screen: {
 		containerType: "inline-size",
 		boxSizing: "border-box",
-		display: "grid",
+		display: "flex",
+		flexDirection: "column",
 		minHeight: "100%",
 		inlineSize: "100%",
 		backgroundColor: color.app,
 		color: color.fg,
 		fontFamily: font.sans,
 	},
+	// a container can't query itself, so the grid is the screen's child
+	layout: { display: "grid", flexGrow: 1, minHeight: "100%" },
 	split: {
 		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 880px)": "minmax(0, 1fr) minmax(0, 1fr)" },
 	},
@@ -172,10 +175,27 @@ export const authStyles = stylex.create({
 		padding: 48,
 		margin: space.md,
 		borderRadius: radius.xl,
-		backgroundColor: color.fg,
-		color: color.panel,
+		// dark in both themes, with a faint grid and a glow, so the words sit on something
+		backgroundColor: "#141416",
+		backgroundImage: "radial-gradient(60% 50% at 85% 10%, rgb(255 255 255 / 0.10), transparent 70%), linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px)",
+		backgroundSize: "auto, 32px 32px, 32px 32px",
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: "rgb(255 255 255 / 0.08)",
+		color: "#fafafa",
 		overflow: "hidden",
 		position: "relative",
+	},
+	asideTile: {
+		display: "grid",
+		placeItems: "center",
+		width: 28,
+		height: 28,
+		borderRadius: radius.md,
+		backgroundColor: "#fafafa",
+		color: "#141416",
+		fontSize: font.base,
+		fontWeight: 700,
 	},
 	asideMark: { display: "inline-flex", alignItems: "center", gap: space.md, fontSize: font.lg, fontWeight: 600 },
 	asidePicture: { flexGrow: 1, display: "grid", alignContent: "center" },
@@ -207,7 +227,7 @@ export const LegalLine = <M>(h: Html.H<M>, legal: LegalLinks) =>
 /** The quote panel of a split screen. */
 const TestimonialPanel = <M>(h: Html.H<M>, brand: Brand, testimonial: Testimonial) =>
 	h.aside.attrs({ "aria-label": "What customers say", ...sx(authStyles.aside) }).children(
-		h.div.attrs(sx(authStyles.asideMark)).children(Mark(h, brand.letter ?? brand.name.slice(0, 1).toUpperCase(), 28), brand.name),
+		h.div.attrs(sx(authStyles.asideMark)).children(h.span.attrs({ "aria-hidden": "true", ...sx(authStyles.asideTile) }).children(brand.letter ?? brand.name.slice(0, 1).toUpperCase()), brand.name),
 		h.figure.attrs(sx(authStyles.quote)).children(
 			h.blockquote.attrs(sx(authStyles.quoteText)).children(`“${testimonial.quote}”`),
 			h.figcaption.attrs(sx(authStyles.quoteWho)).children(
@@ -235,14 +255,16 @@ export interface AuthFrameOptions<M, C extends View.Children<M>> {
 /** A sign-in screen: the mark, the card and the legal line, centered; split when there's a testimonial. */
 export const AuthFrame = <M, C extends View.Children<M>>(h: Html.H<M>, options: AuthFrameOptions<M, C>) => {
 	const split = options.testimonial !== undefined
-	return h.main.attrs(sx(authStyles.screen, split && authStyles.split, options.style)).children(
-		h.div.attrs(sx(authStyles.column)).children(
-			BrandMark(h, options.brand),
-			h.div.attrs(sx(authStyles.card, authStyles.cardBare, options.wide === true && authStyles.wide)).children(options.children),
-			options.footer,
-			options.legal !== undefined && LegalLine(h, options.legal),
+	return h.main.attrs(sx(authStyles.screen, options.style)).children(
+		h.div.attrs(sx(authStyles.layout, split && authStyles.split)).children(
+			h.div.attrs(sx(authStyles.column)).children(
+				BrandMark(h, options.brand),
+				h.div.attrs(sx(authStyles.card, authStyles.cardBare, options.wide === true && authStyles.wide)).children(options.children),
+				options.footer,
+				options.legal !== undefined && LegalLine(h, options.legal),
+			),
+			options.testimonial !== undefined && TestimonialPanel(h, options.brand, options.testimonial),
 		),
-		options.testimonial !== undefined && TestimonialPanel(h, options.brand, options.testimonial),
 	)
 }
 

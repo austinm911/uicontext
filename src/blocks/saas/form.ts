@@ -54,6 +54,12 @@ export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(
  */
 export const FocusById = Command.make("saas/FocusById", { args: { id: Schema.String } }, ({ id }) =>
 	Effect.sync(() => {
-		if (typeof document !== "undefined") document.getElementById(id)?.focus()
+		if (typeof document === "undefined") return
+		const element = document.getElementById(id)
+		// a group (radios) takes focus on its tab stop, not on its frame
+		const target = element?.matches("button, input, select, textarea, [tabindex]") === true
+			? element
+			: element?.querySelector<HTMLElement>('[tabindex="0"], input:not([type=hidden]), button')
+		target?.focus()
 	}).pipe(Effect.as(Component.noop)),
 )
