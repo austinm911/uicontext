@@ -59,6 +59,7 @@ const App = Html.component({
 					RequestedEdit: ({ key, value }) => key === "stage" && typeof value === "string"
 						? Message.Edited({ stage: value }) : undefined,
 					RequestedAction: () => undefined,
+					RequestedOpen: () => undefined,
 				},
 			})],
 		}),
