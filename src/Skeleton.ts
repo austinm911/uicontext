@@ -1,0 +1,120 @@
+import type { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { type Style, sx } from "./Sx.ts"
+import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+
+// Skeleton: grey shapes in the place of content that's loading. Build one from the real layout: the
+// same container, the same gaps, a text line for each line of text at its font size, a circle for an
+// avatar, a block for an image. When the content arrives nothing moves.
+//
+//   SkeletonGroup(h, { label: "Loading issues" }).children(
+//     Skeleton(h, { shape: "circle", style: styles.avatar }),
+//     Skeleton(h, { text: "base", lines: 2 }),
+//   )
+//
+// A text line is one line box tall at its font size, with the bar where the letters would be, so a
+// line of skeleton and a line of text take the same height. One sweep of light runs across every
+// shape on the page together; with reduced motion the shapes breathe in place instead.
+
+const sweep = stylex.keyframes({ from: { backgroundPosition: "100vw 0" }, to: { backgroundPosition: "-100vw 0" } })
+const breathe = stylex.keyframes({ "0%": { opacity: 1 }, "50%": { opacity: 0.5 }, "100%": { opacity: 1 } })
+const appear = stylex.keyframes({ from: { opacity: 0 } })
+
+const shine = `light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.06))`
+
+const styles = stylex.create({
+	shape: {
+		display: "block",
+		flexShrink: 0,
+		boxSizing: "border-box",
+		backgroundColor: color.selected,
+		// one band of light, fixed to the viewport so every shape catches it at the same moment
+		backgroundImage: {
+			default: `linear-gradient(90deg, transparent 0, ${shine} 50%, transparent 100%)`,
+			"@media (prefers-reduced-motion: reduce)": "none",
+		},
+		backgroundSize: "50vw 100%",
+		backgroundRepeat: "no-repeat",
+		backgroundAttachment: "fixed",
+		animationName: { default: sweep, "@media (prefers-reduced-motion: reduce)": breathe },
+		animationDuration: { default: "1.6s", "@media (prefers-reduced-motion: reduce)": "2s" },
+		animationTimingFunction: "ease-in-out",
+		animationIterationCount: "infinite",
+		userSelect: "none",
+	},
+	rect: { inlineSize: "100%", blockSize: 96, borderRadius: radius.md },
+	circle: { inlineSize: 32, blockSize: 32, borderRadius: radius.full },
+	// a bar where the letters sit, centred in a line box of the same font size and line height
+	text: { inlineSize: "100%", blockSize: "0.72em", marginBlock: "calc((1lh - 0.72em) / 2)", borderRadius: radius.sm },
+	xs: { fontSize: font.xs, lineHeight: 1.4 },
+	sm: { fontSize: font.sm, lineHeight: 1.4 },
+	base: { fontSize: font.base, lineHeight: 1.5 },
+	lg: { fontSize: font.lg, lineHeight: 1.4 },
+	xl: { fontSize: font.xl, lineHeight: 1.3 },
+	xxl: { fontSize: font.xxl, lineHeight: 1.2 },
+	lines: { display: "grid", minInlineSize: 0, inlineSize: "100%" },
+	// the last line of a paragraph stops short, so the block reads as text and not a grid
+	last: { inlineSize: "62%" },
+	// waits a beat before it shows, so a fast load never flashes grey
+	delayed: {
+		animationName: appear,
+		animationDuration: motion.slow,
+		animationDelay: "300ms",
+		animationFillMode: "both",
+	},
+	block: { display: "grid", gap: space.md, minInlineSize: 0 },
+	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
+})
+
+export type SkeletonText = "xs" | "sm" | "base" | "lg" | "xl" | "xxl"
+
+export interface SkeletonOptions {
+	/**
+	 * `text` for a line of text (pass `text` for its size), `circle` for an avatar or an icon, `rect`
+	 * for an image, a chart or a field. `text` when `text` or `lines` is given, `rect` otherwise.
+	 */
+	readonly shape?: "text" | "circle" | "rect"
+	/** The font size of the text it stands in for, so the line is as tall as the text will be; `base` by default. */
+	readonly text?: SkeletonText
+	/** Lines of a paragraph, the last one shorter; 1 by default. */
+	readonly lines?: number
+	/**
+	 * StyleX styles for the size the real content takes: `{ inlineSize: 120 }` for a short title,
+	 * `{ inlineSize: 40, blockSize: 40 }` for a larger avatar, an aspect ratio for an image.
+	 */
+	readonly style?: Style
+}
+
+/** One placeholder shape. Put shapes in a `SkeletonGroup`, which tells assistive technology what's loading. */
+export const Skeleton = <M>(h: Html.H<M>, options: SkeletonOptions = {}) => {
+	const shape = options.shape ?? (options.text !== undefined || options.lines !== undefined ? "text" : "rect")
+	if (shape !== "text") return h.span.attrs({ "aria-hidden": "true", ...sx(styles.shape, styles[shape], options.style) })
+	const size = styles[options.text ?? "base"]
+	const lines = Math.max(1, Math.floor(options.lines ?? 1))
+	if (lines === 1) return h.span.attrs({ "aria-hidden": "true", ...sx(styles.shape, size, styles.text, options.style) })
+	return h.span.attrs({ "aria-hidden": "true", ...sx(styles.lines, size, options.style) }).children(
+		Array.from({ length: lines }, (_, i) => h.span.key(String(i)).attrs(sx(styles.shape, styles.text, i === lines - 1 && styles.last))),
+	)
+}
+
+export interface SkeletonGroupOptions {
+	/** What's loading, read once to a screen reader: "Loading issues". */
+	readonly label: string
+	/**
+	 * Wait 300 ms before showing, so a load that finishes quickly shows nothing at all; true by default.
+	 * Turn it off when the placeholder is the first paint of a page.
+	 */
+	readonly delay?: boolean
+	/** StyleX styles for the group's box; it adds none of its own, so the shapes sit in your layout. */
+	readonly style?: Style
+}
+
+/**
+ * Wraps a loading placeholder: one busy status for assistive technology, and the short delay that
+ * stops a flash. Add the shapes with `.children(...)`, laid out as the real content will be.
+ */
+export const SkeletonGroup = <M>(h: Html.H<M>, options: SkeletonGroupOptions) =>
+	h.div.attrs({ role: "status", "aria-busy": "true", ...sx(styles.block, options.delay !== false && styles.delayed, options.style) }).forward((group) =>
+		group.children(h.span.attrs(sx(styles.hidden)).children(options.label)),
+	)
+
