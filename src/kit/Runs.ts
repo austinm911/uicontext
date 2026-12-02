@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
+import { Menu } from "../Menu.ts"
 import { sx } from "../Sx.ts"
 import { color, font, radius, space } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
@@ -31,7 +32,7 @@ import { isLive, RunStatus } from "../domain/Run.ts"
 
 export { RunStatus }
 
-export const RunAction = Schema.Literals(["replay", "replayFromStart", "stop", "delete"])
+export const RunAction = Schema.Literals(["replay", "replayFromStart", "replayFromStep", "stop", "delete"])
 export type RunAction = typeof RunAction.Type
 
 export const RunSummary = Schema.Struct({
@@ -101,8 +102,29 @@ const Pending = Schema.NullOr(
 		action: Schema.Literals(["replay", "delete"]),
 		from: Schema.Literals(["failed", "start"]),
 		ids: Schema.Array(Schema.String),
+		/** a replay from this step, rather than from the failed step or the start */
+		step: Schema.optionalKey(Schema.String),
 	}),
 )
+
+/** Which runs the history shows: every run, or those with one kind of outcome. */
+export const RunFilter = Schema.Literals(["all", "failed", "succeeded", "active", "other"])
+export type RunFilter = typeof RunFilter.Type
+const filterOf = (run: RunSummary): Exclude<RunFilter, "all"> =>
+	run.status === "failed" || run.status === "refused"
+		? "failed"
+		: run.status === "succeeded"
+			? "succeeded"
+			: live(run.status)
+				? "active"
+				: "other"
+const filterWords: Record<RunFilter, string> = {
+	all: "All",
+	failed: "Failed",
+	succeeded: "Succeeded",
+	active: "In progress",
+	other: "Stopped or skipped",
+}
 
 const styles = stylex.create({
 	wrap: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0, containerType: "inline-size" },
@@ -200,6 +222,43 @@ const styles = stylex.create({
 		color: color.muted,
 	},
 	check: { width: 16, height: 16, margin: 0, accentColor: color.accent },
+	filters: { display: "flex", flexWrap: "wrap", gap: space.xs },
+	filter: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.xs,
+		height: { default: 26, "@media (pointer: coarse)": 40 },
+		paddingInline: space.md,
+		borderRadius: radius.full,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: color.muted,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		fontWeight: 500,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	filterOn: { backgroundColor: { default: color.fg, ":hover": color.fg }, borderColor: color.fg, color: color.accentFg },
+	filterCount: { fontVariantNumeric: "tabular-nums", opacity: 0.75 },
+	more: { display: "flex", justifyContent: "center", paddingBlock: space.sm },
+	problems: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
+	problem: {
+		display: "flex",
+		flexDirection: "column",
+		gap: space.sm,
+		padding: space.md,
+		borderRadius: radius.md,
+		borderInlineStartWidth: 3,
+		borderInlineStartStyle: "solid",
+		borderInlineStartColor: color.danger,
+		backgroundColor: `color-mix(in srgb, ${color.danger} 6%, ${color.panel})`,
+		fontSize: font.sm,
+	},
+	problemTitle: { fontWeight: 600 },
+	problemActions: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	detail: { display: "flex", flexDirection: "column", gap: space.lg, color: color.fg, fontSize: font.base },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 	h: { margin: 0, flexGrow: 1, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
@@ -256,12 +315,16 @@ export const RunHistoryProps = Schema.Struct({
 	notice: Schema.optional(Schema.NullOr(Notice)),
 	/** what an empty history says, with a hint at what to do next */
 	empty: Schema.optional(Schema.Struct({ title: Schema.String, hint: Schema.optional(Schema.String) })),
+	/** older runs exist beyond these: shows "Load older runs" */
+	more: Schema.optional(Schema.Boolean),
+	/** older runs are loading */
+	loadingMore: Schema.optional(Schema.Boolean),
 	/** the id agents know this list by; `runs:<label>` by default */
 	agentId: Schema.optional(Schema.String),
 })
 export type RunHistoryProps = typeof RunHistoryProps.Type
 
-const RunHistoryModel = Schema.Struct({ checked: Schema.Array(Schema.String), confirming: Pending })
+const RunHistoryModel = Schema.Struct({ checked: Schema.Array(Schema.String), confirming: Pending, filter: RunFilter })
 type RunHistoryModel = typeof RunHistoryModel.Type
 
 const RunHistoryMessage = UiSchema.TaggedEnum({
@@ -275,6 +338,8 @@ const RunHistoryMessage = UiSchema.TaggedEnum({
 	ClickedDeleteChecked: {},
 	ClickedCancelConfirm: {},
 	ConfirmedAction: {},
+	ClickedFilter: { filter: RunFilter },
+	ClickedMore: {},
 })
 
 export const RunHistoryEvents = UiSchema.TaggedEnum({
@@ -286,6 +351,8 @@ export const RunHistoryEvents = UiSchema.TaggedEnum({
 	RequestedStop: { id: Schema.String },
 	/** delete these runs, after the person confirmed */
 	RequestedDelete: { ids: Schema.Array(Schema.String) },
+	/** load the runs older than these */
+	RequestedMore: {},
 })
 
 const find = (props: RunHistoryProps, id: string) => props.runs.find((r) => r.id === id)
@@ -399,14 +466,17 @@ export const RunHistory = Html.component({
 	message: RunHistoryMessage,
 	events: RunHistoryEvents,
 }).make({
-	init: () => ({ checked: [], confirming: null }),
+	init: () => ({ checked: [], confirming: null, filter: "all" }),
 	subscriptions: ($) => [RunHistoryAgent($)],
 	update: {
 		ClickedRun: ($, { id }) =>
 			find($.props, id) === undefined ? $.model : $.emit(RunHistoryEvents.RequestedOpen({ id })),
 		ToggledRun: ($, { id, checked }) =>
 			$.evolve({ checked: (c) => (checked ? [...c.filter((x) => x !== id), id] : c.filter((x) => x !== id)) }),
-		ToggledAll: ($, { checked }) => $.evolve({ checked: checked ? $.props.runs.map((r) => r.id) : [] }),
+		ToggledAll: ($, { checked }) =>
+			$.evolve({
+				checked: checked ? $.props.runs.filter((r) => $.model.filter === "all" || filterOf(r) === $.model.filter).map((r) => r.id) : [],
+			}),
 		ClickedReplay: ($, { id, from }) => {
 			const run = find($.props, id)
 			const next = run === undefined ? { emit: null, confirm: null } : replay($, [run], from)
@@ -441,6 +511,8 @@ export const RunHistory = Html.component({
 			return ids.length === 0 ? $.model : $.evolve({ confirming: { action: "delete", from: "failed", ids } })
 		},
 		ClickedCancelConfirm: ($) => $.evolve({ confirming: null }),
+		ClickedFilter: ($, { filter }) => $.evolve({ filter, checked: [] }),
+		ClickedMore: ($) => ($.props.more === true && $.props.loadingMore !== true ? $.emit(RunHistoryEvents.RequestedMore()) : $.model),
 		ConfirmedAction: ($) => {
 			const pending = $.model.confirming
 			if (pending === null) return $.model
@@ -467,8 +539,13 @@ export const RunHistory = Html.component({
 						: { hint: p.empty.hint }),
 			})
 		}
+		const counts = { all: p.runs.length, failed: 0, succeeded: 0, active: 0, other: 0 }
+		for (const run of p.runs) counts[filterOf(run)]++
+		const kinds = (["failed", "succeeded", "active", "other"] as const).filter((f) => counts[f] > 0)
+		const filter = model.filter !== "all" && counts[model.filter] === 0 ? "all" : model.filter
+		const shown = filter === "all" ? p.runs : p.runs.filter((r) => filterOf(r) === filter)
 		const groups: Array<{ readonly name: string | undefined; readonly runs: Array<RunSummary> }> = []
-		for (const run of p.runs) {
+		for (const run of shown) {
 			const existing = groups.find((g) => g.name === run.group)
 			if (existing !== undefined) existing.runs.push(run)
 			else groups.push({ name: run.group, runs: [run] })
@@ -478,7 +555,7 @@ export const RunHistory = Html.component({
 		const showDuration = !hidden.includes("duration")
 		const showCost = !hidden.includes("cost")
 		const columnCount = 4 + Number(selectable) + Number(showTrigger) + Number(showDuration) + Number(showCost)
-		const allChecked = p.runs.length > 0 && p.runs.every((r) => model.checked.includes(r.id))
+		const allChecked = shown.length > 0 && shown.every((r) => model.checked.includes(r.id))
 		const confirming = model.confirming
 		const confirmRuns = confirming === null ? [] : p.runs.filter((r) => confirming.ids.includes(r.id))
 		const row = (run: RunSummary) => {
@@ -576,6 +653,16 @@ export const RunHistory = Html.component({
 							.children("Clear"),
 					),
 			),
+			kinds.length > 1 &&
+				h.div.key("filters").attrs({ role: "group", "aria-label": "Show runs", ...sx(styles.filters) }).children(
+					...(["all", ...kinds] as const).map((f) =>
+						h.button
+							.key(f)
+							.attrs({ type: "button", "aria-pressed": filter === f ? "true" : "false", ...sx(styles.filter, filter === f && styles.filterOn) })
+							.on("click", RunHistoryMessage.ClickedFilter({ filter: f }))
+							.children(filterWords[f], h.span.attrs(sx(styles.filterCount)).children(new Intl.NumberFormat(p.locale).format(counts[f]))),
+					),
+				),
 			h.div.key("table").attrs(sx(styles.scroll)).children(
 				h.table.attrs(sx(styles.table)).children(
 					h.caption.children(VisuallyHidden(h, p.label)),
@@ -611,6 +698,13 @@ export const RunHistory = Html.component({
 					),
 				),
 			),
+			p.more === true &&
+				h.div.key("more").attrs(sx(styles.more)).children(
+					Button(h, { size: "sm", emphasis: "ghost" })
+						.disabled(p.loadingMore === true)
+						.on("click", RunHistoryMessage.ClickedMore())
+						.children(p.loadingMore === true ? "Loading…" : "Load older runs"),
+				),
 			ConfirmDialog(h, {
 				open: confirming !== null,
 				title:
@@ -647,6 +741,8 @@ export const RunStep = Schema.Struct({
 	/** already formatted, often JSON */
 	input: Schema.optional(Schema.String),
 	output: Schema.optional(Schema.String),
+	/** what would fix a failed step, as a button: "Reconnect the account", "Open the step" */
+	fix: Schema.optional(Schema.Struct({ label: Schema.String })),
 })
 export type RunStep = typeof RunStep.Type
 
@@ -671,6 +767,8 @@ type RunDetailModel = typeof RunDetailModel.Type
 
 const RunDetailMessage = UiSchema.TaggedEnum({
 	ClickedReplay: { from: Schema.Literals(["failed", "start"]) },
+	PickedReplayFrom: { step: Schema.String },
+	ClickedFix: { step: Schema.String },
 	ClickedStop: {},
 	ClickedCancelConfirm: {},
 	ConfirmedReplay: {},
@@ -679,9 +777,16 @@ const RunDetailMessage = UiSchema.TaggedEnum({
 export const RunDetailEvents = UiSchema.TaggedEnum({
 	/** run this run again, from its failed step or from the start, after the person confirmed */
 	RequestedReplay: { ids: Schema.Array(Schema.String), from: Schema.Literals(["failed", "start"]) },
+	/** run it again from this step, reusing what the steps before it returned */
+	RequestedReplayFromStep: { id: Schema.String, step: Schema.String },
+	/** the person asked for a failed step's fix: open its setup, reconnect its account */
+	RequestedFix: { id: Schema.String, step: Schema.String },
 	/** stop the run while it's in progress */
 	RequestedStop: { id: Schema.String },
 })
+
+const canReplayFromStep = (run: RunSummary, steps: ReadonlyArray<RunStep>, step: string) =>
+	!live(run.status) && run.can.includes("replayFromStep") && steps.some((s) => s.id === step)
 
 const stepWords: Record<RunStatus, string> = {
 	queued: "queued",
@@ -754,6 +859,18 @@ const RunDetailAgent = Agent.contract({
 					? undefined
 					: `This run can't be replayed from ${msg.from === "failed" ? "the failed step" : "the start"}.`,
 		},
+		PickedReplayFrom: {
+			description: "Replay this run from a step by id, reusing what the steps before it returned",
+			enabled: (_m, p) => !live(p.run.status) && p.run.can.includes("replayFromStep"),
+			check: (_m, p, msg: { readonly step: string }) =>
+				canReplayFromStep(p.run, p.steps, msg.step) ? undefined : `This run can't be replayed from ${msg.step}.`,
+		},
+		ClickedFix: {
+			description: "Open the fix for a failed step by id",
+			enabled: (_m, p) => p.steps.some((s) => s.fix !== undefined),
+			check: (_m, p, msg: { readonly step: string }) =>
+				p.steps.find((s) => s.id === msg.step)?.fix === undefined ? `${msg.step} has no fix to open.` : undefined,
+		},
 		ClickedStop: { description: "Stop this run", enabled: (_m, p) => canStop(p.run) },
 		ConfirmedReplay: {
 			description: "Confirm the replay waiting for confirmation. Name it as your target.",
@@ -782,13 +899,23 @@ export const RunDetail = Html.component({
 				? $.evolve({ confirming: { action: "replay", from, ids: [run.id] } })
 				: $.emit(RunDetailEvents.RequestedReplay({ ids: [run.id], from }))
 		},
+		PickedReplayFrom: ($, { step }) => {
+			const run = $.props.run
+			if (!canReplayFromStep(run, $.props.steps, step)) return $.model
+			return run.sideEffects === true
+				? $.evolve({ confirming: { action: "replay", from: "failed", ids: [run.id], step } })
+				: $.emit(RunDetailEvents.RequestedReplayFromStep({ id: run.id, step }))
+		},
+		ClickedFix: ($, { step }) =>
+			$.props.steps.find((s) => s.id === step)?.fix === undefined ? $.model : $.emit(RunDetailEvents.RequestedFix({ id: $.props.run.id, step })),
 		ClickedStop: ($) =>
 			canStop($.props.run) ? $.emit(RunDetailEvents.RequestedStop({ id: $.props.run.id })) : $.model,
 		ClickedCancelConfirm: ($) => $.evolve({ confirming: null }),
 		ConfirmedReplay: ($) => {
 			const pending = $.model.confirming
-			return pending === null
-				? $.model
+			if (pending === null) return $.model
+			return pending.step !== undefined
+				? $.evolve({ confirming: null }).emit(RunDetailEvents.RequestedReplayFromStep({ id: $.props.run.id, step: pending.step }))
 				: $.evolve({ confirming: null }).emit(RunDetailEvents.RequestedReplay({ ids: pending.ids, from: pending.from }))
 		},
 	},
@@ -805,6 +932,7 @@ export const RunDetail = Html.component({
 			...(run.version === undefined ? [] : [["Version", run.version] as const]),
 		]
 		const reasons = steps.filter((s) => s.reasonHref !== undefined && s.reason !== undefined)
+		const failed = steps.filter((s) => (s.status === "failed" || s.status === "refused") && (s.fix !== undefined || s.reason !== undefined) && s.reasonHref === undefined)
 		return h.article.attrs({ "aria-label": `Run: ${run.title}`, ...sx(styles.detail) }).children(
 			h.header.attrs(sx(styles.head)).children(
 				h.h2.attrs(sx(styles.h)).children(run.title),
@@ -819,6 +947,27 @@ export const RunDetail = Html.component({
 					Button(h, { size: "sm", emphasis: "ghost" })
 						.on("click", RunDetailMessage.ClickedReplay({ from: "start" }))
 						.children("Replay from start"),
+				!live(run.status) &&
+					run.can.includes("replayFromStep") &&
+					steps.length > 1 &&
+					Menu(h, {
+						key: "replay-from",
+						props: {
+							label: "Replay from a step",
+							size: "sm",
+							emphasis: "ghost",
+							align: "end",
+							entries: [
+								{ _tag: "Label", label: "Run again from" },
+								...steps.map((s, i) => ({ _tag: "Item" as const, value: s.id, label: `${i + 1}. ${s.title}` })),
+							],
+						},
+						onEmit: {
+							Picked: ({ value }) => RunDetailMessage.PickedReplayFrom({ step: value }),
+							Toggled: () => undefined,
+							PickedRadio: () => undefined,
+						},
+					}),
 			),
 			run.reason !== undefined &&
 				NoticeView(h, { tone: run.status === "failed" ? "danger" : "neutral", text: run.reason }),
@@ -843,6 +992,25 @@ export const RunDetail = Html.component({
 							: Empty(h, { title: "No steps", hint: "This run ended before it did anything." })
 						: Steps(h, { steps: steps.map((s) => toStep(s, locale)), label: "Steps" }),
 				),
+			failed.length > 0 &&
+				h.ul.attrs({ "aria-label": "Steps to fix", ...sx(styles.problems) }).children(
+					...failed.map((s) =>
+						h.li.key(s.id).attrs(sx(styles.problem)).children(
+							h.span.attrs(sx(styles.problemTitle)).children(`${steps.indexOf(s) + 1}. ${s.title}`),
+							s.reason !== undefined && h.span.children(s.reason),
+							(s.fix !== undefined || canReplayFromStep(run, steps, s.id)) &&
+								h.div.attrs(sx(styles.problemActions)).children(
+									s.fix !== undefined &&
+										Button(h, { size: "sm", tone: "primary" }).on("click", RunDetailMessage.ClickedFix({ step: s.id })).children(s.fix.label),
+									canReplayFromStep(run, steps, s.id) &&
+										Button(h, { size: "sm" })
+											.attrs({ "aria-label": `Replay from ${s.title}` })
+											.on("click", RunDetailMessage.PickedReplayFrom({ step: s.id }))
+											.children("Replay from here"),
+								),
+						),
+					),
+				),
 			reasons.length > 0 &&
 				h.ul
 					.attrs({ "aria-label": "Why steps didn't run", ...sx(styles.reasons) })
@@ -858,8 +1026,11 @@ export const RunDetail = Html.component({
 					),
 			ConfirmDialog(h, {
 				open: model.confirming !== null,
-				title: "Replay this run?",
-				description: `${run.title}. Replaying repeats what it did, including messages sent and records written.`,
+				title: model.confirming?.step === undefined ? "Replay this run?" : `Replay from ${steps.find((s) => s.id === model.confirming?.step)?.title ?? "this step"}?`,
+				description:
+					model.confirming?.step === undefined
+						? `${run.title}. Replaying repeats what it did, including messages sent and records written.`
+						: `${run.title}. The steps before it keep their results; this step and the ones after it run again, including messages sent and records written.`,
 				confirmLabel: "Replay",
 				onCancel: RunDetailMessage.ClickedCancelConfirm(),
 				onConfirm: RunDetailMessage.ConfirmedReplay(),

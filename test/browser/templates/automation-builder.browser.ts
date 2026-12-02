@@ -1,50 +1,82 @@
 import { Layer } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
-import { userEvent } from "vitest/browser"
+import { page, userEvent } from "vitest/browser"
 import { AutomationBuilder } from "../../../src/templates/automation-builder/App.ts"
 import { WorkflowRoute } from "../../../src/templates/automation-builder/routes.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
 // The workflow builder as a whole app on its in-memory Router: the list, a workflow's editor and
-// its run history each render, a test run opens its run, and a replay adds one.
+// its run history; adding a step through the catalog, mapping data into it and testing it; the
+// publish dialog listing what needs setup; a failed run's fix; and a replay.
 
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (route?: WorkflowRoute) => {
-	const mounted = mount(AutomationBuilder, route === undefined ? {} : { route }, { width: 1280, height: 760, layer: Layer.succeed(SampleLatency, 0) })
+const start = (route?: WorkflowRoute, width = 1280) => {
+	const mounted = mount(AutomationBuilder, route === undefined ? {} : { route }, { width, height: 820, layer: Layer.succeed(SampleLatency, 0) })
 	dispose = mounted.dispose
 	return mounted.root
 }
 const text = (root: HTMLElement) => root.textContent ?? ""
+const lead = WorkflowRoute.Workflow({ params: { id: "lead-intake" } })
 
 describe("workflow builder template", () => {
 	it("lists the workflows and opens one's editor and run history", async () => {
 		const root = start()
-		await until(() => text(root).includes("Weekly pipeline digest") && text(root).includes("Churn alert"), "the workflows load")
+		await until(() => text(root).includes("Weekly pipeline digest") && text(root).includes("1 need setup"), "the workflows load")
 		await userEvent.click(await find(root, 'ul[aria-label="Workflows"] a[href="/workflows/lead-intake"]'))
-		await until(() => text(root).includes("Fall back to the work email"), "the editor and its assistant show")
-		expect(text(root)).toContain("Create contact")
+		await until(() => text(root).includes("Split by company size"), "the editor shows")
+		expect(text(root)).toContain("Only continue if Email exists")
 		await userEvent.click(await find(root, 'nav[aria-label="Workflow"] a[href="/workflows/lead-intake/runs"]'))
-		await until(() => text(root).includes("The example input doesn’t have an email"), "the run history shows")
+		await until(() => text(root).includes("the sign-in expired"), "the run history shows the failed run")
 	})
 
-	it("tests the workflow and opens the new run", async () => {
-		const root = start(WorkflowRoute.Workflow({ params: { id: "pipeline-digest" } }))
-		await until(() => text(root).includes("Weekly pipeline digest") && text(root).includes("Every week"), "the editor loads")
-		await userEvent.click(await find(root, 'button[aria-label="Test workflow"]'))
-		await until(() => text(root).includes("Run history") && (root.querySelector('nav[aria-label="Workflow"] [aria-current="page"]')?.textContent ?? "").includes("Run history"), "the run opens")
-		expect(text(root)).toContain("Test")
+	it("adds a step from the catalog, maps data into it and tests it", async () => {
+		const root = start(lead)
+		await until(() => root.querySelector('button[aria-label^="Add a step after 2."]') !== null, "the editor loads")
+		await userEvent.click(await find(root, 'button[aria-label^="Add a step after 2."]'))
+		const search = page.getByRole("combobox", { name: "Search apps" })
+		await expect.element(search).toHaveFocus()
+		await userEvent.keyboard("send dir{Enter}")
+		await until(() => text(root).includes("3. Send direct message"), "the step takes the event")
+		await userEvent.click(page.getByRole("button", { name: "Insert data into Person" }))
+		await userEvent.keyboard("work{Enter}")
+		await until(() => root.querySelector('[title^="1. New form response › Work email"]') !== null, "the pill goes in")
+		const message = page.getByRole("textbox", { name: "Message" })
+		await userEvent.click(message)
+		await userEvent.keyboard("Welcome aboard")
+		await userEvent.click(page.getByRole("button", { name: "Test step" }))
+		await until(() => text(root).includes("Message link"), "the test shows what the step returned")
 	})
 
-	it("deep-links to a run and replays it", async () => {
-		const root = start(WorkflowRoute.Run({ params: { id: "lead-intake", run: "run-seed-2" } }))
-		await until(() => text(root).includes("Missing email"), "the failed run's steps show")
-		const replay = Array.from(root.querySelectorAll("button")).find((b) => b.textContent === "Replay")
-		if (replay === undefined) throw new Error("No replay button")
-		await userEvent.click(replay)
-		await until(() => text(root).includes("Replay from the failed step"), "the replay ran")
+	it("lists what needs setup when publishing, and opens the step", async () => {
+		const root = start(lead)
+		await until(() => text(root).includes("Split by company size"), "the editor loads")
+		await userEvent.click(page.getByRole("button", { name: /^Publish/ }))
+		await until(() => text(root).includes("Finish setup to publish"), "the dialog lists problems")
+		await userEvent.click(page.getByRole("dialog", { name: "Publish" }).getByRole("button", { name: "Open" }))
+		await until(() => root.querySelector('section[aria-labelledby="step-reply-title"]') !== null, "the step's setup opens")
+		await userEvent.click(page.getByRole("button", { name: "Reconnect" }))
+		await until(() => !text(root).includes("Reconnect the account"), "the account is fixed")
+	})
+
+	it("fixes a failed run's step and replays from a step", async () => {
+		const root = start(WorkflowRoute.Runs({ params: { id: "lead-intake" } }))
+		await until(() => text(root).includes("Reconnect Mail"), "the failed run's fix shows")
+		await userEvent.click(page.getByRole("button", { name: "Reconnect Mail" }))
+		await until(() => text(root).includes("Reconnected. Replay the run"), "the account reconnects")
+		await userEvent.click(page.getByRole("button", { name: "Replay from 3B.1. Send email" }))
+		await until(() => text(root).includes("Replay from step 3B.1"), "the replay ran")
+	})
+
+	it("shows the setup instead of the canvas on a phone, with a way back", async () => {
+		const root = start(lead, 390)
+		await until(() => text(root).includes("Split by company size"), "the editor loads")
+		await userEvent.click(await find(root, 'button[aria-label^="Action 3A.1."]'))
+		await expect.element(page.getByRole("button", { name: "Back to steps" })).toBeVisible()
+		await userEvent.click(page.getByRole("button", { name: "Back to steps" }))
+		await expect.element(page.getByRole("button", { name: /^Trigger 1\./ })).toBeVisible()
 	})
 
 	it("shows not-found pages for an unknown workflow and an unknown path", async () => {

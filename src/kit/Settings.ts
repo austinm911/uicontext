@@ -1,23 +1,25 @@
-import { type Style, sx } from "../Sx.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
-import type { View } from "@effect/ui"
+import { Component, Mount, type View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { Effect, Stream } from "effect"
+import { Button } from "../Button.ts"
+import { type Style, sx } from "../Sx.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 
 // K-SETTINGS: a settings page's body, a scrolling column of titled sections, each a heading, a
 // sentence about it, an optional control beside the heading, and a card that holds the controls.
 // Use SettingList for rows of switches and choices.
 
 export const settingsStyles = stylex.create({
-	body: { flexGrow: 1, minHeight: 0, overflowY: "auto" },
+	body: { flexGrow: 1, minHeight: 0, overflowY: "auto", containerType: "inline-size" },
 	column: {
 		display: "flex",
 		flexDirection: "column",
-		gap: 40,
+		gap: { default: 40, "@container (max-width: 560px)": space.xxl },
 		maxWidth: 880,
 		marginInline: "auto",
-		paddingInline: space.xxl,
-		paddingTop: 32,
+		paddingInline: { default: space.xxl, "@container (max-width: 560px)": space.lg },
+		paddingTop: { default: 32, "@container (max-width: 560px)": space.xl },
 		paddingBottom: 64,
 	},
 	wide: { maxWidth: 1120 },
@@ -115,5 +117,119 @@ export const SettingsSection = <M, C extends View.Children<M>, A extends View.Ch
 				: h.div
 						.attrs(sx(settingsStyles.card, card === "flush" && settingsStyles.flush, card === "padded" && settingsStyles.padded))
 						.children(options.children),
+		)
+}
+
+// ---------------------------------------------------------------------------
+// Saving: settings that apply at once (a SettingList row asks per change) need no bar. A form of
+// several fields saved together shows the bar while it has changes, and warns before the page is
+// left with them unsaved.
+// ---------------------------------------------------------------------------
+
+/** Where a form's changes stand: none, some, being saved, just saved, or refused. */
+export type SettingsSaveState = "clean" | "dirty" | "saving" | "saved" | "failed"
+
+/**
+ * While it's mounted, leaving the page (closing the tab, reloading, following an outside link) asks
+ * the browser's "Leave site?" first. A link inside the app is the app's to guard: check `dirty` in
+ * the route change, as the router can't ask.
+ */
+export const GuardUnsavedChanges = Mount.makeStream("Settings.GuardUnsavedChanges", { args: {} }, (_node: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const ask = (event: BeforeUnloadEvent) => event.preventDefault()
+				window.addEventListener("beforeunload", ask)
+				return ask
+			}),
+			(ask) => Effect.sync(() => window.removeEventListener("beforeunload", ask)),
+		),
+	),
+)
+
+const rise = stylex.keyframes({ from: { opacity: 0, transform: "translateY(8px)" }, to: { opacity: 1, transform: "none" } })
+
+const barStyles = stylex.create({
+	bar: {
+		position: "sticky",
+		insetBlockEnd: space.lg,
+		zIndex: 1,
+		display: "flex",
+		flexWrap: "wrap",
+		alignItems: "center",
+		gap: space.md,
+		paddingBlock: space.md,
+		paddingInline: space.lg,
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.overlay,
+		boxShadow: shadow.lg,
+		animationName: { default: rise, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: motion.base,
+		animationTimingFunction: motion.ease,
+	},
+	text: { flexGrow: 1, minWidth: "12rem", margin: 0, fontSize: font.sm, color: color.fg },
+	error: { color: color.danger },
+	saved: { color: color.success },
+	actions: { display: "flex", gap: space.sm, marginInlineStart: "auto" },
+})
+
+/**
+ * The bar under a form of settings saved together. It shows while there are changes, says how many,
+ * and offers Discard and Save; it says Saved when they land and the refusal when they don't.
+ * Mounted while there are unsaved changes, it also guards leaving the page.
+ */
+export const SettingsSaveBar = <M>(
+	h: Html.H<M>,
+	options: {
+		readonly state: SettingsSaveState
+		/** how many settings changed, to say so: "3 unsaved changes" */
+		readonly changes?: number
+		/** why the save was refused, with what to do: "The name is taken. Choose another." */
+		readonly error?: string
+		readonly onSave: M
+		readonly onDiscard: M
+		/** "Save changes" by default */
+		readonly saveLabel?: string
+	},
+) => {
+	if (options.state === "clean") return h.div.attrs({ role: "status", "aria-live": "polite" })
+	const unsaved = options.state === "dirty" || options.state === "saving" || options.state === "failed"
+	const text =
+		options.state === "saved"
+			? "Saved"
+			: options.state === "failed"
+				? (options.error ?? "Your changes weren’t saved. Try again.")
+				: options.state === "saving"
+					? "Saving…"
+					: options.changes === undefined
+						? "You have unsaved changes"
+						: `${options.changes} unsaved ${options.changes === 1 ? "change" : "changes"}`
+	return h.div
+		.attrs({ role: "region", "aria-label": "Unsaved changes", ...sx(barStyles.bar) })
+		.children(
+			h.p
+				.attrs({
+					role: options.state === "failed" ? "alert" : "status",
+					"aria-live": "polite",
+					...sx(barStyles.text, options.state === "failed" && barStyles.error, options.state === "saved" && barStyles.saved),
+				})
+				.children(text),
+			// mounted only while there are unsaved changes
+			unsaved && h.span.attrs({ hidden: "" }).onMount(GuardUnsavedChanges({}).pipe(Mount.map(() => Component.noop))),
+			unsaved &&
+				h.div.attrs(sx(barStyles.actions)).children(
+					Button(h, { size: "sm", emphasis: "ghost" })
+						.disabled(options.state === "saving")
+						.on("click", options.onDiscard)
+						.children("Discard"),
+					Button(h, { size: "sm", tone: "primary" })
+						.attrs({ type: "submit" })
+						.disabled(options.state === "saving")
+						.on("click", options.onSave)
+						.children(options.state === "saving" ? "Saving…" : options.state === "failed" ? "Try again" : (options.saveLabel ?? "Save changes")),
+				),
 		)
 }

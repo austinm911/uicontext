@@ -61,6 +61,7 @@ export const AutomationRuns = Html.component({
 					RequestedOpen: ({ id }) => Message.OpenedRun({ id }),
 					RequestedStop: ({ id }) => Message.StoppedRun({ id }),
 					RequestedDelete: ({ ids }) => Message.DeletedRuns({ ids }),
+					RequestedMore: () => undefined,
 					RequestedReplay: () => undefined,
 				},
 			}),

@@ -96,7 +96,7 @@ export const AutomationBuilderNoDeps = Html.component({
 			],
 			main: WorkflowRoute.match(route, {
 				Workflows: () => WorkflowsPage(h, { key: "workflows" }),
-				Workflow: (route) => WorkflowPage(h, { key: `editor:${route.params.id}`, props: { id: route.params.id, now } }),
+				Workflow: (route) => WorkflowPage(h, { key: `editor:${route.params.id}`, props: { id: route.params.id, now, ...(route.search.step === undefined ? {} : { step: route.search.step }) } }),
 				// one instance per workflow's history: opening another run keeps the list in place
 				Runs: (route) => RunsPage(h, { key: `runs:${route.params.id}`, props: { id: route.params.id, run: null, now } }),
 				Run: (route) => RunsPage(h, { key: `runs:${route.params.id}`, props: { id: route.params.id, run: route.params.run, now } }),

@@ -8,7 +8,7 @@ import { buttonStyle } from "../Button.ts"
 import { ActorKind, Member } from "../domain/Actor.ts"
 import { Field, field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
-import { color, font, space } from "../tokens.stylex.ts"
+import { color, font, radius, space } from "../tokens.stylex.ts"
 
 // The session: who is signed in (`Me`), signing in or making an account from the owner's claim link
 // or an invitation (`AuthScreen`), and signing out (`SignOut`). Apps use these as they are, with
@@ -18,6 +18,11 @@ import { color, font, space } from "../tokens.stylex.ts"
 //   POST /api/auth/sign-in      { email, password }
 //   POST /api/auth/sign-up      { email, name, password, claimCode? | invitation? }
 //   POST /api/auth/sign-out
+//   POST /api/auth/sign-in-link { email }: emails a one-time sign-in link
+//   GET  /api/auth/passkey      the WebAuthn request options { challenge, rpId?, allowCredentials? }
+//   POST /api/auth/passkey      the signed assertion
+//
+// A route that answers 429 may send `Retry-After` (seconds); the screen says when to try again.
 //   GET  /api/auth/invitation   ?id&code: { valid, email, role }
 
 /** Where each session route lives. */
@@ -27,6 +32,8 @@ export const AuthPathsSchema = Schema.Struct({
 	signUp: Schema.String,
 	signOut: Schema.String,
 	invitation: Schema.String,
+	signInLink: Schema.String,
+	passkey: Schema.String,
 })
 export type AuthPathsShape = typeof AuthPathsSchema.Type
 
@@ -38,6 +45,8 @@ export const AuthPathOverrides = Schema.Struct({
 	signUp: Schema.optional(Schema.String),
 	signOut: Schema.optional(Schema.String),
 	invitation: Schema.optional(Schema.String),
+	signInLink: Schema.optional(Schema.String),
+	passkey: Schema.optional(Schema.String),
 })
 export type AuthPathOverrides = typeof AuthPathOverrides.Type
 
@@ -50,6 +59,8 @@ export const authPathsUnder = (base: string): AuthPathsShape => {
 		signUp: `${root}/sign-up`,
 		signOut: `${root}/sign-out`,
 		invitation: `${root}/invitation`,
+		signInLink: `${root}/sign-in-link`,
+		passkey: `${root}/passkey`,
 	}
 }
 
@@ -73,6 +84,8 @@ export const resolveAuthPaths = (
 		signUp: paths.signUp ?? start.signUp,
 		signOut: paths.signOut ?? start.signOut,
 		invitation: paths.invitation ?? start.invitation,
+		signInLink: paths.signInLink ?? start.signInLink,
+		passkey: paths.passkey ?? start.passkey,
 	}
 }
 
@@ -192,22 +205,44 @@ export class Invitation extends Query.Service<Invitation>()("session/Invitation"
 	)
 }
 
+/** How a person may sign in: a password, a one-time link by email, or a passkey on their device. */
+export const SignInMethod = Schema.Literals(["password", "link", "passkey"])
+export type SignInMethod = typeof SignInMethod.Type
+
 export const AuthMessage = UiSchema.TaggedEnum({
 	ChangedEmail: { email: Schema.String },
 	ChangedName: { name: Schema.String },
 	ChangedPassword: { password: Schema.Redacted(Schema.String) },
+	ToggledShowPassword: {},
+	ClickedUseLink: {},
+	ClickedUsePassword: {},
+	ClickedPasskey: {},
+	ClickedChangeEmail: {},
+	ClickedSendAgain: {},
 	SubmittedForm: {},
 	SucceededAuth: {},
+	SucceededSendLink: { email: Schema.String },
 	FailedAuth: { reason: Schema.String },
 })
 
 const ErrorBody = Schema.Struct({ error: Schema.String })
 
-const post = (path: string, body: unknown) =>
+/** "Too many attempts. Try again in 5 minutes." from a 429's `Retry-After`, in seconds. */
+export const rateLimitReason = (retryAfter: string | undefined) => {
+	const seconds = Number(retryAfter)
+	if (!Number.isFinite(seconds) || seconds <= 0) return "Too many attempts. Wait a few minutes, then try again."
+	const minutes = Math.ceil(seconds / 60)
+	return seconds < 60
+		? `Too many attempts. Try again in ${Math.ceil(seconds)} seconds.`
+		: `Too many attempts. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`
+}
+
+const post = (path: string, body: unknown, ok: typeof AuthMessage.Type = AuthMessage.SucceededAuth()) =>
 	Effect.gen(function* () {
 		const http = yield* HttpClient.HttpClient
 		const response = yield* http.execute(HttpClientRequest.post(path).pipe(HttpClientRequest.bodyJsonUnsafe(body)))
-		if (response.status < 300) return AuthMessage.SucceededAuth()
+		if (response.status < 300) return ok
+		if (response.status === 429) return AuthMessage.FailedAuth({ reason: rateLimitReason(response.headers["retry-after"]) })
 		const error = yield* HttpClientResponse.schemaBodyJson(ErrorBody)(response).pipe(
 			Effect.map((e) => e.error),
 			Effect.orElseSucceed(() => "Something went wrong. Try again."),
@@ -254,6 +289,89 @@ export class Authenticate extends Command.Service<Authenticate>()("session/Authe
 	)
 }
 
+/** Emails a one-time sign-in link. The answer is the same whether or not the email has an account. */
+export class SendSignInLink extends Command.Service<SendSignInLink>()("session/SendSignInLink", {
+	args: { email: Schema.String, paths: Schema.optional(AuthPathOverrides) },
+	success: AuthMessage,
+}) {
+	static readonly layer = this.toLayer(
+		Effect.gen(function* () {
+			const http = yield* HttpClient.HttpClient
+			const provided = yield* AuthPaths
+			return ({ email, paths }) =>
+				post(resolveAuthPaths(paths, provided).signInLink, { email }, AuthMessage.SucceededSendLink({ email })).pipe(
+					Effect.provideService(HttpClient.HttpClient, http),
+				)
+		}),
+	)
+}
+
+const PasskeyOptions = Schema.Struct({
+	challenge: Schema.String,
+	rpId: Schema.optional(Schema.String),
+	timeout: Schema.optional(Schema.Number),
+	allowCredentials: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, type: Schema.Literal("public-key") }))),
+})
+const fromBase64Url = (text: string) =>
+	Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/").padEnd(Math.ceil(text.length / 4) * 4, "=")), (c) => c.charCodeAt(0))
+const toBase64Url = (buffer: ArrayBuffer) =>
+	btoa(String.fromCharCode(...new Uint8Array(buffer))).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/u, "")
+
+/** Signs in with a passkey: asks the server for a challenge, the device signs it, the server checks it. */
+export class SignInWithPasskey extends Command.Service<SignInWithPasskey>()("session/SignInWithPasskey", {
+	args: { paths: Schema.optional(AuthPathOverrides) },
+	success: AuthMessage,
+	invalidates: () => [SessionTag],
+}) {
+	static readonly layer = this.toLayer(
+		Effect.gen(function* () {
+			const http = yield* HttpClient.HttpClient
+			const provided = yield* AuthPaths
+			return ({ paths }) => {
+				const path = resolveAuthPaths(paths, provided).passkey
+				return Effect.gen(function* () {
+					if (typeof navigator === "undefined" || navigator.credentials === undefined || typeof PublicKeyCredential === "undefined") {
+						return AuthMessage.FailedAuth({ reason: "This browser can't use passkeys. Sign in another way." })
+					}
+					const offered = yield* http.get(path)
+					if (offered.status === 429) return AuthMessage.FailedAuth({ reason: rateLimitReason(offered.headers["retry-after"]) })
+					if (offered.status >= 300) return AuthMessage.FailedAuth({ reason: "Passkeys aren’t set up for this account. Sign in with your email." })
+					const options = yield* HttpClientResponse.schemaBodyJson(PasskeyOptions)(offered)
+					const credential = yield* Effect.tryPromise(() =>
+						navigator.credentials.get({
+							publicKey: {
+								challenge: fromBase64Url(options.challenge),
+								...(options.rpId === undefined ? {} : { rpId: options.rpId }),
+								...(options.timeout === undefined ? {} : { timeout: options.timeout }),
+								userVerification: "preferred",
+								allowCredentials: (options.allowCredentials ?? []).map((c) => ({ type: c.type, id: fromBase64Url(c.id) })),
+							},
+						}),
+					).pipe(Effect.mapError(() => "cancelled" as const))
+					if (!(credential instanceof PublicKeyCredential)) return AuthMessage.FailedAuth({ reason: "No passkey was chosen." })
+					const response = credential.response as AuthenticatorAssertionResponse
+					return yield* post(path, {
+						id: credential.id,
+						clientDataJSON: toBase64Url(response.clientDataJSON),
+						authenticatorData: toBase64Url(response.authenticatorData),
+						signature: toBase64Url(response.signature),
+						userHandle: response.userHandle === null ? null : toBase64Url(response.userHandle),
+					})
+				}).pipe(
+					Effect.catch((error) =>
+						Effect.succeed(
+							AuthMessage.FailedAuth({
+								reason: error === "cancelled" ? "Passkey sign-in was cancelled or timed out. Try again, or use your email." : "Can't reach the server. Check your connection.",
+							}),
+						),
+					),
+					Effect.provideService(HttpClient.HttpClient, http),
+				)
+			}
+		}),
+	)
+}
+
 const Words = Schema.Struct({ title: Schema.optional(Schema.String), lede: Schema.optional(Schema.String) })
 
 /** The screen's words per arrival; each falls back to the neutral default. */
@@ -280,6 +398,8 @@ export const AuthScreenProps = Schema.Struct({
 	tone: Schema.optional(Schema.Literals(["accent", "neutral"])),
 	/** this screen's session routes, over the ones a component above provides with `authPathsLayer` */
 	paths: Schema.optional(AuthPathOverrides),
+	/** how people may sign in, the first shown first; a password only by default */
+	methods: Schema.optional(Schema.Array(SignInMethod)),
 })
 export type AuthScreenProps = typeof AuthScreenProps.Type
 
@@ -314,6 +434,39 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.xl, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
 	lede: { margin: 0, fontSize: font.base, color: color.muted, lineHeight: 1.5 },
 	full: { width: "100%" },
+	passwordRow: { position: "relative", display: "flex" },
+	passwordInput: { flexGrow: 1, paddingInlineEnd: 64 },
+	show: {
+		position: "absolute",
+		insetInlineEnd: space.xs,
+		insetBlock: space.xxs,
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: color.muted,
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	or: { display: "flex", alignItems: "center", gap: space.md, fontSize: font.sm, color: color.faint, "::before": { content: '""', flexGrow: 1, height: 1, backgroundColor: color.line }, "::after": { content: '""', flexGrow: 1, height: 1, backgroundColor: color.line } },
+	alt: { display: "flex", flexDirection: "column", gap: space.sm },
+	sent: { display: "flex", flexDirection: "column", gap: space.md },
+	link: {
+		alignSelf: "flex-start",
+		padding: 0,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		textDecoration: "underline",
+		textUnderlineOffset: 2,
+		cursor: "pointer",
+		minHeight: { default: null, "@media (pointer: coarse)": 40 },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
 })
 
 const noInvitation = { id: "", code: Redacted.make("") }
@@ -338,9 +491,14 @@ export const AuthScreenNoDeps = Html.component({
 		name: Schema.String,
 		password: Schema.String,
 		error: Schema.NullOr(Schema.String),
+		showPassword: Schema.Boolean,
+		/** signing in by password or by an emailed link */
+		mode: Schema.Literals(["password", "link"]),
+		/** where the sign-in link went */
+		sent: Schema.NullOr(Schema.String),
 	}),
 	message: AuthMessage,
-	restore: (model) => ({ ...model, password: "" }),
+	restore: (model) => ({ ...model, password: "", showPassword: false }),
 	queries: {
 		invitation: {
 			query: Invitation,
@@ -354,13 +512,29 @@ export const AuthScreenNoDeps = Html.component({
 	},
 }).make({
 	// email is null until the person types, so an invitation's email can fill it in
-	init: () => ({ email: null, name: "", password: "", error: null }),
+	init: ($) => ({
+		email: null, name: "", password: "", error: null, showPassword: false, sent: null,
+		mode: ($.props.methods ?? ["password"]).find((m) => m !== "passkey") === "link" ? "link" : "password",
+	}),
 	update: {
 		ChangedEmail: ($, { email }) => $.evolve({ email, error: null }),
 		ChangedName: ($, { name }) => $.evolve({ name, error: null }),
 		ChangedPassword: ($, { password }) => $.evolve({ password: Redacted.value(password), error: null }),
+		ToggledShowPassword: ($) => $.evolve({ showPassword: (s) => !s }),
+		ClickedUseLink: ($) => $.evolve({ mode: "link", error: null }),
+		ClickedUsePassword: ($) => $.evolve({ mode: "password", error: null }),
+		ClickedChangeEmail: ($) => $.evolve({ sent: null, error: null }),
+		ClickedSendAgain: ($) =>
+			$.model.sent === null
+				? $.model
+				: $.run(SendSignInLink.make({ email: $.model.sent, ...($.props.paths === undefined ? {} : { paths: $.props.paths }) })),
+		ClickedPasskey: ($) =>
+			$.evolve({ error: null }).run(SignInWithPasskey.make($.props.paths === undefined ? {} : { paths: $.props.paths })),
+		SucceededSendLink: ($, { email }) => $.evolve({ sent: email, error: null }),
 		SubmittedForm: ($) =>
-			$.run(
+			$.props.arrival._tag === "SignIn" && $.model.mode === "link"
+				? $.run(SendSignInLink.make({ email: $.model.email ?? "", ...($.props.paths === undefined ? {} : { paths: $.props.paths }) }))
+				: $.run(
 				Authenticate.make({
 					arrival: $.props.arrival,
 					email: $.model.email ?? invitedEmail($.queries.invitation) ?? "",
@@ -379,7 +553,29 @@ export const AuthScreenNoDeps = Html.component({
 		const preview = props.arrival._tag === "Join" ? Option.getOrNull(AsyncResult.value(h.queries.invitation)) : null
 		const expired = preview !== null && !preview.valid
 		const email = model.email ?? invitedEmail(h.queries.invitation) ?? ""
-		const busy = h.isRunning(Authenticate)
+		const busy = h.isRunning(Authenticate) || h.isRunning(SendSignInLink) || h.isRunning(SignInWithPasskey)
+		const methods = props.methods ?? ["password"]
+		const byLink = !signingUp && model.mode === "link"
+		const other = !signingUp && methods.includes("password") && methods.includes("link")
+		if (!signingUp && model.sent !== null) {
+			return h.main.attrs(sx(styles.screen)).children(
+				h.div.attrs({ role: "region", "aria-label": "Check your email", ...sx(styles.form) }).children(
+					h.div.attrs(sx(styles.intro)).children(
+						h.h1.attrs(sx(styles.title)).children("Check your email"),
+						h.p.attrs({ role: "status", ...sx(styles.lede) }).children(`If ${model.sent} has an account, a sign-in link is on its way. It works once, for 15 minutes.`),
+					),
+					model.error !== null && h.p.attrs({ role: "alert", ...sx(field.error) }).children(model.error),
+					h.div.attrs(sx(styles.sent)).children(
+						h.button
+							.attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "outline", style: styles.full })) })
+							.disabled(busy)
+							.on("click", AuthMessage.ClickedSendAgain())
+							.children(busy ? "Sending…" : "Send the link again"),
+						h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", AuthMessage.ClickedChangeEmail()).children("Use a different email"),
+					),
+				),
+			)
+		}
 		return h.main.attrs(sx(styles.screen)).children(
 			h.form
 				.attrs({ "aria-label": title, ...sx(styles.form) })
@@ -421,22 +617,29 @@ export const AuthScreenNoDeps = Html.component({
 								.on("input", ({ value }) => AuthMessage.ChangedEmail({ email: value })),
 						],
 					}),
-					Field(h, {
-						label: "Password",
-						children: [
-							h.input
-								.attrs({
-									type: "password",
-									name: "password",
-									autocomplete: signingUp ? "new-password" : "current-password",
-									required: "",
-									minlength: "8",
-									...sx(field.input),
-								})
-								.value(model.password)
-								.on("input", ({ value }) => AuthMessage.ChangedPassword({ password: Redacted.make(value) })),
-						],
-					}),
+					!byLink &&
+						// the show button sits outside the label, so the field is named "Password" alone
+						h.div.attrs(sx(field.label)).children(
+							h.label.attrs({ for: `auth-password-${props.arrival._tag}` }).children("Password"),
+								h.span.attrs(sx(styles.passwordRow)).children(
+									h.input
+										.attrs({
+											id: `auth-password-${props.arrival._tag}`,
+											type: model.showPassword ? "text" : "password",
+											name: "password",
+											autocomplete: signingUp ? "new-password" : "current-password",
+											required: "",
+											minlength: "8",
+											...sx(field.input, styles.passwordInput),
+										})
+										.value(model.password)
+										.on("input", ({ value }) => AuthMessage.ChangedPassword({ password: Redacted.make(value) })),
+									h.button
+										.attrs({ type: "button", "aria-controls": `auth-password-${props.arrival._tag}`, ...sx(styles.show) })
+										.on("click", AuthMessage.ToggledShowPassword())
+										.children(model.showPassword ? "Hide" : "Show"),
+								),
+						),
 					model.error !== null && h.p.attrs({ role: "alert", ...sx(field.error) }).children(model.error),
 					h.button
 						.attrs({
@@ -450,7 +653,23 @@ export const AuthScreenNoDeps = Html.component({
 							),
 						})
 						.disabled(busy || expired)
-						.children(busy ? "…" : signingUp ? "Create account" : "Continue"),
+						.children(busy ? (byLink ? "Sending…" : "Signing in…") : signingUp ? "Create account" : byLink ? "Email me a sign-in link" : "Continue"),
+					!signingUp &&
+						(other || methods.includes("passkey")) &&
+						h.div.attrs(sx(styles.alt)).children(
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.or) }).children("or"),
+							methods.includes("passkey") &&
+								h.button
+									.attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "outline", style: styles.full })) })
+									.disabled(busy)
+									.on("click", AuthMessage.ClickedPasskey())
+									.children("Sign in with a passkey"),
+							other &&
+								h.button
+									.attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "outline", style: styles.full })) })
+									.on("click", byLink ? AuthMessage.ClickedUsePassword() : AuthMessage.ClickedUseLink())
+									.children(byLink ? "Use a password instead" : "Email me a sign-in link instead"),
+						),
 				),
 		)
 	},
@@ -461,4 +680,4 @@ const invitedEmail = (result: AsyncResult.AsyncResult<InvitationPreview, unknown
 	return preview !== null && preview.valid ? preview.email : null
 }
 
-export const AuthScreen = AuthScreenNoDeps.pipe(Component.provide([Authenticate.layer, Invitation.layer]))
+export const AuthScreen = AuthScreenNoDeps.pipe(Component.provide([Authenticate.layer, Invitation.layer, SendSignInLink.layer, SignInWithPasskey.layer]))

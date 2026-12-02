@@ -239,3 +239,29 @@ toasts and popups drawn above an open dialog stay visible and usable. Its option
 | Timeline | a toolbar with Earlier, Today, Later and a Days, Weeks, Months switch emits new events `RequestedRange` and `RequestedScale`; an undated row offers Schedule | add both handlers to `onEmit` and pass the range and scale back |
 | Board | new props `limits` (work-in-progress limits per column) and `quickAdd`; columns fold; an empty column offers to add | nothing |
 | Calendar, Gallery | drag or Alt+Arrow reschedules a calendar chip; `create` adds on a day; a gallery card opens as a whole and shows an initial without a cover | nothing |
+## Automation
+
+New: **Step Picker** (`src/kit/StepPicker.ts`), a searchable catalog of apps and their triggers, actions and searches.
+
+| Component | Change | What to do |
+| --- | --- | --- |
+| Workflow Canvas | new events `RequestedSelectPath`, `RequestedAddPath`, `RequestedDuplicate` and `RequestedDisable`; `can` takes `"duplicate"` and `"disable"`; a step's `×` is now a menu (Duplicate, Turn off, Move up, Move down, Delete) | handle the new events in `onEmit` (map them to `undefined` to ignore them); query `Actions for <step>` instead of `Remove <step>` in tests |
+| Workflow Canvas | new step kinds `search`, `loop`, `formatter` and `approval`; steps take `disabled`; paths take `condition` and `status` | nothing |
+| Step Configurator | new `catalog` replaces the app and event lists with the Step Picker and emits `RequestedAppEvent`; new events `RequestedOptions`, `RequestedSample` and `RequestedRename`; `RequestedConnect` may carry `account` to sign in again | handle the new events in `onEmit` |
+| Step Configurator | text fields show data as pills between runs of text instead of `{{step.path}}` in a textarea; the value is still the same string | query a field's text by `<label>, text N of M` when it holds pills |
+| Step Configurator | new field kind `conditions` (rules as JSON, see `conditionsOf` and `encodeConditions`); fields take `type`, `mappable`, `optionsStatus` and `operators`; data takes `type`; the test takes `stale`, `samples` and `fields`; `account` takes `reconnect`; `can` takes `"rename"` and `"change"` | nothing |
+| Run History | new event `RequestedMore` with `more` and `loadingMore`; status filters show when runs differ in outcome | handle `RequestedMore` in `onEmit` |
+| Run Detail | new events `RequestedReplayFromStep` and `RequestedFix`; `RunAction` takes `"replayFromStep"`; a step takes `fix` | handle the new events in `onEmit` |
+| Menu | the `xs` trigger is 40px on touch screens | nothing |
+| Members | new `invitations` with `RequestedResend` and `RequestedRevoke`; search and paging over long lists; the inline confirm's button names the person | handle the new events in `onEmit` |
+| Workflow Builder template | steps are a tree with paths and loops, fields by id, accounts and tests; the `Workflows` service gains `update`, `publish`, `setOn`, `versions`, `restore`, `connections`, `connect` and `replayFromStep` | port a custom `Workflows` implementation to the new interface |
+
+## Workspace
+
+| Component | Change | What to do |
+| --- | --- | --- |
+| Sign-in | new `methods` (`"password"`, `"link"`, `"passkey"`); new routes `signInLink` and `passkey` in `AuthPaths`; a 429 says when to try again | serve `POST /sign-in-link` and `GET`/`POST /passkey` to offer those methods |
+| Sign-in | the password field's label is its own `<label for>`, beside a Show button | query it by label "Password" as before |
+| Settings | new `SettingsSaveBar` and `GuardUnsavedChanges` for forms saved together | nothing |
+| Secrets | `Vault` items take `scopes`, `expires`, `expired`, `rotateWarning`; `can` takes `"rotate"`; new event `RequestedRotate`; `SecretValues` is exported | handle `RequestedRotate` in `onEmit` |
+| Connections, Secrets | Escape in an inline confirm keeps the item | nothing |

@@ -223,6 +223,7 @@ const Page = Html.component({
 					RequestedReplay: ({ ids }) => PageMessage.Replayed({ ids }),
 					RequestedStop: () => undefined,
 					RequestedDelete: ({ ids }) => PageMessage.Deleted({ ids }),
+					RequestedMore: () => undefined,
 				},
 			}),
 			h.output.children(model.log.join("|")),

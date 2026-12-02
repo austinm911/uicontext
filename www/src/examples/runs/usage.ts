@@ -17,5 +17,6 @@ export const InvoiceSyncRuns = (h: Html.H<typeof Message.Type>, runs: ReadonlyAr
 			RequestedReplay: ({ ids }) => Message.ReplayedRuns({ ids }),
 			RequestedStop: () => undefined,
 			RequestedDelete: () => undefined,
+			RequestedMore: () => undefined,
 		},
 	})

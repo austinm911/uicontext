@@ -7,7 +7,7 @@ const styles = stylex.create({
 	stack: { display: "grid", gap: 24, inlineSize: "100%" },
 })
 
-const ignore = { RequestedOpen: () => undefined, RequestedReplay: () => undefined, RequestedStop: () => undefined, RequestedDelete: () => undefined }
+const ignore = { RequestedOpen: () => undefined, RequestedReplay: () => undefined, RequestedStop: () => undefined, RequestedDelete: () => undefined, RequestedMore: () => undefined }
 
 export const RunsLoadingAndEmpty = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.stack)).children(

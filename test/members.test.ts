@@ -48,6 +48,8 @@ const Host = Html.component({
 					RequestedInvite: ({ email, role }) => HostMessage.Heard({ event: `invite:${email}:${role}` }),
 					RequestedRole: ({ person, role }) => HostMessage.Heard({ event: `role:${person}:${role}` }),
 					RequestedRemove: ({ person }) => HostMessage.Heard({ event: `remove:${person}` }),
+					RequestedResend: ({ invitation }) => HostMessage.Heard({ event: `resend:${invitation}` }),
+					RequestedRevoke: ({ invitation }) => HostMessage.Heard({ event: `revoke:${invitation}` }),
 				},
 			}),
 			h.output.children(model.heard.join(" ")),
@@ -85,7 +87,7 @@ describe("K-MEMBERS", () => {
 				expect(root.text()).not.toContain("Their work goes to you.")
 				Locator.fire(root.get(Locator.attr("aria-label", "Remove Bo Chen")), "click", {})
 				yield* TestHost.settle
-				const remove = root.all(Locator.tag("button")).find((b) => Locator.textOf(b) === "Remove")!
+				const remove = root.all(Locator.tag("button")).find((b) => Locator.textOf(b) === "Remove Bo")!
 				Locator.fire(remove, "click", {})
 				yield* TestHost.settle
 				expect(heard(root)).toBe("role:u2:admin remove:u2")
@@ -106,7 +108,7 @@ describe("K-MEMBERS", () => {
 				expect(heard(root)).toBe("invite:dee@example.com:admin")
 				const shown = yield* TestHost.mount(Host, { invitation: Redacted.make("https://app.test/join/i1?code=k") })
 				yield* TestHost.settle
-				expect(Locator.textOf(shown.get(Locator.attr("role", "status")))).toContain("https://app.test/join/i1?code=k")
+				expect(shown.all(Locator.attr("role", "status")).map((s) => Locator.textOf(s)).join(" ")).toContain("https://app.test/join/i1?code=k")
 				expect(shown.text()).toContain("Copy")
 			}),
 		))

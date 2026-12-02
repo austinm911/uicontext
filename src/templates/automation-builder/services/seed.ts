@@ -1,87 +1,116 @@
 import type { ProposedChange } from "../../../blocks/AssistantPanel.ts"
-import type { RunStep, RunSummary } from "../../../kit/Runs.ts"
 import type { ThreadMessage } from "../../../kit/Thread.ts"
-import { assistant, builder, type Workflow } from "../domain/Workflow.ts"
+import type { Connection } from "../domain/Apps.ts"
+import { assistant, builder, type Step, type Version, type Workflow } from "../domain/Workflow.ts"
 
-// The sample workspace the in-memory service starts from: three workflows, their test runs, and
-// what the assistant has proposed. Delete this file once your backend serves real workflows.
+// The sample workspace the in-memory service starts from: three workflows with their versions,
+// the accounts they use, runs played from their steps, and what the assistant has proposed. Delete
+// this file once your backend serves real workflows.
 
-export const seedWorkflows: ReadonlyArray<Workflow> = [
-	{
-		id: "lead-intake", title: "New lead intake", description: "Capture inquiries and notify the sales team.", status: "draft",
-		steps: [
-			{ id: "form", kind: "trigger", app: "forms", event: "submission", mapping: "Website inquiries", tested: true },
-			{ id: "contact", kind: "action", app: "directory", event: "create", mapping: "{{form.email}}", tested: false },
-			{ id: "notify", kind: "action", app: "chat", event: "message", mapping: "#new-accounts", tested: false },
-		],
-	},
-	{
-		id: "pipeline-digest", title: "Weekly pipeline digest", description: "Post the week’s new deals to the sales channel every Monday.", status: "on",
-		steps: [
-			{ id: "weekly", kind: "trigger", app: "schedule", event: "weekly", mapping: "Mondays at 9:00", tested: true },
-			{ id: "post", kind: "action", app: "chat", event: "message", mapping: "#sales", tested: true },
-		],
-	},
-	{
-		id: "churn-alert", title: "Churn alert", description: "Tell the account owner when a customer answers the cancellation survey.", status: "off",
-		steps: [
-			{ id: "survey", kind: "trigger", app: "forms", event: "submission", mapping: "Cancellation survey", tested: true },
-			{ id: "update", kind: "action", app: "directory", event: "update", mapping: "{{form.email}}", tested: true },
-			{ id: "owner", kind: "action", app: "chat", event: "direct", mapping: "", tested: false },
-		],
-	},
+const step = (s: Partial<Step> & Pick<Step, "id" | "kind" | "app" | "event">): Step => ({
+	account: null, title: null, fields: {}, disabled: false, test: null, sample: null, paths: [], ...s,
+})
+const rule = (left: string, op: string, right = "") => JSON.stringify({ match: "all", rules: [{ left, op, right }] })
+const tested = (at: string) => ({ status: "succeeded" as const, at, input: {}, output: {}, stale: false })
+
+export const seedConnections: ReadonlyArray<Connection> = [
+	{ id: "crm-sales", app: "crm", label: "Sales team · sales@northwind.example", status: "connected" },
+	{ id: "chat-northwind", app: "chat", label: "Northwind workspace", status: "connected" },
+	{ id: "mail-maya", app: "mail", label: "maya@northwind.example", status: "expired", reason: "the sign-in expired on Nov 24." },
+	{ id: "billing-main", app: "billing", label: "Northwind billing", status: "connected" },
 ]
 
-export const seedRuns: Readonly<Record<string, ReadonlyArray<RunSummary>>> = {
-	"lead-intake": [
-		{ id: "run-seed-2", title: "New lead intake", status: "failed", startedAt: "2026-11-30T13:42:00Z", durationMs: 1610, can: ["replay", "replayFromStart", "delete"], trigger: "Test", reason: "The example input doesn’t have an email." },
-		{ id: "run-seed-1", title: "New lead intake", status: "succeeded", startedAt: "2026-11-30T12:05:00Z", durationMs: 930, can: ["replayFromStart", "delete"], trigger: "Test" },
-	],
+const leadIntake: ReadonlyArray<Step> = [
+	step({ id: "form", kind: "trigger", app: "forms", event: "new-response", fields: { form: "inquiries" }, sample: "resp-118", test: tested("2026-11-30T13:38:00Z") }),
+	step({ id: "has-email", kind: "filter", app: "filter", event: "only-if", fields: { conditions: rule("{{form.email}}", "exists") } }),
+	step({
+		id: "size", kind: "paths", app: "paths", event: "split", title: "Split by company size",
+		paths: [
+			{
+				id: "big", label: "Large company", conditions: rule("{{form.company_size}}", "gt", "200"),
+				steps: [
+					step({ id: "contact", kind: "action", app: "crm", event: "create-contact", account: "crm-sales", test: tested("2026-11-30T13:39:00Z"),
+						fields: { email: "{{form.email}}", name: "{{form.name}}", company: "{{form.company}}", stage: "qualified", owner: "jonah" } }),
+					step({ id: "notify", kind: "action", app: "chat", event: "send-channel", account: "chat-northwind",
+						fields: { channel: "#sales", message: "New lead: {{form.name}} from {{form.company}} ({{form.company_size}} people). {{contact.url}}", notify: "true" } }),
+				],
+			},
+			{
+				id: "small", label: "Everyone else", conditions: rule("", ""),
+				steps: [
+					step({ id: "reply", kind: "action", app: "mail", event: "send-email", account: "mail-maya",
+						fields: { to: "{{form.email}}", subject: "Thanks for getting in touch, {{form.name}}", body: "Hi {{form.name}},\n\nThanks for your note. Here’s our pricing guide, and a link to book a call." } }),
+				],
+			},
+		],
+	}),
+	step({ id: "log", kind: "action", app: "sheets", event: "add-row", disabled: true, fields: { values: "{{form.name}}\n{{form.company}}" } }),
+]
+
+const digest: ReadonlyArray<Step> = [
+	step({ id: "weekly", kind: "trigger", app: "schedule", event: "weekly", fields: { day: "monday", time: "09:00" }, sample: "next", test: tested("2026-11-23T08:00:00Z") }),
+	step({ id: "deal", kind: "search", app: "crm", event: "find-contact", account: "crm-sales", title: "Find the week’s top contact", fields: { email: "jonah@northwind.example" }, test: tested("2026-11-23T08:01:00Z") }),
+	step({ id: "wait", kind: "delay", app: "delay", event: "for", fields: { amount: "5", unit: "minutes" } }),
+	step({ id: "post", kind: "action", app: "chat", event: "send-channel", account: "chat-northwind", test: tested("2026-11-23T08:02:00Z"),
+		fields: { channel: "#sales", message: "Week {{weekly.week}}: {{deal.owner}} has the most new contacts. Nice work.", notify: "false" } }),
+]
+
+const churn: ReadonlyArray<Step> = [
+	step({ id: "canceled", kind: "trigger", app: "billing", event: "subscription-canceled", account: "billing-main", sample: "sub-77", test: tested("2026-11-20T10:00:00Z") }),
+	step({ id: "update", kind: "action", app: "crm", event: "update-contact", account: "crm-sales", fields: { email: "{{canceled.email}}", stage: "churned" }, test: tested("2026-11-20T10:01:00Z") }),
+	step({ id: "owner", kind: "action", app: "chat", event: "send-direct", account: "chat-northwind", fields: { person: "{{update.owner_email}}", message: "" } }),
+]
+
+export const seedWorkflows: ReadonlyArray<Workflow> = [
+	{ id: "lead-intake", title: "New lead intake", description: "Route website inquiries: big companies to sales, everyone else gets a reply.", status: "draft", live: null, changed: true, alerts: true, steps: leadIntake },
+	{ id: "pipeline-digest", title: "Weekly pipeline digest", description: "Post the week’s top contact owner to #sales every Monday.", status: "on", live: 3, changed: false, alerts: true, steps: digest },
+	{ id: "churn-alert", title: "Churn alert", description: "Tell the account owner when a customer cancels.", status: "off", live: 1, changed: true, alerts: false, steps: churn },
+]
+
+export const seedVersions: Readonly<Record<string, ReadonlyArray<Version>>> = {
 	"pipeline-digest": [
-		{ id: "run-digest-3", title: "Weekly pipeline digest", status: "succeeded", startedAt: "2026-11-30T09:00:00Z", durationMs: 2140, can: ["replayFromStart", "delete"], trigger: "Schedule" },
-		{ id: "run-digest-2", title: "Weekly pipeline digest", status: "succeeded", startedAt: "2026-11-23T09:00:00Z", durationMs: 1980, can: ["replayFromStart", "delete"], trigger: "Schedule" },
-		{ id: "run-digest-1", title: "Weekly pipeline digest", status: "succeeded", startedAt: "2026-11-16T09:00:00Z", durationMs: 2310, can: ["replayFromStart", "delete"], trigger: "Schedule" },
+		{ number: 3, at: "2026-11-16T15:20:00Z", by: "Maya Chen", note: "Wait five minutes so the CRM finishes its nightly sync.", steps: digest },
+		{ number: 2, at: "2026-11-02T11:05:00Z", by: "Jonah Okafor", note: "Name the top owner in the message.", steps: digest.filter((s) => s.id !== "wait") },
+		{ number: 1, at: "2026-10-26T09:40:00Z", by: "Maya Chen", note: "", steps: [digest[0]!, digest[3]!] },
 	],
-	"churn-alert": [],
+	"churn-alert": [{ number: 1, at: "2026-11-20T10:30:00Z", by: "Priya Raman", note: "First version.", steps: churn.slice(0, 2) }],
 }
 
-export const seedRunSteps: Readonly<Record<string, ReadonlyArray<RunStep>>> = {
-	"run-seed-2": [
-		{ id: "form", title: "New form submission", status: "succeeded", output: '{ "source": "website" }' },
-		{ id: "contact", title: "Create contact", status: "failed", output: '{ "error": "Missing email" }' },
-		{ id: "notify", title: "Notify the team", status: "skipped" },
-	],
-	"run-seed-1": [
-		{ id: "form", title: "New form submission", status: "succeeded", output: '{ "email": "iris@morrow.example" }' },
-		{ id: "contact", title: "Create contact", status: "succeeded" },
-		{ id: "notify", title: "Notify the team", status: "succeeded" },
-	],
-	...Object.fromEntries(["run-digest-3", "run-digest-2", "run-digest-1"].map((id) => [id, [
-		{ id: "weekly", title: "Every week", status: "succeeded" as const, output: '{ "week": 48 }' },
-		{ id: "post", title: "Notify the team", status: "succeeded" as const, output: '{ "channel": "#sales", "deals": 6 }' },
-	]])),
-}
+/** Runs the sample service plays from the steps above when it starts, oldest last. */
+export const seedRuns: ReadonlyArray<{ readonly workflow: string; readonly at: string; readonly trigger: string; readonly test: boolean; readonly sample?: string }> = [
+	{ workflow: "lead-intake", at: "2026-11-30T13:42:00Z", trigger: "Test", test: true, sample: "resp-117" },
+	{ workflow: "lead-intake", at: "2026-11-30T13:40:00Z", trigger: "Test", test: true, sample: "resp-118" },
+	{ workflow: "pipeline-digest", at: "2026-11-30T09:00:00Z", trigger: "Schedule", test: false },
+	{ workflow: "pipeline-digest", at: "2026-11-23T09:00:00Z", trigger: "Schedule", test: false },
+	{ workflow: "pipeline-digest", at: "2026-11-16T09:00:00Z", trigger: "Schedule", test: false },
+]
 
 export const seedConversations: Readonly<Record<string, ReadonlyArray<ThreadMessage>>> = {
 	"lead-intake": [
-		{ id: "ask-0", actor: builder, at: "2026-11-30T13:40:00Z", body: "Make sure sales hears about every new lead, and stop contacts failing when there's no email." },
+		{ id: "ask-0", actor: builder, at: "2026-11-30T13:40:00Z", body: "Make sure sales hears about every big lead, and stop the reply failing." },
 		{ id: "answer-0", actor: assistant, at: "2026-11-30T13:40:00Z", reasoning: { seconds: 5 },
-			body: "The last test failed because the inquiry had only a work email. I'd fall back to it, and post new leads where sales reads them." },
+			body: "The last test failed at the reply: the Mail account’s sign-in expired, so reconnect it. I’d also use the work email for contacts, and post big leads where the account team reads them." },
 	],
 }
 
-// Each proposal changes one step's mapping; accepting applies `after`, undo restores `before`.
-export const seedProposals: Readonly<Record<string, ReadonlyArray<ProposedChange>>> = {
+// Each proposal changes one field of one step; accepting applies `after`, undo restores `before`.
+export const seedProposals: Readonly<Record<string, ReadonlyArray<{ readonly field: string; readonly change: ProposedChange }>>> = {
 	"lead-intake": [
 		{
-			id: "fallback-email", title: "Fall back to the work email", status: "proposed",
-			target: { id: "contact", label: "Step 2 · Create contact" },
-			change: { _tag: "Diff", kind: "code", before: "{{form.email}}", after: "{{form.email ?? form.work_email}}" },
+			field: "email",
+			change: {
+				id: "work-email", title: "Use the work email for contacts", status: "proposed",
+				target: { id: "contact", label: "Step 3A.1 · Create contact" },
+				change: { _tag: "Diff", kind: "code", before: "{{form.email}}", after: "{{form.work_email}}" },
+			},
 		},
 		{
-			id: "sales-channel", title: "Post new leads in #sales", status: "proposed",
-			target: { id: "notify", label: "Step 3 · Notify the team" },
-			change: { _tag: "Diff", kind: "code", before: "#new-accounts", after: "#sales" },
+			field: "channel",
+			change: {
+				id: "accounts-channel", title: "Post big leads in #new-accounts", status: "proposed",
+				target: { id: "notify", label: "Step 3A.2 · Send channel message" },
+				change: { _tag: "Diff", kind: "code", before: "#sales", after: "#new-accounts" },
+			},
 		},
 	],
 }

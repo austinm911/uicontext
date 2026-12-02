@@ -97,11 +97,19 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Each step is a button that says its number, kind and title, and whether its setup is open (`aria-pressed`).",
 		"A step moves from its handle without a pointer: press the handle to pick it up, the arrow keys move it, the handle again drops it and Escape cancels. Each move is announced.",
 		"Removing a step asks first, and every add button names the step it adds after.",
+		"The up and down arrows move between steps, and each step's menu duplicates, turns off, moves or deletes it without a pointer.",
+		"The bar above the board announces how many steps need setup, and its button opens the next one.",
+	],
+	"step-picker": [
+		"The search box is a combobox: the arrows move through the results, Enter opens an app or picks an event, and Escape clears the search, then goes back, then asks to close.",
+		"Results are a listbox in labelled groups; the number of results is announced as you type.",
+		"Apps and events the workspace doesn't allow stay listed, marked unavailable, with the reason.",
 	],
 	mapper: [
-		"Setup, fields and test are fieldsets with legends; each field's hint, sample data and error are tied to it with `aria-describedby`.",
-		"A text field sends its value when you leave it, so typing never sends a request per key.",
-		"The test result is announced when it arrives.",
+		"Setup, fields and test are fieldsets with legends; each field's hint, type warning and error are tied to it with `aria-describedby`.",
+		"A field's text and pills are one labelled group. Backspace at the start of a text run removes the pill before it, and the arrow keys step over pills.",
+		"Insert data opens a searchable list of earlier steps' outputs; the arrows and Enter insert one at the caret.",
+		"A text field sends its value when you leave it, so typing never sends a request per key. The test result is announced when it arrives.",
 	],
 	routine: [
 		"Each routine is a labelled card; its schedule, time zone and next run are a description list, and every time is a `<time>`.",
