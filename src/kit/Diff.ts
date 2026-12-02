@@ -329,7 +329,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	chevron: { transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
+	chevron: { transitionProperty: "transform", transitionDuration: motion.move, transitionTimingFunction: motion.easeOut },
 	chevronFolded: { transform: "rotate(-90deg)" },
 	title: {
 		margin: 0,

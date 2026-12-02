@@ -569,14 +569,15 @@ const FormViewAgent = Agent.contract<FormViewModel, FormViewProps, FormViewMessa
 
 // --- styles --------------------------------------------------------------------------------------
 
+// rises a little as it fades in; with reduced motion it only fades
 const rise = stylex.keyframes({
-	from: { opacity: 0, transform: "translateY(6px)" },
+	from: { opacity: 0, transform: `translateY(calc(${motion.shift} * 1.5))` },
 	to: { opacity: 1, transform: "none" },
 })
 const appear = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } })
 const pop = stylex.keyframes({
-	"0%": { opacity: 0, transform: "scale(0.6)" },
-	"70%": { opacity: 1, transform: "scale(1.06)" },
+	"0%": { opacity: 0, transform: "scale(0.85)" },
+	"70%": { opacity: 1, transform: "scale(1.04)" },
 	"100%": { opacity: 1, transform: "scale(1)" },
 })
 
@@ -610,7 +611,7 @@ const styles = stylex.create({
 		overflow: "clip",
 		animationName: rise,
 		animationDuration: motion.slow,
-		animationTimingFunction: motion.ease,
+		animationTimingFunction: motion.easeOut,
 	},
 	inner: {
 		paddingBlock: { default: 40, "@container (max-width: 600px)": 24 },
@@ -633,9 +634,9 @@ const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0, borderRadius: radius.md, outline: "none" },
 	// a question an earlier answer brings in eases in, so the person sees what appeared
 	revealed: {
-		animationName: { default: rise, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationName: rise,
 		animationDuration: motion.base,
-		animationTimingFunction: motion.ease,
+		animationTimingFunction: motion.easeOut,
 	},
 	label: { fontWeight: 550, fontSize: font.base, lineHeight: 1.4, color: color.fg },
 	help: { margin: 0, marginBlockStart: -2, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
@@ -738,7 +739,7 @@ const styles = stylex.create({
 		blockSize: 6,
 		borderRadius: radius.full,
 		backgroundColor: color.accentFg,
-		animationName: pop,
+		animationName: appear,
 		animationDuration: motion.base,
 	},
 	tone: { inlineSize: 8, blockSize: 8, borderRadius: radius.full, flexShrink: 0 },
@@ -789,7 +790,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, color, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		transform: { default: "none", ":active": "scale(0.92)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 0,
 	},
@@ -917,7 +918,7 @@ const styles = stylex.create({
 		lineHeight: 1.5,
 		animationName: rise,
 		animationDuration: motion.base,
-		animationTimingFunction: motion.ease,
+		animationTimingFunction: motion.easeOut,
 	},
 	alertTitle: { margin: 0, fontWeight: 600, color: color.danger, fontSize: font.base },
 	alertText: { margin: 0, color: color.fg },
@@ -981,7 +982,7 @@ const styles = stylex.create({
 		textAlign: "center",
 		animationName: rise,
 		animationDuration: motion.slow,
-		animationTimingFunction: motion.ease,
+		animationTimingFunction: motion.easeOut,
 	},
 	badge: {
 		display: "grid",
@@ -993,7 +994,7 @@ const styles = stylex.create({
 		color: color.success,
 		animationName: pop,
 		animationDuration: motion.slow,
-		animationTimingFunction: motion.ease,
+		animationTimingFunction: motion.easeOut,
 	},
 	badgeClosed: { backgroundColor: color.raised, color: color.muted },
 	badgeIcon: { inlineSize: 26, blockSize: 26 },

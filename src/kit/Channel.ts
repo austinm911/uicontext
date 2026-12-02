@@ -189,7 +189,6 @@ export const channelDays = <T extends ChannelMessage>(messages: ReadonlyArray<T>
 
 // --- styles ----------------------------------------------------------------------------------------
 
-const enter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(4px)" } })
 const bounce = stylex.keyframes({ "0%, 60%, 100%": { transform: "translateY(0)", opacity: 0.45 }, "30%": { transform: "translateY(-3px)", opacity: 1 } })
 const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
 
@@ -235,9 +234,6 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": `color-mix(in srgb, ${color.hover} 60%, transparent)`, ":focus-within": `color-mix(in srgb, ${color.hover} 60%, transparent)` },
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
-		animationName: { default: enter, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "200ms",
-		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
 	},
 	first: { marginBlockStart: space.md, paddingBlockStart: space.sm },
 	ephemeral: {
@@ -851,11 +847,13 @@ const pickerStyles = stylex.create({
 		color: color.fg,
 		boxShadow: shadow.lg,
 		positionTryFallbacks: "flip-block",
+		// grows up from its button's corner, and leaves faster than it came
+		transformOrigin: "bottom right",
 		opacity: { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } },
-		transform: { default: "translateY(4px) scale(0.98)", ":popover-open": { default: "none", "@starting-style": "translateY(4px) scale(0.98)" } },
+		transform: { default: `scale(${motion.pop})`, ":popover-open": { default: "none", "@starting-style": `scale(${motion.pop})` } },
 		transitionProperty: "opacity, transform, display, overlay",
-		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
+		transitionDuration: { default: motion.exit, ":popover-open": motion.enter },
+		transitionTimingFunction: motion.easeOut,
 		transitionBehavior: "allow-discrete",
 	},
 })

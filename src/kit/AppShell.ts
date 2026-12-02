@@ -288,9 +288,14 @@ const styles = stylex.create({
 			default: "none",
 			[narrowQuery]: { default: "-100% 0", ":popover-open": { default: "0 0", "@starting-style": "-100% 0" } },
 		},
+		// slides in like a drawer, out a little faster; with reduced motion it's simply there
 		transitionProperty: "translate, display, overlay",
-		transitionDuration: motion.base,
-		transitionTimingFunction: motion.ease,
+		transitionDuration: {
+			default: motion.slow,
+			":popover-open": { default: motion.drawer, "@media (prefers-reduced-motion: reduce)": "0s" },
+			"@media (prefers-reduced-motion: reduce)": "0s",
+		},
+		transitionTimingFunction: motion.easeDrawer,
 		transitionBehavior: "allow-discrete",
 		"::backdrop": { backgroundColor: "rgb(0 0 0 / 0.4)" },
 	},

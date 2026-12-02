@@ -147,7 +147,8 @@ export const GuardUnsavedChanges = Mount.makeStream("Settings.GuardUnsavedChange
 	),
 )
 
-const rise = stylex.keyframes({ from: { opacity: 0, transform: "translateY(8px)" }, to: { opacity: 1, transform: "none" } })
+// rises into place as it fades in; with reduced motion it only fades
+const rise = stylex.keyframes({ from: { opacity: 0, transform: `translateY(calc(${motion.shift} * 2))` }, to: { opacity: 1, transform: "none" } })
 
 const barStyles = stylex.create({
 	bar: {
@@ -166,9 +167,9 @@ const barStyles = stylex.create({
 		borderColor: color.line,
 		backgroundColor: color.overlay,
 		boxShadow: shadow.lg,
-		animationName: { default: rise, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: motion.base,
-		animationTimingFunction: motion.ease,
+		animationName: rise,
+		animationDuration: motion.enter,
+		animationTimingFunction: motion.easeOut,
 	},
 	text: { flexGrow: 1, minWidth: "12rem", margin: 0, fontSize: font.sm, color: color.fg },
 	error: { color: color.danger },

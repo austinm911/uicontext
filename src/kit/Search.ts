@@ -300,9 +300,7 @@ const styles = stylex.create({
 		borderRadius: radius.md,
 		backgroundColor: { default: "transparent", ":hover": color.hover },
 		cursor: "pointer",
-		transitionProperty: "background-color",
-		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
+		// no fade: the highlight keeps up with the arrow keys
 	},
 	resultActive: { backgroundColor: color.hover },
 	resultBody: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0, flexGrow: 1 },

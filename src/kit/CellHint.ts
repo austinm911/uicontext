@@ -1,7 +1,7 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { hintHost } from "./hint.stylex.ts"
 
 // CellHint: why a focusable cell, card or bar can't be changed (or a note about its value), where
@@ -62,7 +62,7 @@ const styles = stylex.create({
 			[stylex.when.ancestor(":hover", hintHost)]: 1,
 		},
 		transitionProperty: "opacity, visibility",
-		transitionDuration: { default: "120ms", "@media (prefers-reduced-motion: reduce)": "0ms" },
+		transitionDuration: motion.base,
 		transitionDelay: {
 			default: "0ms",
 			[stylex.when.ancestor(":hover", hintHost)]: "500ms",

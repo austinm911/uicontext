@@ -124,7 +124,6 @@ export const groupMessages = <T extends Pick<ThreadMessage, "actor" | "at" | "on
 
 // --- styles ----------------------------------------------------------------------------------------
 
-const messageEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(4px)" } })
 
 // 16px line-art icons for the action bar, drawn as masks so they take the button's color
 const icons = stylex.create({
@@ -174,9 +173,6 @@ const styles = stylex.create({
 		gap: space.xs,
 		minWidth: 0,
 		paddingBlock: 2,
-		animationName: { default: messageEnter, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "200ms",
-		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
 	},
 	// space between groups; messages inside a group sit close
 	groupStart: { marginBlockStart: { default: space.xl, ":first-child": 0 } },
@@ -224,15 +220,10 @@ const styles = stylex.create({
 			[stylex.when.ancestor(":hover")]: 1,
 			"@media (hover: none)": 1,
 		},
-		transform: {
-			default: "translateY(2px)",
-			":focus-within": "none",
-			[stylex.when.ancestor(":hover")]: "none",
-			"@media (hover: none)": "none",
-		},
 		pointerEvents: { default: "none", ":focus-within": "auto", [stylex.when.ancestor(":hover")]: "auto", "@media (hover: none)": "auto" },
-		transitionProperty: "opacity, transform",
-		transitionDuration: motion.base,
+		// the pointer sweeps across many messages: a quick fade, no travel
+		transitionProperty: "opacity",
+		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
 	// on touch screens the bar sits under the message instead of floating over the one above
