@@ -291,7 +291,8 @@ const styles = stylex.create({
 	commentPending: { opacity: 0.55 },
 	main: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0, flexGrow: 1 },
 	head: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 22, fontSize: font.sm },
-	name: { fontWeight: 600, color: color.fg },
+	// the name gives way first; the time stays whole on the same line
+	name: { fontWeight: 600, color: color.fg, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	agentName: { color: color.agent },
 	markSlot: {
 		display: "grid",
@@ -302,7 +303,7 @@ const styles = stylex.create({
 		borderRadius: radius.full,
 		fontSize: font.xs,
 	},
-	meta: { color: color.faint, fontVariantNumeric: "tabular-nums" },
+	meta: { flexShrink: 0, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	tools: {
 		marginInlineStart: "auto",
 		display: "flex",
@@ -643,7 +644,7 @@ export const Comments = Html.component({
 						),
 					h.div.attrs(sx(styles.main)).children(
 						h.div.attrs(sx(styles.head)).children(
-							h.span.attrs(sx(styles.name, agentLike && styles.agentName)).children(comment.actor.name),
+							h.span.attrs({ title: comment.actor.name, ...sx(styles.name, agentLike && styles.agentName) }).children(comment.actor.name),
 							comment.onBehalfOf !== undefined &&
 								h.span.attrs(sx(styles.meta)).children(`for ${comment.onBehalfOf.name}`),
 							h.time

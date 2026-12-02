@@ -7,7 +7,8 @@ import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.
 
 const narrow = "@container (max-width: 760px)"
 export const starter = stylex.create({
-	root: { containerType: "inline-size", color: color.fg, backgroundColor: color.app, minWidth: 0 },
+	// its own stacking context: a template's raised parts never paint over the host page's header
+	root: { containerType: "inline-size", isolation: "isolate", color: color.fg, backgroundColor: color.app, minWidth: 0 },
 	frame: { display: "grid", gridTemplateColumns: { default: "13rem minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" }, minHeight: 540 },
 	side: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0, padding: space.lg,
 		borderInlineEndWidth: { default: 1, [narrow]: 0 }, borderInlineEndStyle: "solid", borderInlineEndColor: color.line,
