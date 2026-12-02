@@ -48,11 +48,12 @@ export const TriageThread = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			h.div.attrs(sx(styles.channel)).children(Channel(h, {
 				key: "triage",
-				props: { label: "#triage", messages: channel.slice(0, 3), me: ada.id, now, timeZone: "UTC" },
+				props: { label: "#triage", agentId: "thread-pane-demo:channel", messages: channel.slice(0, 3), me: ada.id, now, timeZone: "UTC" },
 				onEmit: {
 					RequestedOpenThread: ({ message }) => Message.OpenedThread({ message }),
 					RequestedReaction: () => undefined,
 					RequestedDismiss: () => undefined,
+					RequestedEdit: () => undefined,
 					RequestedAction: () => undefined,
 				},
 			})),
@@ -62,12 +63,12 @@ export const TriageThread = Html.component({
 				slots: {
 					content: Channel(h, {
 						key: "thread",
-						props: { label: "Thread replies", messages: replies, me: ada.id, now, timeZone: "UTC", thread: true },
-						onEmit: { RequestedOpenThread: () => undefined, RequestedReaction: () => undefined, RequestedDismiss: () => undefined, RequestedAction: () => undefined },
+						props: { label: "Thread replies", agentId: "thread-pane-demo:thread", messages: replies, me: ada.id, now, timeZone: "UTC", thread: true },
+						onEmit: { RequestedOpenThread: () => undefined, RequestedReaction: () => undefined, RequestedDismiss: () => undefined, RequestedAction: () => undefined, RequestedEdit: () => undefined },
 					}),
 					composer: Composer(h, {
 						key: "reply",
-						props: { label: "Reply in thread", placeholder: "Reply…", mentionables: members, hints: false },
+						props: { label: "Reply in thread", agentId: "thread-pane-demo:reply", placeholder: "Reply…", mentionables: members, hints: false },
 						onEmit: { Sent: ({ text }) => Message.SentReply({ text }), Attached: () => undefined, RequestedStop: () => undefined },
 					}),
 				},

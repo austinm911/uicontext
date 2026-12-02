@@ -292,6 +292,7 @@ export const ChannelPageNoDeps = Html.component({
 			RequestedOpenThread: ({ message }: { readonly message: string }) => ChannelPageMessage.RequestedOpenThreadChannel({ message }),
 			RequestedDismiss: ({ message }: { readonly message: string }) => ChannelPageMessage.RequestedDismissChannel({ message }),
 			RequestedAction: () => undefined,
+			RequestedEdit: () => undefined,
 		}
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, {

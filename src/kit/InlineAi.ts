@@ -94,11 +94,13 @@ export const InlineAiProps = Schema.Struct({
 })
 export type InlineAiProps = typeof InlineAiProps.Type
 
-// `usageTip`: the cell's Generate button shows what a run costs in a tooltip
+// `usageTip`: the cell's Generate button shows what a run costs in a tooltip.
+// `keeping`: the fingerprint of the answer a Keep was sent for, so a second press of the same answer
+// sends nothing, while a new answer (a refinement, or the app refusing and proposing again) can be kept.
 const InlineAiModel = Schema.Struct({
 	draft: Schema.String,
 	showDiff: Schema.Boolean,
-	acting: Schema.NullOr(Schema.String),
+	keeping: Schema.NullOr(Schema.String),
 	usageTip: Schema.Boolean,
 })
 type InlineAiModel = typeof InlineAiModel.Type
@@ -109,6 +111,7 @@ export const InlineAiMessage = UiSchema.TaggedEnum({
 	SubmittedDraft: {},
 	ClickedPreset: { preset: Schema.String },
 	ClickedKeep: { option: Schema.String },
+	PressedKeep: {},
 	ClickedRetry: {},
 	ClickedDiscard: {},
 	ClickedStop: {},
@@ -147,6 +150,13 @@ const fingerprint = (text: string) => {
 	for (let i = 0; i < text.length; i += 1) hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0
 	return (hash >>> 0).toString(36)
 }
+
+/** A proposal waiting for an answer, not already sent to be kept. */
+const keepable = (p: InlineAiProps, model: InlineAiModel) =>
+	allowed(p) && p.status === "proposed" && model.keeping !== fingerprint(p.result)
+/** There's an answer or a run to throw away. */
+const discardable = (p: InlineAiProps) =>
+	p.variant !== "cell" && (p.status === "proposed" || p.status === "idle" || p.status === "failed" || running(p.status))
 
 const InlineAiAgent = contract({
 	component: "InlineAi",
@@ -195,7 +205,7 @@ const InlineAiAgent = contract({
 				keepOptions(props).some((k) => k.id === m.option) ? undefined : `${m.option} isn't a way to keep it.`,
 		},
 		ClickedRetry: { description: "Run the same prompt again", enabled: (_model, props) => retryable(props) },
-		ClickedDiscard: { description: "Throw the proposal away", enabled: (_model, props) => props.status === "proposed" || running(props.status) },
+		ClickedDiscard: { description: "Throw the proposal away", enabled: (_model, props) => discardable(props) },
 		ClickedStop: {
 			description: "Stop the answer being written",
 			enabled: (_model, props) => running(props.status),
@@ -247,8 +257,8 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		width: 28,
-		height: 28,
+		width: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: 28, "@media (pointer: coarse)": 40 },
 		flexShrink: 0,
 		padding: 0,
 		borderWidth: 0,
@@ -284,7 +294,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		minHeight: 32,
+		minHeight: { default: 32, "@media (pointer: coarse)": 44 },
 		marginInline: space.xs,
 		paddingBlock: 0,
 		paddingInline: space.md,
@@ -348,7 +358,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		flexShrink: 0,
-		height: 24,
+		height: { default: 24, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 1,
 		borderStyle: "solid",
@@ -371,8 +381,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,
-		width: 24,
-		height: 24,
+		width: { default: 24, "@media (pointer: coarse)": 40 },
+		height: { default: 24, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -397,6 +407,8 @@ const styles = stylex.create({
 	staleText: { color: color.muted },
 	failedText: { color: color.danger, fontSize: font.sm },
 	refusedText: { color: color.faint, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	// a finger needs 40px
+	touch: { minHeight: { default: null, "@media (pointer: coarse)": 40 } },
 })
 
 const send = (preset: InlineAiPreset | undefined, prompt: string, id: string) =>
@@ -410,41 +422,51 @@ export const InlineAi = Html.component({
 	events: InlineAiEvents,
 	restore: (model) => ({ ...model, usageTip: false }),
 }).make({
-	init: () => ({ draft: "", showDiff: true, acting: null, usageTip: false }),
+	init: () => ({ draft: "", showDiff: true, keeping: null, usageTip: false }),
 	subscriptions: ($) => [InlineAiAgent($)],
 	update: {
 		UpdatedDraft: ($, { value }) => $.evolve({ draft: value }),
 		Asked: ($, { prompt }) =>
 			allowed($.props) && !running($.props.status) && prompt.trim() !== ""
-				? $.evolve({ draft: "", acting: "generate" }).emit(send(undefined, prompt.trim(), $.props.id))
+				? $.evolve({ draft: "", keeping: null }).emit(send(undefined, prompt.trim(), $.props.id))
 				: $.model,
 		SubmittedDraft: ($) =>
 			allowed($.props) && !running($.props.status) && $.model.draft.trim() !== ""
-				? $.evolve({ draft: "", acting: "generate" }).emit(send(undefined, $.model.draft.trim(), $.props.id))
+				? $.evolve({ draft: "", keeping: null }).emit(send(undefined, $.model.draft.trim(), $.props.id))
 				: $.model,
 		ClickedPreset: ($, { preset }) => {
 			const found = ($.props.presets ?? []).find((p) => p.id === preset)
 			return found !== undefined && allowed($.props) && !running($.props.status)
-				? $.evolve({ draft: "", acting: "generate" }).emit(send(found, found.prompt, $.props.id))
+				? $.evolve({ draft: "", keeping: null }).emit(send(found, found.prompt, $.props.id))
 				: $.model
 		},
 		ClickedRun: ($) =>
 			allowed($.props) && !running($.props.status)
-				? $.evolve({ acting: "generate" }).emit(send(undefined, $.props.prompt ?? "", $.props.id))
+				? $.evolve({ keeping: null }).emit(send(undefined, $.props.prompt ?? "", $.props.id))
 				: $.model,
 		ClickedKeep: ($, { option }) =>
-			allowed($.props) && $.props.status === "proposed" && keepOptions($.props).some((k) => k.id === option)
-				? $.evolve({ acting: "keep" }).emit(InlineAiEvents.RequestedKeep({ id: $.props.id, option }))
+			keepable($.props, $.model) && keepOptions($.props).some((k) => k.id === option)
+				? $.evolve({ keeping: fingerprint($.props.result) }).emit(InlineAiEvents.RequestedKeep({ id: $.props.id, option }))
 				: $.model,
+		// Ctrl or Cmd+Enter keeps with the main option, from anywhere in the card
+		PressedKeep: ($) => {
+			const main = keepOptions($.props)[0]
+			return main !== undefined && keepable($.props, $.model)
+				? $.evolve({ keeping: fingerprint($.props.result) }).emit(InlineAiEvents.RequestedKeep({ id: $.props.id, option: main.id }))
+				: $.model
+		},
 		ClickedRetry: ($) =>
 			retryable($.props)
-				? $.evolve({ acting: "generate" }).emit(InlineAiEvents.RequestedRetry({ id: $.props.id, prompt: $.props.prompt ?? "" }))
+				? $.evolve({ keeping: null }).emit(InlineAiEvents.RequestedRetry({ id: $.props.id, prompt: $.props.prompt ?? "" }))
 				: $.model,
-		ClickedDiscard: ($) => $.evolve({ acting: "discard" }).emit(InlineAiEvents.RequestedDiscard({ id: $.props.id })),
+		ClickedDiscard: ($) => (discardable($.props) ? $.emit(InlineAiEvents.RequestedDiscard({ id: $.props.id })) : $.model),
+		// Escape stops a run, then discards what's left; once kept or discarded there's nothing to throw away
 		PressedEscape: ($) =>
 			running($.props.status)
 				? $.emit(InlineAiEvents.RequestedStop({ id: $.props.id }))
-				: $.evolve({ acting: "discard" }).emit(InlineAiEvents.RequestedDiscard({ id: $.props.id })),
+				: discardable($.props)
+					? $.emit(InlineAiEvents.RequestedDiscard({ id: $.props.id }))
+					: $.model,
 		ClickedStop: ($) => (running($.props.status) ? $.emit(InlineAiEvents.RequestedStop({ id: $.props.id })) : $.model),
 		ToggledDiff: ($) => $.evolve({ showDiff: (s) => !s }),
 		RequestedOpenUsageTip: ($) => $.evolve({ usageTip: true }),
@@ -466,7 +488,18 @@ const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 	let group = ""
 	return h.section
 		.attrs({ "aria-label": "AI writing", "aria-busy": busy ? "true" : "false", ...sx(styles.card) })
-		.on("keydown", ({ key }) => (key === "Escape" ? InlineAiMessage.PressedEscape() : undefined), { preventDefault: true })
+		.on(
+			"keydown",
+			({ key, ctrl, meta, composing }) =>
+				composing
+					? undefined
+					: key === "Escape"
+						? InlineAiMessage.PressedEscape()
+						: key === "Enter" && (ctrl || meta) && p.status === "proposed"
+							? InlineAiMessage.PressedKeep()
+							: undefined,
+			{ preventDefault: true },
+		)
 		.children(
 			showAnswer &&
 				h.div.attrs({ "aria-live": "polite", ...sx(styles.answer) }).children(
@@ -533,20 +566,25 @@ const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 								.key(option.id)
 								.attrs({
 									type: "button",
-									...sx(...buttonStyle({ size: "sm", tone: i === 0 ? "accent" : "neutral", emphasis: i === 0 ? "solid" : "ghost" })),
+									"aria-keyshortcuts": i === 0 ? "Control+Enter Meta+Enter" : undefined,
+									title: i === 0 ? `${option.label} (Ctrl+Enter)` : undefined,
+									...sx(
+										...buttonStyle({ size: "sm", tone: i === 0 ? "accent" : "neutral", emphasis: i === 0 ? "solid" : "ghost" }),
+										styles.touch,
+									),
 								})
-								.disabled(model.acting === "keep")
+								.disabled(model.keeping === fingerprint(p.result))
 								.on("click", InlineAiMessage.ClickedKeep({ option: option.id }))
 								.children(option.label),
 						),
 					p.status === "proposed" &&
 						h.button
-							.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+							.attrs({ type: "button", "aria-keyshortcuts": "Escape", title: "Discard (Esc)", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.touch) })
 							.on("click", InlineAiMessage.ClickedDiscard())
 							.children("Discard"),
 					retryable(p) &&
 						h.button
-							.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+							.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.touch) })
 							.on("click", InlineAiMessage.ClickedRetry())
 							.children("Try again"),
 					h.span.attrs(sx(styles.spacer)),

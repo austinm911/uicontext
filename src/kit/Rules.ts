@@ -82,7 +82,24 @@ export type ToolRulesProps = typeof ToolRulesProps.Type
 export const ToolRulesMessage = UiSchema.TaggedEnum({
 	ChoseMode: { id: Schema.String, mode: Schema.String },
 	ClickedReset: { id: Schema.String },
+	UpdatedFilter: { query: Schema.String },
 })
+
+/**
+ * `query`: the filter over a long list of tools (more than 8), by name or description.
+ * `requested`: the mode last asked for each tool ("" to inherit), shown while the app's answer is
+ * pending, so a click shows at once instead of snapping back until the save lands.
+ */
+export const ToolRulesModel = Schema.Struct({ query: Schema.String, requested: Schema.Record(Schema.String, Schema.String) })
+export type ToolRulesModel = typeof ToolRulesModel.Type
+
+const withoutMode = (rule: ToolRule): ToolRule => {
+	const { mode: _, ...rest } = rule
+	return rest
+}
+
+/** Lists this long get a filter: a server with dozens of tools is common. */
+const FILTER_AT = 9
 
 export const ToolRulesEvents = UiSchema.TaggedEnum({
 	/** the person picked a mode for a tool */
@@ -130,7 +147,7 @@ const ToolRulesAgent = Agent.contract({
 	component: "ToolRules",
 	message: ToolRulesMessage,
 	id: (props: ToolRulesProps) => props.agentId ?? `rules:${props.label}`,
-	label: (_model: null, props) => `${props.label} rules`,
+	label: (_model: ToolRulesModel, props) => `${props.label} rules`,
 	snapshot: {
 		schema: Schema.Struct({
 			modes: Schema.Array(Schema.String),
@@ -262,7 +279,7 @@ const styles = stylex.create({
 		position: "relative",
 		display: "inline-flex",
 		alignItems: "center",
-		height: 26,
+		height: { default: 26, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderRadius: radius.sm,
 		transitionProperty: "background-color, box-shadow, color",
@@ -358,41 +375,75 @@ const styles = stylex.create({
 	},
 	caseText: { margin: 0, flexGrow: 1, flexBasis: 200, minWidth: 0, lineHeight: 1.45 },
 	outcome: { color: color.faint, fontSize: font.sm },
+	rulePending: { opacity: 0.6 },
+	rowPending: { opacity: 0.7 },
+	// a finger needs 40px
+	touch: { minHeight: { default: null, "@media (pointer: coarse)": 40 } },
+	filter: { maxWidth: 320 },
 })
 
 /** One row per tool, each a radio group over the modes; inherited and locked rows say from where. */
 export const ToolRules = Html.component({
 	name: "ToolRules",
 	props: ToolRulesProps,
-	model: Schema.Null,
+	model: ToolRulesModel,
 	message: ToolRulesMessage,
 	events: ToolRulesEvents,
 }).make({
-	init: () => null,
+	init: () => ({ query: "", requested: {} }),
 	subscriptions: ($) => [ToolRulesAgent($)],
 	update: {
 		ChoseMode: ($, { id, mode }) =>
 			modeProblem($.props, id, mode) === undefined && ruleOf($.props, id)?.mode !== mode
-				? $.emit(ToolRulesEvents.RequestedMode({ id, mode }))
+				? $.evolve({ requested: (all) => ({ ...all, [id]: mode }) }).emit(ToolRulesEvents.RequestedMode({ id, mode }))
 				: $.model,
 		ClickedReset: ($, { id }) => {
 			const rule = ruleOf($.props, id)
 			return rowEditable($.props, rule) && rule?.mode !== undefined && rule.inherited !== undefined
-				? $.emit(ToolRulesEvents.RequestedReset({ id }))
+				? $.evolve({ requested: (all) => ({ ...all, [id]: "" }) }).emit(ToolRulesEvents.RequestedReset({ id }))
 				: $.model
 		},
+		UpdatedFilter: ($, { query }) => $.evolve({ query }),
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const props = h.props
 		const modes = modesOf(props)
 		const base = (props.agentId ?? `rules-${props.label}`).replaceAll(/[^A-Za-z0-9_-]+/g, "-").toLowerCase()
+		const filterable = props.rules.length >= FILTER_AT
+		const query = filterable ? model.query.trim().toLocaleLowerCase() : ""
+		const shown =
+			query === ""
+				? props.rules
+				: props.rules.filter((r) => `${r.name} ${r.description ?? ""}`.toLocaleLowerCase().includes(query))
 		return h.section.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.root) }).children(
 			h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
 			props.description !== undefined && h.p.attrs(sx(styles.description)).children(props.description),
 			!canEdit(props) &&
 				h.p.attrs({ role: "note", ...sx(styles.note) }).children(props.readOnlyReason ?? "You can't change these rules."),
+			filterable &&
+				h.input
+					.attrs({
+						type: "search",
+						"aria-label": `Filter ${props.label}`,
+						placeholder: `Filter ${props.rules.length} tools`,
+						autocomplete: "off",
+						...sx(field.input, styles.filter),
+					})
+					.value(model.query)
+					.on("input", ({ value }) => ToolRulesMessage.UpdatedFilter({ query: value })),
+			shown.length === 0 &&
+				h.p.attrs({ role: "status", ...sx(styles.note) }).children(`No tools match “${model.query.trim()}”.`),
+			shown.length > 0 &&
 			h.ul.attrs(sx(styles.table)).children(
-				...props.rules.map((rule) => {
+				...shown.map((saved) => {
+					// while the save is pending, the row shows what was asked for
+					const asked = isPending(props.outcomes, saved.id) ? model.requested[saved.id] : undefined
+					const rule: ToolRule =
+						asked === undefined
+							? saved
+							: asked === ""
+								? withoutMode(saved)
+								: { ...saved, mode: asked }
 					const effective = effectiveMode(rule)
 					const editable = rowEditable(props, rule)
 					const rowId = `${base}-${rule.id}`.replaceAll(/[^A-Za-z0-9_-]+/g, "-")
@@ -404,7 +455,7 @@ export const ToolRules = Html.component({
 								: undefined
 					return h.li
 						.key(rule.id)
-						.attrs({ "aria-busy": isPending(props.outcomes, rule.id) ? "true" : undefined, ...sx(styles.item) })
+						.attrs({ "aria-busy": isPending(props.outcomes, rule.id) ? "true" : undefined, ...sx(styles.item, isPending(props.outcomes, rule.id) && styles.rowPending) })
 						.children(
 						h.fieldset.attrs(sx(styles.row)).children(
 							h.legend
@@ -550,10 +601,15 @@ export const PlainRulesProps = Schema.Struct({
 })
 export type PlainRulesProps = typeof PlainRulesProps.Type
 
+/**
+ * `sent`: the rule last asked for. It shows in its list at once, marked as adding, until the app's
+ * rules include it; if the app refuses, the form opens again with the words as they were.
+ */
 export const PlainRulesModel = Schema.Struct({
 	adding: Schema.NullOr(Schema.String),
 	draft: Schema.String,
 	problem: Schema.NullOr(Schema.String),
+	sent: Schema.NullOr(Schema.Struct({ list: Schema.String, text: Schema.String })),
 })
 export type PlainRulesModel = typeof PlainRulesModel.Type
 
@@ -563,6 +619,7 @@ export const PlainRulesMessage = UiSchema.TaggedEnum({
 	UpdatedDraft: { text: Schema.String },
 	SubmittedRule: { list: Schema.String, text: Schema.String },
 	ClickedCancel: {},
+	PressedEscapeInDraft: {},
 	ClickedRemove: { list: Schema.String, id: Schema.String },
 	CompletedFocus: {},
 })
@@ -607,6 +664,25 @@ const removable = (props: PlainRulesProps, listId: string, id: string) =>
 	canEdit(props) && listOf(props, listId)?.rules.some((r) => r.id === id && !isPending(props.outcomes, r.id)) === true
 
 const RuleDraft = Html.ref("Rules.draft", "textarea")
+const AddButton = Html.ref("Rules.add", "button")
+
+const sameRule = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase()
+
+/** Where the last rule sent to a list stands: still on its way, refused with a reason, or landed. */
+const sentState = (props: PlainRulesProps, model: PlainRulesModel, list: RuleList) => {
+	const sent = model.sent?.list === list.id ? model.sent : null
+	if (sent === null || list.rules.some((r) => sameRule(r.text, sent.text))) return null
+	const outcome = props.outcomes?.findLast((o) => o.request === list.id)
+	return outcome?._tag === "Refused"
+		? ({ _tag: "refused", text: sent.text, reason: refusalOf(outcome) } as const)
+		: outcome?._tag === "Accepted"
+			? null
+			: ({ _tag: "adding", text: sent.text } as const)
+}
+
+/** The list whose form is open, or whose rule is on its way: where focus goes back to. */
+const formList = (model: PlainRulesModel) => model.adding ?? model.sent?.list ?? null
+const focusAdd = (list: string) => HtmlCommand.focus(AddButton.at(list), () => PlainRulesMessage.CompletedFocus())
 
 /** Agents read every rule; adding and removing rules is consequential, naming the list's count or the rule. */
 const PlainRulesAgent = Agent.contract({
@@ -680,13 +756,13 @@ export const PlainRules = Html.component({
 	message: PlainRulesMessage,
 	events: PlainRulesEvents,
 }).make({
-	init: () => ({ adding: null, draft: "", problem: null }),
+	init: () => ({ adding: null, draft: "", problem: null, sent: null }),
 	subscriptions: ($) => [PlainRulesAgent($)],
 	update: {
 		ClickedAdd: ($, { list }) => {
 			const target = listOf($.props, list)
 			return canEdit($.props) && target !== undefined && !full(target)
-				? $.evolve({ adding: list, draft: "", problem: null }).run(
+				? $.evolve({ adding: list, draft: "", problem: null, sent: null }).run(
 						HtmlCommand.focus(RuleDraft, () => PlainRulesMessage.CompletedFocus()),
 					)
 				: $.model
@@ -695,23 +771,35 @@ export const PlainRules = Html.component({
 			const found = $.props.recent?.find((c) => c.id === id)
 			const target = found === undefined ? undefined : listOf($.props, found.list)
 			return canEdit($.props) && found !== undefined && target !== undefined && !full(target)
-				? $.evolve({ adding: found.list, draft: found.suggestion ?? found.text, problem: null }).run(
+				? $.evolve({ adding: found.list, draft: found.suggestion ?? found.text, problem: null, sent: null }).run(
 						HtmlCommand.focus(RuleDraft, () => PlainRulesMessage.CompletedFocus()),
 					)
 				: $.model
 		},
-		UpdatedDraft: ($, { text }) => $.evolve({ draft: text, problem: null }),
+		// editing a refused rule reopens its form for good: it's a draft again
+		UpdatedDraft: ($, { text }) =>
+			$.evolve({ draft: text, problem: null, adding: $.model.sent?.list ?? $.model.adding, sent: null }),
 		SubmittedRule: ($, { list, text }) => {
 			const problem = ruleProblem($.props, list, text)
+			// the draft stays in the Model until the rule lands, so a refusal hands it back intact
 			return problem === undefined
-				? $.evolve({ adding: null, draft: "", problem: null }).emit(
-						PlainRulesEvents.RequestedAdd({ list, text: text.trim() }),
-					)
+				? $.evolve({ adding: null, draft: text.trim(), problem: null, sent: { list, text: text.trim() } })
+						.emit(PlainRulesEvents.RequestedAdd({ list, text: text.trim() }))
+						.run(focusAdd(list))
 				: $.evolve({ problem })
 		},
-		ClickedCancel: ($) => $.evolve({ adding: null, draft: "", problem: null }),
+		ClickedCancel: ($) => {
+			const list = formList($.model)
+			const step = $.evolve({ adding: null, draft: "", problem: null, sent: null })
+			return list === null ? step : step.run(focusAdd(list))
+		},
+		PressedEscapeInDraft: ($) => {
+			const list = formList($.model)
+			const step = $.evolve({ adding: null, draft: "", problem: null, sent: null })
+			return list === null ? step : step.run(focusAdd(list))
+		},
 		ClickedRemove: ($, { list, id }) =>
-			removable($.props, list, id) ? $.emit(PlainRulesEvents.RequestedRemove({ list, id })) : $.model,
+			removable($.props, list, id) ? $.emit(PlainRulesEvents.RequestedRemove({ list, id })).run(focusAdd(list)) : $.model,
 		CompletedFocus: ($) => $.model,
 	},
 	view: (h, model) => {
@@ -733,6 +821,10 @@ export const PlainRules = Html.component({
 					const adding = model.adding === list.id
 					const isFull = full(list)
 					const over = model.draft.trim().length > max
+					const sending = sentState(props, model, list)
+					// a refused rule comes back as an open form with the words as they were
+					const formOpen = adding || sending?._tag === "refused"
+					const problem = model.problem ?? (sending?._tag === "refused" ? sending.reason : null)
 					return h.section.key(list.id).attrs({ "aria-labelledby": `${listId}-title`, ...sx(styles.list) }).children(
 						h.div
 							.attrs(sx(styles.listHead))
@@ -747,13 +839,16 @@ export const PlainRules = Html.component({
 										.children(`${list.rules.length} / ${list.limit}`),
 							),
 						list.description !== undefined && h.p.attrs(sx(styles.description)).children(list.description),
-						list.rules.length === 0
+						list.rules.length === 0 && sending?._tag !== "adding"
 							? h.p.attrs(sx(styles.empty)).children("No rules yet.")
 							: h.ul.attrs(sx(styles.rules)).children(
 									...list.rules.map((rule) =>
 										h.li
 											.key(rule.id)
-											.attrs({ "aria-busy": isPending(props.outcomes, rule.id) ? "true" : undefined, ...sx(styles.rule) })
+											.attrs({
+												"aria-busy": isPending(props.outcomes, rule.id) ? "true" : undefined,
+												...sx(styles.rule, isPending(props.outcomes, rule.id) && styles.rulePending),
+											})
 											.children(
 												h.div
 													.attrs(sx(styles.ruleText))
@@ -772,15 +867,29 @@ export const PlainRules = Html.component({
 																),
 													),
 												canEdit(props) &&
-													!isPending(props.outcomes, rule.id) &&
-													Button(h, { size: "sm", emphasis: "ghost" })
-														.attrs({ "aria-label": `Remove rule: ${rule.text.slice(0, 60)}` })
-														.on("click", PlainRulesMessage.ClickedRemove({ list: list.id, id: rule.id }))
-														.children("Remove"),
+													(isPending(props.outcomes, rule.id)
+														? h.span.attrs(sx(styles.byline)).children("Removing…")
+														: Button(h, { size: "sm", emphasis: "ghost", style: styles.touch })
+																.attrs({ "aria-label": `Remove rule: ${rule.text.slice(0, 60)}` })
+																.on("click", PlainRulesMessage.ClickedRemove({ list: list.id, id: rule.id }))
+																.children("Remove")),
 											),
 									),
+									// the rule just asked for, in place at once, until the app's list has it
+									sending?._tag === "adding" &&
+										h.li
+											.key("sending")
+											.attrs({ "aria-busy": "true", ...sx(styles.rule, styles.rulePending) })
+											.children(
+												h.div
+													.attrs(sx(styles.ruleText))
+													.children(
+														h.p.attrs(sx(styles.sentence)).children(sending.text),
+														h.p.attrs(sx(styles.byline)).children("Adding…"),
+													),
+											),
 								),
-						adding
+						formOpen
 							? h.form
 									.attrs(sx(styles.form))
 									.on("submit", () => PlainRulesMessage.SubmittedRule({ list: list.id, text: model.draft }))
@@ -794,19 +903,33 @@ export const PlainRules = Html.component({
 												rows: "3",
 												required: "",
 												placeholder: list.placeholder,
-												"aria-invalid": model.problem === null && !over ? undefined : "true",
-												"aria-describedby": `${listId}-chars${model.problem === null ? "" : ` ${listId}-problem`}`,
+												"aria-invalid": problem === null && !over ? undefined : "true",
+												"aria-describedby": `${listId}-chars${problem === null ? "" : ` ${listId}-problem`}`,
+												"aria-keyshortcuts": "Control+Enter Meta+Enter",
 												...sx(field.input, styles.textarea),
 											})
 											.value(model.draft)
-											.on("input", ({ value }) => PlainRulesMessage.UpdatedDraft({ text: value })),
-										model.problem !== null &&
-											h.p.attrs({ id: `${listId}-problem`, role: "alert", ...sx(styles.error) }).children(model.problem),
+											.on("input", ({ value }) => PlainRulesMessage.UpdatedDraft({ text: value }))
+											// Escape leaves the form; Ctrl or Cmd+Enter adds the rule, as the button does
+											.on(
+												"keydown",
+												({ key, ctrl, meta, composing }) =>
+													composing
+														? undefined
+														: key === "Escape"
+															? PlainRulesMessage.PressedEscapeInDraft()
+															: key === "Enter" && (ctrl || meta)
+																? PlainRulesMessage.SubmittedRule({ list: list.id, text: model.draft })
+																: undefined,
+												{ preventDefault: true },
+											),
+										problem !== null &&
+											h.p.attrs({ id: `${listId}-problem`, role: "alert", ...sx(styles.error) }).children(problem),
 										h.div
 											.attrs(sx(styles.formFoot))
 											.children(
-												Button(h, { size: "sm", tone: "primary", type: "submit" }).children("Add rule"),
-												Button(h, { size: "sm", emphasis: "ghost" })
+												Button(h, { size: "sm", tone: "primary", type: "submit", style: styles.touch }).children("Add rule"),
+												Button(h, { size: "sm", emphasis: "ghost", style: styles.touch })
 													.on("click", PlainRulesMessage.ClickedCancel())
 													.children("Cancel"),
 												h.span
@@ -816,7 +939,8 @@ export const PlainRules = Html.component({
 									)
 							: canEdit(props) &&
 								h.div.children(
-									Button(h, { size: "sm" })
+									Button(h, { size: "sm", style: styles.touch })
+										.ref(AddButton.at(list.id))
 										.disabled(isFull)
 										.attrs({ "aria-describedby": isFull ? `${listId}-full` : undefined })
 										.on("click", PlainRulesMessage.ClickedAdd({ list: list.id }))
@@ -845,7 +969,7 @@ export const PlainRules = Html.component({
 										.children(c.text, h.span.attrs(sx(styles.outcome)).children(` · ${c.result}`)),
 									canEdit(props) &&
 										target !== undefined &&
-										Button(h, { size: "sm", emphasis: "ghost", tone: "primary" })
+										Button(h, { size: "sm", emphasis: "ghost", tone: "primary", style: styles.touch })
 											.disabled(full(target))
 											.on("click", PlainRulesMessage.ClickedCase({ id: c.id }))
 											.children(`Add to ${target.label}`),

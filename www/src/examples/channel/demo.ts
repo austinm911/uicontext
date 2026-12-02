@@ -29,35 +29,43 @@ const styles = stylex.create({
 const Message = UiSchema.TaggedEnum({
 	ReactedChannel: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean },
 	DismissedChannelMessage: { message: Schema.String },
+	EditedChannelMessage: { message: Schema.String, body: Schema.String },
 	ChoseMove: { choice: Schema.String },
 	SentMessage: { text: Schema.String },
 })
 
 export const TeamChannel = Html.component({
 	name: "TeamChannel",
-	model: Schema.Struct({ messages: Schema.Array(ChannelMessage), move: ApprovalState }),
+	model: Schema.Struct({ messages: Schema.Array(ChannelMessage), move: ApprovalState, sent: Schema.Number }),
 	message: Message,
 }).make({
-	init: () => ({ messages: channel, move: { _tag: "Pending" } }),
+	init: () => ({ messages: channel, move: { _tag: "Pending" }, sent: 0 }),
 	update: {
-		// show the reaction at once; a real app also sends it to the server
+		// show each change at once; a real app also sends it to the server
 		ReactedChannel: ($, { message, emoji, on }) => $.evolve({
 			messages: (all) => all.map((m) => m.id === message ? { ...m, reactions: toggleReaction(m.reactions ?? [], emoji, on, ada.name) } : m),
 		}),
 		DismissedChannelMessage: ($, { message }) => $.evolve({ messages: (all) => all.filter((m) => m.id !== message) }),
+		EditedChannelMessage: ($, { message, body }) => $.evolve({
+			messages: (all) => all.map((m) => m.id === message ? { ...m, body, edited: true } : m),
+		}),
 		ChoseMove: ($, { choice }) => $.evolve({ move: { _tag: "Answered", choice, actor: ada, at: "2026-12-01T09:48:00Z" } }),
+		// ids come from a counter, never from the list's length, which shrinks when a message goes
 		SentMessage: ($, { text }) => $.evolve({
-			messages: (all) => [...all, { id: `c${all.length + 1}`, actor: ada, at: "2026-12-01T09:50:00Z", body: text }],
+			sent: (n) => n + 1,
+			messages: (all) => [...all, { id: `ada-${$.model.sent + 1}`, actor: ada, at: "2026-12-01T09:50:00Z", body: text }],
 		}),
 	},
 	view: (h, { messages, move }) =>
 		h.div.attrs(sx(styles.frame)).children(
 			Channel(h, {
 				key: "triage",
-				props: { label: "#triage", messages, me: ada.id, now, timeZone: "UTC", typing: [ben] },
+				// Ada last read Scout's question: what came after it is marked New
+				props: { label: "#triage", messages, me: ada.id, lastRead: "c4", now, timeZone: "UTC", typing: [ben] },
 				onEmit: {
 					RequestedReaction: ({ message, emoji, on }) => Message.ReactedChannel({ message, emoji, on }),
 					RequestedDismiss: ({ message }) => Message.DismissedChannelMessage({ message }),
+					RequestedEdit: ({ message, body }) => Message.EditedChannelMessage({ message, body }),
 					RequestedOpenThread: () => undefined,
 					RequestedAction: () => undefined,
 				},

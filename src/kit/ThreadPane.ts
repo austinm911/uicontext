@@ -62,8 +62,11 @@ const HoldFocus = Mount.makeStream("ThreadPane.HoldFocus", {}, (node: HTMLElemen
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
-				const before = document.activeElement instanceof HTMLElement ? document.activeElement : null
-				node.querySelector<HTMLElement>("[data-pane-heading]")?.focus({ preventScroll: true })
+				const before = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+					? document.activeElement
+					: null
+				// a pane that's open as the page loads leaves focus alone; one a person opened takes it
+				if (before !== null) node.querySelector<HTMLElement>("[data-pane-heading]")?.focus({ preventScroll: true })
 				return before
 			}),
 			(before) => Effect.sync(() => {
@@ -81,7 +84,9 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		display: "flex",
 		flexDirection: "column",
-		width: "min(400px, 42vw)",
+		// a share of the row it sits in, not of the window, so it fits a split view as well as a page
+		width: "clamp(280px, 42%, 440px)",
+		flexShrink: 0,
 		minWidth: 0,
 		height: "100%",
 		minHeight: 0,

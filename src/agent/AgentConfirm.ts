@@ -1,12 +1,11 @@
 import { Command, Component, Subscription, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import type { Duration } from "effect"
-import { Context, Deferred, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect"
+import { Clock, Context, Deferred, Duration, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect"
 import { Button } from "../Button.ts"
 import { Dialog, DialogFooter } from "../Dialog.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import type { Json } from "./Agent.ts"
 import { AgentPolicy, type AgentPolicyShape, type Step } from "./AgentPage.ts"
 
@@ -47,6 +46,8 @@ export const ConfirmRequest = Schema.Struct({
 	more: Schema.Number,
 	/** it can be undone, so the person may allow this action for the rest of the session */
 	reversible: Schema.Boolean,
+	/** when an unanswered step is refused, in epoch milliseconds */
+	expiresAt: Schema.Number,
 })
 export type ConfirmRequest = typeof ConfirmRequest.Type
 
@@ -98,26 +99,38 @@ interface Waiting {
 export const make = (options: { readonly timeout?: Duration.Input } = {}) =>
 	Effect.gen(function* () {
 		const waiting = yield* SubscriptionRef.make<ReadonlyArray<Waiting>>([])
+		const timeout = options.timeout ?? "2 minutes"
+		// The watchers, oldest first. Only the oldest is shown the step: an app that mounts the dialog
+		// twice (in a layout and in a page) still asks once, and the next takes over if it unmounts.
+		const viewers = yield* SubscriptionRef.make<ReadonlyArray<number>>([])
 		let watchers = 0
+		let lastViewer = 0
 		let next = 0
 		// actions a person allowed for the session; kept in memory only, so a reload asks again
 		const remembered = new Set<string>()
 
 		const queue: AgentConfirmQueueShape = {
-			current: Stream.suspend(() => {
-				watchers += 1
-				return SubscriptionRef.changes(waiting).pipe(
-					Stream.map((all) => {
-						const first = all[0]
-						return first === undefined ? null : { ...first.request, more: all.length - 1 }
-					}),
-				)
-			}).pipe(
-				Stream.ensuring(
-					Effect.sync(() => {
-						watchers -= 1
-					}),
-				),
+			current: Stream.unwrap(
+				Effect.gen(function* () {
+					lastViewer += 1
+					const me = lastViewer
+					watchers += 1
+					yield* SubscriptionRef.update(viewers, (all) => [...all, me])
+					return Stream.zipLatest(SubscriptionRef.changes(waiting), SubscriptionRef.changes(viewers)).pipe(
+						Stream.map(([all, watching]): ConfirmRequest | null => {
+							const first = all[0]
+							return first === undefined || watching[0] !== me ? null : { ...first.request, more: all.length - 1 }
+						}),
+						Stream.ensuring(
+							Effect.andThen(
+								Effect.sync(() => {
+									watchers -= 1
+								}),
+								SubscriptionRef.update(viewers, (all) => all.filter((v) => v !== me)),
+							),
+						),
+					)
+				}),
 			),
 			answer: (id, allow, remember) =>
 				Effect.flatMap(SubscriptionRef.get(waiting), (all) => {
@@ -137,6 +150,7 @@ export const make = (options: { readonly timeout?: Duration.Input } = {}) =>
 			Effect.gen(function* () {
 				next += 1
 				const answer = yield* Deferred.make<boolean>()
+				const now = yield* Clock.currentTimeMillis
 				const entry: Waiting = {
 					request: {
 						id: String(next),
@@ -147,13 +161,14 @@ export const make = (options: { readonly timeout?: Duration.Input } = {}) =>
 						target: fieldsOf(step.target),
 						input: fieldsOf(step.input as Json | undefined),
 						reversible: step.reversible,
+						expiresAt: now + Duration.toMillis(timeout),
 					},
 					answer,
 					key: `${step.component}.${step.action}`,
 				}
 				yield* SubscriptionRef.update(waiting, (all) => [...all, entry])
 				return yield* Deferred.await(answer).pipe(
-					Effect.timeoutOrElse({ duration: options.timeout ?? "2 minutes", orElse: () => Effect.succeed(false) }),
+					Effect.timeoutOrElse({ duration: timeout, orElse: () => Effect.succeed(false) }),
 					Effect.ensuring(SubscriptionRef.update(waiting, (all) => all.filter((w) => w !== entry))),
 				)
 			})
@@ -189,7 +204,23 @@ const AgentConfirmMessage = UiSchema.TaggedEnum({
 	ToggledRemember: { remember: Schema.Boolean },
 	/** Escape, or a click on the backdrop */
 	CancelledDialog: {},
+	/** the clock, once a second while a step waits, for the time left */
+	Ticked: { now: Schema.Number },
 })
+
+const clock = (id: string) =>
+	Subscription.make("agent-confirm-clock", id, () =>
+		Stream.tick("1 second").pipe(
+			Stream.mapEffect(() => Clock.currentTimeMillis),
+			Stream.map((now) => AgentConfirmMessage.Ticked({ now })),
+		),
+	)
+
+/** "1:05" */
+const minutesAndSeconds = (ms: number) => {
+	const seconds = Math.max(0, Math.ceil(ms / 1000))
+	return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
+}
 
 const AnswerAgentStep = Command.make(
 	"AnswerAgentStep",
@@ -247,6 +278,29 @@ const styles = stylex.create({
 	remember: { display: "flex", alignItems: "flex-start", gap: space.sm, fontSize: font.sm, color: color.muted },
 	checkbox: { marginBlock: 2, accentColor: color.accent },
 	footer: { paddingTop: space.xl },
+	// the dialog's own surface, for AgentConfirmPreview
+	preview: {
+		boxSizing: "border-box",
+		inlineSize: "min(100%, 400px)",
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.lg,
+		backgroundColor: color.overlay,
+		color: color.fg,
+		boxShadow: shadow.lg,
+		fontSize: font.base,
+		textAlign: "start",
+	},
+	// pushed to the start of the footer, the buttons stay at the end
+	expires: {
+		margin: 0,
+		marginInlineEnd: "auto",
+		alignSelf: "center",
+		fontSize: font.sm,
+		color: color.faint,
+		fontVariantNumeric: "tabular-nums",
+	},
 })
 
 const Fields = <M>(h: Html.H<M>, title: string, fields: ReadonlyArray<ConfirmField>) =>
@@ -283,15 +337,23 @@ export const forPeople = (description: string): string =>
  */
 export const AgentConfirm = Html.component({
 	name: "AgentConfirm",
-	model: Schema.Struct({ request: Schema.NullOr(ConfirmRequest), remember: Schema.Boolean }),
+	model: Schema.Struct({
+		request: Schema.NullOr(ConfirmRequest),
+		remember: Schema.Boolean,
+		/** the clock's last tick; 0 until the first, which hides the time left */
+		now: Schema.Number,
+	}),
 	message: AgentConfirmMessage,
+	// a step waiting after Back is no longer waiting: start closed
+	restore: () => ({ request: null, remember: false, now: 0 }),
 }).make({
-	init: () => ({ request: null, remember: false }),
-	subscriptions: () => [requests],
+	init: () => ({ request: null, remember: false, now: 0 }),
+	subscriptions: ($) => ($.model.request === null ? [requests] : [requests, clock($.model.request.id)]),
 	update: {
 		ReceivedRequest: ($, { request }) =>
 			$.evolve({ request, remember: request !== null && request.id === $.model.request?.id && $.model.remember }),
 		ToggledRemember: ($, { remember }) => $.evolve({ remember }),
+		Ticked: ($, { now }) => $.evolve({ now }),
 		ClickedAllow: ($) =>
 			$.model.request === null
 				? $.model
@@ -327,49 +389,98 @@ export const AgentConfirm = Html.component({
 			children:
 				request === null
 					? []
-					: [
-							h.div.attrs(sx(styles.body)).children(
-								h.p.attrs(sx(styles.eyebrow)).children("An agent is asking"),
-								h.h2.attrs({ id: "agent-confirm-title", ...sx(styles.title) }).children(forPeople(request.description)),
-								h.p
-									.attrs({ id: "agent-confirm-where", ...sx(styles.where) })
-									.children(
-										"On ",
-										h.span.attrs(sx(styles.strong)).children(request.label),
-										request.label === request.component
-											? `, action ${request.action}.`
-											: ` (${request.component}), action ${request.action}.`,
-									),
-								Fields(h, "It applies to", request.target),
-								Fields(h, "With", request.input),
-								// only an action that can be undone may be allowed for the session
-								request.reversible &&
-									h.label.attrs(sx(styles.remember)).children(
-										h.input
-											.attrs({ type: "checkbox", ...sx(styles.checkbox) })
-											.checked(model.remember)
-											.on("change", ({ checked }) => AgentConfirmMessage.ToggledRemember({ remember: checked })),
-										h.span.children(`Don't ask again this session for ${request.action} on ${request.component}`),
-									),
-								request.more > 0 &&
-									h.p
-										.attrs(sx(styles.more))
-										.children(
-											request.more === 1 ? "1 more step is waiting." : `${request.more} more steps are waiting.`,
-										),
-							),
-							h.div
-								.attrs(sx(styles.footer))
-								.children(
-									DialogFooter(h, [
-										Button(h, {})
-											.attrs({ autofocus: "" })
-											.on("click", AgentConfirmMessage.ClickedDeny())
-											.children("Deny"),
-										Button(h, { tone: "primary" }).on("click", AgentConfirmMessage.ClickedAllow()).children("Allow"),
-									]),
-								),
-						],
+					: Content(h, request, {
+							remember: model.remember,
+							timeLeft: model.now > 0 ? request.expiresAt - model.now : undefined,
+							on: {
+								deny: AgentConfirmMessage.ClickedDeny(),
+								allow: AgentConfirmMessage.ClickedAllow(),
+								remember: (remember) => AgentConfirmMessage.ToggledRemember({ remember }),
+							},
+						}),
 		})
 	},
 })
+
+/** The dialog's content: the live dialog's, with its ids and handlers, or a still picture's. */
+const Content = <M>(
+	h: Html.H<M>,
+	request: ConfirmRequest,
+	options: {
+		readonly remember: boolean
+		readonly timeLeft: number | undefined
+		readonly on?: {
+			readonly deny: M
+			readonly allow: M
+			readonly remember: (remember: boolean) => M
+		}
+	},
+) => {
+	const { on } = options
+	const live = on !== undefined
+	const box = h.input.attrs({ type: "checkbox", ...sx(styles.checkbox) }).checked(options.remember)
+	const deny = Button(h, {}).attrs(live ? { autofocus: "" } : { tabindex: "-1" })
+	// a step that can't be undone is a danger, not a routine yes
+	const allow = Button(h, { tone: request.reversible ? "primary" : "danger" }).attrs(live ? {} : { tabindex: "-1" })
+	return [
+		h.div.attrs(sx(styles.body)).children(
+			h.p.attrs(sx(styles.eyebrow)).children("An agent is asking"),
+			h.h2
+				.attrs({ ...(live ? { id: "agent-confirm-title" } : {}), ...sx(styles.title) })
+				.children(forPeople(request.description)),
+			h.p
+				.attrs({ ...(live ? { id: "agent-confirm-where" } : {}), ...sx(styles.where) })
+				.children(
+					"On ",
+					h.span.attrs(sx(styles.strong)).children(request.label),
+					request.reversible ? "." : ". It can't be undone.",
+				),
+			Fields(h, "It applies to", request.target),
+			Fields(h, "With", request.input),
+			// only an action that can be undone may be allowed for the session
+			request.reversible &&
+				h.label.attrs(sx(styles.remember)).children(
+					on === undefined ? box.attrs({ tabindex: "-1" }) : box.on("change", ({ checked }) => on.remember(checked)),
+					h.span.children(`Don't ask again for this on ${request.label} until you reload`),
+				),
+			request.more > 0 &&
+				h.p
+					.attrs(sx(styles.more))
+					.children(request.more === 1 ? "1 more step is waiting." : `${request.more} more steps are waiting.`),
+		),
+		h.div
+			.attrs(sx(styles.footer))
+			.children(
+				DialogFooter(h, [
+					options.timeLeft !== undefined &&
+						h.p
+							.attrs(sx(styles.expires))
+							.children(`Denied in ${minutesAndSeconds(options.timeLeft)} without an answer`),
+					(on === undefined ? deny : deny.on("click", on.deny)).children("Deny"),
+					(on === undefined ? allow : allow.on("click", on.allow)).children("Allow"),
+				]),
+			),
+	]
+}
+
+/**
+ * The dialog as it looks open, drawn in place and inert: for docs, empty states and onboarding that
+ * show what a person will be asked. `timeLeft` is in milliseconds.
+ */
+export const AgentConfirmPreview = <M>(
+	h: Html.H<M>,
+	options: {
+		readonly request: Omit<ConfirmRequest, "id" | "expiresAt" | "more"> & { readonly more?: number }
+		readonly remember?: boolean
+		readonly timeLeft?: number
+	},
+) =>
+	h.div
+		.attrs({ inert: "", "aria-hidden": "true", ...sx(styles.preview) })
+		.children(
+			...Content(
+				h,
+				{ ...options.request, id: "preview", expiresAt: 0, more: options.request.more ?? 0 },
+				{ remember: options.remember ?? false, timeLeft: options.timeLeft },
+			),
+		)

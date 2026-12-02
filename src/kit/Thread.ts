@@ -1,16 +1,17 @@
-import { UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Component, UiSchema, type View } from "@effect/ui"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Actor } from "../domain/Actor.ts"
 import { Message } from "../domain/Message.ts"
 import { formatTime, type TimeFormat } from "../domain/Time.ts"
+import { Button } from "../Button.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
-import { Reasoning, Thinking } from "./Stream.ts"
+import { Reasoning, replyViews, Thinking } from "./Stream.ts"
 
 // K-THREAD: messages from people and agents, in order, with who wrote each, edits, and attribution
 // ("on behalf of Ada"). Messages are the domain's Message: an `actor`, a Markdown `body` and an ISO
@@ -55,6 +56,11 @@ export const ThreadMessage = Schema.Struct({
 		seconds: Schema.optional(Schema.Number),
 		thinking: Schema.optional(Schema.Boolean),
 	})),
+	/**
+	 * Which version of this message shows, after edits or regenerations: `{ index: 2, count: 3 }`
+	 * reads "2 / 3" with previous and next (ThreadView only). The app keeps the versions.
+	 */
+	branch: Schema.optional(Schema.Struct({ index: Schema.Number, count: Schema.Number })),
 })
 export type ThreadMessage = typeof ThreadMessage.Type
 
@@ -114,6 +120,7 @@ const icons = stylex.create({
 	react: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%278%27%20cy%3D%278%27%20r%3D%275.6%27%2F%3E%3Cpath%20d%3D%27M5.7%209.4a2.8%202.8%200%200%200%204.6%200M6%206.4h.01M10%206.4h.01%27%2F%3E%3C%2Fsvg%3E")' } },
 	reply: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6.5%204%203%207.5%206.5%2011%27%2F%3E%3Cpath%20d%3D%27M3.5%207.5h5.7a3.8%203.8%200%200%201%203.8%203.8V12%27%2F%3E%3C%2Fsvg%3E")' } },
 	delete: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%204.5h10M6.5%204.5V3h3v1.5M4.5%204.5l.6%208.1a1%201%200%200%200%201%20.9h3.8a1%201%200%200%200%201-.9l.6-8.1%27%2F%3E%3C%2Fsvg%3E")' } },
+	check: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3.5%208.5l3%203%206-7%27%2F%3E%3C%2Fsvg%3E")' } },
 	more: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%208h.01M8%208h.01M12%208h.01%27%20stroke-width%3D%272.2%27%2F%3E%3C%2Fsvg%3E")' } },
 })
 const iconOf = (action: MessageAction): MessageActionIcon | undefined =>
@@ -121,6 +128,8 @@ const iconOf = (action: MessageAction): MessageActionIcon | undefined =>
 
 const styles = stylex.create({
 	thread: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
+	// holds the list and its live region without adding a box to the layout
+	frame: { display: "contents" },
 	// a new message settles in with a short fade and rise
 	message: {
 		position: "relative",
@@ -197,16 +206,26 @@ const styles = stylex.create({
 		backgroundColor: { default: color.overlay, "@media (hover: none)": "transparent" },
 		alignSelf: { default: "auto", "@media (hover: none)": "flex-start" },
 	},
-	// beside the reader's bubble, in the empty space to its left
-	mineTools: { position: "static", flexShrink: 0, boxShadow: "none", backgroundColor: "transparent" },
+	// beside the reader's bubble, in the empty space to its left; on a touch screen only once the
+	// message is tapped, so a phone's narrow column isn't lined with icons
+	mineTools: {
+		position: "static",
+		flexShrink: 0,
+		boxShadow: "none",
+		backgroundColor: "transparent",
+		display: { default: "flex", "@media (hover: none)": { default: "none", [stylex.when.ancestor(":focus-within")]: "flex" } },
+	},
+	// a message takes focus when tapped, which shows its actions on a touch screen
+	focusable: { outline: "none" },
 	mineLine: { display: "flex", flexDirection: "row-reverse", alignItems: "center", justifyContent: "flex-start", gap: space.xs, width: "100%", minWidth: 0 },
 	tool: {
 		boxSizing: "border-box",
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		height: 28,
-		minWidth: 28,
+		// a fingertip's target on touch screens
+		height: { default: 28, "@media (pointer: coarse)": 40 },
+		minWidth: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -223,7 +242,7 @@ const styles = stylex.create({
 	},
 	// an icon button: the label stays the button's text (its accessible name), drawn at size zero
 	iconTool: {
-		width: 28,
+		width: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInline: 0,
 		fontSize: 0,
 		"::before": {
@@ -239,6 +258,45 @@ const styles = stylex.create({
 	},
 	danger: { color: { default: color.muted, ":hover": color.danger, ":focus-visible": color.danger } },
 	pendingBody: { minHeight: 24 },
+	// editing one's own message in place: the bubble becomes a field with Cancel and Save
+	editor: {
+		display: "flex",
+		flexDirection: "column",
+		gap: space.sm,
+		boxSizing: "border-box",
+		width: "min(100%, 34rem)",
+		padding: space.sm,
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: { default: color.lineStrong, ":focus-within": color.controlLine },
+		backgroundColor: color.panel,
+	},
+	editField: {
+		boxSizing: "border-box",
+		width: "100%",
+		minHeight: 44,
+		maxHeight: 320,
+		margin: 0,
+		paddingBlock: space.xs,
+		paddingInline: space.sm,
+		borderWidth: 0,
+		resize: "none",
+		fieldSizing: "content",
+		backgroundColor: "transparent",
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: { default: 15, "@media (pointer: coarse)": "1rem" },
+		lineHeight: 1.6,
+		outline: "none",
+	},
+	editBar: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm },
+	editHint: { flexGrow: 1, color: color.faint, fontSize: font.xs },
+	// "‹ 2 / 3 ›" under a message with more than one version
+	branch: { display: "inline-flex", alignItems: "center", gap: 2, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
+	branchMine: { alignSelf: "flex-end" },
+	branchCount: { minWidth: "3.5ch", textAlign: "center" },
+	visuallyHidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 /** A message's time as the reader reads it: the time of day, in their locale and time zone. */
@@ -259,8 +317,15 @@ const content = <M, R = never>(h: Html.H<M>, m: ThreadMessage, body?: View.Input
 	const thinking = m.reasoning?.thinking === true || (m.body.trim() === "" && m.actor.kind !== "person" && body === undefined)
 	return [
 		m.reasoning !== undefined && m.reasoning.thinking !== true && Reasoning(h, m.reasoning),
-		thinking ? Thinking(h) : (body ?? Prose(h, m.body, { style: styles.prose })),
+		thinking ? Thinking(h) : (body ?? Prose(h, m.body, { style: styles.prose, views: replyViews(m.id) })),
 	]
+}
+
+/** What a row adds beyond the message: its actions, an edit field in place of it, and its versions. */
+interface RowExtras<M> {
+	readonly tools: View.Input<M>
+	readonly editor?: View.Input<M> | undefined
+	readonly branch?: View.Input<M> | undefined
 }
 
 const row = <M, R = never>(
@@ -268,23 +333,64 @@ const row = <M, R = never>(
 	grouped: Grouped<ThreadMessage>,
 	me: string | undefined,
 	format: TimeFormat,
-	tools: View.Input<M>,
+	extras: RowExtras<M>,
 	body?: View.Input<M, R>,
 ) => {
 	const m = grouped.message
 	const mine = me !== undefined && m.actor.id === me
+	const { tools, editor, branch } = extras
 	return h.li
 		.key(m.id)
 		.attrs({
 			"aria-label": grouped.first || mine ? undefined : `${m.actor.name}, ${timeOf(m.at, format)}`,
-			...sx(styles.message, grouped.first && styles.groupStart, mine && styles.mineRow, stylex.defaultMarker()),
+			// a tap focuses the message, which shows its actions on a touch screen
+			tabindex: tools === false ? undefined : "-1",
+			...sx(styles.message, grouped.first && styles.groupStart, mine && styles.mineRow, tools !== false && styles.focusable, stylex.defaultMarker()),
 		})
 		.children(
 			!mine && grouped.first && header(h, m.actor, m, format),
-			mine
-				? h.div.attrs(sx(styles.mineLine)).children(h.div.attrs(sx(styles.mine)).children(...content(h, m, body)), tools)
-				: h.div.attrs(sx(styles.body)).children(...content(h, m, body)),
-			!mine && tools,
+			editor !== undefined && editor !== false
+				? editor
+				: mine
+					? h.div.attrs(sx(styles.mineLine)).children(h.div.attrs(sx(styles.mine)).children(...content(h, m, body)), tools)
+					: h.div.attrs(sx(styles.body)).children(...content(h, m, body)),
+			branch,
+			!mine && (editor === undefined || editor === false) && tools,
+		)
+}
+
+/** "‹ 2 / 3 ›": which version of a message shows, with buttons to the others. */
+const branchPager = <M>(
+	h: Html.H<M>,
+	m: ThreadMessage,
+	mine: boolean,
+	bind: (button: ActionButton<M>, direction: "previous" | "next") => ActionButton<M>,
+) => {
+	const branch = m.branch
+	if (branch === undefined || branch.count < 2) return undefined
+	const index = Math.min(Math.max(1, Math.round(branch.index)), branch.count)
+	const button = (direction: "previous" | "next", label: string, d: string, disabled: boolean) =>
+		bind(
+			h.button.key(direction).attrs({
+				type: "button",
+				"aria-label": label,
+				title: label,
+				...sx(styles.tool),
+			}),
+			direction,
+		)
+			.disabled(disabled)
+			.children(
+				h.svg.attrs({ viewBox: "0 0 12 12", width: "12", height: "12", fill: "none", "aria-hidden": "true" }).children(
+					h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+				),
+			)
+	return h.div
+		.attrs({ role: "group", "aria-label": `Version ${index} of ${branch.count}`, ...sx(styles.branch, mine && styles.branchMine) })
+		.children(
+			button("previous", "Previous version", "M7.5 2.5 4 6l3.5 3.5", index <= 1),
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.branchCount) }).children(`${index} / ${branch.count}`),
+			button("next", "Next version", "M4.5 2.5 8 6l-3.5 3.5", index >= branch.count),
 		)
 }
 
@@ -329,7 +435,7 @@ export const Thread = <M, P extends View.Children<M> = []>(
 	return h.ol
 		.attrs({ "aria-label": options.label ?? "Messages", ...sx(styles.thread) })
 		.children(
-			...groupMessages(options.messages).map((g) => row(h, g, options.me, format, false)),
+			...groupMessages(options.messages).map((g) => row(h, g, options.me, format, { tools: false })),
 			options.pending !== undefined &&
 				h.li
 					.key("pending")
@@ -361,16 +467,33 @@ export const ThreadViewProps = Schema.Struct({
 })
 export type ThreadViewProps = typeof ThreadViewProps.Type
 
-const ThreadViewModel = Schema.Struct({})
+const ThreadViewModel = Schema.Struct({
+	/** the message whose text was just copied, for a moment */
+	copied: Schema.optional(Schema.NullOr(Schema.String)),
+	attempt: Schema.optional(Schema.Number),
+	/** the reader's own message being edited in place, with the text so far */
+	editing: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.String, draft: Schema.String }))),
+})
 type ThreadViewModel = typeof ThreadViewModel.Type
 
 export const ThreadViewMessage = UiSchema.TaggedEnum({
-	ClickedMessageAction: { message: Schema.String, action: Schema.String },
+	/** `body`: an agent's new text for an "edit", which then needs no field */
+	ClickedMessageAction: { message: Schema.String, action: Schema.String, body: Schema.optional(Schema.String) },
+	ClickedBranch: { message: Schema.String, direction: Schema.Literals(["previous", "next"]) },
+	CompletedCopy: { attempt: Schema.Number, message: Schema.String, copied: Schema.Boolean },
+	CompletedCopyFeedback: { attempt: Schema.Number },
+	ChangedEditDraft: { draft: Schema.String },
+	SubmittedEdit: {},
+	ClickedCancelEdit: {},
 })
 
 export const ThreadViewEvents = UiSchema.TaggedEnum({
-	/** the person picked an action on a message, such as Copy or Retry */
-	RequestedAction: { message: Schema.String, action: Schema.String },
+	/**
+	 * The person picked an action on a message, such as Copy or Retry. An "edit" of the reader's own
+	 * message (ThreadView) arrives once they save, with the new `body`. Paging through versions
+	 * arrives as "previous-branch" or "next-branch".
+	 */
+	RequestedAction: { message: Schema.String, action: Schema.String, body: Schema.optional(Schema.String) },
 })
 
 const SNAPSHOT_MESSAGES = 10
@@ -396,6 +519,7 @@ const ThreadViewAgent = Agent.contract({
 					agent: Schema.Boolean,
 					body: Schema.String,
 					actions: Schema.Array(Schema.String),
+					version: Schema.optional(Schema.String),
 				}),
 			),
 		}),
@@ -408,6 +532,7 @@ const ThreadViewAgent = Agent.contract({
 				agent: m.actor.kind !== "person",
 				body: clip(m.body, SNAPSHOT_TEXT),
 				actions: (m.actions ?? []).map((a) => a.id),
+				...(m.branch === undefined || m.branch.count < 2 ? {} : { version: `${m.branch.index} of ${m.branch.count}` }),
 			})),
 		}),
 	},
@@ -415,7 +540,8 @@ const ThreadViewAgent = Agent.contract({
 		props.messages.map((m) => ({ value: m.id, label: `${m.actor.name}: ${clip(m.body, 60)}` })),
 	actions: {
 		ClickedMessageAction: {
-			description: "Take one of a message's actions (see its actions), by message id and action id. Target: { id, actor, body }",
+			description:
+				"Take one of a message's actions (see its actions), by message id and action id. For edit, pass the new text as body. Target: { id, actor, body }",
 			enabled: (_model, props) => props.messages.some((m) => (m.actions ?? []).length > 0),
 			consequential: (_model, props, m: { readonly message: string; readonly action: string }) =>
 				actionOf(props, m.message, m.action)?.consequential !== false,
@@ -423,12 +549,24 @@ const ThreadViewAgent = Agent.contract({
 				const found = messageOf(props, m.message)
 				return { id: m.message, actor: found?.actor.name ?? null, body: found === undefined ? null : clip(found.body, SNAPSHOT_TEXT) }
 			},
-			check: (_model, props, m: { readonly message: string; readonly action: string }) =>
+			check: (_model, props, m: { readonly message: string; readonly action: string; readonly body?: string }) =>
 				messageOf(props, m.message) === undefined
 					? `There's no message ${m.message}.`
 					: actionOf(props, m.message, m.action) === undefined
 						? `That message has no action ${m.action}.`
-						: undefined,
+						: m.action === "edit" && (m.body ?? "").trim() === ""
+							? "Pass the new text as body."
+							: undefined,
+		},
+		ClickedBranch: {
+			description: "Show the previous or next version of a message that has more than one (see version).",
+			enabled: (_model, props) => props.messages.some((m) => (m.branch?.count ?? 0) > 1),
+			check: (_model, props, m: { readonly message: string; readonly direction: "previous" | "next" }) => {
+				const branch = messageOf(props, m.message)?.branch
+				if (branch === undefined || branch.count < 2) return `Message ${m.message} has one version.`
+				if (m.direction === "previous" ? branch.index <= 1 : branch.index >= branch.count) return `There's no ${m.direction} version.`
+				return undefined
+			},
 		},
 	},
 })
@@ -440,17 +578,75 @@ const threadDefinition = {
 	events: ThreadViewEvents,
 }
 
+// Copy works on its own: the message's Markdown goes on the clipboard, and the button says so.
+const CopyMessage = Command.make(
+	"Thread.CopyMessage",
+	{ args: { text: Schema.String, message: Schema.String, attempt: Schema.Number }, mode: "switch" },
+	({ text, message, attempt }) =>
+		Effect.tryPromise({ try: () => navigator.clipboard.writeText(text), catch: () => "ClipboardUnavailable" as const }).pipe(
+			Effect.match({
+				onSuccess: () => ThreadViewMessage.CompletedCopy({ attempt, message, copied: true }),
+				onFailure: () => ThreadViewMessage.CompletedCopy({ attempt, message, copied: false }),
+			}),
+		),
+)
+const WaitBeforeCopyFeedbackEnds = Command.make(
+	"Thread.WaitBeforeCopyFeedbackEnds",
+	{ args: { attempt: Schema.Number }, mode: "switch" },
+	({ attempt }) => Effect.sleep(1600).pipe(Effect.as(ThreadViewMessage.CompletedCopyFeedback({ attempt }))),
+)
+const EditField = Html.ref("Thread.edit", "textarea")
+const silent = () => Component.noop
+
 const ThreadActionsDefinition = Html.component({ name: "ThreadActions", ...threadDefinition })
-const threadBehavior = {
-	init: () => ({}),
+
+/** `editInPlace`: the reader's own "edit" opens a field in the bubble (ThreadView draws it). */
+const threadBehavior = (editInPlace: boolean) => ({
+	init: (): ThreadViewModel => ({ copied: null, attempt: 0, editing: null }),
 	subscriptions: ThreadActionsDefinition.subscriptions(($) => [ThreadViewAgent($)]),
 	update: ThreadActionsDefinition.update({
-		ClickedMessageAction: ($, { message, action }) =>
-			actionOf($.props, message, action) === undefined
+		ClickedMessageAction: ($, { message, action, body }) => {
+			const found = messageOf($.props, message)
+			if (found === undefined || actionOf($.props, message, action) === undefined) return $.model
+			if (action === "edit" && body !== undefined) {
+				return body.trim() === "" ? $.model : $.emit(ThreadViewEvents.RequestedAction({ message, action, body: body.trim() }))
+			}
+			if (action === "edit" && editInPlace && found.actor.id === $.props.me) {
+				return $.evolve({ editing: { id: message, draft: found.body } }).run(HtmlCommand.focus(EditField, silent))
+			}
+			if (action === "copy") {
+				const attempt = ($.model.attempt ?? 0) + 1
+				return $.evolve({ attempt, copied: null })
+					.run(CopyMessage.make({ text: found.body, message, attempt }))
+					.emit(ThreadViewEvents.RequestedAction({ message, action }))
+			}
+			return $.emit(ThreadViewEvents.RequestedAction({ message, action }))
+		},
+		ClickedBranch: ($, { message, direction }) => {
+			const branch = messageOf($.props, message)?.branch
+			if (branch === undefined || (direction === "previous" ? branch.index <= 1 : branch.index >= branch.count)) return $.model
+			return $.emit(ThreadViewEvents.RequestedAction({ message, action: `${direction}-branch` }))
+		},
+		CompletedCopy: ($, { attempt, message, copied }) =>
+			attempt !== $.model.attempt || !copied
 				? $.model
-				: $.emit(ThreadViewEvents.RequestedAction({ message, action })),
+				: $.evolve({ copied: message }).run(WaitBeforeCopyFeedbackEnds.make({ attempt })),
+		CompletedCopyFeedback: ($, { attempt }) => (attempt === $.model.attempt ? $.evolve({ copied: null }) : $.model),
+		ChangedEditDraft: ($, { draft }) =>
+			$.model.editing == null ? $.model : $.evolve({ editing: { id: $.model.editing.id, draft } }),
+		SubmittedEdit: ($) => {
+			const editing = $.model.editing
+			if (editing == null) return $.model
+			const found = messageOf($.props, editing.id)
+			const body = editing.draft.trim()
+			if (found === undefined || body === "") return $.model
+			// an unchanged message closes the field without asking the app for anything
+			if (body === found.body.trim()) return $.evolve({ editing: null })
+			return $.evolve({ editing: null }).emit(ThreadViewEvents.RequestedAction({ message: editing.id, action: "edit", body }))
+		},
+		ClickedCancelEdit: ($) => ($.model.editing == null ? $.model : $.evolve({ editing: null })),
 	}),
-}
+})
 
 type ActionButton<M> = Html.Element<M, never, Html.Events, HTMLButtonElement, "button">
 
@@ -459,22 +655,55 @@ const messageTools = <M>(
 	m: ThreadMessage,
 	bind: (button: ActionButton<M>, action: string) => ActionButton<M>,
 	mine = false,
+	copied = false,
 ) => {
 	const actions = m.actions ?? []
 	return actions.length > 0 && h.span
 		.attrs({ role: "group", "aria-label": `Actions for ${m.actor.name}'s message`, ...sx(styles.tools, styles.toolsTouch, mine && styles.mineTools) })
 		.children(...actions.map((a) => {
-			const glyph = iconOf(a)
+			const done = copied && a.id === "copy"
+			const glyph = done ? "check" : iconOf(a)
 			return bind(
 				h.button.key(a.id).attrs({
 					type: "button",
-					title: glyph === undefined ? undefined : a.label,
+					title: glyph === undefined ? undefined : done ? "Copied" : a.label,
 					...sx(styles.tool, glyph !== undefined && styles.iconTool, glyph !== undefined && icons[glyph], a.tone === "danger" && styles.danger),
 				}),
 				a.id,
-			).children(a.label)
+			).children(done ? "Copied" : a.label)
 		}))
 }
+
+/** The field that replaces the reader's own bubble while they edit it. */
+const editor = <M>(h: Html.H<M>, draft: string, original: string) =>
+	h.div.attrs(sx(styles.editor)).children(
+		h.textarea
+			.key("edit")
+			.ref(EditField)
+			.attrs({ "aria-label": "Edit your message", rows: "2", ...sx(styles.editField) })
+			.value(draft)
+			.on("input", ({ value }) => ThreadViewMessage.ChangedEditDraft({ draft: value }) as M)
+			.on(
+				"keydown",
+				({ key, shift, composing }) =>
+					composing
+						? undefined
+						: key === "Escape"
+							? (ThreadViewMessage.ClickedCancelEdit() as M)
+							: key === "Enter" && !shift
+								? (ThreadViewMessage.SubmittedEdit() as M)
+								: undefined,
+				{ preventDefault: true },
+			),
+		h.div.attrs(sx(styles.editBar)).children(
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.editHint) }).children("Enter to save, Esc to cancel"),
+			Button(h, { size: "sm", emphasis: "ghost" }).on("click", ThreadViewMessage.ClickedCancelEdit() as M).children("Cancel"),
+			Button(h, { size: "sm", tone: "primary" })
+				.on("click", ThreadViewMessage.SubmittedEdit() as M)
+				.disabled(draft.trim() === "" || draft.trim() === original.trim())
+				.children("Save"),
+		),
+	)
 
 /** A thread whose messages have actions. */
 export const ThreadView = Html.component({
@@ -482,32 +711,55 @@ export const ThreadView = Html.component({
 	...threadDefinition,
 	slots: ["pending"],
 }).make({
-	...threadBehavior,
-	view: (h) => threadList(
-		h,
-		h.props.label,
-		groupMessages(h.props.messages).map((g) => row(h, g, h.props.me, h.props, messageTools(h, g.message, (button, action) =>
-			button.on("click", ThreadViewMessage.ClickedMessageAction({ message: g.message.id, action })),
-		g.message.actor.id === h.props.me))),
-		h.props.pendingActor,
-		h.slots.pending,
-		h.props,
+	...threadBehavior(true),
+	view: (h, model) => h.div.attrs(sx(styles.frame)).children(
+		threadList(
+			h,
+			h.props.label,
+			groupMessages(h.props.messages).map((g) => {
+				const m = g.message
+				const mine = m.actor.id === h.props.me
+				const editing = model.editing?.id === m.id ? model.editing : undefined
+				return row(h, g, h.props.me, h.props, {
+					tools: messageTools(
+						h,
+						m,
+						(button, action) => button.on("click", ThreadViewMessage.ClickedMessageAction({ message: m.id, action })),
+						mine,
+						model.copied === m.id,
+					),
+					editor: editing === undefined ? undefined : editor(h, editing.draft, m.body),
+					branch: editing === undefined
+						? branchPager(h, m, mine, (button, direction) => button.on("click", ThreadViewMessage.ClickedBranch({ message: m.id, direction })))
+						: undefined,
+				})
+			}),
+			h.props.pendingActor,
+			h.slots.pending,
+			h.props,
+		),
+		h.span.attrs({ role: "status", ...sx(styles.visuallyHidden) }).children(model.copied == null ? "" : "Copied"),
 	),
 })
 
 const ThreadActions = ThreadActionsDefinition.make({
-	...threadBehavior,
+	...threadBehavior(false),
 	parts: (p) => ({
 		action: p.part("button", (button, message: string, action: string) =>
 			button.on("click", ThreadViewMessage.ClickedMessageAction({ message, action })),
 		),
+		branch: p.part("button", (button, message: string, direction: "previous" | "next") =>
+			button.on("click", ThreadViewMessage.ClickedBranch({ message, direction })),
+		),
+		copied: p.value(p.model.copied ?? null),
 	}),
 })
 
 /**
  * A thread with caller-rendered bodies. Look up each body by `message.id` and key any child
  * components with that ID. Return `undefined` from `renderBody` to use the message's Prose.
- * The caller owns the rendered content and its events. Thread owns the message actions.
+ * The caller owns the rendered content and its events. Thread owns the message actions; an
+ * "edit" reaches the app as a request, for it to edit the body where it draws it.
  */
 export const ThreadViewWithBodies = <M, R = never, P = never>(
 	h: Html.H<M>,
@@ -525,11 +777,17 @@ export const ThreadViewWithBodies = <M, R = never, P = never>(
 	view: (parts) => threadList(
 		h,
 		options.props.label,
-		groupMessages(options.props.messages).map((g) => row(
-			h, g, options.props.me, options.props,
-			messageTools(h, g.message, (button, action) => parts.action(button, g.message.id, action), g.message.actor.id === options.props.me),
-			options.renderBody(g.message),
-		)),
+		groupMessages(options.props.messages).map((g) => {
+			const mine = g.message.actor.id === options.props.me
+			return row(
+				h, g, options.props.me, options.props,
+				{
+					tools: messageTools(h, g.message, (button, action) => parts.action(button, g.message.id, action), mine, parts.copied === g.message.id),
+					branch: branchPager(h, g.message, mine, (button, direction) => parts.branch(button, g.message.id, direction)),
+				},
+				options.renderBody(g.message),
+			)
+		}),
 		options.props.pendingActor,
 		options.slots?.pending ?? Thinking(h),
 		options.props,

@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Actor } from "../domain/Actor.ts"
+import { Outcome } from "../domain/Outcome.ts"
 import { Can } from "../domain/Permission.ts"
 import { formatTime } from "../domain/Time.ts"
 import { buttonStyle } from "../Button.ts"
@@ -146,11 +147,12 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 	},
 	note: { fontSize: font.sm, color: color.faint },
+	refusal: { flexBasis: "100%", margin: 0, fontSize: font.sm, color: color.danger, overflowWrap: "anywhere" },
 	outcome: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
 	dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.faint },
 	approved: { backgroundColor: color.success },
 	buttons: { display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: space.sm, marginInlineStart: "auto", width: { default: "auto", [narrow]: "100%" } },
-	choice: { gap: space.sm, flexGrow: { default: 0, [narrow]: 1 } },
+	choice: { gap: space.sm, flexGrow: { default: 0, [narrow]: 1 }, minBlockSize: { default: null, "@media (pointer: coarse)": 40 } },
 	// a keycap inside a button: quieter than the label, and gone where there's no keyboard
 	cap: { opacity: 0.75, display: { default: "inline-flex", "@media (hover: none)": "none" } },
 })
@@ -170,9 +172,18 @@ type ApprovalProps = {
 	readonly title: string
 	readonly digest: string
 	readonly choices: ReadonlyArray<{ readonly id: string; readonly label: string }>
+	readonly fields: ReadonlyArray<{ readonly label: string; readonly value: string }>
 	readonly can: ReadonlyArray<"answer">
 	readonly state: typeof ApprovalState.Type
+	readonly outcome?: Outcome | null | undefined
 }
+
+/** The answer is on its way: the app passed a pending outcome for this approval's id. */
+const sending = (props: ApprovalProps) => props.outcome?._tag === "Pending" && props.outcome.request === props.id
+/** The app couldn't take the answer: why, to show under the buttons. */
+const refusalOf = (props: ApprovalProps) =>
+	props.outcome?._tag === "Refused" && props.outcome.request === props.id && props.state._tag === "Pending" ? props.outcome.reason : null
+const answerable = (props: ApprovalProps) => props.can.includes("answer") && props.state._tag === "Pending" && !sending(props)
 
 /**
  * Agents may answer an approval only where the app's allow list says so, and always by naming the
@@ -182,10 +193,24 @@ const ApprovalAgent = Agent.contract({
 	component: "Approval",
 	message: ApprovalMessage,
 	id: (props: ApprovalProps) => `approval:${props.id}`,
-	label: (_model: Record<string, never>, props) => props.title,
+	label: (_model: { readonly chosen: string | null }, props) => props.title,
 	snapshot: {
-		schema: Schema.Struct({ title: Schema.String, state: Schema.String, choices: Schema.Array(Schema.String) }),
-		from: (_model, props) => ({ title: props.title, state: props.state._tag, choices: props.choices.map((c) => c.id) }),
+		schema: Schema.Struct({
+			title: Schema.String,
+			state: Schema.String,
+			choices: Schema.Array(Schema.String),
+			fields: Schema.Array(Schema.String),
+			sending: Schema.Boolean,
+			refused: Schema.NullOr(Schema.String),
+		}),
+		from: (_model, props) => ({
+			title: props.title,
+			state: props.state._tag,
+			choices: props.choices.map((c) => c.id),
+			fields: props.fields.map((f) => `${f.label}: ${f.value.length > 160 ? `${f.value.slice(0, 159)}…` : f.value}`),
+			sending: sending(props),
+			refused: refusalOf(props),
+		}),
 	},
 	choices: (_model, props) => props.choices.map((c) => ({ value: c.id, label: c.label })),
 	actions: {
@@ -193,7 +218,7 @@ const ApprovalAgent = Agent.contract({
 			description: "Answer the approval with one of its choices (see page_query)",
 			consequential: true,
 			target: (_model, props) => ({ digest: props.digest }),
-			enabled: (_model, props) => props.can.includes("answer") && props.state._tag === "Pending",
+			enabled: (_model, props) => answerable(props),
 			check: (_model, props, message: { readonly choice: string }) =>
 				props.choices.some((c) => c.id === message.choice)
 					? undefined
@@ -233,28 +258,39 @@ export const Approval = Html.component({
 		locale: Schema.optional(Schema.String),
 		/** the time zone for the answer's time; the reader's own when left out */
 		timeZone: Schema.optional(Schema.String),
+		/**
+		 * The app's answer to `Chose`, by this approval's `id`. Pending holds the buttons while the answer
+		 * travels; Refused shows the reason and lets the person answer again. Accepted needs nothing:
+		 * pass the new `state`.
+		 */
+		outcome: Schema.optional(Schema.NullOr(Outcome)),
 	}),
-	model: Schema.Struct({}),
+	/** the choice last sent, to mark while it travels */
+	model: Schema.Struct({ chosen: Schema.NullOr(Schema.String) }),
 	message: ApprovalMessage,
 	events: ApprovalEvents,
 }).make({
-	init: () => ({}),
+	init: () => ({ chosen: null }),
 	subscriptions: ($) => [ApprovalAgent($)],
 	update: {
+		// a second press while the first answer travels does nothing
 		ClickedChoice: ($, { choice }) =>
-			$.props.can.includes("answer") && $.props.state._tag === "Pending" && $.props.choices.some((c) => c.id === choice)
-				? $.emit(ApprovalEvents.Chose({ choice }))
+			answerable($.props) && $.props.choices.some((c) => c.id === choice)
+				? $.evolve({ chosen: choice }).emit(ApprovalEvents.Chose({ choice }))
 				: $.model,
 		PressedShortcut: ($, { key }) => {
-			if (!$.props.can.includes("answer") || $.props.state._tag !== "Pending") return $.model
+			if (!answerable($.props)) return $.model
 			const choice = key === "escape" ? dismissChoice($.props.choices) : primaryChoice($.props.choices)
-			return choice === undefined ? $.model : $.emit(ApprovalEvents.Chose({ choice: choice.id }))
+			return choice === undefined ? $.model : $.evolve({ chosen: choice.id }).emit(ApprovalEvents.Chose({ choice: choice.id }))
 		},
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const { title, fields, actor, choices, whoMayAnswer, expires, state } = h.props
 		const canAnswer = h.props.can.includes("answer")
 		const pending = state._tag === "Pending"
+		const busy = sending(h.props)
+		const refusal = refusalOf(h.props)
+		// while an answer travels the buttons stay, held, so nothing jumps
 		const answerable = pending && canAnswer
 		const primary = primaryChoice(choices)
 		const dismiss = dismissChoice(choices)
@@ -320,6 +356,7 @@ export const Approval = Html.component({
 							),
 					state._tag === "Expired" && h.span.attrs(sx(styles.outcome)).children("Expired without an answer"),
 					state._tag === "Retired" && h.span.attrs(sx(styles.outcome)).children(state.reason),
+					refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
 					// secondary choices first, the main one last at the right edge
 					answerable &&
 						h.div.attrs(sx(styles.buttons)).children(
@@ -339,8 +376,10 @@ export const Approval = Html.component({
 											}),
 										),
 									})
+									.attrs({ "aria-busy": busy && model.chosen === c.id ? "true" : undefined })
+									.disabled(busy)
 									.on("click", ApprovalMessage.ClickedChoice({ choice: c.id }))
-									.children(c.label, shortcut !== null && h.span.attrs({ "aria-hidden": "true", ...sx(styles.cap) }).children(Kbd(h, shortcut, { size: "sm", mac, tone: "inherit" })))
+									.children(busy && model.chosen === c.id ? `${c.label}…` : c.label, !busy && shortcut !== null && h.span.attrs({ "aria-hidden": "true", ...sx(styles.cap) }).children(Kbd(h, shortcut, { size: "sm", mac, tone: "inherit" })))
 							}),
 						),
 				),

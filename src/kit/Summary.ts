@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, UiSchema } from "@effect/ui"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -232,7 +232,12 @@ const styles = stylex.create({
 	idle: { margin: 0, fontSize: font.sm, color: color.muted },
 	staleReason: { margin: 0, fontSize: font.xs, color: color.muted },
 	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
+	// a finger needs 40px
+	touch: { minHeight: { default: null, "@media (pointer: coarse)": 40 } },
+	inert: { opacity: 0.5, cursor: "default" },
 })
+
+const Again = Html.ref("Summary.again", "button")
 
 export const Summary = Html.component({
 	name: "Summary",
@@ -246,7 +251,10 @@ export const Summary = Html.component({
 	update: {
 		ClickedGenerate: ($) =>
 			$.props.status === "idle" && allowed($.props, "regenerate")
-				? $.emit(SummaryEvents.RequestedGenerate({ id: $.props.id }))
+				? // Generate goes away once the run starts: focus moves to the run's own button in the head
+					$.emit(SummaryEvents.RequestedGenerate({ id: $.props.id })).run(
+						HtmlCommand.focus(Again, () => Component.noop),
+					)
 				: $.model,
 		ClickedRegenerate: ($) =>
 			mayRegenerate($.props) ? $.emit(SummaryEvents.RequestedRegenerate({ id: $.props.id })) : $.model,
@@ -266,21 +274,30 @@ export const Summary = Html.component({
 		const stale = p.stale === true && !running(p.status)
 		const stream = {
 			status: p.status === "waiting" ? "waiting" : "streaming",
-			text: p.text,
+			// `[n]` markers become chips once the text is done; raw brackets mid-stream read as noise
+			text: p.text.replaceAll(/ ?\[\d+\]/gu, "").replace(/ ?\[\d*$/u, ""),
 			waitingLabel: p.waitingLabel ?? "Summarizing…",
 		} as const
+		// One button through the whole run: it stays (inert) while a run goes, so focus that started a
+		// run isn't dropped on the page body when the button would otherwise vanish.
 		const regenerate =
-			mayRegenerate(p) &&
+			allowed(p, "regenerate") &&
+			p.status !== "idle" &&
+			p.status !== "refused" &&
 			h.button
+				.ref(Again)
 				.attrs({
 					type: "button",
+					"aria-disabled": mayRegenerate(p) ? undefined : "true",
 					...sx(
 						...buttonStyle({ size: "sm", emphasis: stale ? "outline" : "ghost", tone: "neutral" }),
 						styles.end,
+						styles.touch,
+						!mayRegenerate(p) && styles.inert,
 					),
 				})
 				.on("click", SummaryMessage.ClickedRegenerate())
-				.children(p.status === "succeeded" ? "Regenerate" : "Try again")
+				.children(p.status === "failed" || p.status === "stopped" ? "Try again" : "Regenerate")
 		return h.section
 			.attrs({
 				"aria-label": p.title,
@@ -306,7 +323,7 @@ export const Summary = Html.component({
 						h.p.attrs(sx(styles.idle)).children(p.usage ?? "Not generated yet."),
 						allowed(p, "regenerate") &&
 							h.button
-								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
+								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" }), styles.touch) })
 								.on("click", SummaryMessage.ClickedGenerate())
 								.children("Generate"),
 					),

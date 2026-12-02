@@ -103,12 +103,23 @@ export const proseViews = <M>(): Partial<Markdown.Views<M>> => ({
 	Blockquote: (h, _q, content) => h.blockquote.attrs(sx(styles.quote)).children(...content),
 })
 
+// A long conversation renders every message on each streamed token, so parsed documents are kept by
+// their text: an unchanged message costs a lookup, not a parse. The oldest go first past the limit.
+const parsed = new Map<string, ReturnType<typeof MarkdownParser.parseMarkdown> | null>()
+const PARSED_LIMIT = 400
+
 const parse = (text: string) => {
+	const known = parsed.get(text)
+	if (known !== undefined) return known
+	let document: ReturnType<typeof MarkdownParser.parseMarkdown> | null
 	try {
-		return MarkdownParser.parseMarkdown(text)
+		document = MarkdownParser.parseMarkdown(text)
 	} catch {
-		return null
+		document = null
 	}
+	if (parsed.size >= PARSED_LIMIT) parsed.delete(parsed.keys().next().value!)
+	parsed.set(text, document)
+	return document
 }
 
 export const Prose = <M>(h: Html.H<M>, text: string, options: ProseOptions<M> = {}) => {

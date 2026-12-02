@@ -1,7 +1,7 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Locator, TestHost } from "@effect/ui/testing"
-import { Effect, Fiber, Layer, Option, Schema, Stream, type Scope } from "effect"
+import { type Duration, Effect, Fiber, Layer, Option, Schema, Stream, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { AgentConfirm, AgentConfirmQueue, fieldsOf, forPeople, make } from "../src/agent/AgentConfirm.ts"
@@ -66,10 +66,26 @@ const Page = Html.component({
 	view: (h) => h.div.children(Bin(h, {}), h.props.confirm && AgentConfirm(h, {})),
 })
 
-const setup = (confirm = true) =>
+const Twice = Html.component({
+	name: "Twice",
+	props: Schema.Struct({ first: Schema.Boolean }),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) =>
+		h.div.children(
+			Bin(h, {}),
+			h.props.first && AgentConfirm(h, { key: "layout" }),
+			AgentConfirm(h, { key: "page" }),
+		),
+})
+
+const setup = (confirm = true, timeout?: Duration.Input) =>
 	Effect.gen(function* () {
 		const registry = Agent.makeRegistry()
-		const { queue, policy } = yield* make()
+		const { queue, policy } = yield* make(timeout === undefined ? {} : { timeout })
 		const tools = makeTools({ registry, allow: { actions: ["Bin.*"] }, policy })
 		const act = (steps: ReadonlyArray<any>, signal = new AbortController().signal) =>
 			Effect.promise(() =>
@@ -133,7 +149,7 @@ describe("AgentConfirm", () => {
 				const text = root.text()
 				expect(text).toContain("An agent is asking")
 				expect(text).toContain("Delete everything in the trash, for good")
-				expect(text).toContain("Trash (Bin), action ClickedEmpty.")
+				expect(text).toContain("On Trash. It can't be undone.")
 				expect(text).toMatch(/It applies to\s*items\s*4/u)
 				expect(root.text()).toContain("Trash:4")
 				Locator.fire(root.get(Locator.text("Allow")), "click")
@@ -167,7 +183,7 @@ describe("AgentConfirm", () => {
 				// a reversible action: the dialog offers to remember the answer
 				const first = yield* Effect.forkChild(act([hide]))
 				yield* shown(root, "Hide the trash")
-				expect(root.text()).toContain("Don't ask again this session for ClickedHide on Bin")
+				expect(root.text()).toContain("Don't ask again for this on Trash until you reload")
 				Locator.fire(root.get(Locator.tag("input")), "change", { checked: true })
 				yield* TestHost.settle
 				Locator.fire(root.get(Locator.text("Allow")), "click")
@@ -183,7 +199,7 @@ describe("AgentConfirm", () => {
 				// an irreversible action still asks, and never offers to remember
 				const emptied = yield* Effect.forkChild(act([empty]))
 				yield* shown(root)
-				expect(root.text()).not.toContain("Don't ask again")
+				expect(root.text()).not.toContain("ask again")
 				expect(root.query(Locator.tag("input"))).toBeUndefined()
 				Locator.fire(root.get(Locator.text("Deny")), "click")
 				yield* TestHost.settle
@@ -221,6 +237,50 @@ describe("AgentConfirm", () => {
 				yield* TestHost.settle
 				expect((yield* Fiber.join(denied)).results[0].error).toContain("wasn't confirmed")
 				expect(queue.remembered()).toEqual([])
+			}),
+		))
+
+	it("refuses a step nobody answers in time, and closes the dialog", () =>
+		run(
+			Effect.gen(function* () {
+				const { root, act } = yield* setup(true, "300 millis")
+				const first = yield* Effect.forkChild(act([empty]))
+				yield* shown(root)
+				expect((yield* Fiber.join(first)).results[0].error).toContain("wasn't confirmed")
+				yield* TestHost.settle
+				expect(root.text()).not.toContain("An agent is asking")
+				expect(root.text()).toContain("Trash:4")
+			}),
+		))
+
+	it("asks once when the app mounts the dialog twice, and the other takes over when the first goes", () =>
+		run(
+			Effect.gen(function* () {
+				const registry = Agent.makeRegistry()
+				const { queue, policy } = yield* make()
+				const tools = makeTools({ registry, allow: { actions: ["Bin.*"] }, policy })
+				const act = (steps: ReadonlyArray<any>) =>
+					Effect.promise(() =>
+						tools.find((t) => t.name === "page_act")!.execute({ steps }, new AbortController().signal),
+					) as Effect.Effect<any>
+				const root = yield* TestHost.mount(Twice, { first: true }).pipe(
+					Effect.provide(
+						Layer.mergeAll(Layer.succeed(Agent.AgentRegistry, registry), Layer.succeed(AgentConfirmQueue, queue)),
+					),
+				)
+				yield* TestHost.settle
+				const asking = () => root.text().split("An agent is asking").length - 1
+				const first = yield* Effect.forkChild(act([empty]))
+				yield* shown(root)
+				expect(asking()).toBe(1)
+				// the first dialog unmounts with the step still waiting: the second shows it
+				root.setProps({ first: false })
+				yield* TestHost.settle
+				yield* shown(root)
+				expect(asking()).toBe(1)
+				Locator.fire(root.get(Locator.text("Deny")), "click")
+				yield* TestHost.settle
+				expect((yield* Fiber.join(first)).results[0].error).toContain("wasn't confirmed")
 			}),
 		))
 

@@ -11,9 +11,13 @@ import {
 	type FileNode,
 	FileTree,
 	FileTreeEvents,
+	parseAnsi,
+	stripAnsi,
 	Terminal,
+	terminalText,
 } from "../src/kit/Shell.ts"
 import { agentPage, run, serverHtml } from "./kitHarness.ts"
+import { textOf } from "./kit-harness.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
 
@@ -171,6 +175,60 @@ describe("Terminal", () => {
 			expect(html).toContain('aria-label="Shell"')
 			expect(html).toContain("bun test")
 			expect(html).toContain("Exited with 1")
+		}))
+
+	it("reads ANSI colors and styles, carries them across chunks, and drops every other escape", () => {
+		const { segments, style } = parseAnsi("\x1b[1;32m✓\x1b[0m 12 passed \x1b[31mfail\x1b]0;title\x07\x1b[2K")
+		expect(segments).toEqual([
+			{ text: "✓", style: { bold: true, fg: "green" } },
+			{ text: " 12 passed ", style: {} },
+			{ text: "fail", style: { fg: "red" } },
+		])
+		expect(style).toEqual({ fg: "red" })
+		// the next chunk starts red
+		expect(parseAnsi("ed", style).segments).toEqual([{ text: "ed", style: { fg: "red" } }])
+		// 256 and true colors fold to the nearest basic color; 90 is gray
+		expect(parseAnsi("\x1b[38;5;196mA\x1b[38;2;30;200;40mB\x1b[90mC").segments.map((s) => s.style.fg)).toEqual([
+			"red",
+			"green",
+			"gray",
+		])
+		// a half-written escape at the end of a chunk shows nothing raw
+		expect(stripAnsi("done\x1b[3")).toBe("done")
+	})
+
+	it("keeps only what follows a carriage return, as a progress bar redraws its line", () => {
+		expect(stripAnsi("Installing 10%\rInstalling 60%\rInstalling 100%\nDone\r\n")).toBe("Installing 100%\nDone\n")
+	})
+
+	it("copies an entry as its prompt and its plain output", () => {
+		expect(
+			terminalText([
+				{ id: "1", cwd: "~/app", command: "bun test", output: [{ text: "\x1b[32mok\x1b[0m\n" }, { text: "warn\n", error: true }], exitCode: 0 },
+			]),
+		).toBe("~/app $ bun test\nok\nwarn")
+	})
+
+	it("colors output, folds the lines before the last maxLines, and offers a copy button per command", () =>
+		serverHtml((h) =>
+			Terminal(h, {
+				label: "Shell",
+				maxLines: 2,
+				entries: [
+					{
+						id: "1",
+						command: "bun run build",
+						output: [{ text: "one\ntwo\nthree\n\x1b[33mwarning\x1b[0m: big bundle\n" }],
+						exitCode: 0,
+					},
+				],
+			}),
+		).then((html) => {
+			expect(html).not.toContain("\x1b")
+			expect(html).toContain("2 earlier lines")
+			expect(html).toContain("<details")
+			expect(html).toContain('aria-label="Copy bun run build and its output"')
+			expect(textOf(html)).toMatch(/three warning ?: big bundle/)
 		}))
 })
 

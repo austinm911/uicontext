@@ -44,6 +44,9 @@ export const ComputerState = Schema.Literals([
 	"asleep",
 	/** busy with its own upkeep (updating, recovering, resetting) */
 	"maintenance",
+	/** the view lost its connection and is trying again; the last frame shows dimmed */
+	"reconnecting",
+	/** the view can't reach the machine; the person can try again (`can` "reconnect") */
 	"offline",
 	"ended",
 ])
@@ -104,8 +107,8 @@ export const ComputerViewProps = Schema.Struct({
 	),
 	/** the machine's own actions: Update, Restart browser, Reset computer */
 	actions: Schema.optional(Schema.Array(ComputerAction)),
-	/** what this person may do: take or return control, and record */
-	can: Schema.Array(Schema.Literals(["take", "return", "record"])),
+	/** what this person may do: take or return control, record, and reconnect a lost view */
+	can: Schema.Array(Schema.Literals(["take", "return", "record", "reconnect"])),
 	/** the person's time zone, for times shown */
 	timeZone: Schema.String,
 	/** formats times shown; the reader's own when left out */
@@ -126,6 +129,8 @@ const ComputerViewModel = Schema.Struct({
 	confirming: Schema.NullOr(Schema.String),
 	/** a person asked to take control while the agent drives: it stops the agent, so it confirms */
 	confirmingTake: Schema.Boolean,
+	/** what the confirmation shows ("take" or an action id), kept while it fades out */
+	shown: Schema.NullOr(Schema.String),
 })
 type ComputerViewModel = typeof ComputerViewModel.Type
 
@@ -138,6 +143,7 @@ const ComputerViewMessage = UiSchema.TaggedEnum({
 	ClickedAction: { action: Schema.String },
 	ConfirmedAction: {},
 	ClickedCancel: {},
+	ClickedReconnect: {},
 })
 
 export const ComputerViewEvents = UiSchema.TaggedEnum({
@@ -151,6 +157,8 @@ export const ComputerViewEvents = UiSchema.TaggedEnum({
 	RequestedStopRecording: { id: Schema.String },
 	/** the person picked one of `actions`, after confirming a destructive one */
 	RequestedAction: { id: Schema.String, action: Schema.String },
+	/** the person asked to reach the machine again after the view lost it */
+	RequestedReconnect: { id: Schema.String },
 })
 
 const idle = (p: ComputerViewProps) => pendingOf(p.outcome) === null
@@ -163,6 +171,7 @@ const canRecord = (p: ComputerViewProps, on: boolean) =>
 	idle(p) &&
 	p.recording !== undefined &&
 	(on ? p.recording.state === "off" && running(p) : p.recording.state === "recording")
+const canReconnect = (p: ComputerViewProps) => p.can.includes("reconnect") && idle(p) && p.state === "offline"
 const actionOf = (p: ComputerViewProps, id: string) => p.actions?.find((a) => a.id === id)
 const canAct = (p: ComputerViewProps, id: string) => {
 	const action = actionOf(p, id)
@@ -211,6 +220,10 @@ const ComputerViewAgent = Agent.contract({
 			target: (_m, p) => ({ id: p.id, control: p.control }),
 		},
 		ClickedReturnControl: { description: "Hand control back to the agent (I'm done)", enabled: (_m, p) => canReturn(p) },
+		ClickedReconnect: {
+			description: "Reach the machine again after the view lost its connection",
+			enabled: (_m, p) => canReconnect(p),
+		},
 		ClickedStartRecording: { description: "Start recording a task to teach it", enabled: (_m, p) => canRecord(p, true) },
 		ClickedStopRecording: { description: "Stop recording", enabled: (_m, p) => canRecord(p, false) },
 		ClickedAction: {
@@ -381,6 +394,7 @@ const stateWords: Record<ComputerState, { readonly tone: Tone; readonly label: s
 	idle: { tone: "neutral", label: "Idle" },
 	asleep: { tone: "neutral", label: "Asleep" },
 	maintenance: { tone: "warning", label: "Busy" },
+	reconnecting: { tone: "warning", label: "Reconnecting" },
 	offline: { tone: "danger", label: "Offline" },
 	ended: { tone: "neutral", label: "Ended" },
 }
@@ -400,7 +414,7 @@ export const ComputerView = Html.component({
 	message: ComputerViewMessage,
 	events: ComputerViewEvents,
 }).make({
-	init: () => ({ confirming: null, confirmingTake: false }),
+	init: () => ({ confirming: null, confirmingTake: false, shown: null }),
 	subscriptions: ($) => [ComputerViewAgent($)],
 	update: {
 		ClickedTakeControl: ($) => {
@@ -408,7 +422,7 @@ export const ComputerView = Html.component({
 			// taking over when asked goes at once; taking it from a working agent asks first
 			return $.props.control === "offered"
 				? $.emit(ComputerViewEvents.RequestedTakeControl({ id: $.props.id }))
-				: $.evolve({ confirmingTake: true })
+				: $.evolve({ confirmingTake: true, shown: "take" })
 		},
 		ConfirmedTakeControl: ($) =>
 			$.model.confirmingTake && canTake($.props)
@@ -424,7 +438,7 @@ export const ComputerView = Html.component({
 			if (!canAct($.props, action)) return $.model
 			return actionOf($.props, action)?.confirm === undefined
 				? $.emit(ComputerViewEvents.RequestedAction({ id: $.props.id, action }))
-				: $.evolve({ confirming: action })
+				: $.evolve({ confirming: action, shown: action })
 		},
 		ConfirmedAction: ($) => {
 			const action = $.model.confirming
@@ -433,6 +447,8 @@ export const ComputerView = Html.component({
 				: $.evolve({ confirming: null })
 		},
 		ClickedCancel: ($) => $.evolve({ confirming: null, confirmingTake: false }),
+		ClickedReconnect: ($) =>
+			canReconnect($.props) ? $.emit(ComputerViewEvents.RequestedReconnect({ id: $.props.id })) : $.model,
 	},
 	view: (h, model) => {
 		const p = h.props
@@ -449,9 +465,16 @@ export const ComputerView = Html.component({
 					: p.control === "person" && running(p)
 						? { tone: "accent", label: "You have control" }
 						: state
-		const confirming = model.confirming === null ? undefined : actionOf(p, model.confirming)
+		// the dialog keeps its words while it fades out
+		const takeShown = model.confirmingTake || (model.confirming === null && model.shown === "take")
+		const confirming = model.shown === null || takeShown ? undefined : actionOf(p, model.shown)
 		const showsMedia = source !== null && p.state !== "unassigned" && p.state !== "booting"
-		const dim = p.state === "asleep" || p.state === "offline" || p.state === "maintenance" || p.state === "ended"
+		const dim =
+			p.state === "asleep" ||
+			p.state === "offline" ||
+			p.state === "reconnecting" ||
+			p.state === "maintenance" ||
+			p.state === "ended"
 		const alt = `${p.label}${p.url === undefined ? "" : `, showing ${p.url}`}`
 		const recording = p.recording
 		const where = { timeZone: p.timeZone, locale: p.locale }
@@ -477,20 +500,27 @@ export const ComputerView = Html.component({
 								...sx(styles.media, dim && styles.dim),
 							})
 
-		const overlay =
-			p.state === "unassigned"
-				? { title: p.stateLabel ?? state.label, text: p.reason ?? "A computer is set up the first time an agent needs one.", spin: false }
-				: p.state === "booting"
-					? { title: p.stateLabel ?? "Starting the computer…", text: p.reason, spin: true }
-					: p.state === "asleep"
-						? { title: p.stateLabel ?? state.label, text: p.reason ?? "It wakes when the agent has work.", spin: false }
-						: p.state === "maintenance"
-							? { title: p.stateLabel ?? state.label, text: p.reason, spin: true }
-							: p.state === "offline"
-								? { title: p.stateLabel ?? state.label, text: p.reason, spin: false }
-								: source === null
-									? { title: "Nothing on screen yet", text: p.reason, spin: false }
-									: undefined
+		const overlay = ((): { readonly title: string; readonly text: string | undefined; readonly spin: boolean } | undefined => {
+			const title = (fallback: string) => p.stateLabel ?? fallback
+			switch (p.state) {
+				case "unassigned":
+					return { title: title(state.label), text: p.reason ?? "A computer is set up the first time an agent needs one.", spin: false }
+				case "booting":
+					return { title: title("Starting the computer…"), text: p.reason, spin: true }
+				case "asleep":
+					return { title: title(state.label), text: p.reason ?? "It wakes when the agent has work.", spin: false }
+				case "maintenance":
+					return { title: title(state.label), text: p.reason, spin: true }
+				case "reconnecting":
+					return { title: title("Reconnecting…"), text: p.reason ?? "The view dropped. The agent keeps working.", spin: true }
+				case "offline":
+					return { title: title("Lost connection"), text: p.reason ?? "This view can't reach the computer.", spin: false }
+				case "ended":
+					return { title: title("Session ended"), text: p.reason, spin: false }
+				default:
+					return source === null ? { title: "Nothing on screen yet", text: p.reason, spin: false } : undefined
+			}
+		})()
 
 		return h.section.attrs({ "aria-labelledby": titleId, ...sx(styles.wrap) }).children(
 			h.header.key("head").attrs(sx(styles.head)).children(
@@ -593,6 +623,12 @@ export const ComputerView = Html.component({
 										overlay.spin && h.span.attrs({ "aria-hidden": "true", ...sx(styles.pulse) }),
 										h.p.attrs(sx(styles.overlayTitle)).children(overlay.title),
 										overlay.text !== undefined && h.p.attrs(sx(styles.overlayText)).children(overlay.text),
+										p.state === "offline" &&
+											p.can.includes("reconnect") &&
+											Button(h, { size: "sm" })
+												.disabled(!canReconnect(p))
+												.on("click", ComputerViewMessage.ClickedReconnect())
+												.children(pending === "reconnect" ? "Reconnecting…" : "Reconnect"),
 									),
 						),
 					p.control === "offered" &&
@@ -643,14 +679,14 @@ export const ComputerView = Html.component({
 							),
 				),
 			ConfirmDialog(h, {
-				open: model.confirmingTake || confirming !== undefined,
-				title: model.confirmingTake ? "Take control from the agent?" : (confirming?.confirm?.title ?? ""),
-				description: model.confirmingTake
+				open: model.confirmingTake || model.confirming !== null,
+				title: takeShown ? "Take control from the agent?" : (confirming?.confirm?.title ?? ""),
+				description: takeShown
 					? "The agent stops where it is until you hand control back."
 					: (confirming?.confirm?.description ?? ""),
-				confirmLabel: model.confirmingTake ? "Take control" : (confirming?.label ?? "Confirm"),
+				confirmLabel: takeShown ? "Take control" : (confirming?.label ?? "Confirm"),
 				onCancel: ComputerViewMessage.ClickedCancel(),
-				onConfirm: model.confirmingTake ? ComputerViewMessage.ConfirmedTakeControl() : ComputerViewMessage.ConfirmedAction(),
+				onConfirm: takeShown ? ComputerViewMessage.ConfirmedTakeControl() : ComputerViewMessage.ConfirmedAction(),
 			}),
 		)
 	},

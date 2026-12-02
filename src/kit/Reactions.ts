@@ -41,6 +41,10 @@ export const toggleReaction = (reactions: ReadonlyArray<Reaction>, emoji: string
 		.filter((r) => r.count > 0)
 }
 
+const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 })
+/** A chip's count, short enough for a chip: 1.2K past a thousand. The label keeps the exact number. */
+export const compactCount = (n: number) => (n < 1000 ? String(n) : compact.format(n))
+
 const listOf = (names: ReadonlyArray<string>) =>
 	names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
 
@@ -51,7 +55,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: 5,
-		height: 26,
+		height: { default: 26, "@media (pointer: coarse)": 36 },
 		paddingInline: space.md,
 		borderWidth: 1,
 		borderStyle: "solid",
@@ -80,8 +84,8 @@ const styles = stylex.create({
 	add: {
 		display: "inline-grid",
 		placeItems: "center",
-		width: 26,
-		height: 26,
+		width: { default: 26, "@media (pointer: coarse)": 40 },
+		height: { default: 26, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 1,
 		borderStyle: "solid",
@@ -92,12 +96,12 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	grid: { display: "grid", gridTemplateColumns: "repeat(6, 36px)", gap: 2, padding: space.xs },
+	grid: { display: "grid", gridTemplateColumns: { default: "repeat(6, 36px)", "@media (pointer: coarse)": "repeat(6, 44px)" }, gap: 2, padding: space.xs },
 	choice: {
 		display: "grid",
 		placeItems: "center",
-		width: 36,
-		height: 36,
+		width: { default: 36, "@media (pointer: coarse)": 44 },
+		height: { default: 36, "@media (pointer: coarse)": 44 },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.md,
@@ -161,7 +165,7 @@ export const ReactionChips = <M>(h: Html.H<M>, options: {
 			}),
 			r.emoji,
 			!r.mine,
-		).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.emoji) }).children(r.emoji), String(r.count))
+		).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.emoji) }).children(r.emoji), compactCount(r.count))
 	})
 
 /** The picker's grid of emoji. `choice` binds each button: the emoji, and whether it adds or takes back. */

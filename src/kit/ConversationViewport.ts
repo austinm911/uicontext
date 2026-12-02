@@ -82,9 +82,11 @@ function observeViewport(viewport: HTMLElement, report: (following: boolean) => 
 	sync()
 
 	return {
-		jump: () => {
+		jump: (focus: boolean) => {
 			viewport.scrollTop = viewport.scrollHeight
-			viewport.focus({ preventScroll: true })
+			// the Jump button disappears once following, so focus moves to the region it scrolled; a send
+			// leaves focus in the composer
+			if (focus) viewport.focus({ preventScroll: true })
 			sync()
 		},
 		dispose: () => {
@@ -94,17 +96,21 @@ function observeViewport(viewport: HTMLElement, report: (following: boolean) => 
 	}
 }
 
-const ObserveViewport = Mount.makeStream("ConversationViewport.Observe", { args: { jump: Schema.Number } },
+const ObserveViewport = Mount.makeStream("ConversationViewport.Observe", { args: { jump: Schema.Number, latest: Schema.optional(Schema.String) } },
 	(viewport: HTMLElement, initial, changes) => Stream.callback<typeof Message.Type>(Effect.fnUntraced(function* (queue) {
 		const observer = yield* Effect.acquireRelease(
 			Effect.sync(() => observeViewport(viewport, (following) => Queue.offerUnsafe(queue, Message.FollowingChanged({ following })))),
 			(observer) => Effect.sync(observer.dispose),
 		)
 		let lastJump = initial.jump
-		yield* Stream.runForEach(changes, ({ jump }) => Effect.sync(() => {
-			if (jump === lastJump) return
+		let lastLatest = initial.latest
+		yield* Stream.runForEach(changes, ({ jump, latest }) => Effect.sync(() => {
+			// the reader asked for the newest, or sent something of their own: either way, go there
+			if (jump === lastJump && latest === lastLatest) return
+			const asked = jump !== lastJump
 			lastJump = jump
-			observer.jump()
+			lastLatest = latest
+			observer.jump(asked)
 		})).pipe(Effect.forkScoped)
 	})),
 )
@@ -120,6 +126,11 @@ export const ConversationViewport = Html.component({
 		label: Schema.String,
 		/** the tallest the viewport grows, in CSS pixels; without it, a constrained parent sizes it */
 		maxHeight: Schema.optional(Schema.Number),
+		/**
+		 * The id of the reader's own newest message. When it changes (they sent something), the view
+		 * jumps to the bottom and follows again, even if they had scrolled back.
+		 */
+		latest: Schema.optional(Schema.String),
 	}),
 	model: Schema.Struct({ following: Schema.Boolean, jump: Schema.Number }),
 	message: Message,
@@ -136,10 +147,15 @@ export const ConversationViewport = Html.component({
 		return h.div.attrs(sx(styles.root)).children(
 			h.div.key("viewport")
 				.attrs({ role: "region", "aria-label": label, tabindex: "0", ...sx(styles.viewport, maxHeight !== undefined && styles.limit(maxHeight)) })
-				.onMount(ObserveViewport({ jump: model.jump }))
+				.onMount(ObserveViewport({ jump: model.jump, latest: h.props.latest }))
 				.children(h.div.attrs(sx(styles.content)).children(h.slots.content)),
 			!model.following && h.div.key("actions").attrs(sx(styles.actions)).children(
-				Button(h, { style: styles.jump }).on("click", Message.ClickedJump()).children("Jump to latest"),
+				Button(h, { style: styles.jump }).on("click", Message.ClickedJump()).children(
+					h.svg.attrs({ viewBox: "0 0 16 16", width: "14", height: "14", fill: "none", "aria-hidden": "true" }).children(
+						h.path.attrs({ d: "M8 3v10M3.5 8.5 8 13l4.5-4.5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+					),
+					"Jump to latest",
+				),
 			),
 		)
 	},

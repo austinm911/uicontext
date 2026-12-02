@@ -16,6 +16,7 @@ export const TriageChannel = (h: Html.H<typeof Message.Type>, messages: Readonly
 			RequestedReaction: ({ message, emoji, on }) => Message.Reacted({ message, emoji, on }),
 			RequestedOpenThread: ({ message }) => Message.OpenedThread({ message }),
 			RequestedDismiss: () => undefined,
+			RequestedEdit: () => undefined,
 			RequestedAction: () => undefined,
 		},
 	})

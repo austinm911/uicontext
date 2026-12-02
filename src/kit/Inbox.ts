@@ -10,6 +10,7 @@ import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { timeText } from "./Activity.ts"
 import { Actor } from "../domain/Actor.ts"
+import { formatTime } from "../domain/Time.ts"
 
 // K-INBOX: the things that changed or wait on the person, each linking to its object. Rows are
 // links (so opening one is a real navigation, middle-click included) in a list with one Tab stop:
@@ -88,6 +89,11 @@ export const InboxProps = Schema.Struct({
 	tools: Schema.optional(Schema.Struct({ read: Schema.optional(Schema.Boolean), done: Schema.optional(Schema.Boolean) })),
 	/** what an empty inbox says: "You're all caught up" */
 	empty: Schema.optional(Schema.String),
+	/**
+	 * the last change the person can take back, said in a bar under the list with Undo (and z):
+	 * `{ id, text: "Marked done: ENG-12" }`. The app clears it after a while or on the next change.
+	 */
+	undo: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.String, text: Schema.String }))),
 	/** formats times; the reader's own when left out */
 	locale: Schema.optional(Schema.String),
 	/** the time zone times are shown in; the reader's when left out */
@@ -114,6 +120,8 @@ export const InboxMessage = UiSchema.TaggedEnum({
 	ClickedUnsnooze: { item: Schema.String },
 	ClickedMarkAllRead: {},
 	ClickedItemAction: { item: Schema.String, action: Schema.String },
+	ClickedUndo: {},
+	PressedChoiceKey: { item: Schema.String, index: Schema.Number },
 	CompletedFocus: { found: Schema.Boolean },
 })
 export type InboxMessage = typeof InboxMessage.Type
@@ -129,6 +137,8 @@ export const InboxEvents = UiSchema.TaggedEnum({
 	RequestedSnooze: { item: Schema.String, until: Schema.NullOr(Schema.String) },
 	/** one of a row's answers */
 	RequestedAction: { item: Schema.String, action: Schema.String },
+	/** take back the change `undo` names, by its id */
+	RequestedUndo: { id: Schema.String },
 })
 export type InboxEvents = typeof InboxEvents.Type
 
@@ -172,6 +182,7 @@ const InboxAgent = Agent.contract({
 			),
 			more: Schema.Number,
 			snoozeChoices: Schema.Array(SnoozeChoice),
+			undo: Schema.NullOr(Schema.String),
 		}),
 		from: (model, props) => {
 			const rows = inboxRows(props.items, model.view, props.now)
@@ -190,6 +201,7 @@ const InboxAgent = Agent.contract({
 				})),
 				more: Math.max(0, rows.length - 15),
 				snoozeChoices: [...(props.snoozeChoices ?? [])],
+				undo: props.undo?.text ?? null,
 			}
 		},
 	},
@@ -210,6 +222,10 @@ const InboxAgent = Agent.contract({
 				(props.snoozeChoices ?? []).some((c) => c.until === message.until) ? undefined : "Pick one of snoozeChoices.",
 		},
 		ClickedMarkAllRead: { description: "Mark every row read", enabled: (_model, props) => canRead(props) },
+		ClickedUndo: {
+			description: "Take back the last change, as the undo bar says",
+			enabled: (_model, props) => props.undo != null,
+		},
 		ClickedItemAction: {
 			description: "Answer a row with one of its actions (see its actions), by row id and action id. Target: { id, title, summary }",
 			enabled: (_model, props) => props.items.some((i) => i.closed === undefined && (i.actions ?? []).length > 0),
@@ -249,7 +265,7 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 	},
 	tab: {
-		height: 28,
+		height: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.md,
@@ -324,11 +340,15 @@ const styles = stylex.create({
 	side: {
 		position: "relative",
 		zIndex: 1,
-		gridColumn: "4",
-		gridRow: "1",
+		// on a touch screen there's no hover to reveal the tools: they sit in a row of their own
+		gridColumn: { default: "4", "@media (pointer: coarse)": "3 / -1" },
+		gridRow: { default: "1", "@media (pointer: coarse)": "3" },
 		display: "flex",
+		flexDirection: { default: "row", "@media (pointer: coarse)": "row-reverse" },
+		justifyContent: { default: null, "@media (pointer: coarse)": "space-between" },
 		alignItems: "center",
 		gap: space.xxs,
+		paddingBottom: { default: null, "@media (pointer: coarse)": space.sm },
 	},
 	answers: {
 		position: "relative",
@@ -352,37 +372,40 @@ const styles = stylex.create({
 			default: 1,
 			[stylex.when.ancestor(":hover")]: 0,
 			[stylex.when.ancestor(":focus-within")]: 0,
+			"@media (pointer: coarse)": 1,
 		},
 	},
 	// over the time, not beside it: hidden tools would otherwise keep their width and squeeze the
 	// title to nothing on a narrow screen
 	tools: {
-		position: "absolute",
+		position: { default: "absolute", "@media (pointer: coarse)": "static" },
 		insetInlineEnd: 0,
 		top: "50%",
-		transform: "translateY(-50%)",
 		display: "flex",
 		gap: space.xxs,
 		padding: space.xxs,
 		borderRadius: radius.md,
 		backgroundColor: color.panel,
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		transform: { default: "translateY(-50%)", "@media (pointer: coarse)": "none" },
 		opacity: {
 			default: 0,
 			":focus-within": 1,
 			[stylex.when.ancestor(":hover")]: 1,
 			[stylex.when.ancestor(":focus-within")]: 1,
+			"@media (pointer: coarse)": 1,
 		},
 		pointerEvents: {
 			default: "none",
 			":focus-within": "auto",
 			[stylex.when.ancestor(":hover")]: "auto",
 			[stylex.when.ancestor(":focus-within")]: "auto",
+			"@media (pointer: coarse)": "auto",
 		},
 	},
 	tool: {
-		height: 24,
-		minWidth: 24,
+		height: { default: 24, "@media (pointer: coarse)": 40 },
+		minWidth: { default: 24, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.md,
@@ -411,11 +434,39 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	choiceWhen: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
+	undo: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.sm,
+		paddingBlock: space.xs,
+		paddingInlineStart: space.lg,
+		paddingInlineEnd: space.sm,
+		borderTopWidth: 1,
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+		fontSize: font.sm,
+		color: color.muted,
+	},
+	undoText: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	kbd: {
+		marginInlineStart: space.xs,
+		paddingInline: space.xs,
+		borderRadius: radius.sm,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		color: color.faint,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		display: { default: "inline", "@media (pointer: coarse)": "none" },
+	},
+	// a finger needs 40px: tabs, row tools, answers and Undo grow on touch screens
+	touch: { minHeight: { default: null, "@media (pointer: coarse)": 40 } },
 	empty: { padding: space.xxl, textAlign: "center", color: color.faint },
 	skeleton: { height: 40, margin: space.xs, borderRadius: radius.md, backgroundColor: color.hover },
 })
 
 const Row = Html.ref("Inbox.row", "a")
+const Choice = Html.ref("Inbox.snoozeChoice", "button")
+const Empty = Html.ref("Inbox.empty", "p")
 const MARKS = { person: "", agent: "✦", routine: "↻", integration: "⇄", system: "⚙" } as const
 
 export const Inbox = Html.component({
@@ -435,10 +486,21 @@ export const Inbox = Html.component({
 		const has = (id: string) => props.items.some((i) => i.id === id)
 		const focusOn = (id: string) =>
 			$.evolve({ focus: id }).run(HtmlCommand.focus(Row.at(id), ({ found }) => InboxMessage.CompletedFocus({ found })))
+		// a row leaving the view (done, snoozed) hands focus to its neighbour, or to the empty state, so
+		// the person keeps going from the keyboard instead of landing on the page body
+		const moveOn = (id: string) => {
+			const at = rows.findIndex((r) => r.id === id)
+			const next = rows[at + 1] ?? rows[at - 1]
+			return next === undefined || at === -1
+				? $.evolve({ focus: null, snoozing: null }).run(HtmlCommand.focus(Empty, () => Component.noop))
+				: $.evolve({ focus: next.id, snoozing: null }).run(HtmlCommand.focus(Row.at(next.id), () => Component.noop))
+		}
 		return InboxMessage.match(message, {
 			ChoseView: ({ view }) => $.evolve({ view, focus: null }),
 			FocusedItem: ({ item }) => (model.focus === item ? $.model : $.evolve({ focus: item })),
 			PressedKey: ({ key }) => {
+				// undo works on an empty list too: the last row done is the one to bring back
+				if (key === "z") return props.undo == null ? $.model : $.emit(InboxEvents.RequestedUndo({ id: props.undo.id }))
 				const at = Math.max(
 					0,
 					rows.findIndex((r) => r.id === model.focus),
@@ -456,21 +518,19 @@ export const Inbox = Html.component({
 						return focusOn(rows[0]!.id)
 					case "End":
 						return focusOn(rows.at(-1)!.id)
-					case "e": {
-						if (!canDone(props)) return $.model
-						// done moves focus to the next row, so the person can keep going
-						const next = rows[at + 1] ?? rows[at - 1]
-						const step = $.emit(InboxEvents.RequestedDone({ item: row.id }))
-						return next === undefined
-							? step
-							: step.evolve({ focus: next.id }).run(HtmlCommand.focus(Row.at(next.id), () => Component.noop))
-					}
+					case "e":
+						return canDone(props) ? moveOn(row.id).emit(InboxEvents.RequestedDone({ item: row.id })) : $.model
 					case "u":
 						return !canRead(props) ? $.model : $.emit(InboxEvents.RequestedRead({ items: [row.id], read: !row.read }))
 					case "s":
 						// on a snoozed row the key wakes it, as its Wake button does
-						if (snoozed(row, props.now)) return $.emit(InboxEvents.RequestedSnooze({ item: row.id, until: null }))
-						return (props.snoozeChoices ?? []).length === 0 ? $.model : $.evolve({ snoozing: row.id })
+						if (snoozed(row, props.now)) return moveOn(row.id).emit(InboxEvents.RequestedSnooze({ item: row.id, until: null }))
+						// the choices take focus, so arrows or Tab and Enter pick one; Escape comes back to the row
+						return (props.snoozeChoices ?? []).length === 0
+							? $.model
+							: $.evolve({ snoozing: row.id, focus: row.id }).run(
+									HtmlCommand.focus(Choice.at(`${row.id}:0`), () => Component.noop),
+								)
 					default:
 						return $.model
 				}
@@ -479,16 +539,26 @@ export const Inbox = Html.component({
 				has(item) ? $.evolve({ focus: item }).emit(InboxEvents.RequestedOpen({ item })) : $.model,
 			ClickedRead: ({ item, read }) =>
 				has(item) && canRead(props) ? $.emit(InboxEvents.RequestedRead({ items: [item], read })) : $.model,
-			ClickedDone: ({ item }) => (has(item) && canDone(props) ? $.emit(InboxEvents.RequestedDone({ item })) : $.model),
+			ClickedDone: ({ item }) =>
+				has(item) && canDone(props) ? moveOn(item).emit(InboxEvents.RequestedDone({ item })) : $.model,
 			ClickedItemAction: ({ item, action }) =>
 				actionOf(props, item, action) === undefined ? $.model : $.emit(InboxEvents.RequestedAction({ item, action })),
 			ToggledSnooze: ({ item, open }) =>
-				open ? $.evolve({ snoozing: item }) : model.snoozing === item ? $.evolve({ snoozing: null }) : $.model,
+				open
+					? $.evolve({ snoozing: item })
+					: model.snoozing === item
+						? // closed without a choice (Escape, a click outside): back to the row it came from
+							$.evolve({ snoozing: null }).run(HtmlCommand.focus(Row.at(item), () => Component.noop))
+						: $.model,
 			ClickedSnooze: ({ item, until }) =>
 				has(item) && (props.snoozeChoices ?? []).some((c) => c.until === until)
-					? $.evolve({ snoozing: null }).emit(InboxEvents.RequestedSnooze({ item, until }))
+					? moveOn(item).emit(InboxEvents.RequestedSnooze({ item, until }))
 					: $.model,
-			ClickedUnsnooze: ({ item }) => (has(item) ? $.emit(InboxEvents.RequestedSnooze({ item, until: null })) : $.model),
+			ClickedUnsnooze: ({ item }) =>
+				has(item) ? moveOn(item).emit(InboxEvents.RequestedSnooze({ item, until: null })) : $.model,
+			ClickedUndo: () => (props.undo == null ? $.model : $.emit(InboxEvents.RequestedUndo({ id: props.undo.id }))),
+			PressedChoiceKey: ({ item, index }) =>
+				$.run(HtmlCommand.focus(Choice.at(`${item}:${index}`), () => Component.noop)),
 			ClickedMarkAllRead: () => {
 				const unread = inboxRows(props.items, "all", props.now)
 					.filter((i) => !i.read)
@@ -587,6 +657,7 @@ export const Inbox = Html.component({
 													tone: a.tone === "danger" ? "danger" : a.tone === "accent" ? "primary" : "neutral",
 													emphasis: a.tone === "accent" ? "solid" : "outline",
 												}),
+												styles.touch,
 											),
 										})
 										.on("click", InboxMessage.ClickedItemAction({ item: item.id, action: a.id }))
@@ -600,6 +671,7 @@ export const Inbox = Html.component({
 								.attrs({
 									type: "button",
 									tabindex: "-1",
+									"aria-label": item.read ? `Mark unread: ${item.title}` : `Mark read: ${item.title}`,
 									title: item.read ? "Mark unread (u)" : "Mark read (u)",
 									...sx(styles.tool),
 								})
@@ -636,14 +708,36 @@ export const Inbox = Html.component({
 								onToggle: (open) => InboxMessage.ToggledSnooze({ item: item.id, open }),
 								label: "Snooze until",
 								placement: "bottom-end",
-								children: (props.snoozeChoices ?? []).map((c) =>
+								children: (props.snoozeChoices ?? []).map((c, i, all) =>
 									h.button
 										.key(c.until)
+										.ref(Choice.at(`${item.id}:${i}`))
 										.attrs({ type: "button", ...sx(styles.choice) })
 										.on("click", InboxMessage.ClickedSnooze({ item: item.id, until: c.until }))
+										// arrows move between the choices; the list's own keys stay out while they're open
+										.on(
+											"keydown",
+											({ key }) => {
+												const to =
+													key === "ArrowDown"
+														? (i + 1) % all.length
+														: key === "ArrowUp"
+															? (i - 1 + all.length) % all.length
+															: key === "Home"
+																? 0
+																: key === "End"
+																	? all.length - 1
+																	: undefined
+												return to === undefined ? undefined : InboxMessage.PressedChoiceKey({ item: item.id, index: to })
+											},
+											{ preventDefault: true },
+										)
 										.children(
 											c.label,
-											h.span.attrs(sx(styles.choiceWhen)).children(timeText(c.until, undefined, props.locale, props.timeZone)),
+											// "Mon 9:00 AM": the label already says which day it is relative to now
+											h.span
+												.attrs(sx(styles.choiceWhen))
+												.children(formatTime(c.until, props, { weekday: "short", hour: "numeric", minute: "2-digit" })),
 										),
 								),
 							}),
@@ -669,7 +763,10 @@ export const Inbox = Html.component({
 						.children(...[0, 1, 2, 3].map((i) => h.div.key(String(i)).attrs(sx(styles.skeleton))))
 				: rows.length === 0
 					? h.p
-							.attrs({ role: "status", ...sx(styles.empty) })
+							.ref(Empty)
+							// focus lands here when the last row leaves, so z still brings it back
+							.attrs({ role: "status", tabindex: "-1", ...sx(styles.empty) })
+							.on("keydown", onKey, { preventDefault: true })
 							.children(
 								model.view === "snoozed"
 									? "Nothing snoozed."
@@ -679,15 +776,23 @@ export const Inbox = Html.component({
 							)
 					: h.ul
 							.attrs({ "aria-label": props.label, ...sx(styles.list) })
-							.on(
-								"keydown",
-								({ key, ctrl, meta, alt, editable }) =>
-									!editable && !ctrl && !meta && !alt && KEYS.has(key) ? InboxMessage.PressedKey({ key }) : undefined,
-								{ preventDefault: true },
-							)
+							.on("keydown", onKey, { preventDefault: true })
 							.children(...rows.map(rowView)),
+			props.undo != null &&
+				h.div
+					.attrs({ role: "status", ...sx(styles.undo) })
+					.children(
+						h.span.attrs(sx(styles.undoText)).children(props.undo.text),
+						h.button
+							.attrs({ type: "button", "aria-keyshortcuts": "z", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.touch) })
+							.on("click", InboxMessage.ClickedUndo())
+							.children("Undo", h.kbd.attrs({ "aria-hidden": "true", ...sx(styles.kbd) }).children("z")),
+					),
 		)
 	},
 })
 
-const KEYS = new Set(["ArrowDown", "ArrowUp", "Home", "End", "j", "k", "e", "u", "s"])
+const KEYS = new Set(["ArrowDown", "ArrowUp", "Home", "End", "j", "k", "e", "u", "s", "z"])
+
+const onKey = ({ key, ctrl, meta, alt, editable }: { key: string; ctrl: boolean; meta: boolean; alt: boolean; editable: boolean }) =>
+	!editable && !ctrl && !meta && !alt && KEYS.has(key) ? InboxMessage.PressedKey({ key }) : undefined

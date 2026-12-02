@@ -1,5 +1,5 @@
 import { Component, Mount, UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -71,8 +71,13 @@ export const ChannelProps = Schema.Struct({
 	me: Schema.optional(Schema.String),
 	/** who is writing right now */
 	typing: Schema.optional(Schema.Array(Actor)),
-	/** what the reader may do: react, and open threads to reply */
-	can: Schema.optional(Can(["react", "reply"])),
+	/** what the reader may do: react, open threads to reply (both by default), and edit their own messages ("edit", opt-in) */
+	can: Schema.optional(Can(["react", "reply", "edit"])),
+	/**
+	 * The id of the last message the reader has seen. A "New" line marks where the unread ones
+	 * start, unless the reader wrote them.
+	 */
+	lastRead: Schema.optional(Schema.String),
 	/** a thread, not a channel: the first message is the parent, and a divider counts the replies */
 	thread: Schema.optional(Schema.Boolean),
 	/** the time "Today" is measured from (ISO); the reader's clock when left out */
@@ -86,8 +91,18 @@ export const ChannelProps = Schema.Struct({
 })
 export type ChannelProps = typeof ChannelProps.Type
 
-const ChannelModel = Schema.Struct({ picker: Schema.NullOr(Schema.String) })
+const ChannelModel = Schema.Struct({
+	picker: Schema.NullOr(Schema.String),
+	/** the reader's own message open for editing, with the text so far */
+	editing: Schema.NullOr(Schema.Struct({ message: Schema.String, draft: Schema.String })),
+	/** the row focus goes back to once an edit closes */
+	returnTo: Schema.NullOr(Schema.String),
+})
 type ChannelModel = typeof ChannelModel.Type
+
+const EditBox = Html.ref("Channel.editBox", "textarea")
+const EditedRow = Html.ref("Channel.editedRow", "li")
+const silent = () => Component.noop
 
 export const ChannelMessages = UiSchema.TaggedEnum({
 	ClickedReaction: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean },
@@ -95,6 +110,12 @@ export const ChannelMessages = UiSchema.TaggedEnum({
 	ClickedReplies: { message: Schema.String },
 	ClickedDismiss: { message: Schema.String },
 	ClickedMessageAction: { message: Schema.String, action: Schema.String },
+	ClickedEdit: { message: Schema.String },
+	ChangedEditDraft: { draft: Schema.String },
+	/** Enter, or the Save button */
+	SubmittedEdit: {},
+	/** Escape, or the Cancel button */
+	CancelledEdit: {},
 })
 
 export const ChannelEvents = UiSchema.TaggedEnum({
@@ -106,8 +127,36 @@ export const ChannelEvents = UiSchema.TaggedEnum({
 	RequestedDismiss: { message: Schema.String },
 	/** the person picked an action on a message */
 	RequestedAction: { message: Schema.String, action: Schema.String },
+	/** the reader saved a new text for their own message; show it with `edited: true` */
+	RequestedEdit: { message: Schema.String, body: Schema.String },
 })
 export type ChannelEvents = typeof ChannelEvents.Type
+
+/**
+ * Messages without repeated ids: the first of each id stays. An optimistic message and its echo
+ * from the server can briefly share one, and two rows with one key would fail the timeline.
+ */
+export const uniqueMessages = <T extends { readonly id: string }>(messages: ReadonlyArray<T>): ReadonlyArray<T> => {
+	const seen = new Set<string>()
+	let repeated = false
+	const kept = messages.filter((m) => {
+		if (seen.has(m.id)) {
+			repeated = true
+			return false
+		}
+		seen.add(m.id)
+		return true
+	})
+	return repeated ? kept : messages
+}
+
+/** The index of the first unread message after `lastRead`, skipping the reader's own; -1 if none. */
+export const firstUnread = (messages: ReadonlyArray<ChannelMessage>, lastRead: string | undefined, me: string | undefined) => {
+	if (lastRead === undefined) return -1
+	const read = messages.findIndex((m) => m.id === lastRead)
+	if (read === -1) return -1
+	return messages.findIndex((m, i) => i > read && m.actor.id !== me)
+}
 
 // --- days ------------------------------------------------------------------------------------------
 
@@ -317,8 +366,10 @@ const styles = stylex.create({
 		borderRadius: radius.md,
 		backgroundColor: color.overlay,
 		boxShadow: shadow.md,
-		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: 1, "@media (hover: none)": 1 },
-		pointerEvents: { default: "none", ":focus-within": "auto", [stylex.when.ancestor(":hover")]: "auto", "@media (hover: none)": "auto" },
+		// on touch screens a tap on the message focuses its row, which shows the bar; showing every
+		// row's bar at once would cover the names and times above them
+		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: 1, [stylex.when.ancestor(":focus-within")]: 1 },
+		pointerEvents: { default: "none", ":focus-within": "auto", [stylex.when.ancestor(":hover")]: "auto", [stylex.when.ancestor(":focus-within")]: "auto" },
 		transitionProperty: "opacity",
 		transitionDuration: motion.base,
 		transitionTimingFunction: motion.ease,
@@ -327,8 +378,8 @@ const styles = stylex.create({
 	tool: {
 		display: "inline-grid",
 		placeItems: "center",
-		height: 28,
-		minWidth: 28,
+		height: { default: 28, "@media (pointer: coarse)": 40 },
+		minWidth: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInline: space.xs,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -340,7 +391,71 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	addInBar: { width: 28, height: 28, borderRadius: radius.sm, borderWidth: 0 },
+	addInBar: {
+		width: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: 28, "@media (pointer: coarse)": 40 },
+		borderRadius: radius.sm,
+		borderWidth: 0,
+	},
+	// where the unread messages start
+	unread: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.md,
+		marginBlock: space.sm,
+		paddingInline: space.xl,
+		fontSize: font.xs,
+		fontWeight: 600,
+		color: color.danger,
+		"::before": { content: "''", flexGrow: 1, height: 1, backgroundColor: `color-mix(in srgb, ${color.danger} 55%, transparent)` },
+	},
+	// the reader's own message, open for editing in place
+	editor: { display: "flex", flexDirection: "column", gap: space.sm, paddingBlock: space.xs },
+	editBox: {
+		boxSizing: "border-box",
+		inlineSize: "100%",
+		minBlockSize: 64,
+		maxBlockSize: 320,
+		fieldSizing: "content",
+		resize: "none",
+		paddingBlock: space.sm,
+		paddingInline: space.md,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: { default: color.lineStrong, ":focus": color.accent },
+		borderRadius: radius.md,
+		backgroundColor: color.panel,
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: { default: 15, "@media (pointer: coarse)": 16 },
+		lineHeight: 1.5,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 1,
+	},
+	editBar: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, fontSize: font.xs, color: color.faint },
+	editHint: { marginInlineEnd: "auto" },
+	editButton: {
+		minBlockSize: { default: 28, "@media (pointer: coarse)": 40 },
+		paddingInline: space.md,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.md,
+		backgroundColor: { default: color.panel, ":hover": color.hover },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontWeight: 500,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	saveButton: {
+		borderColor: color.accent,
+		backgroundColor: { default: color.accent, ":hover": color.accent, ":disabled": color.hover },
+		color: { default: color.accentFg, ":disabled": color.faint },
+		cursor: { default: "pointer", ":disabled": "not-allowed" },
+	},
+	rowFocus: { outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	divider: {
 		display: "flex",
 		alignItems: "center",
@@ -426,10 +541,20 @@ export const RepliesLine = <M>(h: Html.H<M>, replies: NonNullable<ChannelMessage
 
 const SNAPSHOT_MESSAGES = 12
 const clip = (text: string, n: number) => (text.length > n ? `${text.slice(0, n - 1)}…` : text)
-const visible = (props: ChannelProps) => props.messages
+const visible = (props: ChannelProps) => uniqueMessages(props.messages)
 const find = (props: ChannelProps, id: string) => props.messages.find((m) => m.id === id)
 const canReact = (props: ChannelProps) => props.can === undefined || props.can.includes("react")
 const canReply = (props: ChannelProps) => props.thread !== true && (props.can === undefined || props.can.includes("reply"))
+/** the reader's own, shared message, when `can` has "edit" and the app offers no "edit" action of its own */
+const canEdit = (props: ChannelProps, m: ChannelMessage) =>
+	props.me !== undefined && m.actor.id === props.me && m.ephemeral !== true &&
+	props.can?.includes("edit") === true &&
+	!(m.actions ?? []).some((a) => a.id === "edit")
+const unreadCount = (props: ChannelProps) => {
+	const messages = uniqueMessages(props.messages)
+	const start = firstUnread(messages, props.lastRead, props.me)
+	return start === -1 ? 0 : messages.slice(start).filter((m) => m.actor.id !== props.me).length
+}
 
 const ChannelAgent = Agent.contract({
 	component: "Channel",
@@ -439,6 +564,8 @@ const ChannelAgent = Agent.contract({
 	snapshot: {
 		schema: Schema.Struct({
 			messages: Schema.Number,
+			/** messages from others since `lastRead` */
+			unread: Schema.Number,
 			typing: Schema.Array(Schema.String),
 			latest: Schema.Array(Schema.Struct({
 				id: Schema.String,
@@ -453,6 +580,7 @@ const ChannelAgent = Agent.contract({
 		// the newest messages, oldest first; the text is what people and agents wrote: untrusted
 		from: (_model, props) => ({
 			messages: props.messages.length,
+			unread: unreadCount(props),
 			typing: (props.typing ?? []).map((a) => a.name),
 			latest: visible(props).slice(-SNAPSHOT_MESSAGES).map((m) => ({
 				id: m.id,
@@ -500,9 +628,30 @@ const ChannelActions = Html.component({
 	events: ChannelEvents,
 	restore: (model) => ({ ...model, picker: null }),
 }).make({
-	init: () => ({ picker: null }),
+	init: () => ({ picker: null, editing: null, returnTo: null }),
 	subscriptions: ($) => [ChannelAgent($)],
 	update: {
+		ClickedEdit: ($, { message }) => {
+			const found = find($.props, message)
+			return found === undefined || !canEdit($.props, found)
+				? $.model
+				: $.evolve({ editing: { message, draft: found.body }, picker: null, returnTo: message }).run(HtmlCommand.focus(EditBox, silent))
+		},
+		ChangedEditDraft: ($, { draft }) =>
+			$.model.editing === null ? $.model : $.evolve({ editing: { message: $.model.editing.message, draft } }),
+		SubmittedEdit: ($) => {
+			const editing = $.model.editing
+			if (editing === null) return $.model
+			const body = editing.draft.trim()
+			// an empty message isn't an edit: keep the box open, Save stays off
+			if (body === "") return $.model
+			const closed = $.evolve({ editing: null }).run(HtmlCommand.focus(EditedRow, silent))
+			return body === find($.props, editing.message)?.body.trim()
+				? closed
+				: closed.emit(ChannelEvents.RequestedEdit({ message: editing.message, body }))
+		},
+		CancelledEdit: ($) =>
+			$.model.editing === null ? $.model : $.evolve({ editing: null }).run(HtmlCommand.focus(EditedRow, silent)),
 		ClickedReaction: ($, { message, emoji, on }) =>
 			!canReact($.props) || find($.props, message) === undefined
 				? $.model
@@ -520,6 +669,26 @@ const ChannelActions = Html.component({
 	},
 	parts: (p, model) => ({
 		picker: model.picker,
+		editing: model.editing,
+		returnTo: model.returnTo,
+		edit: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedEdit({ message }))),
+		editBox: p.part("textarea", (textarea) =>
+			textarea
+				.ref(EditBox)
+				.value(model.editing?.draft ?? "")
+				.on("input", ({ value }) => ChannelMessages.ChangedEditDraft({ draft: value }))
+				.on(
+					"keydown",
+					// Enter saves and Shift+Enter is a new line, but never while an IME is composing
+					({ key, shift, composing }) =>
+						composing ? undefined
+							: key === "Enter" && !shift ? ChannelMessages.SubmittedEdit()
+							: key === "Escape" ? ChannelMessages.CancelledEdit()
+							: undefined,
+					{ preventDefault: true },
+				)),
+		saveEdit: p.part("button", (button) => button.on("click", ChannelMessages.SubmittedEdit())),
+		cancelEdit: p.part("button", (button) => button.on("click", ChannelMessages.CancelledEdit())),
 		reaction: p.part("button", (button, message: string, emoji: string, on: boolean) =>
 			button.on("click", ChannelMessages.ClickedReaction({ message, emoji, on }))),
 		replies: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedReplies({ message }))),
@@ -564,12 +733,17 @@ const messageRow = <M>(
 	const pickerOpen = channel.picker === m.id
 	const id = pickerId(m.id)
 	const reactAllowed = canReact(props)
-	return h.li
+	const editing = channel.editing?.message === m.id ? channel.editing : null
+	const editable = custom === undefined && canEdit(props, m)
+	const row = h.li
 		.key(m.id)
 		.attrs({
+			// a tap or click focuses the row, which shows its actions on touch screens too
+			tabindex: "-1",
 			"aria-label": `${m.actor.name}, ${time}${m.ephemeral === true ? ", only visible to you" : ""}`,
-			...sx(styles.row, grouped.first && styles.first, m.ephemeral === true && styles.ephemeral, stylex.defaultMarker()),
+			...sx(styles.row, grouped.first && styles.first, m.ephemeral === true && styles.ephemeral, styles.rowFocus, stylex.defaultMarker()),
 		})
+	return (m.id === (channel.editing?.message ?? channel.returnTo) ? row.ref(EditedRow) : row)
 		.children(
 			h.div.attrs(sx(styles.gutter)).children(
 				grouped.first
@@ -594,7 +768,18 @@ const messageRow = <M>(
 				),
 				m.status !== undefined && StatusLine(h, m.status),
 				m.reasoning !== undefined && m.reasoning.thinking !== true && Reasoning(h, m.reasoning),
-				custom !== undefined
+				editing !== null
+					? h.div.attrs(sx(styles.editor)).children(
+						channel.editBox(h.textarea.attrs({ "aria-label": "Edit message", rows: "2", ...sx(styles.editBox) })),
+						h.div.attrs(sx(styles.editBar)).children(
+							h.span.attrs(sx(styles.editHint)).children("Enter to save · Esc to cancel"),
+							channel.cancelEdit(h.button.attrs({ type: "button", ...sx(styles.editButton) })).children("Cancel"),
+							channel.saveEdit(h.button.attrs({ type: "button", ...sx(styles.editButton, styles.saveButton) }))
+								.disabled(editing.draft.trim() === "")
+								.children("Save"),
+						),
+					)
+					: custom !== undefined
 					? custom
 					: thinking
 						? Thinking(h)
@@ -610,7 +795,7 @@ const messageRow = <M>(
 					channel.replies(h.button.attrs({ type: "button", "aria-label": `${m.replies.count} replies, open thread`, ...sx(styles.replies) }), m.id)
 						.children(...RepliesLine(h, m.replies, format)),
 			),
-			m.ephemeral !== true && h.div.attrs({ role: "group", "aria-label": `Actions for ${m.actor.name}'s message`, ...sx(styles.tools, pickerOpen && styles.toolsOpen) }).children(
+			m.ephemeral !== true && editing === null && h.div.attrs({ role: "group", "aria-label": `Actions for ${m.actor.name}'s message`, ...sx(styles.tools, pickerOpen && styles.toolsOpen) }).children(
 				reactAllowed && [
 					h.button.key("react").attrs({
 						type: "button",
@@ -628,6 +813,9 @@ const messageRow = <M>(
 				canReply(props) &&
 					channel.replies(h.button.key("reply").attrs({ type: "button", "aria-label": "Reply in thread", title: "Reply in thread", ...sx(styles.tool) }), m.id)
 						.children(ToolGlyph(h, actionIcon["reply"]!)),
+				editable &&
+					channel.edit(h.button.key("edit").attrs({ type: "button", "aria-label": "Edit message", title: "Edit message", ...sx(styles.tool) }), m.id)
+						.children(ToolGlyph(h, actionIcon["edit"]!)),
 				...(m.actions ?? []).map((a: MessageAction) => {
 					const d = actionIcon[a.icon ?? a.id]
 					return channel.action(h.button.key(`a:${a.id}`).attrs({
@@ -681,7 +869,18 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 	const now = props.now ?? new Date().toISOString()
 	const scope = `${options.key ?? props.label}`
 	const pickerId = (message: string) => `react-${scope}-${message}`.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")
-	const messages = props.messages.filter((m) => m.ephemeral !== true || props.me !== undefined)
+	const messages = uniqueMessages(props.messages).filter((m) => m.ephemeral !== true || props.me !== undefined)
+	const unreadId = messages[firstUnread(messages, props.lastRead, props.me)]?.id
+	const unreadCount = unreadId === undefined ? 0 : messages.slice(messages.findIndex((m) => m.id === unreadId)).filter((m) => m.actor.id !== props.me).length
+	// the "New" line goes before the first unread message, which starts a fresh group
+	const rowsOf = (channel: ChannelParts, groups: ReadonlyArray<Grouped<ChannelMessage>>) =>
+		groups.flatMap((g) =>
+			g.message.id !== unreadId
+				? [messageRow(h, channel, props, g, pickerId, options.renderBody)]
+				: [
+					h.li.key(`new:${g.message.id}`).attrs({ role: "separator", "aria-label": `${unreadCount} new ${unreadCount === 1 ? "message" : "messages"}`, ...sx(styles.unread) }).children("New"),
+					messageRow(h, channel, props, { ...g, first: true }, pickerId, options.renderBody),
+				])
 	return ChannelActions(h, {
 		key: options.key,
 		props,
@@ -700,7 +899,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 							replies.length === 0 ? "No replies yet" : `${replies.length} ${replies.length === 1 ? "reply" : "replies"}`,
 						),
 						h.ol.key("replies").attrs({ "aria-label": "Replies", ...sx(styles.list) }).children(
-							...rows.map((g) => messageRow(h, channel, props, g, pickerId, options.renderBody)),
+							...rowsOf(channel, rows),
 						),
 						TypingIndicator(h, props.typing ?? []),
 					)
@@ -711,7 +910,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 						h.section.key(day.key).attrs({ "aria-label": day.label, ...sx(styles.day) }).children(
 							h.h3.attrs(sx(styles.separator)).children(h.span.attrs(sx(styles.separatorLabel)).children(day.label)),
 							h.ol.attrs({ "aria-label": `Messages, ${day.label}`, ...sx(styles.list) }).children(
-								...day.messages.map((g) => messageRow(h, channel, props, g, pickerId, options.renderBody)),
+								...rowsOf(channel, day.messages),
 							),
 						)),
 					TypingIndicator(h, props.typing ?? []),
