@@ -1,6 +1,7 @@
-import type { View } from "@effect/ui"
+import { Component, Mount, type View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import { Dialog as DialogRoot } from "@effect/ui-kit"
+import { Effect, Stream } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
@@ -99,6 +100,33 @@ export interface DialogOptions<M, C extends View.Children<M>> {
 	readonly style?: Style
 }
 
+/**
+ * Escape pressed in a popup opened inside the dialog (a menu, a combobox, a popover) belongs to that
+ * popup: it closes it, and the dialog stays open. The dialog asks to close only on an Escape nothing
+ * took, so this marks one aimed at a nested popup as taken before the dialog hears it.
+ */
+const KeepLayerEscape = Mount.makeStream("Dialog.KeepLayerEscape", {}, (node: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const keydown = (event: KeyboardEvent) => {
+					if (event.key !== "Escape" || event.isComposing) return
+					const target = event.target
+					if (!(target instanceof Element) || !node.contains(target)) return
+					const dialog = node.querySelector("dialog")
+					const layer = target.closest("[popover]")
+					if (dialog !== null && layer !== null && layer !== dialog && dialog.contains(layer) && layer.matches(":popover-open")) {
+						event.preventDefault()
+					}
+				}
+				node.ownerDocument.addEventListener("keydown", keydown, { capture: true })
+				return () => node.ownerDocument.removeEventListener("keydown", keydown, { capture: true })
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	),
+)
+
 export const Dialog = <M, C extends View.Children<M>>(h: Html.H<M>, options: DialogOptions<M, C>) => {
 	const key = options.key ?? options.label ?? options.labelledBy
 	return DialogRoot(h, {
@@ -113,7 +141,7 @@ export const Dialog = <M, C extends View.Children<M>>(h: Html.H<M>, options: Dia
 		},
 		// the dialog sits in the top layer; in the page it leaves only a box-less wrapper
 		view: (dialog) =>
-			h.div.attrs(sx(styles.anchor)).children(
+			h.div.attrs(sx(styles.anchor)).onMount(KeepLayerEscape({}).pipe(Mount.map(() => Component.noop))).children(
 			dialog
 				.portal(h.dialog)
 				?.attrs({
