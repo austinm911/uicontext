@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
-import { Button } from "../Button.ts"
+import { Button, buttonStyle } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { Outcome } from "../domain/Outcome.ts"
 import { sx } from "../Sx.ts"
@@ -38,7 +38,7 @@ export const MemoryEntry = Schema.Struct({
 })
 export type MemoryEntry = typeof MemoryEntry.Type
 
-export const MemoryAction = Schema.Literals(["correct", "forget", "approve", "reset"])
+export const MemoryAction = Schema.Literals(["correct", "forget", "approve", "reset", "import"])
 export type MemoryAction = typeof MemoryAction.Type
 
 export const MemoryResetScope = Schema.Struct({
@@ -70,7 +70,7 @@ export const MemoryViewerProps = Schema.Struct({
 	notice: Schema.optional(Notice),
 	/** what shows when it remembers nothing */
 	empty: Schema.optional(Schema.Struct({ title: Schema.String, hint: Schema.optionalKey(Schema.String) })),
-	/** what this person may do: correct, forget, approve and reset */
+	/** what this person may do: correct, forget, approve, reset, and import notes from files */
 	can: Schema.Array(MemoryAction),
 	/** what reset removes: "Everything the agent remembers about you, here and in the app." */
 	resetText: Schema.optional(Schema.String),
@@ -115,6 +115,8 @@ const MemoryViewerModel = Schema.Struct({
 	forgetting: Schema.NullOr(Schema.String),
 	/** reset asks twice: 1 is the first question, 2 the last */
 	resetting: Schema.Number,
+	/** what the person typed in the search box: entries whose text, group, source or author match */
+	query: Schema.String,
 })
 type MemoryViewerModel = typeof MemoryViewerModel.Type
 
@@ -133,6 +135,9 @@ const MemoryViewerMessage = UiSchema.TaggedEnum({
 	ContinuedReset: {},
 	ConfirmedReset: {},
 	ClickedCancel: {},
+	UpdatedQuery: { query: Schema.String },
+	ClickedClearQuery: {},
+	PickedImport: { files: Schema.Array(Schema.instanceOf(File)) },
 })
 
 export const MemoryViewerEvents = UiSchema.TaggedEnum({
@@ -154,7 +159,16 @@ export const MemoryViewerEvents = UiSchema.TaggedEnum({
 	RequestedMemory: { id: Schema.String, on: Schema.Boolean },
 	/** the person confirmed, twice, forgetting everything */
 	RequestedReset: { id: Schema.String },
+	/** the person picked files of notes to import (Markdown, text or JSON); the app reads and adds them */
+	RequestedImport: { id: Schema.String, files: Schema.Array(Schema.instanceOf(File)) },
 })
+
+/** Whether an entry matches the search, by its text, group, source or author, ignoring case. */
+export const memoryMatches = (entry: MemoryEntry, query: string) => {
+	const q = query.trim().toLowerCase()
+	if (q === "") return true
+	return [entry.text, entry.group, entry.source?.label, entry.author].some((v) => v !== undefined && v.toLowerCase().includes(q))
+}
 
 const idle = (p: MemoryViewerProps) => (p.pending ?? null) === null
 const entryOf = (p: MemoryViewerProps, id: string) => p.entries.find((e) => e.id === id)
@@ -282,6 +296,11 @@ const MemoryViewerAgent = Agent.contract({
 const styles = stylex.create({
 	wrap: { display: "flex", flexDirection: "column", gap: space.lg, maxWidth: 680, color: color.fg, fontSize: font.base },
 	head: { display: "flex", alignItems: "flex-start", gap: space.md, flexWrap: "wrap" },
+	tools: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
+	search: { flexGrow: 1, flexBasis: "12rem", minWidth: 0 },
+	importLabel: { position: "relative", ":focus-within": { outline: `2px solid ${color.focusRing}`, outlineOffset: 2 } },
+	// the file input covers its label, so a click anywhere on it opens the picker
+	fileInput: { position: "absolute", inset: 0, opacity: 0, cursor: "pointer", fontSize: 0 },
 	headText: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	h: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
 	sub: { margin: 0, fontSize: font.sm, color: color.muted },
@@ -368,6 +387,7 @@ const styles = stylex.create({
 })
 
 const Heading = Html.ref("MemoryViewer.heading", "h3")
+const Search = Html.ref("MemoryViewer.search", "input")
 
 /** What an agent remembers in one scope. */
 export const MemoryViewer = Html.component({
@@ -378,7 +398,7 @@ export const MemoryViewer = Html.component({
 	events: MemoryViewerEvents,
 	restore: (model) => ({ ...model, nonce: makeRequestNonce() }),
 }).make({
-	init: () => ({ nonce: makeRequestNonce(), seq: 0, editing: null, forgetting: null, resetting: 0 }),
+	init: () => ({ nonce: makeRequestNonce(), seq: 0, editing: null, forgetting: null, resetting: 0, query: "" }),
 	subscriptions: ($) => {
 		const outcome = $.props.outcome
 		return [
@@ -471,6 +491,12 @@ export const MemoryViewer = Html.component({
 				? $.evolve({ resetting: 0 }).emit(MemoryViewerEvents.RequestedReset({ id: $.props.id }))
 				: $.evolve({ resetting: 0 }),
 		ClickedCancel: ($) => $.evolve({ forgetting: null, resetting: 0 }),
+		UpdatedQuery: ($, { query }) => $.evolve({ query }),
+		ClickedClearQuery: ($) => $.evolve({ query: "" }).run(HtmlCommand.focus(Search, () => Component.noop)),
+		PickedImport: ($, { files }) =>
+			files.length > 0 && $.props.can.includes("import") && idle($.props)
+				? $.emit(MemoryViewerEvents.RequestedImport({ id: $.props.id, files }))
+				: $.model,
 	},
 	view: (h, model) => {
 		const p = h.props
@@ -478,8 +504,9 @@ export const MemoryViewer = Html.component({
 		const pending = p.pending ?? null
 		const saving = savingCorrection(model)
 		const forgetting = model.forgetting === null ? undefined : entryOf(p, model.forgetting)
-		const proposed = p.entries.filter((e) => e.state === "proposed")
-		const remembered = p.entries.filter((e) => e.state === "remembered")
+		const shown = p.entries.filter((e) => memoryMatches(e, model.query))
+		const proposed = shown.filter((e) => e.state === "proposed")
+		const remembered = shown.filter((e) => e.state === "remembered")
 		const groups: Array<{ readonly name: string | undefined; readonly entries: Array<MemoryEntry> }> = []
 		for (const e of remembered) {
 			const found = groups.find((g) => g.name === e.group)
@@ -580,7 +607,12 @@ export const MemoryViewer = Html.component({
 				? Skeleton(h, { label: `Loading ${p.label.toLowerCase()}`, shape: "rows", count: 4 })
 				: p.entries.length === 0
 					? Empty(h, p.empty ?? { title: "Nothing remembered yet" })
-					: h.div.attrs(sx(styles.wrap)).children(
+					: shown.length === 0
+						? h.div.attrs(sx(styles.row)).children(
+								h.p.attrs({ role: "status", ...sx(styles.sub) }).children(`Nothing remembered matches “${model.query.trim()}”.`),
+								Button(h, { size: "sm", emphasis: "ghost" }).on("click", MemoryViewerMessage.ClickedClearQuery()).children("Clear search"),
+							)
+						: h.div.attrs(sx(styles.wrap)).children(
 							proposed.length > 0 &&
 								h.section
 									.key("review")
@@ -633,6 +665,32 @@ export const MemoryViewer = Html.component({
 						.disabled(saving)
 						.on("click", MemoryViewerMessage.ClickedCancelCorrection())
 						.children("Cancel correction"),
+				),
+			(p.entries.length > 0 || p.can.includes("import")) &&
+				p.status !== "loading" &&
+				h.div.key("tools").attrs(sx(styles.tools)).children(
+					p.entries.length > 0 &&
+						h.input
+							.ref(Search)
+							.attrs({
+								type: "search",
+								placeholder: "Search memory",
+								"aria-label": "Search memory",
+								...sx(field.input, styles.search),
+							})
+							.value(model.query)
+							.on("input", ({ value }) => MemoryViewerMessage.UpdatedQuery({ query: value }))
+							.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? MemoryViewerMessage.ClickedClearQuery() : undefined)),
+					p.can.includes("import") &&
+						// a label styled as a button: the native file picker, reachable by keyboard
+						h.label.attrs(sx(...buttonStyle({ size: "sm", emphasis: "outline" }), styles.importLabel)).children(
+							pending?.action === "import" ? "Importing…" : "Import notes",
+							h.input
+								.key(`import-${p.entries.length}`)
+								.attrs({ type: "file", multiple: "", accept: ".md,.txt,.json,text/markdown,text/plain,application/json", ...sx(styles.fileInput) })
+								.disabled(!idle(p))
+								.on("change", ({ files }) => MemoryViewerMessage.PickedImport({ files: [...files] })),
+						),
 				),
 			h.div.key("body").children(body),
 			p.can.includes("reset") &&

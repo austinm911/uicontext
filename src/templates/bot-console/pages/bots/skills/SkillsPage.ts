@@ -101,6 +101,7 @@ export const SkillsPageNoDeps = Html.component({
 					RequestedDefault: ({ skill, on }) => ask("Default", skill, { on }),
 					RequestedAccept: ({ skill }) => ask("Accept", skill),
 					RequestedDecline: ({ skill }) => ask("Decline", skill),
+					RequestedImport: () => undefined,
 					RequestedDelete: ({ skill }) => ask("Delete", skill),
 				},
 			}))),

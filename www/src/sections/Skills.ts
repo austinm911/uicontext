@@ -1,6 +1,6 @@
-import { UiSchema } from "@effect/ui"
+import { Command, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { Skill, SkillLibrary } from "../../../src/kit/Skills.ts"
 import { Section } from "../Section.ts"
 
@@ -17,7 +17,26 @@ const Message = UiSchema.TaggedEnum({
 	Accepted: { skill: Schema.String },
 	Declined: { skill: Schema.String },
 	Deleted: { skill: Schema.String },
+	PickedSkillFiles: { files: Schema.Array(Schema.instanceOf(File)) },
+	Imported: { skills: Schema.Array(Schema.Struct({ name: Schema.String, description: Schema.String, body: Schema.String })) },
 })
+
+// Reads each Markdown file: `name:` and `description:` from its front matter, the rest as the body.
+const ReadSkills = Command.make("ReadSkillFiles", { args: { files: Schema.Array(Schema.instanceOf(File)) } }, ({ files }) =>
+	Effect.forEach(files, (file) =>
+		Effect.promise(() => file.text()).pipe(
+			Effect.map((text) => {
+				const front = /^---\n([\s\S]*?)\n---\n?/u.exec(text)
+				const field = (key: string) => new RegExp(`^${key}:\\s*(.+)$`, "mu").exec(front?.[1] ?? "")?.[1]?.trim()
+				return {
+					name: field("name") ?? file.name.replace(/\.md$/u, ""),
+					description: field("description") ?? "Imported skill",
+					body: front === null ? text : text.slice(front[0].length),
+				}
+			}),
+		),
+	).pipe(Effect.map((skills) => Message.Imported({ skills }))),
+)
 
 const seed: ReadonlyArray<Skill> = [
 	{
@@ -119,6 +138,15 @@ export const SkillsSection = Html.component({
 			}),
 		Declined: ($, { skill }) => $.evolve({ skills: (all) => all.filter((x) => x.id !== skill) }),
 		Deleted: ($, { skill }) => $.evolve({ skills: (all) => all.filter((x) => x.id !== skill) }),
+		PickedSkillFiles: ($, { files }) => $.evolve({}).run(ReadSkills.make({ files })),
+		// imported skills arrive as drafts, for a person to accept
+		Imported: ($, { skills }) =>
+			$.evolve({
+				skills: (all) => [
+					...skills.map((s, i) => ({ id: `imported-${all.length + i}`, ...s, draft: true, origin: "Imported" })),
+					...all,
+				],
+			}),
 	},
 	view: (h, model) =>
 		Section(h, {
@@ -137,7 +165,7 @@ export const SkillsSection = Html.component({
 							{ id: "team", label: "Team" },
 						],
 						scope: model.scope,
-						can: ["create", "edit", "delete", "publish", "sync", "enable", "default", "accept"],
+						can: ["create", "edit", "delete", "publish", "sync", "enable", "default", "accept", "import"],
 						limit: { used: model.skills.length, max: 50 },
 						empty: { title: "No team skills yet", hint: "Publish a personal skill to share it with the team." },
 					},
@@ -151,6 +179,7 @@ export const SkillsSection = Html.component({
 						RequestedAccept: ({ skill }) => Message.Accepted({ skill }),
 						RequestedDecline: ({ skill }) => Message.Declined({ skill }),
 						RequestedDelete: ({ skill }) => Message.Deleted({ skill }),
+						RequestedImport: ({ files }) => Message.PickedSkillFiles({ files }),
 					},
 				}),
 			],
