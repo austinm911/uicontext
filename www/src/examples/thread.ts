@@ -28,12 +28,15 @@ export const IssueThread = Html.component({
 		replying: true,
 		messages: [
 			{ id: "m1", actor: ada, at: "2026-12-01T09:41:00Z", body: "Why are sign-in links expiring before the email arrives?" },
+			{ id: "m1b", actor: ada, at: "2026-12-01T09:41:30Z", body: "Support has 12 tickets about it since Friday." },
 			{
 				id: "m2",
 				actor: scout,
 				onBehalfOf: ada,
 				at: "2026-12-01T09:42:00Z",
 				body: "Links last **10 minutes**, but the mail queue has been taking up to 14. I checked the last 200 sends: 31 arrived after their link expired.",
+				// the agent's reasoning folds into "Thought for 9s"
+				reasoning: { seconds: 9, text: "Compare each sign-in email's send time with its delivery time, for the last 200 sends." },
 			},
 			{ id: "m3", actor: ada, at: "2026-12-01T09:44:00Z", body: "Can you draft a fix that keeps links valid for 30 minutes?" },
 		],
@@ -53,9 +56,12 @@ export const IssueThread = Html.component({
 					timeZone: "UTC",
 					messages: messages.map((m) => ({
 						...m,
+						// known ids (copy, react, retry, edit, delete) show as icon buttons
 						actions: [
 							{ id: "copy", label: "Copy", consequential: false },
-							...(m.actor.id === ada.id ? [{ id: "delete", label: "Delete", tone: "danger" as const }] : []),
+							{ id: "react", label: "Add a reaction", consequential: false },
+							...(m.actor.id === scout.id ? [{ id: "retry", label: "Retry" }] : []),
+							...(m.actor.id === ada.id ? [{ id: "edit", label: "Edit" }, { id: "delete", label: "Delete", tone: "danger" as const }] : []),
 						],
 					})),
 					pendingActor: replying ? scout : undefined,

@@ -13,17 +13,27 @@ const styles = stylex.create({
 })
 
 const me: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }
+const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
+// who "@" offers: the channel's members and its agent
+const members: ReadonlyArray<Actor> = [
+	scout,
+	{ id: "ben", name: "Ben Okafor", kind: "person" },
+	{ id: "mira", name: "Mira Patel", kind: "person" },
+	me,
+]
 
 const Message = UiSchema.TaggedEnum({
 	SentMessage: { text: Schema.String, request: Schema.optional(Schema.String) },
+	RequestedStopScout: {},
 })
 
 export const AskAgent = Html.component({
 	name: "AskAgent",
-	model: Schema.Struct({ sent: Schema.Array(ThreadMessage), outcome: Schema.NullOr(Outcome) }),
+	model: Schema.Struct({ sent: Schema.Array(ThreadMessage), outcome: Schema.NullOr(Outcome), running: Schema.Boolean }),
 	message: Message,
 }).make({
-	init: () => ({ sent: [], outcome: null }),
+	// Scout is still working on the last request, so the send button starts as Stop
+	init: () => ({ sent: [], outcome: null, running: true }),
 	update: {
 		// The app accepts the message: the composer clears its draft once `outcome` names the request
 		SentMessage: ($, { text, request }) =>
@@ -31,24 +41,29 @@ export const AskAgent = Html.component({
 				sent: (sent) => [...sent, { id: `m${sent.length + 1}`, actor: me, at: new Date().toISOString(), body: text }],
 				outcome: request === undefined ? null : { _tag: "Accepted", request },
 			}),
+		RequestedStopScout: ($) => $.evolve({ running: false }),
 	},
-	view: (h, { sent, outcome }) =>
+	view: (h, { sent, outcome, running }) =>
 		h.div.attrs(sx(styles.frame)).children(
 			sent.length > 0 && Thread(h, { messages: sent, me: me.id, label: "Sent messages" }),
 			Composer(h, {
 				props: {
 					label: "Message Scout",
-					placeholder: "Ask Scout to triage, draft or look something up…",
+					placeholder: "Ask Scout to triage, draft or look something up… @ to mention",
 					modes: [
 						{ id: "agent", label: "Agent" },
 						{ id: "ask", label: "Ask" },
 					],
 					attachments: true,
+					mentionables: members,
+					running,
 					outcome,
 				},
 				onEmit: {
+					// `mentions` lists who the message names, to notify them or start the agent
 					Sent: ({ text, request }) => Message.SentMessage({ text, request }),
 					Attached: () => undefined,
+					RequestedStop: () => Message.RequestedStopScout(),
 				},
 			}),
 		),

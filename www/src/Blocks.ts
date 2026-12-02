@@ -12,6 +12,7 @@ const previews = {
 	"issue-workspace": Component.lazy("IssueWorkspacePreview", () => import("./block-previews/IssueWorkspace.ts").then((m) => m.IssueWorkspacePreview)),
 	"automation-runs": Component.lazy("AutomationRunsPreview", () => import("./block-previews/AutomationRuns.ts").then((m) => m.AutomationRunsPreview)),
 	"agent-workspace": Component.lazy("AgentWorkspacePreview", () => import("./block-previews/AgentWorkspace.ts").then((m) => m.AgentWorkspacePreview)),
+	"assistant-panel": Component.lazy("WorkflowAssistant", () => import("./examples/assistant-panel.ts").then((m) => m.WorkflowAssistant)),
 } as const
 
 export const preloadBlockDemo = (slug: BlockSlug): Promise<void> => previews[slug].preload()

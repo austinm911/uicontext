@@ -8,6 +8,7 @@ import { Can } from "../domain/Permission.ts"
 import { formatTime } from "../domain/Time.ts"
 import { buttonStyle } from "../Button.ts"
 import { Avatar } from "../Glyph.ts"
+import { Kbd } from "../Kbd.ts"
 import { sx } from "../Sx.ts"
 import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import { Tone } from "../variants.ts"
@@ -16,6 +17,11 @@ import { Tone } from "../variants.ts"
 // whom, with what content), who asked, who may answer, the choices this product offers (allow
 // once, always allow, not now, edit rule; approve and deny; approve and post...), when it expires,
 // and once answered, the outcome and who answered.
+//
+// One card: a header (the tool's icon and the title, who asks under it), the arguments as a plain
+// key and value grid, and one footer with the answer. Secondary choices are outline or ghost; only
+// the main one is solid. While the card has focus, Escape picks the dismissing choice and ⌘↵ (Ctrl+↵)
+// the main one, as the keycaps inside the buttons say.
 
 export const ApprovalField = Schema.Struct({
 	label: Schema.String,
@@ -28,9 +34,12 @@ export const ApprovalChoice = Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	tone: Schema.optional(Tone),
-	/** the main choice is solid; others are outlined */
+	/** the main choice is solid, and ⌘↵ picks it; others are outline or ghost */
 	primary: Schema.optional(Schema.Boolean),
+	/** the choice Escape picks ("Deny", "Not now"); the first secondary choice when none says so */
+	dismiss: Schema.optional(Schema.Boolean),
 })
+type ApprovalChoice = typeof ApprovalChoice.Type
 
 export const ApprovalState = Schema.Union([
 	Schema.TaggedStruct("Pending", {}),
@@ -41,62 +50,114 @@ export const ApprovalState = Schema.Union([
 	Schema.TaggedStruct("Retired", { reason: Schema.String }),
 ])
 
-const ApprovalMessage = UiSchema.TaggedEnum({ ClickedChoice: { choice: Schema.String } })
+const ApprovalMessage = UiSchema.TaggedEnum({
+	ClickedChoice: { choice: Schema.String },
+	PressedShortcut: { key: Schema.Literals(["escape", "mod+enter"]) },
+})
 
 export const ApprovalEvents = UiSchema.TaggedEnum({ Chose: { choice: Schema.String } })
 
-const narrow = "@container (max-width: 320px)"
+/** The choice ⌘↵ picks: the one marked primary. */
+export const primaryChoice = (choices: ReadonlyArray<ApprovalChoice>) => choices.find((c) => c.primary === true)
+/** The choice Escape picks: the one marked `dismiss`, or the first that isn't primary. */
+export const dismissChoice = (choices: ReadonlyArray<ApprovalChoice>) =>
+	choices.find((c) => c.dismiss === true) ?? choices.find((c) => c.primary !== true)
+
+const narrow = "@container approval (max-width: 380px)"
 const styles = stylex.create({
-	// a lifted white card; the exact action sits in a gray well, the answer buttons sit bottom right
+	// one surface: header, arguments and footer, divided by a hairline rather than nested boxes
 	card: {
+		containerName: "approval",
+		containerType: "inline-size",
 		display: "flex",
 		flexDirection: "column",
-		gap: space.lg,
-		padding: space.xl,
+		minWidth: 0,
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		backgroundColor: color.overlay,
-		boxShadow: shadow.md,
+		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
+		overflow: "hidden",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
 	},
-	settled: { boxShadow: "none", backgroundColor: color.panel },
-	heading: { display: "flex", flexDirection: "column", gap: space.xs },
-	head: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
-	// in a narrow column (a side panel), each label sits above its value instead of squeezing it
-	fieldsBox: { containerType: "inline-size", minWidth: 0 },
-	fields: {
+	pending: { borderColor: color.lineStrong, boxShadow: shadow.md },
+	header: { display: "flex", alignItems: "flex-start", gap: space.lg, padding: `${space.lg} ${space.xl}` },
+	toolIcon: {
 		display: "grid",
-		gridTemplateColumns: { default: "max-content 1fr", [narrow]: "minmax(0, 1fr)" },
-		gap: { default: `${space.sm} ${space.xl}`, [narrow]: `2px 0` },
-		margin: 0,
-		padding: `${space.md} ${space.lg}`,
+		placeItems: "center",
+		flexShrink: 0,
+		width: 32,
+		height: 32,
 		borderRadius: radius.md,
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		color: color.fg,
 	},
-	dt: { fontSize: font.sm, color: color.muted },
-	dd: { margin: 0, marginBlockEnd: { default: 0, [narrow]: { default: space.sm, ":last-child": 0 } }, fontSize: font.sm, color: color.fg, overflowWrap: "anywhere", minWidth: 0 },
+	heading: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
+	title: { margin: 0, fontSize: font.base, lineHeight: 1.4, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
+	asker: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: 2, minWidth: 0, fontSize: font.sm, color: color.muted },
+	tool: { fontFamily: font.mono, fontSize: font.xs, color: color.faint, overflowWrap: "anywhere" },
+	// the arguments: labels and values side by side, no well around them
+	fields: {
+		display: "grid",
+		gridTemplateColumns: { default: "minmax(4.5rem, max-content) minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" },
+		columnGap: space.xl,
+		rowGap: { default: space.sm, [narrow]: 2 },
+		margin: 0,
+		paddingBlockStart: 0,
+		paddingBlockEnd: space.lg,
+		paddingInlineEnd: space.xl,
+		paddingInlineStart: { default: `calc(${space.xl} + 32px + ${space.lg})`, [narrow]: space.xl },
+	},
+	dt: { fontSize: font.sm, lineHeight: 1.5, color: color.faint },
+	dd: { margin: 0, marginBlockEnd: { default: 0, [narrow]: { default: space.sm, ":last-child": 0 } }, fontSize: font.sm, lineHeight: 1.5, color: color.fg, overflowWrap: "anywhere", minWidth: 0 },
 	code: {
 		margin: 0,
-		padding: space.sm,
-		borderRadius: radius.sm,
-		backgroundColor: color.panel,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		paddingBlock: space.sm,
+		paddingInline: space.md,
+		borderRadius: radius.md,
+		backgroundColor: color.raised,
 		fontFamily: font.mono,
 		fontSize: font.xs,
+		lineHeight: 1.55,
 		whiteSpace: "pre-wrap",
 		maxHeight: 200,
 		overflow: "auto",
 	},
 	long: { whiteSpace: "pre-wrap" },
-	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
-	spacer: { flexGrow: 1 },
+	footer: {
+		display: "flex",
+		flexWrap: "wrap",
+		alignItems: "center",
+		gap: space.sm,
+		minHeight: 32,
+		padding: `${space.md} ${space.xl}`,
+		borderTopWidth: 1,
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+		backgroundColor: color.raised,
+	},
 	note: { fontSize: font.sm, color: color.faint },
 	outcome: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
 	dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.faint },
+	approved: { backgroundColor: color.success },
+	buttons: { display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: space.sm, marginInlineStart: "auto", width: { default: "auto", [narrow]: "100%" } },
+	choice: { gap: space.sm, flexGrow: { default: 0, [narrow]: 1 } },
+	// a keycap inside a button: quieter than the label, and gone where there's no keyboard
+	cap: { opacity: 0.75, display: { default: "inline-flex", "@media (hover: none)": "none" } },
 })
+
+const ToolIcon = <M>(h: Html.H<M>) =>
+	h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }).children(
+		h.path.attrs({
+			d: "M10.1 2.6a3.4 3.4 0 0 0-4.3 4.3L2.6 10.1a1.4 1.4 0 0 0 2 2l3.3-3.2a3.4 3.4 0 0 0 4.3-4.3l-2 2-1.7-.4-.4-1.7 2-2Z",
+			stroke: "currentColor",
+			"stroke-width": "1.4",
+			"stroke-linejoin": "round",
+		}),
+	)
 
 type ApprovalProps = {
 	readonly id: string
@@ -147,6 +208,8 @@ export const Approval = Html.component({
 		digest: Schema.String,
 		/** who asked: the agent (or person) that wants to take the action */
 		actor: Actor,
+		/** the tool it would call, shown small under the title: "issues.update" */
+		tool: Schema.optional(Schema.String),
 		choices: Schema.Array(ApprovalChoice),
 		/** "answer" when this person may answer; without it, `whoMayAnswer` says who can */
 		can: Can(["answer"]),
@@ -154,6 +217,8 @@ export const Approval = Html.component({
 		/** already formatted: "Expires in 30 minutes" */
 		expires: Schema.optional(Schema.String),
 		state: ApprovalState,
+		/** ⌘ on a Mac, Ctrl elsewhere, for the keycaps; true by default */
+		mac: Schema.optional(Schema.Boolean),
 		/** formats the answer's ISO time; the reader's own when left out */
 		locale: Schema.optional(Schema.String),
 		timeZone: Schema.optional(Schema.String),
@@ -169,40 +234,69 @@ export const Approval = Html.component({
 			$.props.can.includes("answer") && $.props.state._tag === "Pending" && $.props.choices.some((c) => c.id === choice)
 				? $.emit(ApprovalEvents.Chose({ choice }))
 				: $.model,
+		PressedShortcut: ($, { key }) => {
+			if (!$.props.can.includes("answer") || $.props.state._tag !== "Pending") return $.model
+			const choice = key === "escape" ? dismissChoice($.props.choices) : primaryChoice($.props.choices)
+			return choice === undefined ? $.model : $.emit(ApprovalEvents.Chose({ choice: choice.id }))
+		},
 	},
 	view: (h) => {
 		const { title, fields, actor, choices, whoMayAnswer, expires, state } = h.props
 		const canAnswer = h.props.can.includes("answer")
 		const pending = state._tag === "Pending"
+		const answerable = pending && canAnswer
+		const primary = primaryChoice(choices)
+		const dismiss = dismissChoice(choices)
+		const mac = h.props.mac ?? true
+		const modEnter = mac ? "Meta+Enter" : "Control+Enter"
 		const answeredLabel =
 			state._tag === "Answered" ? (choices.find((c) => c.id === state.choice)?.label ?? state.choice) : null
+		const shortcutOf = (c: ApprovalChoice) => (c.id === primary?.id ? "mod+enter" : c.id === dismiss?.id ? "esc" : null)
+		const keyshortcuts = [dismiss !== undefined ? "Escape" : null, primary !== undefined ? modEnter : null].filter((k) => k !== null).join(" ")
 		return h.section
-			.attrs({ "aria-label": `Approval: ${title}`, ...sx(styles.card, !pending && styles.settled) })
+			.attrs({
+				"aria-label": `Approval: ${title}`,
+				tabindex: answerable ? "-1" : undefined,
+				"aria-keyshortcuts": answerable && keyshortcuts !== "" ? keyshortcuts : undefined,
+				...sx(styles.card, pending && styles.pending),
+			})
+			.on(
+				"keydown",
+				({ key, meta, ctrl, composing }) =>
+					!answerable || composing
+						? undefined
+						: key === "Escape" && dismiss !== undefined
+							? ApprovalMessage.PressedShortcut({ key: "escape" })
+							: key === "Enter" && (meta || ctrl) && primary !== undefined
+								? ApprovalMessage.PressedShortcut({ key: "mod+enter" })
+								: undefined,
+				{ preventDefault: true },
+			)
 			.children(
-				h.div.attrs(sx(styles.heading)).children(
-					h.div
-						.attrs(sx(styles.head))
-						.children(
-							Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind !== "person" }, 18),
-							`${actor.name} wants to`,
+				h.header.attrs(sx(styles.header)).children(
+					h.span.attrs({ "aria-hidden": "true", ...sx(styles.toolIcon) }).children(ToolIcon(h)),
+					h.div.attrs(sx(styles.heading)).children(
+						h.h3.attrs(sx(styles.title)).children(title),
+						h.div.attrs(sx(styles.asker)).children(
+							Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind !== "person" }, 16),
+							h.span.children(`${actor.name} wants to`),
+							h.props.tool !== undefined && h.code.attrs(sx(styles.tool)).children(h.props.tool),
 						),
-					h.h3.attrs(sx(styles.title)).children(title),
+					),
 				),
 				fields.length > 0 &&
-					h.div.attrs(sx(styles.fieldsBox)).children(h.dl
-						.attrs(sx(styles.fields))
-						.children(
-							...fields.flatMap((f) => [
-								h.dt.attrs(sx(styles.dt)).children(f.label),
-								h.dd
-									.attrs(sx(styles.dd))
-									.children(
-										f.kind === "code"
-											? h.pre.attrs(sx(styles.code)).children(f.value)
-											: h.span.attrs(sx(f.kind === "long" && styles.long)).children(f.value),
-									),
-							]),
-						)),
+					h.dl.attrs(sx(styles.fields)).children(
+						...fields.flatMap((f) => [
+							h.dt.attrs(sx(styles.dt)).children(f.label),
+							h.dd
+								.attrs(sx(styles.dd))
+								.children(
+									f.kind === "code"
+										? h.pre.attrs(sx(styles.code)).children(f.value)
+										: h.span.attrs(sx(f.kind === "long" && styles.long)).children(f.value),
+								),
+						]),
+					),
 				h.div.attrs({ role: "status", ...sx(styles.footer) }).children(
 					pending && expires !== undefined && h.span.attrs(sx(styles.note)).children(expires),
 					pending && !canAnswer && h.span.attrs(sx(styles.note)).children(whoMayAnswer ?? "Someone else answers this."),
@@ -210,30 +304,33 @@ export const Approval = Html.component({
 						h.span
 							.attrs(sx(styles.outcome))
 							.children(
-								h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
+								h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, state.choice === primary?.id && styles.approved) }),
 								`${answeredLabel} · ${state.actor.name}${state.at.trim() === "" ? "" : ` · ${formatTime(state.at, h.props)}`}`,
 							),
 					state._tag === "Expired" && h.span.attrs(sx(styles.outcome)).children("Expired without an answer"),
 					state._tag === "Retired" && h.span.attrs(sx(styles.outcome)).children(state.reason),
-					h.span.attrs(sx(styles.spacer)),
 					// secondary choices first, the main one last at the right edge
-					pending &&
-						canAnswer &&
-						[...choices.filter((c) => c.primary !== true), ...choices.filter((c) => c.primary === true)].map((c) =>
-							h.button
-								.key(c.id)
-								.attrs({
-									type: "button",
-									...sx(
-										...buttonStyle({
-											size: "sm",
-											tone: c.tone ?? (c.primary === true ? "primary" : "neutral"),
-											emphasis: c.primary === true ? "solid" : "soft",
-										}),
-									),
-								})
-								.on("click", ApprovalMessage.ClickedChoice({ choice: c.id }))
-								.children(c.label),
+					answerable &&
+						h.div.attrs(sx(styles.buttons)).children(
+							[...choices.filter((c) => c.primary !== true), ...choices.filter((c) => c.primary === true)].map((c) => {
+								const shortcut = shortcutOf(c)
+								return h.button
+									.key(c.id)
+									.attrs({
+										type: "button",
+										"aria-keyshortcuts": shortcut === null ? undefined : shortcut === "esc" ? "Escape" : modEnter,
+										...sx(
+											...buttonStyle({
+												size: "sm",
+												tone: c.tone ?? (c.primary === true ? "primary" : "neutral"),
+												emphasis: c.primary === true ? "solid" : c.id === dismiss?.id ? "outline" : "ghost",
+												style: styles.choice,
+											}),
+										),
+									})
+									.on("click", ApprovalMessage.ClickedChoice({ choice: c.id }))
+									.children(c.label, shortcut !== null && h.span.attrs({ "aria-hidden": "true", ...sx(styles.cap) }).children(Kbd(h, shortcut, { size: "sm", mac, tone: "inherit" })))
+							}),
 						),
 				),
 			)

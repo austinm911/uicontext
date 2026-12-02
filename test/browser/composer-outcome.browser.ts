@@ -53,6 +53,7 @@ const Host = Html.component({
 				onEmit: {
 					Sent: ({ text, queued, request }) => Message.Sent({ text, queued, request }),
 					Attached: () => undefined,
+					RequestedStop: () => undefined,
 				},
 			}),
 			h.output.attrs({

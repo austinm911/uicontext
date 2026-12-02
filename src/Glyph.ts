@@ -13,9 +13,18 @@ const styles = stylex.create({
 		justifyContent: "center",
 		fontWeight: 600,
 		letterSpacing: "0.01em",
+		overflow: "hidden",
 		boxShadow: `inset 0 0 0 1px light-dark(rgb(24 24 27 / 0.08), rgb(255 255 255 / 0.08))`,
 		userSelect: "none",
 	},
+	// neutral and raised, with a hairline ring a touch stronger than a person's
+	agentTile: {
+		backgroundColor: color.raised,
+		color: color.fg,
+		boxShadow: `inset 0 0 0 1px ${color.lineStrong}, 0 1px 1px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.3))`,
+	},
+	agentMark: { display: "block", flexShrink: 0 },
+	image: { display: "block", width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" },
 	swatch: { flexShrink: 0, width: 8, height: 8, margin: 3, borderRadius: radius.full },
 	text: { flexShrink: 0, width: 14, textAlign: "center", fontSize: font.sm, color: color.faint },
 	mark: {
@@ -149,37 +158,56 @@ export const Bars = <M>(h: Html.H<M>, bars: Extract<Glyph, { _tag: "Bars" }>) =>
 
 const HUES = [215, 255, 330, 15, 38, 150, 185, 280]
 
-/** Initials on a hue fixed by the id. An agent is a rounded square with a spark instead. */
+// The agent mark: a four-point spark with a small companion, drawn on a 24-unit grid so it stays
+// crisp from 14px to 40px. It sits on a neutral raised tile with a hairline ring, not a colored disc,
+// so a thread full of agents stays calm and their names do the identifying.
+const AGENT_MARK = "M12 4.25c.5 3.9 2.35 5.75 6.25 6.25-3.9.5-5.75 2.35-6.25 6.25-.5-3.9-2.35-5.75-6.25-6.25 3.9-.5 5.75-2.35 6.25-6.25Z"
+const AGENT_SPARK = "M18.25 15.5c.2 1.45.8 2.05 2.25 2.25-1.45.2-2.05.8-2.25 2.25-.2-1.45-.8-2.05-2.25-2.25 1.45-.2 2.05-.8 2.25-2.25Z"
+
+/** The agent mark on its own, at `size` px: for an avatar, an empty state or a button. */
+export const AgentMark = <M>(h: Html.H<M>, size = 16) =>
+	h.svg
+		.attrs({ width: String(size), height: String(size), viewBox: "0 0 24 24", "aria-hidden": "true", ...sx(styles.agentMark) })
+		.children(h.path.attrs({ d: AGENT_MARK, fill: "currentColor" }), h.path.attrs({ d: AGENT_SPARK, fill: "currentColor", opacity: "0.5" }))
+
+/**
+ * Initials on a hue fixed by the id. An agent is a rounded square with the agent mark on a neutral
+ * tile instead. Anyone may bring their own picture with `image` (a URL); the name stays its label.
+ */
 export const Avatar = <M>(
 	h: Html.H<M>,
-	who: { readonly id: string; readonly name: string; readonly agent?: boolean },
+	who: { readonly id: string; readonly name: string; readonly agent?: boolean; readonly image?: string | undefined },
 	size = 18,
 ) => {
 	let hash = 0
 	for (let i = 0; i < who.id.length; i++) hash = (hash * 31 + who.id.charCodeAt(i)) >>> 0
 	const agent = who.agent === true
+	const hue = HUES[hash % HUES.length]
 	const initials = who.name
 		.split(/\s+/u)
 		.map((w) => w[0] ?? "")
 		.join("")
 		.slice(0, 2)
 		.toUpperCase()
+	const rules = [
+		`width:${size}px`,
+		`height:${size}px`,
+		`font-size:${Math.max(8, size * 0.42)}px`,
+		`border-radius:${agent ? Math.round(size * 0.3) : size}px`,
+	]
+	// a pale tint with ink of the same hue: people stay distinguishable without loud discs
+	if (!agent && who.image === undefined) {
+		rules.push(`background:light-dark(hsl(${hue} 70% 93%), hsl(${hue} 30% 22%));color:light-dark(hsl(${hue} 45% 30%), hsl(${hue} 70% 82%))`)
+	}
 	return h.span
-		.attrs({
-			title: who.name,
-			class: sx(styles.avatar).class,
-			style: [
-				`width:${size}px`,
-				`height:${size}px`,
-				`font-size:${Math.max(8, size * 0.42)}px`,
-				`border-radius:${agent ? size * 0.28 : size}px`,
-				// a pale tint with ink of the same hue: people stay distinguishable without loud discs
-				agent
-					? `background:color-mix(in srgb, ${color.agent} 12%, ${color.panel});color:${color.agent}`
-					: `background:light-dark(hsl(${HUES[hash % HUES.length]} 70% 93%), hsl(${HUES[hash % HUES.length]} 30% 22%));color:light-dark(hsl(${HUES[hash % HUES.length]} 45% 30%), hsl(${HUES[hash % HUES.length]} 70% 82%))`,
-			].join(";"),
-		})
-		.children(agent ? "✦" : initials)
+		.attrs({ title: who.name, class: sx(styles.avatar, agent && styles.agentTile).class, style: rules.join(";") })
+		.children(
+			who.image !== undefined
+				? h.img.attrs({ src: who.image, alt: "", width: String(size), height: String(size), ...sx(styles.image) })
+				: agent
+					? AgentMark(h, Math.max(10, Math.round(size * 0.66)))
+					: initials,
+		)
 }
 
 /** Any glyph. */

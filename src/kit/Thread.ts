@@ -8,19 +8,30 @@ import { Message } from "../domain/Message.ts"
 import { formatTime, type TimeFormat } from "../domain/Time.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
+import { Reasoning, Thinking } from "./Stream.ts"
 
 // K-THREAD: messages from people and agents, in order, with who wrote each, edits, and attribution
 // ("on behalf of Ada"). Messages are the domain's Message: an `actor`, a Markdown `body` and an ISO
 // `at`, formatted here with `locale` and `timeZone`. The app passes the messages as data; a message still being written can be a
 // Stream placed as the last item with `pending`.
 //
+// The reader's own messages (`me`) are right-aligned bubbles with no header: they know who wrote
+// them. Everyone else's open with one compact line (avatar, name, time) over the body. Consecutive
+// messages from one actor within five minutes form a group and share that line. An agent message
+// with no body yet shows a shimmering "Thinking…", and its reasoning folds into "Thought for 12s".
+//
 // Two forms. `Thread` is a view function for a read-only thread. `ThreadView` is a component for a
-// thread whose messages have actions (Delete, Copy, Retry): each message lists its own `actions`,
-// shown as buttons on hover and on keyboard focus (always on touch screens), and a click reports
-// `RequestedAction { message, action }`; the app decides. Agents see the latest messages and take an
-// action through `ClickedMessageAction`, consequential by default, naming the message it applies to.
+// thread whose messages have actions (Copy, Retry, Edit, React, Delete): each message lists its own
+// `actions`, shown as an icon bar that fades in on hover and on keyboard focus (always on touch
+// screens), and a click reports `RequestedAction { message, action }`; the app decides. Agents see
+// the latest messages and take an action through `ClickedMessageAction`, consequential by default,
+// naming the message it applies to.
+
+/** The icons the action bar knows; an action without one shows its label. */
+export const MessageActionIcon = Schema.Literals(["copy", "retry", "edit", "react", "reply", "delete", "more"])
+export type MessageActionIcon = typeof MessageActionIcon.Type
 
 export const MessageAction = Schema.Struct({
 	id: Schema.String,
@@ -28,6 +39,8 @@ export const MessageAction = Schema.Struct({
 	tone: Schema.optional(Schema.Literals(["neutral", "danger"])),
 	/** an agent taking it asks the person first; true unless it changes nothing (Copy) */
 	consequential: Schema.optional(Schema.Boolean),
+	/** the bar's icon; actions with a known id (copy, retry, edit, react, reply, delete) get theirs */
+	icon: Schema.optional(MessageActionIcon),
 })
 export type MessageAction = typeof MessageAction.Type
 
@@ -36,61 +49,164 @@ export const ThreadMessage = Schema.Struct({
 	...Message.fields,
 	/** what the viewer may do to this message (ThreadView only) */
 	actions: Schema.optional(Schema.Array(MessageAction)),
+	/** an agent's reasoning: "Thought for 12s", collapsed, above the reply; `thinking` while it still thinks */
+	reasoning: Schema.optional(Schema.Struct({
+		text: Schema.optional(Schema.String),
+		seconds: Schema.optional(Schema.Number),
+		thinking: Schema.optional(Schema.Boolean),
+	})),
 })
 export type ThreadMessage = typeof ThreadMessage.Type
 
+// --- grouping --------------------------------------------------------------------------------------
+
+/** Messages from one actor closer together than this read as one turn. */
+export const GROUP_WINDOW_MS = 5 * 60 * 1000
+
+/** A message's place in its group: the first carries the header, the last ends the group's spacing. */
+export interface Grouped<T> {
+	readonly message: T
+	readonly first: boolean
+	readonly last: boolean
+}
+
+const sameDay = (a: Date, b: Date) =>
+	a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+
+/**
+ * Whether `next` continues `previous`'s group: the same actor (and the same person it acts for),
+ * on the same day, within `windowMs` of the message before it. A timestamp that isn't a date never
+ * groups.
+ */
+export const continuesGroup = (
+	previous: Pick<ThreadMessage, "actor" | "at" | "onBehalfOf">,
+	next: Pick<ThreadMessage, "actor" | "at" | "onBehalfOf">,
+	windowMs = GROUP_WINDOW_MS,
+) => {
+	if (previous.actor.id !== next.actor.id || previous.onBehalfOf?.id !== next.onBehalfOf?.id) return false
+	const a = new Date(previous.at)
+	const b = new Date(next.at)
+	if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return false
+	const gap = b.getTime() - a.getTime()
+	return gap >= 0 && gap <= windowMs && sameDay(a, b)
+}
+
+/** Messages in order, each marked first or last in its group of consecutive messages from one actor. */
+export const groupMessages = <T extends Pick<ThreadMessage, "actor" | "at" | "onBehalfOf">>(
+	messages: ReadonlyArray<T>,
+	windowMs = GROUP_WINDOW_MS,
+): ReadonlyArray<Grouped<T>> =>
+	messages.map((message, i) => ({
+		message,
+		first: i === 0 || !continuesGroup(messages[i - 1]!, message, windowMs),
+		last: i === messages.length - 1 || !continuesGroup(message, messages[i + 1]!, windowMs),
+	}))
+
+// --- styles ----------------------------------------------------------------------------------------
+
 const messageEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(4px)" } })
 
+// 16px line-art icons for the action bar, drawn as masks so they take the button's color
+const icons = stylex.create({
+	copy: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%275.5%27%20y%3D%275.5%27%20width%3D%278%27%20height%3D%278%27%20rx%3D%271.8%27%2F%3E%3Cpath%20d%3D%27M10.5%205.5V4.3a1.8%201.8%200%200%200-1.8-1.8H4.3a1.8%201.8%200%200%200-1.8%201.8v4.4a1.8%201.8%200%200%200%201.8%201.8h1.2%27%2F%3E%3C%2Fsvg%3E")' } },
+	retry: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M13.2%208A5.2%205.2%200%201%201%2011.6%204.3%27%2F%3E%3Cpath%20d%3D%27M13%202.5v3h-3%27%2F%3E%3C%2Fsvg%3E")' } },
+	edit: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9.8%203.4l2.8%202.8M2.8%2013.2l.6-3%207.1-7.1a1.4%201.4%200%200%201%202%200l.8.8a1.4%201.4%200%200%201%200%202l-7.1%207.1-3.4.2Z%27%2F%3E%3C%2Fsvg%3E")' } },
+	react: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%278%27%20cy%3D%278%27%20r%3D%275.6%27%2F%3E%3Cpath%20d%3D%27M5.7%209.4a2.8%202.8%200%200%200%204.6%200M6%206.4h.01M10%206.4h.01%27%2F%3E%3C%2Fsvg%3E")' } },
+	reply: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6.5%204%203%207.5%206.5%2011%27%2F%3E%3Cpath%20d%3D%27M3.5%207.5h5.7a3.8%203.8%200%200%201%203.8%203.8V12%27%2F%3E%3C%2Fsvg%3E")' } },
+	delete: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%204.5h10M6.5%204.5V3h3v1.5M4.5%204.5l.6%208.1a1%201%200%200%200%201%20.9h3.8a1%201%200%200%200%201-.9l.6-8.1%27%2F%3E%3C%2Fsvg%3E")' } },
+	more: { "::before": { maskImage: 'url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%208h.01M8%208h.01M12%208h.01%27%20stroke-width%3D%272.2%27%2F%3E%3C%2Fsvg%3E")' } },
+})
+const iconOf = (action: MessageAction): MessageActionIcon | undefined =>
+	action.icon ?? (Schema.is(MessageActionIcon)(action.id) ? action.id : undefined)
+
 const styles = stylex.create({
-	thread: { display: "flex", flexDirection: "column", gap: space.xxl, margin: 0, padding: 0, listStyle: "none" },
+	thread: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	// a new message settles in with a short fade and rise
 	message: {
-		display: "grid", gridTemplateColumns: "24px minmax(0, 1fr)", columnGap: space.lg,
+		position: "relative",
+		display: "flex",
+		flexDirection: "column",
+		gap: space.xs,
+		minWidth: 0,
+		paddingBlock: 2,
 		animationName: { default: messageEnter, "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "200ms",
 		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
 	},
-	// the reader's own messages sit on the right: avatar in the right column, a fitted bubble
-	mineRow: { gridTemplateColumns: "minmax(0, 1fr) 24px" },
+	// space between groups; messages inside a group sit close
+	groupStart: { marginBlockStart: { default: space.xl, ":first-child": 0 } },
+	mineRow: { alignItems: "flex-end" },
 	head: {
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
-		minHeight: 24,
-		marginBottom: space.xs,
+		minWidth: 0,
+		minHeight: 20,
 		fontSize: font.sm,
+		lineHeight: "20px",
 	},
-	mineHead: { justifyContent: "flex-end" },
-	name: { fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
-	meta: { color: color.faint, fontVariantNumeric: "tabular-nums" },
-	body: { gridColumn: "2", minWidth: 0 },
-	mineBody: { gridColumn: "1", gridRow: "1", display: "flex", flexDirection: "column", alignItems: "flex-end" },
+	name: { fontWeight: 600, color: color.fg, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+	meta: { color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	// the reading size: a touch larger than the interface around it
+	prose: { fontSize: 15, lineHeight: 1.6 },
+	body: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },
+	// the reader's own words: a soft bubble with even corners, no tail
 	mine: {
-		maxWidth: "min(100%, 34rem)",
-		paddingInline: space.lg,
-		paddingBlock: space.sm,
-		borderRadius: radius.xl,
-		borderEndEndRadius: radius.sm,
+		boxSizing: "border-box",
+		maxWidth: "min(85%, 34rem)",
+		paddingBlock: 10,
+		paddingInline: 16,
+		borderRadius: 20,
 		backgroundColor: color.selected,
 		color: color.fg,
 	},
+	// a floating bar at the message's top edge; it fades in while the message is hovered or focused
 	tools: {
-		marginInlineStart: "auto",
+		position: "absolute",
+		insetBlockStart: -6,
+		insetInlineEnd: 0,
+		zIndex: 1,
 		display: "flex",
-		gap: space.xxs,
+		alignItems: "center",
+		gap: 1,
+		padding: 2,
+		borderRadius: radius.md,
+		backgroundColor: color.overlay,
+		boxShadow: shadow.md,
 		opacity: {
 			default: 0,
 			":focus-within": 1,
 			[stylex.when.ancestor(":hover")]: 1,
 			"@media (hover: none)": 1,
 		},
-		transitionProperty: "opacity",
-		transitionDuration: motion.fast,
+		transform: {
+			default: "translateY(2px)",
+			":focus-within": "none",
+			[stylex.when.ancestor(":hover")]: "none",
+			"@media (hover: none)": "none",
+		},
+		pointerEvents: { default: "none", ":focus-within": "auto", [stylex.when.ancestor(":hover")]: "auto", "@media (hover: none)": "auto" },
+		transitionProperty: "opacity, transform",
+		transitionDuration: motion.base,
 		transitionTimingFunction: motion.ease,
 	},
-	mineTools: { marginInlineStart: 0, marginInlineEnd: "auto", order: -1 },
+	// on touch screens the bar sits under the message instead of floating over the one above
+	toolsTouch: {
+		position: { default: "absolute", "@media (hover: none)": "static" },
+		boxShadow: { default: shadow.md, "@media (hover: none)": "none" },
+		backgroundColor: { default: color.overlay, "@media (hover: none)": "transparent" },
+		alignSelf: { default: "auto", "@media (hover: none)": "flex-start" },
+	},
+	// beside the reader's bubble, in the empty space to its left
+	mineTools: { position: "static", flexShrink: 0, boxShadow: "none", backgroundColor: "transparent" },
+	mineLine: { display: "flex", flexDirection: "row-reverse", alignItems: "center", justifyContent: "flex-start", gap: space.xs, width: "100%", minWidth: 0 },
 	tool: {
-		height: 24,
+		boxSizing: "border-box",
+		display: "inline-flex",
+		alignItems: "center",
+		justifyContent: "center",
+		height: 28,
+		minWidth: 28,
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -105,49 +221,78 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
+	// an icon button: the label stays the button's text (its accessible name), drawn at size zero
+	iconTool: {
+		width: 28,
+		paddingInline: 0,
+		fontSize: 0,
+		"::before": {
+			content: "''",
+			display: "block",
+			width: 16,
+			height: 16,
+			backgroundColor: "currentColor",
+			maskSize: "16px 16px",
+			maskRepeat: "no-repeat",
+			maskPosition: "center",
+		},
+	},
 	danger: { color: { default: color.muted, ":hover": color.danger, ":focus-visible": color.danger } },
+	pendingBody: { minHeight: 24 },
 })
 
 /** A message's time as the reader reads it: the time of day, in their locale and time zone. */
 const timeOf = (at: string, format: TimeFormat) => formatTime(at, format, { timeStyle: "short" })
 
+/** The compact line over a group: avatar, name, who it's for, and the time. */
+const header = <M>(h: Html.H<M>, actor: Actor, m: Pick<ThreadMessage, "at" | "onBehalfOf" | "edited"> | null, format: TimeFormat) =>
+	h.div.attrs(sx(styles.head)).children(
+		Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind !== "person" }, 20),
+		h.span.attrs(sx(styles.name)).children(actor.name),
+		m?.onBehalfOf !== undefined && h.span.attrs(sx(styles.meta)).children(`for ${m.onBehalfOf.name}`),
+		m !== null && h.time.attrs({ datetime: m.at, ...sx(styles.meta) }).children(timeOf(m.at, format)),
+		m?.edited === true && h.span.attrs(sx(styles.meta)).children("edited"),
+	)
+
+/** A message's own content: reasoning, then the reply; "Thinking…" while an agent has nothing yet. */
+const content = <M, R = never>(h: Html.H<M>, m: ThreadMessage, body?: View.Input<M, R>) => {
+	const thinking = m.reasoning?.thinking === true || (m.body.trim() === "" && m.actor.kind !== "person" && body === undefined)
+	return [
+		m.reasoning !== undefined && m.reasoning.thinking !== true && Reasoning(h, m.reasoning),
+		thinking ? Thinking(h) : (body ?? Prose(h, m.body, { style: styles.prose })),
+	]
+}
+
 const row = <M, R = never>(
 	h: Html.H<M>,
-	m: ThreadMessage,
+	grouped: Grouped<ThreadMessage>,
 	me: string | undefined,
 	format: TimeFormat,
 	tools: View.Input<M>,
 	body?: View.Input<M, R>,
 ) => {
+	const m = grouped.message
 	const mine = me !== undefined && m.actor.id === me
 	return h.li
 		.key(m.id)
-		.attrs(sx(styles.message, mine && styles.mineRow, stylex.defaultMarker()))
+		.attrs({
+			"aria-label": grouped.first || mine ? undefined : `${m.actor.name}, ${timeOf(m.at, format)}`,
+			...sx(styles.message, grouped.first && styles.groupStart, mine && styles.mineRow, stylex.defaultMarker()),
+		})
 		.children(
-			Avatar(h, { id: m.actor.id, name: m.actor.name, agent: m.actor.kind !== "person" }, 24),
-			h.div
-				.attrs(sx(styles.body, mine && styles.mineBody))
-				.children(
-					h.div
-						.attrs(sx(styles.head, mine && styles.mineHead))
-						.children(
-							h.span.attrs(sx(styles.name)).children(m.actor.name),
-							m.onBehalfOf !== undefined && h.span.attrs(sx(styles.meta)).children(`for ${m.onBehalfOf.name}`),
-							h.time.attrs({ datetime: m.at, ...sx(styles.meta) }).children(timeOf(m.at, format)),
-							m.edited === true && h.span.attrs(sx(styles.meta)).children("edited"),
-							tools,
-						),
-					h.div.attrs(sx(mine && styles.mine)).children(body ?? Prose(h, m.body)),
-				),
+			!mine && grouped.first && header(h, m.actor, m, format),
+			mine
+				? h.div.attrs(sx(styles.mineLine)).children(h.div.attrs(sx(styles.mine)).children(...content(h, m, body)), tools)
+				: h.div.attrs(sx(styles.body)).children(...content(h, m, body)),
+			!mine && tools,
 		)
 }
 
-const pendingHead = <M>(h: Html.H<M>, actor: Actor) => [
-	Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind !== "person" }, 24),
-	h.div
-		.attrs(sx(styles.head, styles.body))
-		.children(h.span.attrs(sx(styles.name)).children(actor.name)),
-]
+const pendingRow = <M, P>(h: Html.H<M>, actor: Actor, children: View.Input<M, P>, format: TimeFormat) =>
+	h.li
+		.key("pending")
+		.attrs(sx(styles.message, styles.groupStart))
+		.children(header(h, actor, null, format), h.div.attrs(sx(styles.body, styles.pendingBody)).children(children))
 
 const threadList = <M, R = never, P = never>(
 	h: Html.H<M>,
@@ -155,14 +300,11 @@ const threadList = <M, R = never, P = never>(
 	rows: View.Children<M, R>,
 	pendingActor: Actor | undefined,
 	pending: View.Input<M, P>,
+	format: TimeFormat = {},
 ) =>
 	h.ol.attrs({ "aria-label": label ?? "Messages", ...sx(styles.thread) }).children(
 		rows,
-		pendingActor !== undefined &&
-			h.li.key("pending").attrs(sx(styles.message)).children(
-				...pendingHead(h, pendingActor),
-				h.div.attrs(sx(styles.body)).children(pending),
-			),
+		pendingActor !== undefined && pendingRow(h, pendingActor, pending, format),
 	)
 
 /** A read-only thread. Messages' `actions` are ignored here; use `ThreadView` for them. */
@@ -170,7 +312,7 @@ export const Thread = <M, P extends View.Children<M> = []>(
 	h: Html.H<M>,
 	options: {
 		readonly messages: ReadonlyArray<ThreadMessage>
-		/** the signed-in person's id: their messages sit on a tinted background */
+		/** the signed-in person's id: their messages are right-aligned bubbles */
 		readonly me?: string
 		/** something still arriving (a Stream), shown last under its actor */
 		readonly pending?: { readonly actor: Actor; readonly children: P }
@@ -179,20 +321,22 @@ export const Thread = <M, P extends View.Children<M> = []>(
 		readonly locale?: string
 		readonly timeZone?: string
 	},
-) =>
-	h.ol
+) => {
+	const format = { locale: options.locale, timeZone: options.timeZone }
+	return h.ol
 		.attrs({ "aria-label": options.label ?? "Messages", ...sx(styles.thread) })
 		.children(
-			...options.messages.map((m) => row(h, m, options.me, { locale: options.locale, timeZone: options.timeZone }, false)),
+			...groupMessages(options.messages).map((g) => row(h, g, options.me, format, false)),
 			options.pending !== undefined &&
 				h.li
 					.key("pending")
-					.attrs(sx(styles.message))
+					.attrs(sx(styles.message, styles.groupStart))
 					.children(
-						...pendingHead(h, options.pending.actor),
-						h.div.attrs(sx(styles.body)).children(options.pending.children),
+						header(h, options.pending.actor, null, format),
+						h.div.attrs(sx(styles.body, styles.pendingBody)).children(options.pending.children),
 					),
 		)
+}
 
 // --- ThreadView: a thread with per-message actions -------------------------------------------------
 
@@ -309,11 +453,18 @@ const messageTools = <M>(
 ) => {
 	const actions = m.actions ?? []
 	return actions.length > 0 && h.span
-		.attrs({ role: "group", "aria-label": `Actions for ${m.actor.name}'s message`, ...sx(styles.tools, mine && styles.mineTools) })
-		.children(...actions.map((a) => bind(
-			h.button.key(a.id).attrs({ type: "button", ...sx(styles.tool, a.tone === "danger" && styles.danger) }),
-			a.id,
-		).children(a.label)))
+		.attrs({ role: "group", "aria-label": `Actions for ${m.actor.name}'s message`, ...sx(styles.tools, styles.toolsTouch, mine && styles.mineTools) })
+		.children(...actions.map((a) => {
+			const glyph = iconOf(a)
+			return bind(
+				h.button.key(a.id).attrs({
+					type: "button",
+					title: glyph === undefined ? undefined : a.label,
+					...sx(styles.tool, glyph !== undefined && styles.iconTool, glyph !== undefined && icons[glyph], a.tone === "danger" && styles.danger),
+				}),
+				a.id,
+			).children(a.label)
+		}))
 }
 
 /** A thread whose messages have actions. */
@@ -326,11 +477,12 @@ export const ThreadView = Html.component({
 	view: (h) => threadList(
 		h,
 		h.props.label,
-		h.props.messages.map((m) => row(h, m, h.props.me, h.props, messageTools(h, m, (button, action) =>
-			button.on("click", ThreadViewMessage.ClickedMessageAction({ message: m.id, action })),
-		m.actor.id === h.props.me))),
+		groupMessages(h.props.messages).map((g) => row(h, g, h.props.me, h.props, messageTools(h, g.message, (button, action) =>
+			button.on("click", ThreadViewMessage.ClickedMessageAction({ message: g.message.id, action })),
+		g.message.actor.id === h.props.me))),
 		h.props.pendingActor,
 		h.slots.pending,
+		h.props,
 	),
 })
 
@@ -362,11 +514,13 @@ export const ThreadViewWithBodies = <M, R = never, P = never>(
 	view: (parts) => threadList(
 		h,
 		options.props.label,
-		options.props.messages.map((m) => row(
-			h, m, options.props.me, options.props, messageTools(h, m, (button, action) => parts.action(button, m.id, action), m.actor.id === options.props.me),
-			options.renderBody(m),
+		groupMessages(options.props.messages).map((g) => row(
+			h, g, options.props.me, options.props,
+			messageTools(h, g.message, (button, action) => parts.action(button, g.message.id, action), g.message.actor.id === options.props.me),
+			options.renderBody(g.message),
 		)),
 		options.props.pendingActor,
-		options.slots?.pending,
+		options.slots?.pending ?? Thinking(h),
+		options.props,
 	),
 })

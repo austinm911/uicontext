@@ -36,6 +36,7 @@ const App = Html.component({
 			onEmit: {
 				Sent: ({ request, text }) => request === undefined ? undefined : Message.Submitted({ request, text }),
 				Attached: () => undefined,
+				RequestedStop: () => undefined,
 			},
 		}),
 		h.output.attr("data-request", model.request ?? "").children(model.text),

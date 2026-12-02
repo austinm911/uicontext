@@ -87,6 +87,9 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		ask: ["Question", "Asks a person for the answer an agent needs to continue.", "src/kit/Ask.ts"],
 		suggest: ["Suggestions", "Proposed edits you can review, accept or reject.", "src/kit/Suggest.ts"],
 		artifact: ["Artifact", "A file, document or code an agent made, as a card that opens a viewer.", "src/kit/Artifact.ts"],
+		channel: ["Channel", "A team's timeline of people and agents, with days, threads, reactions and private replies.", "src/kit/Channel.ts"],
+		"thread-pane": ["Thread Pane", "Opens a reply thread beside a channel, or as a sheet on a phone.", "src/kit/ThreadPane.ts"],
+		reactions: ["Reactions", "Emoji reactions under a message, with a picker to add one.", "src/kit/Reactions.ts"],
 	},
 	Agents: {
 		"agent-tools": ["Agent Tools", "Lets agents in the browser read the page and act through the same controls people use.", "src/agent/AgentApp.ts", "src/agent/AgentPage.ts"],
