@@ -24,7 +24,7 @@ const lead = WorkflowRoute.Workflow({ params: { id: "lead-intake" } })
 describe("workflow builder template", () => {
 	it("lists the workflows and opens one's editor and run history", async () => {
 		const root = start()
-		await until(() => text(root).includes("Weekly pipeline digest") && text(root).includes("1 need setup"), "the workflows load")
+		await until(() => text(root).includes("Weekly pipeline digest") && text(root).includes("1 needs setup"), "the workflows load")
 		await userEvent.click(await find(root, 'ul[aria-label="Workflows"] a[href="/workflows/lead-intake"]'))
 		await until(() => text(root).includes("Split by company size"), "the editor shows")
 		expect(text(root)).toContain("Only continue if Email exists")
