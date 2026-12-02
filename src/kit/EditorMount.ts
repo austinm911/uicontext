@@ -974,8 +974,11 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		}
 	}
 
+	// when the key that makes the edit was pressed: a busy page handles keys late, and typing that
+	// came in one run stays one undo step however long the page took to get to it
+	let keyAt: number | null = null
 	const record = (kind: string) => {
-		const now = Date.now()
+		const now = keyAt ?? performance.now()
 		if (kind === lastKind && (kind === "typing" || kind === "deleting") && now - lastTime < 1200) {
 			lastTime = now
 			return
@@ -1361,6 +1364,14 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	// ---- events ----
 
 	on<InputEvent>(root, "beforeinput", (event) => {
+		keyAt = event.timeStamp
+		try {
+			beforeInput(event)
+		} finally {
+			keyAt = null
+		}
+	})
+	const beforeInput = (event: InputEvent) => {
 		if (event.isComposing || composing) return
 		if (picking !== null) {
 			// held until the menu's edit lands (see `picking`)
@@ -1466,7 +1477,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			return
 		}
 		record("typing")
-	})
+	}
 
 	on<InputEvent>(root, "input", (event) => {
 		if (composing || event.isComposing) return
