@@ -117,7 +117,8 @@ it.each(["light", "dark"] as const)("attaches to the existing Home scroll region
 		expect(viewport.scrollTop).toBe(readTop)
 		expectDraft()
 
-		(jump.element() as HTMLButtonElement).focus({ preventScroll: true })
+		const jumpButton = jump.element() as HTMLButtonElement
+		jumpButton.focus({ preventScroll: true })
 		await userEvent.keyboard("{Enter}")
 		await until(() => following() && remaining() <= 2, "Jump to latest returns to the end")
 		await expect.element(jump).not.toBeInTheDocument()
