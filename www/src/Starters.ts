@@ -17,6 +17,7 @@ const templates = {
 	"doc-workspace": Component.lazy("DocWorkspace", () => import("../../src/templates/doc-workspace/App.ts").then((m) => m.DocWorkspace)),
 	"automation-builder": Component.lazy("AutomationBuilder", () => import("../../src/templates/automation-builder/App.ts").then((m) => m.AutomationBuilder)),
 	"tables": Component.lazy("Tables", () => import("../../src/templates/tables/App.ts").then((m) => m.Tables)),
+	crm: Component.lazy("CrmTemplate", () => import("../../src/templates/crm/App.ts").then((m) => m.CrmTemplate)),
 	"coding-agent-workspace": Component.lazy("CodingAgent", () => import("../../src/templates/coding-agent/App.ts").then((m) => m.CodingAgent)),
 	"personal-assistant": Component.lazy("PersonalAssistant", () => import("../../src/templates/personal-assistant/App.ts").then((m) => m.PersonalAssistant)),
 	"team-assistant": Component.lazy("TeamAssistant", () => import("../../src/templates/team-assistant/App.ts").then((m) => m.TeamAssistant)),
