@@ -555,6 +555,385 @@
       ]
     },
     {
+      "name": "checkbox",
+      "type": "registry:item",
+      "title": "Checkbox",
+      "description": "A controlled checkbox with a mixed state, a label, and form field wiring.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checkbox.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "switch",
+      "type": "registry:item",
+      "title": "Switch",
+      "description": "An on and off toggle for settings that apply at once.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Switch.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "radio-group",
+      "type": "registry:item",
+      "title": "Radio Group",
+      "description": "One choice among a few visible options, with arrow-key navigation.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/RadioGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RadioGroup.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "segmented-control",
+      "type": "registry:item",
+      "title": "Segmented Control",
+      "description": "A compact row of exclusive choices with a sliding indicator.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "kbd",
+      "type": "registry:item",
+      "title": "Kbd",
+      "description": "Keyboard keys and combinations such as ⌘K, spoken in words to screen readers.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "badge",
+      "type": "registry:item",
+      "title": "Badge",
+      "description": "A short neutral or toned label in soft, outline, and solid styles.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Badge.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "menu",
+      "type": "registry:item",
+      "title": "Menu",
+      "description": "A dropdown menu of actions, checkbox and radio items, shortcuts, and submenus.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "sheet",
+      "type": "registry:item",
+      "title": "Sheet",
+      "description": "A side or bottom panel over the page that a swipe dismisses on touch screens.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "toast",
+      "type": "registry:item",
+      "title": "Toast",
+      "description": "Short notifications with an optional action, announced politely and paused on hover.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Toast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Toast.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "page-header",
       "type": "registry:item",
       "title": "Page Header",
@@ -4879,6 +5258,11 @@
           "target": "~/src/ui/uicontext/tokens.stylex.ts"
         },
         {
+          "path": "src/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Badge.ts"
+        },
+        {
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
@@ -4887,6 +5271,11 @@
           "path": "src/Callout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Callout.ts"
+        },
+        {
+          "path": "src/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checkbox.ts"
         },
         {
           "path": "src/Controls.ts",
@@ -4919,9 +5308,19 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
           "path": "src/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Layout.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
         },
         {
           "path": "src/PageHeader.ts",
@@ -4939,6 +5338,26 @@
           "target": "~/src/ui/uicontext/components/Popover.ts"
         },
         {
+          "path": "src/RadioGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RadioGroup.ts"
+        },
+        {
+          "path": "src/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Switch.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -4947,6 +5366,11 @@
           "path": "src/Tip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Tip.ts"
+        },
+        {
+          "path": "src/Toast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Toast.ts"
         },
         {
           "path": "src/agent/Agent.ts",

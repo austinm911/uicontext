@@ -39,6 +39,7 @@ const builtIn: ReadonlyArray<Case> = [
 	{ name: "conversation-viewport", items: ["conversation-viewport"] },
 	{ name: "composer", items: ["composer"] },
 	{ name: "menu-dialog", items: ["detail", "dialog"] },
+	{ name: "primitives-overlays", items: ["switch", "checkbox", "menu", "toast", "sheet"] },
 	{ name: "agent-table", items: ["agent-tools", "agent-confirm", "table"], platform: webMcp },
 	{ name: "contracts", items: ["editor", "table", "agent-tools", "agent-confirm"], platform: webMcp },
 ]

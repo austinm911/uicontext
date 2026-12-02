@@ -50,6 +50,15 @@ const previews = {
 	"tabs": Component.lazy("TabsSection", () => import("./Tabs.ts").then((m) => m.TabsSection)),
 	"timeline": Component.lazy("TimelineSection", () => import("./Timeline.ts").then((m) => m.TimelineSection)),
 	"usage": Component.lazy("UsageSection", () => import("./Usage.ts").then((m) => m.UsageSection)),
+	"badge": Component.lazy("BadgeSection", () => import("./Badge.ts").then((m) => m.BadgeSection)),
+	"checkbox": Component.lazy("CheckboxSection", () => import("./Checkbox.ts").then((m) => m.CheckboxSection)),
+	"kbd": Component.lazy("KbdSection", () => import("./Kbd.ts").then((m) => m.KbdSection)),
+	"menu": Component.lazy("MenuSection", () => import("./Menu.ts").then((m) => m.MenuSection)),
+	"radio-group": Component.lazy("RadioGroupSection", () => import("./RadioGroup.ts").then((m) => m.RadioGroupSection)),
+	"segmented-control": Component.lazy("SegmentedControlSection", () => import("./SegmentedControl.ts").then((m) => m.SegmentedControlSection)),
+	"sheet": Component.lazy("SheetSection", () => import("./Sheet.ts").then((m) => m.SheetSection)),
+	"switch": Component.lazy("SwitchSection", () => import("./Switch.ts").then((m) => m.SwitchSection)),
+	"toast": Component.lazy("ToastSection", () => import("./Toast.ts").then((m) => m.ToastSection)),
 }
 
 export const sectionSlugs = Object.keys(previews)

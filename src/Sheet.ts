@@ -1,0 +1,223 @@
+import type { View } from "@effect/ui"
+import type { Html } from "@effect/ui/html"
+import { Drawer } from "@effect/ui-kit"
+import * as stylex from "@stylexjs/stylex"
+import { buttonStyle } from "./Button.ts"
+import { type Style, sx } from "./Sx.ts"
+import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+
+// Sheet: a panel that slides in from the right, the left or the bottom of the screen, over the page:
+// filters, a record's details, a phone's menu. It's a modal dialog: focus moves in and stays, Escape
+// or a press on the dimmed page asks to close, and focus goes back to what opened it. On a touch
+// screen a swipe toward its edge dismisses it. The caller owns whether it's open: pass `open`, and
+// store what `onRequestedOpen` and `onRequestedClose` ask for (refusing a close keeps it open).
+//
+//   Sheet(h, { open: model.filters, title: "Filters", side: "right",
+//     onRequestedOpen: Msg.OpenedFilters(), onRequestedClose: Msg.ClosedFilters(),
+//     trigger: (sheet) => sheet.trigger(h.button).children("Filters"),
+//     children: [...], footer: [...] })
+
+
+const styles = stylex.create({
+	backdrop: {
+		position: "fixed",
+		inset: 0,
+		backgroundColor: "rgb(0 0 0 / 0.4)",
+		opacity: {
+			default: "calc(1 - var(--drawer-swipe-progress, 0))",
+			":is([data-starting-style], [data-ending-style])": 0,
+		},
+		transitionProperty: "opacity",
+		transitionDuration: motion.slow,
+		transitionTimingFunction: motion.ease,
+	},
+	viewport: { position: "fixed", inset: 0, display: "flex", pointerEvents: "none" },
+	viewportRight: { justifyContent: "flex-end" },
+	viewportLeft: { justifyContent: "flex-start" },
+	viewportBottom: { alignItems: "flex-end" },
+	popup: {
+		boxSizing: "border-box",
+		display: "flex",
+		flexDirection: "column",
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderWidth: 0,
+		backgroundColor: color.overlay,
+		color: color.fg,
+		boxShadow: shadow.lg,
+		fontSize: font.base,
+		pointerEvents: "auto",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+		transitionProperty: "transform",
+		transitionDuration: motion.slow,
+		transitionTimingFunction: motion.ease,
+	},
+	right: {
+		height: "100dvh",
+		borderInlineStartWidth: 1,
+		transform: {
+			default: "translateX(var(--drawer-swipe-movement-x, 0px))",
+			":is([data-starting-style], [data-ending-style])": "translateX(100%)",
+		},
+	},
+	left: {
+		height: "100dvh",
+		borderInlineEndWidth: 1,
+		transform: {
+			default: "translateX(var(--drawer-swipe-movement-x, 0px))",
+			":is([data-starting-style], [data-ending-style])": "translateX(-100%)",
+		},
+	},
+	bottom: {
+		width: "100%",
+		maxHeight: "min(85dvh, 720px)",
+		borderTopWidth: 1,
+		borderTopLeftRadius: radius.xl,
+		borderTopRightRadius: radius.xl,
+		paddingBottom: "env(safe-area-inset-bottom)",
+		transform: {
+			default: "translateY(var(--drawer-swipe-movement-y, 0px))",
+			":is([data-starting-style], [data-ending-style])": "translateY(100%)",
+		},
+	},
+	sm: { width: "min(88vw, 320px)" },
+	md: { width: "min(92vw, 400px)" },
+	lg: { width: "min(94vw, 560px)" },
+	// the grabber on a bottom sheet says it can be swiped down
+	handle: {
+		flexShrink: 0,
+		alignSelf: "center",
+		width: 36,
+		height: 4,
+		marginTop: space.md,
+		borderRadius: radius.full,
+		backgroundColor: color.lineStrong,
+	},
+	header: {
+		display: "grid",
+		gridTemplateColumns: "minmax(0, 1fr) auto",
+		alignItems: "start",
+		columnGap: space.md,
+		paddingInline: space.xxl,
+		paddingTop: space.xl,
+		paddingBottom: space.md,
+	},
+	headings: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
+	title: { margin: 0, fontSize: font.lg, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.01em" },
+	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
+	close: { marginTop: -4, marginInlineEnd: -4, color: color.muted },
+	body: {
+		flexGrow: 1,
+		minHeight: 0,
+		overflowY: "auto",
+		overscrollBehavior: "contain",
+		paddingInline: space.xxl,
+		paddingBlock: space.md,
+	},
+	footer: {
+		display: "flex",
+		flexWrap: "wrap",
+		justifyContent: "flex-end",
+		gap: space.md,
+		paddingInline: space.xxl,
+		paddingBlock: space.lg,
+		borderTopWidth: 1,
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+	},
+	x: { width: 14, height: 14 },
+	stroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" },
+})
+
+type DrawerView<M> = Parameters<typeof Drawer<M>>[1]["view"]
+export type SheetParts<M> = Parameters<DrawerView<M>>[0]
+
+export type SheetSide = "right" | "left" | "bottom"
+
+const swipe = { right: "right", left: "left", bottom: "down" } as const
+
+export interface SheetOptions<M, C extends View.Children<M>, F extends View.Children<M>> {
+	/** names the sheet among others in the same view; needed for more than one */
+	readonly key?: string
+	readonly open: boolean
+	/** the edge it slides in from; right by default */
+	readonly side?: SheetSide
+	/** the width of a side sheet */
+	readonly size?: "sm" | "md" | "lg"
+	/** the sheet's heading and accessible name */
+	readonly title: string
+	readonly description?: string
+	/** a trigger asked to open it */
+	readonly onRequestedOpen?: M
+	/** Escape, a press outside, a swipe or the close button asked to close it */
+	readonly onRequestedClose: M
+	/** the button that opens it: apply `sheet.trigger` to a button builder, so focus comes back to it */
+	readonly trigger?: (sheet: SheetParts<M>) => View.Input<M>
+	readonly children: C
+	/** actions at the bottom, the primary one last */
+	readonly footer?: F
+	readonly style?: Style
+}
+
+export const Sheet = <M, C extends View.Children<M>, F extends View.Children<M> = []>(
+	h: Html.H<M>,
+	options: SheetOptions<M, C, F>,
+) => {
+	const side = options.side ?? "right"
+	return Drawer(h, {
+		...(options.key === undefined ? {} : { key: options.key }),
+		props: { open: options.open, swipeDirection: swipe[side] },
+		onEmit: {
+			RequestedOpen: () => options.onRequestedOpen,
+			RequestedClose: () => options.onRequestedClose,
+			Settled: () => undefined,
+			Snapped: () => undefined,
+		},
+		view: (drawer) =>
+			h.div.children(
+				options.trigger?.(drawer),
+				drawer.portal(h.dialog)?.children(
+					drawer.backdrop(h.div)?.attrs(sx(styles.backdrop)),
+					drawer
+						.viewport(h.div)
+						.attrs(
+							sx(
+								styles.viewport,
+								side === "right" && styles.viewportRight,
+								side === "left" && styles.viewportLeft,
+								side === "bottom" && styles.viewportBottom,
+							),
+						)
+						.children(
+							drawer
+								.popup(h.div)
+								.attrs(sx(styles.popup, styles[side], side !== "bottom" && styles[options.size ?? "md"], options.style))
+								.children(
+									side === "bottom" && h.div.attrs({ "aria-hidden": "true", ...sx(styles.handle) }),
+									h.header.attrs(sx(styles.header)).children(
+										h.div.attrs(sx(styles.headings)).children(
+											drawer.title(h.h2).attrs(sx(styles.title)).children(options.title),
+											options.description !== undefined &&
+												drawer.description(h.p).attrs(sx(styles.description)).children(options.description),
+										),
+										drawer
+											.close(h.button)
+											.attrs({
+												"aria-label": "Close",
+												...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.close })),
+											})
+											.children(
+												h.svg
+													.attrs({ viewBox: "0 0 14 14", "aria-hidden": "true", ...sx(styles.x) })
+													.children(h.path.attrs({ d: "M3.5 3.5l7 7M10.5 3.5l-7 7", ...sx(styles.stroke) })),
+											),
+									),
+									drawer.content(h.div).attrs(sx(styles.body)).children(options.children),
+									options.footer !== undefined && h.footer.attrs(sx(styles.footer)).children(options.footer),
+								),
+						),
+				),
+			),
+	})
+}

@@ -1,0 +1,215 @@
+import type { View } from "@effect/ui"
+import type { Html } from "@effect/ui/html"
+import { ToastProvider, type ToastItem } from "@effect/ui-kit"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { buttonStyle } from "./Button.ts"
+import { sx } from "./Sx.ts"
+import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+
+// Toast: a short note that something happened ("Issue archived", "Couldn't save"), shown at the
+// bottom right of the screen (across the bottom on a phone) and gone after a few seconds. It's read
+// out politely, without interrupting, and never takes focus. The timer pauses while the pointer is
+// on the stack or focus is in it, and F6 moves focus to the stack and back.
+//
+// Render the Toaster once, around the app's body. Any component inside it posts a toast by sending to
+// the provider:
+//
+//   Toaster(h, { children: [App(h, {})], action: (toast) => toast.id.startsWith("archived:")
+//     ? { label: "Undo", message: Msg.ClickedUndo({ id: toast.id }) } : undefined })
+//
+//   // in App's update
+//   $.send(ToastProvider, showToast({ id: `archived:${issue.id}`, title: "Issue archived", variant: "success" }))
+//
+// An action, such as Undo, is one button on the toast. Pressing it closes the toast and sends its
+// message to the component that renders the Toaster, which knows the toast by its id.
+
+export { ToastProvider, type ToastItem }
+
+export const ToastVariant = Schema.Literals(["neutral", "success", "danger"])
+export type ToastVariant = typeof ToastVariant.Type
+
+export interface ToastInput {
+	/** names the toast, so a later toast with the same id replaces it: build it from domain data */
+	readonly id: string
+	readonly title: string
+	readonly description?: string
+	readonly variant?: ToastVariant
+	/** milliseconds before it closes on its own, 5000 by default; 0 keeps it until it's closed */
+	readonly timeout?: number
+}
+
+/** The message that shows a toast: `$.send(ToastProvider, showToast({ ... }))`. */
+export const showToast = (input: ToastInput) => ({
+	_tag: "RequestedAdd" as const,
+	toast: {
+		id: input.id,
+		title: input.title,
+		type: input.variant ?? "neutral",
+		...(input.description === undefined ? {} : { description: input.description }),
+		...(input.timeout === undefined ? {} : { timeout: input.timeout }),
+	},
+})
+
+/** The message that closes a toast before its time: `$.send(ToastProvider, closeToast(id))`. */
+export const closeToast = (id: string) => ({ _tag: "RequestedClose" as const, id })
+
+/** The variant a toast was posted with. */
+export const variantOf = (toast: { readonly type?: string | undefined }): ToastVariant =>
+	toast.type === "success" || toast.type === "danger" ? toast.type : "neutral"
+
+const styles = stylex.create({
+	// the browser's popover box, reset and placed at the bottom right
+	viewport: {
+		position: "fixed",
+		inset: { default: "auto 16px 16px auto", "@media (max-width: 640px)": "auto 0 0 0" },
+		boxSizing: "border-box",
+		display: "flex",
+		flexDirection: "column-reverse",
+		gap: space.md,
+		width: { default: 360, "@media (max-width: 640px)": "100%" },
+		maxWidth: "100vw",
+		margin: 0,
+		padding: { default: 0, "@media (max-width: 640px)": `0 ${space.md} max(${space.md}, env(safe-area-inset-bottom))` },
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		color: color.fg,
+		overflow: "visible",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 4,
+		pointerEvents: "none",
+	},
+	toast: {
+		boxSizing: "border-box",
+		position: "relative",
+		display: "grid",
+		gridTemplateColumns: "auto minmax(0, 1fr) auto",
+		alignItems: "start",
+		columnGap: space.md,
+		paddingBlock: space.lg,
+		paddingInlineStart: space.lg,
+		paddingInlineEnd: space.md,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.lg,
+		backgroundColor: color.overlay,
+		boxShadow: shadow.lg,
+		fontFamily: font.sans,
+		pointerEvents: "auto",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+		// slides up and fades in; leaves the same way
+		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
+		translate: {
+			default: "0 0",
+			":is([data-starting-style])": "0 12px",
+			":is([data-ending-style])": "0 6px",
+		},
+		scale: { default: 1, ":is([data-ending-style])": 0.98 },
+		transitionProperty: "opacity, translate, scale",
+		transitionDuration: motion.slow,
+		transitionTimingFunction: motion.ease,
+	},
+	// past the limit: kept, inert and hidden until newer ones close
+	limited: { display: "none" },
+	noIcon: { gridTemplateColumns: "minmax(0, 1fr) auto" },
+	icon: { width: 16, height: 16, marginBlockStart: 1, flexShrink: 0 },
+	success: { color: color.success },
+	danger: { color: color.danger },
+	text: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
+	title: { margin: 0, fontSize: font.sm, fontWeight: 500, lineHeight: 1.4, color: color.fg, overflowWrap: "anywhere" },
+	description: { margin: 0, fontSize: font.sm, lineHeight: 1.45, color: color.muted, overflowWrap: "anywhere" },
+	actions: { display: "flex", alignItems: "center", gap: space.xs, marginBlock: -2 },
+	close: { color: color.muted },
+	x: { width: 14, height: 14 },
+	stroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" },
+})
+
+const Icon = <M>(h: Html.H<M>, variant: ToastVariant) =>
+	variant === "neutral"
+		? null
+		: h.svg
+				.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", ...sx(styles.icon, styles[variant]) })
+				.children(
+					h.circle.attrs({ cx: "8", cy: "8", r: "6.75", ...sx(styles.stroke) }),
+					h.path.attrs({ d: variant === "success" ? "M5.25 8.25l1.9 1.9 3.6-3.9" : "M8 4.75v3.75M8 11.1v.15", ...sx(styles.stroke) }),
+				)
+
+/** The one action a toast offers, and the message its press sends to the component that renders the Toaster. */
+export interface ToastAction<M> {
+	readonly label: string
+	readonly message: M
+}
+
+export interface ToasterOptions<M, C extends View.Children<M>> {
+	/** the app's body: components inside it can send to the provider */
+	readonly children: C
+	/** the action button a toast offers, from its id or variant; none by default */
+	readonly action?: (toast: ToastItem) => ToastAction<M> | undefined
+	/** a toast closed by the person or by its timer */
+	readonly onDismissed?: (id: string) => M | undefined
+	/** milliseconds before a toast closes on its own, 5000 by default */
+	readonly timeout?: number
+	/** how many show at once, 3 by default; older ones wait their turn */
+	readonly limit?: number
+	/** the stack's landmark name, "Notifications" by default */
+	readonly label?: string
+}
+
+export const Toaster = <M, C extends View.Children<M>>(h: Html.H<M>, options: ToasterOptions<M, C>) =>
+	ToastProvider(h, {
+		props: {
+			...(options.timeout === undefined ? {} : { timeout: options.timeout }),
+			...(options.limit === undefined ? {} : { limit: options.limit }),
+		},
+		onEmit: { Dismissed: ({ id }) => options.onDismissed?.(id) },
+		view: (toastProvider) =>
+			h.div.children(
+				options.children,
+				toastProvider
+					.viewport(h.div)
+					.attrs({ "aria-label": options.label ?? "Notifications", ...sx(styles.viewport) })
+					.children(
+						toastProvider.toasts.map((toast) => {
+							const variant = variantOf(toast)
+							const action = options.action?.(toast)
+							return toastProvider
+								.root({ element: h.div, toast })
+								.attrs(sx(styles.toast, variant === "neutral" && styles.noIcon, toast.limited && styles.limited))
+								.children(
+									Icon(h, variant),
+									h.div.attrs(sx(styles.text)).children(
+										toast.title !== undefined &&
+											toastProvider.title({ element: h.p, toast }).attrs(sx(styles.title)).children(toast.title),
+										toast.description !== undefined &&
+											toastProvider
+												.description({ element: h.p, toast })
+												.attrs(sx(styles.description))
+												.children(toast.description),
+									),
+									h.div.attrs(sx(styles.actions)).children(
+										action !== undefined &&
+											// the action closes the toast too, then its message goes to the app
+											toastProvider
+												.close({ element: toastProvider.action({ element: h.button, toast }), toast })
+												.attrs(sx(...buttonStyle({ size: "sm", emphasis: "outline" })))
+												.on("click", action.message)
+												.children(action.label),
+										toastProvider
+											.close({ element: h.button, toast })
+											.attrs({
+												"aria-label": "Dismiss notification",
+												...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.close })),
+											})
+											.children(
+												h.svg
+													.attrs({ viewBox: "0 0 14 14", "aria-hidden": "true", ...sx(styles.x) })
+													.children(h.path.attrs({ d: "M3.5 3.5l7 7M10.5 3.5l-7 7", ...sx(styles.stroke) })),
+											),
+									),
+								)
+						}),
+					),
+			),
+	})

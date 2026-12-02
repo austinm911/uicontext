@@ -1,0 +1,132 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { Badge } from "../../../src/Badge.ts"
+import { Button, buttonStyle } from "../../../src/Button.ts"
+import { Checkbox } from "../../../src/Checkbox.ts"
+import { FormField, Input } from "../../../src/FormControls.ts"
+import { Sheet } from "../../../src/Sheet.ts"
+import { sx } from "../../../src/Sx.ts"
+import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { gallery, Section } from "../Section.ts"
+
+const styles = stylex.create({
+	stack: { display: "flex", flexDirection: "column", gap: space.lg },
+	group: { display: "flex", flexDirection: "column", gap: space.xxs },
+	legend: { margin: 0, marginBlockEnd: space.xs, fontSize: font.sm, fontWeight: 500, color: color.fg },
+	props: { display: "grid", gridTemplateColumns: "96px minmax(0, 1fr)", rowGap: space.md, margin: 0, fontSize: font.sm },
+	term: { color: color.muted },
+	value: { margin: 0, color: color.fg },
+	menu: { display: "flex", flexDirection: "column", gap: space.xxs },
+	link: {
+		display: "flex",
+		alignItems: "center",
+		height: 36,
+		paddingInline: space.md,
+		borderRadius: radius.md,
+		color: color.fg,
+		textDecoration: "none",
+		fontSize: font.base,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+})
+
+const Which = Schema.Literals(["filters", "details", "menu"])
+type Which = typeof Which.Type
+const Message = UiSchema.TaggedEnum({
+	RequestedOpen: { which: Which },
+	RequestedClose: { which: Which },
+	ToggledLabel: { label: Schema.String, checked: Schema.Boolean },
+})
+
+const labels = ["Bug", "Feature", "Design", "Performance"]
+
+export const SheetSection = Html.component({
+	name: "SheetSection",
+	model: Schema.Struct({ open: Schema.NullOr(Which), labels: Schema.Array(Schema.String) }),
+	message: Message,
+}).make({
+	init: () => ({ open: null, labels: ["Bug"] }),
+	update: {
+		RequestedOpen: ($, { which }) => $.evolve({ open: which }),
+		RequestedClose: ($, { which }) => ($.model.open === which ? $.evolve({ open: null }) : $.model),
+		ToggledLabel: ($, { label, checked }) =>
+			$.evolve({ labels: (list) => (checked ? [...list, label] : list.filter((l) => l !== label)) }),
+	},
+	view: (h, model) =>
+		Section(h, {
+			title: "Sheet",
+			note: "A sheet is a modal dialog that slides in from an edge. Focus moves into it and stays; Escape, a press on the dimmed page or the close button asks to close it, and focus returns to the button that opened it. On a touch screen, swipe it toward its edge to dismiss it.",
+			children: [
+				h.div.attrs(sx(gallery.row)).children(
+					Sheet(h, {
+						key: "filters",
+						open: model.open === "filters",
+						title: "Filters",
+						description: "Narrow the issues on this board.",
+						onRequestedOpen: Message.RequestedOpen({ which: "filters" }),
+						onRequestedClose: Message.RequestedClose({ which: "filters" }),
+						trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle())).children("Filters"),
+						children: [
+							h.div.attrs(sx(styles.stack)).children(
+								FormField(h, { id: h.id("assignee"), label: "Assignee" }, (attrs) => Input(h).attrs({ ...attrs, placeholder: "Anyone" })),
+								h.div.attrs({ role: "group", "aria-labelledby": h.id("labels"), ...sx(styles.group) }).children(
+									h.p.attrs({ id: h.id("labels"), ...sx(styles.legend) }).children("Labels"),
+									...labels.map((label) =>
+										Checkbox(h, {
+											key: label,
+											checked: model.labels.includes(label),
+											label,
+											onToggle: (checked) => Message.ToggledLabel({ label, checked }),
+										}),
+									),
+								),
+							),
+						],
+						footer: [
+							Button(h, { emphasis: "ghost" }).on("click", Message.RequestedClose({ which: "filters" })).children("Cancel"),
+							Button(h, { tone: "primary" }).on("click", Message.RequestedClose({ which: "filters" })).children("Apply filters"),
+						],
+					}),
+					Sheet(h, {
+						key: "details",
+						open: model.open === "details",
+						side: "bottom",
+						title: "ENG-142 · Invoices fail for annual plans",
+						onRequestedOpen: Message.RequestedOpen({ which: "details" }),
+						onRequestedClose: Message.RequestedClose({ which: "details" }),
+						trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle())).children("Bottom sheet"),
+						children: [
+							h.dl.attrs(sx(styles.props)).children(
+								h.dt.attrs(sx(styles.term)).children("Status"),
+								h.dd.attrs(sx(styles.value)).children(Badge(h, { tone: "info", dot: true }).children("In progress")),
+								h.dt.attrs(sx(styles.term)).children("Assignee"),
+								h.dd.attrs(sx(styles.value)).children("Ana Lima"),
+								h.dt.attrs(sx(styles.term)).children("Priority"),
+								h.dd.attrs(sx(styles.value)).children(Badge(h, { tone: "danger" }).children("Urgent")),
+							),
+						],
+					}),
+					Sheet(h, {
+						key: "menu",
+						open: model.open === "menu",
+						side: "left",
+						size: "sm",
+						title: "Acme",
+						onRequestedOpen: Message.RequestedOpen({ which: "menu" }),
+						onRequestedClose: Message.RequestedClose({ which: "menu" }),
+						trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle({ emphasis: "ghost" }))).children("Left sheet"),
+						children: [
+							h.nav.attrs({ "aria-label": "Workspace", ...sx(styles.menu) }).children(
+								...["Inbox", "My issues", "Projects", "Views", "Settings"].map((item) =>
+									h.a.key(item).attrs({ href: "#", ...sx(styles.link) }).children(item),
+								),
+							),
+						],
+					}),
+				),
+			],
+		}),
+})

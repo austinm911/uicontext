@@ -1,0 +1,119 @@
+import type { Html } from "@effect/ui/html"
+import { Switch as KitSwitch } from "@effect/ui-kit"
+import * as stylex from "@stylexjs/stylex"
+import type { FieldControlAttrs } from "./FormControls.ts"
+import { type Style, sx } from "./Sx.ts"
+import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+
+// Switch: turns a setting on or off at once, with no Save to press (use a Checkbox for a choice a form
+// submits later). A real button with role="switch": Space and Enter flip it, Tab reaches it, and a
+// name submits it with its form. The caller owns the value: pass `checked`, store what `onToggle`
+// asks for.
+//
+//   Switch(h, { checked: model.digest, label: "Weekly digest", onToggle: (checked) => Msg.ToggledDigest({ checked }) })
+//
+// Inside a FormField (layout "inline-end" for a settings row), leave `label` out and pass `field`.
+
+const styles = stylex.create({
+	row: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.md,
+		minBlockSize: 28,
+		color: color.fg,
+		fontSize: font.base,
+		lineHeight: 1.4,
+		cursor: "pointer",
+		userSelect: "none",
+	},
+	rowDisabled: { color: color.muted, cursor: "not-allowed" },
+	track: {
+		boxSizing: "border-box",
+		position: "relative",
+		display: "inline-flex",
+		alignItems: "center",
+		flexShrink: 0,
+		margin: 0,
+		padding: 2,
+		borderWidth: 1,
+		borderStyle: "solid",
+		// off: a hairline at control contrast around a quiet fill; on: the accent
+		borderColor: {
+			default: color.controlLine,
+			":is([data-checked])": color.accent,
+			':is([aria-invalid="true"]):not([data-checked])': color.danger,
+		},
+		borderRadius: radius.full,
+		backgroundColor: { default: color.selected, ":is([data-checked])": color.accent },
+		cursor: { default: "pointer", ":disabled": "not-allowed" },
+		opacity: { default: 1, ":disabled": 0.5 },
+		transitionProperty: "background-color, border-color",
+		transitionDuration: motion.base,
+		transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+	},
+	md: { width: 34, height: 20 },
+	sm: { width: 28, height: 16 },
+	thumb: {
+		display: "block",
+		borderRadius: radius.full,
+		backgroundColor: { default: color.muted, ":is([data-checked])": color.accentFg },
+		boxShadow: shadow.sm,
+		transitionProperty: "translate, background-color, scale",
+		transitionDuration: motion.base,
+		transitionTimingFunction: motion.ease,
+		scale: { default: 0.86, ":is([data-checked])": 1 },
+	},
+	// the thumb travels the track's inner width less its own
+	thumbMd: { width: 14, height: 14, translate: { default: "0 0", ":is([data-checked])": "14px 0" } },
+	thumbSm: { width: 10, height: 10, translate: { default: "0 0", ":is([data-checked])": "12px 0" } },
+})
+
+export interface SwitchOptions<M> {
+	readonly checked: boolean
+	readonly disabled?: boolean
+	readonly required?: boolean
+	/** the form field: an on switch submits `value` ("on" by default) under `name` */
+	readonly name?: string
+	readonly value?: string
+	readonly size?: "sm" | "md"
+	/** the visible label beside the switch; leave it out inside a FormField */
+	readonly label?: string
+	/** the accessible name when there's no visible label */
+	readonly ariaLabel?: string
+	/** what a press asks for: the value to store and pass back as `checked` */
+	readonly onToggle: (checked: boolean) => M
+	/** a FormField's attributes: its label names the switch, its description and error describe it */
+	readonly field?: FieldControlAttrs
+	readonly style?: Style
+}
+
+export const Switch = <M>(h: Html.H<M>, options: SwitchOptions<M>) => {
+	const size = options.size ?? "md"
+	return KitSwitch(h, {
+		props: {
+			checked: options.checked,
+			disabled: options.disabled === true,
+			required: options.required === true,
+			...(options.name === undefined ? {} : { name: options.name }),
+			...(options.value === undefined ? {} : { value: options.value }),
+		},
+		onToggle: ({ checked }) => options.onToggle(checked),
+		view: (parts) => {
+			const track = parts
+				.root(h.button)
+				.attrs({
+					...options.field,
+					"aria-label": options.ariaLabel,
+					...sx(styles.track, styles[size], options.label === undefined && options.style),
+				})
+				.children(parts.thumb(h.span).attrs(sx(styles.thumb, size === "md" ? styles.thumbMd : styles.thumbSm)))
+			return options.label === undefined
+				? track
+				: h.label
+						.attrs(sx(styles.row, parts.disabled && styles.rowDisabled, options.style))
+						.children(track, h.span.children(options.label))
+		},
+	})
+}
