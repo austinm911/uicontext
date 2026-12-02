@@ -178,10 +178,10 @@ const checkCounts = (checks: ReadonlyArray<PullRequestCheck>) => ({
 const checksSummary = (checks: ReadonlyArray<PullRequestCheck>) => {
 	const n = checkCounts(checks)
 	return n.failed > 0
-		? { tone: "danger" as const, text: `${n.failed} of ${checks.length} checks failed` }
+		? { tone: "danger" as const, text: checks.length === 1 ? "1 check failed" : `${n.failed} of ${checks.length} checks failed` }
 		: n.pending > 0
-			? { tone: "info" as const, text: `${n.pending} of ${checks.length} checks running` }
-			: { tone: "success" as const, text: `All ${n.passed} checks passed${n.skipped > 0 ? `, ${n.skipped} skipped` : ""}` }
+			? { tone: "info" as const, text: checks.length === 1 ? "1 check running" : `${n.pending} of ${checks.length} checks running` }
+			: { tone: "success" as const, text: `${n.passed === 1 ? "1 check passed" : n.passed === 0 ? "No checks ran" : `All ${n.passed} checks passed`}${n.skipped > 0 ? `, ${n.skipped} skipped` : ""}` }
 }
 
 /** Agents read the pull request and ask for a review. */
@@ -300,7 +300,16 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
 	},
-	check: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: space.md, rowGap: space.xxs, minHeight: 36, paddingInline: space.sm, paddingBlock: space.xxs },
+	// status, name, then what applies to it: a grid, so a Re-run never wraps under the status
+	check: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", columnGap: space.md, minHeight: 36, paddingInline: space.sm, paddingBlock: space.xxs },
+	checkMeta: { display: "flex", alignItems: "center", gap: space.sm },
+	checkStatus: { flexShrink: 0, minInlineSize: 76 },
+	checkLink: {
+		color: color.fg,
+		textDecorationLine: { default: "none", ":hover": "underline" },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		borderRadius: radius.sm,
+	},
 	checkName: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
 	checkDesc: { fontSize: font.xs, color: color.faint, overflowWrap: "anywhere" },
 	required: { fontSize: font.xs, color: color.faint },
@@ -338,7 +347,6 @@ const styles = stylex.create({
 	dotDanger: { backgroundColor: color.danger },
 	dotWarning: { backgroundColor: color.warning },
 	dotInfo: { backgroundColor: color.info },
-	dotSuccess: { backgroundColor: color.success },
 	foot: {
 		display: "flex",
 		alignItems: "center",
@@ -489,20 +497,23 @@ export const PullRequestCard = Html.component({
 								.key(c.name)
 								.attrs(sx(styles.check))
 								.children(
-									StatusBadge(h, { tone: checkTone[c.status], label: checkWords[c.status] }),
+									// one width for every status, so the names line up
+									h.span.attrs(sx(styles.checkStatus)).children(StatusBadge(h, { tone: checkTone[c.status], label: checkWords[c.status] })),
 									h.span.attrs(sx(styles.checkName)).children(
-										c.href === undefined ? c.name : h.a.attrs({ href: c.href, ...sx(styles.ownerLink) }).children(c.name),
+										c.href === undefined ? c.name : h.a.attrs({ href: c.href, ...sx(styles.checkLink) }).children(c.name),
 										c.description !== undefined && h.span.attrs(sx(styles.checkDesc)).children(c.description),
 									),
-									c.required === true && h.span.attrs(sx(styles.required)).children("Required"),
-									c.status === "failed" &&
-										p.can.includes("rerun") &&
-										live(p) &&
-										Button(h, { size: "sm", emphasis: "ghost" })
-											.attrs({ "aria-label": `Re-run ${c.name}` })
-											.disabled(!canRerun(p, c.name))
-											.on("click", PullRequestCardMessage.ClickedRerun({ check: c.name }))
-											.children(waitingOn === `rerun:${c.name}` ? "Re-running…" : "Re-run"),
+									h.span.attrs(sx(styles.checkMeta)).children(
+										c.required === true && h.span.attrs(sx(styles.required)).children("Required"),
+										c.status === "failed" &&
+											p.can.includes("rerun") &&
+											live(p) &&
+											Button(h, { size: "sm", emphasis: "ghost" })
+												.attrs({ "aria-label": `Re-run ${c.name}` })
+												.disabled(!canRerun(p, c.name))
+												.on("click", PullRequestCardMessage.ClickedRerun({ check: c.name }))
+												.children(waitingOn === `rerun:${c.name}` ? "Re-running…" : "Re-run"),
+									),
 								),
 						),
 					),

@@ -141,3 +141,22 @@ collapsed "Load the diff" for huge ones, split and unified per file, and word-le
 | 390px | Split still pressed while every file showed one column; a solid blue `+` on every line hid the `-`/`+` signs | the layout switch hides when the files are too narrow for side by side; touch `+` marks are faint (0.3) |
 | 4,800-line file; 900-line file | the first is collapsed behind "Load the diff"; the second shows 500 lines then "Show 400 more" (292 ms) | — |
 | Dark theme, 390px split example | readable tints | — |
+
+## Pull Request (`src/kit/PullRequest.ts`)
+
+The saved work added required checks, re-run, reviewers with their state, a merge section that
+lists what blocks merging, and `RequestedMerge`/`RequestedRerun` answered through `outcome`.
+
+| Interaction | Result before | Fix |
+| --- | --- | --- |
+| Open PR, failing required check: read the card | "1 of 4 checks failed", failing check first, "1 thing blocks merging: The lint check failed.", merge disabled | — |
+| Re-run the failed check, wait | "Running…", "1 check is still running", then "All 3 checks passed, 1 skipped" and "Ready to merge" | — |
+| Squash and merge | "Merging…" (disabled), then "Merged into main just now." | — |
+| Check rows | names started at different places after "Failed", "Passed" and "Skipped"; a failing check's link was gray | statuses share one width; check links are text-colored, underlined on hover |
+| 390px | Re-run wrapped under the status | a grid row: status, name, then Required and Re-run |
+| A draft with one check | "All 1 checks passed" | "1 check passed", "1 check failed", "1 check running", "No checks ran" |
+| Draft, opening, merged, closed states | each says what happened and who did it; draft offers "Mark ready for review" | — |
+
+Not fixed: after Re-run the button leaves the page, so focus falls back to the card.
+
+Tests: `test/pull-request.test.ts` (singular counts).

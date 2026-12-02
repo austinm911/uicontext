@@ -58,4 +58,15 @@ describe("PullRequestCard", () => {
 				expect(refused.html).not.toContain("Request review")
 			}),
 		))
+
+	it("counts one check in the singular", () =>
+		scoped(
+			Effect.gen(function* () {
+				const one = yield* HtmlServer.renderToHtml(PullRequestCard, { ...pr, checks: [{ name: "test", status: "passed" }] })
+				expect(one.html).toContain("1 check passed")
+				expect(one.html).not.toContain("All 1 checks")
+				const failed = yield* HtmlServer.renderToHtml(PullRequestCard, { ...pr, checks: [{ name: "lint", status: "failed" }] })
+				expect(failed.html).toContain("1 check failed")
+			}),
+		))
 })
