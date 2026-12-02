@@ -382,7 +382,7 @@ export const LayerTree = Html.component({
 			case "DoubleClickedRow": {
 				const shape = index.byId.get(message.id)
 				if (!editable || shape === undefined) return m
-				return $.evolve({ renaming: { id: shape.id, name: shape.name } }).run(HtmlCommand.focus(NameRef, silent))
+				return $.evolve({ renaming: { id: shape.id, name: shape.name } }).run(HtmlCommand.focus(NameRef, silent), HtmlCommand.select(NameRef, silent))
 			}
 			case "ClickedToggle":
 				return toggle(message.id, !open.has(message.id))
@@ -428,7 +428,7 @@ export const LayerTree = Html.component({
 						return move(row.shape.parent ?? undefined)
 					case "F2":
 					case "Enter":
-						return editable && row !== undefined ? $.evolve({ renaming: { id: row.shape.id, name: row.shape.name } }).run(HtmlCommand.focus(NameRef, silent)) : m
+						return editable && row !== undefined ? $.evolve({ renaming: { id: row.shape.id, name: row.shape.name } }).run(HtmlCommand.focus(NameRef, silent), HtmlCommand.select(NameRef, silent)) : m
 					case "H":
 					case "h":
 						return message.shift && editable && row !== undefined ? $.emit(change([patch([{ id: row.shape.id, patch: { hidden: row.shape.hidden !== true } }])])) : m
