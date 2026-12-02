@@ -68,11 +68,13 @@ export const ConnectorCardProps = Schema.Struct({
 	id: Schema.String,
 	/** this card's id for agents, unique on the page; `connector:<id>` by default */
 	agentId: Schema.optional(Schema.String),
+	/** the service's name: "Google Drive" */
 	name: Schema.String,
 	/** what it lets an agent do, in a sentence */
 	description: Schema.optional(Schema.String),
 	/** an image URL for the app's icon; the name's first letter otherwise */
 	icon: Schema.optional(Schema.String),
+	/** where the connection stands: available, connected, syncing, expired, failed and so on */
 	status: ConnectorStatus,
 	/** replaces the status's default words */
 	statusLabel: Schema.optional(Schema.String),
@@ -97,6 +99,7 @@ export const ConnectorCardProps = Schema.Struct({
 	requiredReason: Schema.optional(Schema.String),
 	/** what stops on disconnect: "Indexed pages are deleted. 4 workflows pause." */
 	disconnectWarning: Schema.optional(Schema.String),
+	/** the connect button's words; `Connect` by default */
 	connectLabel: Schema.optional(Schema.String),
 	/** a second step: "Manage", "Retry sync", "Cancel request" */
 	secondary: Schema.optional(ConnectorStep),
@@ -137,9 +140,13 @@ export const ConnectorCardMessage = UiSchema.TaggedEnum({
 })
 
 export const ConnectorCardEvents = UiSchema.TaggedEnum({
+	/** start connecting: the app runs the sign-in */
 	RequestedConnect: {},
+	/** sign in again to a connection that expired or failed */
 	RequestedReconnect: {},
+	/** disconnect, after the person confirmed */
 	RequestedDisconnect: {},
+	/** the second step was pressed: "Manage", "Retry sync" */
 	RequestedSecondary: {},
 	/** every value that should be checked now */
 	RequestedApplies: { values: Schema.Array(Schema.String) },
@@ -570,16 +577,21 @@ export const CatalogConnector = Schema.Struct({
 export type CatalogConnector = typeof CatalogConnector.Type
 
 export const ConnectorCatalogProps = Schema.Struct({
+	/** the id agents know this catalog by; `catalog:<label>` by default */
 	agentId: Schema.optional(Schema.String),
 	/** "Connectors", "Apps" */
 	label: Schema.String,
+	/** the services, each with its category and status */
 	connectors: Schema.Array(CatalogConnector),
 	/** cards in a grid (browsing) or rows in a list (what's connected) */
 	layout: Schema.optional(Schema.Literals(["card", "row"])),
 	/** show the search field and category filter; by default only for more than 6 connectors */
 	searchable: Schema.optional(Schema.Boolean),
+	/** the search field's placeholder; `Name or what it does` by default */
 	searchPlaceholder: Schema.optional(Schema.String),
+	/** what an empty catalog says; `Nothing to connect yet` by default */
 	emptyTitle: Schema.optional(Schema.String),
+	/** a hint under the empty title at what to do next */
 	emptyHint: Schema.optional(Schema.String),
 })
 export type ConnectorCatalogProps = typeof ConnectorCatalogProps.Type
@@ -596,10 +608,15 @@ export const ConnectorCatalogMessage = UiSchema.TaggedEnum({
 })
 
 export const ConnectorCatalogEvents = UiSchema.TaggedEnum({
+	/** start connecting a service: the app runs the sign-in */
 	RequestedConnect: { id: Schema.String },
+	/** sign in again to a connection that expired or failed */
 	RequestedReconnect: { id: Schema.String },
+	/** disconnect a service, after the person confirmed */
 	RequestedDisconnect: { id: Schema.String },
+	/** a service's second step was pressed: "Manage", "Retry sync" */
 	RequestedSecondary: { id: Schema.String },
+	/** what a service applies to changed: every value that should be checked now */
 	RequestedApplies: { id: Schema.String, values: Schema.Array(Schema.String) },
 })
 

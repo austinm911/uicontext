@@ -23,7 +23,10 @@ export const PageHeader = <
 	D extends View.Children<M> = readonly [],
 >(
 	h: Html.H<M>,
-	{ id, ...options }: PageHeaderOptions<A, B, D> & { readonly id?: string },
+	{ id, ...options }: PageHeaderOptions<A, B, D> & {
+		/** the record's id, shown short under the title with a button that copies it in full */
+		readonly id?: string
+	},
 ) =>
 	PageHeaderLayout(h, {
 		...options,
@@ -59,9 +62,13 @@ interface Column<Row, M> {
 export const DataTable = <M, Row>(
 	h: Html.H<M>,
 	options: {
+		/** the rows to show, in order */
 		readonly rows: ReadonlyArray<Row>
+		/** a stable key for each row */
 		readonly rowKey: (row: Row) => string
+		/** each column's key, heading, cell and optional style */
 		readonly columns: ReadonlyArray<Column<Row, M>>
+		/** what the table says when there are no rows */
 		readonly empty: string
 	},
 ) =>

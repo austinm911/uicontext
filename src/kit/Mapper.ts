@@ -64,21 +64,29 @@ export const MapperTest = Schema.Struct({
 export type MapperTest = typeof MapperTest.Type
 
 export const StepConfiguratorProps = Schema.Struct({
+	/** the step's id, sent back with every request */
 	id: Schema.String,
 	/** "2. Create contact" */
 	title: Schema.String,
+	/** which app the step uses, and the apps to choose from */
 	app: MapperChoice,
 	/** shown once there's an app */
 	event: Schema.optional(MapperChoice),
 	/** shown once there's an event that needs one */
 	account: Schema.optional(Schema.Struct({ ...MapperChoice.fields, connectLabel: Schema.optional(Schema.String) })),
+	/** the step's inputs, shown once the app, event and account are chosen */
 	fields: Schema.optional(Schema.Array(MapperField)),
+	/** data from earlier steps, with samples, that fields can insert */
 	data: Schema.optional(Schema.Array(MapperData)),
+	/** the last test of the step and what testing does */
 	test: Schema.optional(MapperTest),
+	/** what the viewer may do: test the step, connect a new account */
 	can: Schema.Array(Schema.Literals(["test", "connect"])),
+	/** why the step can't be changed; shows its setup without controls */
 	readOnly: Schema.optional(Notice),
 	/** the app's answer to the request in flight; its request is "app", "event", "account", "field", "test" or "connect" */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
+	/** the id agents know this step by; `step:<id>` by default */
 	agentId: Schema.optional(Schema.String),
 })
 export type StepConfiguratorProps = typeof StepConfiguratorProps.Type
@@ -108,12 +116,17 @@ const StepConfiguratorMessage = UiSchema.TaggedEnum({
 })
 
 export const StepConfiguratorEvents = UiSchema.TaggedEnum({
+	/** the person picked an app for the step */
 	RequestedApp: { id: Schema.String, app: Schema.String },
+	/** the person picked the app's event or action */
 	RequestedEvent: { id: Schema.String, event: Schema.String },
+	/** the person picked a connected account */
 	RequestedAccount: { id: Schema.String, account: Schema.String },
 	/** start connecting a new account (the app runs the sign-in) */
 	RequestedConnect: { id: Schema.String },
+	/** a field's new value: when a text field is left, or a select or switch changes */
 	RequestedField: { id: Schema.String, field: Schema.String, value: Schema.String },
+	/** run a test of the step */
 	RequestedTest: { id: Schema.String },
 })
 

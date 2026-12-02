@@ -63,9 +63,13 @@ export const RoutineAction = Schema.Literals(["pause", "resume", "test", "resche
 export type RoutineAction = typeof RoutineAction.Type
 
 export const RoutineCardProps = Schema.Struct({
+	/** the routine's id, sent back with every request */
 	id: Schema.String,
+	/** what the routine does: "Summarize new support tickets" */
 	title: Schema.String,
+	/** what starts it: a schedule, an event or a webhook */
 	trigger: RoutineTrigger,
+	/** whether it's active, paused, proposed or ended */
 	state: RoutineState,
 	/** the product's word for the state: "On", "Turned off" */
 	stateLabel: Schema.optional(Schema.String),
@@ -75,11 +79,13 @@ export const RoutineCardProps = Schema.Struct({
 	nextRun: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the person's time zone (IANA), for every time shown */
 	timeZone: Schema.String,
+	/** the locale dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 	/** Include the year in next-run, schedule preview, and history timestamps. */
 	showYear: Schema.optional(Schema.Boolean),
 	/** the time zones the editor offers; defaults to every zone the runtime knows */
 	timeZones: Schema.optional(Schema.Array(Schema.String)),
+	/** the most recent runs, newest first, shown as a row of results */
 	lastResults: Schema.optional(Schema.Array(RoutineResult)),
 	/** a webhook trigger's address and key, shown once */
 	webhook: Schema.optional(Schema.Struct({ url: Schema.String, secret: Schema.optional(Schema.Redacted(Schema.String)) })),
@@ -91,9 +97,9 @@ export const RoutineCardProps = Schema.Struct({
 	),
 	/** why this person can't change it: "Only the owner changes this routine" */
 	readOnly: Schema.optional(Schema.String),
-	/** the action in flight, shown as busy */
 	/** the app's answer to the last request; its request is the action ("pause", "reschedule") */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
+	/** the app's reading of the schedule being typed: its next runs, or why it can't be saved */
 	preview: Schema.optional(SchedulePreview),
 	/** Require a successful preview tied to the current request before Save. */
 	requirePreview: Schema.optional(Schema.Boolean),
@@ -133,14 +139,21 @@ const RoutineCardMessage = UiSchema.TaggedEnum({
 })
 
 export const RoutineCardEvents = UiSchema.TaggedEnum({
+	/** stop the routine from starting until it's resumed */
 	RequestedPause: { id: Schema.String },
+	/** start the paused routine again */
 	RequestedResume: { id: Schema.String },
+	/** run the routine once now */
 	RequestedTest: { id: Schema.String },
+	/** turn on a routine an agent proposed */
 	RequestedApprove: { id: Schema.String },
+	/** turn down a routine an agent proposed */
 	RequestedDecline: { id: Schema.String },
 	/** the person is typing a schedule: answer with `preview` */
 	RequestedPreview: { id: Schema.String, text: Schema.String, timeZone: Schema.String, request: Schema.optionalKey(Schema.String) },
+	/** save the schedule the person typed, in the time zone they chose */
 	RequestedReschedule: { id: Schema.String, text: Schema.String, timeZone: Schema.String },
+	/** end the routine for good, after the person confirmed */
 	RequestedDelete: { id: Schema.String },
 })
 
@@ -702,10 +715,13 @@ export const RoutineCard = Html.component({
 export const RoutineList = <M, C extends View.Children<M>>(
 	h: Html.H<M>,
 	options: {
+		/** `loading` shows a placeholder while the routines load */
 		readonly status: "loading" | "ready"
+		/** what the list is of, for screen readers; `Routines` by default */
 		readonly label?: string
 		/** "No routines yet", "Ask the agent to do something on a schedule" */
 		readonly empty: { readonly title: string; readonly hint?: string }
+		/** the routine cards */
 		readonly children: C
 	},
 ) =>

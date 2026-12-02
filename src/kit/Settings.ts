@@ -49,7 +49,16 @@ export const settingsStyles = stylex.create({
 /** The page's scrolling body with its title and a sentence about the page. */
 export const SettingsBody = <M, C extends View.Children<M>>(
 	h: Html.H<M>,
-	options: { readonly title: string; readonly lead?: string; readonly wide?: boolean; readonly children: C },
+	options: {
+		/** the page's title: "Notifications" */
+		readonly title: string
+		/** a sentence under the title about what the page sets */
+		readonly lead?: string
+		/** a wider column, for tables of members or keys */
+		readonly wide?: boolean
+		/** the page's sections */
+		readonly children: C
+	},
 ) =>
 	h.div
 		.attrs(sx(settingsStyles.body))
@@ -71,11 +80,17 @@ export const SettingsBody = <M, C extends View.Children<M>>(
 export const SettingsSection = <M, C extends View.Children<M>, A extends View.Children<M> = never>(
 	h: Html.H<M>,
 	options: {
+		/** the section's heading, which also names it for screen readers */
 		readonly title: string
+		/** a sentence under the heading */
 		readonly description?: string
+		/** content beside the heading, such as a button */
 		readonly aside?: A
+		/** the frame around the children: `plain` by default; `false` leaves them unframed */
 		readonly card?: "plain" | "padded" | "flush" | false
+		/** extra StyleX styles for the section */
 		readonly style?: Style
+		/** the section's rows or fields */
 		readonly children: C
 	},
 ) => {

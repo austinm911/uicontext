@@ -40,7 +40,6 @@ const start: ReadonlyArray<SettingItem> = [
 
 const styles = stylex.create({
 	frame: {
-		height: 520,
 		overflow: "hidden",
 		display: "flex",
 		flexDirection: "column",
@@ -68,7 +67,7 @@ export const SettingsPageSection = Html.component({
 						i.id !== id
 							? i
 							: value === "deep" && all.find((x) => x.id === "exports")?.on !== true
-								? { ...i, outcome: { _tag: "Refused", request: id, reason: "Deep needs exports on (a pretend rule)." } }
+								? { ...i, outcome: { _tag: "Refused", request: id, reason: "Deep needs exports turned on first." } }
 								: { ...i, value, outcome: undefined },
 					),
 			}),

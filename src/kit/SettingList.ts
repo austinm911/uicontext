@@ -38,7 +38,9 @@ export type SettingItem = typeof SettingItem.Type
 export const SettingListProps = Schema.Struct({
 	/** the list's accessible name: "Organization switches" */
 	label: Schema.String,
+	/** the id agents know this list by; `settings:<label>` by default */
 	agentId: Schema.optional(Schema.String),
+	/** the rows: each a switch or a choice, with its description and state */
 	items: Schema.Array(SettingItem),
 	/** why nothing in the list can change here, said once above it: "Only the Owner can change these." */
 	readOnly: Schema.optional(Schema.String),
@@ -50,7 +52,9 @@ export const SettingListMessage = UiSchema.TaggedEnum({
 	Chose: { id: Schema.String, value: Schema.String },
 })
 export const SettingListEvents = UiSchema.TaggedEnum({
+	/** turn a row's switch on or off */
 	RequestedSwitch: { id: Schema.String, on: Schema.Boolean },
+	/** choose a value for a choice row */
 	RequestedChoice: { id: Schema.String, value: Schema.String },
 })
 
@@ -135,14 +139,17 @@ const styles = stylex.create({
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	row: {
 		display: "flex",
+		flexWrap: "wrap",
 		alignItems: "flex-start",
 		gap: space.xl,
+		rowGap: space.sm,
 		paddingBlock: space.lg,
 		borderTopWidth: { default: 1, ":first-child": 0 },
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 	},
-	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
+	// room for the label and description before a choice wraps under them
+	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, flexBasis: 0, minWidth: 180 },
 	label: { fontSize: font.sm, fontWeight: 500, color: color.fg, cursor: "pointer" },
 	labelOff: { cursor: "default" },
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
@@ -168,10 +175,12 @@ const styles = stylex.create({
 		marginBlock: space.xxs,
 		marginInline: 0,
 		borderRadius: radius.full,
-		backgroundColor: { default: color.lineStrong, ":checked": color.accent },
+		// off: a hairline at control contrast around a quiet fill, as the Switch primitive; on: the accent
+		backgroundColor: { default: color.selected, ":checked": color.accent },
+		boxShadow: { default: `inset 0 0 0 1px ${color.controlLine}`, ":checked": `inset 0 0 0 1px ${color.accent}` },
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		opacity: { default: 1, ":disabled": 0.55 },
-		transitionProperty: "background-color",
+		transitionProperty: "background-color, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -184,12 +193,12 @@ const styles = stylex.create({
 			width: 14,
 			height: 14,
 			borderRadius: radius.full,
-			backgroundColor: color.panel,
+			backgroundColor: color.muted,
 			boxShadow: shadow.sm,
-			transitionProperty: "translate",
+			transitionProperty: "translate, background-color",
 			transitionDuration: motion.fast,
 		},
-		":checked::before": { translate: "14px 0" },
+		":checked::before": { translate: "14px 0", backgroundColor: color.accentFg },
 	},
 })
 

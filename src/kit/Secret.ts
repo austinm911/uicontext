@@ -209,8 +209,9 @@ const styles = stylex.create({
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 	},
-	itemRow: { display: "flex", alignItems: "center", gap: space.lg, minWidth: 0 },
-	itemText: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
+	itemRow: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.lg, rowGap: space.sm, minWidth: 0 },
+	// room for the name and when it was saved before the actions wrap under them
+	itemText: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, flexBasis: 0, minWidth: 180 },
 	itemName: {
 		margin: 0,
 		display: "flex",
@@ -290,7 +291,7 @@ const ReplaceButton = Html.ref("Secret.replace", "button")
 // The entry form, shared by SecretField and Vault
 // ---------------------------------------------------------------------------
 
-interface EntryOptions<M> {
+interface EntryFormArgs<M> {
 	/** unique on the page, for element ids */
 	readonly id: string
 	readonly inputs: ReadonlyArray<SecretInput>
@@ -307,7 +308,7 @@ interface EntryOptions<M> {
 	readonly onCancel?: { readonly label: string; readonly message: M } | undefined
 }
 
-const entryForm = <M>(h: Html.H<M>, options: EntryOptions<M>) => {
+const entryForm = <M>(h: Html.H<M>, options: EntryFormArgs<M>) => {
 	const problemId = `${options.id}-problem`
 	const noteId = `${options.id}-note`
 	const firstSecret = options.inputs.findIndex((input) => input.secret !== false)
@@ -453,7 +454,9 @@ export const SecretFieldProps = Schema.Struct({
 	lockedReason: Schema.optional(Schema.String),
 	/** said in the remove confirm: "Sessions that use it fail until it's replaced." */
 	removeWarning: Schema.optional(Schema.String),
+	/** the save button's words; `Save securely` by default */
 	saveLabel: Schema.optional(Schema.String),
+	/** the remove button's words; `Remove` by default */
 	removeLabel: Schema.optional(Schema.String),
 	/** said under the input; "Saved straight to the vault. Nobody can view it after you save it." by default */
 	note: Schema.optional(Schema.String),
@@ -469,8 +472,9 @@ export const SecretFieldProps = Schema.Struct({
 	closed: Schema.optional(Schema.String),
 	/** a Cancel that the app hears (stop a sign-in), in place of the local one */
 	cancel: Schema.optional(Schema.Struct({ label: Schema.String })),
-	/** for the saved date */
+	/** the time zone (IANA) the saved date is shown in */
 	timeZone: Schema.optional(Schema.String),
+	/** the locale the saved date is formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
 export type SecretFieldProps = typeof SecretFieldProps.Type
@@ -497,7 +501,9 @@ export const SecretFieldMessage = UiSchema.TaggedEnum({
 export const SecretFieldEvents = UiSchema.TaggedEnum({
 	/** the values typed, by input name; the app sends them to its vault and drops them */
 	RequestedSave: { values: SecretValues },
+	/** remove the saved value, after the person confirmed */
 	RequestedRemove: {},
+	/** the app's Cancel (the `cancel` prop) was pressed */
 	RequestedCancel: {},
 })
 
@@ -750,16 +756,23 @@ export const VaultItem = Schema.Struct({
 export type VaultItem = typeof VaultItem.Type
 
 export const VaultProps = Schema.Struct({
+	/** the id agents know this vault by; `vault:<label>` by default */
 	agentId: Schema.optional(Schema.String),
 	/** "Secrets", "Vault", "Environment variables" */
 	label: Schema.String,
+	/** the saved secrets, by name, with who saved them and when; never their values */
 	items: Schema.Array(VaultItem),
 	/** "Add secret"; leave out when this person can't add */
 	addLabel: Schema.optional(Schema.String),
+	/** what an empty vault says; `Nothing saved yet` by default */
 	emptyTitle: Schema.optional(Schema.String),
+	/** a hint under the empty title */
 	emptyHint: Schema.optional(Schema.String),
+	/** said under the input when replacing a value */
 	note: Schema.optional(Schema.String),
+	/** the time zone (IANA) saved dates are shown in */
 	timeZone: Schema.optional(Schema.String),
+	/** the locale saved dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
 export type VaultProps = typeof VaultProps.Type
@@ -786,8 +799,11 @@ export const VaultMessage = UiSchema.TaggedEnum({
 })
 
 export const VaultEvents = UiSchema.TaggedEnum({
+	/** the add button was pressed: open the app's form for a new secret */
 	RequestedAdd: {},
+	/** a secret's new value, typed by input name; the app sends it to its vault and drops it */
 	RequestedReplace: { id: Schema.String, values: SecretValues },
+	/** remove a secret, after the person confirmed */
 	RequestedRemove: { id: Schema.String },
 })
 
@@ -1036,6 +1052,7 @@ export const Vault = Html.component({
 // ---------------------------------------------------------------------------
 
 export const ShownOnceProps = Schema.Struct({
+	/** the id agents know this by; `shown-once:<label>` by default */
 	agentId: Schema.optional(Schema.String),
 	/** "Personal access token", "Connection token" */
 	label: Schema.String,
@@ -1058,7 +1075,10 @@ export const ShownOnceMessage = UiSchema.TaggedEnum({
 	CompletedSelect: {},
 })
 
-export const ShownOnceEvents = UiSchema.TaggedEnum({ RequestedDone: {} })
+export const ShownOnceEvents = UiSchema.TaggedEnum({
+	/** the person pressed Done: close it, and the value is gone */
+	RequestedDone: {},
+})
 
 /** Writes the token to the clipboard. The value travels redacted, so logs show "<redacted>". */
 export const CopySecret = Command.make("Secret.copy", { args: { text: Schema.Redacted(Schema.String) } }, ({ text }) =>

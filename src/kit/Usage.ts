@@ -118,6 +118,7 @@ export interface UsageMeterOptions extends UsageNumbers {
 	readonly resets?: string | undefined
 	/** what happens at the limit: "New runs pause until the 1st. Running work finishes." */
 	readonly atLimit?: string | undefined
+	/** extra StyleX styles for the meter's box */
 	readonly style?: Style
 }
 
@@ -187,21 +188,33 @@ export const UsageMeter = <M>(h: Html.H<M>, options: UsageMeterOptions) => {
 export const UsageLimitProps = Schema.Struct({
 	/** this editor's id for agents, unique on the page: "spend-limit-workspace" */
 	agentId: Schema.optional(Schema.String),
+	/** what is counted: "Tasks", "Monthly spend" */
 	label: Schema.String,
+	/** whose usage, when there are several: "#design", "Workspace" */
 	scope: Schema.optional(Schema.String),
+	/** how much is used so far */
 	used: Schema.Number,
+	/** the limit; null for no limit */
 	limit: Schema.NullOr(Schema.Number),
+	/** plural noun: "tasks", "credits", "USD" */
 	unit: Schema.String,
+	/** "this month", "this week", "this session" */
 	period: Schema.optional(Schema.String),
+	/** reserved by work in flight, not yet settled: "120 on hold" */
 	held: Schema.optional(Schema.Number),
+	/** the fraction of the limit that counts as near it; 0.8 by default */
 	warnAt: Schema.optional(Schema.Number),
+	/** when it resets, formatted by the app: "Resets Dec 1" */
 	resets: Schema.optional(Schema.String),
+	/** what happens at the limit: "New runs pause until the 1st. Running work finishes." */
 	atLimit: Schema.optional(Schema.String),
 	/** what this person may do: "edit" sets the limit, "clear" removes it (no limit) */
 	can: Can(["edit", "clear"]),
 	/** bounds for a new limit, also given to the native input */
 	min: Schema.optional(Schema.Number),
+	/** the largest limit allowed */
 	max: Schema.optional(Schema.Number),
+	/** the step a new limit moves in */
 	step: Schema.optional(Schema.Number),
 	/** said under the editor: "Changing a limit applies to the next run." */
 	note: Schema.optional(Schema.String),
@@ -236,8 +249,11 @@ export const UsageLimitMessage = UiSchema.TaggedEnum({
 })
 
 export const UsageLimitEvents = UiSchema.TaggedEnum({
+	/** set this new limit */
 	RequestedLimit: { limit: Schema.Number },
+	/** remove the limit */
 	RequestedClearLimit: {},
+	/** ask an admin for more: the `request` button was pressed */
 	RequestedMore: {},
 })
 

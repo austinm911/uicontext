@@ -1,8 +1,8 @@
-import { UiSchema, type View } from "@effect/ui"
+import { Component, Mount, UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { SortableList } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
@@ -94,12 +94,17 @@ export const CanvasPath: Schema.Codec<CanvasPath> = Schema.Struct({
 export const ROOT = "root"
 
 export const WorkflowCanvasProps = Schema.Struct({
+	/** the workflow's id, which names it to agents */
 	id: Schema.String,
+	/** the workflow's name, read by screen readers and agents */
 	label: Schema.String,
 	/** the trigger first, then the steps; a paths step carries its branches */
 	steps: Schema.Array(CanvasStep),
+	/** `loading` shows placeholder steps while the workflow loads */
 	status: Schema.optional(Schema.Literals(["loading", "ready"])),
+	/** the id of the step whose setup is open */
 	selected: Schema.optional(Schema.NullOr(Schema.String)),
+	/** what the viewer may do to the steps: add, move or remove them */
 	can: Schema.Array(Schema.Literals(["add", "move", "remove"])),
 	/** at most this many steps in all */
 	maxSteps: Schema.optional(Schema.Number),
@@ -107,6 +112,7 @@ export const WorkflowCanvasProps = Schema.Struct({
 	readOnly: Schema.optional(Schema.Struct({ notice: Notice, editLabel: Schema.optional(Schema.String) })),
 	/** the app's answer to the request in flight; the request id is the action ("add", "move", "remove") */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
+	/** the id agents know this canvas by; `canvas:<id>` by default */
 	agentId: Schema.optional(Schema.String),
 })
 export type WorkflowCanvasProps = typeof WorkflowCanvasProps.Type
@@ -128,11 +134,13 @@ const WorkflowCanvasMessage = UiSchema.TaggedEnum({
 })
 
 export const WorkflowCanvasEvents = UiSchema.TaggedEnum({
+	/** a step was clicked: open its setup */
 	RequestedSelect: { step: Schema.String },
-	/** add a step in `path` (ROOT for the main column) at `index` */
+	/** add a step in `path` (`"root"` for the main column) at `index` */
 	RequestedAdd: { path: Schema.String, index: Schema.Number },
-	/** move the step at `from` in `path` to `to` (indices include the trigger in ROOT) */
+	/** move the step at `from` in `path` to `to` (in `"root"`, indices count the trigger) */
 	RequestedMove: { path: Schema.String, from: Schema.Number, to: Schema.Number },
+	/** remove a step, after the person confirmed */
 	RequestedRemove: { step: Schema.String },
 	/** the workflow is read-only: open it for editing */
 	RequestedEdit: {},
@@ -256,13 +264,13 @@ const WorkflowCanvasAgent = Agent.contract({
 				stepOf(p, message.step) === undefined ? `${message.step} isn't a step here.` : undefined,
 		},
 		ClickedAdd: {
-			description: `Add a step in a sequence ("${ROOT}" or a path id) at an index`,
+			description: 'Add a step in a sequence ("root" or a path id) at an index',
 			enabled: (_m, p) => canAdd(p),
 			check: (_m, p, message: { readonly path: string; readonly index: number }) =>
 				addProblem(p, message.path, message.index),
 		},
 		MovedStep: {
-			description: `Move a step within its sequence ("${ROOT}" or a path id), from one index to another`,
+			description: 'Move a step within its sequence ("root" or a path id), from one index to another',
 			enabled: (_m, p) =>
 				canMove(p) && (hasMoveSource(p.steps.slice(rootOffset(p.steps))) || allPaths(p.steps).some((path) => hasMoveSource(path.steps))),
 			check: (_m, p, message: { readonly path: string; readonly from: number; readonly to: number }) =>
@@ -283,6 +291,17 @@ const WorkflowCanvasAgent = Agent.contract({
 		ClickedEdit: { description: "Open the read-only workflow for editing", enabled: (_m, p) => p.readOnly !== undefined },
 	},
 })
+
+/**
+ * A workflow with paths can be wider than a narrow pane. The board opens on the main column, the
+ * trigger in the middle, rather than on the left edge of the widest branch.
+ */
+const CenterBoard = Mount.make("WorkflowCanvas.CenterBoard", {}, (node: HTMLElement) =>
+	Effect.sync(() => {
+		const overflow = node.scrollWidth - node.clientWidth
+		if (overflow > 0) node.scrollLeft = overflow / 2
+	}).pipe(Effect.as(Component.noop)),
+)
 
 const styles = stylex.create({
 	wrap: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0, color: color.fg, fontSize: font.base },
@@ -706,7 +725,7 @@ export const WorkflowCanvas = Html.component({
 				),
 			refusalOf(p.outcome) !== null && h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
 			full(p) && p.readOnly === undefined && h.div.key("full").children(NoticeView(h, { tone: "neutral", text: fullText ?? "" })),
-			h.div.key("board").attrs(sx(styles.board)).children(
+			h.div.key("board").attrs(sx(styles.board)).onMount(CenterBoard({})).children(
 				p.steps.length === 0
 					? h.div.attrs(sx(styles.column)).children(
 							Button(h, { tone: "primary" })

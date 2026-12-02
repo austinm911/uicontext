@@ -44,7 +44,7 @@ export const MembersProps = Schema.Struct({
 	editable: Schema.optional(Schema.Array(Schema.String)),
 	/** people the viewer may remove */
 	removable: Schema.optional(Schema.Array(Schema.String)),
-	/** said in the remove confirm: "Their Zaps and connections go to you." */
+	/** said in the remove confirm: "Their automations and connections go to you." */
 	removeNote: Schema.optional(Schema.String),
 	/** the invite form; absent when the viewer can't invite */
 	invite: Schema.optional(
@@ -63,6 +63,7 @@ export const MembersProps = Schema.Struct({
 	 * refusal shows its reason.
 	 */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
+	/** the id agents know this list by; `members` by default */
 	agentId: Schema.optional(Schema.String),
 })
 export type MembersProps = typeof MembersProps.Type
@@ -91,8 +92,11 @@ export const MembersMessage = UiSchema.TaggedEnum({
 })
 
 export const MembersEvents = UiSchema.TaggedEnum({
+	/** invite someone by email with a role */
 	RequestedInvite: { email: Schema.String, role: Schema.String },
+	/** change a member's role */
 	RequestedRole: { person: Schema.String, role: Schema.String },
+	/** remove a member from the workspace, after the person confirmed */
 	RequestedRemove: { person: Schema.String },
 })
 
@@ -208,6 +212,8 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.lg,
+		flexWrap: "wrap",
+		rowGap: space.sm,
 		minHeight: 52,
 		paddingInline: space.lg,
 		paddingBlock: space.sm,
@@ -216,7 +222,8 @@ const styles = stylex.create({
 		borderTopColor: color.line,
 	},
 	gone: { opacity: 0.6 },
-	who: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
+	// room for a name before the role and remove controls wrap under it
+	who: { display: "flex", flexDirection: "column", flexGrow: 1, flexBasis: 0, minWidth: 140 },
 	name: { fontSize: font.sm, fontWeight: 500, color: color.fg },
 	email: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	tag: { fontSize: font.xs, color: color.faint },

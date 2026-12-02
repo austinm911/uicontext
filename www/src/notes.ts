@@ -80,6 +80,68 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"The input is a combobox and the commands its listbox, so screen readers announce the active command.",
 		"Disabled commands stay in the list and say why they can't run.",
 	],
+	canvas: [
+		"Each step is a button that says its number, kind and title, and whether its setup is open (`aria-pressed`).",
+		"A step moves from its handle without a pointer: press the handle to pick it up, the arrow keys move it, the handle again drops it and Escape cancels. Each move is announced.",
+		"Removing a step asks first, and every add button names the step it adds after.",
+	],
+	mapper: [
+		"Setup, fields and test are fieldsets with legends; each field's hint, sample data and error are tied to it with `aria-describedby`.",
+		"A text field sends its value when you leave it, so typing never sends a request per key.",
+		"The test result is announced when it arrives.",
+	],
+	routine: [
+		"Each routine is a labelled card; its schedule, time zone and next run are a description list, and every time is a `<time>`.",
+		"Editing a schedule is a form: the app's reading of it and its next runs are announced as you type.",
+		"Deleting asks first, and agents must name the routine they end.",
+	],
+	settings: [
+		"The page title is the page's `h1`, and each section is a region named by its heading.",
+		"Sections hold native controls, so they keep the browser's keyboard and form behavior.",
+	],
+	"setting-list": [
+		"On and off rows are switches (`role=\"switch\"`); choice rows are native selects. Each is described by its row's description.",
+		"A row waiting on the app is marked busy, and a refusal is announced under it.",
+		"A read-only list says why once, above it.",
+	],
+	scope: [
+		"The setting is a fieldset with radios for a few options or a select for many; where its value comes from is tied to it with `aria-describedby`.",
+		"Locked options stay in the list and say why they can't be chosen.",
+		"The tree is a `nav` of links, the scope being edited marked `aria-current=\"page\"`.",
+	],
+	members: [
+		"Roles are native selects named for the person they change.",
+		"Removing someone asks first, inline; the invite link is copied with a button that says whether it worked.",
+		"Refusals are announced, and agents must name the person they remove.",
+	],
+	connect: [
+		"Each connector is a labelled group; its status is text, never color alone.",
+		"Disconnecting asks first and says what stops.",
+		"The catalog's search is a `search` landmark, and its count of results is announced as you filter.",
+	],
+	secret: [
+		"The value is a masked input with a Show button (`aria-pressed`); nothing typed is kept after it's sent.",
+		"Saved secrets show their name and who saved them, never their value.",
+		"A value shown once is selected when focused, and copying it says whether it worked.",
+	],
+	audit: [
+		"The log is a captioned table; each time is a `<time>` in the reader's time zone.",
+		"Filters are native selects inside a `search` landmark, and loading older entries is announced.",
+	],
+	usage: [
+		"Usage is a native `<meter>` whose text says the figures, and near or at the limit is said in words too.",
+		"The limit editor is a form with a labelled number input; an invalid limit is announced and marked `aria-invalid`.",
+	],
+	gate: [
+		"The prompt is a note beside the feature, or a named region over a screen, with its next step as a real button or link.",
+	],
+	"compact-dashboard": [
+		"Tables have a header row with `scope=\"col\"`, and fields tie their label, description and error to the control.",
+	],
+	"compact-page-header": [
+		"The title is the page's `h1`; with `focus`, it takes focus after navigation so screen readers start there.",
+		"The breadcrumb is a `nav` landmark named Breadcrumb.",
+	],
 	runs: [
 		"The history is a captioned table with times in the reader's time zone.",
 		"Replaying a run that has side effects, and deleting runs, ask first.",

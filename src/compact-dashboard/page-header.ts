@@ -8,12 +8,19 @@ import { sx } from "./sx.ts"
 import type { Style } from "./sx.ts"
 
 export interface PageHeaderOptions<A, B, D> {
+	/** the page's title, as its heading */
 	readonly title: string
+	/** a sentence under the title */
 	readonly description?: string
+	/** extra StyleX styles for the title */
 	readonly titleStyle?: Style
+	/** content beside the title, such as a status chip */
 	readonly accessory?: D
+	/** buttons at the end of the header */
 	readonly actions?: A
+	/** links above the title to the pages it sits under */
 	readonly breadcrumb?: B
+	/** move focus to the title when it mounts, as after navigating to the page */
 	readonly focus?: boolean
 }
 
@@ -32,7 +39,10 @@ export const PageHeader = <
 	D extends View.Children<M> = readonly [],
 >(
 	h: Html.H<M>,
-	options: PageHeaderOptions<A, B, D> & { readonly details?: View.Content<M> | undefined },
+	options: PageHeaderOptions<A, B, D> & {
+		/** a line between the title and the description, such as the record's id */
+		readonly details?: View.Content<M> | undefined
+	},
 ) => {
 	const title = h.h1.attrs(sx(headerStyles.title, options.titleStyle))
 	return h.header.attrs(sx(headerStyles.header)).children(
