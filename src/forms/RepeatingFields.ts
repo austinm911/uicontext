@@ -357,7 +357,7 @@ export const RepeatingFields = <M, R extends { readonly id: string }, C extends 
 								type: "button",
 								"data-row-remove": row.id,
 								"aria-label": `Remove ${position}`,
-								disabled: count <= min || options.disabled === true,
+								disabled: count <= min || options.disabled === true ? "" : undefined,
 								title: count <= min ? `Keep at least ${formatCount(min, options.noun)}` : undefined,
 								...sx(styles.icon, styles.remove),
 							})
@@ -368,7 +368,7 @@ export const RepeatingFields = <M, R extends { readonly id: string }, C extends 
 			),
 			h.div.attrs(sx(styles.foot)).children(
 				Button(h, { size: "sm" })
-					.attrs({ "data-rows-add": "", disabled: full || options.disabled === true })
+					.attrs({ "data-rows-add": "", disabled: full || options.disabled === true ? "" : undefined })
 					.on("click", options.onAdd)
 					.children(Icon(h, "M7 3v8M3 7h8"), `Add ${options.noun}`),
 				options.max === undefined ? null : h.span.attrs(sx(styles.limit)).children(full ? `Up to ${formatCount(options.max, options.noun)}` : `${count} of ${options.max}`),

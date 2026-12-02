@@ -355,7 +355,8 @@ export const make = <S extends Schema.Struct<Fields>>(schema: S, options: FormOp
 
 	const shows = (state: State, path: Path) => state.submits > 0 || state.touched.some((t) => under(t, path))
 
-	const validate = (state: State, checks: Checks<Values> = {}): Validated<Values, Decoded> => {
+	/** `labels` names fields whose label changes with the values, such as a region that is a "State" in one country and a "County" in another. */
+	const validate = (state: State, checks: Checks<Values> = {}, labels: { readonly [path: string]: string } = {}): Validated<Values, Decoded> => {
 		const problems: Array<Problem> = []
 		const partial: Record<string, unknown> = {}
 		const input: Record<string, unknown> = {}
@@ -421,7 +422,7 @@ export const make = <S extends Schema.Struct<Fields>>(schema: S, options: FormOp
 		for (const p of problems) {
 			if (seen.has(p.path) || !(shows(state, p.path) || state.rejected[p.path] !== undefined)) continue
 			seen.add(p.path)
-			errors.push({ path: p.path, label: labelOf(p.path), message: p.message })
+			errors.push({ path: p.path, label: labels[p.path] ?? labelOf(p.path), message: p.message })
 		}
 		// the summary reads in the form's order, whatever found each error first
 		const order = (path: Path) => names.indexOf(path.split(".")[0] as Name)

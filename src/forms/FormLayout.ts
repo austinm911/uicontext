@@ -281,7 +281,7 @@ export const SaveBar = <M>(
 		options.state === "saved"
 			? null
 			: h.div.attrs(sx(styles.barActions)).children(
-					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ disabled: busy }).on("click", options.onDiscard).children("Discard"),
+					Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy).on("click", options.onDiscard).children("Discard"),
 					Button(h, { size: "sm", tone: "primary", type: "submit" })
 						.attrs({ "aria-disabled": busy ? "true" : undefined })
 						.children(busy ? "Saving…" : options.state === "failed" ? "Try again" : (options.saveLabel ?? "Save changes")),
