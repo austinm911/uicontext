@@ -223,6 +223,7 @@ export const ChatPageNoDeps = Html.component({
 								RequestedReturnControl: () => ChatPageMessage.RequestedReturnControlComputer(),
 								RequestedStartRecording: () => undefined,
 								RequestedStopRecording: () => undefined,
+								RequestedReconnect: () => undefined,
 								RequestedAction: () => undefined,
 							},
 						}),

@@ -1,5 +1,5 @@
 import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import { Story, TestHost } from "@effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
@@ -28,6 +28,7 @@ describe("K-SUMMARY", () => {
 	it("asks to generate once idle, to regenerate once written, and to stop while it runs", async () => {
 		await story({ ...done, status: "idle", text: "" }, (s) => {
 			s.send(SummaryMessage.ClickedGenerate()).emitted(SummaryEvents.RequestedGenerate({ id: "discussion" }))
+			s.resolve(HtmlCommand.Focus, { found: true })
 			s.send(SummaryMessage.ClickedRegenerate())
 			s.send(SummaryMessage.ClickedStop())
 		})

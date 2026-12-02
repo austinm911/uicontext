@@ -102,6 +102,7 @@ const Page = Html.component({
 			onEmit: {
 				RequestedOpen: () => undefined,
 				RequestedRead: () => undefined,
+				RequestedUndo: () => undefined,
 				RequestedDone: () => undefined,
 				RequestedSnooze: () => undefined,
 				RequestedAction: ({ item, action }) => PageMessage.Answered({ item, action }),

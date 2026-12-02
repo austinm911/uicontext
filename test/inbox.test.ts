@@ -56,12 +56,14 @@ describe("Inbox", () => {
 
 	it("snoozes only until one of the app's choices, and wakes", () => {
 		const s = Story.start(Inbox, props())
-		s.send(InboxMessage.PressedKey({ key: "s" }))
+		s.send(InboxMessage.PressedKey({ key: "s" })).resolve(HtmlCommand.Focus, { found: true })
 		expect(s.model.snoozing).toBe("n1")
 		s.send(InboxMessage.ClickedSnooze({ item: "n1", until: "2027-01-01T00:00:00Z" }))
 		expect(s.current.emitted).toEqual([])
 		s.send(InboxMessage.ClickedSnooze({ item: "n1", until: "2026-11-30T09:00:00Z" }))
 		s.emitted(InboxEvents.RequestedSnooze({ item: "n1", until: "2026-11-30T09:00:00Z" }))
+		// the snoozed row leaves the list: focus goes to its neighbour
+		s.resolve(HtmlCommand.Focus, { found: true })
 		s.send(InboxMessage.ClickedUnsnooze({ item: "n3" }))
 		s.emitted(InboxEvents.RequestedSnooze({ item: "n3", until: null }))
 	})
@@ -109,7 +111,7 @@ describe("Inbox", () => {
 
 	it("closing the snooze choices without one keeps the row and its focus", () => {
 		const s = Story.start(Inbox, props())
-		s.send(InboxMessage.PressedKey({ key: "s" }))
+		s.send(InboxMessage.PressedKey({ key: "s" })).resolve(HtmlCommand.Focus, { found: true })
 		expect(s.model.snoozing).toBe("n1")
 		s.send(InboxMessage.ToggledSnooze({ item: "n1", open: false }))
 		expect(s.model.snoozing).toBeNull()
