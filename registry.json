@@ -6764,6 +6764,744 @@
       ]
     },
     {
+      "name": "canvas-viewport",
+      "type": "registry:item",
+      "title": "Canvas",
+      "description": "An infinite canvas: pan and zoom, shapes, selection with resize and rotate handles, smart guides, drawing tools, cursors and comment pins.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/canvas/Camera.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/Editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Editor.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/History.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/History.ts"
+        },
+        {
+          "path": "src/canvas/Scene.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/Snap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
+        },
+        {
+          "path": "src/canvas/Viewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Viewport.ts"
+        },
+        {
+          "path": "src/canvas/canvas.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/canvas.stylex.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "canvas-model",
+      "type": "registry:item",
+      "title": "Canvas Model",
+      "description": "The scene, camera, snapping and undo behind every canvas, as pure functions you test and run on a server.",
+      "dependencies": [
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/canvas/Camera.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/Editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Editor.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/History.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/History.ts"
+        },
+        {
+          "path": "src/canvas/Scene.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/Snap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
+        }
+      ]
+    },
+    {
+      "name": "tool-palette",
+      "type": "registry:item",
+      "title": "Tool Palette",
+      "description": "The floating toolbar of a canvas, with tool flyouts and a design, prototype and inspect switch.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/canvas/Camera.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Scene.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/Snap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
+        },
+        {
+          "path": "src/canvas/ToolPalette.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/ToolPalette.ts"
+        },
+        {
+          "path": "src/canvas/Viewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Viewport.ts"
+        },
+        {
+          "path": "src/canvas/canvas.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/canvas.stylex.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "layer-tree",
+      "type": "registry:item",
+      "title": "Layer Tree",
+      "description": "A canvas's layers by stacking order: type icons, hide and lock, rename, and drag to reorder or nest.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/LayerTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/LayerTree.ts"
+        },
+        {
+          "path": "src/canvas/Scene.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/canvas.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/canvas.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "number-scrubber",
+      "type": "registry:item",
+      "title": "Number Scrubber",
+      "description": "A number field you drag by its label, step with the arrow keys, or type maths into, with a Mixed state.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/canvas/Drag.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Drag.ts"
+        },
+        {
+          "path": "src/canvas/NumberScrubber.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/NumberScrubber.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "color-picker",
+      "type": "registry:item",
+      "title": "Color Picker",
+      "description": "Pick a color from a square and sliders, as hex, RGB or HSL, with the eyedropper, swatches and tokens.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/ColorPicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/ColorPicker.ts"
+        },
+        {
+          "path": "src/canvas/Drag.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Drag.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "inspector-controls",
+      "type": "registry:item",
+      "title": "Inspector Controls",
+      "description": "The properties panel's controls: align and distribute, alignment grid, padding, sizing, fills, strokes, effects and type.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/ColorPicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/ColorPicker.ts"
+        },
+        {
+          "path": "src/canvas/Drag.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Drag.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Inspector.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Inspector.ts"
+        },
+        {
+          "path": "src/canvas/NumberScrubber.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/NumberScrubber.ts"
+        },
+        {
+          "path": "src/canvas/Scene.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "style-panel",
+      "type": "registry:item",
+      "title": "Style Panel",
+      "description": "A whiteboard's quick styles: color, fill, line, size, connector route and note color.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/canvas/Camera.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Scene.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/Snap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
+        },
+        {
+          "path": "src/canvas/StylePanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/StylePanel.ts"
+        },
+        {
+          "path": "src/canvas/Viewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Viewport.ts"
+        },
+        {
+          "path": "src/canvas/canvas.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/canvas.stylex.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "inspect-panel",
+      "type": "registry:item",
+      "title": "Inspect Panel",
+      "description": "A layer's specs and its code as CSS or a component, with copy, for handoff.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/InspectPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/InspectPanel.ts"
+        },
+        {
+          "path": "src/canvas/Scene.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "version-history",
+      "type": "registry:item",
+      "title": "Version History",
+      "description": "A file's named versions and autosaves, to preview and restore.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/canvas/VersionHistory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/VersionHistory.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "session",
       "type": "registry:item",
       "title": "Sign-in",
@@ -7853,6 +8591,96 @@
           "path": "src/button.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/canvas/Camera.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/ColorPicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/ColorPicker.ts"
+        },
+        {
+          "path": "src/canvas/Drag.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Drag.ts"
+        },
+        {
+          "path": "src/canvas/Editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Editor.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/History.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/History.ts"
+        },
+        {
+          "path": "src/canvas/InspectPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/InspectPanel.ts"
+        },
+        {
+          "path": "src/canvas/Inspector.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Inspector.ts"
+        },
+        {
+          "path": "src/canvas/LayerTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/LayerTree.ts"
+        },
+        {
+          "path": "src/canvas/NumberScrubber.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/NumberScrubber.ts"
+        },
+        {
+          "path": "src/canvas/Scene.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/Snap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
+        },
+        {
+          "path": "src/canvas/StylePanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/StylePanel.ts"
+        },
+        {
+          "path": "src/canvas/ToolPalette.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/ToolPalette.ts"
+        },
+        {
+          "path": "src/canvas/VersionHistory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/VersionHistory.ts"
+        },
+        {
+          "path": "src/canvas/Viewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Viewport.ts"
+        },
+        {
+          "path": "src/canvas/canvas.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/canvas.stylex.ts"
         },
         {
           "path": "src/compact-dashboard/chip-styles.ts",
@@ -12224,6 +13052,655 @@
           "path": "src/tokenValues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokenValues.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "design-tool",
+      "type": "registry:block",
+      "title": "Design tool",
+      "description": "Lay out screens in frames on an infinite canvas, edit layers in the inspector, reuse components and variants, prototype, comment with your team, and hand off in inspect mode.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "devDependencies": [
+        "webmcp-types@0.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/agent/AgentApp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/AgentApp.ts"
+        },
+        {
+          "path": "src/agent/AgentConfirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/AgentConfirm.ts"
+        },
+        {
+          "path": "src/agent/AgentPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/AgentPage.ts"
+        },
+        {
+          "path": "src/agent/WebMcp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/WebMcp.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/canvas/Camera.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/ColorPicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/ColorPicker.ts"
+        },
+        {
+          "path": "src/canvas/Drag.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Drag.ts"
+        },
+        {
+          "path": "src/canvas/Editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Editor.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/History.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/History.ts"
+        },
+        {
+          "path": "src/canvas/InspectPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/InspectPanel.ts"
+        },
+        {
+          "path": "src/canvas/Inspector.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Inspector.ts"
+        },
+        {
+          "path": "src/canvas/LayerTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/LayerTree.ts"
+        },
+        {
+          "path": "src/canvas/NumberScrubber.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/NumberScrubber.ts"
+        },
+        {
+          "path": "src/canvas/Scene.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/Snap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
+        },
+        {
+          "path": "src/canvas/ToolPalette.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/ToolPalette.ts"
+        },
+        {
+          "path": "src/canvas/VersionHistory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/VersionHistory.ts"
+        },
+        {
+          "path": "src/canvas/Viewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Viewport.ts"
+        },
+        {
+          "path": "src/canvas/canvas.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/canvas.stylex.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/kit/Activity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Activity.ts"
+        },
+        {
+          "path": "src/kit/AppShell.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/AppShell.ts"
+        },
+        {
+          "path": "src/kit/Comments.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Comments.ts"
+        },
+        {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/kit/States.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/States.ts"
+        },
+        {
+          "path": "src/kit/appShell.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
+        },
+        {
+          "path": "src/templates/design-tool/App.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/App.ts"
+        },
+        {
+          "path": "src/templates/design-tool/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/agent.ts"
+        },
+        {
+          "path": "src/templates/design-tool/components/DesignInspector.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/components/DesignInspector.ts"
+        },
+        {
+          "path": "src/templates/design-tool/components/instances.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/components/instances.ts"
+        },
+        {
+          "path": "src/templates/design-tool/domain/Design.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Design.ts"
+        },
+        {
+          "path": "src/templates/design-tool/main.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/main.ts"
+        },
+        {
+          "path": "src/templates/design-tool/pages/FilePage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/pages/FilePage.ts"
+        },
+        {
+          "path": "src/templates/design-tool/queries/GetFile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/queries/GetFile.ts"
+        },
+        {
+          "path": "src/templates/design-tool/routes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/routes.ts"
+        },
+        {
+          "path": "src/templates/design-tool/services/Design.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/services/Design.ts"
+        },
+        {
+          "path": "src/templates/design-tool/services/seed.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/services/seed.ts"
+        },
+        {
+          "path": "src/templates/shared/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Frame.ts"
+        },
+        {
+          "path": "src/templates/shared/clock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/links.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/links.ts"
+        },
+        {
+          "path": "src/templates/shared/sample.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/themes.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/themes.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "whiteboard",
+      "type": "registry:block",
+      "title": "Whiteboard",
+      "description": "Run a team board: sticky notes, pens and shapes, connectors that follow what they join, frames per section, a minimap, and everyone's cursors.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "devDependencies": [
+        "webmcp-types@0.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/agent/AgentApp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/AgentApp.ts"
+        },
+        {
+          "path": "src/agent/AgentConfirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/AgentConfirm.ts"
+        },
+        {
+          "path": "src/agent/AgentPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/AgentPage.ts"
+        },
+        {
+          "path": "src/agent/WebMcp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/WebMcp.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/canvas/Camera.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/Editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Editor.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/History.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/History.ts"
+        },
+        {
+          "path": "src/canvas/Scene.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/Snap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
+        },
+        {
+          "path": "src/canvas/StylePanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/StylePanel.ts"
+        },
+        {
+          "path": "src/canvas/ToolPalette.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/ToolPalette.ts"
+        },
+        {
+          "path": "src/canvas/Viewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Viewport.ts"
+        },
+        {
+          "path": "src/canvas/canvas.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/canvas.stylex.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/kit/Activity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Activity.ts"
+        },
+        {
+          "path": "src/kit/AppShell.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/AppShell.ts"
+        },
+        {
+          "path": "src/kit/Comments.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Comments.ts"
+        },
+        {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/kit/States.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/States.ts"
+        },
+        {
+          "path": "src/kit/appShell.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
+        },
+        {
+          "path": "src/templates/shared/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Frame.ts"
+        },
+        {
+          "path": "src/templates/shared/clock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/links.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/links.ts"
+        },
+        {
+          "path": "src/templates/shared/sample.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/App.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/App.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/agent.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/domain/Board.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/domain/Board.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/main.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/main.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/pages/BoardPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/pages/BoardPage.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/queries/GetBoard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/queries/GetBoard.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/routes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/routes.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/services/Boards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/services/Boards.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/services/seed.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/services/seed.ts"
+        },
+        {
+          "path": "src/themes.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/themes.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
