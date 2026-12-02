@@ -205,7 +205,7 @@ export const AgentCreate = Html.component({
 				),
 				h.div.attrs(sx(styles.name)).children(
 					h.label.attrs({ for: `${uid}-name`, ...sx(styles.label) }).children("Name"),
-					h.input.attrs({ id: `${uid}-name`, type: "text", autocomplete: "off", placeholder: "Inbox", maxlength: 40, ...sx(field.input, styles.input) })
+					h.input.attrs({ id: `${uid}-name`, type: "text", autocomplete: "off", maxlength: 40, ...sx(field.input, styles.input) })
 						.value(model.name)
 						.on("input", ({ value }) => AgentCreateMessage.UpdatedName({ value })),
 				),

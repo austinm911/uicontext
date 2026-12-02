@@ -60,6 +60,8 @@ export class Agents extends Context.Service<Agents, {
 		const start = yield* Clock.currentTimeMillis
 		const state = yield* SubscriptionRef.make<State>(seed(start))
 		const runs = new Map<string, Fiber.Fiber<void, unknown>>()
+		/** agents whose screen a person has taken since it asked */
+		const tookOver = new Set<string>()
 		let ids = 100
 		const nextId = (prefix: string) => `${prefix}${++ids}`
 		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
@@ -159,13 +161,12 @@ export class Agents extends Context.Service<Agents, {
 				yield* say(agent.id, reply, "The supplier portal wants the code sent to your phone. Take over my screen to enter it, then hand it back.")
 				yield* patchAgent(agent.id, (a) => ({ ...a, state: "waiting", activity: "Waiting for you to sign in" }))
 				yield* report(agent.id, "Needs you to sign in.", "waiting")
+				// on once the person has had the screen and handed it back, however fast they were
 				yield* SubscriptionRef.changes(state).pipe(
-					Stream.map((st) => st.sessions[agent.id]?.screen.control),
-					Stream.changes,
-					Stream.filter((control) => control === "person"),
+					Stream.filter((st) => tookOver.has(agent.id) && st.sessions[agent.id]?.screen.control === "agent"),
 					Stream.runHead,
 				)
-				yield* SubscriptionRef.changes(state).pipe(Stream.filter((st) => st.sessions[agent.id]?.screen.control === "agent"), Stream.runHead)
+				tookOver.delete(agent.id)
 				yield* setScreen(agent.id, { note: undefined, page: job.page, state: "live" })
 				const next = yield* startReply(agent.id)
 				yield* work_(agent.id, next, ["Reading the invoices"])
@@ -209,7 +210,7 @@ export class Agents extends Context.Service<Agents, {
 			}
 			yield* report(agent.id, job.status)
 		}).pipe(
-			Effect.ensuring(Effect.andThen(finish(agent.id), Effect.sync(() => runs.delete(agent.id)))),
+			Effect.ensuring(Effect.andThen(Effect.sync(() => runs.delete(agent.id)), finish(agent.id))),
 		)
 
 		/** What happens after the person answers a card. */
@@ -244,7 +245,7 @@ export class Agents extends Context.Service<Agents, {
 					yield* report(agent, work[agent]?.status ?? "Done.")
 				}
 			}
-		}).pipe(Effect.ensuring(finish(agent)))
+		}).pipe(Effect.ensuring(Effect.andThen(Effect.sync(() => runs.delete(agent)), finish(agent))))
 
 		return Agents.of({
 			agents: SubscriptionRef.changes(state).pipe(
@@ -276,6 +277,7 @@ export class Agents extends Context.Service<Agents, {
 			})),
 			control: (agent, who) => roundTrip(Effect.gen(function* () {
 				const found = yield* find(agent)
+				if (who === "person") tookOver.add(agent)
 				yield* setScreen(agent, { control: who, state: "live" })
 				yield* patchAgent(agent, (a) => ({ ...a, state: who === "person" ? "waiting" : runs.has(agent) ? "working" : a.state,
 					activity: who === "person" ? `You have ${found.name}'s screen` : undefined }))
@@ -288,7 +290,7 @@ export class Agents extends Context.Service<Agents, {
 				if (runs.has(agent)) return yield* new AgentRefused({ reason: "Wait for the current reply to finish." })
 				const at = yield* now
 				yield* patchEntry(agent, entry, (e) => (e._tag === "Action" ? { ...e, state: { _tag: "Answered", choice, at, actor: { id: "ada", name: "Ada Okafor", kind: "person" } } } : e))
-				runs.set(agent, yield* Effect.forkDetach(followUp(agent, target.title, choice).pipe(Effect.ensuring(Effect.sync(() => runs.delete(agent))))))
+				runs.set(agent, yield* Effect.forkDetach(followUp(agent, target.title, choice)))
 			})),
 			markRead: (agent) => patchAgent(agent, (a) => (a.unread ? { ...a, unread: false } : a)),
 			create: ({ name, persona, job }) => roundTrip(Effect.gen(function* () {
@@ -312,7 +314,7 @@ export class Agents extends Context.Service<Agents, {
 						yield* work_(id, reply, ["Reading the job"])
 						yield* say(id, reply, `Got it: ${job.charAt(0).toLowerCase()}${job.slice(1)} I'll check in here with what I find. Tell me anything I should know first.`)
 						yield* report(id, "Job set. Checking in tomorrow.", "done")
-					}).pipe(Effect.ensuring(Effect.andThen(finish(id), Effect.sync(() => runs.delete(id)))))))
+					}).pipe(Effect.ensuring(Effect.andThen(Effect.sync(() => runs.delete(id)), finish(id))))))
 				}
 				return agent
 			})),

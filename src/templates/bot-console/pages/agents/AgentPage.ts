@@ -436,7 +436,7 @@ export const AgentPageNoDeps = Html.component({
 		}
 		const panelTitle = panel._tag === "Overview" ? "" : panel._tag === "Routine" ? "Routine" : panel._tag
 
-		return h.div.attrs(sx(styles.root)).onMount(TrackWidth({ at: 1000 }).pipe(Mount.map((wide) => AgentPageMessage.ChangedWidth({ wide })))).children(
+		return h.div.attrs(sx(styles.root)).onMount(TrackWidth({ at: 880 }).pipe(Mount.map((wide) => AgentPageMessage.ChangedWidth({ wide })))).children(
 			h.div.attrs(sx(styles.split)).children(
 				h.section.attrs({ "aria-label": agent.name, ...sx(styles.main) }).children(
 					h.header.attrs(sx(styles.head)).children(

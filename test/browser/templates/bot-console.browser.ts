@@ -6,74 +6,95 @@ import { BotConsoleRoute } from "../../../src/templates/bot-console/routes.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
-// The bot console as a whole app on its in-memory Router: every route renders its screen, the
-// sidebar's links and stars work, a message runs a reply, and the memory import adds memories.
+// The bot console as a whole app on its in-memory Router, driven by clicks and keys: approve a
+// drafted email, message an agent and take over its screen to sign in, make a routine from the
+// chat and edit it, make an agent, and the not-found pages.
 
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (route?: BotConsoleRoute) => {
-	const mounted = mount(BotConsole, route === undefined ? {} : { route }, { width: 1280, height: 780, layer: Layer.succeed(SampleLatency, 0) })
+const start = (route?: BotConsoleRoute, width = 1280) => {
+	const mounted = mount(BotConsole, route === undefined ? {} : { route }, { width, height: 820, layer: Layer.succeed(SampleLatency, 0) })
 	dispose = mounted.dispose
 	return mounted.root
 }
 const text = (root: HTMLElement) => root.textContent ?? ""
-const at = (bot: string, page: "Skills" | "Routines" | "Memory" | "MemoryImport" | "Settings") => BotConsoleRoute[page]({ params: { bot } })
+const button = (root: HTMLElement, label: string | RegExp) =>
+	until(() => [...root.querySelectorAll("button")].some((b) => (typeof label === "string" ? b.textContent?.trim() === label : label.test(b.textContent ?? ""))), `a ${label} button`)
+		.then(() => [...root.querySelectorAll("button")].find((b) => (typeof label === "string" ? b.textContent?.trim() === label : label.test(b.textContent ?? "")))!)
+const agent = (id: string) => BotConsoleRoute.Agent({ params: { agent: id } })
+const send = async (root: HTMLElement, words: string) => {
+	const field = await find<HTMLTextAreaElement>(root, "textarea")
+	await userEvent.click(field)
+	await userEvent.keyboard(words)
+	await userEvent.keyboard("{Enter}")
+}
 
 describe("bot console template", () => {
-	it("opens the primary bot's chat and follows the sidebar to every page", async () => {
+	it("lists agents with their status, and opens the newest conversation beside them", async () => {
 		const root = start()
-		await until(() => text(root).includes("What happened."), "Scout's conversation loads")
-		expect(text(root)).toContain("You're watching")
-		for (const [href, expected] of [
-			["/bots/scout/skills", "Company brief"],
-			["/bots/scout/routines", "Morning market brief"],
-			["/bots/scout/memory", "Ada follows Northwind"],
-			["/bots/scout/settings", "Make purchases"],
-		] as const) {
-			await userEvent.click(await find(root, `nav a[href="${href}"]`))
-			await until(() => text(root).includes(expected), `${href} shows`)
-		}
-		await userEvent.click(await find(root, 'a[href="/bots/ledger"]'))
-		await until(() => text(root).includes("Which invoices are due this week?"), "Ledger's empty chat offers suggestions")
+		await until(() => text(root).includes("Inbox at 3. Two need replies."), "the list shows status lines")
+		expect(root.querySelector('a[href="/agents/recruiting"]')?.textContent).toContain("Unread")
+		await until(() => text(root).includes("Morning check-in done"), "the Chief of Staff's conversation opens")
+		expect(text(root)).toContain("Morning briefing")
 	})
 
-	it("stars another bot as primary", async () => {
-		const root = start()
-		const star = await find<HTMLButtonElement>(root, 'button[aria-label="Make Relay the primary bot"]')
-		await userEvent.click(star)
-		await until(() => root.querySelector('button[aria-label="Relay is the primary bot"]')?.getAttribute("aria-pressed") === "true", "Relay is primary")
-		expect(root.querySelector('button[aria-label="Scout is the primary bot"]')).toBeNull()
-		expect(text(root)).toContain("What happened.")
+	it("sends the drafted reply from the Inbox's card", async () => {
+		const root = start(agent("inbox"))
+		await userEvent.click(await button(root, /^Send/))
+		await until(() => text(root).includes("Sent. Inbox is at 2."), "the agent confirms")
+		await until(() => text(root).includes("Reply to Priya sent."), "the list's status line moves on")
 	})
 
-	it("sends a message and shows the steps and the reply", async () => {
-		const root = start(BotConsoleRoute.Chat({ params: { bot: "ledger" } }))
-		await until(() => [...root.querySelectorAll("button")].some((b) => b.textContent === "Which invoices are due this week?"), "the suggestions show")
-		const suggestion = [...root.querySelectorAll("button")].find((b) => b.textContent === "Which invoices are due this week?")!
-		await userEvent.click(suggestion)
-		await until(() => text(root).includes("Matched invoices to purchase orders"), "the steps show")
-		await until(() => text(root).includes("Three invoices are due this week"), "the reply streams in")
+	it("hands its screen over to sign in, takes it back, and pays on approval", async () => {
+		const root = start(agent("bills"))
+		await send(root, "Pay this week's supplier invoices")
+		await until(() => text(root).includes("Take over my screen"), "the agent asks for the person")
+		await userEvent.click(await button(root, "Take over"))
+		await until(() => text(root).includes("You have control"), "the person has the screen")
+		await userEvent.click(await button(root, "Hand back"))
+		await userEvent.click(await button(root, /^Approve & pay/))
+		await until(() => text(root).includes("Alder Supply gets $4,182.50"), "the payment goes out")
 	})
 
-	it("imports memories from a sample export", async () => {
-		const root = start(at("scout", "MemoryImport"))
-		const sample = await until(() => [...root.querySelectorAll("button")].some((b) => b.textContent === "Use a sample export"), "the import page shows")
-			.then(() => [...root.querySelectorAll("button")].find((b) => b.textContent === "Use a sample export")!)
-		await userEvent.click(sample)
-		await userEvent.click([...root.querySelectorAll("button")].find((b) => b.textContent === "Find memories")!)
-		await until(() => text(root).includes("Already known"), "the review marks a known memory")
-		const importButton = [...root.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Import 5"))
-		if (importButton === undefined) throw new Error("No import button for 5 memories.")
-		await userEvent.click(importButton)
-		await until(() => text(root).includes("now remembers 5 more things"), "the import finishes")
-		await userEvent.click(await find(root, 'a[href="/bots/scout/memory"]:not(nav a)'))
-		await until(() => text(root).includes("Never books flights with overnight layovers"), "the memory page lists the import")
+	it("makes a routine from the chat, then edits and saves it", async () => {
+		const root = start(agent("chief"))
+		await send(root, "Send me the pipeline numbers every weekday at 9")
+		await until(() => text(root).includes("Weekdays at 9:00 AM"), "the routine shows in the panel")
+		await userEvent.click(await find(root, 'aside a[href*="/routines/routine-"]'))
+		const name = await find<HTMLInputElement>(root, 'input[id$="-name"]')
+		expect(name.value).toBe("Send me the pipeline numbers")
+		await userEvent.clear(name)
+		await userEvent.type(name, "Pipeline numbers")
+		await userEvent.click(await button(root, "Add another"))
+		await userEvent.keyboard("Fridays")
+		await userEvent.click(await button(root, "Save"))
+		await until(() => text(root).includes("needs a time"), "a schedule without a time is refused")
+		const second = await find<HTMLInputElement>(root, 'input[aria-label="Schedule 2"]')
+		await userEvent.clear(second)
+		await userEvent.type(second, "Fridays at 4:00 PM")
+		await userEvent.keyboard("{Control>}s{/Control}")
+		await until(() => [...root.querySelectorAll("aside a")].some((a) => a.textContent?.includes("Pipeline numbers")) || text(root).includes("Pipeline numbers"), "the saved name shows")
+		expect([...root.querySelectorAll("button")].some((b) => b.textContent === "Save")).toBe(false)
 	})
 
-	it("shows not-found pages for an unknown bot and path", async () => {
-		const root = start(at("nobody", "Skills"))
-		await until(() => text(root).includes("This bot doesn't exist"), "the bot is missing")
+	it("makes an agent from a suggestion, which starts on its job", async () => {
+		const root = start(BotConsoleRoute.New())
+		await userEvent.click(await button(root, /^Night Shift/))
+		expect((await find<HTMLInputElement>(root, 'input[id$="-name"]')).value).toBe("Night Shift")
+		await userEvent.clear(await find<HTMLInputElement>(root, 'input[id$="-name"]'))
+		await userEvent.type(await find<HTMLInputElement>(root, 'input[id$="-name"]'), "Inbox")
+		await userEvent.click(await button(root, "Get started"))
+		await until(() => text(root).includes("You already have an agent called Inbox."), "a taken name is refused")
+		await userEvent.clear(await find<HTMLInputElement>(root, 'input[id$="-name"]'))
+		await userEvent.type(await find<HTMLInputElement>(root, 'input[id$="-name"]'), "Night Owl")
+		await userEvent.click(await button(root, "Get started"))
+		await until(() => text(root).includes("Got it: works overnight"), "the new agent takes its job")
+	})
+
+	it("shows not-found pages for an unknown agent and path", async () => {
+		const root = start(agent("nobody"))
+		await until(() => text(root).includes("This agent doesn't exist"), "the agent is missing")
 		await dispose()
 		const parsed = BotConsoleRoute.parse("/nowhere/at/all")
 		if (parsed._tag === "None") throw new Error("The catch-all route parses every path.")
