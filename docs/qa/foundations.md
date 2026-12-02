@@ -143,3 +143,17 @@ Tests: `test/browser/overlays.browser.ts` (swipe dismisses, short drag springs b
 | `keepMounted` Settings tab: type a name, switch, come back | Name kept, Overview shows it | — |
 
 Tests: `test/browser/tabs-overflow.browser.ts`. Example: `tabs/overflow.ts`.
+
+## app-shell
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Docs preview at 1440 (a 753px frame) | Shown as a phone: the sidebar hidden in a drawer, because the narrow breakpoint was 768px of frame | Drawer below 640px of frame (`NARROW`); a 753px frame keeps its sidebar. `src/kit/AppShell.ts` |
+| Open the agent panel in a 753px frame | Would squeeze the page to a sliver beside sidebar and panel | Between 640 and 1023px the panel floats over the page with a large shadow (`MEDIUM`), so the page keeps its width |
+| Drag the resize edge +80px; ←← on the focused edge; Home; End | 244 → 320 → 288 → 200 → 420 (limits) | — |
+| Press “Hide workspace” | Sidebar hid and focus fell to the page body | Focus moves to the rail's “Show workspace”, and back to “Hide” when shown again (`ClickedSidebarToggle`) |
+| Mod+\ from elsewhere | Toggles without moving focus | — |
+| 390px: open the drawer, Escape | Drawer opens over a dimmed page; Escape closes it and focus returns to the Show button | — |
+| Toggle buttons on touch | 28px | 40px on coarse pointers |
+
+Tests: `test/browser/app-shell.browser.ts` (“moves focus to the button that brings the sidebar back”).
