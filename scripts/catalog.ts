@@ -75,6 +75,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"account-menu": ["Account Menu", "Switch accounts and workspaces, and reach settings and sign-out.", "src/kit/AccountMenu.ts"],
 		search: ["Search", "A search field with results and recent searches.", "src/kit/Search.ts"],
 		pagination: ["Pagination", "Move through a long list a page at a time: where you are, nearby pages, previous and next, and rows per page.", "src/Pagination.ts"],
+		stepper: ["Stepper", "Where someone is in a wizard or a setup checklist, with complete, current, error and optional steps.", "src/Stepper.ts"],
 		breadcrumbs: ["Breadcrumbs", "Where a page sits in its tree, with each step a link and a long trail folded.", "src/kit/Breadcrumbs.ts"],
 	},
 	Records: {
