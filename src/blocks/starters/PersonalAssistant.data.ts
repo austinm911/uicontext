@@ -1,8 +1,9 @@
 import { Schema } from "effect"
+import type { Actor } from "../../domain/Actor.ts"
 import type { ThreadMessage } from "../../kit/Thread.ts"
 
-export const person = { id: "maya", name: "Maya Chen" }
-export const assistant = { id: "lumen", name: "Lumen", agent: true }
+export const person: Actor = { id: "maya", name: "Maya Chen", kind: "person" }
+export const assistant: Actor = { id: "lumen", name: "Lumen", kind: "agent" }
 export const AgendaEvent = Schema.Struct({ id: Schema.String, time: Schema.String, title: Schema.String, detail: Schema.String })
 export const Task = Schema.Struct({ id: Schema.String, title: Schema.String, due: Schema.String, done: Schema.Boolean })
 export type AgendaEvent = typeof AgendaEvent.Type
@@ -40,6 +41,6 @@ export const brief = {
 	text: "**Your next meeting is Studio sync at 11:00 AM.** Review the workshop brief beforehand.\n\nThe workshop agenda is drafted. You have two decisions waiting, including a proposed move for your prep time.",
 }
 export const initialMessages: ReadonlyArray<ThreadMessage> = [
-	{ id: "first", author: person, at: "8:02 AM", text: "Help me get ready for the workshop this week." },
-	{ id: brief.id, author: assistant, at: "8:05 AM", text: brief.text },
+	{ id: "first", actor: person, at: "2026-03-12T08:02:00", body: "Help me get ready for the workshop this week." },
+	{ id: brief.id, actor: assistant, at: "2026-03-12T08:05:00", body: brief.text },
 ]

@@ -3,6 +3,8 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { Can } from "../domain/Permission.ts"
+import { formatTime } from "../domain/Time.ts"
 import { buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { color, font, radius, space } from "../tokens.stylex.ts"
@@ -18,13 +20,16 @@ import { Stream } from "./Stream.ts"
 //   Summary(h, { key: "discussion", props: { id, title: "Discussion summary", status, text, sources, stale },
 //     onEmit: { RequestedGenerate, RequestedRegenerate, RequestedStop, OpenedSource } })
 
+// A generation is a run, so the words it shares with one (waiting, succeeded, stopped, failed, refused)
+// are RunStatus's. The rest belong to a summary alone: nothing asked for yet, text arriving, and a run
+// that found nothing to say.
 export const SummaryStatus = Schema.Literals([
 	/** nothing generated yet: the card offers to generate */
 	"idle",
 	/** requested, nothing written yet */
 	"waiting",
 	"streaming",
-	"done",
+	"succeeded",
 	"stopped",
 	/** it ran and found nothing to say (no answer, nothing to summarize); `notice` says so */
 	"empty",
@@ -45,16 +50,21 @@ export const SummaryProps = Schema.Struct({
 	/** its inputs changed since it was written */
 	stale: Schema.optional(Schema.Boolean),
 	staleReason: Schema.optional(Schema.String),
-	/** already formatted: "Generated 5 minutes ago" */
+	/** when it was written, as an ISO timestamp; shown with `locale` and `timeZone` */
 	generatedAt: Schema.optional(Schema.String),
+	/** now, as an ISO timestamp, to say "Generated 2 hours ago"; a date and time when absent */
+	now: Schema.optional(Schema.String),
+	locale: Schema.optional(Schema.String),
+	timeZone: Schema.optional(Schema.String),
 	/** who asked for it, or what wrote it */
-	by: Schema.optional(AttributionData),
+	attribution: Schema.optional(AttributionData),
 	/** for failed and refused: what went wrong and what to do, as a sentence */
 	notice: Schema.optional(Schema.String),
-	/** false hides generate and regenerate (a viewer, or a plan without it) */
-	canRegenerate: Schema.optional(Schema.Boolean),
-	/** false hides Stop when the current run cannot be cancelled */
-	canStop: Schema.optional(Schema.Boolean),
+	/**
+	 * what the viewer may do: "regenerate" shows Generate and Regenerate (not for a viewer, or a plan
+	 * without it); "stop" shows Stop (not when the run can't be cancelled). Both when left out.
+	 */
+	can: Schema.optional(Can(["regenerate", "stop"])),
 	/** what a run costs, said before it runs: "Uses 1 credit" */
 	usage: Schema.optional(Schema.String),
 	/** the app opens sources itself (`OpenedSource`) instead of following their links */
@@ -85,11 +95,29 @@ export const SummaryEvents = UiSchema.TaggedEnum({
 	OpenedSource: { id: Schema.String, source: Schema.String },
 })
 
+const AGO: ReadonlyArray<readonly [Intl.RelativeTimeFormatUnit, number]> = [
+	["day", 24 * 3600],
+	["hour", 3600],
+	["minute", 60],
+]
+
+/** "2 hours ago" when the app passes `now`, else the date and time. */
+const generatedText = (at: string, p: SummaryProps) => {
+	const seconds = (new Date(at).getTime() - new Date(p.now ?? "").getTime()) / 1000
+	if (p.now === undefined || Number.isNaN(seconds)) return formatTime(at, p)
+	const rtf = new Intl.RelativeTimeFormat(p.locale, { numeric: "auto" })
+	for (const [unit, size] of AGO) {
+		if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit)
+	}
+	return rtf.format(0, "minute")
+}
+
 const running = (status: SummaryStatus) => status === "waiting" || status === "streaming"
-const mayStop = (props: SummaryProps) => props.canStop !== false && running(props.status)
+const allowed = (props: SummaryProps, action: "regenerate" | "stop") => props.can === undefined || props.can.includes(action)
+const mayStop = (props: SummaryProps) => allowed(props, "stop") && running(props.status)
 const mayRegenerate = (props: SummaryProps) =>
-	props.canRegenerate !== false &&
-	(props.status === "done" || props.status === "failed" || props.status === "stopped" || props.status === "empty")
+	allowed(props, "regenerate") &&
+	(props.status === "succeeded" || props.status === "failed" || props.status === "stopped" || props.status === "empty")
 
 const SummaryAgent = Agent.contract({
 	component: "Summary",
@@ -115,7 +143,7 @@ const SummaryAgent = Agent.contract({
 	actions: {
 		ClickedGenerate: {
 			description: "Generate the summary",
-			enabled: (_model, props) => props.status === "idle" && props.canRegenerate !== false,
+			enabled: (_model, props) => props.status === "idle" && allowed(props, "regenerate"),
 			settled: (_model, props) => props.status !== "idle" || props.notice !== undefined,
 		},
 		ClickedRegenerate: {
@@ -205,7 +233,7 @@ export const Summary = Html.component({
 	subscriptions: ($) => [SummaryAgent($)],
 	update: {
 		ClickedGenerate: ($) =>
-			$.props.status === "idle" && $.props.canRegenerate !== false
+			$.props.status === "idle" && allowed($.props, "regenerate")
 				? $.emit(SummaryEvents.RequestedGenerate({ id: $.props.id }))
 				: $.model,
 		ClickedRegenerate: ($) =>
@@ -222,7 +250,7 @@ export const Summary = Html.component({
 		const onOpen = p.openSourcesInApp === true ? (id: string) => SummaryMessage.ClickedSource({ id }) : undefined
 		const cite = onOpen === undefined ? {} : { onOpen }
 		const long = p.collapseAfter !== undefined && p.text.length > p.collapseAfter
-		const clamped = long && !model.expanded && p.status === "done"
+		const clamped = long && !model.expanded && p.status === "succeeded"
 		const stale = p.stale === true && !running(p.status)
 		const stream = {
 			status: p.status === "waiting" ? "waiting" : "streaming",
@@ -239,7 +267,7 @@ export const Summary = Html.component({
 					),
 				})
 				.on("click", SummaryMessage.ClickedRegenerate())
-				.children(p.status === "done" ? "Regenerate" : "Try again")
+				.children(p.status === "succeeded" ? "Regenerate" : "Try again")
 		return h.section
 			.attrs({
 				"aria-label": p.title,
@@ -264,7 +292,7 @@ export const Summary = Html.component({
 				p.status === "idle" &&
 					h.div.attrs(sx(styles.footer)).children(
 						h.p.attrs(sx(styles.idle)).children(p.usage ?? "Not generated yet."),
-						p.canRegenerate !== false &&
+						allowed(p, "regenerate") &&
 							h.button
 								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
 								.on("click", SummaryMessage.ClickedGenerate())
@@ -272,12 +300,12 @@ export const Summary = Html.component({
 					),
 				running(p.status) &&
 					Stream(h, mayStop(p) ? { ...stream, onStop: SummaryMessage.ClickedStop() } : stream),
-				(p.status === "done" ||
+				(p.status === "succeeded" ||
 					p.status === "stopped" ||
 					((p.status === "failed" || p.status === "refused") && p.text !== "")) &&
 					h.div.attrs(sx(clamped && styles.clamp)).children(CitedProse(h, p.text, p.sources, cite)),
 				long &&
-					p.status === "done" &&
+					p.status === "succeeded" &&
 					h.button
 						.attrs({ type: "button", "aria-expanded": model.expanded ? "true" : "false", ...sx(styles.more) })
 						.on("click", SummaryMessage.ToggledExpanded())
@@ -302,8 +330,14 @@ export const Summary = Html.component({
 								.children(`${p.sources.length} ${p.sources.length === 1 ? "source" : "sources"}`),
 							CiteList(h, { citations: p.sources, ...cite }),
 						),
-				(p.generatedAt !== undefined || p.by !== undefined) &&
-					h.div.attrs(sx(styles.meta)).children(p.by !== undefined && Attribution(h, p.by), p.generatedAt),
+				(p.generatedAt !== undefined || p.attribution !== undefined) &&
+					h.div.attrs(sx(styles.meta)).children(
+						p.attribution !== undefined && Attribution(h, p.attribution),
+						p.generatedAt !== undefined &&
+							h.time
+								.attrs({ datetime: p.generatedAt, title: formatTime(p.generatedAt, p) })
+								.children(`Generated ${generatedText(p.generatedAt, p)}`),
+					),
 			)
 	},
 })

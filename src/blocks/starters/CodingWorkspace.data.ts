@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import type { Actor } from "../../domain/Actor.ts"
 import type { Step } from "../../kit/Steps.ts"
 import { TerminalEntry } from "../../kit/Shell.ts"
 import { ThreadMessage } from "../../kit/Thread.ts"
@@ -15,8 +16,8 @@ export const CodingSession = Schema.Struct({
 })
 export type CodingSession = typeof CodingSession.Type
 
-export const engineer = { id: "rune", name: "Rune", agent: true }
-export const owner = { id: "maya", name: "Maya Chen" }
+export const engineer: Actor = { id: "rune", name: "Rune", kind: "agent" }
+export const owner: Actor = { id: "maya", name: "Maya Chen", kind: "person" }
 
 const before = `export async function deliver(job: Reminder) {
   const key = deliveryKey(job.deliveryId)
@@ -74,8 +75,8 @@ export const initialSessions: ReadonlyArray<CodingSession> = [
 	{
 		id: "reminders", title: "Fix duplicate reminders", repo: "fieldwork/notifications", branch: "fix/reminder-retries", revision: 1,
 		state: "review", snapshot: reminderReview(false), messages: [
-			{ id: "task", author: owner, at: "9:12 AM", text: "Make sure a retry never sends the same reminder twice." },
-			{ id: "review", author: engineer, at: "9:18 AM", text: "The send now carries a dedupe key. The retry test still fails because its job ID changes. The diff and test output are ready to review." },
+			{ id: "task", actor: owner, at: "2026-03-12T09:12:00", body: "Make sure a retry never sends the same reminder twice." },
+			{ id: "review", actor: engineer, at: "2026-03-12T09:18:00", body: "The send now carries a dedupe key. The retry test still fails because its job ID changes. The diff and test output are ready to review." },
 		],
 	},
 	{
@@ -86,15 +87,15 @@ export const initialSessions: ReadonlyArray<CodingSession> = [
 			tests: [{ title: "Matches normalized titles", passed: true, detail: "Mixed-case queries still find the same records." }],
 			terminal: [{ id: "search-tests", command: "bun test test/search.test.ts", output: [{ text: "1 passed · 0 failed" }], exitCode: 0 }],
 		}, messages: [
-			{ id: "task", author: owner, at: "8:30 AM", text: "Speed up title search without changing the matches people get." },
-			{ id: "review", author: engineer, at: "8:42 AM", text: "Title search uses the workspace index now. The normalization test passes and the patch is ready for review." },
+			{ id: "task", actor: owner, at: "2026-03-12T08:30:00", body: "Speed up title search without changing the matches people get." },
+			{ id: "review", actor: engineer, at: "2026-03-12T08:42:00", body: "Title search uses the workspace index now. The normalization test passes and the patch is ready for review." },
 		],
 	},
 ]
 
 export const workingSnapshot = (id: string) => id === "reminders" ? reminderReview(true) : undefined
 export const sessionActivity = (session: CodingSession): ReadonlyArray<Step> => [
-	{ id: "files", title: "Prepared a patch", status: "done", result: session.snapshot.files.map(({ path }) => path).join("\n") },
-	{ id: "checks", title: "Ran the test suite", status: session.snapshot.tests.every(({ passed }) => passed) ? "done" : "failed",
+	{ id: "files", title: "Prepared a patch", status: "succeeded", result: session.snapshot.files.map(({ path }) => path).join("\n") },
+	{ id: "checks", title: "Ran the test suite", status: session.snapshot.tests.every(({ passed }) => passed) ? "succeeded" : "failed",
 		result: session.snapshot.tests.map(({ title, passed }) => `${passed ? "PASS" : "FAIL"} ${title}`).join("\n") },
 ]

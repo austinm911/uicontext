@@ -9,13 +9,15 @@ import { agentPage, renderHtml, run } from "./kitHarness.ts"
 const done: SummaryProps = {
 	id: "discussion",
 	title: "Discussion summary",
-	status: "done",
+	status: "succeeded",
 	text: "Checkout fails for EU cards [1]. A fix is in review [2].",
 	sources: [
 		{ id: "c1", label: "1", title: "Ana's comment", href: "#c1" },
 		{ id: "c2", label: "2", title: "Ben's comment", href: "#c2" },
 	],
-	generatedAt: "Generated 5 minutes ago",
+	generatedAt: "2026-03-12T09:55:00Z",
+	now: "2026-03-12T10:00:00Z",
+	locale: "en-US",
 	openSourcesInApp: true,
 }
 
@@ -41,7 +43,7 @@ describe("K-SUMMARY", () => {
 			s.send(SummaryMessage.ClickedStop()).emitted(SummaryEvents.RequestedStop({ id: "discussion" }))
 			s.send(SummaryMessage.ClickedRegenerate())
 		})
-		await story({ ...done, canRegenerate: false }, (s) => {
+		await story({ ...done, can: ["stop"] }, (s) => {
 			s.send(SummaryMessage.ClickedRegenerate())
 		})
 	})
@@ -65,12 +67,14 @@ describe("K-SUMMARY", () => {
 		const refused = await renderHtml(Summary, { ...done, status: "refused", text: "", notice: "Summaries need a paid plan." })
 		expect(refused).toContain("Summaries need a paid plan.")
 		expect(refused).not.toContain("Regenerate")
+		expect(html).toContain("Generated 5 minutes ago")
+		expect(html).toContain('datetime="2026-03-12T09:55:00Z"')
 		const long = await renderHtml(Summary, { ...done, collapseAfter: 10 })
 		expect(long).toContain('aria-expanded="false"')
 	})
 
 	it("keeps showing a run that cannot be cancelled without rendering Stop", async () => {
-		const html = await renderHtml(Summary, { ...done, status: "streaming", canStop: false })
+		const html = await renderHtml(Summary, { ...done, status: "streaming", can: ["regenerate"] })
 		expect(html).toContain("Checkout fails for EU cards")
 		expect(html).toContain('aria-busy="true"')
 		expect(html).not.toContain("Stop")
@@ -80,11 +84,11 @@ describe("K-SUMMARY", () => {
 const PageMessage = UiSchema.TaggedEnum({ Requested: {}, Stopped: {} })
 const Page = Html.component({
 	name: "Page",
-	props: Schema.Struct({ canStop: Schema.optional(Schema.Boolean) }),
+	props: Schema.Struct({ can: Schema.optional(Schema.Array(Schema.Literals(["regenerate", "stop"]))) }),
 	model: Schema.Struct({ status: SummaryStatus }),
 	message: PageMessage,
 }).make({
-	init: () => ({ status: "done" as const }),
+	init: () => ({ status: "succeeded" as const }),
 	update: {
 		Requested: ($) => $.evolve({ status: "streaming" }),
 		Stopped: ($) => $.evolve({ status: "stopped" }),
@@ -111,7 +115,7 @@ describe("K-SUMMARY's agent contract", () => {
 				const snapshot = yield* page.snapshot()
 				expect(snapshot.components[0]).toMatchObject({
 					id: "summary:discussion",
-					state: { status: "done", sources: [{ label: "1", title: "Ana's comment" }, { label: "2" }] },
+					state: { status: "succeeded", sources: [{ label: "1", title: "Ana's comment" }, { label: "2" }] },
 					actions: [{ name: "ClickedRegenerate" }],
 				})
 				const again = yield* page.act({ id: "summary:discussion", action: "ClickedRegenerate", input: {} })
@@ -127,7 +131,7 @@ describe("K-SUMMARY's agent contract", () => {
 	it("rejects agent Stop when the app cannot cancel the run", () =>
 		run(
 			Effect.gen(function* () {
-				const page = yield* agentPage(Page, { canStop: false }, ["Summary.*"])
+				const page = yield* agentPage(Page, { can: ["regenerate"] }, ["Summary.*"])
 				yield* page.act({ id: "summary:discussion", action: "ClickedRegenerate", input: {} })
 				const stopped = yield* page.act({ id: "summary:discussion", action: "ClickedStop", input: {} })
 				expect(stopped.results[0].error).toBeDefined()

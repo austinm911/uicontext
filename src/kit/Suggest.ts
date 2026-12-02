@@ -3,6 +3,7 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
+import { Can } from "../domain/Permission.ts"
 import { buttonStyle } from "../Button.ts"
 import { Glyph, GlyphView } from "../Glyph.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
@@ -60,8 +61,8 @@ export const SuggestProps = Schema.Struct({
 	reasonLoading: Schema.optional(Schema.Boolean),
 	/** what made it: "Triage Intelligence" */
 	source: Schema.optional(Schema.String),
-	/** false hides accept (a viewer, or the agent that made it) */
-	canAccept: Schema.optional(Schema.Boolean),
+	/** "accept" shows Accept; leave it out of the list for a viewer, or the agent that made it. Allowed when left out. */
+	can: Schema.optional(Can(["accept"])),
 	acceptLabel: Schema.optional(Schema.String),
 	dismissLabel: Schema.optional(Schema.String),
 	/** an undone suggestion may be applied again: the button's label ("Apply again"); it asks with `RequestedAccept` */
@@ -102,7 +103,7 @@ export const SuggestEvents = UiSchema.TaggedEnum({
 
 const values = (props: SuggestProps) => [props.value, ...(props.alternatives ?? [])]
 const acceptable = (props: SuggestProps) =>
-	props.canAccept !== false && (props.status === "pending" || (props.status === "undone" && props.reapply !== undefined))
+	(props.can === undefined || props.can.includes("accept")) && (props.status === "pending" || (props.status === "undone" && props.reapply !== undefined))
 
 /** Accepting and dismissing dispose of the suggestion for good, so both name what they apply to. */
 const SuggestAgent = Agent.contract({

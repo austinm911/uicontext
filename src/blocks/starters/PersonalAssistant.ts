@@ -94,11 +94,11 @@ export const PersonalAssistantApp = Html.component({
 				if ($.model.replying || text === "") return $.model
 				const turn = $.model.turn + 1
 				return $.evolve({ turn, replying: true, messages: (messages) => [...messages, {
-					id: `person-${turn}`, author: person, at: "Just now", text,
+					id: `person-${turn}`, actor: person, at: new Date().toISOString(), body: text,
 				}] }).run(ReplyToAssistant.make({ turn, text, agenda: $.model.agenda, tasks: $.model.tasks }))
 			}
 			case "Replied": return !$.model.replying || message.turn !== $.model.turn ? $.model : $.evolve({ replying: false,
-				messages: (messages) => [...messages, { id: `assistant-${message.turn}`, author: assistant, at: "Just now", text: message.text }],
+				messages: (messages) => [...messages, { id: `assistant-${message.turn}`, actor: assistant, at: new Date().toISOString(), body: message.text }],
 			})
 			case "AnswerRequested": {
 				const { id, digest, choice } = message
@@ -113,7 +113,7 @@ export const PersonalAssistantApp = Html.component({
 				if (answer?.id !== id || answer.digest !== digest || answer.choice !== choice) return $.model
 				if (error !== null) return $.evolve({ answering: null, error })
 				return $.evolve({ answering: null,
-					decisions: (decisions) => ({ ...decisions, [id]: { _tag: "Answered", choice, by: person.name, at: "Just now" } }),
+					decisions: (decisions) => ({ ...decisions, [id]: { _tag: "Answered", choice, actor: person, at: new Date().toISOString() } }),
 					agenda: (agenda) => id === "prep-time" && choice === "approve"
 						? agenda.map((event) => event.id === "prep" ? { ...event, time: "10:30 AM" } : event) : agenda,
 				})
@@ -135,8 +135,8 @@ export const PersonalAssistantApp = Html.component({
 		const count = proposals.filter(({ id }) => model.decisions[id] === undefined).length
 		const outstanding = model.tasks.filter(({ done }) => !done).length
 		const action = (proposal: typeof proposals[number]) => Approval(h, {
-			key: proposal.id, props: { ...proposal, requester: assistant, state: model.decisions[proposal.id] ?? pending,
-				canAnswer: model.answering === null, whoMayAnswer: model.answering?.id === proposal.id ? "Recording your decision…" : undefined },
+			key: proposal.id, props: { ...proposal, actor: assistant, state: model.decisions[proposal.id] ?? pending,
+				can: model.answering === null ? ["answer"] : [], whoMayAnswer: model.answering?.id === proposal.id ? "Recording your decision…" : undefined },
 			onEmit: ({ choice }) => Message.AnswerRequested({ id: proposal.id, digest: proposal.digest, choice }),
 		})
 		const chat = model.view === "Today" || model.view === "Conversation"
@@ -159,11 +159,11 @@ export const PersonalAssistantApp = Html.component({
 								key: "assistant-viewport", props: { label: "Conversation history", maxHeight: 440 },
 								slots: { content: ThreadViewWithBodies(h, {
 									key: "assistant-thread", props: { messages: model.messages, label: "Assistant conversation", me: person.id,
-										pendingAuthor: model.replying ? assistant : undefined },
+										pendingActor: model.replying ? assistant : undefined },
 									onEmit: () => undefined,
 									slots: { pending: model.replying ? Stream(h, { status: "waiting", text: "", waitingLabel: "Preparing a reply…" }) : undefined },
 									renderBody: (message) => message.id === brief.id ? Summary(h, { key: brief.id, props: {
-										...brief, status: "done", sources: [], canRegenerate: false, canStop: false,
+										...brief, status: "succeeded", sources: [], can: [],
 									} }) : undefined,
 								}) },
 							}),

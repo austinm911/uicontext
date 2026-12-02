@@ -23,6 +23,9 @@ export const AgentWorkspace = Html.component({
 		me: Schema.String,
 		busy: Schema.optional(Schema.Boolean),
 		approval: Schema.optional(Approval.props),
+		/** formats the messages' ISO times; the reader's own when left out */
+		locale: Schema.optional(Schema.String),
+		timeZone: Schema.optional(Schema.String),
 	}),
 	model: Schema.Struct({}),
 	message: AgentWorkspaceEvents,
@@ -31,12 +34,12 @@ export const AgentWorkspace = Html.component({
 	init: () => ({}),
 	update: ($, event) => $.emit(event),
 	view: (h) => {
-		const { workspace: name, title, messages, me, busy, approval } = h.props
+		const { workspace: name, title, messages, me, busy, approval, locale, timeZone } = h.props
 		return WorkspaceFrame(h, name, title, h.div.attrs(approval === undefined ? {} : sx(workspace.columns, workspace.mainWide)).children(
 			h.div.attrs(sx(workspace.pane)).children(
 				messages.length === 0 ? h.p.attrs(sx(workspace.muted)).children("Start a conversation with your assistant.") :
 					ThreadView(h, {
-						props: { messages, me, label: "Conversation" },
+						props: { messages, me, label: "Conversation", locale, timeZone },
 						onEmit: { RequestedAction: ({ message, action }) => AgentWorkspaceEvents.RequestedMessageAction({ message, action }) },
 					}),
 				Composer(h, {

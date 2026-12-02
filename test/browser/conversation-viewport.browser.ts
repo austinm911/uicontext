@@ -3,6 +3,7 @@ import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
+import type { Actor } from "../../src/domain/Actor.ts"
 import { Composer } from "../../src/kit/Composer.ts"
 import { ConversationViewport } from "../../src/kit/ConversationViewport.ts"
 import { Stream } from "../../src/kit/Stream.ts"
@@ -12,7 +13,7 @@ import { scheme } from "../../src/themes.stylex.ts"
 import { mount, until } from "./harness.ts"
 
 const Message = UiSchema.TaggedEnum({ Grew: {}, Sent: { text: Schema.String } })
-const assistant = { id: "agent", name: "Assistant", agent: true }
+const assistant: Actor = { id: "agent", name: "Assistant", kind: "agent" }
 
 const Host = Html.component({
 	name: "ConversationViewportHost",
@@ -34,8 +35,8 @@ const Host = Html.component({
 			props: { label: "Conversation history", maxHeight: 240 },
 			slots: { content: Thread(h, {
 				label: "Messages",
-				messages: model.messages.map((text, index) => ({ id: String(index), author: assistant, at: "Now", text })),
-				pending: { author: assistant, children: [Stream(h, {
+				messages: model.messages.map((text, index) => ({ id: String(index), actor: assistant, at: "2026-03-12T09:00:00", body: text })),
+				pending: { actor: assistant, children: [Stream(h, {
 					status: "streaming",
 					text: Array.from({ length: model.lines }, (_, index) => `Streaming line ${index + 1}`).join("\n\n"),
 				})] },

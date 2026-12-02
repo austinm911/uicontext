@@ -40,11 +40,11 @@ export const SummarySection = Html.component({
 	model: Schema.Struct({ status: SummaryStatus }),
 	message: Message,
 }).make({
-	init: () => ({ status: "done" as const }),
+	init: () => ({ status: "succeeded" as const }),
 	update: {
 		Requested: ($) => $.evolve({ status: "streaming" }),
 		Stopped: ($) => $.evolve({ status: "stopped" }),
-		Done: ($) => $.evolve({ status: "done" }),
+		Done: ($) => $.evolve({ status: "succeeded" }),
 	},
 	view: (h, model) =>
 		Section(h, {
@@ -61,9 +61,10 @@ export const SummarySection = Html.component({
 							status: model.status,
 							text: model.status === "streaming" ? text.slice(0, 90) : text,
 							sources,
-							stale: model.status === "done",
+							stale: model.status === "succeeded",
 							staleReason: "Two comments since it was written",
-							generatedAt: "Generated 2 hours ago",
+							generatedAt: "2026-03-12T07:00:00Z",
+							now: "2026-03-12T09:00:00Z",
 							usage: "Uses 1 credit",
 						},
 						onEmit: {

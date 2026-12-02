@@ -32,16 +32,16 @@ const Page = Html.component({
 					title: "Email finance",
 					fields: [{ label: "To", value: "finance@example.com" }],
 					digest: "email:finance:7f3a",
-					requester: { id: "a1", name: "Scout", agent: true },
+					actor: { id: "a1", name: "Scout", kind: "agent" },
 					choices: [
 						{ id: "deny", label: "Deny" },
 						{ id: "allow", label: "Allow", primary: true },
 					],
-					canAnswer: h.props.canAnswer,
+					can: h.props.canAnswer ? ["answer"] : [],
 					state:
 						model.chosen === null
 							? { _tag: "Pending" }
-							: { _tag: "Answered", choice: model.chosen, by: "Ada", at: "now" },
+							: { _tag: "Answered", choice: model.chosen, actor: { id: "u1", name: "Ada", kind: "person" }, at: "2026-03-12T10:30:00Z" },
 				},
 				onEmit: { Chose: ({ choice }) => PageMessage.Chose({ choice }) },
 			}),
@@ -80,8 +80,11 @@ describe("Approval's answered footer", () => {
 	it.each([
 		{ at: "", footer: "Allow · Ada" },
 		{ at: "  ", footer: "Allow · Ada" },
-		{ at: "10:30 AM", footer: "Allow · Ada · 10:30 AM" },
-	])("renders the outcome for timestamp '$at'", ({ at, footer }) =>
+		{
+			at: "2026-03-12T10:30:00Z",
+			footer: `Allow · Ada · ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date("2026-03-12T10:30:00Z"))}`,
+		},
+	])("renders the outcome for timestamp '$at' in the reader's locale and time zone", ({ at, footer }) =>
 		Effect.runPromise(
 			Effect.gen(function* () {
 				const { html } = yield* HtmlServer.renderToHtml(Approval, {
@@ -89,12 +92,15 @@ describe("Approval's answered footer", () => {
 					title: "Email finance",
 					fields: [],
 					digest: "email:finance:7f3a",
-					requester: { id: "a1", name: "Scout" },
+					actor: { id: "a1", name: "Scout", kind: "agent" },
 					choices: [{ id: "allow", label: "Allow" }],
-					canAnswer: false,
-					state: { _tag: "Answered", choice: "allow", by: "Ada", at },
+					can: [],
+					state: { _tag: "Answered", choice: "allow", actor: { id: "u1", name: "Ada", kind: "person" }, at },
+					locale: "en-US",
+					timeZone: "UTC",
 				})
 				expect(html).toContain(`>${footer}</span>`)
+				if (at.trim() !== "") expect(footer).toContain("Mar 12, 2026")
 			}),
 		),
 	)

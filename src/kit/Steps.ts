@@ -1,5 +1,6 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import type { RunStatus } from "../domain/Run.ts"
 import { Ring } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
@@ -13,7 +14,8 @@ export interface Step {
 	readonly id: string
 	/** what ran, in words: "Searched Gmail", "Ran tests" */
 	readonly title: string
-	readonly status: "running" | "done" | "failed" | "waiting"
+	/** the domain's run status: a step is one execution */
+	readonly status: RunStatus
 	/** the call's input and result, already formatted (often JSON) */
 	readonly input?: string
 	readonly result?: string
@@ -24,6 +26,8 @@ export interface Step {
 export interface ChecklistItem {
 	readonly id: string
 	readonly label: string
+	// A plan item is work to do, not an execution: it has no queue, no failure and no refusal, only
+	// whether it has been started and finished. So it keeps its own words, not RunStatus.
 	readonly status: "not-started" | "in-progress" | "done"
 }
 
@@ -99,14 +103,18 @@ const styles = stylex.create({
 	done: { color: color.muted, textDecorationLine: "line-through", textDecorationColor: color.faint },
 })
 
-const stepRing = (status: Step["status"]) =>
-	status === "done"
-		? ({ _tag: "Ring", color: color.success, progress: 1, mark: "check", label: "Done" } as const)
-		: status === "failed"
-			? ({ _tag: "Ring", color: color.danger, progress: 1, mark: "cross", label: "Failed" } as const)
-			: status === "waiting"
-				? ({ _tag: "Ring", color: color.warning, progress: 0, label: "Waiting on a person" } as const)
-				: ({ _tag: "Ring", color: color.info, progress: 0.5, label: "Running" } as const)
+const stepRings = {
+	succeeded: { _tag: "Ring", color: color.success, progress: 1, mark: "check", label: "Done" },
+	failed: { _tag: "Ring", color: color.danger, progress: 1, mark: "cross", label: "Failed" },
+	waiting: { _tag: "Ring", color: color.warning, progress: 0, label: "Waiting on a person" },
+	running: { _tag: "Ring", color: color.info, progress: 0.5, label: "Running" },
+	queued: { _tag: "Ring", color: color.faint, progress: 0, label: "Queued" },
+	stopped: { _tag: "Ring", color: color.faint, progress: 1, label: "Stopped" },
+	skipped: { _tag: "Ring", color: color.faint, progress: 0, dashed: true, label: "Skipped" },
+	refused: { _tag: "Ring", color: color.warning, progress: 1, mark: "cross", label: "Refused" },
+} as const satisfies { readonly [S in RunStatus]: Parameters<typeof Ring>[1] }
+
+const stepRing = (status: RunStatus) => stepRings[status]
 
 export const Steps = <M>(h: Html.H<M>, options: { readonly steps: ReadonlyArray<Step>; readonly label?: string }) =>
 	h.ol

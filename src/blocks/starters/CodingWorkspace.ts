@@ -37,7 +37,7 @@ export class StartCodingSession extends Command.Service<StartCodingSession>()("C
 		Message.SessionStarted({ request, session: {
 			id: `session-${request}`, title: task.split("\n")[0] ?? task, repo, branch: `work/session-${request}`,
 			revision: 0, state: "queued", snapshot: { files: [], tests: [], terminal: [] },
-			messages: [{ id: "task", author: owner, at: "Just now", text: task }],
+			messages: [{ id: "task", actor: owner, at: new Date().toISOString(), body: task }],
 		} }),
 	)))
 }
@@ -131,7 +131,7 @@ export const CodingWorkspaceApp = Html.component({
 			}
 			case "SessionRefused": return $.model.starting === message.request ? $.evolve({ starting: null, startError: message.reason }) : $.model
 			case "Noted": return $.evolve({ sessions: (sessions) => sessions.map((row) => row.id === $.model.active
-				? { ...row, messages: [...row.messages, { id: `note-${row.messages.length}`, author: owner, at: "Just now", text: message.text }] } : row) })
+				? { ...row, messages: [...row.messages, { id: `note-${row.messages.length}`, actor: owner, at: new Date().toISOString(), body: message.text }] } : row) })
 			case "RequestedFix": return active?.state === "review" && failing(active) > 0 ? start(active, "fix") : $.model
 			case "AskedToApprove": return active?.state === "review" && failing(active) === 0
 				? $.evolve({ approval: { id: active.id, revision: active.revision } }) : $.model
@@ -150,8 +150,8 @@ export const CodingWorkspaceApp = Html.component({
 						if (result._tag === "Approved") return { ...row, state: "approved" }
 						if (result._tag === "Refused") return { ...row, state: "review" }
 						return { ...row, snapshot: result.snapshot, state: "review", revision: row.revision + 1,
-							messages: [...row.messages, { id: `fix-${revision}`, author: engineer, at: "Just now",
-								text: "The revised patch is ready. Review the updated files and test results." }] }
+							messages: [...row.messages, { id: `fix-${revision}`, actor: engineer, at: new Date().toISOString(),
+								body: "The revised patch is ready. Review the updated files and test results." }] }
 					}),
 					errors: (errors) => ({ ...errors, [id]: result._tag === "Refused" ? result.reason : "" }),
 				})
