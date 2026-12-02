@@ -107,8 +107,9 @@ const push = (route: TeamChatRoute) => Router.push(TeamChatRoute, route).pipe(Co
 const phone = "@container (max-width: 700px)"
 
 const styles = stylex.create({
+	// the frame is the container the layout measures: one screen at a time when it is narrow
+	frame: { containerType: "inline-size", blockSize: "100%", minBlockSize: 0 },
 	root: {
-		containerType: "inline-size",
 		display: "grid",
 		gridTemplateColumns: { default: "64px 264px minmax(0, 1fr)", [phone]: "minmax(0, 1fr)" },
 		gridTemplateRows: { default: "minmax(0, 1fr)", [phone]: "minmax(0, 1fr) auto" },
@@ -308,7 +309,7 @@ export const TeamChatNoDeps = Html.component({
 			Avatar(h, { id: me.id, name: me.name }, 32),
 			PresenceDot(h, me.presence, styles.meDot),
 		)
-		return h.div.attrs(sx(styles.root)).onMount(FollowLinks()).children(
+		return h.div.attrs(sx(styles.frame)).onMount(FollowLinks()).children(h.div.attrs(sx(styles.root)).children(
 			h.div.attrs(sx(styles.rail)).children(WorkspaceRail(h, {
 				label: workspace?.name ?? "Workspace",
 				workspaces: [{ id: "northwind", name: workspace?.name ?? "Northwind Labs", href: homeHref, mark: "NL" }],
@@ -361,7 +362,7 @@ export const TeamChatNoDeps = Html.component({
 					Closed: () => undefined,
 				},
 			}),
-		)
+		))
 	},
 })
 

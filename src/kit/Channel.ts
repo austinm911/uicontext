@@ -813,22 +813,27 @@ const LongPress = Mount.makeStream("Channel.LongPress", { args: {} }, (node: HTM
 						fired = true
 						timer = undefined
 						navigator.vibrate?.(8)
-						Queue.offerUnsafe(queue, true)
 					}, LONG_PRESS_MS)
 				}
 				const move = (event: PointerEvent) => {
 					if (start === null) return
 					if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > LONG_PRESS_SLOP) cancel()
 				}
+				// the click a long press ends with is swallowed, once
 				const swallow = (event: Event) => {
 					if (!fired) return
+					fired = false
 					event.preventDefault()
 					event.stopPropagation()
 				}
 				const contextmenu = (event: Event) => {
 					if (timer !== undefined || fired) event.preventDefault()
 				}
-				const up = () => cancel()
+				// the sheet opens as the finger lifts: opened while it was down, the lift would light-dismiss it
+				const up = () => {
+					if (fired && timer === undefined && start !== null) Queue.offerUnsafe(queue, true)
+					cancel()
+				}
 				node.addEventListener("pointerdown", down)
 				node.addEventListener("pointermove", move)
 				node.addEventListener("pointerup", up)

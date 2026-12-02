@@ -229,6 +229,8 @@ const styles = stylex.create({
 	timeline: { display: "grid", gridTemplateRows: "minmax(0, 1fr) auto", flexGrow: 1, minWidth: 0, minHeight: 0 },
 	// on a phone an open thread is the whole screen
 	hiddenNarrow: { display: { default: "grid", "@container (max-width: 640px)": "none" } },
+	header: { display: "block", flexShrink: 0 },
+	headerHiddenNarrow: { display: { default: "block", "@container (max-width: 640px)": "none" } },
 	composer: { paddingTop: space.xs, paddingBottom: { default: space.lg, "@container (max-width: 640px)": `max(${space.md}, env(safe-area-inset-bottom))` }, paddingInline: { default: space.lg, "@container (max-width: 640px)": space.sm } },
 	readOnly: { margin: 0, paddingBlock: space.lg, paddingInline: space.xl, textAlign: "center", fontSize: font.sm, color: color.muted, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
 	error: { margin: 0, paddingInline: space.lg, paddingBlockEnd: space.xs, color: color.danger, fontSize: font.sm },
@@ -489,6 +491,8 @@ export const ConversationPageNoDeps = Html.component({
 		const readOnly = conversation?.readOnly === true
 		const typing = model.typing === null ? [] : [model.typing]
 		return h.div.attrs(sx(styles.page)).children(
+			// on a phone an open thread is a screen of its own, without the conversation's header
+			h.div.attrs(sx(styles.header, props.thread !== null && styles.headerHiddenNarrow)).children(
 			ChannelHeader(h, {
 				props: {
 					name: conversation?.name ?? props.id,
@@ -514,7 +518,7 @@ export const ConversationPageNoDeps = Html.component({
 					RequestedMute: ({ muted }) => ConversationPageMessage.RequestedMuteHeader({ muted }),
 					RequestedCopyLink: () => undefined,
 				},
-			}),
+			})),
 			detail === undefined
 				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: `Loading ${label}`, shape: "rows", count: 6 }))
 				: model.tab === "files"
