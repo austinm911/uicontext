@@ -3,7 +3,8 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Board } from "../../../src/kit/Board.ts"
-import { Item, Outcome, Value } from "../../../src/kit/Property.ts"
+import { Outcome } from "../../../src/domain/Outcome.ts"
+import { Item, Value } from "../../../src/kit/Property.ts"
 import { sx } from "../../../src/Sx.ts"
 import { issueFields, issues } from "./data.ts"
 
@@ -23,11 +24,11 @@ export const IssueBoard = Html.component({
 	init: () => ({ items: issues, outcomes: [] }),
 	update: {
 		// A move is an edit of the column's field. Apply it, then answer the request: a real app
-		// saves first and answers with `refused: "…"` when the server says no.
+		// saves first and answers with a `Refused` outcome when the server says no.
 		RequestedEditIssue: ($, { request, item, key, value }) =>
 			$.evolve({
 				items: (items) => items.map((i) => (i.id === item ? { ...i, values: { ...i.values, [key]: value } } : i)),
-				outcomes: (outcomes) => [...outcomes.slice(-10), { request, refused: null }],
+				outcomes: (outcomes) => [...outcomes.slice(-10), { _tag: "Accepted", request }],
 			}),
 	},
 	view: (h, { items, outcomes }) =>

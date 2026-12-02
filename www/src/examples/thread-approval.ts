@@ -2,20 +2,21 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
+import type { Actor } from "../../../src/domain/Actor.ts"
 import { Approval } from "../../../src/kit/Approval.ts"
-import { ThreadViewWithBodies } from "../../../src/kit/Thread.ts"
+import { type ThreadMessage, ThreadViewWithBodies } from "../../../src/kit/Thread.ts"
 import { sx } from "../../../src/Sx.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "min(100%, 36rem)" },
 })
 
-const ada = { id: "ada", name: "Ada Lovelace" }
-const scout = { id: "scout", name: "Scout", agent: true }
-const messages = [
-	{ id: "m1", author: ada, at: "9:41 AM", text: "Email the conference receipt to finance so they can expense it." },
-	{ id: "m2", author: scout, at: "9:42 AM", onBehalfOf: "Ada", text: "Found it in your inbox: the 2-day pass, **$749**. Here's the email I'll send." },
-	{ id: "m3", author: scout, at: "9:42 AM", onBehalfOf: "Ada", text: "" },
+const ada: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }
+const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
+const messages: ReadonlyArray<ThreadMessage> = [
+	{ id: "m1", actor: ada, at: "2026-12-01T09:41:00Z", body: "Email the conference receipt to finance so they can expense it." },
+	{ id: "m2", actor: scout, onBehalfOf: ada, at: "2026-12-01T09:42:00Z", body: "Found it in your inbox: the 2-day pass, **$749**. Here's the email I'll send." },
+	{ id: "m3", actor: scout, onBehalfOf: ada, at: "2026-12-01T09:42:00Z", body: "" },
 ]
 
 const Message = UiSchema.TaggedEnum({ ChoseSend: { choice: Schema.String } })
@@ -30,7 +31,7 @@ export const ThreadWithApproval = Html.component({
 	view: (h, { choice }) =>
 		h.div.attrs(sx(styles.frame)).children(
 			ThreadViewWithBodies(h, {
-				props: { label: "Expenses", me: ada.id, messages },
+				props: { label: "Expenses", me: ada.id, messages, timeZone: "UTC" },
 				onEmit: { RequestedAction: () => undefined },
 				// the agent's last message is an approval; the others render their text
 				renderBody: (message) =>
@@ -44,13 +45,14 @@ export const ThreadWithApproval = Html.component({
 								{ label: "Attachment", value: "receipt-2026.pdf" },
 							],
 							digest: "email:finance@example.com:7f3a",
-							requester: scout,
+							actor: scout,
 							choices: [
 								{ id: "not-now", label: "Not now" },
 								{ id: "send", label: "Send", primary: true },
 							],
-							canAnswer: true,
-							state: choice === null ? { _tag: "Pending" } : { _tag: "Answered", choice, by: "Ada", at: "just now" },
+							can: ["answer"],
+							timeZone: "UTC",
+							state: choice === null ? { _tag: "Pending" } : { _tag: "Answered", choice, actor: ada, at: "2026-12-01T09:43:00Z" },
 						},
 						onEmit: { Chose: ({ choice }) => Message.ChoseSend({ choice }) },
 					}),

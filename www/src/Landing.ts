@@ -34,6 +34,21 @@ const commands: ReadonlyArray<CommandItem> = [
 	{ id: "inbox", label: "Go to inbox", group: "Navigation", shortcut: ["G", "I"] },
 ]
 
+type PaletteRow = { readonly label: string; readonly keys: ReadonlyArray<string>; readonly hint?: string; readonly active?: boolean }
+const palette: ReadonlyArray<{ readonly group: string; readonly rows: ReadonlyArray<PaletteRow> }> = [
+	{
+		group: "Issue",
+		rows: [
+			{ label: "Assign to…", keys: ["A"], hint: "Ada Lovelace", active: true },
+			{ label: "Change status…", keys: ["S"], hint: "In Progress" },
+		],
+	},
+	{
+		group: "Agent",
+		rows: [{ label: "Ask Scout to draft a fix", keys: ["⌘", "↵"] }],
+	},
+]
+
 const templates = Object.entries(starters).map(([slug, starter]) => ({ slug, ...starter }))
 const kinds = [
 	["Issue trackers", "Lists, boards, triage by keyboard"],
@@ -92,15 +107,29 @@ export const Landing = Html.component({
 					label: "Command menu",
 					href: componentHref("command-menu"),
 					children: [h.div.attr("class", "bento-commands").children(
-						CommandMenu(h, {
-							props: { commands, shortcut: false, trigger: "Search or run a command", context: "ENG-142", label: "Issue commands", agentId: "landing-commands" },
-							onEmit: { RequestedCommand: ({ id }) => Message.RanCommand({ id }), Searched: () => undefined, Opened: () => undefined, Closed: () => undefined },
-						}),
-						h.ul.attrs({ class: "bento-keys", "aria-hidden": "true" }).children(
-							([["Change status", ["S"]], ["Assign to…", ["A"]], ["Go to inbox", ["G", "I"]], ["Copy issue link", ["⌘", "⇧", "C"]]] as const).map(([label, keys]) =>
-								h.li.key(label).children(h.span.children(label), h.span.children(keys.map((key) => h.kbd.key(key).children(key))))),
+						// the palette as it looks open; the button below opens the real one
+						h.div.attrs({ class: "palette", "aria-hidden": "true" }).children(
+							h.div.attr("class", "palette-search").children(
+								h.span.attr("class", "palette-chip").children("ENG-142"),
+								h.span.attr("class", "palette-query").children("as", h.span.attr("class", "palette-caret")),
+							),
+							palette.map(({ group, rows }) => h.div.key(group).attr("class", "palette-group").children(
+								h.div.attr("class", "palette-label").children(group),
+								rows.map(({ label, keys, hint, active }) => h.div.key(label).attr("class", active === true ? "palette-row palette-row--active" : "palette-row").children(
+									h.span.children(label),
+									hint === undefined ? null : h.span.attr("class", "palette-hint").children(hint),
+									h.span.attr("class", "palette-keys").children(keys.map((key) => h.kbd.key(key).children(key))),
+								)),
+							)),
+							h.div.attr("class", "palette-foot").children(h.span.children("↑↓ to move"), h.span.children("↵ to run"), h.span.children("esc to close")),
 						),
-						h.p.attrs({ class: "bento-note", role: "status" }).children(ran === null ? "Nested pages, shortcuts, and reasons for what can’t run." : `Ran “${ran}”.`),
+						h.div.attr("class", "bento-try").children(
+							CommandMenu(h, {
+								props: { commands, shortcut: false, trigger: "Try it", context: "ENG-142", label: "Issue commands", agentId: "landing-commands" },
+								onEmit: { RequestedCommand: ({ id }) => Message.RanCommand({ id }), Searched: () => undefined, Opened: () => undefined, Closed: () => undefined },
+							}),
+							h.p.attrs({ class: "bento-note", role: "status" }).children(ran === null ? "Nested pages, shortcuts, and reasons for what can’t run." : `Ran “${ran}”.`),
+						),
 					)],
 				}),
 				Tile(h, { area: "composer", label: "Composer", href: componentHref("composer"), children: [AskAgent(h, {})] }),
@@ -134,7 +163,7 @@ export const Landing = Html.component({
 									width: "864",
 									height: "486",
 									decoding: "async",
-									loading: index < 2 ? "eager" : "lazy",
+									loading: "eager",
 								}))),
 							h.div.attr("class", "template-body").children(
 								h.h3.children(template.title),

@@ -2,7 +2,8 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Item, Outcome, Sort, Value } from "../../../src/kit/Property.ts"
+import { Outcome } from "../../../src/domain/Outcome.ts"
+import { Item, Sort, Value } from "../../../src/kit/Property.ts"
 import { Table } from "../../../src/kit/Table.ts"
 import { sx } from "../../../src/Sx.ts"
 import { issueFields, issues } from "./data.ts"
@@ -26,12 +27,12 @@ export const IssueGrid = Html.component({
 		RequestedEditIssue: ($, { request, item, key, value }) => {
 			// the app's rules decide; this one refuses a negative estimate
 			if (key === "estimate" && typeof value === "number" && value < 0) {
-				return $.evolve({ outcomes: (o) => [...o.slice(-10), { request, refused: "An estimate can't be negative." }] })
+				return $.evolve({ outcomes: (o) => [...o.slice(-10), { _tag: "Refused", request, reason: "An estimate can't be negative." }] })
 			}
 			return $.evolve({
 				items: (items) =>
 					items.map((i) => (i.id !== item ? i : key === "title" ? { ...i, title: String(value) } : { ...i, values: { ...i.values, [key]: value } })),
-				outcomes: (o) => [...o.slice(-10), { request, refused: null }],
+				outcomes: (o) => [...o.slice(-10), { _tag: "Accepted", request }],
 			})
 		},
 		RequestedSortIssues: ($, { sort }) => $.evolve({ sort }),

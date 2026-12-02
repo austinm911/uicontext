@@ -202,8 +202,8 @@
     {
       "name": "status",
       "type": "registry:item",
-      "title": "Badge",
-      "description": "Status badges, tags and inline notices.",
+      "title": "Status",
+      "description": "Status badges, tags and inline notices for runs and records.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
         "@stylexjs/stylex@0.19.2",

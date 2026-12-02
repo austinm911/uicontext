@@ -3,7 +3,8 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Detail } from "../../../src/kit/Detail.ts"
-import { Item, Outcome, Value } from "../../../src/kit/Property.ts"
+import { Outcome } from "../../../src/domain/Outcome.ts"
+import { Item, Value } from "../../../src/kit/Property.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color } from "../../../src/tokens.stylex.ts"
 import { issueFields, issues } from "./data.ts"
@@ -27,7 +28,7 @@ export const IssueDetail = Html.component({
 		RequestedEditIssue: ($, { request, key, value }) =>
 			$.evolve({
 				item: (item) => (key === "title" ? { ...item, title: String(value) } : { ...item, values: { ...item.values, [key]: value } }),
-				outcomes: (o) => [...o.slice(-10), { request, refused: null }],
+				outcomes: (o) => [...o.slice(-10), { _tag: "Accepted", request }],
 			}),
 	},
 	view: (h, { item, outcomes }) =>

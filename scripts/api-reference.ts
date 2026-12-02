@@ -231,6 +231,16 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 		statement.type === "ExportNamedDeclaration" && statement.declaration?.type === "VariableDeclaration"
 			? statement.declaration.declarations.flatMap((d) => (d.id.type === "Identifier" ? [d.id.name] : []))
 			: []))
+	// `export const Menu = Html.component({ name: "MenuButton", … }).make(…)`: documented as `Menu`
+	const bindings = new Map<T.Node, string>()
+	for (const statement of ast.program.body) {
+		if (statement.type !== "ExportNamedDeclaration" || statement.declaration?.type !== "VariableDeclaration") continue
+		for (const d of statement.declaration.declarations) {
+			let init: T.Node | null | undefined = d.init
+			while (init?.type === "CallExpression" && init.callee.type === "MemberExpression" && init.callee.object.type === "CallExpression") init = init.callee.object
+			if (init != null && d.id.type === "Identifier") bindings.set(init, d.id.name)
+		}
+	}
 	const entries: Array<ApiEntry> = []
 	// components: `Html.component({ name: "Board", props: BoardProps, events: BoardEvents, slots: [...] })`
 	traverseFast(ast.program, (node) => {
@@ -247,17 +257,19 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 		})
 		const field = (key: string) => fields.find((p) => memberName(p.key) === key)?.value
 		const name = field("name")
-		if (name?.type !== "StringLiteral" || !exported.has(name.value)) return
+		if (name?.type !== "StringLiteral") return
+		const binding = bindings.get(node) ?? (exported.has(name.value) ? name.value : undefined)
+		if (binding === undefined) return
 		const props = objectArg(resolve(field("props")) as T.Node | undefined)
 		const events = objectArg(resolve(field("events")) as T.Node | undefined)
 		const slots = field("slots")
 		entries.push({
-			name: name.value,
+			name: binding,
 			kind: "component",
 			props: props === null ? [] : propsFrom(props, source),
 			events: events === null ? [] : eventsFrom(events, source),
 			slots: slots?.type === "ArrayExpression" ? slots.elements.flatMap((e) => (e?.type === "StringLiteral" ? [e.value] : [])) : [],
-			agent: agents.get(name.value) ?? [],
+			agent: agents.get(name.value) ?? agents.get(binding) ?? [],
 		})
 	})
 	// view functions: `export const Steps = <M>(h, options: { … }) => …`, or an `…Options` interface

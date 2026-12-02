@@ -14,7 +14,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		button: ["Button", "A button and a matching link in default, outline, ghost and destructive styles.", "registry/button.ts"],
 		"button-family": ["Toggle", "Buttons in every tone and emphasis, and a toggle that stays pressed.", "src/Button.ts"],
 		"form-controls": ["Input", "Text inputs, selects and textareas in a labeled field with a hint and an error.", "src/FormControls.ts"],
-		status: ["Badge", "Status badges, tags and inline notices.", "src/kit/Status.ts"],
+		status: ["Status", "Status badges, tags and inline notices for runs and records.", "src/kit/Status.ts"],
 		glyph: ["Glyphs", "Small marks for status, priority, color and people.", "src/Glyph.ts"],
 		callout: ["Alert", "A short message beside content: information, or something that went wrong.", "src/Callout.ts"],
 		states: ["Empty State", "What a view shows while loading, when empty, after a failure, or when access is refused.", "src/kit/States.ts"],

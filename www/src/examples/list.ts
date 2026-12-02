@@ -3,7 +3,8 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { List } from "../../../src/kit/List.ts"
-import { Item, Outcome, Value } from "../../../src/kit/Property.ts"
+import { Outcome } from "../../../src/domain/Outcome.ts"
+import { Item, Value } from "../../../src/kit/Property.ts"
 import { sx } from "../../../src/Sx.ts"
 import { issueFields, issues } from "./data.ts"
 
@@ -26,7 +27,7 @@ export const IssueList = Html.component({
 		RequestedEditIssue: ($, { request, item, key, value }) =>
 			$.evolve({
 				items: (items) => items.map((i) => (i.id === item ? { ...i, values: { ...i.values, [key]: value } } : i)),
-				outcomes: (outcomes) => [...outcomes.slice(-10), { request, refused: null }],
+				outcomes: (outcomes) => [...outcomes.slice(-10), { _tag: "Accepted", request }],
 			}),
 		RequestedIssueAction: ($, { action, items }) =>
 			action === "archive" ? $.evolve({ items: (all) => all.filter((i) => !items.includes(i.id)) }) : $.model,

@@ -2,6 +2,7 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
+import type { Actor } from "../../../src/domain/Actor.ts"
 import { Stream } from "../../../src/kit/Stream.ts"
 import { ThreadMessage, ThreadView } from "../../../src/kit/Thread.ts"
 import { sx } from "../../../src/Sx.ts"
@@ -10,8 +11,8 @@ const styles = stylex.create({
 	frame: { inlineSize: "min(100%, 36rem)" },
 })
 
-const ada = { id: "ada", name: "Ada Lovelace" }
-const scout = { id: "scout", name: "Scout", agent: true }
+const ada: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }
+const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
 
 const Message = UiSchema.TaggedEnum({
 	RequestedMessageAction: { message: Schema.String, action: Schema.String },
@@ -26,15 +27,15 @@ export const IssueThread = Html.component({
 	init: () => ({
 		replying: true,
 		messages: [
-			{ id: "m1", author: ada, at: "9:41 AM", text: "Why are sign-in links expiring before the email arrives?" },
+			{ id: "m1", actor: ada, at: "2026-12-01T09:41:00Z", body: "Why are sign-in links expiring before the email arrives?" },
 			{
 				id: "m2",
-				author: scout,
-				at: "9:42 AM",
-				onBehalfOf: "Ada",
-				text: "Links last **10 minutes**, but the mail queue has been taking up to 14. I checked the last 200 sends: 31 arrived after their link expired.",
+				actor: scout,
+				onBehalfOf: ada,
+				at: "2026-12-01T09:42:00Z",
+				body: "Links last **10 minutes**, but the mail queue has been taking up to 14. I checked the last 200 sends: 31 arrived after their link expired.",
 			},
-			{ id: "m3", author: ada, at: "9:44 AM", text: "Can you draft a fix that keeps links valid for 30 minutes?" },
+			{ id: "m3", actor: ada, at: "2026-12-01T09:44:00Z", body: "Can you draft a fix that keeps links valid for 30 minutes?" },
 		],
 	}),
 	update: {
@@ -49,14 +50,15 @@ export const IssueThread = Html.component({
 				props: {
 					label: "ENG-142 discussion",
 					me: ada.id,
+					timeZone: "UTC",
 					messages: messages.map((m) => ({
 						...m,
 						actions: [
 							{ id: "copy", label: "Copy", consequential: false },
-							...(m.author.id === ada.id ? [{ id: "delete", label: "Delete", tone: "danger" as const }] : []),
+							...(m.actor.id === ada.id ? [{ id: "delete", label: "Delete", tone: "danger" as const }] : []),
 						],
 					})),
-					pendingAuthor: replying ? scout : undefined,
+					pendingActor: replying ? scout : undefined,
 				},
 				onEmit: { RequestedAction: ({ message, action }) => Message.RequestedMessageAction({ message, action }) },
 				slots: {

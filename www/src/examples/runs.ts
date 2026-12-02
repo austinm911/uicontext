@@ -22,7 +22,7 @@ const runs: ReadonlyArray<RunSummary> = [
 		sideEffects: true,
 		can: ["replay", "replayFromStart", "delete"],
 	},
-	{ id: "run-40", title: "New lead to CRM", status: "running", trigger: "Webhook", requester: "Ada Lovelace", startedAt: "2026-11-29T15:10:00Z", can: ["stop"] },
+	{ id: "run-40", title: "New lead to CRM", status: "running", trigger: "Webhook", onBehalfOf: { id: "ada", name: "Ada Lovelace", kind: "person" }, startedAt: "2026-11-29T15:10:00Z", can: ["stop"] },
 	{ id: "run-39", title: "Weekly digest", status: "succeeded", trigger: "Schedule", startedAt: "2026-11-28T09:00:00Z", durationMs: 2100, cost: { value: 3, unit: "tasks" }, can: ["replay", "delete"] },
 	{ id: "run-38", title: "New lead to CRM", status: "skipped", reason: "Filtered: the lead has no email", trigger: "Webhook", startedAt: "2026-11-28T08:12:00Z", can: ["delete"] },
 ]
