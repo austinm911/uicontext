@@ -15,7 +15,7 @@ ten have one now.
 | Fourth try (429, `Retry-After: 300`) | said nothing useful | "Too many attempts. Try again in 5 minutes." (`rateLimitReason`) |
 | Email me a sign-in link | — | "Check your email" with Send again and Use a different email; the same words whether or not the account exists (`SendSignInLink`) |
 | Sign in with a passkey | — | WebAuthn against `GET`/`POST /api/auth/passkey`; no browser support, no passkey, cancel and timeout each say what to do (`SignInWithPasskey`) |
-| Show password | — | Show/Hide toggle beside the field, `aria-pressed` |
+| Show password | — | Show or Hide beside the field, outside its label |
 | `getByLabel("Password")` | the Show button made the label "PasswordShow" | the button sits outside the `<label>` (`for` / `id`) |
 | Busy button | "…" | "Signing in…" / "Sending…" |
 

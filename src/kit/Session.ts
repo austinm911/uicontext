@@ -635,7 +635,7 @@ export const AuthScreenNoDeps = Html.component({
 										.value(model.password)
 										.on("input", ({ value }) => AuthMessage.ChangedPassword({ password: Redacted.make(value) })),
 									h.button
-										.attrs({ type: "button", "aria-pressed": model.showPassword ? "true" : "false", "aria-label": "Show password", ...sx(styles.show) })
+										.attrs({ type: "button", "aria-controls": `auth-password-${props.arrival._tag}`, ...sx(styles.show) })
 										.on("click", AuthMessage.ToggledShowPassword())
 										.children(model.showPassword ? "Hide" : "Show"),
 								),
