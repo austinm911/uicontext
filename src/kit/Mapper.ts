@@ -589,7 +589,6 @@ const styles = stylex.create({
 	labelRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, minHeight: 28 },
 	labelText: { fontSize: font.sm, fontWeight: 500, color: color.fg },
 	required: { color: color.danger, marginInlineStart: space.xxs },
-	typeHint: { marginInlineStart: space.sm, fontSize: font.xs, fontWeight: 400, color: color.faint },
 	chosen: {
 		display: "grid",
 		gridTemplateColumns: "auto minmax(0, 1fr) auto",

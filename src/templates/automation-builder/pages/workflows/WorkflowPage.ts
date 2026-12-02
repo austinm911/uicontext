@@ -218,7 +218,6 @@ const styles = stylex.create({
 	},
 	inspectorHere: { display: "flex" },
 	back: { display: { default: "none", [split]: "block" } },
-	panelTitle: { color: color.muted, fontSize: font.sm, margin: 0, fontWeight: 500 },
 	assistant: {
 		display: { default: "flex", [split]: "none" }, flexDirection: "column", minWidth: 0, minHeight: 0,
 		borderInlineStartWidth: { default: 1, [split]: 0 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,

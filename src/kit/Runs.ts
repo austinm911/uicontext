@@ -244,7 +244,6 @@ const styles = stylex.create({
 	filterOn: { backgroundColor: { default: color.fg, ":hover": color.fg }, borderColor: color.fg, color: color.accentFg },
 	filterCount: { fontVariantNumeric: "tabular-nums", opacity: 0.75 },
 	more: { display: "flex", justifyContent: "center", paddingBlock: space.sm },
-	none: { margin: 0, paddingBlock: space.xl, textAlign: "center", fontSize: font.sm, color: color.muted },
 	problems: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	problem: {
 		display: "flex",
