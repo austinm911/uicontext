@@ -138,6 +138,29 @@ const entries = {
 		backend: { file: "services/Agents.ts", service: "Agents", sample: "services/seed.ts" },
 		remove: ["services/seed.ts, and Agents.sample in services/Agents.ts", "domain/screen.ts, which draws the sample screen (real frames arrive as image URLs)"],
 	},
+	"design-tool": {
+		title: "Design tool",
+		description: "Lay out screens in frames on an infinite canvas, edit layers in the inspector, reuse components and variants, prototype, comment with your team, and hand off in inspect mode.",
+		dir: "design-tool",
+		entry: "DesignTool",
+		screens: [
+			{ path: "/", title: "File", description: "The file on its first page: pages and layers, the canvas with its tools, and the properties panel." },
+			{ path: "/pages/:page", title: "Page", description: "Any page of the file, in design, prototype or inspect mode, with comments and version history beside it." },
+		],
+		backend: { file: "services/Design.ts", service: "Design", sample: "services/seed.ts" },
+		remove: ["services/seed.ts, and Design.sample in services/Design.ts", "The collaborators' moving cursors: peerCursor in pages/FilePage.ts, once presence comes from your server"],
+	},
+	whiteboard: {
+		title: "Whiteboard",
+		description: "Run a team board: sticky notes, pens and shapes, connectors that follow what they join, frames per section, a minimap, and everyone's cursors.",
+		dir: "whiteboard",
+		entry: "Whiteboard",
+		screens: [
+			{ path: "/", title: "Board", description: "The team's retro board with its sections, notes, a flowchart and the people on it." },
+		],
+		backend: { file: "services/Boards.ts", service: "Boards", sample: "services/seed.ts" },
+		remove: ["services/seed.ts, and Boards.sample in services/Boards.ts"],
+	},
 } as const satisfies Record<string, TemplateEntry>
 
 export const starters: { readonly [K in keyof typeof entries]: TemplateEntry } = entries

@@ -40,6 +40,15 @@ const Doc = Html.component({
 		),
 })
 
+/** Moves the pointer to `x`, `y` in the page and leaves it there, over nothing yet. */
+const restPointerAt = async (x: number, y: number) => {
+	const spot = document.createElement("div")
+	spot.style.cssText = `position: fixed; left: ${x - 5}px; top: ${y - 5}px; width: 10px; height: 10px`
+	document.body.append(spot)
+	await userEvent.hover(spot)
+	spot.remove()
+}
+
 let dispose = async () => {}
 afterEach(() => dispose())
 
@@ -93,6 +102,9 @@ describe("block handles from the keyboard", () => {
 
 	it("opens the block menu with Mod+/ and turns the block into a heading", async () => {
 		const { held, caretIn } = await setupDoc()
+		// the pointer rests where the submenu opens: the browser's report of it entering a row
+		// mustn't take the highlight from the keys
+		await restPointerAt(345, 295)
 		caretIn("three")
 		// the other platform's Mod+/ first: a shortcut never counts as typing
 		const mac = /Mac|iPhone|iPad/u.test(navigator.platform)

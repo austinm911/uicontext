@@ -1,0 +1,89 @@
+import { Schema } from "effect"
+import type { Box, Point } from "./Geometry.ts"
+
+// The camera of an infinite canvas, as plain data: the world point at the viewport's top-left corner
+// and a zoom factor. A screen point s and a world point w relate by s = (w - camera) * zoom. Every
+// pan and zoom is a pure function from one camera to the next, so the viewport's `update` stays pure
+// and a test can check that zooming keeps the point under the cursor still.
+
+export const Camera = Schema.Struct({ x: Schema.Number, y: Schema.Number, zoom: Schema.Number })
+export type Camera = typeof Camera.Type
+
+export const MIN_ZOOM = 0.02
+export const MAX_ZOOM = 256
+/** The stops the zoom buttons and Mod +/- step through. */
+export const ZOOM_STEPS = [0.02, 0.05, 0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 8, 16, 32, 64, 128, 256] as const
+
+export const initialCamera: Camera = { x: 0, y: 0, zoom: 1 }
+
+export const clampZoom = (zoom: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
+
+export const toWorld = (camera: Camera, screen: Point): Point =>
+	({ x: camera.x + screen.x / camera.zoom, y: camera.y + screen.y / camera.zoom })
+
+export const toScreen = (camera: Camera, world: Point): Point =>
+	({ x: (world.x - camera.x) * camera.zoom, y: (world.y - camera.y) * camera.zoom })
+
+export const boxToScreen = (camera: Camera, b: Box): Box =>
+	({ x: (b.x - camera.x) * camera.zoom, y: (b.y - camera.y) * camera.zoom, w: b.w * camera.zoom, h: b.h * camera.zoom })
+
+/** Moves the view by a screen distance: dragging right by 10px shows what was 10px to the left. */
+export const panBy = (camera: Camera, dx: number, dy: number): Camera =>
+	({ ...camera, x: camera.x - dx / camera.zoom, y: camera.y - dy / camera.zoom })
+
+/** Zooms to `zoom` keeping the world point under the screen point `anchor` where it is. */
+export const zoomAt = (camera: Camera, anchor: Point, zoom: number): Camera => {
+	const next = clampZoom(zoom)
+	const world = toWorld(camera, anchor)
+	return { x: world.x - anchor.x / next, y: world.y - anchor.y / next, zoom: next }
+}
+
+/** A wheel or pinch delta as a zoom factor: smooth, and the same speed in and out. */
+export const wheelZoom = (camera: Camera, anchor: Point, deltaY: number): Camera =>
+	zoomAt(camera, anchor, camera.zoom * Math.exp(-Math.max(-40, Math.min(40, deltaY)) * 0.01))
+
+/** The next zoom stop above (1) or below (-1) the current zoom. */
+export const stepZoom = (zoom: number, direction: 1 | -1) => {
+	if (direction === 1) return ZOOM_STEPS.find((step) => step > zoom * 1.001) ?? MAX_ZOOM
+	return [...ZOOM_STEPS].reverse().find((step) => step < zoom / 1.001) ?? MIN_ZOOM
+}
+
+/** The camera that shows `bounds` centred in a viewport, with `padding` screen pixels around it. */
+export const fitBounds = (bounds: Box, viewport: { readonly w: number; readonly h: number }, options: { readonly padding?: number; readonly maxZoom?: number } = {}): Camera => {
+	const padding = options.padding ?? 64
+	const w = Math.max(1, viewport.w - padding * 2), h = Math.max(1, viewport.h - padding * 2)
+	const zoom = clampZoom(Math.min(options.maxZoom ?? 1, w / Math.max(1, bounds.w), h / Math.max(1, bounds.h)))
+	return { zoom, x: bounds.x + bounds.w / 2 - viewport.w / 2 / zoom, y: bounds.y + bounds.h / 2 - viewport.h / 2 / zoom }
+}
+
+/**
+ * The camera that fills a narrow viewport with the content's width, from its top: on a phone a
+ * wide board fitted whole is a sliver between empty bands, so people scroll down instead.
+ */
+export const fitWidth = (bounds: Box, viewport: { readonly w: number; readonly h: number }, options: { readonly padding?: number; readonly maxZoom?: number } = {}): Camera => {
+	const padding = options.padding ?? 16
+	const zoom = clampZoom(Math.min(options.maxZoom ?? 1, Math.max(1, viewport.w - padding * 2) / Math.max(1, bounds.w)))
+	return { zoom, x: bounds.x + bounds.w / 2 - viewport.w / 2 / zoom, y: bounds.y - (padding * 2) / zoom }
+}
+
+/** Keeps the zoom and puts `point` in the middle of the viewport. */
+export const centerOn = (camera: Camera, point: Point, viewport: { readonly w: number; readonly h: number }): Camera =>
+	({ ...camera, x: point.x - viewport.w / 2 / camera.zoom, y: point.y - viewport.h / 2 / camera.zoom })
+
+/** The world area the viewport shows. */
+export const visibleBounds = (camera: Camera, viewport: { readonly w: number; readonly h: number }): Box =>
+	({ x: camera.x, y: camera.y, w: viewport.w / camera.zoom, h: viewport.h / camera.zoom })
+
+/** "100%", "33%", "1,600%": how the zoom control reads. */
+export const zoomLabel = (zoom: number) => `${new Intl.NumberFormat("en-US").format(Math.round(zoom * 100))}%`
+
+/**
+ * The dotted background's spacing on screen: the world grid doubles as you zoom out, so dots stay
+ * between 12 and 48 screen pixels apart instead of turning into noise.
+ */
+export const gridSpacing = (zoom: number, base = 16) => {
+	let world = base
+	while (world * zoom < 12) world *= 2
+	while (world * zoom > 48 && world > 1) world /= 2
+	return world * zoom
+}

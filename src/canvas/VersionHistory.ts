@@ -1,0 +1,143 @@
+import type { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { Button } from "../Button.ts"
+import { sx } from "../Sx.ts"
+import { color, font, radius, space } from "../tokens.stylex.ts"
+
+// VersionHistory: a file's saved versions, newest first. Named versions ("Handoff — sprint 14")
+// stand out; autosaves between them fold into one line until opened. Each row shows who and when;
+// picking one previews it, and Restore brings it back as a new version, so nothing is lost.
+
+export const FileVersion = Schema.Struct({
+	id: Schema.String,
+	/** null for an autosave */
+	name: Schema.NullOr(Schema.String),
+	/** a line about what changed */
+	note: Schema.optional(Schema.String),
+	author: Schema.String,
+	/** ISO time */
+	at: Schema.String,
+})
+export type FileVersion = typeof FileVersion.Type
+
+const minute = 60_000
+const dayMs = 24 * 60 * minute
+
+/** "Just now", "12 min ago", "Yesterday, 4:10 PM", then a date after a week. */
+export const versionTime = (at: string, now: string, timeZone = "UTC") => {
+	const diff = Date.parse(now) - Date.parse(at)
+	const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone }).format(new Date(at))
+	if (diff < minute) return "Just now"
+	if (diff < 60 * minute) return `${Math.floor(diff / minute)} min ago`
+	const day = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date(iso))
+	if (day(at) === day(now)) return `Today, ${time}`
+	if (day(at) === day(new Date(Date.parse(now) - dayMs).toISOString())) return `Yesterday, ${time}`
+	if (diff < 7 * dayMs) return `${new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone }).format(new Date(at))}, ${time}`
+	return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone }).format(new Date(at))
+}
+
+const styles = stylex.create({
+	root: { display: "grid", gap: space.xxs, padding: space.sm, minWidth: 0 },
+	row: {
+		position: "relative",
+		display: "grid",
+		gridTemplateColumns: "12px minmax(0, 1fr)",
+		columnGap: space.md,
+		width: "100%",
+		paddingBlock: space.sm,
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		textAlign: "start",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
+	rowOn: { backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } } },
+	rail: { position: "relative", display: "grid", justifyItems: "center", paddingTop: 4 },
+	dot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: color.lineStrong },
+	dotNamed: { backgroundColor: color.fg },
+	dotCurrent: { boxShadow: `0 0 0 3px ${color.selected}` },
+	name: { fontWeight: 600, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	auto: { color: color.muted },
+	meta: { color: color.faint },
+	note: { color: color.muted, overflowWrap: "anywhere" },
+	fold: {
+		marginInlineStart: 28,
+		paddingBlock: space.xs,
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: "transparent",
+		color: color.faint,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		textAlign: "start",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	actions: { display: "flex", gap: space.sm, paddingInlineStart: 28, paddingBlock: space.xs },
+	empty: { margin: 0, padding: space.lg, color: color.faint, fontSize: font.xs },
+})
+
+export const VersionHistory = <M>(h: Html.H<M>, options: {
+	readonly versions: ReadonlyArray<FileVersion>
+	/** the version shown now; the newest is the live file */
+	readonly current: string | null
+	/** runs of autosaves people opened, by the id of the first */
+	readonly open: ReadonlyArray<string>
+	readonly now: string
+	readonly onPick: (id: string) => M
+	readonly onToggleRun: (first: string) => M
+	readonly onRestore?: (id: string) => M
+	readonly onName?: (id: string) => M
+}) => {
+	if (options.versions.length === 0) return h.p.attrs(sx(styles.empty)).children("No versions yet. Edits save as you go.")
+	// runs of consecutive autosaves fold under one line
+	type Item = { readonly _tag: "version"; readonly v: FileVersion } | { readonly _tag: "run"; readonly first: string; readonly items: ReadonlyArray<FileVersion> }
+	const items: Array<Item> = []
+	let run: Array<FileVersion> = []
+	const flush = () => {
+		if (run.length === 1) items.push({ _tag: "version", v: run[0]! })
+		else if (run.length > 1) items.push({ _tag: "run", first: run[0]!.id, items: run })
+		run = []
+	}
+	options.versions.forEach((v, i) => {
+		if (v.name === null && i > 0) run.push(v)
+		else { flush(); items.push({ _tag: "version", v }) }
+	})
+	flush()
+	const row = (v: FileVersion, latest: boolean) => {
+		const on = (options.current ?? options.versions[0]!.id) === v.id
+		return h.div.key(v.id).children(
+			h.button.attrs({ type: "button", "aria-pressed": on ? "true" : "false", ...sx(styles.row, on && styles.rowOn) }).on("click", options.onPick(v.id)).children(
+				h.span.attrs({ "aria-hidden": "true", ...sx(styles.rail) }).children(h.span.attrs(sx(styles.dot, v.name !== null && styles.dotNamed, on && styles.dotCurrent))),
+				h.span.children(
+					h.div.attrs(sx(styles.name, v.name === null && styles.auto)).children(latest ? "Current version" : v.name ?? "Autosave"),
+					h.div.attrs(sx(styles.meta)).children(`${v.author} · ${versionTime(v.at, options.now)}`),
+					v.note !== undefined && h.div.attrs(sx(styles.note)).children(v.note),
+				),
+			),
+			on && !latest && (options.onRestore !== undefined || options.onName !== undefined) && h.div.attrs(sx(styles.actions)).children(
+				options.onRestore !== undefined && Button(h, { size: "sm" }).on("click", options.onRestore(v.id)).children("Restore"),
+				options.onName !== undefined && v.name === null && Button(h, { size: "sm", emphasis: "ghost" }).on("click", options.onName(v.id)).children("Name this version"),
+			),
+		)
+	}
+	return h.div.attrs({ role: "list", "aria-label": "Version history", ...sx(styles.root) }).children(
+		items.map((item, i) => item._tag === "version"
+			? h.div.key(item.v.id).attrs({ role: "listitem" }).children(row(item.v, i === 0))
+			: h.div.key(`run-${item.first}`).attrs({ role: "listitem" }).children(
+				options.open.includes(item.first)
+					? item.items.map((v) => row(v, false))
+					: h.button.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.fold) }).on("click", options.onToggleRun(item.first)).children(
+						`${new Intl.NumberFormat("en-US").format(item.items.length)} autosaves`,
+					),
+			)),
+	)
+}
