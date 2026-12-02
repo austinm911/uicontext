@@ -21,3 +21,10 @@ export const errorOf = (result: Json): string | undefined => {
 	const top = result as { readonly error?: string; readonly results?: ReadonlyArray<{ readonly error?: string }> }
 	return top.error ?? top.results?.find((r) => r.error !== undefined)?.error
 }
+
+/** What happened, for the person: `done` when it ran, `denied` when nobody allowed it, or the error. */
+export const outcomeOf = (result: Json, words: { readonly done: string; readonly denied: string }): string => {
+	const error = errorOf(result)
+	if (error === undefined) return words.done
+	return error.includes("confirm") ? words.denied : error
+}

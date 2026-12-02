@@ -3,13 +3,13 @@ import { Html } from "@effect/ui/html"
 import { Effect, Schema } from "effect"
 import * as Agent from "../../../src/agent/Agent.ts"
 import { AgentConfirm } from "../../../src/agent/AgentConfirm.ts"
-import * as WebMcp from "../../../src/agent/WebMcp.ts"
+import { callTool, outcomeOf } from "../examples/_shared/agent.ts"
 import { Button } from "../../../src/Button.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 
 // AgentConfirm: a consequential agent step waits for a person. "Run as an agent" calls page_act
-// through WebMCP (the polyfill in development), exactly as a browser agent would, and the dialog
+// through the page's own tools, exactly as a browser agent would, and the dialog
 // asks before the trash is emptied.
 
 const Message = UiSchema.TaggedEnum({
@@ -39,14 +39,11 @@ const TrashAgent = Agent.contract({
 })
 
 const RunAsAgent = Command.make("RunAsAgent", { args: { items: Schema.Number } }, ({ items }) =>
-	WebMcp.call("page_act", {
-		steps: [{ id: "gallery-trash", action: "ClickedEmpty", target: { items } }],
-	}).pipe(
-		Effect.map((result) => {
-			const step = (result as { readonly results?: ReadonlyArray<{ readonly error?: string }> }).results?.[0]
-			const error = step?.error ?? (result as { readonly error?: string }).error
-			return Message.CompletedRunAsAgent({ outcome: error === undefined ? "The agent's step ran." : error })
-		}),
+	// the page's own tools, as a browser agent calls them: this works without WebMCP too
+	callTool("page_act", { steps: [{ id: "gallery-trash", action: "ClickedEmpty", target: { items } }] }, [
+		"DemoTrash.*",
+	]).pipe(
+		Effect.map((result) => Message.CompletedRunAsAgent({ outcome: outcomeOf(result, { done: "The agent emptied the trash.", denied: "Denied. The trash keeps its items." }) })),
 	),
 )
 

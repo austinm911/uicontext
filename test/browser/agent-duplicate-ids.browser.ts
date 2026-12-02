@@ -32,6 +32,7 @@ const Counter = Html.component({
 
 const Page = Html.component({ name: "Page", model: Schema.Struct({}), message: Schema.Never }).make({
 	init: () => ({}),
+	update: ($) => $.model,
 	view: (h) => h.div.children(Counter(h, { key: "a" }), Counter(h, { key: "b" })),
 })
 

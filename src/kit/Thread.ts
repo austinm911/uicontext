@@ -744,14 +744,14 @@ export const ThreadView = Html.component({
 
 const ThreadActions = ThreadActionsDefinition.make({
 	...threadBehavior(false),
-	parts: (p) => ({
+	parts: (p, model) => ({
 		action: p.part("button", (button, message: string, action: string) =>
 			button.on("click", ThreadViewMessage.ClickedMessageAction({ message, action })),
 		),
 		branch: p.part("button", (button, message: string, direction: "previous" | "next") =>
 			button.on("click", ThreadViewMessage.ClickedBranch({ message, direction })),
 		),
-		copied: p.value(p.model.copied ?? null),
+		copied: model.copied ?? null,
 	}),
 })
 
