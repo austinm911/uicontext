@@ -79,4 +79,17 @@ describe("doc workspace template", () => {
 		await until(() => title(root) === "Launch plan", "the new page kept its title")
 		await until(() => text(root).includes("Ship on Thursday"), "and its body")
 	})
+
+	it("shows who links here, jumps with the switcher, and opens today's note ready to write", async () => {
+		const root = start(DocWorkspaceRoute.Page({ params: { id: "p-research" } }))
+		await until(() => text(root).includes("Linked from 1 page"), "the backlinks show")
+		await userEvent.keyboard("{Meta>}k{/Meta}")
+		await userEvent.type(await find<HTMLInputElement>(document.body, 'input[role="combobox"]'), "pollen")
+		await userEvent.keyboard("{Enter}")
+		await until(() => title(root) === "Interview: Pollen", "the switcher opens the page")
+		;(await find<HTMLAnchorElement>(root, 'a[href="/today"]')).click()
+		await until(() => (root.querySelector('[data-editor]') ?? null) === document.activeElement && title(root) !== "", "today's note opens with the caret in its body")
+		await userEvent.keyboard("Standup")
+		await until(() => text(root).includes("Standup"), "writing lands in the note")
+	})
 })

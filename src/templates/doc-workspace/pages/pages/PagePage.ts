@@ -1,4 +1,4 @@
-import { Command, Component, Router, Subscription, UiSchema } from "@effect/ui"
+import { Command, Component, Mount, Router, Subscription, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema, Stream } from "effect"
@@ -21,6 +21,7 @@ import { Table } from "../../../../kit/Table.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, radius, space } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../shared/Frame.ts"
+import { LinkedFrom } from "../../components/LinkedFrom.ts"
 import {
 	type Collection,
 	me,
@@ -110,6 +111,8 @@ const patchThreads = (change: (thread: CommentThread) => CommentThread) => (deta
 export class EditPage extends Command.Service<EditPage>()("doc-workspace/EditPage", {
 	args: { id: Schema.String, patch: PagePatch },
 	mode: "queue",
+	// other pages' "Linked from" read this page's links
+	invalidates: () => [PagesTag],
 	optimistic: ({ id, patch }) => [
 		GetPage.patch({ id }, (detail) => patchDetail(detail, patch)),
 		...(patch.title === undefined && patch.icon === undefined ? [] : [GetWorkspace.patchAll((w) => ({
@@ -136,6 +139,33 @@ const FocusCommentBox = Command.make("doc-workspace/FocusCommentBox", {}, () =>
 				return Component.noop
 			}
 			yield* Effect.sleep("25 millis")
+		}
+		return Component.noop
+	}))
+
+/** A titled page with nothing in it yet (a new daily note) opens with the caret in its body. */
+const StartWriting = Mount.make("DocPage/StartWriting", { args: { empty: Schema.Boolean } }, (node: HTMLElement, { empty }) =>
+	Effect.gen(function* () {
+		if (!empty) return Component.noop
+		for (let tries = 0; tries < 20; tries++) {
+			const body = node.querySelector<HTMLElement>("[data-editor]")
+			const line = body?.querySelector("[data-text]")
+			if (body !== null && body !== undefined && line !== null && line !== undefined && body.isContentEditable) {
+				// never take the caret from a field the person is typing in
+				const active = document.activeElement
+				if (active instanceof HTMLElement && (active.isContentEditable || active.matches("input, textarea, select"))) return Component.noop
+				body.focus({ preventScroll: true })
+				const range = document.createRange()
+				range.setStart(line, 0)
+				range.collapse(true)
+				document.getSelection()?.removeAllRanges()
+				document.getSelection()?.addRange(range)
+				// the editor may still be taking over its element; done once the caret stays
+				yield* Effect.sleep("100 millis")
+				if (document.activeElement === body) return Component.noop
+				continue
+			}
+			yield* Effect.sleep("50 millis")
 		}
 		return Component.noop
 	}))
@@ -514,7 +544,7 @@ export const PagePageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(
 			bar,
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body, model.commentsOpen && styles.bodyWithPanel)).children(
-				h.article.key(page.id).attrs(sx(styles.doc)).children(
+				h.article.key(page.id).attrs(sx(styles.doc)).onMount(StartWriting({ empty: loaded.page.title !== "" && loaded.page.blocks.length === 0 })).children(
 					PageTitle(h, {
 						key: page.id,
 						props: {
@@ -633,6 +663,7 @@ export const PagePageNoDeps = Html.component({
 								}),
 							},
 						}),
+						LinkedFrom(h, page.id, loaded.linkedFrom),
 					),
 				),
 				model.commentsOpen &&

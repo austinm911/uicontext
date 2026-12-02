@@ -40,7 +40,17 @@ export type Workspace = typeof Workspace.Type
 export const Sharing = Schema.Struct({ entries: Schema.Array(ShareEntry), general: Schema.String })
 export type Sharing = typeof Sharing.Type
 
-/** One page as the editor opens it: the page, the databases in it, and its comments. */
+/** A page that links here, with the words around its link. */
+export const Backlink = Schema.Struct({
+	id: Schema.String,
+	title: Schema.String,
+	icon: Schema.optional(Schema.String),
+	/** the linking block's text */
+	excerpt: Schema.String,
+})
+export type Backlink = typeof Backlink.Type
+
+/** One page as the editor opens it: the page, the databases in it, its comments and its backlinks. */
 export const PageDetail = Schema.Struct({
 	page: Page,
 	collections: Schema.Record(Schema.String, Collection),
@@ -49,6 +59,8 @@ export const PageDetail = Schema.Struct({
 	sharing: Sharing,
 	/** when it last changed */
 	editedAt: Schema.String,
+	/** the pages that link here, in tree order */
+	linkedFrom: Schema.Array(Backlink),
 })
 export type PageDetail = typeof PageDetail.Type
 

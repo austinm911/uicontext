@@ -76,6 +76,23 @@ describe("doc workspace: sample Docs service", () => {
 			expect(Date.now() - Date.parse(created.editedAt)).toBeLessThan(60_000)
 		})))
 
+	it("lists the pages that link to a page, with the linking words", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const research = yield* docs.page("p-research")
+			expect(research.linkedFrom).toEqual([{ id: "p-spec", title: "Shared docs spec", icon: "📝", excerpt: "Research lives in Research notes. Questions go to Theo Robinson." }])
+			expect((yield* docs.page("p-roadmap")).linkedFrom).toEqual([])
+		})))
+
+	it("makes the day's note once, then answers the same page", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const first = yield* docs.dailyNote({ day: "2026-12-02", title: "Wednesday, December 2", section: "private" })
+			const again = yield* docs.dailyNote({ day: "2026-12-02", title: "Wednesday, December 2", section: "private" })
+			expect(again).toBe(first)
+			expect((yield* docs.workspace).pages.find((p) => p.id === first)).toMatchObject({ title: "Wednesday, December 2", section: "private" })
+		})))
+
 	it("moves the sample's times to now", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs
