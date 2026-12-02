@@ -214,6 +214,13 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		funnel: ["Funnel", "How many make it through each step, and where they drop off.", "src/charts/Funnel.ts"],
 		stat: ["Stat", "A key number with its change, the period it's compared with and an optional trend.", "src/charts/Stat.ts"],
 	},
+	Uploads: {
+		dropzone: ["Dropzone", "Drop, paste or choose files, checked against types, size and count, with the reason for each file turned away.", "src/upload/Dropzone.ts"],
+		"upload-queue": ["Upload Queue", "Files on their way: progress, time left, pause, cancel, retry and remove, with a transfer service that does the sending.", "src/upload/UploadQueue.ts", "src/upload/Uploads.ts"],
+		"image-crop": ["Image Crop", "Choose the part of a picture to keep: drag, pinch, scroll or arrow keys, in a fixed frame or a circle.", "src/upload/ImageCrop.ts", "src/upload/crop.ts"],
+		"avatar-upload": ["Avatar Upload", "A profile photo or a logo: upload, crop, change and remove, with initials when there's none.", "src/upload/AvatarUpload.ts"],
+		"file-field": ["File Field", "A file input that fits a form: one file held in the field, or several listed under it.", "src/upload/FileField.ts"],
+	},
 	"Dashboard Kit": {
 		"compact-dashboard": [
 			"Compact Dashboard",
