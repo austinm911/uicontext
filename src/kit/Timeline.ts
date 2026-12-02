@@ -26,6 +26,7 @@ import {
 	sortItems,
 	ValueView,
 } from "./Property.ts"
+import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { filterItems } from "./Filter.ts"
 import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
@@ -53,9 +54,13 @@ export const TimelineDependency = Schema.Struct({ from: Schema.String, to: Schem
 export type TimelineDependency = typeof TimelineDependency.Type
 
 export const TimelineProps = Schema.Struct({
+	/** the view's accessible name, such as the collection's */
 	label: Schema.String,
+	/** the id agents know this view by; the label by default */
 	agentId: Schema.optional(Schema.String),
+	/** the records to show, in the order the app gives them */
 	records: Schema.Array(Item),
+	/** the fields the records share: their kinds, choices and formats */
 	fields: Schema.Array(Property),
 	/**
 	 * how the records show: `start` and `end` are the date fields a bar runs between (the first and
@@ -68,15 +73,21 @@ export const TimelineProps = Schema.Struct({
 	bar: Schema.optional(Schema.Array(Schema.String)),
 	/** the first and last day shown, as ISO dates */
 	from: Schema.String,
+	/** the last day the timeline shows, as an ISO date */
 	to: Schema.String,
+	/** the width of one column: a day, a week or a month; week by default */
 	scale: Schema.optional(Schema.Literals(["day", "week", "month"])),
 	/** today, as an ISO date: a line marks it */
 	today: Schema.optional(Schema.String),
+	/** dated markers drawn across every row, such as a release */
 	milestones: Schema.optional(Schema.Array(TimelineMilestone)),
 	/** lines between bars; one that's violated (`to` starts on or before `from` ends) is red */
 	dependencies: Schema.optional(Schema.Array(TimelineDependency)),
+	/** why nothing can be edited; set, every value shows read-only with this reason */
 	readOnly: Schema.optional(Schema.String),
+	/** how each requested change settled: pending, accepted, or refused with a reason */
 	outcomes: Schema.optional(Schema.Array(Outcome)),
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
 export type TimelineProps = typeof TimelineProps.Type
@@ -293,6 +304,10 @@ const TimelineAgent = Agent.contract({
 const ROW = 36
 const HEAD = 44
 const TITLES = 240
+// a phone-sized timeline gives the bars the width: the titles column narrows to this
+const NARROW = "@container (max-width: 560px)"
+const titlesWidth = { default: TITLES, [NARROW]: 136 } as const
+const titlesPadding = { default: space.lg, [NARROW]: space.sm } as const
 
 const styles = stylex.create({
 	root: {
@@ -304,6 +319,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontSize: font.sm,
 		isolation: "isolate",
+		containerType: "inline-size",
 	},
 	scroller: { flexGrow: 1, minHeight: 0, overflow: "auto", outline: { default: "none", ":focus": "2px solid transparent" } },
 	canvas: { position: "relative", width: "max-content", minWidth: "100%" },
@@ -323,9 +339,12 @@ const styles = stylex.create({
 		left: 0,
 		zIndex: 4,
 		flexShrink: 0,
-		width: TITLES,
+		width: titlesWidth,
 		boxSizing: "border-box",
-		paddingInline: space.lg,
+		paddingInline: titlesPadding,
+		overflow: "hidden",
+		whiteSpace: "nowrap",
+		textOverflow: "ellipsis",
 		display: "flex",
 		alignItems: "center",
 		backgroundColor: color.panel,
@@ -361,12 +380,12 @@ const styles = stylex.create({
 		left: 0,
 		zIndex: 2,
 		flexShrink: 0,
-		width: TITLES,
+		width: titlesWidth,
 		boxSizing: "border-box",
 		display: "flex",
 		alignItems: "center",
-		gap: space.sm,
-		paddingInline: space.lg,
+		gap: { default: space.sm, [NARROW]: space.xs },
+		paddingInline: titlesPadding,
 		backgroundColor: color.panel,
 		borderInlineEndWidth: 1,
 		borderInlineEndStyle: "solid",
@@ -382,7 +401,12 @@ const styles = stylex.create({
 		textDecorationLine: { default: "none", ":hover": "underline", ":focus-visible": "underline" },
 		textUnderlineOffset: 2,
 	},
-	prefix: { flexShrink: 0, color: color.faint, fontVariantNumeric: "tabular-nums" },
+	prefix: {
+		display: { default: "inline", [NARROW]: "none" },
+		flexShrink: 0,
+		color: color.faint,
+		fontVariantNumeric: "tabular-nums",
+	},
 	track: {
 		position: "relative",
 		flexShrink: 0,
@@ -502,7 +526,9 @@ const styles = stylex.create({
 	live: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	// the rows and what's drawn over them (today, dependency lines) share this box
 	body: { position: "relative" },
-	lines: { position: "absolute", top: 0, left: TITLES, overflow: "visible", pointerEvents: "none" },
+	lines: { position: "absolute", top: 0, left: 0, overflow: "visible", pointerEvents: "none" },
+	// what's drawn over the tracks (today, dependency lines) starts where the titles end
+	over: { position: "absolute", top: 0, bottom: 0, left: titlesWidth, right: 0, pointerEvents: "none" },
 	line: { fill: "none", stroke: color.faint, strokeWidth: 1.5 },
 	lineViolated: { stroke: color.danger },
 })
@@ -638,6 +664,7 @@ export const Timeline = Html.component({
 		const last = Math.max(first, dayOf(props.to))
 		const days = last - first + 1
 		const width = days * dayWidth
+		const hintPrefix = h.id("hint")
 		const x = (day: number) => (day - first) * dayWidth
 		const rows = rowsOf(props)
 		const keys = timelineDates(props)
@@ -703,6 +730,8 @@ export const Timeline = Html.component({
 				(span === null ? "no dates" : `${fmt(span.start)} to ${fmt(span.end)}`) +
 				(blockedBy === undefined ? "" : `, blocked by ${blockedBy.join(" and ")}`) +
 				(said.length === 0 ? "" : `. ${said.join(". ")}`)
+			// why the bar can't move, where keyboard and touch reach it
+			const hint = locked === undefined ? undefined : cellHintId(hintPrefix, item.id)
 			const press = (mode: "move" | "start" | "end") => (p: { readonly x: number }) =>
 				TimelineMessage.PressedBar({ item: item.id, mode, x: p.x })
 			return [
@@ -741,8 +770,10 @@ export const Timeline = Html.component({
 											"aria-roledescription": "bar",
 											"aria-busy": isPending ? "true" : undefined,
 											"aria-disabled": locked === undefined ? undefined : "true",
-											title: locked ?? dates,
+											"aria-describedby": hint,
+											title: locked === undefined ? dates : undefined,
 											...sx(
+												...cellHintHost,
 												styles.bar,
 												locked !== undefined && styles.barLocked,
 												dragging && styles.barDragging,
@@ -788,6 +819,7 @@ export const Timeline = Html.component({
 														model.drag?.item === item.id ? TimelineMessage.MovedPointer({ x: px }) : undefined,
 													)
 													.on("pointerup", TimelineMessage.ReleasedPointer()),
+											hint !== undefined && locked !== undefined && CellHint(h, hint, locked),
 										),
 						),
 			] as const
@@ -862,12 +894,13 @@ export const Timeline = Html.component({
 										),
 								),
 								h.div.attrs(sx(styles.body)).children(
+									h.div.attrs({ "aria-hidden": "true", ...sx(styles.over) }).children(
 									today !== null &&
 										today >= first &&
 										today <= last &&
 										h.div
-											.attrs({ "aria-hidden": "true", title: "Today", ...sx(styles.today) })
-											.onMount(Place({ left: TITLES + x(today) + dayWidth / 2, width: 2 })),
+											.attrs({ title: "Today", ...sx(styles.today) })
+											.onMount(Place({ left: x(today) + dayWidth / 2, width: 2 })),
 									// drawn for every row, not only the rendered ones: a line's ends may be off screen
 									lines.length > 0 &&
 										h.svg
@@ -901,6 +934,7 @@ export const Timeline = Html.component({
 														)
 												}),
 											),
+									),
 									virtualList
 										.list(h.div)
 										.attrs({ role: "rowgroup" })

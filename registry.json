@@ -53,6 +53,7 @@
       "description": "Start an app from its routes: sign-in in front, the shell and pages behind it, ids, the server connection and agent tools.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -380,6 +381,7 @@
       "description": "Status badges, tags and inline notices for runs and records.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -827,6 +829,7 @@
       "description": "A modal window with a title, a description and actions.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -1089,6 +1092,7 @@
       "description": "Search pages and run commands from the keyboard with ⌘K.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -1783,6 +1787,11 @@
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
+          "path": "src/kit/CellHint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CellHint.ts"
+        },
+        {
           "path": "src/kit/CollectionFocus.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/CollectionFocus.ts"
@@ -1816,6 +1825,11 @@
           "path": "src/kit/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/kit/hint.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -1927,6 +1941,11 @@
           "target": "~/src/ui/uicontext/components/kit/Board.ts"
         },
         {
+          "path": "src/kit/CellHint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CellHint.ts"
+        },
+        {
           "path": "src/kit/Detail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Detail.ts"
@@ -1955,6 +1974,11 @@
           "path": "src/kit/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/kit/hint.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -2299,6 +2323,11 @@
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
+          "path": "src/kit/CellHint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CellHint.ts"
+        },
+        {
           "path": "src/kit/Filter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Filter.ts"
@@ -2322,6 +2351,11 @@
           "path": "src/kit/Timeline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Timeline.ts"
+        },
+        {
+          "path": "src/kit/hint.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -2398,6 +2432,11 @@
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
+          "path": "src/kit/CellHint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CellHint.ts"
+        },
+        {
           "path": "src/kit/Detail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Detail.ts"
@@ -2416,6 +2455,11 @@
           "path": "src/kit/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/kit/hint.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -3331,6 +3375,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -3525,6 +3574,7 @@
       "description": "Invite people and set who can view or edit.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -3603,6 +3653,7 @@
       "description": "A pull request's status, checks and reviewers.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -4513,6 +4564,7 @@
       "description": "Lets agents in the browser read the page and act through the same controls people use.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -4589,6 +4641,7 @@
       "description": "Asks a person to confirm before an agent's action changes anything.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -4660,6 +4713,7 @@
       "description": "Edit an agent's name, instructions, tools and model.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -4733,6 +4787,7 @@
       "description": "A live view of the computer an agent is using.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -4801,6 +4856,7 @@
       "description": "The panes of a coding agent's workspace: files, a terminal and an editor.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -4874,6 +4930,7 @@
       "description": "What an agent remembers, to review and edit.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -4957,6 +5014,7 @@
       "description": "Turn an agent's skills on and off.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -5487,6 +5545,7 @@
       "description": "Fill a step's inputs from earlier steps, with sample data.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -5570,6 +5629,7 @@
       "description": "Every run of an automation, its status, and each step's result.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -5663,6 +5723,7 @@
       "description": "Schedules and triggers that start an agent or an automation.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -6021,6 +6082,7 @@
       "description": "Connect outside services, and see each connection's status.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -6177,6 +6239,7 @@
       "description": "Who did what in a workspace, and when.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -6959,6 +7022,11 @@
           "target": "~/src/ui/uicontext/components/kit/Canvas.ts"
         },
         {
+          "path": "src/kit/CellHint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CellHint.ts"
+        },
+        {
           "path": "src/kit/Channel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Channel.ts"
@@ -7279,6 +7347,11 @@
           "target": "~/src/ui/uicontext/components/kit/editor.stylex.ts"
         },
         {
+          "path": "src/kit/hint.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
+        },
+        {
           "path": "src/themes.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/themes.stylex.ts"
@@ -7378,6 +7451,11 @@
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
+          "path": "src/kit/CellHint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CellHint.ts"
+        },
+        {
           "path": "src/kit/Detail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Detail.ts"
@@ -7403,6 +7481,11 @@
           "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
         },
         {
+          "path": "src/kit/hint.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -7421,6 +7504,7 @@
       "description": "Find failed runs, inspect step outputs, and replay an execution.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -7940,6 +8024,11 @@
           "target": "~/src/ui/uicontext/components/kit/Board.ts"
         },
         {
+          "path": "src/kit/CellHint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CellHint.ts"
+        },
+        {
           "path": "src/kit/CollectionFocus.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/CollectionFocus.ts"
@@ -7988,6 +8077,11 @@
           "path": "src/kit/appShell.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
+        },
+        {
+          "path": "src/kit/hint.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
         },
         {
           "path": "src/templates/issue-tracker/App.ts",
@@ -8971,6 +9065,11 @@
           "target": "~/src/ui/uicontext/components/kit/Calendar.ts"
         },
         {
+          "path": "src/kit/CellHint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CellHint.ts"
+        },
+        {
           "path": "src/kit/CollectionFocus.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/CollectionFocus.ts"
@@ -9079,6 +9178,11 @@
           "path": "src/kit/appShell.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
+        },
+        {
+          "path": "src/kit/hint.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
         },
         {
           "path": "src/templates/shared/Frame.ts",
@@ -9194,6 +9298,7 @@
       "description": "Run coding sessions with a plan, an editor, a terminal and a browser, approve what the agent asks, and review its pull request.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -9500,6 +9605,7 @@
       "description": "Read a morning brief, ask about your day, keep a task list, and answer the actions your assistant proposes.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -10098,6 +10204,7 @@
       "description": "Run a team of bots: chat with steps and tool calls beside a live computer, and manage each bot’s skills, routines, memory and settings.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],

@@ -110,15 +110,21 @@ const styles = stylex.create({
 	// the label and, while runs are ticked, their actions: one row of fixed height, so ticking doesn't move the table
 	bar: { display: "flex", alignItems: "center", gap: space.md, minHeight: 28 },
 	label: { flexGrow: 1, margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
-	// in a narrow container, the trigger and duration columns give way to the actions (both are in the detail)
-	wide: { display: { default: null, "@container (max-width: 760px)": "none" } },
-	// in a narrow container the actions stay pinned to the end while the other columns scroll
+	// in a container narrower than the full table, the trigger and duration columns give way to the actions (both are in the detail)
+	wide: { display: { default: null, "@container (max-width: 880px)": "none" } },
+	// in a narrow container the actions stay pinned to the end while the other columns scroll; on a phone
+	// there's no room to pin them over the run's title, so they scroll into view with the rest of the row
 	actionsCell: {
-		position: { default: null, "@container (max-width: 760px)": "sticky" },
+		position: { default: null, "@container (min-width: 521px) and (max-width: 880px)": "sticky" },
 		insetInlineEnd: 0,
-		backgroundColor: { default: null, "@container (max-width: 760px)": color.panel },
+		backgroundColor: { default: null, "@container (min-width: 521px) and (max-width: 880px)": color.panel },
+		// pinned over the scrolling columns: an edge and a soft shadow say the run's title runs on beneath it
+		boxShadow: {
+			default: null,
+			"@container (min-width: 521px) and (max-width: 880px)": `inset 1px 0 0 ${color.line}, -8px 0 12px -8px color-mix(in srgb, ${color.fg} 18%, transparent)`,
+		},
 	},
-	actionsSelected: { backgroundColor: { default: null, "@container (max-width: 760px)": color.selected } },
+	actionsSelected: { backgroundColor: { default: null, "@container (min-width: 521px) and (max-width: 880px)": color.selected } },
 	table: { width: "100%", borderCollapse: "collapse", fontSize: font.sm, color: color.fg },
 	th: {
 		paddingInline: space.md,
@@ -154,7 +160,7 @@ const styles = stylex.create({
 	selectedRow: { backgroundColor: color.selected },
 	num: { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", color: color.faint },
 	muted: { color: color.muted, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
-	titleCell: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 160 },
+	titleCell: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: { default: 160, "@container (max-width: 520px)": 140 } },
 	titleLink: {
 		padding: 0,
 		borderWidth: 0,
@@ -230,12 +236,15 @@ const styles = stylex.create({
 // ---------------------------------------------------------------------------
 
 export const RunHistoryProps = Schema.Struct({
+	/** the runs to list, newest first */
 	runs: Schema.Array(RunSummary),
+	/** `loading` shows placeholder rows */
 	status: Schema.Literals(["loading", "ready"]),
-	/** what the list is of, for screen readers and agents: "Zap history" */
+	/** what the list is of, for screen readers and agents: "Automation history" */
 	label: Schema.String,
 	/** the person's time zone (IANA) */
 	timeZone: Schema.String,
+	/** the locale dates and numbers are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 	/** the run whose detail is open */
 	selected: Schema.optional(Schema.NullOr(Schema.String)),
@@ -243,9 +252,11 @@ export const RunHistoryProps = Schema.Struct({
 	selectable: Schema.optional(Schema.Boolean),
 	/** metadata columns to omit from the history table when the product doesn't show them */
 	hideColumns: Schema.optional(Schema.Array(Schema.Literals(["trigger", "duration", "cost"]))),
-	/** a bulk outcome or a refusal: "2 of 5 runs couldn't be replayed: the Zap is off." */
+	/** a bulk outcome or a refusal: "2 of 5 runs couldn't be replayed: the automation is off." */
 	notice: Schema.optional(Schema.NullOr(Notice)),
+	/** what an empty history says, with a hint at what to do next */
 	empty: Schema.optional(Schema.Struct({ title: Schema.String, hint: Schema.optional(Schema.String) })),
+	/** the id agents know this list by; `runs:<label>` by default */
 	agentId: Schema.optional(Schema.String),
 })
 export type RunHistoryProps = typeof RunHistoryProps.Type
@@ -269,8 +280,11 @@ const RunHistoryMessage = UiSchema.TaggedEnum({
 export const RunHistoryEvents = UiSchema.TaggedEnum({
 	/** a row without an href was opened: show its detail */
 	RequestedOpen: { id: Schema.String },
+	/** run these runs again, from their failed step or from the start, after the person confirmed */
 	RequestedReplay: { ids: Schema.Array(Schema.String), from: Schema.Literals(["failed", "start"]) },
+	/** stop a run in progress */
 	RequestedStop: { id: Schema.String },
+	/** delete these runs, after the person confirmed */
 	RequestedDelete: { ids: Schema.Array(Schema.String) },
 })
 
@@ -637,12 +651,17 @@ export const RunStep = Schema.Struct({
 export type RunStep = typeof RunStep.Type
 
 export const RunDetailProps = Schema.Struct({
+	/** the run's status, trigger, start and duration */
 	run: RunSummary,
+	/** each step's status, input and output, in order */
 	steps: Schema.Array(RunStep),
 	/** steps are still arriving */
 	streaming: Schema.optional(Schema.Boolean),
+	/** the person's time zone (IANA) */
 	timeZone: Schema.String,
+	/** the locale dates and numbers are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
+	/** the id agents know this run by; `run:<id>` by default */
 	agentId: Schema.optional(Schema.String),
 })
 export type RunDetailProps = typeof RunDetailProps.Type
@@ -658,7 +677,9 @@ const RunDetailMessage = UiSchema.TaggedEnum({
 })
 
 export const RunDetailEvents = UiSchema.TaggedEnum({
+	/** run this run again, from its failed step or from the start, after the person confirmed */
 	RequestedReplay: { ids: Schema.Array(Schema.String), from: Schema.Literals(["failed", "start"]) },
+	/** stop the run while it's in progress */
 	RequestedStop: { id: Schema.String },
 })
 

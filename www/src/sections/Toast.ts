@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../../src/Button.ts"
-import { showToast, Toaster, ToastProvider } from "../../../src/Toast.ts"
+import { showToast, Toaster, ToastPreview, ToastProvider } from "../../../src/Toast.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, font } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
@@ -57,6 +57,14 @@ const ToastDemo = Html.component({
 			h.p.attrs({ role: "status", ...sx(styles.status) }).children(
 				h.props.restored === 0 ? "Undo restores an archived issue." : `Restored ${h.props.restored} ${h.props.restored === 1 ? "issue" : "issues"}.`,
 			),
+			// a stack as it looks on screen; the buttons above post real toasts at the bottom right
+			ToastPreview(h, {
+				toasts: [
+					{ id: "saved", title: "Changes saved", variant: "success" },
+					{ id: "archived", title: "Issue archived", description: "ENG-142 moved to the archive.", action: "Undo" },
+					{ id: "failed", title: "Couldn't sync your calendar", description: "Reconnect it from Settings → Connections.", variant: "danger" },
+				],
+			}),
 		),
 })
 

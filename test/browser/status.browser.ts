@@ -40,7 +40,7 @@ it("names the dialog with its title and preserves cancellation, focus, and confi
 		const opener = page.getByRole("button", { name: "Remove domain" })
 		const dialog = page.getByRole("dialog", { name: "Remove example.com?" })
 		await opener.click()
-		await expect.element(dialog).toBeVisible()
+		await expect.element(dialog.getByRole("button", { name: "Cancel" })).toBeVisible()
 		await userEvent.keyboard("{Escape}")
 		await expect.element(page.getByText("Canceled", { exact: true })).toBeVisible()
 		await expect.element(opener).toHaveFocus()

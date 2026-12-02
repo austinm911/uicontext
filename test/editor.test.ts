@@ -56,6 +56,13 @@ describe("K-EDITOR", () => {
 		expect(html).toContain('href="https://example.com"')
 	})
 
+	it("renders runs of bulleted and numbered blocks as real lists", async () => {
+		const html = await serverHtml((h) => BlocksView(h, { blocks: fromMarkdown("- a\n- b\n\n1. one\n2. two\n\nafter", ids()) }))
+		expect(html).toMatch(/<ul[^>]*><li[^>]*>.*a.*<\/li><li[^>]*>.*b.*<\/li><\/ul>/su)
+		expect(html).toMatch(/<ol[^>]*><li[^>]*data-number="1"[^>]*>.*one.*<\/li><li[^>]*data-number="2"[^>]*>.*two.*<\/li><\/ol>/su)
+		expect(html).toMatch(/<\/ol><p/u)
+	})
+
 	it("offers block types for `/`, filtered by what's typed, with the app's commands first", () => {
 		const all = menuItems(props, { kind: "slash", block: "b2", from: 0, query: "" })
 		expect(all[0]).toMatchObject({ _tag: "Command", group: "AI" })

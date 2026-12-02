@@ -26,12 +26,15 @@ import { CellMarks, isEmpty, readValue, ValueView } from "./Property.ts"
 export interface PeekOptions<M> {
 	/** the record to show; nothing shows while it's undefined */
 	readonly record: Item | undefined
+	/** the fields to show, in order, as labels and values */
 	readonly fields: ReadonlyArray<Property>
 	/** values to show in place of the record's own, such as an edit still waiting on the app */
 	readonly shown?: (record: Item, key: string) => Value
 	/** "3 of 40", so the person knows where j and k lead */
 	readonly position?: { readonly index: number; readonly count: number }
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	readonly locale?: string | undefined
+	/** the message sent when the person closes the preview, with Escape or the close button */
 	readonly onClose: M
 	/** open the record's page; absent hides the button */
 	readonly onOpen?: M
@@ -84,10 +87,46 @@ export const peekKey = <M>(
 	return by === undefined || options.onStep === undefined ? undefined : options.onStep(by)
 }
 
-export const Peek = <M>(h: Html.H<M>, options: PeekOptions<M>) => {
+/**
+ * A record's note and fields as labels and values: what a peek shows inside its sheet. A view of its
+ * own, so a page can draw a peek's contents elsewhere, such as in a picture of it.
+ */
+export const PeekFields = <M>(
+	h: Html.H<M>,
+	options: Pick<PeekOptions<M>, "record" | "fields" | "shown" | "locale">,
+) => {
 	const record = options.record
 	const read = (key: string) =>
 		record === undefined ? null : options.shown !== undefined ? options.shown(record, key) : readValue(record, key)
+	return h.div
+		.attrs(sx(styles.body))
+		.children(
+			record?.note !== undefined && h.p.attrs(sx(styles.note)).children(record.note),
+			h.dl.attrs(sx(styles.fields)).children(
+				...options.fields.flatMap((field) => {
+					const value = read(field.key)
+					return [
+						h.dt.key(`l:${field.key}`).attrs({ title: field.label, ...sx(styles.label) }).children(field.label),
+						h.dd
+							.key(`v:${field.key}`)
+							.attrs(sx(styles.value))
+							.children(
+								ValueView(h, {
+									property: field,
+									value,
+									locale: options.locale,
+									labelEmpty: isEmpty(value),
+								}),
+								CellMarks(h, record?.cells?.[field.key]),
+							),
+					]
+				}),
+			),
+		)
+}
+
+export const Peek = <M>(h: Html.H<M>, options: PeekOptions<M>) => {
+	const record = options.record
 	const title = record === undefined ? "Preview" : record.title === "" ? "Untitled" : record.title
 	return Sheet(h, {
 		key: "peek",
@@ -99,33 +138,7 @@ export const Peek = <M>(h: Html.H<M>, options: PeekOptions<M>) => {
 		onRequestedClose: options.onClose,
 		// the sheet hears these wherever focus is in it, its close button (focused on open) included
 		onKeyDown: ({ key, shift, modified }) => peekKey(key, shift, modified, options),
-		children: [
-			h.div
-				.attrs(sx(styles.body))
-				.children(
-					record?.note !== undefined && h.p.attrs(sx(styles.note)).children(record.note),
-					h.dl.attrs(sx(styles.fields)).children(
-						...options.fields.flatMap((field) => {
-							const value = read(field.key)
-							return [
-								h.dt.key(`l:${field.key}`).attrs({ title: field.label, ...sx(styles.label) }).children(field.label),
-								h.dd
-									.key(`v:${field.key}`)
-									.attrs(sx(styles.value))
-									.children(
-										ValueView(h, {
-											property: field,
-											value,
-											locale: options.locale,
-											labelEmpty: isEmpty(value),
-										}),
-										CellMarks(h, record?.cells?.[field.key]),
-									),
-							]
-						}),
-					),
-				),
-		],
+		children: [PeekFields(h, options)],
 		footer: [
 			h.div.key("steps").attrs(sx(styles.steps)).children(
 				options.onStep !== undefined &&

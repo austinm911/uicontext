@@ -42,9 +42,11 @@ export const AccountMenuProps = Schema.Struct({
 	workspace: Schema.optional(AccountWorkspace),
 	/** others to switch to; listed with the current one when there are any */
 	workspaces: Schema.optional(Schema.Array(AccountWorkspace)),
+	/** more entries between the workspaces and Sign out, such as Settings or Help */
 	items: Schema.optional(Schema.Array(AccountMenuItem)),
 	/** false hides Sign out (a demo, a kiosk) */
 	signOut: Schema.optional(Schema.Boolean),
+	/** this menu's id for agents, unique on the page */
 	agentId: Schema.optional(Schema.String),
 })
 export type AccountMenuProps = typeof AccountMenuProps.Type
@@ -62,8 +64,11 @@ export const AccountMenuMessage = UiSchema.TaggedEnum({
 })
 
 export const AccountMenuEvents = UiSchema.TaggedEnum({
+	/** one of `items` was chosen: the app goes there */
 	RequestedItem: { id: Schema.String },
+	/** another workspace was chosen: the app switches to it */
 	RequestedWorkspace: { id: Schema.String },
+	/** Sign out was chosen: the app signs the person out */
 	RequestedSignOut: {},
 })
 

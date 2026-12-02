@@ -19,7 +19,10 @@ const PickerMessage = UiSchema.TaggedEnum({
 	PickedOption: { value: Schema.String },
 })
 
-export const PickerEvents = UiSchema.TaggedEnum({ Picked: { value: Schema.String } })
+export const PickerEvents = UiSchema.TaggedEnum({
+	/** the person or an agent picked an option; store its value and pass it back as `selected` */
+	Picked: { value: Schema.String },
+})
 
 type PickerProps = {
 	readonly agentId?: string | undefined
@@ -153,7 +156,9 @@ export const Picker = Html.component({
 		agent: Schema.optional(Schema.Boolean),
 		/** what the property is, for the filter's placeholder and screen readers: "Status" */
 		name: Schema.String,
+		/** The choices, each with a value, a label and a glyph. */
 		options: Schema.Array(PickerOption),
+		/** The picked option's value, or null for none. The caller keeps it. */
 		selected: Schema.NullOr(Schema.String),
 		/** shown on the button when nothing is selected */
 		empty: PickerOption,
@@ -231,7 +236,7 @@ export const Picker = Html.component({
 													.children(
 														GlyphView(h, o.glyph),
 														h.span.attrs(sx(styles.itemText)).children(o.label),
-														o.value === selected && h.span.attrs(sx(styles.check)).children("✓"),
+														o.value === selected && h.span.attrs({ "aria-hidden": "true", ...sx(styles.check) }).children("✓"),
 													),
 											),
 											menu.empty(h.div)?.attrs(sx(styles.empty)).children("No matches"),

@@ -58,21 +58,29 @@ export type SearchAnswer = typeof SearchAnswer.Type
 export const SearchProps = Schema.Struct({
 	/** the query the results are for */
 	query: Schema.String,
+	/** the results for `query`, best first */
 	results: Schema.Array(SearchResult),
+	/** whether the results are being fetched (`loading` shows placeholders) or are in (`ready`) */
 	status: Schema.Literals(["idle", "loading", "ready"]),
 	/** every match, when there are more than shown */
 	total: Schema.optional(Schema.Number),
+	/** where results can come from, shown as filters: Issues, Docs, People */
 	sources: Schema.optional(Schema.Array(SearchSource)),
 	/** the sources filtered to; none means all */
 	selected: Schema.optional(Schema.Array(Schema.String)),
+	/** an AI answer to the query, streamed in, with its citations */
 	answer: Schema.optional(Schema.NullOr(SearchAnswer)),
 	/** what the asker may do: "ask" asks for an AI answer (plan, role and setting allowing) */
 	can: Schema.optional(Can(["ask"])),
+	/** the search field's accessible name; "Search" by default */
 	label: Schema.optional(Schema.String),
+	/** the field's placeholder; "Search…" by default */
 	placeholder: Schema.optional(Schema.String),
 	/** shown before anything is typed */
 	hint: Schema.optional(Schema.String),
+	/** the locale counts and dates are written in, such as "en-US"; the browser's by default */
 	locale: Schema.optional(Schema.String),
+	/** this search's id for agents, unique on the page */
 	agentId: Schema.optional(Schema.String),
 })
 export type SearchProps = typeof SearchProps.Type
@@ -96,9 +104,13 @@ const SearchMessage = UiSchema.TaggedEnum({
 })
 
 export const SearchEvents = UiSchema.TaggedEnum({
+	/** the query or the source filter changed: the app fetches results */
 	RequestedSearch: { query: Schema.String, sources: Schema.Array(Schema.String) },
+	/** a result was opened, by Enter or a click: the app goes there */
 	RequestedOpen: { id: Schema.String },
+	/** the person asked for an AI answer to the query */
 	RequestedAsk: { query: Schema.String },
+	/** the person stopped the answer being written */
 	RequestedStop: {},
 })
 

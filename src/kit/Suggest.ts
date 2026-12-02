@@ -49,26 +49,33 @@ export type SuggestValue = typeof SuggestValue.Type
 export const SuggestProps = Schema.Struct({
 	/** this suggestion's id for agents, unique on the page; `suggestion:<id>` when left out */
 	agentId: Schema.optional(Schema.String),
+	/** identifies the suggestion in the events it sends */
 	id: Schema.String,
 	/** the property it would set: "Assignee" */
 	field: Schema.String,
+	/** the value it would set, with its label and glyph */
 	value: SuggestValue,
 	/** other values the model considered, offered after the main one */
 	alternatives: Schema.optional(Schema.Array(SuggestValue)),
+	/** where it stands: processing, pending, accepted, auto-applied, dismissed, undone, stale or unavailable */
 	status: SuggestStatus,
 	/** the model's reason; leave out until loaded (the chip reports `OpenedWhy`) */
 	reason: Schema.optional(Schema.String),
+	/** the reason is being fetched: Why shows a placeholder */
 	reasonLoading: Schema.optional(Schema.Boolean),
 	/** what made it: "Triage Intelligence" */
 	source: Schema.optional(Schema.String),
 	/** "accept" shows Accept; leave it out of the list for a viewer, or the agent that made it. Allowed when left out. */
 	can: Schema.optional(Can(["accept"])),
+	/** the accept button's label; "Accept" by default */
 	acceptLabel: Schema.optional(Schema.String),
+	/** the dismiss button's label; "Dismiss" by default */
 	dismissLabel: Schema.optional(Schema.String),
 	/** an undone suggestion may be applied again: the button's label ("Apply again"); it asks with `RequestedAccept` */
 	reapply: Schema.optional(Schema.String),
 	/** a card's heading: "Want me to look into this?" */
 	title: Schema.optional(Schema.String),
+	/** a compact chip beside the property, or a card with a title and actions; "chip" by default */
 	layout: Schema.optional(Schema.Literals(["chip", "card"])),
 	/** more choices on a card: "Don't suggest in this channel" */
 	actions: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String }))),
@@ -92,12 +99,15 @@ export const SuggestMessage = UiSchema.TaggedEnum({
 })
 
 export const SuggestEvents = UiSchema.TaggedEnum({
+	/** the person accepted the suggested value or an alternative */
 	RequestedAccept: { id: Schema.String, value: Schema.String },
+	/** the person dismissed the suggestion */
 	RequestedDismiss: { id: Schema.String },
 	/** undo an auto-applied value: the app clears or restores the property */
 	RequestedUndo: { id: Schema.String },
 	/** the reason was asked for; load it if `reason` is missing */
 	OpenedWhy: { id: Schema.String },
+	/** the person picked one of a card's `actions` */
 	RequestedAction: { id: Schema.String, action: Schema.String },
 })
 

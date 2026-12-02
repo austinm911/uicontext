@@ -311,14 +311,17 @@ const threadList = <M, R = never, P = never>(
 export const Thread = <M, P extends View.Children<M> = []>(
 	h: Html.H<M>,
 	options: {
+		/** the messages to show, oldest first */
 		readonly messages: ReadonlyArray<ThreadMessage>
 		/** the signed-in person's id: their messages are right-aligned bubbles */
 		readonly me?: string
 		/** something still arriving (a Stream), shown last under its actor */
 		readonly pending?: { readonly actor: Actor; readonly children: P }
+		/** the list's accessible name; "Messages" by default */
 		readonly label?: string
 		/** formats each message's ISO `at`; the reader's own when left out */
 		readonly locale?: string
+		/** the time zone for message times; the reader's own when left out */
 		readonly timeZone?: string
 	},
 ) => {
@@ -341,14 +344,19 @@ export const Thread = <M, P extends View.Children<M> = []>(
 // --- ThreadView: a thread with per-message actions -------------------------------------------------
 
 export const ThreadViewProps = Schema.Struct({
+	/** the messages to show, oldest first */
 	messages: Schema.Array(ThreadMessage),
+	/** the signed-in person's id: their messages are right-aligned bubbles */
 	me: Schema.optional(Schema.String),
+	/** the list's accessible name; "Messages" by default */
 	label: Schema.optional(Schema.String),
 	/** who writes what's in the `pending` slot (a Stream); the slot shows only with an actor */
 	pendingActor: Schema.optional(Actor),
+	/** the id agents see this thread by; derived from `label` when left out */
 	agentId: Schema.optional(Schema.String),
 	/** formats each message's ISO `at`; the reader's own when left out */
 	locale: Schema.optional(Schema.String),
+	/** the time zone for message times; the reader's own when left out */
 	timeZone: Schema.optional(Schema.String),
 })
 export type ThreadViewProps = typeof ThreadViewProps.Type
@@ -361,6 +369,7 @@ export const ThreadViewMessage = UiSchema.TaggedEnum({
 })
 
 export const ThreadViewEvents = UiSchema.TaggedEnum({
+	/** the person picked an action on a message, such as Copy or Retry */
 	RequestedAction: { message: Schema.String, action: Schema.String },
 })
 
@@ -503,7 +512,9 @@ const ThreadActions = ThreadActionsDefinition.make({
 export const ThreadViewWithBodies = <M, R = never, P = never>(
 	h: Html.H<M>,
 	options: View.Child.Options<ThreadViewProps, typeof ThreadViewEvents.Type, NoInfer<M>> & {
+		/** draws a message's body; return `undefined` to show its text as Markdown */
 		readonly renderBody: (message: ThreadMessage) => View.Input<NoInfer<M>, R>
+		/** `pending`: what's still arriving, such as a Stream, shown under `pendingActor` */
 		readonly slots?: { readonly pending?: View.Input<NoInfer<M>, P> }
 	},
 ) => ThreadActions(h, {

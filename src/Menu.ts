@@ -69,9 +69,11 @@ type FlatEntry = typeof FlatEntry.Type
 export const MenuProps = Schema.Struct({
 	/** the button's text, and its accessible name */
 	label: Schema.String,
+	/** the menu's actions, checkbox and radio items, separators, labels and submenus, in order */
 	entries: Schema.Array(MenuEntry),
 	/** show only an icon on the button (the label still names it): "⋯" by default */
 	iconOnly: Schema.optional(Schema.Boolean),
+	/** the icon the button shows instead of its label, by name */
 	icon: Schema.optional(Schema.String),
 	/** outline (the default) or ghost, as Button's */
 	emphasis: Schema.optional(Schema.Literals(["outline", "ghost"])),
@@ -79,6 +81,7 @@ export const MenuProps = Schema.Struct({
 	size: Schema.optional(Schema.Literals(["xs", "sm", "md"])),
 	/** which edge of the button the menu lines up with */
 	align: Schema.optional(Schema.Literals(["start", "end"])),
+	/** the button can't open the menu */
 	disabled: Schema.optional(Schema.Boolean),
 })
 export type MenuProps = typeof MenuProps.Type
@@ -232,6 +235,9 @@ const styles = stylex.create({
 	mark: { width: 12, height: 12 },
 	stroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" },
 	dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: "currentColor" },
+	// a preview: drawn in place, at rest
+	still: { animationName: "none", width: "max-content", maxHeight: "none", overflowY: "visible" },
+	stillEntry: { cursor: "default" },
 })
 
 /** Whether any row needs the indicator column, so every label lines up with it. */
@@ -440,3 +446,81 @@ export const Menu = Html.component({
 		})
 	},
 })
+
+/**
+ * A menu drawn as it looks open, with no behaviour: for a docs page, an empty state or a picture of a
+ * feature. It's hidden from assistive technology and takes no input; `highlighted` names the item drawn
+ * under the pointer. Use `Menu` for a menu people use.
+ */
+export const MenuPreview = <M>(
+	h: Html.H<M>,
+	options: {
+		/** the items to draw, as `Menu` takes them */
+		readonly entries: ReadonlyArray<MenuEntry>
+		/** the value of the item drawn as highlighted, as if the pointer were on it */
+		readonly highlighted?: string
+	},
+) => {
+	const gutter = checkable(options.entries)
+	const blank = () => gutter && h.span.attrs(sx(styles.gutter))
+	const shortcut = (keys: string | undefined) => keys !== undefined && h.kbd.attrs(sx(styles.shortcut)).children(formatKeys(keys))
+	const highlight = (value: string) => (value === options.highlighted ? { "data-highlighted": "" } : {})
+	return h.div
+		.attrs({ "aria-hidden": "true", inert: "", "data-still": "", ...sx(styles.popup, styles.still) })
+		.children(
+			...options.entries.flatMap((entry, index) => {
+				switch (entry._tag) {
+					case "Separator":
+						return [h.div.key(`separator-${index}`).attrs(sx(styles.separator))]
+					case "Label":
+						return [h.div.key(`label-${index}`).attrs(sx(styles.label)).children(entry.label)]
+					case "Item":
+						return [
+							h.div
+								.key(entry.value)
+								.attrs({
+									...highlight(entry.value),
+									...(entry.disabled === true ? { "data-disabled": "" } : {}),
+									...sx(styles.entry, styles.stillEntry, entry.tone === "danger" && styles.danger),
+								})
+								.children(blank(), h.span.attrs(sx(styles.entryLabel)).children(entry.label), shortcut(entry.shortcut)),
+						]
+					case "Checkbox":
+						return [
+							h.div
+								.key(entry.value)
+								.attrs({ ...highlight(entry.value), ...sx(styles.entry, styles.stillEntry) })
+								.children(
+									h.span.attrs(sx(styles.gutter)).children(entry.checked && Tick(h)),
+									h.span.attrs(sx(styles.entryLabel)).children(entry.label),
+									shortcut(entry.shortcut),
+								),
+						]
+					case "Radio":
+						return [
+							entry.label !== undefined && h.div.key(`radio-label-${entry.group}`).attrs(sx(styles.label)).children(entry.label),
+							...entry.options.map((option) =>
+								h.div
+									.key(`radio-${entry.group}-${option.value}`)
+									.attrs({ ...highlight(option.value), ...sx(styles.entry, styles.stillEntry) })
+									.children(
+										h.span.attrs(sx(styles.gutter)).children(option.value === entry.value && h.span.attrs(sx(styles.dot))),
+										h.span.attrs(sx(styles.entryLabel)).children(option.label),
+									),
+							),
+						]
+					case "Submenu":
+						return [
+							h.div
+								.key(entry.value)
+								.attrs({ ...highlight(entry.value), ...sx(styles.entry, styles.stillEntry) })
+								.children(
+									blank(),
+									h.span.attrs(sx(styles.entryLabel)).children(entry.label),
+									h.span.attrs(sx(styles.more)).children("›"),
+								),
+						]
+				}
+			}),
+		)
+}

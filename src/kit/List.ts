@@ -22,6 +22,7 @@ import { EmptyState } from "../Layout.ts"
 import { sx } from "../Sx.ts"
 import { ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { filterItems } from "./Filter.ts"
 import { Peek } from "./Peek.ts"
@@ -92,6 +93,8 @@ export const ListColumn = Schema.Struct({
 	at: Schema.optional(Schema.Literals(["start", "end"])),
 	/** only the value's glyph, as in a dense row */
 	compact: Schema.optional(Schema.Boolean),
+	/** the slot's width in pixels; a number, rollup or formula field fits its widest value by default */
+	width: Schema.optional(Schema.Number),
 })
 export type ListColumn = typeof ListColumn.Type
 
@@ -100,7 +103,9 @@ export const ListProps = Schema.Struct({
 	label: Schema.String,
 	/** this list's id for agents, unique on the page; `list:<label>` by default */
 	agentId: Schema.optional(Schema.String),
+	/** the records to show, in the order the app gives them */
 	records: Schema.Array(Item),
+	/** the fields the records share: their kinds, choices and formats */
 	fields: Schema.Array(Property),
 	/** how the records show: its filter, sort, groupBy, hidden and order */
 	view: Schema.optional(ViewInput),
@@ -116,6 +121,7 @@ export const ListProps = Schema.Struct({
 	reorderable: Schema.optional(Schema.Boolean),
 	/** names a group header's + button ("New issue"), which emits `RequestedCreate` with the group; absent hides it */
 	create: Schema.optional(Schema.String),
+	/** show placeholder rows while the records load */
 	loading: Schema.optional(Schema.Boolean),
 	/** the empty state; `create` adds a button that emits `RequestedCreate` */
 	empty: Schema.optional(
@@ -591,6 +597,8 @@ const styles = stylex.create({
 		minWidth: 0,
 	},
 	w28: { width: 28, flexShrink: 0 },
+	// a slot sized for its values: a CSS length, auto on a phone like the others
+	sized: (width: string) => ({ width: { default: width, [NARROW]: "auto" }, flexShrink: 0 }),
 	w48: { width: { default: 48, [NARROW]: "auto" }, flexShrink: 0 },
 	w72: { width: { default: 72, [NARROW]: "auto" }, flexShrink: 0 },
 	w96: { width: { default: 96, [NARROW]: "auto" } },
@@ -640,8 +648,9 @@ const styles = stylex.create({
 		color: "inherit",
 		textDecoration: { default: "none", ":hover": "underline" },
 	},
+	// the note gives way first, so the title keeps its words
 	note: {
-		flexShrink: 1,
+		flexShrink: 100,
 		minWidth: 0,
 		overflow: "hidden",
 		textOverflow: "ellipsis",
@@ -792,6 +801,40 @@ const styles = stylex.create({
 })
 
 const depthStyles = [null, styles.depth1, styles.depth2, styles.depth3]
+
+const MEASURED = new Set<PropertyKind>(["number", "rollup", "formula"])
+const measured = new WeakMap<ReadonlyArray<Item>, Map<string, number>>()
+
+/**
+ * The widest formatted value of a numeric field among `records`, in characters: "$12,400.00" is 10.
+ * Kept per records array, so scrolling a long list doesn't format it again.
+ */
+const widestValue = (records: ReadonlyArray<Item>, property: Property, locale: string | undefined) => {
+	let byField = measured.get(records)
+	if (byField === undefined) {
+		byField = new Map()
+		measured.set(records, byField)
+	}
+	const key = `${property.key}\u0000${locale ?? ""}\u0000${JSON.stringify(property.format ?? null)}`
+	const known = byField.get(key)
+	if (known !== undefined) return known
+	let widest = 0
+	for (const item of records) widest = Math.max(widest, formatValue(property, item.values[property.key] ?? null, locale).length)
+	byField.set(key, widest)
+	return widest
+}
+
+/**
+ * A numeric slot's width: the column's own `width`, or room for its widest value, between the kind's
+ * usual width and 200px. Digits are tabular, so a character is about `1ch`.
+ */
+const numericWidth = (column: ListColumn, property: Property, records: ReadonlyArray<Item>, locale: string | undefined) => {
+	if (column.width !== undefined) return styles.sized(`${Math.max(28, column.width)}px`)
+	if (column.compact === true || !MEASURED.has(property.kind)) return null
+	const chars = widestValue(records, property, locale)
+	const least = property.kind === "number" ? 48 : 96
+	return styles.sized(`clamp(${least}px, calc(${chars}ch + 16px), 200px)`)
+}
 
 /** A chip's width by its field's kind, so a list's columns line up from row to row. */
 const chipWidth = (kind: PropertyKind, compact: boolean) => {
@@ -1234,6 +1277,7 @@ export const List = Html.component({
 		const layout = layoutOf(props, model.collapsed)
 		const selectable = props.selectable !== false
 		const editorTriggerId = h.id("editor")
+		const hintPrefix = h.id("hint")
 		const selected = new Set(visibleSelection(model, layout))
 		const refused = refusals(model.pending, props.records, props.outcomes).filter(
 			(r) => !model.dismissed.includes(r.request),
@@ -1376,6 +1420,9 @@ export const List = Html.component({
 							.children(ValueView(h, { property, value, compact, locale: props.locale }), CellMarks(h, state))
 						const name = `${property.label}: ${formatValue(property, value, props.locale) || "empty"}`
 						const editor = editorOf(property)
+						// why it can't change, why a change was refused, or a note on its value
+						const note = locked ?? (shown._tag === "Refused" ? shown.message : (state?.note ?? undefined))
+						const hint = note === undefined || editing ? undefined : cellHintId(hintPrefix, item.id, key)
 						const content =
 							editing && menuOpen
 								? menu
@@ -1425,8 +1472,9 @@ export const List = Html.component({
 								"aria-readonly": locked === undefined ? undefined : "true",
 								"aria-busy": shown._tag === "Pending" ? "true" : undefined,
 								"aria-haspopup": locked === undefined && editor === "menu" ? "listbox" : undefined,
-								title: locked ?? (shown._tag === "Refused" ? shown.message : (state?.note ?? undefined)),
+								"aria-describedby": hint,
 								...sx(
+									...cellHintHost,
 									styles.cell,
 									trailing && styles.chip,
 									trailing && editing && styles.chipOpen,
@@ -1439,11 +1487,18 @@ export const List = Html.component({
 							})
 							.on("focusin", ListMessage.FocusedCell({ item: item.id, key }))
 							.on("click", ListMessage.ClickedCell({ item: item.id, key }))
-							.children(content)
+							.children(content, hint !== undefined && note !== undefined && CellHint(h, hint, note))
 						return trailing
 							? h.div
 									.key(key)
-									.attrs(sx(styles.slot, editing && editor === "input" ? null : chipWidth(property.kind, compact)))
+									.attrs(
+										sx(
+											styles.slot,
+											editing && editor === "input"
+												? null
+												: (numericWidth(column, property, props.records, props.locale) ?? chipWidth(property.kind, compact)),
+										),
+									)
 									.children(cell)
 							: cell
 					}

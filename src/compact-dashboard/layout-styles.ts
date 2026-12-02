@@ -16,10 +16,11 @@ export const ui = stylex.create({
 		whiteSpace: "nowrap",
 	},
 	muted: { color: color.mutedText },
-	code: { fontFamily: font.mono },
-	codeSmall: { fontFamily: font.mono, fontSize: font.xs, lineHeight: "1rem" },
+	code: { fontFamily: font.mono, fontVariantLigatures: "none" },
+	codeSmall: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.xs, lineHeight: "1rem" },
 	codeMuted: {
 		fontFamily: font.mono,
+		fontVariantLigatures: "none",
 		fontSize: font.xs,
 		lineHeight: "1rem",
 		color: color.mutedText,

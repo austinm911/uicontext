@@ -44,6 +44,7 @@ export const GateProps = Schema.Struct({
 	detail: Schema.optional(Schema.String),
 	/** the next step: "Upgrade", "Ask an admin", "Join the waitlist" */
 	action: Schema.optional(GateAction),
+	/** a second, quieter step: "Compare plans" */
 	secondary: Schema.optional(GateAction),
 	/** a card in place of the feature, a banner over a screen, or one line beside a control */
 	layout: Schema.optional(Schema.Literals(["card", "banner", "inline"])),
@@ -52,7 +53,12 @@ export type GateProps = typeof GateProps.Type
 
 export const GateMessage = UiSchema.TaggedEnum({ ClickedAction: {}, ClickedSecondary: {} })
 
-export const GateEvents = UiSchema.TaggedEnum({ RequestedAction: {}, RequestedSecondary: {} })
+export const GateEvents = UiSchema.TaggedEnum({
+	/** the next step was pressed: upgrade, ask an admin, join the waitlist */
+	RequestedAction: {},
+	/** the second step was pressed */
+	RequestedSecondary: {},
+})
 
 const count = (n: number) => new Intl.NumberFormat().format(n)
 
@@ -181,6 +187,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontSize: font.base,
 	},
+	inlineIcon: { display: "inline-flex", flexShrink: 0, color: color.faint },
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	sentence: { margin: 0, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.4 },
 	inlineSentence: { margin: 0 },
@@ -209,7 +216,36 @@ const styles = stylex.create({
 	},
 })
 
-const icons = { plan: "◆", addon: "+", role: "◎", region: "◌", limit: "▮", waitlist: "…" } as const
+// Each kind's mark, drawn as line icons on a 16-unit grid so they don't depend on a font's glyphs.
+const iconPaths: Record<GateProps["kind"], ReadonlyArray<string>> = {
+	// an arrow up: a plan above this one
+	plan: ["M8 13V3", "M4 7l4-4 4 4"],
+	// a plus in a box: an add-on
+	addon: ["M3.5 2.5h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z", "M8 5.5v5", "M5.5 8h5"],
+	// a person: a role
+	role: ["M8 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z", "M3 13.5c.6-2.3 2.6-3.5 5-3.5s4.4 1.2 5 3.5"],
+	// a globe: a region
+	region: ["M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12z", "M2 8h12", "M8 2c1.7 1.7 2.5 3.7 2.5 6S9.7 12.3 8 14c-1.7-1.7-2.5-3.7-2.5-6S6.3 3.7 8 2z"],
+	// a full meter: a limit reached
+	limit: ["M2.5 10.5a5.5 5.5 0 0 1 11 0", "M8 10.5l3-3", "M2.5 13h11"],
+	// a clock: a waitlist
+	waitlist: ["M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12z", "M8 5v3.5l2 1.5"],
+}
+
+const GateIcon = <M>(h: Html.H<M>, kind: GateProps["kind"], size: number) =>
+	h.svg
+		.attrs({
+			width: String(size),
+			height: String(size),
+			viewBox: "0 0 16 16",
+			fill: "none",
+			stroke: "currentColor",
+			"stroke-width": "1.5",
+			"stroke-linecap": "round",
+			"stroke-linejoin": "round",
+			"aria-hidden": "true",
+		})
+		.children(...iconPaths[kind].map((d) => h.path.key(d).attrs({ d })))
 
 /** A gate: what is locked, what lifts it, and one step toward it. */
 export const Gate = Html.component({
@@ -258,7 +294,7 @@ export const Gate = Html.component({
 			return h.span
 				.attrs({ role: "note", ...sx(styles.inline) })
 				.children(
-					h.span.attrs({ "aria-hidden": "true" }).children(icons[props.kind]),
+					h.span.attrs({ "aria-hidden": "true", ...sx(styles.inlineIcon) }).children(GateIcon(h, props.kind, 14)),
 					h.span.attrs(sx(styles.inlineSentence)).children(sentence),
 					step(props.action, true),
 				)
@@ -272,7 +308,7 @@ export const Gate = Html.component({
 				h.div
 					.attrs(sx(styles.head))
 					.children(
-						h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(icons[props.kind]),
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(GateIcon(h, props.kind, 16)),
 						h.div
 							.attrs(sx(styles.text))
 							.children(

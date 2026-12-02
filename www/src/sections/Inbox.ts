@@ -93,7 +93,9 @@ const Message = UiSchema.TaggedEnum({
 
 const styles = stylex.create({
 	frame: {
+		width: "100%",
 		maxWidth: 640,
+		marginInline: "auto",
 		height: 380,
 		display: "flex",
 		flexDirection: "column",

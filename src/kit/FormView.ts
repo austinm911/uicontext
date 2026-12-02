@@ -58,16 +58,19 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 // --- props, model, messages ---------------------------------------------------------------------
 
 export const FormViewProps = Schema.Struct({
+	/** this form's id for agents, unique on the page; `form:<label>` by default */
 	agentId: Schema.optional(Schema.String),
 	/** the form's accessible name, and its title when the view has no form config */
 	label: Schema.String,
 	/** the collection's records; a form doesn't show them, but takes them like every record view */
 	records: Schema.Array(Item),
+	/** the collection's fields; the form asks for the ones its view lists */
 	fields: Schema.Array(Property),
 	/** the view; `view.form` says what the form asks */
 	view: Schema.optional(ViewInput),
 	/** the app's answer to the latest `RequestedSubmit`; null until there is one */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
 export type FormViewProps = typeof FormViewProps.Type
@@ -561,7 +564,7 @@ const styles = stylex.create({
 		borderColor: color.line,
 		borderRadius: radius.xl,
 		boxShadow: shadow.md,
-		overflow: "hidden",
+		overflow: "clip",
 		animationName: rise,
 		animationDuration: motion.slow,
 		animationTimingFunction: motion.ease,
@@ -582,6 +585,7 @@ const styles = stylex.create({
 	description: { margin: 0, color: color.muted, fontSize: "15px", lineHeight: 1.6, textWrap: "pretty" },
 	requiredNote: { margin: 0, color: color.faint, fontSize: font.sm },
 	star: { color: color.danger, marginInlineStart: 2 },
+	starInline: { marginInlineStart: 0 },
 	form: { display: "grid", gap: { default: 28, "@media (max-width: 600px)": 24 } },
 	field: { display: "grid", gap: space.sm, minInlineSize: 0, borderRadius: radius.md, outline: "none" },
 	label: { fontWeight: 550, fontSize: font.base, lineHeight: 1.4, color: color.fg },
@@ -1178,7 +1182,7 @@ const Control = (
 						id: ids.id,
 						type: "search",
 						autocomplete: "off",
-						placeholder: `Search ${field.relation?.target ?? asked.label.toLowerCase()}…`,
+						placeholder: `Search ${(field.relation?.target ?? asked.label).toLocaleLowerCase()}…`,
 						"aria-controls": listId,
 						"aria-describedby": ids.describedBy,
 						"aria-invalid": invalid ? "true" : undefined,
@@ -1592,7 +1596,7 @@ export const FormView = Html.component({
 						config.description !== undefined && phase !== "submitted" && h.p.attrs(sx(styles.description)).children(config.description),
 						anyRequired && fillable(phase) && h.p.attrs(sx(styles.requiredNote)).children(
 							"Fields marked ",
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.star) }).children("*"),
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.star, styles.starInline) }).children("*"),
 							h.span.attrs(sx(styles.srOnly)).children("with an asterisk"),
 							" are required.",
 						),

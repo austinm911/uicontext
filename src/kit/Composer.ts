@@ -46,6 +46,7 @@ const ComposerMessage = UiSchema.TaggedEnum({
 
 /** What the composer asks of the app. */
 export const ComposerEvents = UiSchema.TaggedEnum({
+	/** the person sent what they wrote, with the chosen mode; `queued` while the agent is busy */
 	Sent: {
 		text: Schema.String,
 		mode: Schema.NullOr(Schema.String),
@@ -54,6 +55,7 @@ export const ComposerEvents = UiSchema.TaggedEnum({
 		/** who the message mentions by "@Name", from `mentionables` */
 		mentions: Schema.optional(Schema.Array(Actor)),
 	},
+	/** the person chose files to attach */
 	Attached: { names: Schema.Array(Schema.String) },
 	/** the person pressed Stop while the agent was running */
 	RequestedStop: {},
@@ -403,9 +405,11 @@ const ComposerAgent = Agent.contract<ComposerModel, ComposerProps, typeof Compos
 export const Composer = Html.component({
 	name: "Composer",
 	props: Schema.Struct({
+		/** the id agents see this composer by; derived from `label` when left out */
 		agentId: Schema.optional(Schema.String),
 		/** the field's accessible name: "Message the agent" */
 		label: Schema.String,
+		/** hint text in the empty field; "Write a message…" when left out */
 		placeholder: Schema.optional(Schema.String),
 		/** the agent is working: sending queues the message */
 		busy: Schema.optional(Schema.Boolean),
@@ -647,7 +651,7 @@ export const Composer = Html.component({
 					h.span.attrs(sx(styles.spacer)),
 					h.props.hints !== false && !blocked && !sending &&
 						h.span.key("hints").attrs({ "aria-hidden": "true", ...sx(styles.hints) }).children(
-							h.span.attrs(sx(styles.hint)).children(Kbd(h, "enter", { size: "sm" }), stop ? "" : "to send"),
+							!stop && h.span.attrs(sx(styles.hint)).children(Kbd(h, "enter", { size: "sm" }), h.props.busy === true ? "to queue" : "to send"),
 							h.span.attrs(sx(styles.hint)).children(Kbd(h, "shift+enter", { size: "sm" }), "new line"),
 						),
 					// one slot: Send, or Stop while the agent runs and nothing is written

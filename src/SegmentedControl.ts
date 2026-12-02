@@ -126,6 +126,7 @@ export const indicatorPlace = (segments: ReadonlyArray<{ readonly value: string 
 export interface SegmentedControlOptions<M> {
 	/** names the control among others in the same view; needed for more than one */
 	readonly key?: string
+	/** The picked segment's value, or null for none. The caller keeps it. */
 	readonly value: string | null
 	/** two to eight segments */
 	readonly options: ReadonlyArray<Segment>
@@ -133,14 +134,17 @@ export interface SegmentedControlOptions<M> {
 	readonly onPick: (value: string) => M
 	/** the accessible name of the group, such as "View"; leave it out inside a FormField */
 	readonly label?: string
+	/** The control's height; `md` by default. */
 	readonly size?: "sm" | "md"
 	/** stretch to the container's width */
 	readonly fullWidth?: boolean
+	/** No segment can be picked. */
 	readonly disabled?: boolean
 	/** the form field: the picked value submits under `name` */
 	readonly name?: string
 	/** a FormField's attributes (with `group: true`): its label names the control */
 	readonly field?: FieldControlAttrs
+	/** StyleX styles applied after the control’s own. */
 	readonly style?: Style
 }
 

@@ -27,6 +27,7 @@ const styles = stylex.create({
 	// inline code: a quiet gray chip, no border
 	code: {
 		fontFamily: font.mono,
+		fontVariantLigatures: "none",
 		fontSize: "0.875em",
 		paddingBlock: 1,
 		paddingInline: space.xs,
@@ -43,6 +44,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		fontFamily: font.mono,
+		fontVariantLigatures: "none",
 		fontSize: font.sm,
 		lineHeight: 1.6,
 	},

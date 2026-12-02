@@ -2,8 +2,7 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { buttonStyle } from "../../../src/Button.ts"
-import { Calendar, shiftMonth } from "../../../src/kit/Calendar.ts"
+import { Calendar } from "../../../src/kit/Calendar.ts"
 import { Gallery } from "../../../src/kit/Gallery.ts"
 import { type Item, type Property, ValueView } from "../../../src/kit/Property.ts"
 import { sx } from "../../../src/Sx.ts"
@@ -14,8 +13,8 @@ import { backlogFields, backlogRecords, customers, people, statusOptions } from 
 // K-GALLERY and K-CALENDAR. The gallery shows a team's projects as cards with a cover, a lead, the
 // customers they're for, a health rating and their files. The calendar shows the backlog's issues on
 // their due dates, each chip with its priority and assignee. The month is the page's (an app keeps
-// it in the URL and passes links); here two buttons move it, and an agent's ChoseMonth asks the page
-// the same way.
+// it in the URL); the calendar's own Previous, Today and Next buttons, PageUp and PageDown, and an
+// agent's ChoseMonth all ask the page for another month with RequestedMonth.
 
 const Message = UiSchema.TaggedEnum({
 	RequestedOpenRecord: { item: Schema.String },
@@ -35,7 +34,6 @@ const styles = stylex.create({
 		backgroundColor: color.app,
 	},
 	stack: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0 },
-	bar: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm },
 	status: { color: color.muted },
 })
 
@@ -155,19 +153,7 @@ export const RecordsSection = Html.component({
 								onEmit: allEvents,
 							}),
 						),
-					calendar &&
-						h.div.attrs(sx(styles.bar)).children(
-							h.button
-								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) })
-								.on("click", Message.RequestedMonthCalendar({ month: shiftMonth(model.month, -1) }))
-								.children("← Previous month"),
-							h.button
-								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) })
-								.on("click", Message.RequestedMonthCalendar({ month: shiftMonth(model.month, 1) }))
-								.children("Next month →"),
-							h.span.attrs({ role: "status", ...sx(styles.status) }).children(opened),
-						),
-					!calendar && h.span.attrs({ role: "status", ...sx(styles.status) }).children(opened),
+					h.span.attrs({ role: "status", ...sx(styles.status) }).children(opened),
 					calendar &&
 						h.div.attrs(sx(styles.frame)).children(
 							Calendar(h, {

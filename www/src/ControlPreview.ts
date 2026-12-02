@@ -7,15 +7,131 @@ import { Callout } from "../../src/Callout.ts"
 import { CopyButton } from "../../src/CopyButton.ts"
 import { DataTable } from "../../src/DataTable.ts"
 import { FormField, Input, Select, Textarea } from "../../src/FormControls.ts"
-import { GlyphView } from "../../src/Glyph.ts"
+import { type Glyph, GlyphView } from "../../src/Glyph.ts"
 import { Crumbs, EmptyState, Page } from "../../src/Layout.ts"
 import { PageHeader } from "../../src/PageHeader.ts"
 import { Picker } from "../../src/Picker.ts"
 import { Popover, PopoverTrigger } from "../../src/Popover.ts"
 import { PageHeader as CompactPageHeader } from "../../src/compact-dashboard/page-header.ts"
 import { NoticeView, StatusBadge } from "../../src/kit/Status.ts"
+import * as stylex from "@stylexjs/stylex"
+import { button as buttonStyles, Field as ControlField, field as fieldStyles } from "../../src/Controls.ts"
 import { sx } from "../../src/Sx.ts"
-import { choice, color, priority, status } from "../../src/tokens.stylex.ts"
+import { choice, color, font, priority, radius, shadow, space, status } from "../../src/tokens.stylex.ts"
+
+// The Themes preview: the theme's tokens as swatches and a type ramp, so the theme dots above it
+// show what changes.
+const tokenStyles = stylex.create({
+	board: {
+		display: "grid",
+		gap: space.xl,
+		width: "min(100%, 34rem)",
+		padding: space.xl,
+		boxSizing: "border-box",
+		borderRadius: radius.xl,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.panel,
+		color: color.fg,
+		fontFamily: font.sans,
+	},
+	group: { display: "grid", gap: space.md },
+	groupTitle: { margin: 0, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	swatches: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(4.5rem, 1fr))", gap: space.md },
+	swatch: { display: "grid", gap: space.xs, justifyItems: "start", minWidth: 0 },
+	chip: {
+		width: "100%",
+		height: 32,
+		borderRadius: radius.md,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.lineStrong,
+	},
+	name: { fontFamily: font.mono, fontSize: font.xs, color: color.muted },
+	ramp: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.lg, color: color.fg },
+	xxl: { fontSize: font.xxl, fontWeight: 600, letterSpacing: "-0.02em" },
+	xl: { fontSize: font.xl, fontWeight: 600 },
+	lg: { fontSize: font.lg, fontWeight: 500 },
+	base: { fontSize: font.base },
+	sm: { fontSize: font.sm, color: color.muted },
+	app: { backgroundColor: color.app },
+	panel: { backgroundColor: color.panel },
+	raised: { backgroundColor: color.raised },
+	selected: { backgroundColor: color.selected },
+	fg: { backgroundColor: color.fg },
+	muted: { backgroundColor: color.muted },
+	accent: { backgroundColor: color.accent },
+	info: { backgroundColor: color.info },
+	success: { backgroundColor: color.success },
+	warning: { backgroundColor: color.warning },
+	danger: { backgroundColor: color.danger },
+	agent: { backgroundColor: color.agent },
+	form: { display: "grid", gap: space.lg, width: "min(100%, 22rem)" },
+	actions: { display: "flex", flexWrap: "wrap", gap: space.md },
+	// Popover and Combobox: the trigger, then the surface it opens, drawn in place
+	overlayStage: { display: "grid", justifyItems: "center", gap: space.md, width: "100%" },
+	surface: {
+		boxSizing: "border-box",
+		padding: space.xs,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.lg,
+		backgroundColor: color.overlay,
+		color: color.fg,
+		boxShadow: shadow.lg,
+		textAlign: "start",
+		pointerEvents: "none",
+		userSelect: "none",
+	},
+	share: { display: "grid", gap: space.sm, width: "min(100%, 18rem)", padding: space.md, boxSizing: "border-box" },
+	shareTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	shareText: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.45 },
+	shareRow: { display: "flex", alignItems: "center", gap: space.sm, marginTop: space.xs },
+	shareLink: {
+		flexGrow: 1,
+		minWidth: 0,
+		overflow: "hidden",
+		textOverflow: "ellipsis",
+		whiteSpace: "nowrap",
+		fontFamily: font.mono,
+		fontSize: font.xs,
+		color: color.muted,
+	},
+	list: { width: "min(100%, 15rem)" },
+	listFilter: {
+		paddingInline: space.md,
+		paddingBlock: space.sm,
+		marginBottom: space.xs,
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+		fontSize: font.sm,
+		color: color.faint,
+	},
+	option: { display: "flex", alignItems: "center", gap: space.md, height: 32, paddingInline: space.md, borderRadius: radius.md, fontSize: font.sm },
+	optionActive: { backgroundColor: color.selected },
+	optionLabel: { flexGrow: 1 },
+	check: { color: color.muted },
+})
+
+/** What the share popover holds; the preview also draws it open in place while it's closed. */
+const ShareContent = <M>(h: Html.H<M>) =>
+	h.div.attrs(sx(tokenStyles.share)).children(
+		h.p.attrs(sx(tokenStyles.shareTitle)).children("Share this report"),
+		h.p.attrs(sx(tokenStyles.shareText)).children("Anyone in the workspace with the link can view it."),
+		h.div.attrs(sx(tokenStyles.shareRow)).children(
+			h.span.attrs(sx(tokenStyles.shareLink)).children("acme.app/r/weekly-ops"),
+			Button(h, { size: "sm" }).children("Copy link"),
+		),
+	)
+
+const tokenGroups = [
+	["Surfaces", ["app", "panel", "raised", "selected"]],
+	["Text and accent", ["fg", "muted", "accent"]],
+	["Roles", ["info", "success", "warning", "danger", "agent"]],
+] as const
 
 const Message = UiSchema.TaggedEnum({
 	PopoverChanged: { open: Schema.Boolean },
@@ -38,6 +154,22 @@ const statuses = [
 const tokensOf = (group: object): Readonly<Record<string, string>> =>
 	Object.fromEntries(Object.entries(group).filter((entry): entry is [string, string] => typeof entry[1] === "string" && !entry[0].startsWith("__")))
 
+// The Glyphs preview: status, priority, labels and people, one kind to a row.
+const glyphRows: ReadonlyArray<ReadonlyArray<{ readonly glyph: Glyph; readonly label: string }>> = [
+	statuses,
+	[
+		{ glyph: { _tag: "Bars", level: 3, alert: true, label: "Urgent" }, label: "Urgent" },
+		{ glyph: { _tag: "Bars", level: 3, label: "High" }, label: "High" },
+		{ glyph: { _tag: "Bars", level: 2, label: "Medium" }, label: "Medium" },
+		{ glyph: { _tag: "Bars", level: 1, label: "Low" }, label: "Low" },
+	],
+	[
+		{ glyph: { _tag: "Swatch", color: color.danger }, label: "Bug" },
+		{ glyph: { _tag: "Swatch", color: color.info }, label: "Feature" },
+		{ glyph: { _tag: "Person", id: "maya", name: "Maya Chen", agent: false }, label: "Maya Chen" },
+		{ glyph: { _tag: "Person", id: "agent", name: "Triage agent", agent: true }, label: "Triage agent" },
+	],
+]
 const projects = [
 	{ id: "site", name: "Website", owner: "Maya", status: "In progress" },
 	{ id: "docs", name: "Docs", owner: "Eli", status: "Complete" },
@@ -74,9 +206,12 @@ export const ControlPreview = Html.component({
 						row([
 							StatusBadge(h, { tone: "neutral", label: "Pending" }),
 							StatusBadge(h, { tone: "info", label: "Running" }),
+							StatusBadge(h, { tone: "warning", label: "Waiting" }),
 							StatusBadge(h, { tone: "success", label: "Completed" }),
+							StatusBadge(h, { tone: "danger", label: "Failed" }),
 						]),
-						NoticeView(h, { tone: "warning", text: "This workflow is paused." }),
+						NoticeView(h, { tone: "warning", text: "This workflow is paused.", href: "#status", linkLabel: "Resume" }),
+						NoticeView(h, { tone: "info", text: "Runs every weekday at 9:00." }),
 					)
 			case "data-table":
 				return h.div.attr("class", "preview-wide").children(
@@ -106,7 +241,12 @@ export const ControlPreview = Html.component({
 					CompactPageHeader(h, {
 						title: "Environments",
 						description: "Manage where your workflows run.",
-						actions: [Button(h, { tone: "primary" }).children("New environment")],
+						breadcrumb: [h.span.children("Settings / Deployments")],
+						accessory: [StatusBadge(h, { tone: "success", label: "3 live" })],
+						actions: [
+							Button(h).children("Import"),
+							Button(h, { tone: "primary" }).children("New environment"),
+						],
 					}),
 				)
 			case "form-controls":
@@ -122,20 +262,20 @@ export const ControlPreview = Html.component({
 					),
 				)
 			case "popover":
-				return row([
-					PopoverTrigger(h, { target: "preview-share", style: buttonStyle({})[0] })
-						.attrs(sx(...buttonStyle({})))
-						.children("Share…"),
+				return h.div.attrs(sx(tokenStyles.overlayStage)).children(
+					PopoverTrigger(h, { target: "preview-share" }).attrs(sx(...buttonStyle({}))).children("Share…"),
 					Popover(h, {
 						id: "preview-share",
 						open: model.popover,
 						label: "Share",
 						onToggle: (open) => Message.PopoverChanged({ open }),
-						children: [h.div.attr("class", "popover-sample").children("Anyone in the workspace can view this report.")],
+						children: [ShareContent(h)],
 					}),
-				])
+					// the popover as it looks open, drawn in place while it's closed; the button opens the real one
+					!model.popover && h.div.attrs({ inert: "", "aria-hidden": "true", "data-still": "", ...sx(tokenStyles.surface) }).children(ShareContent(h)),
+				)
 			case "picker":
-				return row([
+				return h.div.attrs(sx(tokenStyles.overlayStage)).children(
 					Picker(h, {
 						props: {
 							agentId: "gallery-status",
@@ -147,47 +287,91 @@ export const ControlPreview = Html.component({
 						},
 						onEmit: { Picked: ({ value }) => Message.PickedStatus({ value }) },
 					}),
-				])
+					// its list as it looks open, drawn in place; the button above opens the real one
+					h.div.attrs({ inert: "", "aria-hidden": "true", "data-still": "", ...sx(tokenStyles.surface, tokenStyles.list) }).children(
+						h.div.attrs(sx(tokenStyles.listFilter)).children("Change status…"),
+						statuses.map(({ value, label, glyph }) =>
+							h.div.key(value).attrs(sx(tokenStyles.option, value === model.status && tokenStyles.optionActive)).children(
+								GlyphView(h, glyph),
+								h.span.attrs(sx(tokenStyles.optionLabel)).children(label),
+								value === model.status && h.span.attrs(sx(tokenStyles.check)).children("✓"),
+							)),
+					),
+				)
 			case "copy-button":
 				return row([
-					h.code.children("workflow.run"),
-					CopyButton(h, { props: { value: "workflow.run", label: "Copy" } }),
+					h.code.children("acme.app/join/7KQ2"),
+					CopyButton(h, { props: { value: "https://acme.app/join/7KQ2", label: "Copy link", accessibleName: "Copy invite link" } }),
 				])
 			case "callout":
 				return h.div
 					.attr("class", "preview-stack")
 					.children(
-						Callout(h, "info", ["This workflow runs every weekday."]),
-						Callout(h, "error", ["The workspace could not reach the API."]),
+						Callout(h, "info", [
+							h.strong.children("Runs every weekday"),
+							h.span.children("This workflow starts at 9:00 in the workspace’s time zone."),
+						]),
+						Callout(h, "error", [
+							h.strong.children("Couldn’t reach the API"),
+							h.span.children("Check the connection’s key in Settings, then run it again."),
+						]),
 					)
 			case "glyph":
-				return row(
-					statuses.map(({ glyph, label }) => h.span.attr("class", "glyph-sample").children(GlyphView(h, glyph), label)),
-				)
-			case "themes": {
-				// each palette's colors, as labels in their own color on a tinted pill
-				const swatches = (name: string, palette: Readonly<Record<string, string>>) =>
-					h.div.key(name).attrs({ class: "preview-row", role: "list", "aria-label": name }).children(
-						Object.entries(palette).map(([key, value]) =>
-							h.span.key(key).attrs({
-								role: "listitem",
-								class: "token-pill",
-								style: `color: ${value}; background-color: color-mix(in srgb, ${value} 12%, transparent)`,
-							}).children(key)),
-					)
 				return h.div.attr("class", "preview-stack").children(
-					row([Button(h, { tone: "primary" }).children("Save changes"), Button(h).children("Cancel")]),
-					swatches("Status", tokensOf(status)),
-					swatches("Priority", tokensOf(priority)),
-					swatches("Choice", tokensOf(choice)),
+					glyphRows.map((glyphs, i) =>
+						h.div.key(String(i)).attr("class", "preview-row").children(
+							glyphs.map(({ glyph, label }) =>
+								h.span.key(label).attr("class", "glyph-sample").children(GlyphView(h, glyph), label)),
+						)),
 				)
-			}
+			case "themes":
+				return h.div.attrs(sx(tokenStyles.board)).children(
+					tokenGroups.map(([title, names]) =>
+						h.div.key(title).attrs(sx(tokenStyles.group)).children(
+							h.p.attrs(sx(tokenStyles.groupTitle)).children(title),
+							h.div.attrs(sx(tokenStyles.swatches)).children(
+								names.map((name) =>
+									h.div.key(name).attrs(sx(tokenStyles.swatch)).children(
+										h.span.attrs({ "aria-hidden": "true", ...sx(tokenStyles.chip, tokenStyles[name]) }),
+										h.code.attrs(sx(tokenStyles.name)).children(name),
+									)),
+							),
+						)),
+					h.div.attrs(sx(tokenStyles.group)).children(
+						h.p.attrs(sx(tokenStyles.groupTitle)).children("Type"),
+						h.div.attrs(sx(tokenStyles.ramp)).children(
+							h.span.attrs(sx(tokenStyles.xxl)).children("Aa"),
+							h.span.attrs(sx(tokenStyles.xl)).children("Heading"),
+							h.span.attrs(sx(tokenStyles.lg)).children("Title"),
+							h.span.attrs(sx(tokenStyles.base)).children("Body text"),
+							h.span.attrs(sx(tokenStyles.sm)).children("Caption"),
+						),
+					),
+					// status, priority and choice colors: each label in its own color on a tinted pill
+					[["Status", tokensOf(status)], ["Priority", tokensOf(priority)], ["Choice", tokensOf(choice)]].map(([title, palette]) =>
+						h.div.key(String(title)).attrs(sx(tokenStyles.group)).children(
+							h.p.attrs(sx(tokenStyles.groupTitle)).children(String(title)),
+							h.div.attrs({ class: "preview-row", role: "list", "aria-label": String(title) }).children(
+								Object.entries(palette as Readonly<Record<string, string>>).map(([key, value]) =>
+									h.span.key(key).attrs({
+										role: "listitem",
+										class: "token-pill",
+										style: `color: ${value}; background-color: color-mix(in srgb, ${value} 12%, transparent)`,
+									}).children(key)),
+							),
+						)),
+				)
 			case "controls":
-				return h.div.attr("class", "preview-stack").children(
-					FormField(h, { id: "preview-project-name", label: "Project name" }, (attrs) => [
-						Input(h).attrs({ ...attrs, placeholder: "Operations" }),
-					]),
-					row([Button(h, { tone: "primary" }).children("Save changes"), Button(h).children("Cancel")]),
+				return h.div.attrs(sx(tokenStyles.form)).children(
+					ControlField(h, {
+						label: "Project name",
+						children: [h.input.attrs({ name: "project", value: "Operations", ...sx(fieldStyles.input) })],
+					}),
+					h.div.attrs(sx(tokenStyles.actions)).children(
+						h.button.attrs({ type: "button", ...sx(buttonStyles.base, buttonStyles.primary) }).children("Save changes"),
+						h.button.attrs({ type: "button", ...sx(buttonStyles.base, buttonStyles.secondary) }).children("Cancel"),
+						h.button.attrs({ type: "button", ...sx(buttonStyles.base, buttonStyles.ghost) }).children("Reset"),
+					),
 				)
 			default:
 				return h.p.attr("role", "status").children("See the source below for this component’s API.")

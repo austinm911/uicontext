@@ -35,6 +35,7 @@ import {
 	TITLE,
 	ValueView,
 } from "./Property.ts"
+import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
@@ -62,7 +63,9 @@ export type DetailBanner = typeof DetailBanner.Type
 export const DetailProps = Schema.Struct({
 	/** this pane's id for agents, unique on the page; `detail:<record id>` by default */
 	agentId: Schema.optional(Schema.String),
+	/** the record this page shows */
 	record: Item,
+	/** every field the record can have, with its kind and choices */
 	fields: Schema.Array(Property),
 	/** which fields the panel shows, in order; every field by default */
 	panel: Schema.optional(Schema.Array(Schema.String)),
@@ -70,17 +73,21 @@ export const DetailProps = Schema.Struct({
 	titleEditable: Schema.optional(Schema.Boolean),
 	/** what the trail above the title says: ["Engineering", "ENG-12"] */
 	trail: Schema.optional(Schema.Array(Schema.String)),
+	/** a line above the body, such as a duplicate notice, with an optional button */
 	banner: Schema.optional(Schema.NullOr(DetailBanner)),
 	/** buttons in the header: "Archive", "Delete" (consequential) */
 	actions: Schema.optional(Schema.Array(ItemAction)),
 	/** why nothing here can be edited: "This issue is in the trash" */
 	readOnly: Schema.optional(Schema.String),
+	/** shows placeholders while the record loads */
 	loading: Schema.optional(Schema.Boolean),
+	/** how the app settled each requested edit: pending, accepted, or refused with a reason */
 	outcomes: Schema.optional(Schema.Array(Outcome)),
-	/** a lock beside read-only properties; off by default (their reason is in the tooltip either way) */
+	/** a lock beside read-only properties; off by default (their reason shows on focus either way) */
 	showLocks: Schema.optional(Schema.Boolean),
 	/** the side panel's heading; "Properties" by default */
 	panelLabel: Schema.optional(Schema.String),
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
 export type DetailProps = typeof DetailProps.Type
@@ -715,6 +722,7 @@ export const Detail = Html.component({
 							: titleText,
 					)
 
+		const hintPrefix = h.id("hint")
 		const triggerButton = (key: string, name: string, style: Record<string, string | undefined>) =>
 			h.button.ref(Field.at(key)).attrs({
 				type: "button",
@@ -851,7 +859,12 @@ export const Detail = Html.component({
 								locked !== props.readOnly &&
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.lock) }).children("🔒︎"),
 						]
+						// why it can't change, or a note on its value, where keyboard and touch reach it
+						const note =
+							locked ?? state?.note ?? (state?.setBy === undefined ? undefined : `Set by ${state.setBy.label}`)
+						const hint = note === undefined || editing ? undefined : cellHintId(hintPrefix, key)
 						const fieldStyle = sx(
+							...cellHintHost,
 							styles.field,
 							locked !== undefined && styles.fieldLocked,
 							shown._tag === "Pending" && styles.fieldPending,
@@ -896,13 +909,10 @@ export const Detail = Html.component({
 												"aria-busy": shown._tag === "Pending" ? "true" : undefined,
 												"aria-haspopup": menuKind(property) && locked === undefined ? "menu" : undefined,
 												"aria-pressed": editorOf(property) === "toggle" ? String(value === true) : undefined,
-												title:
-													locked ??
-													state?.note ??
-													(state?.setBy === undefined ? undefined : `Set by ${state.setBy.label}`),
+												"aria-describedby": hint,
 											})
 											.on("click", DetailMessage.ClickedProperty({ key }))
-											.children(...display)
+											.children(...display, hint !== undefined && note !== undefined && CellHint(h, hint, note))
 						const refusal = refused.find((r) => r.key === key)
 						return h.div
 							.key(key)

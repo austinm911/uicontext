@@ -121,7 +121,8 @@ export const CiteChip = <M>(h: Html.H<M>, citation: Citation, options: CiteOptio
 	]
 	const common = { "aria-label": citationName(citation), title: citation.snippet ?? citation.title }
 	if (citation.unavailable === true) {
-		return h.span.attrs({ ...common, title: "This source is no longer available", ...style }).children(...content)
+		// a marker that does nothing on its own: read as one named image, not as its bare label
+		return h.span.attrs({ role: "img", ...common, title: "This source is no longer available", ...style }).children(...content)
 	}
 	if (options.onOpen !== undefined) {
 		return h.button
@@ -130,15 +131,18 @@ export const CiteChip = <M>(h: Html.H<M>, citation: Citation, options: CiteOptio
 			.children(...content)
 	}
 	if (citation.href !== undefined) return h.a.attrs({ href: citation.href, ...common, ...style }).children(...content)
-	return h.span.attrs({ ...common, ...style }).children(...content)
+	return h.span.attrs({ role: "img", ...common, ...style }).children(...content)
 }
 
 /** The sources of an answer or a summary, as a numbered list. */
 export const CiteList = <M>(
 	h: Html.H<M>,
 	options: {
+		/** the sources, numbered in the order they come */
 		readonly citations: ReadonlyArray<Citation>
+		/** the list's accessible name; "Sources" by default */
 		readonly label?: string
+		/** the message to send when a source is opened; without it, sources with a link open it */
 		readonly onOpen?: (id: string) => M
 	},
 ) =>

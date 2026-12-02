@@ -64,15 +64,16 @@ export async function run({ page, baseURL }) {
 					} else {
 						await page.keyboard.press("Escape")
 						await settle()
-						assert.deepEqual(await trace(), { cancels: 0, escapes: [{ trusted: true, prevented: true }] }, "first Escape must not reach native dialog cancel")
+						assert.deepEqual(await trace(), { cancels: 0, escapes: [{ trusted: true, prevented: true }] }, "first Escape closes only the menu")
 						assert.equal(await page.locator("output").textContent(), "0")
 					}
-					assert.equal(await dialog.isVisible(), true)
+					assert.equal(await dialog.isVisible(), true, "the dialog stays open after the menu closes")
+					assert.equal(await dialog.getAttribute("aria-modal"), "true")
 					await filter.waitFor({ state: "hidden" })
 					await page.waitForFunction((node) => node.isConnected && node === document.activeElement, trigger)
 					await page.keyboard.press("Escape")
 					await dialog.waitFor({ state: "hidden" })
-					assert.equal((await trace()).cancels, 1, "Escape after menu dismissal must reach native dialog cancel")
+					assert.equal(await page.getByRole("dialog", { name: "Expanded record" }).count(), 0, "Escape after the menu closes closes the dialog")
 					await page.waitForFunction((node) => node === document.activeElement, opener)
 					journeys.push({ name, passed: true })
 				} catch (error) {

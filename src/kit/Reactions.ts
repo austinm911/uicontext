@@ -141,8 +141,11 @@ export const reactionBarStyle = styles.bar
  * whether to add the reader's reaction or take it back), and binds the press.
  */
 export const ReactionChips = <M>(h: Html.H<M>, options: {
+	/** each emoji with its count, who reacted, and whether the reader did */
 	readonly reactions: ReadonlyArray<Reaction>
+	/** binds each chip's press: gets the button, the emoji, and whether pressing adds the reader's reaction */
 	readonly chip: (button: ButtonBuilder<M>, emoji: string, on: boolean) => ButtonBuilder<M>
+	/** shows the chips without letting the reader press them */
 	readonly disabled?: boolean
 }) =>
 	options.reactions.map((r) => {
@@ -163,8 +166,11 @@ export const ReactionChips = <M>(h: Html.H<M>, options: {
 
 /** The picker's grid of emoji. `choice` binds each button: the emoji, and whether it adds or takes back. */
 export const ReactionGrid = <M>(h: Html.H<M>, options: {
+	/** what the reader has already reacted with, shown chosen */
 	readonly mine?: ReadonlyArray<string>
+	/** the emoji to offer; a common set by default */
 	readonly choices?: ReadonlyArray<string>
+	/** binds each emoji's press: gets the button, the emoji, and whether pressing adds it */
 	readonly choice: (button: ButtonBuilder<M>, emoji: string, on: boolean) => ButtonBuilder<M>
 }) => {
 	const mine = new Set(options.mine ?? [])
@@ -187,6 +193,7 @@ export const ReactionGrid = <M>(h: Html.H<M>, options: {
 export interface ReactionPickerOptions<M> {
 	/** unique on the page: the popover's id */
 	readonly id: string
+	/** whether the grid shows */
 	readonly open: boolean
 	/** the browser opened or closed it (its button, Escape, a click outside) */
 	readonly onToggle: (open: boolean) => M
@@ -194,6 +201,7 @@ export interface ReactionPickerOptions<M> {
 	readonly onPick: (emoji: string, on: boolean) => M
 	/** what the reader has already reacted with, shown chosen */
 	readonly mine?: ReadonlyArray<string>
+	/** the emoji to offer; a common set by default */
 	readonly choices?: ReadonlyArray<string>
 }
 
@@ -218,6 +226,7 @@ export const ReactionPicker = <M>(h: Html.H<M>, options: ReactionPickerOptions<M
 ]
 
 export interface ReactionsOptions<M> {
+	/** each emoji with its count, who reacted, and whether the reader did */
 	readonly reactions: ReadonlyArray<Reaction>
 	/** the reader pressed a chip: `on` adds theirs, false takes it back */
 	readonly onToggle: (emoji: string, on: boolean) => M

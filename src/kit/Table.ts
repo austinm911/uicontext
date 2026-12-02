@@ -107,6 +107,7 @@ export const TableProps = Schema.Struct({
 	label: Schema.String,
 	/** this table's id for agents, unique on the page; `table:<label>` by default */
 	agentId: Schema.optional(Schema.String),
+	/** the records to show, in the order the app gives them */
 	records: Schema.Array(Item),
 	/** every field, in its own order; the view hides and orders them */
 	fields: Schema.Array(Property),
@@ -124,6 +125,7 @@ export const TableProps = Schema.Struct({
 	shortcuts: Schema.optional(Schema.Array(FieldShortcut)),
 	/** a checkbox per row and the action bar; true by default */
 	selectable: Schema.optional(Schema.Boolean),
+	/** actions offered on each record, such as archive or delete */
 	actions: Schema.optional(Schema.Array(ItemAction)),
 	/** an "add row" button with this label, emitting `RequestedCreate`; absent hides it (a synced table) */
 	create: Schema.optional(Schema.String),
@@ -139,13 +141,17 @@ export const TableProps = Schema.Struct({
 	hideable: Schema.optional(Schema.Boolean),
 	/** why nothing here can be edited: "You can view this table, not edit it" */
 	readOnly: Schema.optional(Schema.String),
+	/** show placeholder rows while the records load */
 	loading: Schema.optional(Schema.Boolean),
+	/** what the grid says when there are no records: a title and a hint */
 	empty: Schema.optional(Schema.Struct({ title: Schema.String, hint: Schema.optional(Schema.String) })),
+	/** how each requested change settled: pending, accepted, or refused with a reason */
 	outcomes: Schema.optional(Schema.Array(Outcome)),
 	/** a sentence about the last bulk action or a table-level refusal */
 	notice: Schema.optional(Schema.NullOr(Schema.String)),
 	/** a row's height in pixels; 32 by default */
 	rowHeight: Schema.optional(Schema.Number),
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
 export type TableProps = typeof TableProps.Type
@@ -232,6 +238,7 @@ export const TableEvents = UiSchema.TaggedEnum({
 	...RecordViewEvents,
 	/** a cell's button: "Run agent", "Retry", a button field's press */
 	RequestedCellAction: { item: Schema.String, key: Schema.String, action: Schema.String },
+	/** the "+" header was pressed: open a field editor to add a field */
 	RequestedAddColumn: {},
 	/** one of `columnActions` on a column (title for the first) */
 	RequestedColumnAction: { key: Schema.String, action: Schema.String },
@@ -465,6 +472,47 @@ const CopyText = Command.make("Table.CopyText", { args: { text: Schema.String } 
 		Effect.as(Component.noop),
 	),
 )
+
+/**
+ * A browser drops an element's scroll offset when the element leaves the document, so a grid whose
+ * element moves to a new parent (a panel docking beside it) would come back scrolled to the top
+ * while its rows are still drawn where the user had scrolled: an empty grid. The viewport runs a
+ * no-op animation, which starts again each time the element is inserted, and this puts the offset
+ * back, which also tells the list to draw the rows there.
+ */
+const KeepScrollOnMove = Mount.makeStream("Table.KeepScrollOnMove", {}, (viewport: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				let top = viewport.scrollTop
+				let left = viewport.scrollLeft
+				const listeners = new AbortController()
+				viewport.addEventListener(
+					"scroll",
+					() => {
+						top = viewport.scrollTop
+						left = viewport.scrollLeft
+					},
+					{ signal: listeners.signal, passive: true },
+				)
+				viewport.addEventListener(
+					"animationstart",
+					(event) => {
+						if (event.target !== viewport) return
+						if (viewport.scrollTop === top && viewport.scrollLeft === left) return
+						viewport.scrollTo({ top, left, behavior: "instant" })
+					},
+					{ signal: listeners.signal },
+				)
+				return () => listeners.abort()
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	),
+)
+
+/** Starts again whenever the viewport is inserted into the document; see KeepScrollOnMove. */
+const inserted = stylex.keyframes({ from: { opacity: 1 }, to: { opacity: 1 } })
 
 const RevealAddColumn = Mount.make(
 	"Table.RevealAddColumn",
@@ -739,6 +787,8 @@ const styles = stylex.create({
 		overflow: "auto",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
+		animationName: inserted,
+		animationDuration: "1ms",
 	},
 	table: {
 		tableLayout: "fixed",
@@ -937,6 +987,33 @@ const styles = stylex.create({
 		animationTimingFunction: "ease-out",
 	},
 	tdLocked: { color: color.muted },
+	/** the focused cell, which its lock reason sits under */
+	anchor: (name: string) => ({ anchorName: name }),
+	// why a cell can't be edited: the cell's description, and a tip under it while it has focus
+	lockTip: {
+		display: { default: "none", [stylex.when.ancestor(":focus")]: "block" },
+		position: "fixed",
+		inset: "auto",
+		top: "anchor(bottom)",
+		left: "anchor(left)",
+		marginTop: space.xs,
+		positionTryFallbacks: "flip-block",
+		zIndex: 3,
+		boxSizing: "border-box",
+		maxWidth: "min(280px, calc(100vw - 16px))",
+		paddingBlock: space.xs,
+		paddingInline: space.md,
+		borderRadius: radius.md,
+		backgroundColor: color.fg,
+		color: color.app,
+		boxShadow: shadow.md,
+		fontSize: font.xs,
+		fontWeight: 500,
+		lineHeight: 1.4,
+		whiteSpace: "normal",
+		pointerEvents: "none",
+	},
+	lockTipAnchor: (name: string) => ({ positionAnchor: name }),
 	cellInner: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, height: "100%" },
 	cellValue: { flexGrow: 1, minWidth: 0, display: "flex", alignItems: "center", gap: space.sm, overflow: "hidden" },
 	numberCell: { justifyContent: "flex-end" },
@@ -1357,8 +1434,13 @@ export const Table = Html.component({
 		}
 
 		return TableMessage.match(message, {
+			// focus arriving between a press and its click means the cell didn't have it: that click
+			// focuses, not edits, even on the cell the grid last had focus on (as after an edit saved by
+			// clicking away, when the next single-key shortcut must reach the grid, not a reopened editor)
 			FocusedCell: ({ item, key }) =>
-				model.focus?.item === item && model.focus.key === key ? $.model : $.evolve({ focus: { item, key } }),
+				model.focus?.item === item && model.focus.key === key && !model.armed
+					? $.model
+					: $.evolve({ focus: { item, key }, armed: false }),
 			PressedCell: ({ item, key }) =>
 				$.evolve({ armed: model.focus?.item === item && model.focus.key === key && model.editing === null }),
 			ClickedCell: ({ item, key }) => (model.armed ? edit(item, key) : $.evolve({ focus: { item, key } })),
@@ -1694,6 +1776,8 @@ export const Table = Html.component({
 		const hasColumnMenu = columnActions.length > 0 || props.hideable === true
 		const selectable = props.selectable !== false
 		const editorTriggerId = h.id("editor")
+		const lockIds = h.id("lock")
+		const lockAnchor = `--${lockIds.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}`
 		const selected = new Set(visibleSelection(model, layout))
 		const refused = refusals(model.pending, props.records, props.outcomes).filter(
 			(r) => !model.dismissed.includes(r.request),
@@ -2001,6 +2085,10 @@ export const Table = Html.component({
 			const state = item.cells?.[key]
 			const isTitle = key === TITLE
 			const computedError = isComputedKind(property.kind) && (property.error !== undefined || state?.status === "error")
+			// a reason this one cell can't be edited (the whole grid's says so in the footer)
+			const lockNote =
+				locked !== undefined && locked !== props.readOnly && !isComputedKind(property.kind) && !editing ? locked : undefined
+			const lockId = lockNote === undefined ? undefined : `${lockIds}-${index}-${layout.index.get(item.id) ?? 0}`
 			const inner = h.span.attrs(sx(styles.cellInner)).children(
 				h.span
 					.attrs(sx(styles.cellValue, numeric(property) && styles.numberCell))
@@ -2064,6 +2152,7 @@ export const Table = Html.component({
 					"aria-readonly": locked === undefined ? undefined : "true",
 					"aria-busy": shown._tag === "Pending" || state?.status === "generating" ? "true" : undefined,
 					"aria-invalid": shown._tag === "Refused" || computedError ? "true" : undefined,
+					"aria-describedby": lockId,
 					title:
 						shown._tag === "Refused"
 							? shown.message
@@ -2071,11 +2160,10 @@ export const Table = Html.component({
 								? (property.error ?? state?.note)
 								: ((state?.changed === undefined ? undefined : `Changed by ${state.changed}`) ??
 									state?.note ??
-									(locked !== undefined && locked !== props.readOnly && !isComputedKind(property.kind)
-										? locked
-										: undefined) ??
 									(state?.setBy === undefined ? undefined : `Set by ${state.setBy.label}`)),
 					...sx(
+						stylex.defaultMarker(),
+						isFocus && lockNote !== undefined && styles.anchor(lockAnchor),
 						styles.td,
 						isTitle && styles.frozenTitle,
 						editing && styles.tdEditing,
@@ -2089,7 +2177,18 @@ export const Table = Html.component({
 				.on("pointerdown", TableMessage.PressedCell({ item: item.id, key }))
 				.on("click", TableMessage.ClickedCell({ item: item.id, key }))
 				.on("dblclick", TableMessage.DoubleClickedCell({ item: item.id, key }))
-				.children(content)
+				.children(
+					content,
+					lockId !== undefined &&
+						// the cell's description for a screen reader, and a tip under the cell while it has focus
+						h.span
+							.attrs({
+								id: lockId,
+								"aria-hidden": "true",
+								...sx(styles.lockTip, isFocus && styles.lockTipAnchor(lockAnchor)),
+							})
+							.children(lockNote),
+				)
 		}
 
 		const root = h.div.attrs({ "data-uicontext-collection": "", ...sx(styles.root) }).onMount(RestoreCollectionFocus())
@@ -2278,6 +2377,7 @@ export const Table = Html.component({
 							virtualList
 								.viewport(h.div)
 								.attrs(sx(styles.viewport))
+								.onMount(KeepScrollOnMove())
 								.children(
 									virtualList
 										.table(h.table)

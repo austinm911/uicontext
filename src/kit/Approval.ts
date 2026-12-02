@@ -55,7 +55,10 @@ const ApprovalMessage = UiSchema.TaggedEnum({
 	PressedShortcut: { key: Schema.Literals(["escape", "mod+enter"]) },
 })
 
-export const ApprovalEvents = UiSchema.TaggedEnum({ Chose: { choice: Schema.String } })
+export const ApprovalEvents = UiSchema.TaggedEnum({
+	/** the person picked one of `choices`, by its id */
+	Chose: { choice: Schema.String },
+})
 
 /** The choice ⌘↵ picks: the one marked primary. */
 export const primaryChoice = (choices: ReadonlyArray<ApprovalChoice>) => choices.find((c) => c.primary === true)
@@ -78,7 +81,9 @@ const styles = stylex.create({
 		borderColor: color.line,
 		backgroundColor: color.panel,
 		boxShadow: shadow.sm,
-		overflow: "hidden",
+		// clip, not hidden: `hidden` makes the card a scroll container, whose automatic minimum height
+		// is 0, so a grid or flex parent that runs out of room squeezes it to its borders
+		overflow: "clip",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
@@ -98,7 +103,7 @@ const styles = stylex.create({
 	heading: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
 	title: { margin: 0, fontSize: font.base, lineHeight: 1.4, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
 	asker: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: 2, minWidth: 0, fontSize: font.sm, color: color.muted },
-	tool: { fontFamily: font.mono, fontSize: font.xs, color: color.faint, overflowWrap: "anywhere" },
+	tool: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.xs, color: color.faint, overflowWrap: "anywhere" },
 	// the arguments: labels and values side by side, no well around them
 	fields: {
 		display: "grid",
@@ -120,6 +125,7 @@ const styles = stylex.create({
 		borderRadius: radius.md,
 		backgroundColor: color.raised,
 		fontFamily: font.mono,
+		fontVariantLigatures: "none",
 		fontSize: font.xs,
 		lineHeight: 1.55,
 		whiteSpace: "pre-wrap",
@@ -199,6 +205,7 @@ const ApprovalAgent = Agent.contract({
 export const Approval = Html.component({
 	name: "Approval",
 	props: Schema.Struct({
+		/** identifies the request, for agents and for the outcome */
 		id: Schema.String,
 		/** what will happen, as a sentence: "Send this email to finance@example.com" */
 		title: Schema.String,
@@ -210,17 +217,21 @@ export const Approval = Html.component({
 		actor: Actor,
 		/** the tool it would call, shown small under the title: "issues.update" */
 		tool: Schema.optional(Schema.String),
+		/** the answers to offer, such as Allow once and Deny; one may be primary */
 		choices: Schema.Array(ApprovalChoice),
 		/** "answer" when this person may answer; without it, `whoMayAnswer` says who can */
 		can: Can(["answer"]),
+		/** shown to people who can't answer: "Only workspace admins can approve this." */
 		whoMayAnswer: Schema.optional(Schema.String),
 		/** already formatted: "Expires in 30 minutes" */
 		expires: Schema.optional(Schema.String),
+		/** whether the request is pending, answered (with the choice and who made it), expired or retired */
 		state: ApprovalState,
 		/** ⌘ on a Mac, Ctrl elsewhere, for the keycaps; true by default */
 		mac: Schema.optional(Schema.Boolean),
 		/** formats the answer's ISO time; the reader's own when left out */
 		locale: Schema.optional(Schema.String),
+		/** the time zone for the answer's time; the reader's own when left out */
 		timeZone: Schema.optional(Schema.String),
 	}),
 	model: Schema.Struct({}),

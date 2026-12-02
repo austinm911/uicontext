@@ -43,10 +43,15 @@ interface Column<Row, M, R> {
 export const DataTable = <M, Row, R = never>(
 	h: Pick<Html.H<M>, "div" | "table" | "caption" | "thead" | "tbody" | "tr" | "th" | "td">,
 	options: {
+		/** a title above the table that names what it lists, read first by screen readers */
 		readonly caption?: string
+		/** the rows to show, in order */
 		readonly rows: ReadonlyArray<Row>
+		/** a stable id for each row, so rows keep their place when the list changes */
 		readonly rowKey: (row: Row) => string
+		/** at least one column: its header, its cell, and whether it heads the row */
 		readonly columns: readonly [Column<Row, M, R>, ...ReadonlyArray<Column<Row, M, R>>]
+		/** what the table says when there are no rows */
 		readonly empty: string
 	},
 ) => h.div.attrs(sx(styles.viewport)).children(

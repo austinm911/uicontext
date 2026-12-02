@@ -103,7 +103,8 @@ async function exercise(page, baseURL, colorScheme, record) {
 
 	const approved = execute(name, { input, target })
 	await dialog.waitFor()
-	const archiveTarget = grid.locator("tbody tr").filter({ hasText: "Daily digest" })
+	// the modal hides the page from the accessibility tree, so find the row by its markup
+	const archiveTarget = page.locator('table[aria-label="Workflows"] tbody tr').filter({ hasText: "Daily digest" })
 	assert.equal(await archiveTarget.count(), 1)
 	await dialog.getByRole("button", { name: "Allow" }).press("Enter")
 	assert.ok((await approved).after)

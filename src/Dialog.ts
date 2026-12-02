@@ -1,23 +1,47 @@
 import { Component, Mount, type View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
-import * as stylex from "@stylexjs/stylex"
+import { Dialog as DialogRoot } from "@effect/ui-kit"
 import { Effect, Stream } from "effect"
+import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 
-// Dialog: the native <dialog>, shown with showModal() through Effect UI's `.modal(open)`. The
-// platform gives the top layer, the ::backdrop, an inert page behind, focus moved in and restored,
-// and Escape. The Model owns `open`: Escape (and, where `closedby` is supported, a click on the
-// backdrop) arrive as `onClose`, and the Model decides whether to close.
+// Dialog: a modal window over the page, in the top layer. Focus moves in, stays inside and goes back
+// to where it was; the page behind is dimmed, takes no presses and is hidden from screen readers; and
+// Escape or a press on the dimmed page asks to close. Popups drawn above it, such as menus opened
+// from inside it and toasts, stay usable while it's open. The Model owns `open`: a close request
+// arrives as `onClose`, and the Model decides whether to close.
 //
 //   Dialog(h, { open: model.confirming, label: "Delete issue", onClose: Msg.ClosedConfirm(), children: [...] })
 
 const styles = stylex.create({
+	anchor: { display: "contents" },
+	// the <dialog> spans the viewport, so it has a box of its own and tools see it as shown; the kit
+	// zeroes its width and height inline, which a minimum size outweighs. Presses on it outside the
+	// window count as presses on the page behind.
+	frame: { minWidth: "100%", minHeight: "100%" },
+
+	backdrop: {
+		position: "fixed",
+		inset: 0,
+		backgroundColor: "rgb(0 0 0 / 0.4)",
+		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
+		transitionProperty: "opacity",
+		transitionDuration: motion.base,
+		transitionTimingFunction: motion.ease,
+	},
+	// centers the window; presses beside it fall through to the backdrop
+	viewport: {
+		position: "fixed",
+		inset: 0,
+		display: "grid",
+		placeItems: "center",
+		padding: space.lg,
+		pointerEvents: "none",
+	},
 	dialog: {
 		boxSizing: "border-box",
 		maxBlockSize: "min(85dvb, 720px)",
-		margin: "auto",
-		padding: 0,
 		overflow: "auto",
 		overscrollBehavior: "contain",
 		borderWidth: 1,
@@ -28,16 +52,14 @@ const styles = stylex.create({
 		color: color.fg,
 		boxShadow: shadow.lg,
 		fontSize: font.base,
-		// enter and exit, with no script: the platform keeps it rendered while it animates out
-		opacity: { default: 0, ":modal": { default: 1, "@starting-style": 0 } },
-		scale: { default: 0.97, ":modal": { default: 1, "@starting-style": 0.97 } },
-		transitionProperty: "opacity, scale, display, overlay",
+		pointerEvents: "auto",
+		outline: "none",
+		// enter and exit: the window stays shown until these finish
+		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
+		scale: { default: 1, ":is([data-starting-style], [data-ending-style])": 0.97 },
+		transitionProperty: "opacity, scale",
 		transitionDuration: motion.base,
 		transitionTimingFunction: motion.ease,
-		transitionBehavior: "allow-discrete",
-		"::backdrop": {
-			backgroundColor: "rgb(0 0 0 / 0.4)",
-		},
 	},
 	sm: { width: "min(92vw, 400px)" },
 	md: { width: "min(92vw, 560px)" },
@@ -58,73 +80,111 @@ const styles = stylex.create({
 })
 
 export interface DialogOptions<M, C extends View.Children<M>> {
+	/**
+	 * names the dialog among others in the same view; `label` (or `labelledBy`) by default, so give a
+	 * key when the label changes while the dialog is open
+	 */
+	readonly key?: string
+	/** Whether the dialog shows. The caller keeps it. */
 	readonly open: boolean
-	/** sent for Escape and backdrop clicks; the Model closes the dialog, or keeps it open */
+	/** sent for Escape and presses on the dimmed page; the Model closes the dialog, or keeps it open */
 	readonly onClose: M
 	/** the dialog's accessible name, when it has no DialogTitle */
 	readonly label?: string
 	/** the ids of the elements that name and describe it, in place of `label` */
 	readonly labelledBy?: string
+	/** The id of the element that describes it, such as DialogHeader's description. */
 	readonly describedBy?: string
 	/** an alertdialog: it interrupts to ask for an answer (a confirmation), rather than holding a task */
 	readonly alert?: boolean
+	/** The dialog's width; `md` by default. */
 	readonly size?: "sm" | "md" | "lg"
+	/** What the dialog holds: usually DialogHeader, the body and DialogFooter. */
 	readonly children: C
+	/** StyleX styles applied after the dialog's own. */
 	readonly style?: Style
 }
 
 /**
- * Keeps an Escape meant for a layer inside the dialog, such as a menu's filter or items, from also
- * cancelling the dialog. The browser cancels a modal on the Escape keydown's default action, so a
- * key pressed inside a popover in this dialog has that default prevented; the layer still hears the
- * key and closes. The next Escape, from outside the layer, closes the dialog as usual.
+ * Escape pressed in a popup opened inside the dialog (a menu, a combobox, a popover) belongs to that
+ * popup: it closes it, and the dialog stays open. The dialog asks to close only on an Escape nothing
+ * took, so this marks one aimed at a nested popup as taken before the dialog hears it.
  */
-export const KeepLayerEscape = Mount.makeStream("Dialog.KeepLayerEscape", {}, (node: HTMLDialogElement) =>
+const KeepLayerEscape = Mount.makeStream("Dialog.KeepLayerEscape", {}, (node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
 				const keydown = (event: KeyboardEvent) => {
-					if (event.key !== "Escape" || event.isComposing || !node.open) return
+					if (event.key !== "Escape" || event.isComposing) return
 					const target = event.target
 					if (!(target instanceof Element) || !node.contains(target)) return
+					const dialog = node.querySelector("dialog")
 					const layer = target.closest("[popover]")
-					if (layer !== null && layer !== node && node.contains(layer)) event.preventDefault()
+					if (dialog !== null && layer !== null && layer !== dialog && dialog.contains(layer) && layer.matches(":popover-open")) {
+						event.preventDefault()
+					}
 				}
-				// added once the dialog mounts, so it runs after the app's own capture listeners
-				document.addEventListener("keydown", keydown, { capture: true })
-				return () => document.removeEventListener("keydown", keydown, { capture: true })
+				node.ownerDocument.addEventListener("keydown", keydown, { capture: true })
+				return () => node.ownerDocument.removeEventListener("keydown", keydown, { capture: true })
 			}),
 			(cleanup) => Effect.sync(cleanup),
 		),
 	),
 )
 
-export const Dialog = <M, C extends View.Children<M>>(h: Html.H<M>, options: DialogOptions<M, C>) =>
-	h.dialog
-		.modal(options.open)
-		.attrs({
-			"aria-label": options.label,
-			"aria-labelledby": options.labelledBy,
-			"aria-describedby": options.describedBy,
-			role: options.alert === true ? "alertdialog" : undefined,
-			// an alertdialog waits for an answer: a click on the backdrop doesn't dismiss it, Escape still does
-			closedby: options.alert === true ? "closerequest" : "any",
-			...sx(styles.dialog, styles[options.size ?? "md"], options.style),
-		})
-		.on("cancel", options.onClose)
-		// `close` also follows the Model's own close; only while `open` is still true is it a dismissal
-		// (the browser forced the modal shut), so the Model can decide again
-		.on("close", () => (options.open ? options.onClose : undefined))
-		.onMount(KeepLayerEscape({}).pipe(Mount.map(() => Component.noop)))
-		.children(options.children)
+export const Dialog = <M, C extends View.Children<M>>(h: Html.H<M>, options: DialogOptions<M, C>) => {
+	const key = options.key ?? options.label ?? options.labelledBy
+	return DialogRoot(h, {
+		...(key === undefined ? {} : { key }),
+		// an alertdialog waits for an answer: a press on the page doesn't dismiss it, Escape still does
+		// kept in the page while closed, hidden, as a closed <dialog> is
+		props: { open: options.open, keepMounted: true, ...(options.alert === true ? { disablePointerDismissal: true } : {}) },
+		onEmit: {
+			RequestedOpen: () => undefined,
+			RequestedClose: () => options.onClose,
+			Settled: () => undefined,
+		},
+		// the dialog sits in the top layer; in the page it leaves only a box-less wrapper
+		view: (dialog) =>
+			h.div.attrs(sx(styles.anchor)).onMount(KeepLayerEscape({}).pipe(Mount.map(() => Component.noop))).children(
+			dialog
+				.portal(h.dialog)
+				?.attrs({
+					// the page behind is hidden from screen readers and takes no presses while it's open
+					"aria-modal": options.open ? "true" : undefined,
+					...sx(styles.frame),
+					"aria-label": options.label,
+					"aria-labelledby": options.labelledBy,
+					"aria-describedby": options.describedBy,
+					role: options.alert === true ? "alertdialog" : undefined,
+				})
+				.children(
+					dialog.backdrop(h.div)?.attrs(sx(styles.backdrop)),
+					dialog
+						.viewport(h.div)
+						.attrs(sx(styles.viewport))
+						.children(
+							dialog
+								.popup(h.div)
+								.attrs(sx(styles.dialog, styles[options.size ?? "md"], options.style))
+								.children(options.children),
+						),
+				),
+			),
+	})
+}
 
 /** The dialog's title and an optional description, at the top. */
 export const DialogHeader = <M>(
 	h: Pick<Html.H<M>, "header" | "h2" | "p">,
 	options: {
+		/** The dialog's title, which names it. */
 		readonly title: string
+		/** The title's id, for the dialog's `labelledBy`. */
 		readonly titleId?: string
+		/** A sentence under the title on what the dialog is for. */
 		readonly description?: string
+		/** The description's id, for the dialog's `describedBy`. */
 		readonly descriptionId?: string
 	},
 ) =>

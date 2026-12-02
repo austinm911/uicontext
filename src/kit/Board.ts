@@ -20,6 +20,7 @@ import { GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { filterItems } from "./Filter.ts"
 import { Peek } from "./Peek.ts"
 import {
@@ -91,7 +92,9 @@ export const BoardProps = Schema.Struct({
 	label: Schema.String,
 	/** this board's id for agents, unique on the page; `board:<label>` by default */
 	agentId: Schema.optional(Schema.String),
+	/** the records to show, in the order the app gives them */
 	records: Schema.Array(Item),
+	/** the fields the records share: their kinds, choices and formats */
 	fields: Schema.Array(Property),
 	/**
 	 * how the records show: `groupBy` is the field whose choices are the columns (the first select
@@ -109,15 +112,21 @@ export const BoardProps = Schema.Struct({
 	hiddenColumns: Schema.optional(Schema.Array(Schema.String)),
 	/** a "+" on each column header, emitting `RequestedCreate` with the column's value */
 	create: Schema.optional(Schema.String),
+	/** show a checkbox on each record, and report the selection */
 	selectable: Schema.optional(Schema.Boolean),
+	/** actions offered on each record, such as archive or delete */
 	actions: Schema.optional(Schema.Array(ItemAction)),
 	/** single keys that open a field's picker on the focused card: `{ key: "s", field: "status" }` */
 	shortcuts: Schema.optional(Schema.Array(FieldShortcut)),
 	/** why cards can't be moved here: "You can view this board, not edit it" */
 	readOnly: Schema.optional(Schema.String),
+	/** show placeholder rows while the records load */
 	loading: Schema.optional(Schema.Boolean),
+	/** how each requested change settled: pending, accepted, or refused with a reason */
 	outcomes: Schema.optional(Schema.Array(Outcome)),
+	/** a message about the whole view, such as a failed save */
 	notice: Schema.optional(Schema.NullOr(Schema.String)),
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
 export type BoardProps = typeof BoardProps.Type
@@ -1354,6 +1363,10 @@ export const Board = Html.component({
 						].join(". ")
 						const name = recordName(item)
 						const picking = menuOpen && model.picking?.item === item.id
+						// why this card can't move, where keyboard and touch reach it (the board's own
+						// read-only reason shows once, not on every card)
+						const lockNote = locked !== undefined && locked !== props.readOnly ? locked : undefined
+						const lockHint = lockNote === undefined ? undefined : cellHintId(hintId, item.id)
 						const card = h.div
 							.ref(Card.at(item.id))
 							.onMount(FollowFocus({ want: model.following === item.id }))
@@ -1362,14 +1375,14 @@ export const Board = Html.component({
 								"aria-roledescription": "card",
 								"aria-label": name,
 								"aria-description": described,
-								"aria-describedby": hintId,
+								"aria-describedby": lockHint === undefined ? hintId : `${lockHint} ${hintId}`,
 								"aria-selected": selectable ? String(isSelected) : undefined,
 								"aria-busy": pendingAny ? "true" : undefined,
 								"aria-disabled": locked === undefined ? undefined : "true",
 								"data-card": "",
 								tabindex: isFocus ? "0" : "-1",
-								title: locked !== undefined && locked !== props.readOnly ? locked : undefined,
 								...sx(
+									...cellHintHost,
 									styles.card,
 									isSelected && styles.cardSelected,
 									item.attention === true && styles.cardAttention,
@@ -1450,6 +1463,7 @@ export const Board = Html.component({
 											"aria-label": `${pickingField.label} of ${pickingCount > 1 ? `${pickingCount} cards` : name}`,
 											...sx(styles.anchor),
 										}),
+								lockHint !== undefined && lockNote !== undefined && CellHint(h, lockHint, lockNote),
 							)
 						return draggable && locked === undefined
 							? card

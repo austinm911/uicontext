@@ -122,11 +122,13 @@ export const EditorComment = Schema.Struct({
 export type EditorComment = typeof EditorComment.Type
 
 export const EditorProps = Schema.Struct({
+	/** this editor's id for agents, unique on the page; `editor:<id>` by default */
 	agentId: Schema.optional(Schema.String),
 	/** unique on the page */
 	id: Schema.String,
 	/** the accessible name: "Page content", "Description" */
 	label: Schema.String,
+	/** the document's blocks, in order; edits come back as events */
 	blocks: Schema.Array(Block),
 	/** Opt in from the first mount when persisting native changes asynchronously. */
 	sync: Schema.optional(EditorSync),
@@ -146,6 +148,7 @@ export const EditorProps = Schema.Struct({
 	mentions: Schema.optional(Schema.Boolean),
 	/** for `@` and `[[`: people, agents and pages (a page option's `detail` is its path) */
 	mentionOptions: Schema.optional(Schema.Array(MentionOption)),
+	/** shows a loading row in the mention menu while results for the query arrive */
 	mentionsLoading: Schema.optional(Schema.Boolean),
 	/** the app's buttons on the selection toolbar, sent as `RequestedAction` */
 	actions: Schema.optional(Schema.Array(ToolbarAction)),
@@ -242,6 +245,7 @@ export const EditorEvents = UiSchema.TaggedEnum({
 	RequestedAction: { id: Schema.String, action: Schema.String, range: Range, text: Schema.String, markdown: Schema.String },
 	/** Mod+click on a link, or a click on a card */
 	OpenedLink: { id: Schema.String, href: Schema.String },
+	/** a click on a mention of a person, agent or page: open it */
 	OpenedMention: { id: Schema.String, mention: MentionRef },
 	/** focus left the editor and its parts: a good time to save */
 	Blurred: { id: Schema.String },
@@ -635,7 +639,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 	},
 	itemDescription: { fontSize: font.xs, color: color.faint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	hint: { flexShrink: 0, fontSize: font.xs, color: color.faint, fontFamily: font.mono },
+	hint: { flexShrink: 0, fontSize: font.xs, color: color.faint, fontFamily: font.mono, fontVariantLigatures: "none" },
 	empty: { paddingBlock: space.md, paddingInline: space.lg, fontSize: font.sm, color: color.faint },
 	toolbar: { display: "flex", alignItems: "center", gap: space.xxs, padding: space.xs, borderRadius: radius.lg },
 	tool: {
@@ -665,7 +669,7 @@ const styles = stylex.create({
 	i: { fontStyle: "italic" },
 	u: { textDecorationLine: "underline" },
 	s: { textDecorationLine: "line-through" },
-	mono: { fontFamily: font.mono, fontSize: font.sm },
+	mono: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.sm },
 	sep: { width: 1, alignSelf: "stretch", marginBlock: space.xs, marginInline: space.xxs, backgroundColor: color.line },
 	turn: {
 		height: 28,

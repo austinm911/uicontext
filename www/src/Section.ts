@@ -16,7 +16,8 @@ export const gallery = stylex.create({
 	},
 	note: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: 1.55 },
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
-	column: { display: "flex", flexDirection: "column", gap: space.md, maxWidth: 640 },
+	// Centered on the stage, so a narrow example doesn't hug the left edge with empty space beside it.
+	column: { display: "flex", flexDirection: "column", gap: space.md, width: "100%", maxWidth: 640, marginInline: "auto" },
 	label: { width: 72, color: color.faint, fontSize: font.sm },
 })
 

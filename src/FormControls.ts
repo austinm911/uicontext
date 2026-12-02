@@ -73,7 +73,9 @@ const styles = stylex.create({
 })
 
 interface ControlOptions {
+	/** Marks the value as wrong: a red border, and `aria-invalid` for assistive technology. */
 	readonly invalid?: boolean
+	/** StyleX styles applied after the control's own. */
 	readonly style?: Style
 }
 
@@ -92,13 +94,17 @@ export const Textarea = <M>(h: Pick<Html.H<M>, "textarea">, options: ControlOpti
 	h.textarea.attrs(controlAttrs(options, styles.textarea))
 
 export interface FieldOptions {
+	/** The control's id. The label, description and error take ids made from it. */
 	readonly id: string
+	/** The label's text, which names the control. */
 	readonly label: string
+	/** A hint under the control, read out with it. */
 	readonly description?: string
+	/** What's wrong with the value. Shown under the control, announced, and marks the control invalid. */
 	readonly error?: string
 	/**
 	 * where the label sits: above the control (text fields, selects, a radio group), or beside it, with
-	 * the control first (a checkbox) or last (a switch in a settings row)
+	 * the control first (a checkbox) or last (a switch in a settings row); `stacked` by default
 	 */
 	readonly layout?: "stacked" | "inline" | "inline-end"
 	/**
@@ -106,6 +112,7 @@ export interface FieldOptions {
 	 * target of a `<label for>`, so the label names it through `aria-labelledby` instead
 	 */
 	readonly group?: boolean
+	/** StyleX styles for the field's wrapper. */
 	readonly style?: Style
 }
 

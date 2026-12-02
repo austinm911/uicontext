@@ -10,7 +10,9 @@ import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 // Toast: a short note that something happened ("Issue archived", "Couldn't save"), shown at the
 // bottom right of the screen (across the bottom on a phone) and gone after a few seconds. It's read
 // out politely, without interrupting, and never takes focus. The timer pauses while the pointer is
-// on the stack or focus is in it, and F6 moves focus to the stack and back.
+// on the stack or focus is in it, and F6 moves focus to the stack and back. The stack sits in the top
+// layer and raises itself over a Dialog or Sheet that opens later, so a toast stays visible and its
+// action stays pressable while a modal is open.
 //
 // Render the Toaster once, around the app's body. Any component inside it posts a toast by sending to
 // the provider:
@@ -123,6 +125,9 @@ const styles = stylex.create({
 	actions: { display: "flex", alignItems: "center", gap: space.xs, marginBlock: -2 },
 	close: { color: color.muted },
 	x: { width: 14, height: 14 },
+	// a preview: the stack drawn in place, at rest
+	stillStack: { display: "flex", flexDirection: "column", gap: space.md, width: "min(100%, 360px)" },
+	stillToast: { transitionProperty: "none" },
 	stroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" },
 })
 
@@ -215,3 +220,47 @@ export const Toaster = <M, C extends View.Children<M>>(h: Html.H<M>, options: To
 					),
 			),
 	})
+
+/** One toast in a `ToastPreview`: what `showToast` takes, and the label of its action, if it has one. */
+export interface ToastPreviewItem extends Omit<ToastInput, "timeout"> {
+	readonly action?: string
+}
+
+/**
+ * Toasts drawn as they look on screen, stacked oldest first, with no behaviour: for a docs page or a
+ * picture of a feature. They're hidden from assistive technology and take no input. Use `Toaster` and
+ * `showToast` for toasts people see.
+ */
+export const ToastPreview = <M>(
+	h: Html.H<M>,
+	options: {
+		/** the toasts to draw, oldest first */
+		readonly toasts: ReadonlyArray<ToastPreviewItem>
+	},
+) =>
+	h.div.attrs({ "aria-hidden": "true", inert: "", "data-still": "", ...sx(styles.stillStack) }).children(
+		options.toasts.map((toast) => {
+			const variant = toast.variant ?? "neutral"
+			return h.div
+				.key(toast.id)
+				.attrs(sx(styles.toast, styles.stillToast, variant === "neutral" && styles.noIcon))
+				.children(
+					Icon(h, variant),
+					h.div.attrs(sx(styles.text)).children(
+						h.p.attrs(sx(styles.title)).children(toast.title),
+						toast.description !== undefined && h.p.attrs(sx(styles.description)).children(toast.description),
+					),
+					h.div.attrs(sx(styles.actions)).children(
+						toast.action !== undefined &&
+							h.span.attrs(sx(...buttonStyle({ size: "sm", emphasis: "outline" }))).children(toast.action),
+						h.span
+							.attrs(sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.close })))
+							.children(
+								h.svg
+									.attrs({ viewBox: "0 0 14 14", ...sx(styles.x) })
+									.children(h.path.attrs({ d: "M3.5 3.5l7 7M10.5 3.5l-7 7", ...sx(styles.stroke) })),
+							),
+					),
+				)
+		}),
+	)

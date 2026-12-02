@@ -2,13 +2,14 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Menu, type MenuEntry } from "../../../src/Menu.ts"
+import { Menu, type MenuEntry, MenuPreview } from "../../../src/Menu.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font } from "../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 const styles = stylex.create({
 	status: { margin: 0, fontSize: font.sm, color: color.muted },
+	stage: { display: "flex", flexDirection: "column", gap: space.xs, alignItems: "flex-start" },
 })
 
 const Message = UiSchema.TaggedEnum({
@@ -91,6 +92,8 @@ export const MenuSection = Html.component({
 			title: "Menu",
 			note: "The arrow keys move through the items and typing jumps to one. Enter or Space picks; checkbox and radio items stay open so you can pick again. The right arrow opens a submenu and the left arrow closes it. Escape closes the menu and puts focus back on its button.",
 			children: [
+				h.div.attr("class", "menu-stage").children(
+				h.div.attrs(sx(styles.stage)).children(
 				h.div.attrs(sx(gallery.row)).children(
 					Menu(h, { key: "issue", props: { label: "Issue actions", entries: issue }, onEmit: on }),
 					Menu(h, { key: "view", props: { label: "View", entries: view, emphasis: "ghost" }, onEmit: on }),
@@ -100,6 +103,10 @@ export const MenuSection = Html.component({
 						onEmit: on,
 					}),
 					Menu(h, { key: "disabled", props: { label: "Disabled", disabled: true, entries: issue }, onEmit: on }),
+				),
+					// how the issue menu looks open, under its button; it steps aside while a real one is open
+					h.div.attr("class", "menu-still").children(MenuPreview(h, { entries: issue, highlighted: "duplicate" })),
+				),
 				),
 				h.p.attrs({ role: "status", ...sx(styles.status) }).children(
 					model.last === "" ? `Sorted by ${model.sort}, ${model.density} rows.` : `Picked “${model.last}”. Sorted by ${model.sort}.`,

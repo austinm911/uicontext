@@ -96,7 +96,9 @@ export const ScopeSettingProps = Schema.Struct({
 	agentId: Schema.optional(Schema.String),
 	/** "Respond automatically" */
 	label: Schema.String,
+	/** a sentence under the label about what the setting does */
 	description: Schema.optional(Schema.String),
+	/** the values to choose from, each with an example and why it may be locked */
 	options: Schema.Array(ScopeOption),
 	/** top level first; the last is the level being edited */
 	levels: Schema.NonEmptyArray(ScopeLevel),
@@ -126,6 +128,7 @@ export const ScopeSettingMessage = UiSchema.TaggedEnum({
 export const ScopeSettingEvents = UiSchema.TaggedEnum({
 	/** stop setting a value here */
 	RequestedInherit: {},
+	/** set this value at the level being edited */
 	RequestedValue: { value: Schema.String },
 })
 
@@ -459,7 +462,14 @@ export interface ScopeNode {
 /** The scopes as nested links, the current one marked, with how many settings each overrides. */
 export const ScopeTree = <M>(
 	h: Html.H<M>,
-	options: { readonly label: string; readonly nodes: ReadonlyArray<ScopeNode>; readonly current?: string },
+	options: {
+		/** what the tree is of, for screen readers: "Workspace and teams" */
+		readonly label: string
+		/** the scopes, top level first, each with its children */
+		readonly nodes: ReadonlyArray<ScopeNode>
+		/** the id of the scope being edited, marked as the current page */
+		readonly current?: string
+	},
 ) => {
 	const list = (nodes: ReadonlyArray<ScopeNode>, top: boolean): View.Content<M> =>
 		h.ul.attrs(sx(top ? styles.tree : styles.subtree)).children(

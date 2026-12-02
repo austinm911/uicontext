@@ -30,6 +30,16 @@ const copy = {
 	IssueNotInTriage: { sentence: "Already handled by someone else.", quiet: true },
 } satisfies Record<string, RejectionCopy>
 
+/** What the picker above the banner calls each rejection, in plain words. */
+const rejectionNames: ReadonlyArray<readonly [tag: string, name: string]> = [
+	["ConnectionExpired", "Connection expired"],
+	["NotAnAdministrator", "Not an admin"],
+	["SpendLimitReached", "Spend limit reached"],
+	["SessionPaused", "Session paused"],
+	["IssueNotInTriage", "Already handled (quiet)"],
+	["SomethingUnmapped", "Unexpected error"],
+]
+
 const Message = UiSchema.TaggedEnum({
 	ChoseRejection: { rejection: Schema.String },
 	DismissedBanner: {},
@@ -77,19 +87,17 @@ export const StatesSection = Html.component({
 			children: [
 				h.div.attrs(sx(gallery.row)).children(
 					h.label.attrs(sx(gallery.note)).children(
-						"Rejection ",
+						"Error ",
 						h.select
 							.attrs(sx(styles.select))
 							.value(model.rejection ?? "")
 							.on("change", ({ value }) => Message.ChoseRejection({ rejection: value }))
 							.children(
-								h.option.attrs({ value: "" }).children("none"),
-								...[...Object.keys(copy), "SomethingUnmapped"].map((tag) =>
-									h.option.attrs({ value: tag }).children(tag),
-								),
+								h.option.attrs({ value: "" }).children("None"),
+								...rejectionNames.map(([tag, name]) => h.option.attrs({ value: tag }).children(name)),
 							),
 					),
-					model.acted !== null && h.span.attrs(sx(gallery.note)).children(`next step requested: ${model.acted}`),
+					model.acted !== null && h.span.attrs({ role: "status", ...sx(gallery.note) }).children("The app would take the next step now."),
 				),
 				h.div.attrs(sx(gallery.column)).children(
 					ErrorBanner(h, {

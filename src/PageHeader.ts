@@ -40,15 +40,25 @@ export const PageHeader = <
 >(
 	h: Pick<Html.H<M>, "header" | "div" | "h1" | "h2" | "h3" | "p" | "nav">,
 	options: {
+		/** The page's name, as its heading. */
 		readonly title: string
+		/** The title's heading level: 1 for a page, 2 or 3 for a section inside one; 1 by default. */
 		readonly headingLevel?: 1 | 2 | 3
+		/** The heading's id, so a region can name itself by it. */
 		readonly titleId?: string
+		/** StyleX styles for the heading, applied after its own. */
 		readonly titleStyle?: Style
+		/** Moves focus to the heading once it appears, as after a route change, so screen readers start there. */
 		readonly focus?: boolean
+		/** A sentence under the title on what the page is for. */
 		readonly description?: string
+		/** Buttons at the end of the title row, such as New or Share. */
 		readonly actions?: A
+		/** Where the page sits, above the title, in a Breadcrumb landmark. */
 		readonly breadcrumb?: B
+		/** Something right after the title, such as a status badge or a favorite button. */
 		readonly accessory?: D
+		/** A line of facts under the title: an owner, a date, a count. */
 		readonly metadata?: E
 	},
 ) => {

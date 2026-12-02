@@ -176,7 +176,16 @@ export const AgentMark = <M>(h: Html.H<M>, size = 16) =>
  */
 export const Avatar = <M>(
 	h: Html.H<M>,
-	who: { readonly id: string; readonly name: string; readonly agent?: boolean; readonly image?: string | undefined },
+	who: {
+		/** A stable id, which picks the color, so one person keeps theirs everywhere. */
+		readonly id: string
+		/** The full name: the initials come from it, and it labels the avatar. */
+		readonly name: string
+		/** Draws an agent: a rounded square with the agent mark. */
+		readonly agent?: boolean
+		/** A picture's URL, shown instead of the initials. */
+		readonly image?: string | undefined
+	},
 	size = 18,
 ) => {
 	let hash = 0
@@ -200,7 +209,7 @@ export const Avatar = <M>(
 		rules.push(`background:light-dark(hsl(${hue} 70% 93%), hsl(${hue} 30% 22%));color:light-dark(hsl(${hue} 45% 30%), hsl(${hue} 70% 82%))`)
 	}
 	return h.span
-		.attrs({ title: who.name, class: sx(styles.avatar, agent && styles.agentTile).class, style: rules.join(";") })
+		.attrs({ role: "img", "aria-label": who.name, title: who.name, class: sx(styles.avatar, agent && styles.agentTile).class, style: rules.join(";") })
 		.children(
 			who.image !== undefined
 				? h.img.attrs({ src: who.image, alt: "", width: String(size), height: String(size), ...sx(styles.image) })

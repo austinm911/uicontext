@@ -61,9 +61,11 @@ export const ChannelMessage = Schema.Struct({
 export type ChannelMessage = typeof ChannelMessage.Type
 
 export const ChannelProps = Schema.Struct({
+	/** the id agents see this channel by; derived from `label` when left out */
 	agentId: Schema.optional(Schema.String),
 	/** the channel's name, and the timeline's accessible name: "#triage" */
 	label: Schema.String,
+	/** the timeline's messages, oldest first */
 	messages: Schema.Array(ChannelMessage),
 	/** the reader's id: their reactions are theirs, and only their ephemeral messages show */
 	me: Schema.optional(Schema.String),
@@ -77,7 +79,9 @@ export const ChannelProps = Schema.Struct({
 	now: Schema.optional(Schema.String),
 	/** a fixed height for the timeline, in CSS pixels; otherwise a constrained parent sizes it */
 	maxHeight: Schema.optional(Schema.Number),
+	/** formats times and days; the reader's own when left out */
 	locale: Schema.optional(Schema.String),
+	/** the time zone for times and days; the reader's own when left out */
 	timeZone: Schema.optional(Schema.String),
 })
 export type ChannelProps = typeof ChannelProps.Type
@@ -96,9 +100,11 @@ export const ChannelMessages = UiSchema.TaggedEnum({
 export const ChannelEvents = UiSchema.TaggedEnum({
 	/** add (`on`) or take back the reader's reaction */
 	RequestedReaction: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean },
+	/** the person opened a message's replies */
 	RequestedOpenThread: { message: Schema.String },
 	/** hide an ephemeral message */
 	RequestedDismiss: { message: Schema.String },
+	/** the person picked an action on a message */
 	RequestedAction: { message: Schema.String, action: Schema.String },
 })
 export type ChannelEvents = typeof ChannelEvents.Type

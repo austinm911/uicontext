@@ -56,7 +56,11 @@ const Message = UiSchema.TaggedEnum({
 	MadeInvite: {},
 })
 
-const styles = stylex.create({ row: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" } })
+const styles = stylex.create({
+	row: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
+	badges: { display: "inline-flex", alignItems: "center", gap: space.sm },
+	panel: { inlineSize: "100%" },
+})
 
 export const ShareSection = Html.component({
 	name: "ShareSection",
@@ -90,39 +94,43 @@ export const ShareSection = Html.component({
 			RequestedInviteLink: () => Message.MadeInvite(),
 			RequestedClose: () => Message.Closed(),
 		}
+		const page = {
+			objectName: "Q3 launch plan",
+			roles,
+			maxRole: "edit",
+			entries: model.entries,
+			candidates: candidates.filter((c) => !model.entries.some((e) => e.id === c.id)),
+			defaultRole: "edit",
+			general: { value: model.general, options: general, role: "comment" },
+			can: ["manage"],
+			keepOne: { role: "full", message: "A page needs at least one person with full access." },
+			note: "Agents you add act with the access you give them here.",
+			link: "https://example.com/p/q3-launch",
+			invite: model.invite
+				? { url: Redacted.make("https://example.com/join/7Hq2mV9x"), note: "Joins as Can edit. Expires in 7 days." }
+				: { note: "Anyone with the link can join as Can edit." },
+		} satisfies Omit<ShareProps, "agentId" | "layout" | "open">
 		return Section(h, {
 			title: "Share dialog and role badge",
 			kit: "K-SHARE",
 			note: "Roles above your own are disabled; inherited and owner rows say why they're locked. Widening general access asks first. For agents, adding, changing a role, removing and widening are consequential.",
 			children: [
+				h.div.attrs(sx(gallery.column, styles.panel)).children(
+					Share(h, { key: "page", props: { ...page, agentId: "gallery-share-page", layout: "inline" }, onEmit }),
+				),
 				h.div
 					.attrs(sx(styles.row))
 					.children(
-						Button(h, { tone: "accent" }).on("click", Message.Opened()).children("Share…"),
-						RoleBadge(h, { label: "Owner" }),
-						RoleBadge(h, { label: "Can edit" }),
+						Button(h, { emphasis: "outline" }).on("click", Message.Opened()).children("Open in a dialog"),
+						h.span.attrs(sx(styles.badges)).children(
+							h.span.attrs(sx(gallery.label)).children("Role badges"),
+							RoleBadge(h, { label: "Owner" }),
+							RoleBadge(h, { label: "Can edit" }),
+						),
 					),
 				Share(h, {
 					key: "dialog",
-					props: {
-						agentId: "gallery-share-dialog",
-						objectName: "Q3 launch plan",
-						roles,
-						maxRole: "edit",
-						entries: model.entries,
-						candidates: candidates.filter((c) => !model.entries.some((e) => e.id === c.id)),
-						defaultRole: "edit",
-						general: { value: model.general, options: general, role: "comment" },
-						can: ["manage"],
-						keepOne: { role: "full", message: "A page needs at least one person with full access." },
-						note: "Agents you add act with the access you give them here.",
-						link: "https://example.com/p/q3-launch",
-						invite: model.invite
-							? { url: Redacted.make("https://example.com/join/7Hq2mV9x"), note: "Joins as Can edit. Expires in 7 days." }
-							: { note: "Anyone with the link can join as Can edit." },
-						layout: "dialog",
-						open: model.open,
-					},
+					props: { ...page, agentId: "gallery-share-dialog", layout: "dialog", open: model.open },
 					onEmit,
 				}),
 				h.div.attrs(sx(gallery.column)).children(

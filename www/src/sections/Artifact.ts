@@ -64,6 +64,7 @@ export const ArtifactSection = Html.component({
 			kit: "K-ARTIFACT",
 			note: "What an agent made, as a card, a tile or a row, and open in a viewer. The title is a real link when there is one; delete is consequential for agents.",
 			children: [
+				h.span.attrs(sx(gallery.label)).children("Cards"),
 				h.div.attrs(sx(gallery.column)).children(
 					ArtifactCard(h, {
 						key: "deck",

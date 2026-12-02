@@ -12,14 +12,19 @@ export interface RouteNavItem {
 }
 
 export interface RouteNavOptions {
+	/** The landmark's accessible name: "Settings". */
 	readonly label: string
+	/** The links, each with an id, a label, an href and an optional glyph. */
 	readonly items: ReadonlyArray<RouteNavItem>
+	/** The id of the link to the page shown now, marked as the current page. */
 	readonly current?: string | undefined
+	/** StyleX styles for the row. */
 	readonly style?: Style | undefined
 	/** Applied to every anchor after its default styles. */
 	readonly linkStyle?: Style | undefined
 	/** Applied last to the current anchor. */
 	readonly currentStyle?: Style | undefined
+	/** StyleX styles for each link's glyph. */
 	readonly glyphStyle?: Style | undefined
 }
 

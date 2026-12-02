@@ -65,8 +65,11 @@ const variants = stylex.create({
 })
 
 export interface ButtonOptions {
+  /** How much the button stands out: `default` for the main action, `outline` and `ghost` for quieter ones, `destructive` for one that deletes; `default` by default. */
   readonly variant?: keyof typeof variants
+  /** Height and padding. The `icon` sizes are square, for a button that holds only an icon; `default` by default. */
   readonly size?: Exclude<keyof typeof styles, "base">
+  /** StyleX styles applied after the button's own. */
   readonly style?: StyleXStyles
 }
 
@@ -76,7 +79,13 @@ const buttonAttrs = ({ variant = "default", size = "default", style }: ButtonOpt
 /** Add an accessible name when the button only contains an icon. */
 export const Button = <M>(
   h: Pick<Html.H<M>, "button">,
-  { type = "button", ...options }: ButtonOptions & { readonly type?: "button" | "submit" | "reset" } = {},
+  {
+    type = "button",
+    ...options
+  }: ButtonOptions & {
+    /** What pressing it does in a form: `submit` sends the form, `reset` clears it; `button` by default, which does nothing on its own. */
+    readonly type?: "button" | "submit" | "reset"
+  } = {},
 ) => h.button.attrs({ type, ...buttonAttrs(options) })
 
 /** A native link with the same appearance as Button. */

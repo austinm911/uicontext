@@ -34,11 +34,13 @@ export const pageIcons: ReadonlyArray<string> = [
 export const PageTitleProps = Schema.Struct({
 	/** unique on the page */
 	id: Schema.String,
+	/** the page's title; edits come back as `RequestedTitle` */
 	title: Schema.String,
 	/** an emoji, or null for none */
 	icon: Schema.optional(Schema.NullOr(Schema.String)),
 	/** an image address, or "gradient:<name>" for a built-in gradient; null for none */
 	cover: Schema.optional(Schema.NullOr(Schema.String)),
+	/** what an empty title shows; "Untitled" by default */
 	placeholder: Schema.optional(Schema.String),
 	/** the page's body: the `id` of the Editor that Enter at the end of the title goes on to */
 	body: Schema.optional(Schema.String),
@@ -52,6 +54,7 @@ export const PageTitleProps = Schema.Struct({
 	can: Schema.optional(Can(["edit"])),
 	/** the column's width in pixels (720) */
 	width: Schema.optional(Schema.Number),
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
 export type PageTitleProps = typeof PageTitleProps.Type
@@ -70,8 +73,11 @@ const PageTitleMessage = UiSchema.TaggedEnum({
 })
 
 export const PageTitleEvents = UiSchema.TaggedEnum({
+	/** the person changed the title */
 	RequestedTitle: { id: Schema.String, title: Schema.String },
+	/** the person picked an icon, or removed it (null) */
 	RequestedIcon: { id: Schema.String, icon: Schema.NullOr(Schema.String) },
+	/** the person picked a cover, or removed it (null) */
 	RequestedCover: { id: Schema.String, cover: Schema.NullOr(Schema.String) },
 })
 

@@ -79,18 +79,25 @@ export const AuditLogProps = Schema.Struct({
 	agentId: Schema.optional(Schema.String),
 	/** "Activity", "Audit log", "Network events" */
 	label: Schema.String,
+	/** what happened, newest first: who did what to which target, and when */
 	entries: Schema.Array(AuditEntry),
+	/** the filters above the log, each a field and its choices */
 	filters: Schema.optional(Schema.Array(AuditFilter)),
 	/** the chosen value per filter id; "" or absent for all */
 	selected: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 	/** more entries exist past these */
 	hasMore: Schema.optional(Schema.Boolean),
+	/** more entries are loading: the load-more button shows busy */
 	loadingMore: Schema.optional(Schema.Boolean),
 	/** is the row action consequential (ending a session is); true by default */
 	rowActionConsequential: Schema.optional(Schema.Boolean),
+	/** what an empty log says; `Nothing recorded yet` by default */
 	emptyTitle: Schema.optional(Schema.String),
+	/** a hint under the empty title */
 	emptyHint: Schema.optional(Schema.String),
+	/** the time zone (IANA) times are shown in */
 	timeZone: Schema.optional(Schema.String),
+	/** the locale times are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
 export type AuditLogProps = typeof AuditLogProps.Type
@@ -105,7 +112,9 @@ export const AuditLogMessage = UiSchema.TaggedEnum({
 export const AuditLogEvents = UiSchema.TaggedEnum({
 	/** the whole selection after the change */
 	RequestedFilters: { selected: Schema.Record(Schema.String, Schema.String) },
+	/** load the entries past these */
 	RequestedMore: {},
+	/** an entry's action was pressed, such as ending a session */
 	RequestedRowAction: { id: Schema.String },
 })
 
@@ -264,7 +273,7 @@ const styles = stylex.create({
 	th: {
 		height: 36,
 		paddingBlock: 0,
-		paddingInline: space.lg,
+		paddingInline: space.md,
 		borderBottomWidth: 1,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
@@ -276,7 +285,7 @@ const styles = stylex.create({
 	},
 	td: {
 		paddingBlock: space.md,
-		paddingInline: space.lg,
+		paddingInline: space.md,
 		borderBottomWidth: 1,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
@@ -285,12 +294,12 @@ const styles = stylex.create({
 	},
 	lastRow: { borderBottomWidth: 0 },
 	when: { color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
-	who: { display: "flex", alignItems: "flex-start", gap: space.sm, minWidth: 160 },
+	who: { display: "flex", alignItems: "flex-start", gap: space.sm, minWidth: 120 },
 	whoText: { display: "flex", flexDirection: "column", minWidth: 0 },
 	name: { fontWeight: 500 },
 	agentName: { color: color.agent, fontWeight: 500 },
 	sub: { color: color.faint, fontSize: font.xs },
-	what: { minWidth: 200 },
+	what: { minWidth: 160 },
 	link: {
 		color: color.accent,
 		textDecoration: { default: "none", ":hover": "underline" },

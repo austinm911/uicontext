@@ -19,6 +19,10 @@ import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 
 
 const styles = stylex.create({
+	// the <dialog> spans the viewport, so it has a box of its own and tools see it as shown; the kit
+	// zeroes its width and height inline, which a minimum size outweighs. Presses on it outside the
+	// window count as presses on the page behind.
+	portalFrame: { minWidth: "100%", minHeight: "100%" },
 	backdrop: {
 		position: "fixed",
 		inset: 0,
@@ -127,9 +131,113 @@ const styles = stylex.create({
 		borderTopColor: color.line,
 	},
 	keys: { display: "contents" },
+	// a preview: a stretch of page with the sheet drawn over it, at rest
+	frame: {
+		position: "relative",
+		boxSizing: "border-box",
+		width: "100%",
+		height: 400,
+		overflow: "hidden",
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.lg,
+		backgroundColor: color.app,
+		display: "flex",
+	},
+	// the page under the sheet, sketched in a few lines so the dimming reads
+	framePage: {
+		position: "absolute",
+		inset: 0,
+		display: "flex",
+		flexDirection: "column",
+		gap: space.lg,
+		padding: space.xl,
+	},
+	frameLine: { height: 10, borderRadius: radius.full, backgroundColor: color.lineStrong },
+	line40: { width: "40%" },
+	line60: { width: "60%" },
+	line70: { width: "70%" },
+	frameBackdrop: { position: "absolute", inset: 0, backgroundColor: "rgb(0 0 0 / 0.4)" },
+	stillPopup: { position: "relative", height: "100%", maxWidth: "calc(100% - 48px)", transform: "none" },
+	stillBottom: { height: "auto", maxWidth: "100%", maxHeight: "85%", marginTop: "auto" },
 	x: { width: 14, height: 14 },
 	stroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" },
 })
+
+/**
+ * A sheet drawn as it looks open, over a stretch of page, with no behaviour: for a docs page or a
+ * picture of a feature. It's hidden from assistive technology and takes no input. Use `Sheet` for a
+ * sheet people use.
+ */
+export const SheetPreview = <M, C extends View.Children<M>, F extends View.Children<M> = []>(
+	h: Html.H<M>,
+	options: {
+		/** the edge it's drawn against; right by default */
+		readonly side?: SheetSide
+		/** the width of a side sheet */
+		readonly size?: "sm" | "md" | "lg"
+		/** the sheet's heading */
+		readonly title: string
+		/** a sentence under the heading */
+		readonly description?: string
+		/** the sheet's body */
+		readonly children: C
+		/** actions at the bottom, the primary one last */
+		readonly footer?: F
+		/** extra StyleX styles for the panel */
+		readonly style?: Style
+	},
+) => {
+	const side = options.side ?? "right"
+	return h.div
+		.attrs({
+			"aria-hidden": "true",
+			"data-still": "",
+			inert: "",
+			...sx(styles.frame, side === "right" && styles.viewportRight, side === "left" && styles.viewportLeft, options.style),
+		})
+		.children(
+			h.div
+				.attrs(sx(styles.framePage))
+				.children(
+					h.div.attrs(sx(styles.frameLine, styles.line40)),
+					h.div.attrs(sx(styles.frameLine, styles.line70)),
+					h.div.attrs(sx(styles.frameLine, styles.line60)),
+					h.div.attrs(sx(styles.frameLine, styles.line70)),
+					h.div.attrs(sx(styles.frameLine, styles.line40)),
+				),
+			h.div.attrs(sx(styles.frameBackdrop)),
+			h.div
+				.attrs(
+					sx(
+						styles.popup,
+						styles[side],
+						side !== "bottom" && styles[options.size ?? "md"],
+						styles.stillPopup,
+						side === "bottom" && styles.stillBottom,
+					),
+				)
+				.children(
+					side === "bottom" && h.div.attrs(sx(styles.handle)),
+					h.header.attrs(sx(styles.header)).children(
+						h.div.attrs(sx(styles.headings)).children(
+							h.h2.attrs(sx(styles.title)).children(options.title),
+							options.description !== undefined && h.p.attrs(sx(styles.description)).children(options.description),
+						),
+						h.span
+							.attrs(sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.close })))
+							.children(
+								h.svg
+									.attrs({ viewBox: "0 0 14 14", ...sx(styles.x) })
+									.children(h.path.attrs({ d: "M3.5 3.5l7 7M10.5 3.5l-7 7", ...sx(styles.stroke) })),
+							),
+					),
+					h.div.attrs(sx(styles.body)).children(options.children),
+					options.footer !== undefined && h.footer.attrs(sx(styles.footer)).children(options.footer),
+				),
+		)
+}
 
 type DrawerView<M> = Parameters<typeof Drawer<M>>[1]["view"]
 export type SheetParts<M> = Parameters<DrawerView<M>>[0]
@@ -149,6 +257,7 @@ const swipe = { right: "right", left: "left", bottom: "down" } as const
 export interface SheetOptions<M, C extends View.Children<M>, F extends View.Children<M>> {
 	/** names the sheet among others in the same view; needed for more than one */
 	readonly key?: string
+	/** whether the sheet shows; the caller keeps it */
 	readonly open: boolean
 	/** the edge it slides in from; right by default */
 	readonly side?: SheetSide
@@ -156,6 +265,7 @@ export interface SheetOptions<M, C extends View.Children<M>, F extends View.Chil
 	readonly size?: "sm" | "md" | "lg"
 	/** the sheet's heading and accessible name */
 	readonly title: string
+	/** a sentence under the heading, read with it as the sheet's description */
 	readonly description?: string
 	/** a trigger asked to open it */
 	readonly onRequestedOpen?: M
@@ -163,6 +273,7 @@ export interface SheetOptions<M, C extends View.Children<M>, F extends View.Chil
 	readonly onRequestedClose: M
 	/** the button that opens it: apply `sheet.trigger` to a button builder, so focus comes back to it */
 	readonly trigger?: (sheet: SheetParts<M>) => View.Input<M>
+	/** the sheet's body */
 	readonly children: C
 	/** actions at the bottom, the primary one last */
 	readonly footer?: F
@@ -171,6 +282,7 @@ export interface SheetOptions<M, C extends View.Children<M>, F extends View.Chil
 	 * message, or undefined to let the key through. Keys typed into a text field never reach it.
 	 */
 	readonly onKeyDown?: (press: SheetKeyPress) => M | undefined
+	/** extra StyleX styles for the panel */
 	readonly style?: Style
 }
 
@@ -191,7 +303,7 @@ export const Sheet = <M, C extends View.Children<M>, F extends View.Children<M> 
 		view: (drawer) =>
 			h.div.children(
 				options.trigger?.(drawer),
-				drawer.portal(h.dialog)?.children(
+				drawer.portal(h.dialog)?.attrs({ "aria-modal": options.open ? "true" : undefined, ...sx(styles.portalFrame) }).children(
 					drawer.backdrop(h.div)?.attrs(sx(styles.backdrop)),
 					drawer
 						.viewport(h.div)

@@ -226,7 +226,13 @@ it("Table moves to offscreen rows and back with the native grid keys", async () 
 		expect(document.activeElement?.getAttribute("aria-colindex")).toBe("4")
 		expect(tabStops(grid)).toEqual([document.activeElement])
 		await userEvent.keyboard("{Control>}{Home}{/Control}")
-		await expect.poll(() => document.activeElement?.textContent?.trim()).toBe("Project 1")
+		// the cell's own text, without the lock reason it carries for screen readers' descriptions
+		const ownText = (cell: Element | null) => {
+			const copy = cell?.cloneNode(true) as Element | undefined
+			copy?.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove())
+			return copy?.textContent?.trim()
+		}
+		await expect.poll(() => ownText(document.activeElement)).toBe("Project 1")
 		expect(tabStops(grid)).toEqual([document.activeElement])
 	} finally {
 		await dispose()

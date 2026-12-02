@@ -104,7 +104,15 @@ const noticeDot = stylex.create({
 })
 
 /** A status as a hairline pill with a colored dot: "Running", "Paused", "Failed". */
-export const StatusBadge = <M>(h: Html.H<M>, options: { readonly tone: Tone; readonly label: string }) =>
+export const StatusBadge = <M>(
+	h: Html.H<M>,
+	options: {
+		/** The dot's color, for what the status means. */
+		readonly tone: Tone
+		/** The status in a word or two. */
+		readonly label: string
+	},
+) =>
 	h.span
 		.attrs(sx(styles.badge, tint[options.tone]))
 		.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, dotTone[options.tone]) }), options.label)
@@ -131,18 +139,28 @@ export const VisuallyHidden = <M>(h: Html.H<M>, text: string) => h.span.attrs(sx
 export const ConfirmDialog = <M>(
 	h: Html.H<M>,
 	options: {
+		/** Whether the dialog shows. The caller keeps it. */
 		readonly open: boolean
+		/** The question, naming what goes: "Delete Website?". */
 		readonly title: string
+		/** What happens, and whether it can be undone. */
 		readonly description: string
+		/** The confirm button's text, a verb: "Delete project". */
 		readonly confirmLabel: string
+		/** Sent on Escape and on Cancel. */
 		readonly onCancel: M
+		/** Sent by the confirm button. */
 		readonly onConfirm: M
 		/** keeps the confirm button disabled, as until a name is typed */
 		readonly confirmDisabled?: boolean
+		/** More content between the description and the buttons, such as a field to type the name. */
 		readonly body?: View.Children<M, never>
+		/** names the confirmation among dialogs in the same view, "confirm" by default; its title may change */
+		readonly key?: string
 	},
 ) =>
 	Dialog(h, {
+		key: options.key ?? "confirm",
 		open: options.open,
 		label: options.title,
 		onClose: options.onCancel,

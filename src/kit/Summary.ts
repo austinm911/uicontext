@@ -40,21 +40,29 @@ export const SummaryStatus = Schema.Literals([
 export type SummaryStatus = typeof SummaryStatus.Type
 
 export const SummaryProps = Schema.Struct({
+	/** the id agents see this by; `summary:<id>` when left out */
 	agentId: Schema.optional(Schema.String),
+	/** identifies the summary in the events it sends */
 	id: Schema.String,
+	/** the card's heading: "Summary" */
 	title: Schema.String,
+	/** where it stands: idle, waiting, streaming, succeeded, stopped, empty, failed or refused */
 	status: SummaryStatus,
 	/** Markdown; `[n]` names the source whose label is n */
 	text: Schema.String,
+	/** what it was written from, numbered; `[n]` in the text cites one */
 	sources: Schema.Array(Citation),
 	/** its inputs changed since it was written */
 	stale: Schema.optional(Schema.Boolean),
+	/** why it's out of date, shown with Regenerate: "5 new comments since" */
 	staleReason: Schema.optional(Schema.String),
 	/** when it was written, as an ISO timestamp; shown with `locale` and `timeZone` */
 	generatedAt: Schema.optional(Schema.String),
 	/** now, as an ISO timestamp, to say "Generated 2 hours ago"; a date and time when absent */
 	now: Schema.optional(Schema.String),
+	/** formats `generatedAt`; the reader's own when left out */
 	locale: Schema.optional(Schema.String),
+	/** the time zone for `generatedAt`; the reader's own when left out */
 	timeZone: Schema.optional(Schema.String),
 	/** who asked for it, or what wrote it */
 	attribution: Schema.optional(AttributionData),
@@ -88,10 +96,13 @@ export const SummaryMessage = UiSchema.TaggedEnum({
 })
 
 export const SummaryEvents = UiSchema.TaggedEnum({
+	/** the person asked for a first summary */
 	RequestedGenerate: { id: Schema.String },
 	/** a new run; the old text stays until the new one arrives */
 	RequestedRegenerate: { id: Schema.String },
+	/** the person stopped the run */
 	RequestedStop: { id: Schema.String },
+	/** the person opened a source, when `openSourcesInApp` is set */
 	OpenedSource: { id: Schema.String, source: Schema.String },
 })
 
@@ -174,7 +185,8 @@ const styles = stylex.create({
 	stale: { backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", minHeight: 28 },
 	title: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
-	spacer: { flexGrow: 1 },
+	// at the row's end, and at the end of its own line when the head wraps on a narrow screen
+	end: { marginInlineStart: "auto" },
 	staleMark: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -264,6 +276,7 @@ export const Summary = Html.component({
 					type: "button",
 					...sx(
 						...buttonStyle({ size: "sm", emphasis: stale ? "outline" : "ghost", tone: "neutral" }),
+						styles.end,
 					),
 				})
 				.on("click", SummaryMessage.ClickedRegenerate())
@@ -284,7 +297,6 @@ export const Summary = Html.component({
 							h.span
 								.attrs(sx(styles.staleMark))
 								.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.staleDot) }), "Out of date"),
-						h.span.attrs(sx(styles.spacer)),
 						regenerate,
 					),
 				// why it's out of date, in view: a title on the mark never showed on touch or focus

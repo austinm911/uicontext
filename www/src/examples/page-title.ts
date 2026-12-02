@@ -5,7 +5,8 @@ import { Schema } from "effect"
 import { PageTitle } from "../../../src/kit/PageTitle.ts"
 import { sx } from "../../../src/Sx.ts"
 
-// A new page: hover the header for "Add icon" and "Add cover", and type a title over "Untitled".
+// A page's header: hover it to change or remove the icon and the cover, and edit the title in place.
+// Clear the title and "Untitled" shows in its place.
 
 const styles = stylex.create({ frame: { inlineSize: "100%", paddingBlockEnd: 24 } })
 
@@ -20,7 +21,7 @@ export const NewPage = Html.component({
 	model: Schema.Struct({ title: Schema.String, icon: Schema.NullOr(Schema.String), cover: Schema.NullOr(Schema.String) }),
 	message: Message,
 }).make({
-	init: () => ({ title: "", icon: null, cover: null }),
+	init: () => ({ title: "Field research", icon: "🧭", cover: "gradient:meadow" }),
 	update: {
 		EditedTitle: ($, { title }) => $.evolve({ title }),
 		ChoseIcon: ($, { icon }) => $.evolve({ icon }),

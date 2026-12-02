@@ -51,13 +51,19 @@ export const SkillAction = Schema.Literals(["create", "edit", "delete", "publish
 export type SkillAction = typeof SkillAction.Type
 
 export const SkillLibraryProps = Schema.Struct({
+	/** identifies the library in the events it sends */
 	id: Schema.String,
+	/** the library's heading: "Skills" */
 	label: Schema.String,
+	/** the skills in the current scope */
 	skills: Schema.Array(Skill),
+	/** "loading" shows a placeholder; "ready" by default */
 	status: Schema.optional(Schema.Literals(["loading", "ready"])),
 	/** tabs: personal, team, organization, repository */
 	scopes: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String }))),
+	/** the id of the scope tab showing */
 	scope: Schema.optional(Schema.String),
+	/** what this person may do: create, edit, delete, publish, sync, enable, set defaults and accept drafts */
 	can: Schema.Array(SkillAction),
 	/** "12 of 200 skills" */
 	limit: Schema.optional(Schema.Struct({ used: Schema.Number, max: Schema.Number })),
@@ -69,12 +75,14 @@ export const SkillLibraryProps = Schema.Struct({
 		pendingLabel: Schema.String,
 		description: Schema.String,
 	})),
+	/** what shows when there are no skills */
 	empty: Schema.optional(Schema.Struct({ title: Schema.String, hint: Schema.optionalKey(Schema.String) })),
 	/**
 	 * the app's answer to the request in flight. Its request is the action, and the skill's id after a
 	 * colon when it's about one skill: "save", "delete:notes" (see `skillRequest`).
 	 */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
+	/** the id agents see this library by; `skills:<id>` when left out */
 	agentId: Schema.optional(Schema.String),
 })
 export type SkillLibraryProps = typeof SkillLibraryProps.Type
@@ -119,6 +127,7 @@ const SkillLibraryMessage = UiSchema.TaggedEnum({
 })
 
 export const SkillLibraryEvents = UiSchema.TaggedEnum({
+	/** the person picked another scope tab */
 	RequestedScope: { id: Schema.String, scope: Schema.String },
 	/** `skill` is null for a new one */
 	RequestedSave: {
@@ -128,12 +137,19 @@ export const SkillLibraryEvents = UiSchema.TaggedEnum({
 		description: Schema.String,
 		body: Schema.String,
 	},
+	/** the person switched a skill on or off */
 	RequestedEnable: { id: Schema.String, skill: Schema.String, on: Schema.Boolean },
+	/** the person shared a skill, or stopped sharing it */
 	RequestedPublish: { id: Schema.String, skill: Schema.String, publish: Schema.Boolean },
+	/** the person sent a published skill's edits to the shared copy */
 	RequestedSync: { id: Schema.String, skill: Schema.String },
+	/** the person made a skill a default, or took that back */
 	RequestedDefault: { id: Schema.String, skill: Schema.String, on: Schema.Boolean },
+	/** the person kept a skill an agent drafted */
 	RequestedAccept: { id: Schema.String, skill: Schema.String },
+	/** the person turned down a skill an agent drafted */
 	RequestedDecline: { id: Schema.String, skill: Schema.String },
+	/** the person confirmed deleting a skill */
 	RequestedDelete: { id: Schema.String, skill: Schema.String },
 })
 
@@ -321,6 +337,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		fontFamily: font.mono,
+		fontVariantLigatures: "none",
 		fontSize: font.xs,
 		lineHeight: 1.55,
 		whiteSpace: "pre-wrap",
@@ -368,7 +385,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
 	},
-	textarea: { height: "auto", minHeight: 140, paddingBlock: space.sm, lineHeight: 1.5, resize: "vertical", fontFamily: font.mono, fontSize: font.sm },
+	textarea: { height: "auto", minHeight: 140, paddingBlock: space.sm, lineHeight: 1.5, resize: "vertical", fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.sm },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
 	invalid: { borderColor: color.danger },
 	row: { display: "flex", gap: space.sm, alignItems: "center" },

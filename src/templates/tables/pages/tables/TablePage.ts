@@ -10,7 +10,7 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import { type Item, Property, type SavedView, Value, View } from "../../../../domain/Record.ts"
 import { FormField, Input } from "../../../../FormControls.ts"
 import { Board } from "../../../../kit/Board.ts"
-import { Calendar, shiftMonth } from "../../../../kit/Calendar.ts"
+import { Calendar } from "../../../../kit/Calendar.ts"
 import { FieldEditor } from "../../../../kit/FieldEditor.ts"
 import { filterItems, ViewToolbar } from "../../../../kit/Filter.ts"
 import { FormView } from "../../../../kit/FormView.ts"
@@ -151,7 +151,6 @@ const styles = stylex.create({
 	bar: { paddingInline: { default: space.xl, [stacked]: space.lg }, paddingTop: space.md, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
 	stage: { position: "relative", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden" },
 	scroll: { overflowY: "auto" },
-	months: { position: "absolute", insetBlockStart: space.lg, insetInlineEnd: space.lg, display: "flex", gap: space.xs, zIndex: 1 },
 	loading: { padding: space.xl },
 	form: { paddingBlock: space.xl, paddingInline: space.lg, backgroundColor: color.app },
 	formCard: { maxWidth: 620, marginInline: "auto", borderRadius: radius.lg, backgroundColor: color.panel, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
@@ -323,11 +322,6 @@ export const TablePageNoDeps = Html.component({
 						empty: { title: `No ${noun[table][1]} match this view`, hint: "Change the filter or clear the search." } }, onEmit: common })
 				case "calendar":
 					return h.div.attrs(sx(styles.stage)).children(
-						h.div.attrs({ role: "group", "aria-label": "Month", ...sx(styles.months) }).children(
-							Button(h, { size: "sm", emphasis: "ghost" }).attr("aria-label", "Previous month").on("click", TablePageMessage.ChoseMonth({ month: shiftMonth(month, -1) })).children("‹"),
-							Button(h, { size: "sm", emphasis: "outline" }).on("click", TablePageMessage.ChoseMonth({ month: h.props.now.slice(0, 7) })).children("Today"),
-							Button(h, { size: "sm", emphasis: "ghost" }).attr("aria-label", "Next month").on("click", TablePageMessage.ChoseMonth({ month: shiftMonth(month, 1) })).children("›"),
-						),
 						Calendar(h, { key, props: { label: table, agentId, records, fields, view, month, locale: "en-US" },
 							onEmit: { ...common, RequestedMonth: ({ month }) => TablePageMessage.ChoseMonth({ month }) } }),
 					)
