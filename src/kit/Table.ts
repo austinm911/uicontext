@@ -2610,6 +2610,8 @@ export const Table = Html.component({
 					h.button
 						.attrs({ type: "button", tabindex: "-1", ...sx(styles.cellButton) })
 						.on("click", TableMessage.ClickedCellAction({ item: item.id, key, action: state.action.id }))
+						// Leave native button activation to the browser when the button has focus.
+						.on("keydown", () => undefined)
 						.children(state.action.label),
 			)
 			const content = editing
