@@ -80,7 +80,7 @@ export const IssuePageNoDeps = Html.component({
 					slots: { body: description !== null
 						? h.p.attrs(sx(styles.description)).children(description)
 						: h.p.attrs(sx(styles.none)).children("No description yet.") },
-					onEmit: { RequestedEdit: (e) => IssuePageMessage.RequestedEdit(e), RequestedAction: () => undefined },
+					onEmit: { RequestedOpen: () => undefined, RequestedEdit: (e) => IssuePageMessage.RequestedEdit(e), RequestedAction: () => undefined },
 				}),
 			}))),
 		)] }))

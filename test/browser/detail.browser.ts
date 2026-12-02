@@ -42,6 +42,7 @@ const Host = Html.component({
 					fields: [status],
 				},
 				onEmit: {
+					RequestedOpen: () => undefined,
 					RequestedEdit: () => undefined,
 					RequestedAction: () => undefined,
 				},

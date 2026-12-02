@@ -160,6 +160,8 @@ const ToolbarHost = Html.component({
 					SelectedView: () => undefined,
 					RequestedSaveView: () => undefined,
 					RequestedDeleteView: () => undefined,
+					RequestedRenameView: () => undefined,
+					RequestedShareView: () => undefined,
 					RequestedEditField: ({ key }) => ToolbarMessage.RequestedEditFieldToolbar({ key }),
 				},
 			}),

@@ -45,6 +45,6 @@ export const IssueWorkspacePreview = Html.component({
 	) }) },
 	view: (h, { issues }) => IssueWorkspace(h, {
 		props: { workspace: "Fieldwork / Engineering", issues, fields, descriptions },
-		onEmit: { RequestedEdit: ({ request, item, key, value }) => Message.Edited({ request, item, key, value }), RequestedAction: () => undefined },
+		onEmit: { RequestedOpen: () => undefined, RequestedEdit: ({ request, item, key, value }) => Message.Edited({ request, item, key, value }), RequestedAction: () => undefined },
 	}),
 })

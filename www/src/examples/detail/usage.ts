@@ -14,6 +14,7 @@ export const TaskPage = (h: Html.H<typeof Message.Type>, task: Item, fields: Rea
 	Detail(h, {
 		props: { record: task, fields, titleEditable: true, actions: [{ id: "archive", label: "Archive" }], outcomes },
 		onEmit: {
+			RequestedOpen: () => undefined,
 			RequestedEdit: (edit) => Message.RequestedEditTask(edit),
 			RequestedAction: ({ items }) => Message.RequestedArchive({ id: items[0] ?? task.id }),
 		},

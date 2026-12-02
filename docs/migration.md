@@ -230,3 +230,9 @@ toasts and popups drawn above an open dialog stay visible and usable. Its option
 | View Toolbar | new events `RequestedRenameView` and `RequestedShareView`; a view's menu offers Rename, Duplicate (a `RequestedSaveView` with `view: null`) and, with `can: ["shareViews"]`, sharing; Delete asks to confirm | add both handlers to `onEmit` |
 | View Toolbar | Sort opens a panel that edits every sort level | nothing |
 | Field Editor | Enter in a choice adds the next one instead of saving; it warns before a save that loses values | nothing |
+| Domain `View` | optional `frozen`: how many shown fields after the title stay put | nothing |
+| Data Grid | Shift+Arrow, Shift+click and dragging stretch a cell range; Mod+C copies it as tab-separated text, a single pasted value fills it, Delete clears it, Mod+D fills down; an edit on a range or on selected rows writes every row | nothing |
+| Data Grid | Mod+Z and Mod+Shift+Z undo and redo the grid's own edits, as new `RequestedEdit` requests | nothing |
+| Data Grid | new props `freezable` ("Freeze up to here" in a column's menu) and `movable` (drag a header, or Alt+Shift+Arrow); both ask with `RequestedView` | pass them to offer the features |
+| Record Detail | new `position` prop and `RequestedOpen` event for the previous and next record; new `activity` slot | add `RequestedOpen` to `onEmit` |
+| Fields | the item is the value display (`ValueView`); editing a record's fields lives in Record Detail and the Data Grid | nothing |

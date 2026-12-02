@@ -39,6 +39,7 @@ export const ArchivedIssue = Html.component({
 					...(archived ? { readOnly: "Restore the issue to edit it." } : {}),
 				},
 				onEmit: {
+					RequestedOpen: () => undefined,
 					RequestedAction: () => Message.RequestedRestore(),
 					RequestedEdit: () => undefined,
 				},

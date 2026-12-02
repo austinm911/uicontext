@@ -734,7 +734,9 @@ describe("Table on the server", () => {
 describe("Table ranges, fill, undo and columns", () => {
 	type S = ReturnType<typeof Story.start<typeof Table>>
 	const focusDone = (s: S) => s.resolve(HtmlCommand.Focus, { found: true })
-	const ack = (s: S) => s.emitted(...s.current.emitted)
+	const ack = (s: S) => {
+		for (const event of [...s.current.emitted]) s.emitted(event)
+	}
 
 	it("stretches a range with Shift+Arrow and fills it from one pasted value", () => {
 		const s = Story.start(Table, props())

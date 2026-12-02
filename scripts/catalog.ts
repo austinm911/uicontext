@@ -78,7 +78,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		gallery: ["Gallery", "Records as cards with a cover image.", "src/kit/Gallery.ts"],
 		timeline: ["Timeline", "Records with start and end dates, as bars on a schedule.", "src/kit/Timeline.ts"],
 		detail: ["Record Detail", "One record's title, fields and actions, edited in place.", "src/kit/Detail.ts"],
-		property: ["Fields", "A record's fields as labels and values you can edit.", "src/kit/Property.ts"],
+		property: ["Fields", "Each field kind's value as records show it: pills, people, stars, money, dates, files and links.", "src/kit/Property.ts"],
 		filter: ["View Toolbar", "Filter, sort and group the records a view shows.", "src/kit/Filter.ts"],
 		"form-view": ["Form View", "A public form made from a collection's fields, with validation and a thank-you state.", "src/kit/FormView.ts"],
 		"field-editor": ["Field Editor", "Create or change a field: its name, kind, choices and colors, number format, link or formula.", "src/kit/FieldEditor.ts"],

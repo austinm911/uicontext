@@ -956,11 +956,11 @@ const styles = stylex.create({
 	locked: { flexShrink: 0, color: color.faint, fontSize: font.xs },
 	frozenLead: { position: "sticky", left: 0, zIndex: 1 },
 	/** a frozen field: it sticks on a wide grid and scrolls with the rest on a phone */
-	frozenField: (left: string) => ({
+	frozenField: {
 		position: { default: "sticky", "@container (max-width: 559px)": "static" },
-		left,
 		zIndex: 1,
-	}),
+	},
+	stickAt: (left: string) => ({ left }),
 	/** the last frozen column's edge, so the scrolling ones pass under a line */
 	frozenEdge: { boxShadow: { default: `1px 0 0 ${color.lineStrong}`, "@container (max-width: 559px)": "none" } },
 	thDragging: { opacity: 0.5 },
@@ -2282,7 +2282,8 @@ export const Table = Html.component({
 							styles.th,
 							i === 0 && styles.frozenTitle,
 							i === 0 && styles.thFrozen,
-							i > 0 && column.left !== undefined && styles.frozenField(column.left),
+							i > 0 && column.left !== undefined && styles.frozenField,
+							i > 0 && column.left !== undefined && styles.stickAt(column.left),
 							i > 0 && column.left !== undefined && styles.thFrozen,
 							i === layout.frozen && i > 0 && styles.frozenEdge,
 							model.dragging === column.key && styles.thDragging,
@@ -2568,7 +2569,8 @@ export const Table = Html.component({
 						isFocus && lockNote !== undefined && styles.anchor(lockAnchor),
 						styles.td,
 						isTitle && styles.frozenTitle,
-						!isTitle && column.left !== undefined && styles.frozenField(column.left),
+						!isTitle && column.left !== undefined && styles.frozenField,
+						!isTitle && column.left !== undefined && styles.stickAt(column.left),
 						!isTitle && index === layout.frozen && styles.frozenEdge,
 						rangeRows.has(item.id) && rangeKeys.has(key) && styles.tdInRange,
 						editing && styles.tdEditing,
@@ -2693,7 +2695,8 @@ export const Table = Html.component({
 										styles.td,
 										styles.tdEditing,
 										column.key === TITLE && styles.frozenTitle,
-										column.key !== TITLE && column.left !== undefined && styles.frozenField(column.left),
+										column.key !== TITLE && column.left !== undefined && styles.frozenField,
+										column.key !== TITLE && column.left !== undefined && styles.stickAt(column.left),
 									),
 								})
 								.children(
