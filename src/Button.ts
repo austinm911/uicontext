@@ -28,10 +28,11 @@ const styles = stylex.create({
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		opacity: { default: 1, ":disabled": 0.5 },
 		letterSpacing: "-0.005em",
+		// a press sinks it a little, so the button answers before the app does
 		transitionProperty: "background-color, border-color, color, box-shadow, transform",
 		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
-		transform: { default: null, ":active:not(:disabled)": "scale(0.98)" },
+		transitionTimingFunction: motion.easeOut,
+		transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},

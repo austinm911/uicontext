@@ -1,9 +1,9 @@
 import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
-import { Tooltip } from "@effect/ui-kit"
+import { Tooltip, TooltipProvider } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "./Sx.ts"
-import { color, font, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 
 // Tip: a styled `@effect/ui-kit` Tooltip for a short hint on a button or link. The kit owns the timing:
 // it opens after a short hover delay and at once on keyboard focus, and closes on leave, blur, Escape
@@ -31,7 +31,7 @@ const styles = stylex.create({
 		overflow: "visible",
 		color: "inherit",
 		transitionProperty: "display, overlay",
-		transitionDuration: { default: "160ms", "@media (prefers-reduced-motion: reduce)": "0ms" },
+		transitionDuration: { default: motion.base, ":is([data-closed])": motion.fast },
 		transitionBehavior: "allow-discrete",
 	},
 	popup: {
@@ -50,16 +50,13 @@ const styles = stylex.create({
 		textAlign: "start",
 		overflowWrap: "break-word",
 		pointerEvents: "auto",
+		// grows from the trigger; the second tip of a group (`data-instant`) shows at once
+		transformOrigin: "var(--transform-origin)",
 		opacity: { default: 1, "@starting-style": 0, ":is([data-closed])": 0 },
-		translate: {
-			default: "0 0",
-			"@starting-style": { default: "0 3px", "@media (prefers-reduced-motion: reduce)": "0 0" },
-			":is([data-side=bottom])": { default: "0 0", "@starting-style": { default: "0 -3px", "@media (prefers-reduced-motion: reduce)": "0 0" } },
-			":is([data-closed])": { default: "0 3px", "@media (prefers-reduced-motion: reduce)": "0 0" },
-		},
-		transitionProperty: "opacity, translate",
-		transitionDuration: { default: "160ms", "@media (prefers-reduced-motion: reduce)": "0ms" },
-		transitionTimingFunction: "cubic-bezier(0.2, 0, 0, 1)",
+		transform: { default: "none", "@starting-style": `scale(${motion.pop})`, ":is([data-closed])": `scale(${motion.pop})` },
+		transitionProperty: "opacity, transform",
+		transitionDuration: { default: motion.base, ":is([data-closed])": motion.fast, ":is([data-instant])": "0s" },
+		transitionTimingFunction: motion.easeOut,
 	},
 })
 
@@ -106,3 +103,10 @@ export const Tip = <M>(h: Html.H<M>, options: TipOptions<M>) =>
 				),
 			),
 	})
+
+/**
+ * Tips that sit together, such as a toolbar's: the first waits for its hover delay, and the next one
+ * the pointer reaches shows at once, without animating.
+ */
+export const TipGroup = <M>(h: Html.H<M>, view: Parameters<typeof TooltipProvider<M>>[1]["view"]) =>
+	TooltipProvider(h, { props: {}, view })

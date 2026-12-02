@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Dialog } from "../Dialog.ts"
 import { Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 
 // K-CMD: the command menu. Mod+K opens it in a native modal <dialog>; typing filters every command the
 // person may run on what they're looking at (`context`), grouped; arrows move, Enter runs, Escape goes
@@ -606,9 +606,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		textAlign: "start",
 		cursor: "pointer",
-		transitionProperty: "background-color, color",
-		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
+		// no fade: the highlight keeps up with the arrow keys
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	sr: {
@@ -773,6 +771,8 @@ export const CommandMenu = Html.component({
 			onClose: CommandMenuMessage.CancelledDialog(),
 			label: props.label ?? "Command menu",
 			style: styles.dialog,
+			// opened from the keyboard many times a day: it appears and goes at once
+			instant: true,
 			children: model.open
 				? [
 						h.div.attrs(sx(styles.frame)).children(

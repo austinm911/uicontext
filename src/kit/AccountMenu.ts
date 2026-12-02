@@ -7,6 +7,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Actor } from "../domain/Actor.ts"
 import { Avatar, Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
+import { motionStyles } from "../Motion.ts"
 import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 
 // K-SHELL's account menu: the sidebar's first row. A button with the workspace (its mark and name) or
@@ -136,7 +137,6 @@ const AccountMenuAgent = Agent.contract({
 	},
 })
 
-const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
 
 const styles = stylex.create({
 	root: { minInlineSize: 0 },
@@ -187,10 +187,6 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	menu: {
-		// opens with a short fade and lift from the trigger
-		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "160ms",
-		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
 		boxSizing: "border-box",
 		margin: 0,
 		minWidth: 240,
@@ -327,7 +323,7 @@ export const AccountMenu = Html.component({
 						.children(
 							menu
 								.popup(h.div)
-								.attrs(sx(styles.menu))
+								.attrs(sx(motionStyles.popup, styles.menu))
 								.children(
 									...(menu.mounted
 										? [

@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { buttonStyle } from "../Button.ts"
 import { Sheet } from "../Sheet.ts"
 import { sx } from "../Sx.ts"
-import { color, font, space } from "../tokens.stylex.ts"
+import { color, font, motion, space } from "../tokens.stylex.ts"
 
 // K-THREAD-PANE: a reply thread opened beside a channel. Where there's room it's a panel at the
 // channel's side: focus moves to its heading when it opens and goes back to what opened it when it
@@ -94,9 +94,10 @@ const styles = stylex.create({
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: color.line,
 		backgroundColor: color.panel,
-		animationName: { default: stylex.keyframes({ from: { opacity: 0, transform: "translateX(8px)" } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "180ms",
-		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+		// slides in from the edge it docks to; with reduced motion it fades
+		animationName: stylex.keyframes({ from: { opacity: 0, transform: `translateX(calc(${motion.shift} * 2))` } }),
+		animationDuration: motion.enter,
+		animationTimingFunction: motion.easeOut,
 	},
 	header: {
 		display: "flex",

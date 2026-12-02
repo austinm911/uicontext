@@ -4,9 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Can } from "../domain/Permission.ts"
-import { formatTime } from "../domain/Time.ts"
+import { formatTime, relativeTime } from "../domain/Time.ts"
 import { buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { color, font, radius, space } from "../tokens.stylex.ts"
 import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
@@ -106,22 +107,8 @@ export const SummaryEvents = UiSchema.TaggedEnum({
 	OpenedSource: { id: Schema.String, source: Schema.String },
 })
 
-const AGO: ReadonlyArray<readonly [Intl.RelativeTimeFormatUnit, number]> = [
-	["day", 24 * 3600],
-	["hour", 3600],
-	["minute", 60],
-]
-
-/** "2 hours ago" when the app passes `now`, else the date and time. */
-const generatedText = (at: string, p: SummaryProps) => {
-	const seconds = (new Date(at).getTime() - new Date(p.now ?? "").getTime()) / 1000
-	if (p.now === undefined || Number.isNaN(seconds)) return formatTime(at, p)
-	const rtf = new Intl.RelativeTimeFormat(p.locale, { numeric: "auto" })
-	for (const [unit, size] of AGO) {
-		if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit)
-	}
-	return rtf.format(0, "minute")
-}
+/** "2 hours ago" when the app passes `now` (a date from a week away), else the date and time. */
+const generatedText = (at: string, p: SummaryProps) => relativeTime(at, p.now, p)
 
 const running = (status: SummaryStatus) => status === "waiting" || status === "streaming"
 const allowed = (props: SummaryProps, action: "regenerate" | "stop") => props.can === undefined || props.can.includes(action)
@@ -356,7 +343,7 @@ export const Summary = Html.component({
 						.children(
 							h.summary
 								.attrs(sx(styles.summary))
-								.children(`${p.sources.length} ${p.sources.length === 1 ? "source" : "sources"}`),
+								.children(formatCount(p.sources.length, "source", "sources", p.locale)),
 							CiteList(h, { citations: p.sources, ...cite }),
 						),
 				(p.generatedAt !== undefined || p.attribution !== undefined) &&

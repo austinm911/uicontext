@@ -2,6 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "./Sx.ts"
+import { initials } from "./domain/Format.ts"
 import { color, font, radius } from "./tokens.stylex.ts"
 
 const styles = stylex.create({
@@ -192,12 +193,7 @@ export const Avatar = <M>(
 	for (let i = 0; i < who.id.length; i++) hash = (hash * 31 + who.id.charCodeAt(i)) >>> 0
 	const agent = who.agent === true
 	const hue = HUES[hash % HUES.length]
-	const initials = who.name
-		.split(/\s+/u)
-		.map((w) => w[0] ?? "")
-		.join("")
-		.slice(0, 2)
-		.toUpperCase()
+	const letters = initials(who.name)
 	const rules = [
 		`width:${size}px`,
 		`height:${size}px`,
@@ -215,7 +211,7 @@ export const Avatar = <M>(
 				? h.img.attrs({ src: who.image, alt: "", width: String(size), height: String(size), ...sx(styles.image) })
 				: agent
 					? AgentMark(h, Math.max(10, Math.round(size * 0.66)))
-					: initials,
+					: letters,
 		)
 }
 

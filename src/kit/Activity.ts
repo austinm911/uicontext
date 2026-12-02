@@ -6,9 +6,10 @@ import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { Avatar, Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { color, font, radius, space } from "../tokens.stylex.ts"
 import { Actor } from "../domain/Actor.ts"
-import { formatTime } from "../domain/Time.ts"
+import { formatTime, relativeTime } from "../domain/Time.ts"
 
 // The timeline shows an object's history oldest first by default, under a heading per day, and
 // groups nearby entries by actor; a long run of one actor's changes folds after three. A long
@@ -118,27 +119,9 @@ export const groupEntries = (entries: ReadonlyArray<ActivityEntry>) => {
 	return groups
 }
 
-const UNITS: ReadonlyArray<[Intl.RelativeTimeFormatUnit, number]> = [
-	["year", 365 * 24 * 3600],
-	["month", 30 * 24 * 3600],
-	["week", 7 * 24 * 3600],
-	["day", 24 * 3600],
-	["hour", 3600],
-	["minute", 60],
-]
-
-/** "2 hours ago" from `now`, or a date when there's no `now`. */
-export const timeText = (at: string, now: string | undefined, locale: string | undefined, timeZone?: string) => {
-	const date = new Date(at)
-	if (Number.isNaN(date.getTime())) return at
-	if (now === undefined) return formatTime(at, { locale, timeZone })
-	const seconds = (date.getTime() - new Date(now).getTime()) / 1000
-	const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
-	for (const [unit, size] of UNITS) {
-		if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit)
-	}
-	return rtf.format(0, "minute")
-}
+/** "2 hours ago" from `now`, a date from a week away, or the date and time when there's no `now`. */
+export const timeText = (at: string, now: string | undefined, locale: string | undefined, timeZone?: string) =>
+	relativeTime(at, now, { locale, timeZone })
 
 /** An entry as one sentence, for agents and screen readers. */
 export const entryText = (entry: ActivityEntry) =>
@@ -472,7 +455,7 @@ export const Activity = Html.component({
 							h.button
 								.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.more) })
 								.on("click", ActivityMessage.ClickedShowGroup({ group: first.id, reveal: group[FOLDED_SHOWN]!.id }))
-								.children(`Show ${group.length - FOLDED_SHOWN} more changes by ${actor.name}`),
+								.children(`Show ${formatCount(group.length - FOLDED_SHOWN, "more change")} by ${actor.name}`),
 					),
 				)
 		}

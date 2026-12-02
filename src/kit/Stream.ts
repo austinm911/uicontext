@@ -82,8 +82,8 @@ const styles = stylex.create({
 		height: 12,
 		flexShrink: 0,
 		transitionProperty: "transform",
-		transitionDuration: motion.base,
-		transitionTimingFunction: motion.ease,
+		transitionDuration: motion.move,
+		transitionTimingFunction: motion.easeOut,
 		transform: { default: "rotate(0deg)", [stylex.when.ancestor("[open]")]: "rotate(90deg)" },
 	},
 	thoughts: {

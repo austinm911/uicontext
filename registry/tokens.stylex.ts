@@ -17,9 +17,9 @@ export const color = stylex.defineVars({
 
 export const radius = stylex.defineVars({ control: "0.5rem" })
 
+// Colors keep fading with reduced motion; the press scale drops out.
 export const motion = stylex.defineVars({
-  fast: {
-    default: "120ms",
-    "@media (prefers-reduced-motion: reduce)": "0ms",
-  },
+  fast: "120ms",
+  easeOut: "cubic-bezier(0.23, 1, 0.32, 1)",
+  press: { default: "0.97", "@media (prefers-reduced-motion: reduce)": "1" },
 })

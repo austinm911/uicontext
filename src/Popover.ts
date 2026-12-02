@@ -33,18 +33,20 @@ const styles = stylex.create({
 		color: color.fg,
 		boxShadow: shadow.lg,
 		positionTryFallbacks: "flip-block, flip-inline",
+		// grows from its trigger's corner and leaves faster than it came
 		opacity: { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } },
-		translate: { default: "0 -4px", ":popover-open": { default: "0 0", "@starting-style": "0 -4px" } },
-		transitionProperty: "opacity, translate, display, overlay",
-		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
+		transform: { default: `scale(${motion.pop})`, ":popover-open": { default: "none", "@starting-style": `scale(${motion.pop})` } },
+		transitionProperty: "opacity, transform, display, overlay",
+		transitionDuration: { default: motion.exit, ":popover-open": motion.enter },
+		transitionTimingFunction: motion.easeOut,
 		transitionBehavior: "allow-discrete",
 	},
 	// anchor() insets: StyleX's types don't take two-keyword position-area values yet
-	bottomStart: { inset: "auto", top: "anchor(bottom)", left: "anchor(left)", marginTop: space.xs },
-	bottomEnd: { inset: "auto", top: "anchor(bottom)", right: "anchor(right)", marginTop: space.xs },
-	topStart: { inset: "auto", bottom: "anchor(top)", left: "anchor(left)", marginBottom: space.xs },
-	rightStart: { inset: "auto", top: "anchor(top)", left: "anchor(right)", marginLeft: space.xs },
+	// each placement grows from the corner nearest its trigger
+	bottomStart: { inset: "auto", top: "anchor(bottom)", left: "anchor(left)", marginTop: space.xs, transformOrigin: "top left" },
+	bottomEnd: { inset: "auto", top: "anchor(bottom)", right: "anchor(right)", marginTop: space.xs, transformOrigin: "top right" },
+	topStart: { inset: "auto", bottom: "anchor(top)", left: "anchor(left)", marginBottom: space.xs, transformOrigin: "bottom left" },
+	rightStart: { inset: "auto", top: "anchor(top)", left: "anchor(right)", marginLeft: space.xs, transformOrigin: "top left" },
 })
 
 export type Placement = "bottom-start" | "bottom-end" | "top-start" | "right-start"

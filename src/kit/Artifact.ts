@@ -7,6 +7,7 @@ import { buttonStyle } from "../Button.ts"
 import { CopyButton } from "../CopyButton.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Attribution, AttributionData } from "./Attribution.ts"
 import { safeHref } from "./Blocks.ts"
@@ -162,7 +163,7 @@ const styles = stylex.create({
 		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: radius.lg },
 		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: 2 },
 	},
-	meta: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted, minWidth: 0, flexWrap: "wrap" },
+	meta: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted, minWidth: 0, flexWrap: "wrap", fontVariantNumeric: "tabular-nums" },
 	status: { fontWeight: 500 },
 	agentText: { color: color.agent },
 	dangerText: { color: color.danger },
@@ -301,6 +302,7 @@ const styles = stylex.create({
 	},
 	codeLine: { display: "block", paddingInlineEnd: space.xl, whiteSpace: "pre" },
 	lineNo: {
+		fontVariantNumeric: "tabular-nums",
 		display: "inline-block",
 		minWidth: "3.5ch",
 		paddingInline: space.md,
@@ -743,7 +745,7 @@ export const ArtifactViewer = Html.component({
 					return h.div.attrs(sx(styles.flush, styles.codeWrap)).children(
 						h.div.attrs(sx(styles.codeBar)).children(
 							h.span.attrs(sx(styles.codeName)).children(c.filename ?? c.language ?? "Code"),
-							h.span.attrs(sx(styles.meta)).children(`${lines.length} ${lines.length === 1 ? "line" : "lines"}`),
+							h.span.attrs(sx(styles.meta)).children(formatCount(lines.length, "line")),
 							h.span.attrs(sx(styles.spacer)),
 							CopyButton(h, { key: "copy", props: { value: c.text, label: "Copy", accessibleName: `Copy ${c.filename ?? p.title}` } }),
 						),
@@ -822,7 +824,7 @@ export const ArtifactViewer = Html.component({
 							: h.a.attrs({ href: safeHref(p.origin.href), ...sx(styles.meta, styles.origin) }).children(p.origin.label)),
 					h.span.attrs(sx(styles.spacer)),
 					(p.pendingEdits ?? 0) > 0 &&
-						h.span.attrs({ role: "status", ...sx(styles.meta) }).children(`${p.pendingEdits} unsaved ${p.pendingEdits === 1 ? "edit" : "edits"}`),
+						h.span.attrs({ role: "status", ...sx(styles.meta) }).children(formatCount(p.pendingEdits ?? 0, "unsaved edit")),
 					(p.pendingEdits ?? 0) > 0 && button(DISCARD, "ghost"),
 					(p.pendingEdits ?? 0) > 0 && button(SAVE, "solid"),
 				),

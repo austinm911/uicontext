@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Stream } from "effect"
 import { Button } from "../Button.ts"
 import { type Style, sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 
 // K-SETTINGS: a settings page's body, a scrolling column of titled sections, each a heading, a
@@ -25,12 +26,12 @@ export const settingsStyles = stylex.create({
 	wide: { maxWidth: 1120 },
 	intro: { display: "flex", flexDirection: "column", gap: space.sm },
 	title: { margin: 0, fontSize: font.xxl, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg },
-	lead: { margin: 0, maxWidth: "68ch", fontSize: font.base, lineHeight: 1.6, color: color.muted },
+	lead: { margin: 0, maxWidth: "65ch", fontSize: font.base, lineHeight: 1.6, color: color.muted },
 	section: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0 },
 	head: { display: "flex", alignItems: "flex-end", gap: space.lg, flexWrap: "wrap" },
 	headText: { display: "flex", flexDirection: "column", gap: space.xs, flexGrow: 1, minWidth: 0 },
 	heading: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg },
-	description: { margin: 0, maxWidth: "68ch", fontSize: font.sm, lineHeight: 1.55, color: color.muted },
+	description: { margin: 0, maxWidth: "65ch", fontSize: font.sm, lineHeight: 1.55, color: color.muted },
 	card: {
 		display: "flex",
 		flexDirection: "column",
@@ -147,7 +148,8 @@ export const GuardUnsavedChanges = Mount.makeStream("Settings.GuardUnsavedChange
 	),
 )
 
-const rise = stylex.keyframes({ from: { opacity: 0, transform: "translateY(8px)" }, to: { opacity: 1, transform: "none" } })
+// rises into place as it fades in; with reduced motion it only fades
+const rise = stylex.keyframes({ from: { opacity: 0, transform: `translateY(calc(${motion.shift} * 2))` }, to: { opacity: 1, transform: "none" } })
 
 const barStyles = stylex.create({
 	bar: {
@@ -166,9 +168,9 @@ const barStyles = stylex.create({
 		borderColor: color.line,
 		backgroundColor: color.overlay,
 		boxShadow: shadow.lg,
-		animationName: { default: rise, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: motion.base,
-		animationTimingFunction: motion.ease,
+		animationName: rise,
+		animationDuration: motion.enter,
+		animationTimingFunction: motion.easeOut,
 	},
 	text: { flexGrow: 1, minWidth: "12rem", margin: 0, fontSize: font.sm, color: color.fg },
 	error: { color: color.danger },
@@ -206,7 +208,7 @@ export const SettingsSaveBar = <M>(
 					? "Saving…"
 					: options.changes === undefined
 						? "You have unsaved changes"
-						: `${options.changes} unsaved ${options.changes === 1 ? "change" : "changes"}`
+						: formatCount(options.changes, "unsaved change")
 	return h.div
 		.attrs({ role: "region", "aria-label": "Unsaved changes", ...sx(barStyles.bar) })
 		.children(

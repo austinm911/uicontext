@@ -7,6 +7,7 @@ import { callTool, outcomeOf } from "../examples/_shared/agent.ts"
 import { Button } from "../../../src/Button.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
+import { formatCount } from "../../../src/domain/Format.ts"
 
 // AgentConfirm: a consequential agent step waits for a person. "Run as an agent" calls page_act
 // through the page's own tools, exactly as a browser agent would, and the dialog
@@ -65,7 +66,7 @@ export const AgentConfirmSection = Html.component({
 			title: "Agent confirm",
 			children: [
 				h.div.attrs(sx(gallery.row)).children(
-					h.span.attrs(sx(gallery.note)).children(`Trash: ${model.items} items`),
+					h.span.attrs(sx(gallery.note)).children(`Trash: ${formatCount(model.items, "item")}`),
 					Button(h, { tone: "accent" })
 						.disabled(model.items === 0)
 						.on("click", Message.ClickedRunAsAgent())

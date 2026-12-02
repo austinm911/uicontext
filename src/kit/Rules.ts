@@ -10,6 +10,7 @@ import { formatTime } from "../domain/Time.ts"
 import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 
 // K-RULES: what an agent may do without asking.
@@ -425,7 +426,7 @@ export const ToolRules = Html.component({
 					.attrs({
 						type: "search",
 						"aria-label": `Filter ${props.label}`,
-						placeholder: `Filter ${props.rules.length} tools`,
+						placeholder: `Filter ${formatCount(props.rules.length, "tool")}`,
 						autocomplete: "off",
 						...sx(field.input, styles.filter),
 					})

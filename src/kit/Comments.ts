@@ -7,6 +7,7 @@ import { buttonStyle } from "../Button.ts"
 import { Avatar } from "../Glyph.ts"
 import { Kbd } from "../Kbd.ts"
 import { sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Actor } from "../domain/Actor.ts"
 import { Message } from "../domain/Message.ts"
@@ -319,9 +320,10 @@ const styles = stylex.create({
 	comment: { display: "flex", gap: space.md, paddingInline: space.xl, paddingBlock: space.md },
 	commentPending: { opacity: 0.55 },
 	main: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0, flexGrow: 1 },
-	head: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 22, fontSize: font.sm },
+	// in a narrow column the time and tools wrap under the name rather than squeezing it to nothing
+	head: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: 0, minHeight: 22, fontSize: font.sm },
 	// the name gives way first; the time stays whole on the same line
-	name: { fontWeight: 600, color: color.fg, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { fontWeight: 600, color: color.fg, minWidth: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	agentName: { color: color.agent },
 	markSlot: {
 		display: "grid",
@@ -335,6 +337,7 @@ const styles = stylex.create({
 	meta: { flexShrink: 0, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	tools: {
 		marginInlineStart: "auto",
+		flexShrink: 0,
 		display: "flex",
 		gap: space.xxs,
 		// on hover of the comment (its marker), on keyboard focus, and always on touch screens
@@ -1095,11 +1098,11 @@ export const Comments = Html.component({
 					.key(`fold:${thread.id}`)
 					.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.fold) })
 					.on("click", CommentsMessage.ClickedShowReplies({ thread: thread.id }))
-					.children(`Show ${hidden} more ${hidden === 1 ? "reply" : "replies"}`),
+					.children(`Show ${formatCount(hidden, "more reply", "more replies", props.locale)}`),
 				...all.slice(-3).map(commentView),
 			]
 		}
-		const count = (n: number) => `${n} ${n === 1 ? "comment" : "comments"}`
+		const count = (n: number) => formatCount(n, "comment", "comments", props.locale)
 		const threadView = (thread: CommentThread) => {
 			const posting = shownPending.filter((p) => p.thread === thread.id && !isSettledOutcome(outcomeOf(p.request)))
 			if (thread.resolved === true) {

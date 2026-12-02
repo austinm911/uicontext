@@ -118,8 +118,8 @@ export const blockStyles = stylex.create({
 		fontSize: "0.75em",
 		cursor: "pointer",
 		transitionProperty: "rotate, background-color",
-		transitionDuration: motion.base,
-		transitionTimingFunction: motion.ease,
+		transitionDuration: `${motion.move}, ${motion.fast}`,
+		transitionTimingFunction: `${motion.easeOut}, ${motion.ease}`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	toggleOpen: { rotate: "90deg" },
@@ -134,7 +134,8 @@ export const blockStyles = stylex.create({
 	// the arrow turns down while its disclosure is open
 	toggleArrow: {
 		transitionProperty: "rotate",
-		transitionDuration: motion.fast,
+		transitionDuration: motion.move,
+		transitionTimingFunction: motion.easeOut,
 		rotate: { default: null, ":is(details[open] > summary > span > span)": "90deg" },
 	},
 	quote: {

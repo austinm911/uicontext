@@ -113,4 +113,25 @@ describe("Menu in the browser", () => {
 		await until(() => !isOpen(), "the menu closes")
 		await until(() => document.activeElement === button, "focus is back on the button")
 	})
+
+	it("grows from its button on a click and opens at once from the keyboard", async () => {
+		const mounted = mount(Host, {}, { width: 400, height: 500 })
+		dispose = mounted.dispose
+		const button = await find<HTMLButtonElement>(mounted.root, 'button[aria-haspopup="menu"]')
+		const popup = () => document.querySelector<HTMLElement>('[role="menu"]')
+		await userEvent.click(button)
+		await until(() => popup() !== null, "the menu opens")
+		const clicked = getComputedStyle(popup()!)
+		expect(clicked.transitionProperty).toBe("opacity, transform")
+		expect(clicked.transitionDuration).not.toBe("0s")
+		// the origin is the button's corner, not the menu's center
+		expect(clicked.transformOrigin).not.toBe(`${popup()!.offsetWidth / 2}px ${popup()!.offsetHeight / 2}px`)
+		await userEvent.keyboard("{Escape}")
+		await until(() => popup()?.closest("[popover]")?.matches(":popover-open") !== true, "the menu closes")
+		button.focus()
+		await userEvent.keyboard("{Enter}")
+		await until(() => popup()?.closest("[popover]")?.matches(":popover-open") === true, "the menu opens again")
+		expect(popup()!.hasAttribute("data-instant")).toBe(true)
+		expect(getComputedStyle(popup()!).transitionDuration).toBe("0s")
+	})
 })

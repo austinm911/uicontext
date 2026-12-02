@@ -8,7 +8,7 @@ import { buttonStyle } from "../Button.ts"
 import { Glyph, GlyphView } from "../Glyph.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import { AiMark } from "./Attribution.ts"
 
 // K-SUGGEST: a value an AI proposes, beside the property it would set, for a person to accept or
@@ -211,8 +211,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		cursor: { default: "pointer", ":disabled": "default" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		transitionProperty: "background-color, color",
-		transitionDuration: motion.fast,
+		// no fade: the highlight keeps up with the arrow keys
 	},
 	busy: { color: color.faint, fontStyle: "italic" },
 	quiet: { fontSize: font.sm, color: color.faint },

@@ -584,8 +584,13 @@ const styles = stylex.create({
 		boxShadow: shadow.sm,
 		transitionProperty: "background-color, color, transform",
 		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
-		transform: { default: "scale(1)", ":hover": "scale(1.12)" },
+		transitionTimingFunction: motion.easeOut,
+		// grows under a mouse, never on a tap; sinks when pressed
+		transform: {
+			default: "none",
+			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "scale(1.08)" },
+			":active": `scale(${motion.press})`,
+		},
 		fontSize: font.base,
 		lineHeight: 1,
 		cursor: { default: "pointer", ":disabled": "not-allowed" },

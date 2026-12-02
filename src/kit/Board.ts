@@ -18,6 +18,8 @@ import {
 } from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
+import { formatCount, formatNumber } from "../domain/Format.ts"
+import { motionStyles } from "../Motion.ts"
 import { ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
@@ -515,7 +517,6 @@ const BoardAgent = Agent.contract({
 
 // --- styles ----------------------------------------------------------------------------------------------
 
-const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
 
 /** a board about a phone wide: one column at a time, swiped between */
 const NARROW = "@container (max-width: 560px)"
@@ -546,7 +547,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		color: color.muted,
 	},
-	barCount: { fontWeight: 500, color: color.fg, marginInlineEnd: space.sm },
+	barCount: { fontWeight: 500, color: color.fg, marginInlineEnd: space.sm, fontVariantNumeric: "tabular-nums" },
 	notice: { color: color.danger, fontSize: font.sm },
 	board: {
 		display: "flex",
@@ -855,9 +856,6 @@ const styles = stylex.create({
 	skeleton: { height: 72, borderRadius: radius.md, backgroundColor: color.hover, boxShadow: `inset 0 0 0 1px ${color.line}` },
 	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: { default: "none", ":focus": "2px solid transparent" } },
 	menu: {
-		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "140ms",
-		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
 		width: 248,
 		overflow: "hidden",
 		borderRadius: radius.lg,
@@ -1612,8 +1610,8 @@ export const Board = Html.component({
 						const overLimit = limit !== undefined && items.length > limit
 						const countLabel =
 							limit === undefined
-								? `${items.length} ${items.length === 1 ? "card" : "cards"}`
-								: `${items.length} of ${limit} cards${overLimit ? ", over the limit" : ""}`
+								? formatCount(items.length, "card", "cards", props.locale)
+								: `${formatNumber(items.length, props.locale)} of ${formatCount(limit, "card", "cards", props.locale)}${overLimit ? ", over the limit" : ""}`
 						const canAdd = props.create !== undefined && props.readOnly === undefined
 						const collapsed = model.collapsed.includes(group.value)
 						const drop = () =>
@@ -1782,7 +1780,7 @@ export const Board = Html.component({
 							.children(
 								menu
 									.popup(h.div)
-									.attrs(sx(styles.menu))
+									.attrs(sx(motionStyles.popup, styles.menu))
 									.children(
 										menuOpen &&
 											h.div

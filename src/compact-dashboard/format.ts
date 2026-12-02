@@ -11,7 +11,14 @@ export function timeAgo(iso: string, now = Date.now()): string {
 	if (h < 48) {
 		return `${h}h ago`
 	}
-	return `${Math.round(h / 24)}d ago`
+	const d = Math.round(h / 24)
+	if (d < 7) {
+		return `${d}d ago`
+	}
+	// past a week a date reads faster than a count of days
+	const then = new Date(iso)
+	const sameYear = then.getFullYear() === new Date(now).getFullYear()
+	return new Intl.DateTimeFormat(undefined, sameYear ? { month: "short", day: "numeric" } : { dateStyle: "medium" }).format(then)
 }
 
 export function shortId(id: string, tail = 7): string {

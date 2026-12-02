@@ -97,8 +97,18 @@ export const shadow = stylex.defineVars({
 })
 
 export const motion = stylex.defineVars({
-	fast: { default: "100ms", "@media (prefers-reduced-motion: reduce)": "0ms" },
-	base: { default: "150ms", "@media (prefers-reduced-motion: reduce)": "0ms" },
-	slow: { default: "250ms", "@media (prefers-reduced-motion: reduce)": "0ms" },
+	fast: "100ms",
+	base: "150ms",
+	slow: "250ms",
+	enter: "200ms",
+	exit: "150ms",
+	drawer: "400ms",
+	move: { default: "200ms", "@media (prefers-reduced-motion: reduce)": "0ms" },
 	ease: "cubic-bezier(0.2, 0, 0, 1)",
+	easeOut: "cubic-bezier(0.23, 1, 0.32, 1)",
+	easeInOut: "cubic-bezier(0.77, 0, 0.175, 1)",
+	easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
+	press: { default: "0.97", "@media (prefers-reduced-motion: reduce)": "1" },
+	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
+	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
 })

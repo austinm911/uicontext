@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
+import { formatCount, formatNumber, initials } from "../domain/Format.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { NoticeView, StatusBadge } from "./Status.ts"
@@ -400,13 +401,6 @@ const checkWords = { passed: "Passed", failed: "Failed", pending: "Running", ski
 const reviewTone = { none: "neutral", requested: "info", approved: "success", changes: "warning", commented: "neutral" } as const
 const reviewerWords = { pending: "Pending", approved: "Approved", changes: "Changes requested", commented: "Commented" } as const
 const reviewerTone = { pending: "neutral", approved: "success", changes: "warning", commented: "neutral" } as const
-const initials = (name: string) =>
-	name
-		.split(/\s+/u)
-		.filter((w) => w !== "")
-		.slice(0, 2)
-		.map((w) => w[0]!.toUpperCase())
-		.join("")
 const reviewWords = {
 	none: "No review yet",
 	requested: "Review requested",
@@ -487,9 +481,9 @@ export const PullRequestCard = Html.component({
 				h.ul.attrs(sx(styles.facts)).children(
 					p.diff !== undefined &&
 						h.li.attrs(sx(styles.fact)).children(
-							h.span.attrs({ role: "img", "aria-label": `${p.diff.additions} lines added`, ...sx(styles.add) }).children(`+${p.diff.additions}`),
-							h.span.attrs({ role: "img", "aria-label": `${p.diff.deletions} lines removed`, ...sx(styles.del) }).children(`−${p.diff.deletions}`),
-							`in ${p.diff.files} ${p.diff.files === 1 ? "file" : "files"}`,
+							h.span.attrs({ role: "img", "aria-label": `${formatCount(p.diff.additions, "line")} added`, ...sx(styles.add) }).children(`+${formatNumber(p.diff.additions)}`),
+							h.span.attrs({ role: "img", "aria-label": `${formatCount(p.diff.deletions, "line")} removed`, ...sx(styles.del) }).children(`−${formatNumber(p.diff.deletions)}`),
+							`in ${formatCount(p.diff.files, "file")}`,
 						),
 					p.review !== undefined &&
 						h.li

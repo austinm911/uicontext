@@ -10,6 +10,7 @@ import { formatTime, type TimeFormat } from "../domain/Time.ts"
 import { Avatar } from "../Glyph.ts"
 import { Anchor } from "../Popover.ts"
 import { sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { ConversationViewport } from "./ConversationViewport.ts"
 import { Prose } from "./Prose.ts"
@@ -189,7 +190,6 @@ export const channelDays = <T extends ChannelMessage>(messages: ReadonlyArray<T>
 
 // --- styles ----------------------------------------------------------------------------------------
 
-const enter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(4px)" } })
 const bounce = stylex.keyframes({ "0%, 60%, 100%": { transform: "translateY(0)", opacity: 0.45 }, "30%": { transform: "translateY(-3px)", opacity: 1 } })
 const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
 
@@ -235,9 +235,6 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": `color-mix(in srgb, ${color.hover} 60%, transparent)`, ":focus-within": `color-mix(in srgb, ${color.hover} 60%, transparent)` },
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
-		animationName: { default: enter, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "200ms",
-		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
 	},
 	first: { marginBlockStart: space.md, paddingBlockStart: space.sm },
 	ephemeral: {
@@ -264,6 +261,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.sm, minWidth: 0, lineHeight: "20px" },
 	name: { fontSize: font.base, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
 	badge: {
+		fontVariantNumeric: "tabular-nums",
 		alignSelf: "center",
 		paddingInline: 5,
 		height: 16,
@@ -352,7 +350,7 @@ const styles = stylex.create({
 	},
 	faces: { display: "flex" },
 	face: { marginInlineStart: { default: -4, ":first-child": 0 }, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.panel}` },
-	replyCount: { fontWeight: 600, color: color.info },
+	replyCount: { fontWeight: 600, color: color.info, fontVariantNumeric: "tabular-nums" },
 	replyMeta: { color: color.faint },
 	// the floating bar on a hovered or focused row
 	tools: {
@@ -400,6 +398,7 @@ const styles = stylex.create({
 	},
 	// where the unread messages start
 	unread: {
+		fontVariantNumeric: "tabular-nums",
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
@@ -534,7 +533,7 @@ export const RepliesLine = <M>(h: Html.H<M>, replies: NonNullable<ChannelMessage
 		...replies.participants.slice(0, 4).map((a) =>
 			h.span.key(a.id).attrs(sx(styles.face)).children(Avatar(h, { id: a.id, name: a.name, agent: a.kind !== "person" }, 20))),
 	),
-	h.span.attrs(sx(styles.replyCount)).children(`${replies.count} ${replies.count === 1 ? "reply" : "replies"}`),
+	h.span.attrs(sx(styles.replyCount)).children(formatCount(replies.count, "reply", "replies")),
 	h.span.attrs(sx(styles.replyMeta)).children(`Last reply ${formatTime(replies.lastAt, format, { timeStyle: "short" })}`),
 ]
 
@@ -796,7 +795,7 @@ const messageRow = <M>(
 					}),
 				),
 				m.replies !== undefined && m.replies.count > 0 && props.thread !== true &&
-					channel.replies(h.button.attrs({ type: "button", "aria-label": `${m.replies.count} replies, open thread`, ...sx(styles.replies) }), m.id)
+					channel.replies(h.button.attrs({ type: "button", "aria-label": `${formatCount(m.replies.count, "reply", "replies", props.locale)}, open thread`, ...sx(styles.replies) }), m.id)
 						.children(...RepliesLine(h, m.replies, format)),
 			),
 			m.ephemeral !== true && editing === null && h.div.attrs({ role: "group", "aria-label": `Actions for ${m.actor.name}'s message`, ...sx(styles.tools, pickerOpen && styles.toolsOpen) }).children(
@@ -851,11 +850,13 @@ const pickerStyles = stylex.create({
 		color: color.fg,
 		boxShadow: shadow.lg,
 		positionTryFallbacks: "flip-block",
+		// grows up from its button's corner, and leaves faster than it came
+		transformOrigin: "bottom right",
 		opacity: { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } },
-		transform: { default: "translateY(4px) scale(0.98)", ":popover-open": { default: "none", "@starting-style": "translateY(4px) scale(0.98)" } },
+		transform: { default: `scale(${motion.pop})`, ":popover-open": { default: "none", "@starting-style": `scale(${motion.pop})` } },
 		transitionProperty: "opacity, transform, display, overlay",
-		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
+		transitionDuration: { default: motion.exit, ":popover-open": motion.enter },
+		transitionTimingFunction: motion.easeOut,
 		transitionBehavior: "allow-discrete",
 	},
 })
@@ -883,7 +884,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 			g.message.id !== unreadId
 				? [messageRow(h, channel, props, g, pickerId, options.renderBody)]
 				: [
-					h.li.key(`new:${g.message.id}`).attrs({ role: "separator", "aria-label": `${unreadCount} new ${unreadCount === 1 ? "message" : "messages"}`, ...sx(styles.unread) }).children("New"),
+					h.li.key(`new:${g.message.id}`).attrs({ role: "separator", "aria-label": `${formatCount(unreadCount, "new message")}`, ...sx(styles.unread) }).children("New"),
 					messageRow(h, channel, props, { ...g, first: true }, pickerId, options.renderBody),
 				])
 	return ChannelActions(h, {
@@ -901,7 +902,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 							messageRow(h, channel, props, { message: parent, first: true, last: true }, pickerId, options.renderBody),
 						),
 						h.div.key("divider").attrs({ role: "separator", ...sx(styles.divider) }).children(
-							replies.length === 0 ? "No replies yet" : `${replies.length} ${replies.length === 1 ? "reply" : "replies"}`,
+							replies.length === 0 ? "No replies yet" : formatCount(replies.length, "reply", "replies", props.locale),
 						),
 						h.ol.key("replies").attrs({ "aria-label": "Replies", ...sx(styles.list) }).children(
 							...rowsOf(channel, rows),

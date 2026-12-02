@@ -435,7 +435,7 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 		color: color.muted,
 	},
-	outsideNumber: { color: color.faint },
+	outsideNumber: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	today: { backgroundColor: color.fg, color: color.accentFg, fontWeight: 600 },
 	chips: { display: { default: "flex", [NARROW]: "none" }, flexDirection: "column", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	// on a narrow calendar a day shows a dot per record (up to three); the agenda below names them
@@ -469,7 +469,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		cursor: "pointer",
 		transitionProperty: "background-color, opacity, box-shadow",
-		transitionDuration: { default: "120ms", "@media (prefers-reduced-motion: reduce)": "0s" },
+		transitionDuration: motion.fast,
 		backgroundColor: { default: color.raised, ":hover": color.selected },
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

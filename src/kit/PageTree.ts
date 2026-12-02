@@ -462,7 +462,8 @@ const styles = stylex.create({
 		lineHeight: 1,
 		rotate: "90deg",
 		opacity: { default: 0, [stylex.when.ancestor(":hover")]: 1, [stylex.when.ancestor(":focus-within")]: 1 },
-		transitionProperty: "rotate, opacity",
+		// turns at once: trees open and close from the keyboard many times a day
+		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
@@ -485,9 +486,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		cursor: "pointer",
 		userSelect: "none",
-		transitionProperty: "background-color, color, box-shadow",
-		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
+		// no fade: the highlight keeps up with the arrow keys
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
@@ -506,7 +505,8 @@ const styles = stylex.create({
 		borderRadius: radius.sm,
 		color: color.faint,
 		backgroundColor: { default: "transparent", ":hover": color.lineStrong },
-		transitionProperty: "rotate, background-color",
+		// turns at once: trees open and close from the keyboard many times a day
+		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},

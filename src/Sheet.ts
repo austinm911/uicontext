@@ -32,8 +32,8 @@ const styles = stylex.create({
 			":is([data-starting-style], [data-ending-style])": 0,
 		},
 		transitionProperty: "opacity",
-		transitionDuration: motion.slow,
-		transitionTimingFunction: motion.ease,
+		transitionDuration: { default: motion.drawer, ":is([data-ending-style])": motion.slow, ":is([data-swiping])": "0s" },
+		transitionTimingFunction: motion.easeDrawer,
 	},
 	viewport: { position: "fixed", inset: 0, display: "flex", pointerEvents: "none" },
 	viewportRight: { justifyContent: "flex-end" },
@@ -53,9 +53,16 @@ const styles = stylex.create({
 		pointerEvents: "auto",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
+		// the drawer curve in, a quicker way out; while a finger drags it, it follows with no lag, and
+		// with reduced motion it's simply there while the backdrop fades
 		transitionProperty: "transform",
-		transitionDuration: motion.slow,
-		transitionTimingFunction: motion.ease,
+		transitionDuration: {
+			default: motion.drawer,
+			":is([data-ending-style])": { default: motion.slow, "@media (prefers-reduced-motion: reduce)": "0s" },
+			":is([data-swiping])": "0s",
+			"@media (prefers-reduced-motion: reduce)": "0s",
+		},
+		transitionTimingFunction: motion.easeDrawer,
 	},
 	right: {
 		height: "100dvh",

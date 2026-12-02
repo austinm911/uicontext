@@ -135,8 +135,42 @@ export const semantic = {
 			"0 0 0 1px rgb(255 255 255 / 0.08), 0 8px 16px -4px rgb(0 0 0 / 0.4), 0 24px 48px -12px rgb(0 0 0 / 0.7)",
 		),
 	},
-	motion: { fast: "100ms", base: "150ms", slow: "250ms", ease: "cubic-bezier(0.2, 0, 0, 1)" },
+	// Durations stay put for reduced motion, so fades still say what changed; the distances and
+	// `move` (anything that travels across the screen) drop to nothing.
+	motion: {
+		/** hover and color changes */
+		fast: "100ms",
+		/** press feedback, tooltips, small fades */
+		base: "150ms",
+		/** menus and popovers opening */
+		slow: "250ms",
+		/** an overlay opening */
+		enter: "200ms",
+		/** an overlay closing: faster than it came, the person has already moved on */
+		exit: "150ms",
+		/** a drawer or sheet sliding in */
+		drawer: "400ms",
+		/** something moving or turning on screen: a thumb, an indicator, a chevron */
+		move: "200ms",
+		/** color and hover */
+		ease: "cubic-bezier(0.2, 0, 0, 1)",
+		/** entering and leaving: starts fast, so the response feels immediate */
+		easeOut: "cubic-bezier(0.23, 1, 0.32, 1)",
+		/** moving between two places on screen */
+		easeInOut: "cubic-bezier(0.77, 0, 0.175, 1)",
+		/** drawers and sheets */
+		easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
+		/** the scale of a pressed button */
+		press: "0.97",
+		/** the scale a menu, popover or dialog grows from */
+		pop: "0.96",
+		/** how far an entering element travels */
+		shift: "4px",
+	},
 } as const
+
+/** Motion values for people who ask for reduced motion: no travel, no growth. */
+export const reducedMotion = { move: "0ms", press: "1", pop: "1", shift: "0px" } as const
 
 // The example apps start from the same neutrals and status colors; each theme swaps only what
 // gives it an identity (the accent, a warmer paper).

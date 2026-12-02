@@ -47,7 +47,13 @@
 	--gutter: clamp(1rem, 4vw, 2rem);
 	--header-height: 3.5rem;
 	--ease: cubic-bezier(.2, 0, 0, 1);
+	--ease-out: cubic-bezier(.23, 1, .32, 1);
+	--ease-in-out: cubic-bezier(.77, 0, .175, 1);
+	--ease-drawer: cubic-bezier(.32, .72, 0, 1);
 	--fast: 120ms;
+	/* on-screen movement and the press scale: both drop out for reduced motion */
+	--move: 200ms;
+	--press: .97;
 	--sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
 	--mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -177,7 +183,7 @@ body {
 	text-decoration: none;
 	transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease), scale var(--fast) var(--ease);
 }
-@media (hover: hover) { .site-icon-action:hover { background: var(--hover); color: var(--ink); } }
+@media (hover: hover) and (pointer: fine) { .site-icon-action:hover { background: var(--hover); color: var(--ink); } }
 .site-menu-button { display: none; }
 .appearance-toggle { position: relative; }
 .appearance-toggle > span { display: contents; }
@@ -229,7 +235,7 @@ body {
 	box-shadow: 0 24px 56px -12px rgb(0 0 0 / .28);
 	flex-direction: column;
 	translate: -100% 0;
-	transition: translate .26s cubic-bezier(.22, 1, .36, 1), overlay .26s allow-discrete, display .26s allow-discrete;
+	transition: translate .4s var(--ease-drawer), overlay .4s allow-discrete, display .4s allow-discrete;
 }
 .site-menu:popover-open { display: flex; translate: 0 0; }
 @starting-style { .site-menu:popover-open { translate: -100% 0; } }
@@ -288,7 +294,7 @@ body {
 .pill-link--lg { min-height: 2.75rem; padding-inline: 1.375rem; font-size: .9375rem; }
 .site-action--secondary { background: var(--surface); }
 .pill-link:active, .site-action:active, .pill-button:active, .site-icon-action:active, .icon-button:active,
-.copy-icon:active, .seg-tabs > button:active, .line-tabs > button:active, .theme-dot:active { scale: .96; }
+.copy-icon:active, .seg-tabs > button:active, .line-tabs > button:active, .theme-dot:active { scale: var(--press); }
 
 .icon-button {
 	display: inline-grid;
@@ -327,10 +333,10 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .copy-icon--text { height: 2rem; padding-inline: .625rem; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
 .copy-icon--text:hover { border-color: var(--strong-line); }
 .copy-icon-glyphs { position: relative; display: grid; width: 15px; height: 15px; }
-.copy-icon-glyphs > svg { grid-area: 1 / 1; transition: opacity 160ms var(--ease), scale 200ms var(--ease); }
-.copy-icon-glyphs > svg:last-child { opacity: 0; scale: .4; stroke-width: 2.2; }
+.copy-icon-glyphs > svg { grid-area: 1 / 1; transition: opacity 160ms var(--ease-out), scale 200ms var(--ease-out); }
+.copy-icon-glyphs > svg:last-child { opacity: 0; scale: .6; stroke-width: 2.2; }
 .copy-icon[data-state="copied"] { color: var(--ink); }
-.copy-icon[data-state="copied"] .copy-icon-glyphs > svg:first-child { opacity: 0; scale: .4; }
+.copy-icon[data-state="copied"] .copy-icon-glyphs > svg:first-child { opacity: 0; scale: .6; }
 .copy-icon[data-state="copied"] .copy-icon-glyphs > svg:last-child { opacity: 1; scale: 1; }
 
 /* ---- Tabs: an underline row and a segmented control, both with a sliding indicator --------------- */
@@ -362,7 +368,7 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 	opacity: 0;
 }
 .line-tabs[data-indicator]::after { opacity: 1; }
-.line-tabs[data-indicator="ready"]::after { transition: translate 220ms var(--ease), width 220ms var(--ease); }
+.line-tabs[data-indicator="ready"]::after { transition: translate var(--move) var(--ease-in-out), width var(--move) var(--ease-in-out); }
 
 .seg-tabs {
 	position: relative;
@@ -405,7 +411,7 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 	opacity: 0;
 }
 .seg-tabs[data-indicator]::before { opacity: 1; }
-.seg-tabs[data-indicator="ready"]::before { transition: translate 220ms var(--ease), width 220ms var(--ease); }
+.seg-tabs[data-indicator="ready"]::before { transition: translate var(--move) var(--ease-in-out), width var(--move) var(--ease-in-out); }
 /* without the measured indicator (before hydration), the pressed tab draws its own */
 .seg-tabs:not([data-indicator]) > [aria-pressed="true"], .seg-tabs:not([data-indicator]) > [aria-selected="true"] { background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
 .seg-tabs--plain { padding: 0; border: 0; background: none; }
@@ -522,7 +528,7 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 	translate: 0 var(--rail-y, 0);
 	background: var(--ink);
 	opacity: 0;
-	transition: translate 200ms var(--ease), height 200ms var(--ease), opacity 200ms var(--ease);
+	transition: translate var(--move) var(--ease-in-out), height var(--move) var(--ease-in-out), opacity 200ms var(--ease);
 }
 .toc[data-rail]::before { opacity: 1; }
 
@@ -848,7 +854,7 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .template-body { display: grid; gap: .25rem; padding: 1rem 1.125rem 1.125rem; }
 .template-body h3 { font-size: .9375rem; font-weight: 600; }
 .template-body p { color: var(--muted); font-size: .875rem; line-height: 1.5; }
-@media (hover: hover) { .template-card:hover { border-color: var(--strong-line); box-shadow: var(--shadow-lift); translate: 0 -1px; } }
+@media (hover: hover) and (pointer: fine) { .template-card:hover { border-color: var(--strong-line); box-shadow: var(--shadow-lift); translate: 0 -1px; } }
 
 .not-found { display: grid; justify-items: center; text-align: center; width: min(100% - 2 * var(--gutter), var(--shell)); margin-inline: auto; gap: 1rem; padding-block: 6rem; }
 .not-found p { color: var(--muted); }
@@ -873,9 +879,9 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .blocks-card-meta li { padding: .1rem .5rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .75rem; }
 .blocks-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
 .blocks-card { display: grid; grid-template-rows: auto 1fr; height: 100%; border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; background: var(--surface); text-decoration: none; transition: border-color var(--fast) var(--ease), box-shadow 200ms var(--ease), translate 200ms var(--ease); }
-.blocks-card-image img { transition: scale .3s var(--ease); }
+.blocks-card-image img { transition: scale .2s var(--ease-out); }
 .blocks-card-body svg { transition: translate .2s var(--ease); }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
 	.blocks-card:hover { border-color: var(--strong-line); box-shadow: var(--shadow-lift); translate: 0 -1px; }
 	.blocks-card:hover .blocks-card-image img { scale: 1.01; }
 	.blocks-card:hover .blocks-card-body svg { translate: 2px 0; }
@@ -1038,14 +1044,13 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 
 /* ---- Motion preferences ------------------------------------------------------------------------ */
 
+/* Reduced motion keeps fades and color changes, which say what changed, and drops what travels or grows. */
 @media (prefers-reduced-motion: reduce) {
-	*, *::before, *::after {
-		scroll-behavior: auto !important;
-		transition-duration: 0s !important;
-		animation-duration: 0s !important;
-	}
+	:root { --move: 0ms; --press: 1; }
+	*, *::before, *::after { scroll-behavior: auto !important; }
 	.site-menu { transition: none; }
-	:active { scale: none !important; }
+	.template-card:hover, .blocks-card:hover, .blocks-card:hover .blocks-card-body svg { translate: none; }
+	.blocks-card:hover .blocks-card-image img { scale: none; }
 	::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 

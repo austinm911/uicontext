@@ -289,7 +289,7 @@ const styles = stylex.create({
 	noticeBad: { color: color.danger },
 	sourcesList: { fontSize: font.sm, color: color.muted },
 	summary: { cursor: "pointer", color: color.muted, fontSize: font.sm },
-	count: { margin: 0, color: color.faint, fontSize: font.sm },
+	count: { margin: 0, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	list: { display: "flex", flexDirection: "column", gap: space.px, margin: 0, padding: 0, listStyle: "none" },
 	busy: { opacity: 0.6 },
 	result: {
@@ -300,15 +300,17 @@ const styles = stylex.create({
 		borderRadius: radius.md,
 		backgroundColor: { default: "transparent", ":hover": color.hover },
 		cursor: "pointer",
-		transitionProperty: "background-color",
-		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
+		// no fade: the highlight keeps up with the arrow keys
 	},
 	resultActive: { backgroundColor: color.hover },
 	resultBody: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0, flexGrow: 1 },
-	resultTop: { display: "flex", alignItems: "baseline", gap: space.md, minWidth: 0 },
+	// the title keeps at least 24 characters on its line; past that the meta wraps under it
+	resultTop: { display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: space.md, rowGap: 0, minWidth: 0 },
 	title: {
+		flexGrow: 1,
+		flexBasis: "24ch",
 		minWidth: 0,
+		maxWidth: "100%",
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",

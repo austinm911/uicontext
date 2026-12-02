@@ -158,8 +158,9 @@ const styles = stylex.create({
 		outlineOffset: 2,
 		transitionProperty: "box-shadow, border-color, transform",
 		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
-		transform: { default: "none", ":active": "scale(0.995)", "@media (prefers-reduced-motion: reduce)": "none" },
+		transitionTimingFunction: motion.easeOut,
+		// a card is wide: half the button press reads the same
+		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 	},
 	coverBox: {
 		position: "relative",

@@ -9,6 +9,7 @@ import { Outcome } from "../domain/Outcome.ts"
 import { Item, Property, RecordViewEvents, Value } from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
+import { motionStyles } from "../Motion.ts"
 import { ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import {
@@ -295,7 +296,6 @@ const DetailAgent = Agent.contract({
 
 // --- styles ----------------------------------------------------------------------------------------------
 
-const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
 
 const styles = stylex.create({
 	root: {
@@ -534,10 +534,6 @@ const styles = stylex.create({
 	skeletonLine: { height: 12, borderRadius: radius.sm, backgroundColor: color.hover },
 	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: { default: "none", ":focus": "2px solid transparent" } },
 	menu: {
-		// opens with a short fade and lift from the trigger
-		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "160ms",
-		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
 		width: 240,
 		overflow: "hidden",
 		borderRadius: radius.lg,
@@ -1077,7 +1073,7 @@ export const Detail = Html.component({
 							.children(
 								menu
 									.popup(h.div)
-									.attrs(sx(styles.menu))
+									.attrs(sx(motionStyles.popup, styles.menu))
 									.children(
 										menu.input(h.input).attrs({
 											placeholder: editingProperty === undefined ? "" : `${editingProperty.label}…`,

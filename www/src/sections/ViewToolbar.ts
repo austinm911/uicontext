@@ -266,7 +266,7 @@ const styles = stylex.create({
 		fontWeight: 600,
 		textAlign: "start",
 	},
-	groupCount: { marginInlineStart: space.sm, color: color.faint, fontWeight: 400 },
+	groupCount: { marginInlineStart: space.sm, color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
 	empty: { padding: space.xxl, color: color.muted, textAlign: "center" },
 	board: { display: "flex", gap: space.md, padding: space.md, overflowX: "auto", alignItems: "flex-start" },
 	column: { display: "flex", flexDirection: "column", gap: space.sm, flexGrow: 0, flexShrink: 0, flexBasis: 240 },

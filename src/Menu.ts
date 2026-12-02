@@ -6,6 +6,7 @@ import { Schema } from "effect"
 import { buttonStyle } from "./Button.ts"
 import { formatKeys } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
+import { motionStyles } from "./Motion.ts"
 import { color, font, radius, shadow, space } from "./tokens.stylex.ts"
 
 // Menu: a button that opens a list of actions: plain items, checkbox items, a radio group, labels,
@@ -162,7 +163,6 @@ export const eventOf = (
 	return undefined
 }
 
-const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
 
 const styles = stylex.create({
 	chevron: { width: 12, height: 12, flexShrink: 0, marginInlineEnd: -2, color: color.faint },
@@ -181,11 +181,6 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	popup: {
-		// opens with a short fade and lift from the trigger
-		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "160ms",
-		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
-		transformOrigin: "var(--transform-origin, top left)",
 		boxSizing: "border-box",
 		margin: 0,
 		minWidth: 220,
@@ -240,7 +235,7 @@ const styles = stylex.create({
 	stroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" },
 	dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: "currentColor" },
 	// a preview: drawn in place, at rest
-	still: { animationName: "none", width: "max-content", maxHeight: "none", overflowY: "visible" },
+	still: { transitionProperty: "none", width: "max-content", maxHeight: "none", overflowY: "visible" },
 	stillEntry: { cursor: "default" },
 })
 
@@ -402,7 +397,7 @@ export const Menu = Html.component({
 						.children(
 							menu
 								.popup(h.div)
-								.attrs(sx(styles.popup))
+								.attrs(sx(motionStyles.popup, styles.popup))
 								.children(
 									...(menu.mounted
 										? Rows(h, menu, props.entries as ReadonlyArray<FlatEntry>, gutter, (entry) =>
@@ -434,7 +429,7 @@ export const Menu = Html.component({
 																.children(
 																	submenu
 																		.popup(h.div)
-																		.attrs(sx(styles.popup))
+																		.attrs(sx(motionStyles.popup, styles.popup))
 																		.children(
 																			...(submenu.mounted
 																				? Rows(h, submenu, entry.entries, checkable(entry.entries))
@@ -471,7 +466,7 @@ export const MenuPreview = <M>(
 	const shortcut = (keys: string | undefined) => keys !== undefined && h.kbd.attrs(sx(styles.shortcut)).children(formatKeys(keys))
 	const highlight = (value: string) => (value === options.highlighted ? { "data-highlighted": "" } : {})
 	return h.div
-		.attrs({ "aria-hidden": "true", inert: "", "data-still": "", ...sx(styles.popup, styles.still) })
+		.attrs({ "aria-hidden": "true", inert: "", "data-still": "", ...sx(motionStyles.popup, styles.popup, styles.still) })
 		.children(
 			...options.entries.flatMap((entry, index) => {
 				switch (entry._tag) {

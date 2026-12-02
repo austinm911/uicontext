@@ -82,7 +82,7 @@ const styles = stylex.create({
 		strokeDasharray: "14",
 		animationName: draw,
 		animationDuration: motion.base,
-		animationTimingFunction: motion.ease,
+		animationTimingFunction: motion.easeOut,
 	},
 })
 

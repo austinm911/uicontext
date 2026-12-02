@@ -111,16 +111,22 @@ describe("Toast in the browser", () => {
 		await until(() => !region.textContent?.includes("Issue archived"), "the toast closes")
 	})
 
-	it("goes when swiped sideways, and springs back from a short drag", async () => {
+	it("goes when swiped or flicked sideways, and springs back from a short, slow drag", async () => {
 		const mounted = mount(ToastHost, {})
 		dispose = mounted.dispose
 		const region = await find<HTMLElement>(document, '[role="region"][aria-label="Notifications"]')
 		;(await find<HTMLButtonElement>(mounted.root, "#archive")).click()
 		await until(() => region.textContent?.includes("Issue archived") === true, "the toast shows")
-		await commands.dragBy('[role="region"] [role="dialog"]', 24, 0)
+		// moved 24px and held before letting go: too slow for a flick
+		await commands.dragBy('[role="region"] [role="dialog"]', 24, 0, 400)
 		const toast = region.querySelector<HTMLElement>('[role="dialog"]')!
 		await until(() => getComputedStyle(toast).transform === "none" || getComputedStyle(toast).transform.endsWith(", 0, 0)"), "a short drag springs back")
 		expect(region.textContent).toContain("Issue archived")
+		// the same 24px, quick: a flick dismisses it
+		await commands.dragBy('[role="region"] [role="dialog"]', 24, 0)
+		await until(() => !region.textContent?.includes("Issue archived"), "a flick dismisses it")
+		;(await find<HTMLButtonElement>(mounted.root, "#archive")).click()
+		await until(() => region.textContent?.includes("Issue archived") === true, "the toast shows again")
 		await commands.dragBy('[role="region"] [role="dialog"]', 140, 0)
 		await until(() => !region.textContent?.includes("Issue archived"), "a long swipe dismisses it")
 		// a dismissal isn't an Undo

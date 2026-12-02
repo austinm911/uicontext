@@ -7,8 +7,8 @@ import { vi } from "vitest"
 
 declare module "vitest/browser" {
 	interface BrowserCommands {
-		/** a real mouse drag of the element `selector` finds, by `dx`, `dy` (vitest.browser.config.ts) */
-		dragBy: (selector: string, dx: number, dy: number) => Promise<void>
+		/** a real mouse drag of the element `selector` finds, by `dx`, `dy`, held still `hold` ms before letting go (vitest.browser.config.ts) */
+		dragBy: (selector: string, dx: number, dy: number, hold?: number) => Promise<void>
 	}
 }
 

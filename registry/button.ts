@@ -25,8 +25,11 @@ const styles = stylex.create({
     opacity: { default: 1, ":disabled": 0.5 },
     outline: { default: null, ":focus-visible": `2px solid ${color.focus}` },
     outlineOffset: 2,
-    transitionProperty: "background-color, color",
+    // a press sinks it a little, so the button answers before the app does
+    transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` },
+    transitionProperty: "background-color, color, transform",
     transitionDuration: motion.fast,
+    transitionTimingFunction: motion.easeOut,
   },
   default: {
     minBlockSize: { default: "2rem", "@media (pointer: coarse)": "2.5rem" },

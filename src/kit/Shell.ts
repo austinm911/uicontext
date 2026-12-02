@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
+import { formatCount } from "../domain/Format.ts"
 import { CopyButton } from "../CopyButton.ts"
 import { choice, color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Empty, Skeleton } from "./States.ts"
@@ -316,7 +317,7 @@ const TerminalOutput = <M>(h: Html.H<M>, entry: TerminalEntry, maxLines: number)
 				.children(
 					h.summary
 						.attrs(sx(termStyles.earlierSummary))
-						.children(`${hidden.toLocaleString("en")} earlier ${hidden === 1 ? "line" : "lines"}`),
+						.children(formatCount(hidden, "earlier line")),
 					h.pre
 						.attrs(sx(termStyles.earlierText, mono.block))
 						.children(
@@ -547,8 +548,8 @@ const treeStyles = stylex.create({
 		width: 10,
 		color: color.faint,
 		transitionProperty: "rotate",
-		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
+		transitionDuration: motion.move,
+		transitionTimingFunction: motion.easeOut,
 	},
 	chevronOpen: { rotate: "90deg" },
 	icon: { flexShrink: 0, width: 10, color: color.faint },
@@ -928,7 +929,7 @@ export const FileEditor = Html.component({
 				.children(
 					h.span.attrs(sx(editorStyles.grow)).children(p.language ?? ""),
 					editable(p) && h.span.children(`Ln ${model.line}, Col ${model.column}`),
-					h.span.children(`${value.split("\n").length} lines`),
+					h.span.children(formatCount(value.split("\n").length, "line")),
 				),
 		)
 	},

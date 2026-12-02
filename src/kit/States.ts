@@ -7,7 +7,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Button, buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 
 // K-STATES: the states every screen has besides "here is your data".
 //
@@ -29,9 +29,10 @@ const styles = stylex.create({
 	// waits a moment before it shows, so a fast load never flashes a placeholder
 	skeleton: {
 		display: "flex", flexDirection: "column", gap: space.md, paddingBlock: space.xs,
-		animationName: { default: appear, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "300ms",
-		animationDelay: "150ms",
+		// a fade only, so it stays with reduced motion: without it the placeholder would flash
+		animationName: appear,
+		animationDuration: motion.slow,
+		animationDelay: motion.base,
 		animationFillMode: "both",
 	},
 	bar: {

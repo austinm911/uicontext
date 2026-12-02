@@ -1,11 +1,12 @@
 import { Component, Mount, UiSchema, type View } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
-import { Menu, Tooltip } from "@effect/ui-kit"
+import { Menu, Tooltip, TooltipProvider } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
+import { motionStyles } from "../Motion.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 
 // K-NAV: the sidebar's navigation. Sections ("Favorites", "Teams", "Channels"), each with a title
@@ -520,7 +521,6 @@ const NavAgent = Agent.contract({
 
 // --- styles ------------------------------------------------------------------------------------------
 
-const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
 
 const styles = stylex.create({
 	nav: { display: "flex", flexDirection: "column", gap: space.lg },
@@ -554,7 +554,8 @@ const styles = stylex.create({
 		display: "inline-block",
 		fontSize: font.base,
 		lineHeight: 1,
-		transitionProperty: "rotate, opacity",
+		// turns at once: trees open and close from the keyboard many times a day
+		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 		rotate: "90deg",
@@ -610,15 +611,13 @@ const styles = stylex.create({
 		fontSize: font.base,
 		lineHeight: 1,
 		backgroundColor: { default: "transparent", ":hover": color.hover },
-		transitionProperty: "rotate",
-		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
 	},
 	chevronOpen: { rotate: "90deg" },
 	chevronSpace: { display: "inline-block", flexShrink: 0, width: 16, marginInlineStart: -4 },
 	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
 	dot: { flexShrink: 0, width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.accent },
 	badge: {
+		fontVariantNumeric: "tabular-nums",
 		flexShrink: 0,
 		paddingInline: space.sm,
 		borderRadius: radius.full,
@@ -670,10 +669,6 @@ const styles = stylex.create({
 	loading: { height: 28, display: "flex", alignItems: "center", color: color.faint, fontSize: font.sm },
 	empty: { paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.sm },
 	menu: {
-		// opens with a short fade and lift from the trigger
-		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "160ms",
-		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
 		boxSizing: "border-box",
 		margin: 0,
 		minWidth: 180,
@@ -1100,7 +1095,8 @@ export const Nav = Html.component({
 						)
 				}
 
-				return h.nav.attrs({ "aria-label": props.label, ...sx(styles.nav) }).children(
+				// one tooltip group: after the first add button's tip, the next ones show at once
+				return TooltipProvider(h, { props: {}, view: () => h.nav.attrs({ "aria-label": props.label, ...sx(styles.nav) }).children(
 					...props.sections.map((section) => {
 						const closed = model.closed.includes(section.id)
 						const rows = visibleRows(props, model, section)
@@ -1201,7 +1197,7 @@ export const Nav = Html.component({
 							menu
 								.popup(h.div)
 								// named by its trigger: "Actions for …"
-								.attrs(sx(styles.menu))
+								.attrs(sx(motionStyles.popup, styles.menu))
 								.children(
 									...menuActions.map((action) => {
 										const reasonId = h.id("reason", action.id)
@@ -1229,7 +1225,7 @@ export const Nav = Html.component({
 									}),
 								),
 						),
-				)
+				) })
 			},
 		})
 	},
