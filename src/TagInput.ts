@@ -173,6 +173,17 @@ const TagInputMessage = UiSchema.TaggedEnum({
 
 const CREATE = "\u0000create:"
 
+/** The rows the list shows for `text`: what you typed first, so Enter adds it; an exact suggestion takes its place. */
+const shownOf = (props: TagInputProps, text: string) => {
+	const typed = text.trim()
+	const suggestions = (props.suggestions ?? []).filter((s) => !props.tags.some((t) => t.toLowerCase() === s.toLowerCase()))
+	const matches = typed === "" ? suggestions : suggestions.filter((s) => s.toLowerCase().includes(typed.toLowerCase()))
+	const exact = matches.find((s) => s.toLowerCase() === typed.toLowerCase())
+	const canCreate = typed !== "" && exact === undefined && props.suggestionsOnly !== true && !props.tags.some((t) => t.toLowerCase() === typed.toLowerCase())
+	const createItem = canCreate ? [{ value: CREATE + typed, label: typed }] : []
+	return [...createItem, ...(exact === undefined ? matches : [exact, ...matches.filter((s) => s !== exact)]).map((s) => ({ value: s, label: s }))]
+}
+
 /** The tags `candidates` add to `tags`, and why any were refused. */
 const admit = (props: TagInputProps, tags: ReadonlyArray<string>, candidates: ReadonlyArray<string>) => {
 	const next = [...tags]
@@ -231,7 +242,8 @@ export const TagInput = Html.component({
 		},
 		// Enter with no row highlighted: add the typed text, or say why it can't be
 		PressedEnter: ($) => {
-			if ($.model.text.trim() === "") return $.model
+			// decided here, on the text as it is now: the view that heard the key can lag fast typing
+			if ($.model.text.trim() === "" || ($.model.open && shownOf($.props, $.model.text).length > 0 && $.model.highlighted !== null)) return $.model
 			const { tags, error } = admit($.props, $.props.tags, [$.model.text])
 			return tags.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", error }).emit(TagInputEvents.RequestedTags({ tags }))
 		},
@@ -248,13 +260,7 @@ export const TagInput = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const typed = model.text.trim()
-		const suggestions = (props.suggestions ?? []).filter((s) => !props.tags.some((t) => t.toLowerCase() === s.toLowerCase()))
-		const matches = typed === "" ? suggestions : suggestions.filter((s) => s.toLowerCase().includes(typed.toLowerCase()))
-		const exact = matches.find((s) => s.toLowerCase() === typed.toLowerCase())
-		const canCreate = typed !== "" && exact === undefined && props.suggestionsOnly !== true && !props.tags.some((t) => t.toLowerCase() === typed.toLowerCase())
-		// what you typed comes first, so Enter adds it; an exact suggestion takes its place
-		const createItem = canCreate ? [{ value: CREATE + typed, label: typed }] : []
-		const shown = [...createItem, ...(exact === undefined ? matches : [exact, ...matches.filter((s) => s !== exact)]).map((s) => ({ value: s, label: s }))]
+		const shown = shownOf(props, model.text)
 		const items = [...shown, ...props.tags.map((t) => ({ value: t, label: t }))]
 		const labelId = h.id("label")
 		const messageId = h.id("message")
@@ -316,7 +322,8 @@ export const TagInput = Html.component({
 									readonly: full ? "" : undefined,
 									...sx(styles.input),
 								})
-								.on("keydown", ({ key, composing }) => (composing ? undefined : key === "," ? TagInputMessage.PressedComma() : key === "Enter" && typed !== "" && (!(model.open && shown.length > 0) || model.highlighted === null) ? TagInputMessage.PressedEnter() : undefined), { preventDefault: true })
+								// Enter on typed text, even before this view has caught up with it: the caret says there is some
+								.on("keydown", ({ key, composing, selectionStart }) => (composing ? undefined : key === "," ? TagInputMessage.PressedComma() : key === "Enter" && (typed !== "" || (selectionStart ?? 0) > 0) ? TagInputMessage.PressedEnter() : undefined), { preventDefault: true })
 								.on("paste", ({ text }) => (splitTags(text).length > 1 ? TagInputMessage.PastedText({ text }) : undefined), { preventDefault: true }),
 						),
 					),
