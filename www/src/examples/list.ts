@@ -2,66 +2,78 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { List } from "../../../src/kit/List.ts"
 import { Outcome } from "../../../src/domain/Outcome.ts"
+import { View, viewOf } from "../../../src/domain/Record.ts"
+import { List } from "../../../src/kit/List.ts"
 import { Item, Value } from "../../../src/kit/Property.ts"
+import { collectionKeymap, KeymapLegend } from "../../../src/kit/RecordKeys.ts"
 import { sx } from "../../../src/Sx.ts"
-import { issueFields, issues } from "./data.ts"
+import { applyEdit, issueFields, issues, issueShortcuts } from "./data.ts"
 
 const styles = stylex.create({
+	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 },
 	frame: { blockSize: 420, inlineSize: "100%" },
 })
 
 const Message = UiSchema.TaggedEnum({
 	RequestedEditIssue: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
 	RequestedIssueAction: { action: Schema.String, items: Schema.Array(Schema.String) },
+	RequestedIssueView: { view: View },
 })
 
 export const IssueList = Html.component({
 	name: "IssueList",
-	model: Schema.Struct({ items: Schema.Array(Item), outcomes: Schema.Array(Outcome) }),
+	model: Schema.Struct({ records: Schema.Array(Item), outcomes: Schema.Array(Outcome), view: View }),
 	message: Message,
 }).make({
-	init: () => ({ items: issues, outcomes: [] }),
+	init: () => ({ records: issues, outcomes: [], view: viewOf({ groupBy: "status", sort: [{ key: "priority", direction: "asc" }] }, "list") }),
 	update: {
 		RequestedEditIssue: ($, { request, item, key, value }) =>
 			$.evolve({
-				items: (items) => items.map((i) => (i.id === item ? { ...i, values: { ...i.values, [key]: value } } : i)),
+				records: (records) => records.map((r) => (r.id === item ? applyEdit(r, key, value) : r)),
 				outcomes: (outcomes) => [...outcomes.slice(-10), { _tag: "Accepted", request }],
 			}),
 		RequestedIssueAction: ($, { action, items }) =>
-			action === "archive" ? $.evolve({ items: (all) => all.filter((i) => !items.includes(i.id)) }) : $.model,
+			action === "archive" ? $.evolve({ records: (all) => all.filter((r) => !items.includes(r.id)) }) : $.model,
+		RequestedIssueView: ($, { view }) => $.evolve({ view }),
 	},
-	view: (h, { items, outcomes }) =>
-		h.div.attrs(sx(styles.frame)).children(
-			List(h, {
-				props: {
-					label: "Issues",
-					items,
-					properties: issueFields,
-					columns: [
-						{ key: "priority", at: "start", compact: true },
-						{ key: "status", at: "start", compact: true },
-						{ key: "labels" },
-						{ key: "due" },
-						{ key: "assignee", compact: true },
-					],
-					groupBy: "status",
-					actions: [
-						{ id: "archive", label: "Archive" },
-						{ id: "trash", label: "Delete", tone: "danger", consequential: true },
-					],
-					empty: { title: "No issues", hint: "Issues you create show up here." },
-					outcomes,
-				},
-				onEmit: {
-					RequestedEdit: (edit) => Message.RequestedEditIssue(edit),
-					RequestedAction: ({ action, items }) => Message.RequestedIssueAction({ action, items }),
-					RequestedOpen: () => undefined,
-					RequestedReorder: () => undefined,
-					RequestedCreate: () => undefined,
-					Selected: () => undefined,
-				},
-			}),
+	view: (h, { records, outcomes, view }) =>
+		h.div.attrs(sx(styles.stack)).children(
+			h.div.attrs(sx(styles.frame)).children(
+				List(h, {
+					props: {
+						label: "Issues",
+						records,
+						fields: issueFields,
+						view,
+						columns: [
+							{ key: "priority", at: "start", compact: true },
+							{ key: "status", at: "start", compact: true },
+							{ key: "labels" },
+							{ key: "impact" },
+							{ key: "due" },
+							{ key: "assignee", compact: true },
+						],
+						// j/k move, x selects, Space peeks, Enter opens; s, p and a open these pickers
+						shortcuts: issueShortcuts,
+						actions: [
+							{ id: "archive", label: "Archive" },
+							{ id: "trash", label: "Delete", tone: "danger", consequential: true },
+						],
+						empty: { title: "No issues", hint: "Issues you create show up here." },
+						outcomes,
+					},
+					onEmit: {
+						RequestedEdit: (edit) => Message.RequestedEditIssue(edit),
+						RequestedAction: ({ action, items }) => Message.RequestedIssueAction({ action, items }),
+						RequestedView: ({ view }) => Message.RequestedIssueView({ view }),
+						RequestedOpen: () => undefined,
+						RequestedReorder: () => undefined,
+						RequestedCreate: () => undefined,
+						Selected: () => undefined,
+					},
+				}),
+			),
+			KeymapLegend(h, collectionKeymap(issueShortcuts), "List keyboard shortcuts"),
 		),
 })

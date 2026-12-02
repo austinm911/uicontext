@@ -1,0 +1,136 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { Outcome } from "../../../src/domain/Outcome.ts"
+import { SavedView, View, viewOf } from "../../../src/domain/Record.ts"
+import { Board } from "../../../src/kit/Board.ts"
+import { filterItems, ViewToolbar } from "../../../src/kit/Filter.ts"
+import { List } from "../../../src/kit/List.ts"
+import { Item, Value } from "../../../src/kit/Property.ts"
+import { Table } from "../../../src/kit/Table.ts"
+import { sx } from "../../../src/Sx.ts"
+import { applyEdit, issueFields, issues } from "./data.ts"
+
+// One View in the model, passed to the toolbar and to the record view under it. Every record view
+// takes the same `records`, `fields` and `view`, so switching the layout is swapping the component.
+
+const savedViews: ReadonlyArray<SavedView> = [
+	{ id: "triage", label: "Triage", shared: true, view: viewOf({ groupBy: "status", sort: [{ key: "priority", direction: "asc" }] }, "list") },
+	{ id: "board", label: "By status", shared: true, view: viewOf({ groupBy: "status", hidden: ["customer", "impact"] }, "board") },
+	{
+		id: "customers",
+		label: "Customer asks",
+		view: viewOf(
+			{
+				filter: { match: "all", conditions: [{ key: "customer", op: "isNotEmpty", value: null }] },
+				sort: [{ key: "impact", direction: "desc" }],
+			},
+			"table",
+		),
+	},
+]
+
+const styles = stylex.create({
+	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 },
+	frame: { blockSize: 420, inlineSize: "100%" },
+})
+
+const Message = UiSchema.TaggedEnum({
+	RequestedEditIssue: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
+	RequestedIssueView: { view: View },
+	SelectedSavedView: { view: Schema.String },
+	RequestedSaveIssueView: { view: Schema.NullOr(Schema.String), label: Schema.String, config: View },
+})
+
+export const IssueViews = Html.component({
+	name: "IssueViews",
+	model: Schema.Struct({
+		records: Schema.Array(Item),
+		outcomes: Schema.Array(Outcome),
+		views: Schema.Array(SavedView),
+		active: Schema.NullOr(Schema.String),
+		view: View,
+	}),
+	message: Message,
+}).make({
+	init: () => ({ records: issues, outcomes: [], views: savedViews, active: "triage", view: savedViews[0]!.view }),
+	update: {
+		RequestedEditIssue: ($, { request, item, key, value }) =>
+			$.evolve({
+				records: (records) => records.map((r) => (r.id === item ? applyEdit(r, key, value) : r)),
+				outcomes: (o) => [...o.slice(-10), { _tag: "Accepted", request }],
+			}),
+		// the toolbar and the view under it both ask for changes the same way: the whole next view
+		RequestedIssueView: ($, { view }) => $.evolve({ view }),
+		SelectedSavedView: ($, { view }) =>
+			$.evolve({ active: view, view: $.model.views.find((v) => v.id === view)?.view ?? $.model.view }),
+		RequestedSaveIssueView: ($, { view, label, config }) => {
+			if (view !== null) return $.evolve({ views: (all) => all.map((v) => (v.id === view ? { ...v, view: config } : v)) })
+			const id = `view-${$.model.views.length + 1}`
+			return $.evolve({ views: (all) => [...all, { id, label, view: config }], active: id })
+		},
+	},
+	view: (h, { records, outcomes, views, active, view }) => {
+		const props = { label: "Issues", records, fields: issueFields, view, outcomes }
+		const shared = {
+			RequestedEdit: (edit: { request: string; item: string; key: string; value: Value }) => Message.RequestedEditIssue(edit),
+			RequestedView: ({ view }: { view: View }) => Message.RequestedIssueView({ view }),
+			RequestedOpen: () => undefined,
+			RequestedAction: () => undefined,
+			RequestedCreate: () => undefined,
+			RequestedReorder: () => undefined,
+			Selected: () => undefined,
+		}
+		return h.div.attrs(sx(styles.stack)).children(
+			ViewToolbar(h, {
+				props: {
+					label: "Issues",
+					fields: issueFields,
+					view,
+					views,
+					active,
+					layouts: ["list", "board", "table"],
+					count: { shown: filterItems(records, view.filter, issueFields).length, total: records.length },
+				},
+				onEmit: {
+					RequestedView: ({ view }) => Message.RequestedIssueView({ view }),
+					SelectedView: ({ view }) => Message.SelectedSavedView({ view }),
+					RequestedSaveView: ({ view, label, config }) => Message.RequestedSaveIssueView({ view, label, config }),
+					RequestedDeleteView: () => undefined,
+					RequestedEditField: () => undefined,
+				},
+			}),
+			h.div.attrs(sx(styles.frame)).children(
+				view.layout === "board"
+					? Board(h, { key: "board", props, onEmit: shared })
+					: view.layout === "table"
+						? Table(h, {
+								key: "table",
+								props: { ...props, title: { label: "Issue", width: 300 }, resizable: true },
+								onEmit: {
+									...shared,
+									RequestedCellAction: () => undefined,
+									RequestedAddColumn: () => undefined,
+									RequestedColumnAction: () => undefined,
+								},
+							})
+						: List(h, {
+								key: "list",
+								props: {
+									...props,
+									columns: [
+										{ key: "priority", at: "start", compact: true },
+										{ key: "status", at: "start", compact: true },
+										{ key: "labels" },
+										{ key: "impact" },
+										{ key: "due" },
+										{ key: "assignee", compact: true },
+									],
+								},
+								onEmit: shared,
+							}),
+			),
+		)
+	},
+})

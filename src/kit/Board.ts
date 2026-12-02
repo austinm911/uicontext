@@ -491,6 +491,8 @@ const BoardAgent = Agent.contract({
 const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
 
 const styles = stylex.create({
+	// holds the board and its picker, and passes the board its height so the columns scroll inside it
+	menuHost: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0 },
 	root: {
 		display: "flex",
 		flexDirection: "column",
@@ -1545,7 +1547,7 @@ export const Board = Html.component({
 							)
 					}
 
-					return h.div.children(
+					return h.div.attrs(sx(styles.menuHost)).children(
 						h.div
 							.attrs({ role: "group", "aria-label": props.label, "data-board": "", ...sx(styles.board) })
 							.on(

@@ -12,14 +12,19 @@ import commandMenu from "./command-menu.ts?raw"
 import composer from "./composer.ts?raw"
 import data from "./data.ts?raw"
 import detail from "./detail.ts?raw"
+import fieldEditor from "./field-editor.ts?raw"
+import formView from "./form-view.ts?raw"
 import dialog from "./dialog.ts?raw"
 import formControls from "./form-controls.ts?raw"
 import list from "./list.ts?raw"
+import peek from "./peek.ts?raw"
 import runsDetail from "./runs-detail.ts?raw"
 import runs from "./runs.ts?raw"
+import tableCrm from "./table-crm.ts?raw"
 import table from "./table.ts?raw"
 import tabs from "./tabs.ts?raw"
 import threadApproval from "./thread-approval.ts?raw"
+import viewToolbar from "./view-toolbar.ts?raw"
 import thread from "./thread.ts?raw"
 
 export const sources: Readonly<Record<string, string>> = {
@@ -36,14 +41,19 @@ export const sources: Readonly<Record<string, string>> = {
 	data,
 	detail,
 	dialog,
+	"field-editor": fieldEditor,
+	"form-view": formView,
 	"form-controls": formControls,
 	list,
+	peek,
 	runs,
 	"runs-detail": runsDetail,
 	table,
+	"table-crm": tableCrm,
 	tabs,
 	thread,
 	"thread-approval": threadApproval,
+	"view-toolbar": viewToolbar,
 }
 
 /** An example as you'd write it in your app: imports point at where the registry installs the source. */
