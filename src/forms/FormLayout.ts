@@ -22,6 +22,9 @@ import { fieldId, type FormError } from "./Form.ts"
 //     SaveBar(h, { changes: checked.changed.length, saving: model.saving, onDiscard: Msg.ClickedDiscard() }),
 //   )
 
+// rises into place as it fades in; with reduced motion it only fades
+const rise = stylex.keyframes({ from: { opacity: 0, transform: `translateY(calc(${motion.shift} * 3))` }, to: { opacity: 1, transform: "none" } })
+
 const styles = stylex.create({
 	form: { display: "grid", gap: space.xxl, minInlineSize: 0, containerType: "inline-size" },
 	// a section's heading sits beside its fields in a wide form and above them in a narrow one
@@ -95,7 +98,9 @@ const styles = stylex.create({
 
 	bar: {
 		position: "sticky",
-		insetBlockEnd: { default: space.lg, "@media (max-width: 640px)": 0 },
+		insetBlockEnd: { default: space.lg, "@media (max-width: 640px)": space.sm },
+		// clear of a phone's home indicator
+		marginBlockEnd: "env(safe-area-inset-bottom)",
 		zIndex: 2,
 		display: "flex",
 		flexWrap: "wrap",
@@ -104,17 +109,13 @@ const styles = stylex.create({
 		paddingBlock: space.md,
 		paddingInlineStart: space.xl,
 		paddingInlineEnd: space.md,
-		marginInline: { default: 0, "@media (max-width: 640px)": `calc(${space.xl} * -1)` },
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: { default: radius.lg, "@media (max-width: 640px)": 0 },
+		borderRadius: radius.lg,
 		backgroundColor: color.overlay,
 		boxShadow: shadow.lg,
-		animationName: stylex.keyframes({
-			from: { opacity: 0, transform: `translateY(calc(${motion.shift} * 3))` },
-			to: { opacity: 1, transform: "none" },
-		}),
+		animationName: rise,
 		animationDuration: motion.enter,
 		animationTimingFunction: motion.easeOut,
 	},
@@ -301,23 +302,27 @@ const GuardLeaving = Mount.makeStream("Form.GuardLeaving", { args: { scope: Sche
 	Stream.callback<typeof LeaveRequest.Type>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
-				const root: Document | HTMLElement = scope === "parent" ? (node.parentElement ?? node.ownerDocument) : node.ownerDocument
+				// heard on the window, before the app's own handlers (which may sit on the document) can follow the link
+				const root: Node = scope === "parent" ? (node.parentElement ?? node.ownerDocument) : node.ownerDocument
 				const unload = (event: BeforeUnloadEvent) => event.preventDefault()
 				const click = (event: MouseEvent) => {
 					if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
 					const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null
+					if (link !== null && !root.contains(link)) return
 					if (link === null || (link.target !== "" && link.target !== "_self") || link.hasAttribute("download")) return
-					// a jump within the page, such as the error summary's links, isn't leaving
-					if (link.getAttribute("href")?.startsWith("#") === true) return
+					// a jump to something on the page, such as the error summary's links, isn't leaving; a
+					// hash route ("#/members") is
+					const href = link.getAttribute("href") ?? ""
+					if (href.startsWith("#") && node.ownerDocument.getElementById(decodeURIComponent(href.slice(1))) !== null) return
 					event.preventDefault()
 					event.stopPropagation()
 					Queue.offerUnsafe(queue, { href: link.href })
 				}
 				window.addEventListener("beforeunload", unload)
-				root.addEventListener("click", click as EventListener, { capture: true })
+				window.addEventListener("click", click, { capture: true })
 				return () => {
 					window.removeEventListener("beforeunload", unload)
-					root.removeEventListener("click", click as EventListener, { capture: true })
+					window.removeEventListener("click", click, { capture: true })
 				}
 			}),
 			(cleanup) => Effect.sync(cleanup),
