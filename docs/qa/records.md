@@ -186,3 +186,38 @@ Verified with Story tests (test/filter.test.ts, test/view-toolbar.test.ts: 22/22
 
 - `test/browser/calendar.browser.ts`: PageDown on a focused record did nothing, because the record's own key handler kept the key from the calendar. The record now pages the month itself (`src/kit/Calendar.ts:678`).
 - `test/browser/filter.browser.ts`: Sort is a panel now; the test adds a level from "Add a sort".
+
+## Data Grid: second pass, from review
+
+Reproduced each from a fresh load of `/docs/components/table`, first row's Estimate cell (value 3).
+
+1. Type 5, Enter, click the cell again, Mod+Z: the cell went empty. A second click on a focused
+   text or number cell opened its editor, and Mod+Z undid the editor's text. Now a second click only
+   opens pickers and toggles; text, numbers and dates edit on double-click, Enter or typing. Mod+Z in
+   an editor with nothing typed closes it and undoes the grid's last change. Re-checked: 5, then
+   undo to 3, redo to 5; a pasted block and a fill each undo in one step.
+2. Mod+V did nothing: the grid's key handler prevented the browser's paste. Mod+V now reaches the
+   browser, which fires the paste the grid reads. Re-checked: "8" into one cell; "1\n2\n4" down a
+   column.
+3. "not a number" pasted silently did nothing. Now the grid keeps the old value and says
+   "Estimate takes a number. ENG-142 kept its estimate." in the bar, the live region and a toast;
+   with several cells it applies the valid ones and counts the rest. A typed value the field can't
+   take keeps the editor open with the same sentence.
+4. Enter now saves and moves down a row (the last row stays), out of the editor, so Shift+Arrow
+   stretches a range at once. Re-checked: "2 cells · Sum 7". The range tint is now blue, so it
+   no longer reads as a hover or a selected text.
+5. Slivers at the frozen edge: the frozen title and the last frozen field now draw a line and a
+   soft shadow, so what scrolls beneath reads as beneath. A column partly scrolled under the edge
+   still shows its visible part; snapping columns to the edge was tried and dropped, because it
+   pulled the scroll position away from where code and people put it.
+6. The editing example's "Try an estimate of 13" sat in a status region from page load. It's now a
+   plain hint ("Estimates above 8, and closing an unassigned issue, are refused in this example."),
+   and the status region speaks only after an edit.
+7. Rows are 40 px on a touch screen (measured once on the client), 32 px otherwise; `rowHeight`
+   still wins. Re-checked at 390 px with touch: rows measure 40.
+8. Clicking a row number put focus on the scroll container. It now focuses the row's first cell;
+   the checkbox beside it selects.
+
+Tests: `test/browser/grid-ranges.browser.ts` reproduces 1 to 5 with real keys and the real
+clipboard; `test/table.test.ts` covers Enter moving down, the second click, the row number and
+Mod+Z from an editor. `test/browser/grid-triage.browser.ts` follows Enter moving down.

@@ -23,7 +23,7 @@ import { GlyphView } from "../Glyph.ts"
 import { EmptyState } from "../Layout.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
-import { ToastProvider } from "../Toast.ts"
+import { showToast, ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { filterItems } from "./Filter.ts"
@@ -208,6 +208,10 @@ export const TableModel = Schema.Struct({
 	future: Schema.Array(Schema.Array(Change)),
 	/** the column being dragged to a new place */
 	dragging: Schema.NullOr(Schema.String),
+	/** what the last paste or fill couldn't do, said under the toolbar until the next change */
+	said: Schema.String,
+	/** the device's pointer is coarse (a finger), so rows default to a taller height */
+	coarse: Schema.Boolean,
 })
 export type TableModel = typeof TableModel.Type
 
@@ -250,6 +254,10 @@ export const TableMessage = UiSchema.TaggedEnum({
 	EndedColumnDrag: {},
 	DroppedColumn: { key: Schema.String, on: Schema.String, after: Schema.Boolean },
 	ClickedUndo: {},
+	PressedEditorUndo: {},
+	ClickedRowNumber: { item: Schema.String },
+	CompletedMeasurePointer: { coarse: Schema.Boolean },
+	ClickedDismissNotice: {},
 	ClickedRedo: {},
 	MovedResize: { x: Schema.Number },
 	ReleasedResize: {},
@@ -543,6 +551,29 @@ const pastedValue = (property: Property, text: string): Value => {
 			return parseInput(property, text)
 	}
 }
+
+/** What a field takes, for a paste it couldn't: "Estimate takes a number." */
+const takesText = (property: Property): string => {
+	const takes: Partial<Record<Property["kind"], string>> = {
+		number: "a number",
+		date: "a date, like 2026-12-04",
+		select: "one of its choices",
+		person: "one of its people",
+		multiSelect: "its choices, separated by commas",
+		relation: "records it can link, by title",
+		rating: `a whole number from 0 to ${property.max ?? 5}`,
+		checkbox: "true or false",
+		email: "an email address",
+		url: "a link",
+		attachment: "file links",
+	}
+	return `${property.label} takes ${takes[property.kind] ?? "a different value"}.`
+}
+
+/** Whether the device's pointer is a finger, measured once on the client. */
+const MeasurePointer = Mount.make("Table.MeasurePointer", {}, (node: HTMLElement) =>
+	Effect.sync(() => node.ownerDocument.defaultView?.matchMedia("(pointer: coarse)").matches === true),
+)
 
 /** The footer's word on a range: its size, and the sum and average of its numbers. */
 const rangeSummary = (range: Range, props: TableProps, model: TableModel): string => {
@@ -962,9 +993,14 @@ const styles = stylex.create({
 	},
 	stickAt: (left: string) => ({ left }),
 	/** the last frozen column's edge, so the scrolling ones pass under a line */
-	frozenEdge: { boxShadow: { default: `1px 0 0 ${color.lineStrong}`, "@container (max-width: 559px)": "none" } },
+	frozenEdge: {
+		boxShadow: {
+			default: `1px 0 0 ${color.lineStrong}, 6px 0 8px -6px color-mix(in srgb, ${color.fg} 22%, transparent)`,
+			"@container (max-width: 559px)": "none",
+		},
+	},
 	thDragging: { opacity: 0.5 },
-	tdInRange: { backgroundColor: `color-mix(in srgb, ${color.accent} 10%, ${color.panel})` },
+	tdInRange: { backgroundColor: `color-mix(in srgb, ${color.info} 14%, ${color.panel})` },
 	stretching: { userSelect: "none" },
 	/** keeps a focused cell clear of the sticky header and frozen columns as it scrolls into view */
 	scrollPad: (edge: string) => ({ scrollPaddingInlineStart: edge, scrollPaddingBlockStart: 32 }),
@@ -985,7 +1021,8 @@ const styles = stylex.create({
 		position: "sticky",
 		left: LEAD,
 		zIndex: 1,
-		boxShadow: `1px 0 0 ${color.line}`,
+		// a line and a soft shadow, so what scrolls beneath reads as beneath
+		boxShadow: `1px 0 0 ${color.line}, 6px 0 8px -6px color-mix(in srgb, ${color.fg} 22%, transparent)`,
 	},
 	thFrozen: { zIndex: 3 },
 	resizer: {
@@ -1090,6 +1127,7 @@ const styles = stylex.create({
 	row: {
 		backgroundColor: { default: color.panel, ":hover": color.hover },
 	},
+	rowHeight: (height: string) => ({ height }),
 	rowSelected: { backgroundColor: color.selected },
 	rowPeeked: { boxShadow: `inset 2px 0 0 ${color.accent}` },
 	rowTools: { display: "flex", alignItems: "center", gap: space.xxs },
@@ -1372,7 +1410,8 @@ const HANDLED = new Set([
 ])
 
 const gridKey = ({ key, shift, alt, ctrl, meta, editable }: Html.KeyPayload) =>
-	!editable && (HANDLED.has(key) || (key.length === 1 && !alt))
+	// Mod+V is left to the browser, which then fires the paste event the grid reads
+	!editable && !((ctrl || meta) && key.toLowerCase() === "v") && (HANDLED.has(key) || (key.length === 1 && !alt))
 		? TableMessage.PressedKey({ key, shift, alt, mod: ctrl || meta })
 		: undefined
 
@@ -1424,6 +1463,8 @@ export const Table = Html.component({
 		history: [],
 		future: [],
 		dragging: null,
+		said: "",
+		coarse: false,
 	}),
 	subscriptions: ($) => [
 		TableAgent($),
@@ -1476,9 +1517,38 @@ export const Table = Html.component({
 					: mode === "undo"
 						? { history: model.history.slice(0, -1), future: push(model.future) }
 						: { history: push(model.history), future: model.future.slice(0, -1) }
-			let step = $.evolve({ ...closed, ...stacks, seq, pending: [...pending, ...next] })
+			let step = $.evolve({ ...closed, ...stacks, seq, pending: [...pending, ...next], said: next.length > 0 ? "" : model.said })
 			for (const e of next) step = step.emit(TableEvents.RequestedEdit(e))
 			return step
+		}
+
+		/**
+		 * like commitMany, for a paste or a fill: the cells whose field can't take their value keep
+		 * theirs, and a sentence (and a toast) says which and why
+		 */
+		const commitReporting = (
+			edits: ReadonlyArray<{ readonly item: string; readonly key: string; readonly value: Value }>,
+			verb: string,
+		) => {
+			const bad = edits.flatMap((e) => {
+				const property = propertyOf(props, e.key)
+				return property !== undefined && editable(e.item, e.key) && invalidValue(property, e.value) !== undefined
+					? [{ ...e, property }]
+					: []
+			})
+			const step = commitMany(edits, false)
+			const first = bad[0]
+			if (first === undefined) return step
+			const fields = [...new Set(bad.map((b) => b.property.label))]
+			const why = fields.map((label) => takesText(bad.find((b) => b.property.label === label)!.property)).join(" ")
+			const row = layout.byId.get(first.item)
+			const said =
+				bad.length === 1
+					? `${why} ${row?.prefix ?? recordName(row)} kept its ${first.property.label.toLowerCase()}.`
+					: `${why} ${bad.length} of ${edits.length} cells kept their values.`
+			return step
+				.evolve({ said })
+				.send(ToastProvider, showToast({ id: `${verb}:${model.nonce}.${model.seq}`, title: `Couldn't ${verb} every cell`, description: said, variant: "danger" }))
 		}
 
 		/** puts the newest batch back (undo), or applies the newest undone one again (redo) */
@@ -1493,7 +1563,7 @@ export const Table = Html.component({
 					? [{ item: c.item, key: c.key, value: c.before }]
 					: []
 			})
-			const step = commitMany(edits, true, mode)
+			const step = commitMany(edits, true, mode).evolve({ editing: null, draft: "", targets: [] })
 			const first = edits[0]
 			const row = first === undefined ? undefined : layout.at.get(first.item)
 			return first === undefined || row === undefined || !layout.cells.includes(first.key)
@@ -1720,12 +1790,25 @@ export const Table = Html.component({
 							range: layout.row.has(item) ? { item, key } : null,
 							selecting: layout.row.has(item),
 						}),
-			ClickedCell: ({ item, key, shift }) =>
-				shift === true
-					? $.evolve({ focus: { item, key } })
-					: model.armed
-						? edit(item, key)
-						: $.evolve({ focus: { item, key } }),
+			// a click on the focused cell opens its picker or flips its checkbox, as a database does; a
+			// text, number or date cell edits on a double-click, Enter or typing, as a spreadsheet does
+			ClickedCell: ({ item, key, shift }) => {
+				const property = propertyOf(props, key)
+				const opensOnClick = property !== undefined && key !== TITLE && editorOf(property) !== "input"
+				return shift !== true && model.armed && opensOnClick ? edit(item, key) : $.evolve({ focus: { item, key } })
+			},
+			ClickedRowNumber: ({ item }) =>
+				layout.row.has(item)
+					? $.evolve({ focus: { item, key: TITLE }, range: null }).run(focusCell(item, TITLE))
+					: $.model,
+			CompletedMeasurePointer: ({ coarse }) => (coarse === model.coarse ? $.model : $.evolve({ coarse })),
+			ClickedDismissNotice: () => $.evolve({ said: "" }),
+			PressedEditorUndo: () => {
+				if (model.editing === null) return $.model
+				const { item, key } = model.editing
+				const closed = $.evolve({ editing: null, draft: "", query: "", targets: [] })
+				return model.history.length === 0 ? closed.run(focusCell(item, key)) : replay("undo")
+			},
 			EnteredCell: ({ item, key }) =>
 				!model.selecting || !layout.row.has(item) || (model.focus?.item === item && model.focus.key === key)
 					? $.model
@@ -1937,15 +2020,32 @@ export const Table = Html.component({
 			UpdatedDraft: ({ text }) => $.evolve({ draft: text }),
 			SubmittedDraft: () => {
 				if (model.editing === null) return $.model
-				const property = propertyOf(props, model.editing.key)
-				return property === undefined
-					? $.evolve({ editing: null })
-					: commit(model.editing.item, model.editing.key, parseInput(property, model.draft), true)
+				const { item, key } = model.editing
+				const property = propertyOf(props, key)
+				if (property === undefined) return $.evolve({ editing: null })
+				// a value the field can't take keeps the editor open and says what it takes
+				if (key !== TITLE && invalidValue(property, parseInput(property, model.draft)) !== undefined) {
+					return $.evolve({ said: takesText(property) })
+				}
+				// Enter saves and moves down a row, as a spreadsheet does; the last row keeps focus
+				const below = layout.visible[(layout.row.get(item) ?? -2) + 1]
+				const saved = commit(item, key, parseInput(property, model.draft), below === undefined)
+				return below === undefined
+					? saved
+					: saved
+							.evolve({
+								focus: { item: below.id, key },
+								range: null,
+								scroll: { target: { _tag: "Key", key: rowKey(below.id) }, align: "nearest", id: model.seq },
+							})
+							.run(focusCell(below.id, key))
 			},
 			PressedEditorKey: ({ key, shift }) => {
 				if (model.editing === null) return $.model
 				const { item, key: cell } = model.editing
-				if (key === "Escape") return $.evolve({ editing: null, draft: "", query: "", targets: [] }).run(focusCell(item, cell))
+				if (key === "Escape") {
+					return $.evolve({ editing: null, draft: "", query: "", targets: [], said: "" }).run(focusCell(item, cell))
+				}
 				if (key !== "Tab") return $.model
 				// Tab saves and moves to the next cell, as a spreadsheet does
 				const property = propertyOf(props, cell)
@@ -2014,14 +2114,14 @@ export const Table = Html.component({
 				if (lines.at(-1) === "") lines.pop()
 				// one value pasted on a range fills all of it
 				if (!range.single && lines.length === 1 && !lines[0]!.includes("\t")) {
-					return commitMany(
+					return commitReporting(
 						range.rows.flatMap((item) =>
 							range.keys.flatMap((key) => {
 								const property = propertyOf(props, key)
 								return property === undefined ? [] : [{ item: item.id, key, value: pastedValue(property, lines[0]!) }]
 							}),
 						),
-						false,
+						"paste",
 					)
 				}
 				const row = layout.row.get(range.rows[0]!.id) ?? 0
@@ -2036,7 +2136,7 @@ export const Table = Html.component({
 							: [{ item: item.id, key, value: pastedValue(property, cell) }]
 					}),
 				)
-				return commitMany(edits, false)
+				return commitReporting(edits, "paste")
 			},
 			PressedResize: ({ key, x }) => {
 				const column = layout.columns.find((c) => c.key === key)
@@ -2186,7 +2286,7 @@ export const Table = Html.component({
 		// the title column narrows on a phone, so the table's width is the rest plus the title's
 		const titlePixels = widthOf(model, layout.columns[0]!)
 		const tableWidth = `calc(${widths.reduce((total, width) => total + width, 0) - titlePixels}px + ${titleWidth(titlePixels)})`
-		const rowHeight = props.rowHeight ?? 32
+		const rowHeight = props.rowHeight ?? (model.coarse ? 40 : 32)
 		const allSelected = selectable && layout.order.length > 0 && selected.size === layout.order.length
 		const peekRecord = model.peek === null ? undefined : layout.byId.get(model.peek)
 
@@ -2217,8 +2317,16 @@ export const Table = Html.component({
 					)
 				: null
 		const noticeBar =
-			(props.notice !== null && props.notice !== undefined) || refused.length > 0
+			(props.notice !== null && props.notice !== undefined) || refused.length > 0 || model.said !== ""
 				? h.div.attrs(sx(styles.bar)).children(
+						model.said !== "" &&
+							h.span.attrs(sx(styles.refusal)).children(
+								model.said,
+								h.button
+									.attrs({ type: "button", "aria-label": "Dismiss", ...sx(styles.dismiss) })
+									.on("click", TableMessage.ClickedDismissNotice())
+									.children("×"),
+							),
 						props.notice !== null &&
 							props.notice !== undefined &&
 							h.span.attrs({ role: "status", ...sx(styles.notice) }).children(props.notice),
@@ -2239,7 +2347,8 @@ export const Table = Html.component({
 				: null
 		const live = h.div
 			.attrs({ "aria-live": "polite", ...sx(styles.live) })
-			.children(refused.length === 0 ? "" : refused.at(-1)!.message)
+			.onMount(MeasurePointer({}).pipe(Mount.map((coarse) => TableMessage.CompletedMeasurePointer({ coarse }))))
+			.children(model.said !== "" ? model.said : refused.length === 0 ? "" : refused.at(-1)!.message)
 
 		const headerRow = h.tr.attrs({ role: "row", "aria-rowindex": "1" }).children(
 			h.th
@@ -2522,10 +2631,16 @@ export const Table = Html.component({
 								.on("input", ({ value: text }) => TableMessage.UpdatedDraft({ text }))
 								.on(
 									"keydown",
-									({ key: pressed, shift }) =>
+									({ key: pressed, shift, ctrl, meta }) =>
 										pressed === "Escape" || pressed === "Tab"
 											? TableMessage.PressedEditorKey({ key: pressed, shift })
-											: undefined,
+											: // nothing typed yet: Mod+Z undoes the grid's last change, not the field's text
+												(ctrl || meta) &&
+												  !shift &&
+												  pressed.toLowerCase() === "z" &&
+												  model.draft === inputText(value)
+												? TableMessage.PressedEditorUndo()
+												: undefined,
 									{ preventDefault: true },
 								)
 								.on("blur", TableMessage.BlurredEditor()),
@@ -2725,6 +2840,7 @@ export const Table = Html.component({
 								...sx(
 									stylex.defaultMarker(),
 									styles.row,
+									rowHeight !== 32 && styles.rowHeight(`${rowHeight}px`),
 									isSelected && styles.rowSelected,
 									model.peek === item.id && styles.rowPeeked,
 								),
@@ -2733,6 +2849,8 @@ export const Table = Html.component({
 								h.td
 									.key(":lead")
 									.attrs({ role: "gridcell", ...sx(styles.td, styles.lead, styles.frozenLead) })
+									// the row number puts focus on the row's first cell; its checkbox selects
+									.on("click", TableMessage.ClickedRowNumber({ item: item.id }))
 									.children(
 										h.span.attrs(sx(styles.leadInner)).children(
 											h.span.attrs(sx(styles.slot)).children(

@@ -35,7 +35,7 @@ export const EditingGrid = Html.component({
 	model: Schema.Struct({ records: Schema.Array(Item), outcomes: Schema.Array(Outcome), last: Schema.String }),
 	message: Message,
 }).make({
-	init: () => ({ records: issues.slice(3, 8), outcomes: [], last: "Try an estimate of 13, or close ENG-128." }),
+	init: () => ({ records: issues.slice(3, 8), outcomes: [], last: "" }),
 	update: {
 		RequestedEditIssue: ($, { request, item, key, value }) => {
 			const record = $.model.records.find((r) => r.id === item)
@@ -79,6 +79,8 @@ export const EditingGrid = Html.component({
 					},
 				}),
 			),
+			h.p.attrs(sx(styles.log)).children("Estimates above 8, and closing an unassigned issue, are refused in this example."),
+			// what the app last decided, announced once there's something to say
 			h.p.attrs({ role: "status", ...sx(styles.log) }).children(last),
 		),
 })
