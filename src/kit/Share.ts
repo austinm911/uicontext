@@ -626,12 +626,13 @@ const styles = stylex.create({
 	heading: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: 500 },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	entry: { display: "flex", flexDirection: "column", gap: space.sm, minHeight: 44, justifyContent: "center", paddingBlock: space.xs },
-	entryRow: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
-	who: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
+	// on a narrow card the role and its actions drop below the name rather than squeezing it to a letter
+	entryRow: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.xxs, minWidth: 0 },
+	who: { display: "flex", flexDirection: "column", flexGrow: 1, flexBasis: 0, minWidth: "min(100%, 140px)" },
 	name: { margin: 0, fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	you: { color: color.faint },
 	detail: { margin: 0, color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	controls: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0 },
+	controls: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, marginInlineStart: "auto" },
 	roleSelect: {
 		height: 28,
 		paddingInline: space.sm,

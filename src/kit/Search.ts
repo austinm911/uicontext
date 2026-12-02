@@ -296,7 +296,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		height: 26,
+		height: { default: 26, "@media (pointer: coarse)": 36 },
 		paddingInline: space.md,
 		borderWidth: 1,
 		borderStyle: "solid",
@@ -503,7 +503,8 @@ export const Search = Html.component({
 				.key(id)
 				.attrs({ type: "button", "aria-pressed": String(on), ...sx(styles.source, on && styles.sourceOn) })
 				.on("click", SearchMessage.ToggledSource({ id }))
-				.children(text, count !== undefined && h.span.attrs(sx(styles.sourceCount)).children(String(count)))
+				// a count belongs to a query: before one, "Pages 0" would read as an empty workspace
+				.children(text, count !== undefined && query !== "" && h.span.attrs(sx(styles.sourceCount)).children(new Intl.NumberFormat(props.locale).format(count)))
 
 		const answerCard =
 			answer !== null
@@ -589,7 +590,9 @@ export const Search = Html.component({
 					: props.status === "ready" && props.results.length === 0
 						? Empty(h, {
 								title: `No results for “${props.query}”`,
-								hint: "Search only shows what you can open. Try other words, or every source.",
+								hint: selected.length > 0
+									? "Search only shows what you can open. Try other words, or every source."
+									: "Search only shows what you can open. Try other words.",
 								heading: "p",
 							})
 						: h.ul

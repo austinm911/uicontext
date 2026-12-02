@@ -488,7 +488,10 @@ export const AppShellComponent = Html.component({
 							: null
 			if (width === null) {
 				if (key === "Enter" && side === "sidebar" && !$.model.narrow) {
-					return $.evolve({ collapsed: true }).emit(AppShellEvents.ToggledSidebar({ collapsed: true }))
+					// the edge goes with the sidebar, so focus moves to the button that brings it back
+					return $.evolve({ collapsed: true })
+						.emit(AppShellEvents.ToggledSidebar({ collapsed: true }))
+						.run(HtmlCommand.focus(RailToggle, () => Component.noop))
 				}
 				return $.model
 			}

@@ -58,4 +58,5 @@ export const example = {
 	title: "Locked views",
 	description: "A guest filters and sorts for themselves; saving, renaming and deleting stay with members.",
 	order: 4,
+	stage: "fill",
 }

@@ -23,8 +23,21 @@ afterEach(() => dispose())
 
 const cardShown = (root: HTMLElement) => {
 	const card = [...root.querySelectorAll<HTMLElement>('[aria-hidden="true"]')].find((n) => n.textContent?.includes("Q3 retention forecast"))
-	return card !== undefined && getComputedStyle(card).visibility === "visible"
+	return card !== undefined && getComputedStyle(card).display !== "none"
 }
+
+// a chip at the right edge of a container that clips, as in a scrolling panel
+const EdgeHost = Html.component({ name: "CiteEdgeHost", model: Schema.Struct({}), message: Schema.Never }).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) =>
+		h.div.attrs({ id: "clip", style: "overflow: auto; width: 420px; padding-top: 160px" }).children(
+			h.p.attrs({ style: "text-align: end; margin: 0" }).children(
+				"Pricing changed",
+				CiteChip(h, { id: "p", label: "3", title: "Pricing change rollout", source: "#revenue", href: "#pricing" }),
+			),
+		),
+})
 
 describe("Citations", () => {
 	it("Escape hides the source card under the pointer or focus, until it's shown again", async () => {
@@ -44,5 +57,18 @@ describe("Citations", () => {
 		await userEvent.keyboard("{Tab}")
 		await userEvent.keyboard("{Shift>}{Tab}{/Shift}")
 		await until(() => cardShown(mounted.root), "coming back shows it")
+	})
+
+	it("a hidden card takes no room, and near a clipping edge the card lines up with its chip's end", async () => {
+		const mounted = mount(EdgeHost, {})
+		dispose = mounted.dispose
+		const clip = await find<HTMLElement>(mounted.root, "#clip")
+		expect(clip.scrollWidth).toBe(clip.clientWidth)
+		const chip = await find<HTMLAnchorElement>(mounted.root, "a[aria-label^='Source 3']")
+		await userEvent.hover(chip)
+		const card = () => [...mounted.root.querySelectorAll<HTMLElement>('[aria-hidden="true"]')].find((n) => n.textContent?.includes("Pricing change rollout"))
+		await until(() => card() !== undefined && getComputedStyle(card()!).display !== "none", "hover shows the card")
+		expect(card()!.getBoundingClientRect().right).toBeLessThanOrEqual(clip.getBoundingClientRect().right + 1)
+		expect(clip.scrollWidth).toBe(clip.clientWidth)
 	})
 })

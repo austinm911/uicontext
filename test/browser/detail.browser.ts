@@ -50,6 +50,30 @@ const Host = Html.component({
 		),
 })
 
+const priority: Property = { key: "priority", label: "Priority", kind: "select", options: [{ value: "high", label: "High" }] }
+const Wide = Html.component({ name: "DetailWideHost", model: Schema.Struct({}), message: Schema.Never }).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) =>
+		Detail(h, {
+			props: { record: { id: "issue", title: "Fix the export", values: { status: "backlog", priority: "high" } }, fields: [status, priority] },
+			onEmit: { RequestedOpen: () => undefined, RequestedEdit: () => undefined, RequestedAction: () => undefined },
+		}),
+})
+
+it("wrapped under the body on a tablet-wide frame, the properties span the row in two columns", async () => {
+	const { root, dispose } = mount(Wide, {}, { width: 700 })
+	try {
+		await expect.element(page.getByRole("button", { name: "Priority: High", exact: true })).toBeVisible()
+		const aside = root.querySelector("aside")!
+		const groups = [...aside.querySelectorAll<HTMLElement>('[role="group"]')]
+		expect(aside.getBoundingClientRect().width).toBeGreaterThan(650)
+		expect(groups[0]!.getBoundingClientRect().top).toBe(groups[1]!.getBoundingClientRect().top)
+	} finally {
+		await dispose()
+	}
+})
+
 it.each(["light", "dark"] as const)("uses the visible status labels as the menu names in %s mode", async (appearance) => {
 	const { dispose } = mount(Host, { appearance })
 	try {

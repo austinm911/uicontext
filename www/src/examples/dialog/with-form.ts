@@ -1,5 +1,5 @@
 import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
@@ -21,9 +21,12 @@ const Message = UiSchema.TaggedEnum({
 	ChangedEmail: { email: Schema.String },
 	PickedRole: { role: Schema.String },
 	Submitted: {},
+	Focused: {},
 })
 
-const problemWith = (email: string) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email.trim()) ? undefined : "Enter an email address, like sam@company.com.")
+const EmailInput = Html.ref("InviteDialog.email", "input")
+
+const problemWith = (email: string) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email.trim()) ? undefined : "Enter an email address, like sam@example.com.")
 
 export const InviteDialog = Html.component({
 	name: "InviteDialog",
@@ -42,11 +45,12 @@ export const InviteDialog = Html.component({
 		ClickedCancel: ($) => $.evolve({ open: false }),
 		ChangedEmail: ($, { email }) => $.evolve({ email }),
 		PickedRole: ($, { role }) => (Schema.is(Role)(role) ? $.evolve({ role }) : $.model),
-		// the dialog stays open until the form is valid
+		// the dialog stays open until the form is valid, with focus on the field to fix
 		Submitted: ($) =>
 			problemWith($.model.email) === undefined
 				? $.evolve({ open: false, invited: `${$.model.email.trim()} as ${$.model.role}` })
-				: $.evolve({ tried: true }),
+				: $.evolve({ tried: true }).run(HtmlCommand.focus(EmailInput, () => Message.Focused())),
+		Focused: ($) => $.model,
 	},
 	view: (h, { open, email, role, tried, invited }) => {
 		const error = tried ? problemWith(email) : undefined
@@ -70,7 +74,8 @@ export const InviteDialog = Html.component({
 						DialogBody(h, [
 							FormField(h, { id: "invite-email", label: "Email", ...(error === undefined ? {} : { error }) }, (attrs) =>
 								Input(h, { invalid: error !== undefined })
-									.attrs({ ...attrs, type: "email", autocomplete: "off", placeholder: "sam@company.com" })
+									.ref(EmailInput)
+									.attrs({ ...attrs, type: "email", autocomplete: "off", placeholder: "sam@example.com" })
 									.value(email)
 									.on("input", ({ value }) => Message.ChangedEmail({ email: value }))),
 							FormField(h, { id: "invite-role", label: "Role" }, (attrs) =>
@@ -93,6 +98,6 @@ export const InviteDialog = Html.component({
 
 export const example = {
 	title: "With a form",
-	description: "Enter submits. An invalid email keeps the dialog open and says what to fix.",
+	description: "Enter submits. An invalid email keeps the dialog open, says what to fix and puts focus there.",
 	order: 1,
 }
