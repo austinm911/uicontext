@@ -319,13 +319,20 @@ const pathApp: StepPickerApp = { id: "path", name: "Path", category: "Built-in t
 const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 const stripNumber = (title: string) => title.replace(/^[\w.]+\.\s+/u, "")
 
+/** A filter says its rule: "Only continue if Email exists". */
+const canvasTitle = (s: Step, all: ReadonlyArray<Step>) => {
+	if (s.kind !== "filter" || s.title !== null) return titleOf(s)
+	const rule = describeConditions(s.fields.conditions ?? "", earlierSteps(all, s.id) ?? [])
+	return rule === undefined ? titleOf(s) : `Only continue if ${rule}`
+}
+
 /** The canvas's view of the steps: numbers, names, and what needs setup. */
 const toCanvas = (steps: ReadonlyArray<Step>, all: ReadonlyArray<Step>, numbers: ReadonlyMap<string, string>, connections: ReadonlyArray<Connection>): ReadonlyArray<CanvasStep> =>
 	steps.map((s) => {
 		const problem = problemOf(s, all, connections)
 		const app = appOf(s.app)
 		return {
-			id: s.id, kind: s.kind, number: numbers.get(s.id), title: titleOf(s), app: app?.name, disabled: s.disabled,
+			id: s.id, kind: s.kind, number: numbers.get(s.id), title: canvasTitle(s, all), app: app?.name, disabled: s.disabled,
 						status: problem === undefined ? "ready" as const : problem === "Reconnect the account" || problem === "App not allowed" ? "error" as const : "attention" as const,
 			...(problem === undefined ? {} : { statusText: problem }),
 			...(s.paths.length === 0 ? {} : {
