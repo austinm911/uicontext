@@ -15757,6 +15757,11 @@
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
         },
         {
+          "path": "src/templates/shared/leave.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/leave.ts"
+        },
+        {
           "path": "src/templates/shared/links.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/links.ts"
@@ -16202,6 +16207,11 @@
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/leave.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/leave.ts"
         },
         {
           "path": "src/templates/shared/links.ts",
