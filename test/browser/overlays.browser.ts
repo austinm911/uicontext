@@ -49,7 +49,7 @@ const Demo = Html.component({
 		ClickedArchive: ($) =>
 			$.send(ToastProvider, showToast({ id: "archived:1", title: "Issue archived", timeout: 0 })),
 		ClickedSave: ($) =>
-			$.send(ToastProvider, showToast({ id: "saved", title: "Changes saved", variant: "success", timeout: 1000 })),
+			$.send(ToastProvider, showToast({ id: "saved", title: "Changes saved", variant: "success", timeout: 2500 })),
 	},
 	view: (h) =>
 		h.div.children(
@@ -122,7 +122,8 @@ describe("Toast in the browser", () => {
 		await until(() => region.querySelector('[role="dialog"]') !== null, "it shows again")
 		await userEvent.hover(region.querySelector<HTMLElement>('[role="dialog"]')!)
 		await until(() => region.hasAttribute("data-expanded"), "hovering pauses the stack")
-		await new Promise((resolve) => setTimeout(resolve, 1600))
+		// longer than the toast's 2.5s timeout, so it stays only because the hover paused it
+		await new Promise((resolve) => setTimeout(resolve, 3000))
 		expect(region.textContent).toContain("Changes saved")
 		await userEvent.unhover(region.querySelector<HTMLElement>('[role="dialog"]')!)
 		await userEvent.hover(mounted.root.querySelector<HTMLElement>("#archive")!)
