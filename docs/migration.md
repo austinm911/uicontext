@@ -255,3 +255,13 @@ New: **Step Picker** (`src/kit/StepPicker.ts`), a searchable catalog of apps and
 | Menu | the `xs` trigger is 40px on touch screens | nothing |
 | Members | new `invitations` with `RequestedResend` and `RequestedRevoke`; search and paging over long lists; the inline confirm's button names the person | handle the new events in `onEmit` |
 | Workflow Builder template | steps are a tree with paths and loops, fields by id, accounts and tests; the `Workflows` service gains `update`, `publish`, `setOn`, `versions`, `restore`, `connections`, `connect` and `replayFromStep` | port a custom `Workflows` implementation to the new interface |
+
+## Workspace
+
+| Component | Change | What to do |
+| --- | --- | --- |
+| Sign-in | new `methods` (`"password"`, `"link"`, `"passkey"`); new routes `signInLink` and `passkey` in `AuthPaths`; a 429 says when to try again | serve `POST /sign-in-link` and `GET`/`POST /passkey` to offer those methods |
+| Sign-in | the password field's label is its own `<label for>`, beside a Show button | query it by label "Password" as before |
+| Settings | new `SettingsSaveBar` and `GuardUnsavedChanges` for forms saved together | nothing |
+| Secrets | `Vault` items take `scopes`, `expires`, `expired`, `rotateWarning`; `can` takes `"rotate"`; new event `RequestedRotate`; `SecretValues` is exported | handle `RequestedRotate` in `onEmit` |
+| Connections, Secrets | Escape in an inline confirm keeps the item | nothing |
