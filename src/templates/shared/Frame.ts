@@ -1,0 +1,239 @@
+import type { View } from "@effect/ui"
+import type { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { AppShell } from "../../kit/AppShell.ts"
+import { sx } from "../../Sx.ts"
+import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
+
+// The frame every template shares: the app shell (a resizable sidebar that turns into a drawer on
+// narrow frames, and an optional end panel), the sidebar's brand, route links and account, and the
+// header row each page draws above its content. Pages own their header, so a page decides its own
+// breadcrumb and actions.
+//
+//   TemplateFrame(h, {
+//     app: { name: "Northstar", mark: "N" },
+//     agentId: "issue-tracker-shell",
+//     sections: [{ label: "Views", items: [{ id: "all", label: "All issues", href, icon: "issues", count: 13 }] }],
+//     current: "all",
+//     main: IssuesPage(h, { ... }),
+//   })
+
+const narrow = "@container (max-width: 640px)"
+
+/** Style atoms the templates' pages share: toolbars, segmented toggles, pills, dialogs. */
+export const frame = stylex.create({
+	root: { height: "100%", minHeight: 0, color: color.fg, backgroundColor: color.app, isolation: "isolate" },
+	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0 },
+	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
+	bar: {
+		display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: space.md, flexShrink: 0,
+		minHeight: 52, paddingBlock: space.sm, paddingInline: { default: space.xl, [narrow]: space.lg },
+		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
+	},
+	trail: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.sm, whiteSpace: "nowrap", overflow: "hidden" },
+	trailLink: { color: { default: color.muted, ":hover": color.fg }, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
+	trailHide: { display: { default: "inline", [narrow]: "none" } },
+	trailCurrent: { color: color.fg, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" },
+	trailSep: { color: color.faint },
+	actions: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minWidth: 0 },
+	heading: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", gap: space.md,
+		paddingTop: space.xl, paddingBottom: space.md, paddingInline: { default: space.xl, [narrow]: space.lg } },
+	title: { fontSize: font.xl, lineHeight: 1.2, fontWeight: 600, letterSpacing: "-0.01em", margin: 0 },
+	hint: { color: color.muted, fontSize: font.sm, margin: 0, lineHeight: 1.55 },
+	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minWidth: 0 },
+	tools: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: space.md,
+		paddingBlock: space.sm, paddingInline: { default: space.xl, [narrow]: space.lg },
+		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	pill: { display: "inline-flex", alignItems: "center", gap: space.xs, height: 20, borderRadius: radius.full, paddingInline: space.md,
+		fontSize: font.xs, fontWeight: 500, whiteSpace: "nowrap", color: color.muted, backgroundColor: color.selected },
+	// a segmented toggle: the chosen option is a lifted chip on a quiet track
+	segmented: { display: "inline-flex", alignItems: "center", gap: space.xxs, padding: 3, borderRadius: radius.md, backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}` },
+	segment: { display: "inline-flex", alignItems: "center", gap: space.sm, height: 26, paddingInline: space.md, borderWidth: 0, borderRadius: radius.sm,
+		backgroundColor: "transparent", color: { default: color.muted, ":hover": color.fg }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
+		transitionProperty: "background-color, color, box-shadow", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1 },
+	segmentOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `${shadow.sm}, 0 0 0 1px ${color.line}` },
+	// toolbar controls sit at the 32px control height, next to the segmented toggles
+	control: { minBlockSize: 32, blockSize: 32, paddingBlock: 0, fontSize: font.sm },
+	search: { width: "min(100%, 13rem)", minWidth: 0 },
+	select: { width: "9.5rem", maxWidth: "100%" },
+	modal: { display: "grid", gap: space.xl },
+	hideNarrow: { display: { default: "inline-flex", [narrow]: "none" } },
+})
+
+const side = stylex.create({
+	brand: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 32, paddingInline: space.xs,
+		fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg, textDecoration: "none", borderRadius: radius.md,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	brandName: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: radius.sm,
+		color: color.accentFg, backgroundColor: color.accent, fontSize: font.xs, fontWeight: 600, boxShadow: shadow.sm },
+	body: { display: "flex", flexDirection: "column", gap: space.lg, flexGrow: 1, minHeight: 0, paddingInline: space.md, paddingBlock: space.md },
+	top: { display: "flex", flexDirection: "column", gap: space.xxs },
+	section: { display: "flex", flexDirection: "column", gap: space.xxs },
+	label: { color: color.faint, fontSize: font.xs, fontWeight: 500, paddingInline: space.md, paddingBlock: space.xs },
+	link: {
+		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 32, paddingInline: space.md, borderRadius: radius.md,
+		color: { default: color.muted, ":hover": color.fg }, backgroundColor: { default: "transparent", ":hover": color.hover },
+		fontSize: font.sm, fontWeight: 500, textDecoration: "none",
+		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+	},
+	current: { color: color.fg, backgroundColor: { default: color.selected, ":hover": color.selected } },
+	linkLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	count: { marginInlineStart: "auto", fontSize: font.xs, fontVariantNumeric: "tabular-nums", color: color.faint },
+	dot: { width: 8, height: 8, borderRadius: radius.full, flexShrink: 0 },
+	footer: { display: "flex", alignItems: "center", gap: space.md, marginTop: "auto", paddingInline: space.md, paddingBlock: space.sm,
+		color: color.muted, fontSize: font.sm },
+	avatar: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: radius.full,
+		backgroundColor: color.selected, color: color.fg, fontSize: font.xs, fontWeight: 600 },
+	who: { display: "grid", minWidth: 0, lineHeight: 1.3 },
+	whoName: { color: color.fg, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	whoMeta: { color: color.faint, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+})
+
+const icons = {
+	issues: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+	board: "M4 5h5v14H4zm5 0h11v14H9m6-14v14",
+	person: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
+	people: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2m15-18.87a4 4 0 0 1 0 7.75M23 21v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
+	check: "m5 12 4 4L19 6",
+	plus: "M12 5v14M5 12h14",
+	pulse: "M3 12h4l3-7 4 14 3-7h4",
+	flow: "M9 3h6v6H9zm-6 12h6v6H3zm12 0h6v6h-6zM12 9v3M6 15v-3h12v3",
+	grid: "M3 4h18v16H3zm0 5h18m-18 5h18M10 4v16",
+	building: "M5 21V5l14-2v18M3 21h18M9 8h1m4 0h1m-6 4h1m4 0h1m-6 4h1m4 0h1",
+	clock: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2",
+	branch: "M6 8v8m0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM18 8v1a6 6 0 0 1-6 6H6m12-7a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
+	chat: "M4 5h16v11H9l-5 4V5Zm4 4h8m-8 3h5",
+	sun: "M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2m-17.1 7.1 1.4-1.4M17.7 6.3l1.4-1.4M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z",
+	settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2-1.2L14.5 3h-5l-.4 2.6a7.6 7.6 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7.6 7.6 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z",
+	doc: "M14 3H6v18h12V7l-4-4Zm0 0v4h4M9 13h6m-6 4h4",
+	inbox: "M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6l2-8Z",
+	terminal: "m5 8 4 4-4 4m6 0h8M3 4h18v16H3z",
+	bot: "M12 3v3m-6 3h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Zm3 5h.01M15 14h.01M9 17h6",
+	spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 11 .8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8L19 14Z",
+	brain: "M9 3a3 3 0 0 0-3 3v.2A3 3 0 0 0 4 9a3 3 0 0 0 1 2.2A3 3 0 0 0 4 14a3 3 0 0 0 2 2.8V17a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm6 0a3 3 0 0 1 3 3v.2A3 3 0 0 1 20 9a3 3 0 0 1-1 2.2 3 3 0 0 1 1 2.8 3 3 0 0 1-2 2.8V17a3 3 0 0 1-6 0",
+	monitor: "M3 4h18v12H3zm5 16h8m-4-4v4",
+	calendar: "M4 6h16v14H4zm0 4h16M8 3v4m8-4v4",
+	search: "m21 21-4.3-4.3M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z",
+	star: "m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z",
+	folder: "M3 6h6l2 2h10v11H3z",
+	trash: "M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 13h9.2l.9-13M10 11v5m4-5v5",
+} as const
+export type TemplateIconName = keyof typeof icons
+
+/** A stroked 24px icon, drawn at `size`, hidden from assistive tech. */
+export const TemplateIcon = <M>(h: Html.H<M>, name: TemplateIconName, size = 15) => h.svg.attrs({
+	width: String(size), height: String(size), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.65",
+	"stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true",
+}).children(h.path.attr("d", icons[name]))
+
+export interface FrameLink {
+	readonly id: string
+	readonly label: string
+	/** a printed route */
+	readonly href: string
+	readonly icon?: TemplateIconName | undefined
+	/** a colored dot in place of the icon (a channel, a project) */
+	readonly dot?: string | undefined
+	readonly count?: number | undefined
+}
+
+export interface FrameSection {
+	/** shown above the links; leave it out for the top group */
+	readonly label?: string | undefined
+	readonly items: ReadonlyArray<FrameLink>
+}
+
+export interface FrameOptions<M, Main, Panel, Top> {
+	readonly app: { readonly name: string; readonly mark: string; readonly href: string }
+	/** the shell's agent id, unique on the page */
+	readonly agentId: string
+	readonly sections: ReadonlyArray<FrameSection>
+	/** the id of the link for the current route */
+	readonly current: string | undefined
+	readonly account: { readonly name: string; readonly meta: string }
+	/** a control above the links: a "New issue" button, a search */
+	readonly sidebarTop?: Top
+	readonly main: Main
+	/** an end panel: an assistant, a detail rail */
+	readonly panel?: { readonly open: boolean; readonly label: string; readonly content: Panel; readonly closed: M } | undefined
+}
+
+const initials = (name: string) => name.split(/\s+/u).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()
+
+/** The app frame: the shell with the template's sidebar, and the page in its main area. */
+export const TemplateFrame = <
+	M,
+	const Main extends View.Input<M, unknown>,
+	const Panel extends View.Input<M, unknown> = never,
+	const Top extends View.Input<M, unknown> = never,
+>(h: Html.H<M>, options: FrameOptions<M, Main, Panel, Top>) => {
+	const { app, sections, current, account, panel } = options
+	const link = (item: FrameLink) => h.a.key(item.id).attrs({
+		href: item.href,
+		"aria-current": item.id === current ? "page" : undefined,
+		...sx(side.link, item.id === current && side.current),
+	}).children(
+		item.dot !== undefined
+			? h.span.attrs({ "aria-hidden": "true", class: sx(side.dot).class, style: `background-color:${item.dot}` })
+			: item.icon !== undefined && TemplateIcon(h, item.icon),
+		h.span.attrs(sx(side.linkLabel)).children(item.label),
+		item.count !== undefined && h.span.attrs({ "aria-label": `${item.count} items`, ...sx(side.count) }).children(String(item.count)),
+	)
+	return AppShell(h, {
+		props: { label: `${app.name} navigation`, agentId: options.agentId, panelOpen: panel?.open === true, panelLabel: panel?.label ?? "Panel" },
+		onEmit: (event) => (event._tag === "RequestedClosePanel" ? panel?.closed : undefined),
+		slots: {
+			sidebarHeader: h.a.attrs({ href: app.href, ...sx(side.brand) }).children(
+				h.span.attrs({ "aria-hidden": "true", ...sx(side.mark) }).children(app.mark),
+				h.span.attrs(sx(side.brandName)).children(app.name),
+			),
+			sidebar: h.div.attrs(sx(side.body)).children(
+				options.sidebarTop !== undefined && h.div.attrs(sx(side.top)).children(options.sidebarTop),
+				h.nav.attrs({ "aria-label": app.name, ...sx(side.top) }).children(
+					sections.map((section, index) => h.div.key(section.label ?? `section-${index}`).attrs(sx(side.section)).children(
+						section.label !== undefined && h.span.attrs(sx(side.label)).children(section.label),
+						section.items.map(link),
+					)),
+				),
+				h.div.attrs(sx(side.footer)).children(
+					h.span.attrs({ "aria-hidden": "true", ...sx(side.avatar) }).children(initials(account.name)),
+					h.span.attrs(sx(side.who)).children(
+						h.span.attrs(sx(side.whoName)).children(account.name),
+						h.span.attrs(sx(side.whoMeta)).children(account.meta),
+					),
+				),
+			),
+			main: options.main,
+			panel: panel?.open === true ? panel.content : undefined,
+		},
+	})
+}
+
+export interface Crumb {
+	readonly label: string
+	/** a printed route; the last crumb is the current page and has none */
+	readonly href?: string | undefined
+}
+
+/** A page's header row: where you are on the start side, the page's actions on the end side. */
+export const PageBar = <M, const A extends View.Input<M, unknown> = never>(h: Html.H<M>, options: { readonly trail: ReadonlyArray<Crumb>; readonly actions?: A }) =>
+	h.header.attrs(sx(frame.bar)).children(
+		h.nav.attrs({ "aria-label": "Breadcrumb", ...sx(frame.trail) }).children(
+			options.trail.map((crumb, index) => {
+				const last = index === options.trail.length - 1
+				const early = index < options.trail.length - 2
+				return h.span.key(`${index}`).attrs(sx(frame.row, early && frame.trailHide)).children(
+					index > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(frame.trailSep) }).children("/"),
+					last || crumb.href === undefined
+						? h.span.attrs({ "aria-current": last ? "page" : undefined, ...sx(last ? frame.trailCurrent : null) }).children(crumb.label)
+						: h.a.attrs({ href: crumb.href, ...sx(frame.trailLink) }).children(crumb.label),
+				)
+			}),
+		),
+		options.actions !== undefined && h.div.attrs(sx(frame.actions)).children(options.actions),
+	)
