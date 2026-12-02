@@ -1,0 +1,229 @@
+import { inFrame, type Paint, type Shape } from "../../../canvas/Scene.ts"
+import type { FileVersion } from "../../../canvas/VersionHistory.ts"
+import { sampleNow } from "../../shared/clock.ts"
+import type { Collaborator, ColorToken, DesignFile, DesignPage, NumberToken, PinnedThread, TextToken } from "../domain/Design.ts"
+
+// The sample file: "Habit app — v2", a habit tracker's screens on three pages. Cover holds the
+// title card; Flows the onboarding and home screens with a prototype between them; Components the
+// Button with its variant × size grid, the habit card and the avatar. Colours come from tokens with
+// light and dark values. Three collaborators are in the file and have left comments.
+
+const fill = (id: string, color: string, token?: string): ReadonlyArray<Paint> => [{ id: `${id}-fill`, color, ...(token !== undefined && { token }) }]
+const font = (size: number, weight = 400, align: "left" | "center" | "right" = "left", lineHeight = 1.35) =>
+	({ family: "Inter", size, weight, lineHeight, letterSpacing: size >= 28 ? -0.4 : 0, align })
+
+export const colorTokens: ReadonlyArray<ColorToken> = [
+	{ name: "color/bg", light: "#FFFFFF", dark: "#0F1115" },
+	{ name: "color/surface", light: "#F4F5F7", dark: "#1A1D23" },
+	{ name: "color/ink", light: "#16181D", dark: "#F3F4F6" },
+	{ name: "color/muted", light: "#5E6470", dark: "#9BA1AC" },
+	{ name: "color/accent", light: "#3D5AFE", dark: "#8C9EFF" },
+	{ name: "color/on-accent", light: "#FFFFFF", dark: "#0F1115" },
+	{ name: "color/streak", light: "#FF8A3D", dark: "#FFA766" },
+]
+export const numberTokens: ReadonlyArray<NumberToken> = [
+	{ name: "radius/sm", value: 6 }, { name: "radius/md", value: 8 }, { name: "radius/lg", value: 16 },
+	{ name: "space/2", value: 8 }, { name: "space/3", value: 12 }, { name: "space/4", value: 16 }, { name: "space/6", value: 24 },
+]
+export const textTokens: ReadonlyArray<TextToken> = [
+	{ name: "Display/32", size: 32, weight: 700, lineHeight: 1.15 },
+	{ name: "Title/20", size: 20, weight: 600, lineHeight: 1.3 },
+	{ name: "Body/15", size: 15, weight: 400, lineHeight: 1.45 },
+	{ name: "Caption/12", size: 12, weight: 500, lineHeight: 1.3 },
+]
+
+const light = (name: string) => colorTokens.find((t) => t.name === name)!.light
+const tok = (id: string, name: string) => fill(id, light(name), name)
+
+// --- components -----------------------------------------------------------------------------------
+
+const variants = ["primary", "secondary", "ghost"] as const
+const sizes = [["sm", 32, 13, 12], ["md", 40, 15, 16], ["lg", 52, 16, 20]] as const
+const sizeWidth = { sm: 96, md: 120, lg: 160 } as const
+const buttonLook = {
+	primary: { fill: "color/accent", ink: "color/on-accent", stroke: null },
+	secondary: { fill: "color/surface", ink: "color/ink", stroke: null },
+	ghost: { fill: null, ink: "color/accent", stroke: "color/accent" },
+} as const
+
+const buttonId = (variant: string, size: string) => `btn-${variant}-${size}`
+
+const buttonComponent = (variant: typeof variants[number], size: typeof sizes[number], x: number, y: number): ReadonlyArray<Shape> => {
+	const [name, h, text, pad] = size
+	const id = buttonId(variant, name)
+	const look = buttonLook[variant]
+	return inFrame({
+		id, kind: "component", name: `Variant=${variant}, Size=${name}`, parent: "button-set", x, y, w: sizeWidth[name], h,
+		variant: { variant, size: name }, radius: name === "lg" ? 14 : 8,
+		fills: look.fill === null ? [] : tok(id, look.fill),
+		...(look.stroke !== null && { strokes: tok(`${id}-s`, look.stroke), strokeWidth: 1.5 }),
+		layout: { direction: "row", gap: 8, padding: [0, pad, 0, pad], alignX: "center", alignY: "center" },
+	}, [
+		{ id: `${id}-label`, kind: "text", name: "Label", x: pad, y: (h - text * 1.3) / 2, w: sizeWidth[name] - pad * 2, h: text * 1.3, text: "Button", fills: tok(`${id}-label`, look.ink), font: font(text, 600, "center", 1.3), sizingW: "fill" },
+	])
+}
+
+const setX = 0, setY = 0
+const buttonSet: ReadonlyArray<Shape> = [
+	{ id: "button-set", kind: "frame", name: "Button", x: setX, y: setY, w: 600, h: 260, componentSet: true, fills: fill("button-set", "#FFFFFF") },
+	...variants.flatMap((variant, row) => sizes.flatMap((size, col) => buttonComponent(variant, size, setX + 32 + col * 190, setY + 40 + row * 72))),
+]
+
+const habitCardMain: ReadonlyArray<Shape> = inFrame(
+	{ id: "habit-card", kind: "component", name: "Habit card", x: 680, y: 0, w: 342, h: 88, radius: 16, fills: tok("habit-card", "color/bg"),
+		effects: [{ id: "habit-card-shadow", kind: "drop-shadow", x: 0, y: 2, blur: 12, spread: 0, color: "#16181D14" }] },
+	[
+		{ id: "habit-card-check", kind: "ellipse", name: "Check", x: 20, y: 28, w: 32, h: 32, strokes: tok("habit-card-check-s", "color/accent"), strokeWidth: 2, fills: [] },
+		{ id: "habit-card-name", kind: "text", name: "Habit", x: 68, y: 22, w: 180, h: 22, text: "Morning run", fills: tok("habit-card-name", "color/ink"), font: font(16, 600) },
+		{ id: "habit-card-meta", kind: "text", name: "Schedule", x: 68, y: 46, w: 180, h: 18, text: "Every day · 20 min", fills: tok("habit-card-meta", "color/muted"), font: font(13) },
+		{ id: "habit-card-streak", kind: "text", name: "Streak", x: 262, y: 32, w: 60, h: 22, text: "🔥 12", fills: tok("habit-card-streak", "color/streak"), font: font(15, 600, "right") },
+	],
+)
+
+const avatarMain: ReadonlyArray<Shape> = inFrame(
+	{ id: "avatar", kind: "component", name: "Avatar", x: 680, y: 140, w: 40, h: 40, radius: 20, fills: tok("avatar", "color/accent") },
+	[{ id: "avatar-initials", kind: "text", name: "Initials", x: 0, y: 10, w: 40, h: 20, text: "AK", fills: tok("avatar-initials", "color/on-accent"), font: font(14, 600, "center", 1.4) }],
+)
+
+const componentsPage: ReadonlyArray<Shape> = [...buttonSet, ...habitCardMain, ...avatarMain]
+export const allComponents = componentsPage
+
+/** An instance of a main component at (x, y), its layers copied with fresh ids and text overrides. */
+export const instanceOf = (mainId: string, id: string, x: number, y: number, parent: string | null, overrides: Readonly<Record<string, string>> = {}, w?: number): ReadonlyArray<Shape> => {
+	const main = allComponents.find((s) => s.id === mainId)!
+	const kids = allComponents.filter((s) => s.parent === mainId)
+	const width = w ?? main.w
+	return [
+		{ ...main, id, kind: "instance", name: main.kind === "component" && main.parent === "button-set" ? "Button" : main.name, component: mainId, parent, x, y, w: width, variant: undefined } as Shape,
+		...kids.map((k) => ({
+			...k, id: `${id}:${k.id.slice(mainId.length + 1)}`, parent: id, x: x + (k.x - main.x), y: y + (k.y - main.y),
+			...(k.sizingW === "fill" && { w: width - (k.x - main.x) * 2 }),
+			...(overrides[k.name] !== undefined && { text: overrides[k.name] }),
+		})),
+	]
+}
+
+// --- pages ----------------------------------------------------------------------------------------
+
+const cover: ReadonlyArray<Shape> = inFrame(
+	{ id: "cover", kind: "frame", name: "Cover", x: 0, y: 0, w: 1440, h: 960, fills: tok("cover", "color/accent"), clip: true },
+	[
+		{ id: "cover-ring", kind: "ellipse", name: "Ring", x: 920, y: 180, w: 600, h: 600, fills: [], strokes: [{ id: "cover-ring-s", color: "#FFFFFF", opacity: 0.25 }], strokeWidth: 48 },
+		{ id: "cover-title", kind: "text", name: "Title", x: 120, y: 360, w: 900, h: 120, text: "Habit app — v2", fills: fill("cover-title", "#FFFFFF"), font: font(96, 700, "left", 1.1) },
+		{ id: "cover-sub", kind: "text", name: "Subtitle", x: 124, y: 500, w: 700, h: 40, text: "Onboarding and home redesign · Ready for review", fills: [{ id: "cover-sub-fill", color: "#FFFFFF", opacity: 0.8 }], font: font(28, 400) },
+		{ id: "cover-team", kind: "text", name: "Team", x: 124, y: 820, w: 600, h: 28, text: "Priya Raman, Tom Okafor, Leah Brandt", fills: [{ id: "cover-team-fill", color: "#FFFFFF", opacity: 0.7 }], font: font(18, 500) },
+	],
+)
+
+const habits = [["Morning run", "Every day · 20 min", "🔥 12"], ["Read 10 pages", "Weekdays", "🔥 5"], ["Water the plants", "Mon, Thu", "🔥 3"]] as const
+
+const homeScreen = (id: string, x: number, name: string, dark: boolean): ReadonlyArray<Shape> => {
+	const bg = dark ? "#0F1115" : light("color/surface")
+	const ink = dark ? "#F3F4F6" : light("color/ink")
+	const muted = dark ? "#9BA1AC" : light("color/muted")
+	const card = dark ? "#1A1D23" : "#FFFFFF"
+	const list = `${id}-list`
+	return [
+		...inFrame({ id, kind: "frame", name, x, y: 0, w: 390, h: 844, fills: dark ? fill(id, bg) : tok(id, "color/surface"), clip: true }, [
+			{ id: `${id}-date`, kind: "text", name: "Date", x: 24, y: 64, w: 200, h: 20, text: "Monday, Nov 30", fills: dark ? fill(`${id}-date`, muted) : tok(`${id}-date`, "color/muted"), font: font(14, 500) },
+			{ id: `${id}-title`, kind: "text", name: "Today", x: 24, y: 86, w: 240, h: 40, text: "Today", fills: dark ? fill(`${id}-title`, ink) : tok(`${id}-title`, "color/ink"), font: font(32, 700, "left", 1.2) },
+			...instanceOf("avatar", `${id}-avatar`, 326, 82, id),
+			{ id: list, kind: "frame", name: "Habits", x: 24, y: 152, w: 342, h: 312, fills: [], sizingH: "hug",
+				layout: { direction: "column", gap: 16, padding: [0, 0, 0, 0], alignX: "start", alignY: "start" } },
+			{ id: `${id}-tabbar`, kind: "rect", name: "Tab bar", x: 0, y: 760, w: 390, h: 84, fills: fill(`${id}-tabbar`, card),
+				effects: [{ id: `${id}-tabbar-shadow`, kind: "drop-shadow", x: 0, y: -1, blur: 0, spread: 0, color: dark ? "#FFFFFF14" : "#16181D14" }] },
+		]),
+		...habits.flatMap(([title, meta, streak], i) => {
+			const card = instanceOf("habit-card", `${id}-card-${i}`, x + 24, 152 + i * 104, list, { Habit: title, Schedule: meta, Streak: streak })
+			return dark ? card.map((s) => s.kind === "instance" ? { ...s, fills: fill(s.id, "#1A1D23") } : s.name === "Habit" ? { ...s, fills: fill(s.id, ink) } : s) : card
+		}),
+	]
+}
+
+const welcome: ReadonlyArray<Shape> = [
+	...inFrame({ id: "welcome", kind: "frame", name: "Onboarding / 1 Welcome", x: 0, y: 0, w: 390, h: 844, fills: tok("welcome", "color/bg"), clip: true }, [
+		{ id: "welcome-sun", kind: "ellipse", name: "Sun", x: 95, y: 156, w: 200, h: 200, fills: fill("welcome-sun", "#FFD166") },
+		{ id: "welcome-hill", kind: "ellipse", name: "Hill", x: -60, y: 300, w: 510, h: 140, fills: fill("welcome-hill", "#B8F2C9") },
+		{ id: "welcome-title", kind: "text", name: "Title", x: 32, y: 470, w: 326, h: 80, text: "Small steps,\nevery day", fills: tok("welcome-title", "color/ink"), font: font(32, 700, "left", 1.2) },
+		{ id: "welcome-body", kind: "text", name: "Body", x: 32, y: 562, w: 326, h: 44, text: "Pick three habits. We'll keep count while your streaks grow.", fills: tok("welcome-body", "color/muted"), font: font(15, 400, "left", 1.45) },
+		{ id: "welcome-dots", kind: "text", name: "Pager", x: 32, y: 660, w: 326, h: 20, text: "● ○ ○", fills: tok("welcome-dots", "color/accent"), font: font(12, 400, "center") },
+	]),
+	...instanceOf(buttonId("primary", "lg"), "welcome-cta", 32, 724, "welcome", { Label: "Get started" }, 326),
+]
+
+const empty: ReadonlyArray<Shape> = [
+	...inFrame({ id: "empty", kind: "frame", name: "Empty state — no habits yet", x: 1410, y: 0, w: 390, h: 844, fills: tok("empty", "color/surface"), clip: true }, [
+		{ id: "empty-title", kind: "text", name: "Today", x: 24, y: 86, w: 240, h: 40, text: "Today", fills: tok("empty-title", "color/ink"), font: font(32, 700, "left", 1.2) },
+		{ id: "empty-icon", kind: "ellipse", name: "Icon", x: 171, y: 330, w: 48, h: 48, fills: tok("empty-icon", "color/accent") },
+		{ id: "empty-head", kind: "text", name: "Heading", x: 48, y: 398, w: 294, h: 26, text: "No habits yet", fills: tok("empty-head", "color/ink"), font: font(20, 600, "center") },
+		{ id: "empty-body", kind: "text", name: "Body", x: 48, y: 430, w: 294, h: 44, text: "Start with one small thing you want to do every day.", fills: tok("empty-body", "color/muted"), font: font(15, 400, "center", 1.45) },
+	]),
+	...instanceOf(buttonId("primary", "md"), "empty-cta", 1410 + 115, 500, "empty", { Label: "Add a habit" }, 160),
+]
+
+const flows: ReadonlyArray<Shape> = [...welcome, ...homeScreen("home", 470, "Home — light", false), ...homeScreen("home-dark", 940, "Home — dark", true), ...empty]
+
+const pages: ReadonlyArray<DesignPage> = [
+	{ id: "cover", name: "Cover", shapes: cover },
+	{ id: "flows", name: "Flows", shapes: flows },
+	{ id: "components", name: "Components", shapes: componentsPage },
+]
+
+// --- people, comments, versions ---------------------------------------------------------------------
+
+export const collaborators: ReadonlyArray<Collaborator> = [
+	{ id: "priya", name: "Priya Raman", kind: "person", color: "#E5484D" },
+	{ id: "tom", name: "Tom Okafor", kind: "person", color: "#30A46C" },
+	{ id: "leah", name: "Leah Brandt", kind: "person", color: "#8E4EC6" },
+]
+export const me: Collaborator = { id: "alex", name: "Alex Kim", kind: "person", color: "#0090FF" }
+
+const minutesAgo = (n: number) => new Date(Date.parse(sampleNow) - n * 60_000).toISOString()
+const person = (c: Collaborator) => ({ id: c.id, name: c.name, kind: c.kind })
+
+const threads: ReadonlyArray<PinnedThread> = [
+	{ id: "t-gap", page: "flows", x: 860, y: 300, shape: "home-list", comments: [
+		{ id: "c1", actor: person(collaborators[0]!), body: "Can we tighten the gap to 12?", at: minutesAgo(48) },
+		{ id: "c2", actor: person(collaborators[1]!), body: "12 felt cramped on the small phone. Trying 14.", at: minutesAgo(31) },
+	] },
+	{ id: "t-copy", page: "flows", x: 300, y: 480, shape: "welcome-title", comments: [
+		{ id: "c3", actor: person(collaborators[1]!), body: "Copy approved ✓", at: minutesAgo(140) },
+	] },
+	{ id: "t-icon", page: "flows", x: 1640, y: 340, shape: "empty-icon", comments: [
+		{ id: "c4", actor: person(collaborators[2]!), body: "@dev this icon is 20px, not 24", at: minutesAgo(25) },
+	] },
+]
+
+const versions: ReadonlyArray<FileVersion> = [
+	{ id: "v-now", name: null, author: me.name, at: minutesAgo(2) },
+	{ id: "v-auto-3", name: null, author: collaborators[1]!.name, at: minutesAgo(31) },
+	{ id: "v-auto-2", name: null, author: collaborators[0]!.name, at: minutesAgo(52) },
+	{ id: "v-handoff", name: "Handoff — sprint 14", note: "Home and onboarding ready for build.", author: collaborators[0]!.name, at: minutesAgo(60 * 26) },
+	{ id: "v-auto-1", name: null, author: collaborators[2]!.name, at: minutesAgo(60 * 50) },
+	{ id: "v-crit", name: "Before crit", author: me.name, at: minutesAgo(60 * 76) },
+]
+
+/** "Before crit": the home list still spaced at 24. */
+const beforeCrit: ReadonlyArray<DesignPage> = pages.map((p) => p.id !== "flows" ? p : {
+	...p,
+	shapes: p.shapes.map((s) => (s.id === "home-list" || s.id === "home-dark-list") && s.layout !== undefined ? { ...s, layout: { ...s.layout, gap: 24 } } : s),
+})
+
+export const seedFile: DesignFile = {
+	id: "habit-app",
+	name: "Habit app — v2",
+	project: "Mobile",
+	pages,
+	colors: colorTokens,
+	numbers: numberTokens,
+	text: textTokens,
+	wires: [
+		{ id: "w1", from: "welcome-cta", to: "home", label: "On tap → Smart animate" },
+		{ id: "w2", from: "empty-cta", to: "welcome", label: "On tap → Instant" },
+	],
+	threads,
+	versions,
+	snapshots: { "v-handoff": pages, "v-crit": beforeCrit },
+	collaborators,
+	me,
+}

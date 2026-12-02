@@ -577,9 +577,12 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 		return { model: next, events: [change([patch([{ id: shape.id, patch: { text, ...grow } }])])] }
 	}
 	const startEditing = (id: string): Result => {
-		const shape = index.byId.get(id)
+		const found = index.byId.get(id)
+		// a box with one label edits the label: flowchart shapes are a shape and its text
+		const label = found !== undefined && found.kind !== "text" && found.kind !== "sticky" ? (index.children.get(id) ?? []).filter((c) => c.kind === "text") : []
+		const shape = label.length === 1 ? label[0] : found
 		if (shape === undefined || !edit || (shape.kind !== "text" && shape.kind !== "sticky")) return none
-		return { model: { ...m, editing: id, draft: shape.text ?? "", gesture: idle }, events: [select([id])], focusDraft: true }
+		return { model: { ...m, editing: shape.id, draft: shape.text ?? "", gesture: idle }, events: [select([id])], focusDraft: true }
 	}
 	const fit = (target: string): Camera | null => {
 		const bounds = target === "all"
@@ -667,7 +670,8 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 			const pick = message.label && message.target !== null ? message.target : pickTarget(index, message.target, m.scope, deep)
 			if (message.clicks >= 2 && pick !== null) {
 				const shape = index.byId.get(pick)!
-				if (shape.kind === "text" || shape.kind === "sticky") return startEditing(pick)
+				const labels = (index.children.get(pick) ?? []).filter((c) => c.kind === "text")
+				if (shape.kind === "text" || shape.kind === "sticky" || (!isContainer(shape) && labels.length === 1)) return startEditing(pick)
 				if (isContainer(shape) && props.selection.includes(pick)) {
 					const inner = pickTarget(index, message.target, pick, false)
 					return out({ ...pre, scope: pick }, inner === null ? [] : [select([inner])])
@@ -930,7 +934,7 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 				if (ids.length === 1) {
 					const s = index.byId.get(ids[0]!)
 					if (s === undefined) return none
-					if (s.kind === "text" || s.kind === "sticky") return startEditing(s.id)
+					if (s.kind === "text" || s.kind === "sticky" || (!isContainer(s) && (index.children.get(s.id) ?? []).filter((c) => c.kind === "text").length === 1)) return startEditing(s.id)
 					const kids = (index.children.get(s.id) ?? []).filter((c) => !isHidden(index, c)).map((c) => c.id)
 					return kids.length === 0 ? none : { model: { ...m, scope: s.id }, events: [select(kids)] }
 				}

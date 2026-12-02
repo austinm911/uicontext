@@ -206,11 +206,12 @@ export const IconButton = <M>(h: Html.H<M>, options: { readonly label: string; r
 /** One group of the properties panel: a title, actions beside it, and its controls. */
 export const InspectorSection = <M, C extends View.Children<M>, A extends View.Children<M> = never>(h: Html.H<M>, options: {
 	readonly title: string
-	readonly actions?: A
+	readonly key?: string
+	readonly actions?: A | undefined
 	readonly children: C
 	readonly style?: Style
 }) =>
-	h.section.attrs({ "aria-label": options.title, ...sx(styles.section, options.style) }).children(
+	h.section.key(options.key ?? options.title).attrs({ "aria-label": options.title, ...sx(styles.section, options.style) }).children(
 		h.div.attrs(sx(styles.head)).children(
 			h.h3.attrs(sx(styles.title)).children(options.title),
 			options.actions !== undefined && h.div.attrs(sx(styles.actions)).children(options.actions),
