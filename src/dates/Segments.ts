@@ -94,8 +94,8 @@ export interface TypeResult {
  */
 export const type = (draft: Draft, kind: SegmentKind, buffer: string, digit: string, options: { readonly hour12: boolean }): TypeResult => {
 	if (kind === "period" || !/^\d$/u.test(digit)) return { draft, buffer, advance: false }
-	// a day typed before its month can be up to 31
-	const max = kind === "day" ? 31 : bounds(kind, draft, options.hour12).max
+	// a day typed before its month can be up to 31, and a 12-hour clock's hour up to 23 (read as PM)
+	const max = kind === "day" ? 31 : kind === "hour" && options.hour12 ? 23 : bounds(kind, draft, options.hour12).max
 	let next = buffer.length >= width(kind) ? digit : buffer + digit
 	let n = Number(next)
 	if (kind === "hour" && options.hour12 && next.length === 2 && n > 12 && n <= 23) {

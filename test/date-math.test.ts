@@ -286,8 +286,12 @@ describe("segments", () => {
 	})
 
 	it("reads 13 to 23 as afternoon on a 12-hour clock", () => {
+		// "2" may be the start of 20–23
 		let r = type(emptyDraft, "hour", "", "2", { hour12: true })
-		expect(r.advance).toBe(true)
+		expect(r.advance).toBe(false)
+		r = type(r.draft, "hour", r.buffer, "1", { hour12: true })
+		expect(r).toMatchObject({ advance: true, draft: { hour: 9, period: 1 } })
+		expect(type(emptyDraft, "hour", "", "3", { hour12: true }).advance).toBe(true)
 		r = type(emptyDraft, "hour", "", "1", { hour12: true })
 		r = type(r.draft, "hour", r.buffer, "9", { hour12: true })
 		expect(r.draft).toMatchObject({ hour: 7, period: 1 })
