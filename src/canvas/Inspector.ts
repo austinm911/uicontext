@@ -110,7 +110,7 @@ const styles = stylex.create({
 	sizing: { display: "grid", gridTemplateColumns: "16px minmax(0, 1fr)", alignItems: "center", gap: space.sm },
 	axis: { color: color.faint, fontSize: font.xs, fontWeight: 500 },
 	paints: { display: "grid", gap: space.xs },
-	paint: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) 56px auto auto", alignItems: "center", gap: space.xs },
+	paint: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) 72px auto auto", alignItems: "center", gap: space.xs },
 	paintHidden: { opacity: 0.5 },
 	chipButton: {
 		display: "flex",
