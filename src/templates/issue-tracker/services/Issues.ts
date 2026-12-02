@@ -1,7 +1,7 @@
 import { Clock, Context, Effect, Layer, Ref } from "effect"
 import type { Item, SavedView, Value } from "../../../domain/Record.ts"
 import type { ActivityEntry, ActivityValue } from "../../../kit/Activity.ts"
-import type { Block } from "../../../kit/Blocks.ts"
+import { type Block, fromMarkdown } from "../../../kit/Blocks.ts"
 import type { Comment, CommentThread } from "../../../kit/Comments.ts"
 import { roundTrip, sampleTime } from "../../shared/sample.ts"
 import {
@@ -73,12 +73,17 @@ export class Issues extends Context.Service<Issues, {
 					activity: (yield* Ref.get(activity))[id] ?? [],
 				}
 			})),
-			create: ({ title, values }) => roundTrip(Effect.gen(function* () {
+			create: ({ title, values, description }) => roundTrip(Effect.gen(function* () {
 				const trimmed = title.trim()
 				if (trimmed === "") return yield* new IssueRefused({ reason: "An issue needs a title." })
 				const id = String(yield* Ref.getAndUpdate(next, (n) => n + 1))
 				const issue: Item = { id, prefix: `ENG-${id}`, title: trimmed, values: { status: "planned", priority: "normal", assignee: null, ...values } }
 				yield* Ref.update(issues, (all) => [issue, ...all])
+				if (description !== undefined && description.trim() !== "") {
+					let n = 0
+					const blocks = fromMarkdown(description.trim(), () => `eng-${id}-b${n++}`)
+					yield* Ref.update(descriptions, (all) => ({ ...all, [id]: blocks }))
+				}
 				yield* record(id, { action: "created the issue" })
 				return issue
 			})),

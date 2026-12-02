@@ -6,6 +6,7 @@ import * as Agent from "../../agent/Agent.ts"
 import { filterItems } from "../../kit/Filter.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
+import { Toaster } from "../../Toast.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -92,7 +93,13 @@ export const IssueTrackerNoDeps = Html.component({
 		const first = views[0]?.id
 		const current = route._tag === "Issues" ? first : route._tag === "View" ? route.params.view : undefined
 		const loaded = AsyncResult.isSuccess(h.queries.issues)
-		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(TemplateFrame(h, {
+		// toasts the pages post about the whole app, such as a new issue with a way to open it
+		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(Toaster(h, {
+			style: frame.root,
+			action: (toast) => toast.id.startsWith("created:")
+				? { label: "Open", message: IssueTrackerMessage.RequestedOpenIssue({ id: toast.id.slice("created:".length) }) }
+				: undefined,
+			children: [TemplateFrame(h, {
 			app: { name: "Northstar", mark: "N", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) },
 			agentId: "issue-tracker-shell",
 			account: h.props.account ?? { name: me.name, meta: me.meta },
@@ -118,6 +125,7 @@ export const IssueTrackerNoDeps = Html.component({
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Go to issues")],
 				})),
 			}),
+		})],
 		}))
 	},
 })

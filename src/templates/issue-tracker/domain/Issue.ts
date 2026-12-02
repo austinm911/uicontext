@@ -28,8 +28,8 @@ export type IssueDetail = typeof IssueDetail.Type
 export const NewComment = Schema.Struct({ issue: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String })
 export type NewComment = typeof NewComment.Type
 
-/** What a new issue starts with. */
-export const NewIssue = Schema.Struct({ title: Schema.String, values: Schema.Record(Schema.String, Value) })
+/** What a new issue starts with: a title, its fields, and a description in Markdown. */
+export const NewIssue = Schema.Struct({ title: Schema.String, values: Schema.Record(Schema.String, Value), description: Schema.optional(Schema.String) })
 export type NewIssue = typeof NewIssue.Type
 
 /** One field change on one issue. */

@@ -139,6 +139,8 @@ export const ListProps = Schema.Struct({
 	rowHeight: Schema.optional(Schema.Number),
 	/** for Intl formatting and sorting; the browser's language by default */
 	locale: Schema.optional(Schema.String),
+	/** records the app just added, tinted until it takes them off the list */
+	fresh: Schema.optional(Schema.Array(Schema.String)),
 })
 export type ListProps = typeof ListProps.Type
 
@@ -529,6 +531,8 @@ const styles = stylex.create({
 	},
 	rowSelected: { backgroundColor: { default: color.selected, ":hover": color.selected } },
 	rowPeeked: { boxShadow: `inset 2px 0 0 ${color.accent}` },
+	// a row the app just added: tinted, then fading back as `fresh` lets go of it
+	rowFresh: { backgroundColor: { default: `color-mix(in srgb, ${color.accent} 12%, transparent)`, ":hover": color.hover }, transitionDuration: "0ms" },
 	rowAttention: {
 		backgroundColor: { default: `color-mix(in srgb, ${color.warning} 4%, transparent)`, ":hover": color.hover },
 	},
@@ -1584,6 +1588,7 @@ export const List = Html.component({
 									isSelected && styles.rowSelected,
 									item.attention === true && !isSelected && styles.rowAttention,
 									model.peek === item.id && styles.rowPeeked,
+									props.fresh?.includes(item.id) === true && !isSelected && styles.rowFresh,
 									model.dragging === item.id && styles.rowDragging,
 								),
 							})
