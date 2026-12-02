@@ -479,8 +479,6 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 1,
 	},
-	row: {},
-	rowHover: { opacity: { default: null, ":hover": 1 } },
 	markers: { display: "inline-flex", gap: space.xs, marginInlineStart: space.sm, verticalAlign: "top" },
 	marker: {
 		display: "inline-flex",
@@ -525,7 +523,8 @@ const addVisible = stylex.create({
 			":focus-visible": 1,
 			[stylex.when.ancestor(":hover")]: 1,
 			[stylex.when.ancestor(":focus-within")]: 1,
-			[coarse]: 0.7,
+			// on touch, a faint mark on every line, clear enough to find without hiding the line's sign
+			[coarse]: 0.3,
 		},
 	},
 })
@@ -705,6 +704,13 @@ export const DiffEvents = UiSchema.TaggedEnum({
 	/** a line's comment marker was clicked: show its thread */
 	OpenedComment: { id: Schema.String, comment: Schema.String },
 })
+
+/** A thread opened under a line takes focus, so the person types the comment at once. */
+const FocusThread = Mount.make("Diff.FocusThread", { args: {} }, (node: HTMLElement) =>
+	Effect.sync(() => {
+		requestAnimationFrame(() => node.querySelector<HTMLElement>("textarea, input, [contenteditable=true]")?.focus())
+	}).pipe(Effect.as(Component.noop)),
+)
 
 /** Lines drawn at first, and added by each "Show more". */
 export const DIFF_PAGE = 500
@@ -1045,7 +1051,7 @@ export const Diff = Html.component({
 				.attrs({
 					type: "button",
 					tabindex: current ? "0" : "-1",
-					"aria-label": `Comment on ${ref.side === "before" ? "removed " : ""}line ${ref.line}`,
+					"aria-label": `Comment on line ${ref.line}${ref.side === "before" ? " of the old version" : ""}`,
 					title: "Comment on this line",
 					...sx(styles.addComment, addVisible.on),
 				})
@@ -1083,7 +1089,9 @@ export const Diff = Html.component({
 		const threadRow = (keys: ReadonlyArray<string>, key: string, cols: number) =>
 			opened !== null &&
 			keys.includes(opened) &&
-			h.tr.key(`thread:${key}`).children(h.td.attrs({ colspan: String(cols), ...sx(styles.threadCell) }).children(h.slots.thread))
+			h.tr
+				.key(`thread:${key}`)
+				.children(h.td.attrs({ colspan: String(cols), ...sx(styles.threadCell) }).onMount(FocusThread({})).children(h.slots.thread))
 
 		const unifiedRow = (line: DiffLine, dim: boolean, key: string) => {
 			const ref = unifiedRef(line)
@@ -1373,9 +1381,9 @@ export const ChangedFilesEvents = UiSchema.TaggedEnum({
 const treeNarrow = "@container files (max-width: 760px)"
 
 const fileStyles = stylex.create({
-	frame: {
-		containerName: "files",
-		containerType: "inline-size",
+	// the container; its query can't style the container itself, so the grid is the element inside
+	frame: { containerName: "files", containerType: "inline-size", minWidth: 0 },
+	grid: {
 		display: "grid",
 		gridTemplateColumns: { default: "minmax(200px, 240px) minmax(0, 1fr)", [treeNarrow]: "minmax(0, 1fr)" },
 		alignItems: "start",
@@ -1383,7 +1391,8 @@ const fileStyles = stylex.create({
 		minWidth: 0,
 	},
 	bar: {
-		gridColumn: "1 / -1",
+		gridColumnStart: 1,
+		gridColumnEnd: -1,
 		display: "flex",
 		alignItems: "center",
 		flexWrap: "wrap",
@@ -1462,9 +1471,9 @@ const fileStyles = stylex.create({
 	stat: { flexShrink: 0, fontVariantNumeric: "tabular-nums" },
 	files: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0 },
 	anchor: { scrollMarginTop: space.xl, outline: "none", minWidth: 0 },
-	from: { margin: 0, paddingInline: space.lg, paddingBlock: space.xs, fontSize: font.xs, color: color.faint, fontFamily: font.mono },
 	segmented: {
-		display: "inline-flex",
+		// too narrow for side by side: every file shows one column, so there is nothing to choose
+		display: { default: "inline-flex", "@container files (max-width: 640px)": "none" },
 		marginInlineStart: "auto",
 		padding: 2,
 		borderRadius: radius.md,
@@ -1624,7 +1633,7 @@ export const ChangedFiles = Html.component({
 			...node.files.map(fileRow),
 		]
 		const navId = `files-${p.id.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}-tree`
-		return h.div.attrs({ role: "region", "aria-label": p.label ?? "Changed files", ...sx(fileStyles.frame) }).children(
+		return h.div.attrs({ role: "region", "aria-label": p.label ?? "Changed files", ...sx(fileStyles.frame) }).children(h.div.attrs(sx(fileStyles.grid)).children(
 			h.div.attrs(sx(fileStyles.bar)).children(
 				h.h2.attrs(sx(fileStyles.barTitle)).children(plural(p.files.length, "file"), " changed"),
 				h.span.attrs(sx(styles.counts)).children(
@@ -1685,6 +1694,6 @@ export const ChangedFiles = Html.component({
 								)
 						}),
 					),
-		)
+		))
 	},
 })

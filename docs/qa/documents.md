@@ -122,3 +122,22 @@ fallbacks, but every chip shares one anchor name and `anchor-scope` isn't availa
 | 390px: table with four columns, long code line, long URL | table and code scroll inside their boxes; URLs wrap anywhere | (saved work) tables in a scroller, `overflowWrap: anywhere` |
 | Raw HTML, `javascript:` links in pasted text | shown as text; nothing runs | — |
 | Images, lists, quotes, headings in dark theme | readable | — |
+
+## Diff (`src/kit/Diff.ts`)
+
+The saved work added a file tree with comment counts, line comments (a `+` per line, a roving
+cursor moved with arrow keys, markers with counts, a `thread` slot), paging for long files and a
+collapsed "Load the diff" for huge ones, split and unified per file, and word-level changes.
+
+| Interaction | Result before | Fix |
+| --- | --- | --- |
+| Three files at 760px (tree folded behind "Show files") | **every file squeezed into a 240px column**: the container query was on the container itself, so the grid never changed | the container and the grid are two elements (`fileStyles.frame`, `fileStyles.grid`) |
+| Split at 1200px: word changes, `<del>`/`<ins>`, filler on the side without a line | correct | — |
+| ↓ 20 more, ↑ 20 more, Show all unchanged lines | opens context; focus stays on the next "Show" button | — |
+| Click a file in the tree | scrolls to it and focuses its card | — |
+| Tab to a line's `+`, ArrowDown ×2, Enter | a comment box opens under the line, **focus stayed on the `+`** | the thread row takes focus as it appears (`FocusThread`) |
+| `+` names | "Comment on removed line 2" on an unchanged line | "Comment on line 2", or "… of the old version" for the left side |
+| Click a comment marker (2) | opens that thread, focus in its reply box | — |
+| 390px | Split still pressed while every file showed one column; a solid blue `+` on every line hid the `-`/`+` signs | the layout switch hides when the files are too narrow for side by side; touch `+` marks are faint (0.3) |
+| 4,800-line file; 900-line file | the first is collapsed behind "Load the diff"; the second shows 500 lines then "Show 400 more" (292 ms) | — |
+| Dark theme, 390px split example | readable tints | — |
