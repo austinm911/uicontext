@@ -169,3 +169,14 @@ Tests: `test/browser/app-shell.browser.ts` (“moves focus to the button that br
 | Drag Meeting notes onto the middle of Engineering | Nested under Engineering, at level 3 | — |
 | Shift+F10 on a page, ↓, Enter | Actions menu opens on Rename, Move to trash runs, focus back on the row | — |
 | Five levels deep in 260px | Every label fits; indentation stops growing after level 5, so deeper pages stay readable and `aria-level` still says the depth | — |
+
+## account-menu
+
+| Tried | Result | Fix |
+| --- | --- | --- |
+| Gallery: pick “Acme Labs” | Only a note; both workspaces showed the same “A” mark, so they looked alike | `account-menu/` folder: the demo really switches (trigger, check and status update), with distinct marks |
+| Telling similar workspaces apart | Name only | `detail` on a workspace: a quiet line under its name (“Team plan · 12 members”). `src/kit/AccountMenu.ts` |
+| Many workspaces | The menu grew past the screen | The menu scrolls inside `--available-height` |
+| ↓↓ Enter on Halcyon Health | Switched; trigger reads “Halcyon Health, account menu”; focus back on it | — |
+| 390px | Menu flips above the trigger and fits | Rows and trigger 40px on coarse pointers |
+| No workspace (a personal assistant) | Button shows the person; no Workspaces group | Example `person-only.ts` |
