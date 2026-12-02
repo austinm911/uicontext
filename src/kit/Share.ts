@@ -505,7 +505,7 @@ const styles = stylex.create({
 	footer: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	invite: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: space.xs },
 	inviteRow: { display: "flex", alignItems: "center", gap: space.sm, alignSelf: "stretch" },
-	inviteInput: { flexGrow: 1, minWidth: 0, height: 32, fontFamily: font.mono, fontSize: font.sm },
+	inviteInput: { flexGrow: 1, minWidth: 0, height: 32, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.sm },
 	spacer: { flexGrow: 1 },
 	copied: { color: color.success, fontSize: font.sm },
 })

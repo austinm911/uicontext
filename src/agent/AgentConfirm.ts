@@ -241,7 +241,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 	},
 	name: { color: color.muted },
-	value: { margin: 0, color: color.fg, fontFamily: font.mono, overflowWrap: "anywhere" },
+	value: { margin: 0, color: color.fg, fontFamily: font.mono, fontVariantLigatures: "none", overflowWrap: "anywhere" },
 	fullValue: { margin: 0, maxBlockSize: "12rem", overflow: "auto", whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	more: { margin: 0, fontSize: font.sm, color: color.faint },
 	remember: { display: "flex", alignItems: "flex-start", gap: space.sm, fontSize: font.sm, color: color.muted },

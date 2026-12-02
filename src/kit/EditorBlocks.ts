@@ -148,6 +148,7 @@ export const blockStyles = stylex.create({
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		fontFamily: font.mono,
+		fontVariantLigatures: "none",
 		fontSize: "0.85em",
 		lineHeight: 1.6,
 		tabSize: 2,
@@ -159,6 +160,7 @@ export const blockStyles = stylex.create({
 		top: space.md,
 		insetInlineStart: space.xl,
 		fontFamily: font.mono,
+		fontVariantLigatures: "none",
 		fontSize: font.xs,
 		color: color.faint,
 		userSelect: "none",
@@ -224,6 +226,7 @@ export const blockStyles = stylex.create({
 	strike: { textDecorationLine: "line-through" },
 	inlineCode: {
 		fontFamily: font.mono,
+		fontVariantLigatures: "none",
 		fontSize: "0.85em",
 		paddingInline: "0.3em",
 		paddingBlock: "0.1em",

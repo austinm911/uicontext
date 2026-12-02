@@ -139,7 +139,7 @@ const styles = stylex.create({
 	lockSaved: { color: color.success },
 	form: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0 },
 	inputRow: { display: "flex", alignItems: "stretch", gap: space.sm, minWidth: 0 },
-	input: { flexGrow: 1, minWidth: 0, fontFamily: font.mono, fontSize: font.sm },
+	input: { flexGrow: 1, minWidth: 0, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.sm },
 	textarea: {
 		height: "auto",
 		minHeight: 96,
@@ -220,7 +220,7 @@ const styles = stylex.create({
 		flexWrap: "wrap",
 		fontWeight: 500,
 	},
-	mono: { fontFamily: font.mono, fontSize: font.sm },
+	mono: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.sm },
 	kind: {
 		paddingInline: space.sm,
 		borderRadius: radius.full,

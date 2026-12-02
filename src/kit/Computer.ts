@@ -278,6 +278,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		fontFamily: font.mono,
+		fontVariantLigatures: "none",
 		fontSize: font.xs,
 		color: color.muted,
 	},

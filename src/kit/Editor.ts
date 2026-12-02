@@ -639,7 +639,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 	},
 	itemDescription: { fontSize: font.xs, color: color.faint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	hint: { flexShrink: 0, fontSize: font.xs, color: color.faint, fontFamily: font.mono },
+	hint: { flexShrink: 0, fontSize: font.xs, color: color.faint, fontFamily: font.mono, fontVariantLigatures: "none" },
 	empty: { paddingBlock: space.md, paddingInline: space.lg, fontSize: font.sm, color: color.faint },
 	toolbar: { display: "flex", alignItems: "center", gap: space.xxs, padding: space.xs, borderRadius: radius.lg },
 	tool: {
@@ -669,7 +669,7 @@ const styles = stylex.create({
 	i: { fontStyle: "italic" },
 	u: { textDecorationLine: "underline" },
 	s: { textDecorationLine: "line-through" },
-	mono: { fontFamily: font.mono, fontSize: font.sm },
+	mono: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.sm },
 	sep: { width: 1, alignSelf: "stretch", marginBlock: space.xs, marginInline: space.xxs, backgroundColor: color.line },
 	turn: {
 		height: 28,

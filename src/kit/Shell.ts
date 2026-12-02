@@ -21,7 +21,7 @@ import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 //   a <pre> with line numbers from CSS counters.
 
 const mono = stylex.create({
-	block: { fontFamily: font.mono, fontSize: font.sm, lineHeight: 1.55, tabSize: 4 },
+	block: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.sm, lineHeight: 1.55, tabSize: 4 },
 })
 
 // ---------------------------------------------------------------------------
@@ -285,7 +285,7 @@ const treeStyles = stylex.create({
 	},
 	chevronOpen: { rotate: "90deg" },
 	icon: { flexShrink: 0, width: 10, color: color.faint },
-	mark: { flexShrink: 0, width: 12, fontFamily: font.mono, fontSize: font.xs, fontWeight: 600, textAlign: "center" },
+	mark: { flexShrink: 0, width: 12, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.xs, fontWeight: 600, textAlign: "center" },
 	added: { color: color.success },
 	modified: { color: color.warning },
 	deleted: { color: color.danger },
@@ -497,6 +497,7 @@ const editorStyles = stylex.create({
 		minWidth: 0,
 		margin: 0,
 		fontFamily: font.mono,
+		fontVariantLigatures: "none",
 		fontSize: font.sm,
 		fontWeight: 500,
 		overflow: "hidden",

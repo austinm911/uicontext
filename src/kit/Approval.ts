@@ -101,7 +101,7 @@ const styles = stylex.create({
 	heading: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
 	title: { margin: 0, fontSize: font.base, lineHeight: 1.4, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
 	asker: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: 2, minWidth: 0, fontSize: font.sm, color: color.muted },
-	tool: { fontFamily: font.mono, fontSize: font.xs, color: color.faint, overflowWrap: "anywhere" },
+	tool: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.xs, color: color.faint, overflowWrap: "anywhere" },
 	// the arguments: labels and values side by side, no well around them
 	fields: {
 		display: "grid",
@@ -123,6 +123,7 @@ const styles = stylex.create({
 		borderRadius: radius.md,
 		backgroundColor: color.raised,
 		fontFamily: font.mono,
+		fontVariantLigatures: "none",
 		fontSize: font.xs,
 		lineHeight: 1.55,
 		whiteSpace: "pre-wrap",
