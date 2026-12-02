@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, UiSchema } from "@effect/ui"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -184,12 +184,16 @@ const checksSummary = (checks: ReadonlyArray<PullRequestCheck>) => {
 			: { tone: "success" as const, text: `${n.passed === 1 ? "1 check passed" : n.passed === 0 ? "No checks ran" : `All ${n.passed} checks passed`}${n.skipped > 0 ? `, ${n.skipped} skipped` : ""}` }
 }
 
+/** What the person did here: re-ran a check, so the checks stay open while it runs and after. */
+const PullRequestCardModel = Schema.Struct({ reran: Schema.Boolean })
+type PullRequestCardModel = typeof PullRequestCardModel.Type
+
 /** Agents read the pull request and ask for a review. */
 const PullRequestCardAgent = Agent.contract({
 	component: "PullRequestCard",
 	message: PullRequestCardMessage,
 	id: (props: PullRequestCardProps) => props.agentId ?? `pr:${props.id}`,
-	label: (_model: null, props: PullRequestCardProps) => `Pull request ${props.number ?? ""} ${props.title}`.replaceAll(/\s+/gu, " "),
+	label: (_model: PullRequestCardModel, props: PullRequestCardProps) => `Pull request ${props.number ?? ""} ${props.title}`.replaceAll(/\s+/gu, " "),
 	snapshot: {
 		schema: Schema.Struct({
 			title: Schema.String,
@@ -301,7 +305,17 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
 	},
 	// status, name, then what applies to it: a grid, so a Re-run never wraps under the status
-	check: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", columnGap: space.md, minHeight: 36, paddingInline: space.sm, paddingBlock: space.xxs },
+	check: {
+		display: "grid",
+		gridTemplateColumns: "auto minmax(0, 1fr) auto",
+		alignItems: "center",
+		columnGap: space.md,
+		minHeight: 36,
+		paddingInline: space.sm,
+		paddingBlock: space.xxs,
+		borderRadius: radius.sm,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
 	checkMeta: { display: "flex", alignItems: "center", gap: space.sm },
 	checkStatus: { flexShrink: 0, minInlineSize: 76 },
 	checkLink: {
@@ -370,6 +384,9 @@ const styles = stylex.create({
 	stateDraft: { color: color.muted },
 })
 
+/** A check's row: where focus goes after Re-run, since the button leaves as the check runs. */
+const CheckRow = Html.ref("PullRequest.check", "li")
+
 const stateWords: Record<PullRequestCardProps["state"], { readonly tone: Tone; readonly label: string }> = {
 	pending: { tone: "info", label: "Opening…" },
 	draft: { tone: "neutral", label: "Draft" },
@@ -402,19 +419,25 @@ const reviewWords = {
 export const PullRequestCard = Html.component({
 	name: "PullRequestCard",
 	props: PullRequestCardProps,
-	model: Schema.Null,
+	model: PullRequestCardModel,
 	message: PullRequestCardMessage,
 	events: PullRequestCardEvents,
 }).make({
-	init: () => null,
+	init: () => ({ reran: false }),
 	subscriptions: ($) => [PullRequestCardAgent($)],
 	update: {
 		ClickedReview: ($) => (canReview($.props) ? $.emit(PullRequestCardEvents.RequestedReview({ id: $.props.id })) : $.model),
 		ClickedMerge: ($) => (canMerge($.props) ? $.emit(PullRequestCardEvents.RequestedMerge({ id: $.props.id })) : $.model),
+		// the Re-run button goes once the check runs again, so focus moves to the check's row, which stays
+		// and says how the run is going
 		ClickedRerun: ($, { check }) =>
-			canRerun($.props, check) ? $.emit(PullRequestCardEvents.RequestedRerun({ id: $.props.id, check })) : $.model,
+			canRerun($.props, check)
+				? $.evolve({ reran: true })
+						.emit(PullRequestCardEvents.RequestedRerun({ id: $.props.id, check }))
+						.run(HtmlCommand.focus(CheckRow.at(check), () => Component.noop))
+				: $.model,
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const p = h.props
 		const state = stateWords[p.state]
 		const titleId = `pr-${p.id}-title`
@@ -489,13 +512,15 @@ export const PullRequestCard = Html.component({
 				),
 			summary !== undefined &&
 				// open by default while something failed: that's what the reader came for
-				h.details.attrs({ open: summary.tone === "danger" ? "" : undefined, ...sx(styles.checks) }).children(
+				// open while something failed, and after a re-run here, so the run's progress stays in view
+				h.details.attrs({ open: summary.tone === "danger" || model.reran ? "" : undefined, ...sx(styles.checks) }).children(
 					h.summary.attrs(sx(styles.summary)).children(StatusBadge(h, { tone: summary.tone, label: summary.text }), "Checks"),
 					h.ul.attrs(sx(styles.checkList)).children(
 						...checks.map((c) =>
 							h.li
 								.key(c.name)
-								.attrs(sx(styles.check))
+								.ref(CheckRow.at(c.name))
+								.attrs({ tabindex: "-1", ...sx(styles.check) })
 								.children(
 									// one width for every status, so the names line up
 									h.span.attrs(sx(styles.checkStatus)).children(StatusBadge(h, { tone: checkTone[c.status], label: checkWords[c.status] })),
