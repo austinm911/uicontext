@@ -24,7 +24,7 @@ const styles = stylex.create({
 	},
 	list: { backgroundColor: "var(--raised)", borderRadius: ".45rem", padding: ".125rem", gap: ".25rem" },
 	tab: {
-		minHeight: "1.875rem", paddingInline: ".55rem", fontSize: ".8125rem", fontWeight: 550, borderRadius: ".375rem",
+		minHeight: "1.875rem", paddingInline: ".55rem", fontSize: ".8125rem", fontWeight: 500, borderRadius: ".375rem",
 		color: { default: "var(--muted)", ":hover": "var(--ink)" },
 		backgroundColor: { default: "transparent", ":hover": "var(--hover)" },
 	},

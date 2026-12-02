@@ -8,9 +8,9 @@ import { starters } from "../../scripts/starters.ts"
 export const siteUrl = "https://uicontext.com"
 export const siteName = "UiContext"
 export const repository = "https://github.com/checkfu/uicontext"
-export const homeTitle = "UiContext — Components for Effect UI"
+export const homeTitle = "UiContext — Components for whole apps with Effect UI"
 export const siteDescription =
-	"Editable components and app starters for Effect UI and StyleX. Install each item’s source into your app with the shadcn CLI."
+	"Editable components and app templates for Effect UI and StyleX: data grids, boards, threads, approvals and run history that share one domain language. Install the source with the shadcn CLI."
 export const ogImage = { path: "/og.png", width: 1200, height: 630, alt: "UiContext — Components for Effect UI and StyleX" }
 
 export type Crumb = { readonly name: string; readonly path: string }
@@ -24,8 +24,7 @@ export type Page = {
 	readonly index: boolean
 }
 
-// The introduction at /docs is the home page’s content, so the Docs crumb links to "/".
-const docs: Crumb = { name: "Docs", path: "/" }
+const docs: Crumb = { name: "Docs", path: "/docs" }
 const componentsCrumb: Crumb = { name: "Components", path: "/docs/components" }
 const blocksCrumb: Crumb = { name: "Blocks", path: "/blocks" }
 
@@ -79,9 +78,15 @@ export const pageAt = (path: string): Page => {
 	switch (segments.join("/")) {
 		case "":
 			return { title: homeTitle, description: siteDescription, path: "/", crumbs: [], kind: "home", index: true }
-		// The introduction shows the home page's content, so it points search engines at "/".
 		case "docs":
-			return { title: "Introduction", description: siteDescription, path: "/", crumbs: [docs], kind: "doc", index: false }
+			return {
+				title: "Introduction",
+				description: "How UiContext works: install a component's source with the shadcn CLI, then build issue trackers, doc workspaces, workflow builders and agents from pieces that share one domain language.",
+				path: "/docs",
+				crumbs: [docs],
+				kind: "doc",
+				index: true,
+			}
 		case "docs/installation":
 			return {
 				title: "Installation",
@@ -103,7 +108,7 @@ export const pageAt = (path: string): Page => {
 		case "docs/components":
 			return {
 				title: "Effect UI components",
-				description: `Browse ${componentCount} editable Effect UI and StyleX components: forms, app shells, record views, editors and agent interfaces.`,
+				description: `Browse ${componentCount} editable Effect UI and StyleX components: primitives, overlays, record views, documents, conversation, agents and automation.`,
 				path: "/docs/components",
 				crumbs: [docs, componentsCrumb],
 				kind: "doc",
@@ -112,7 +117,7 @@ export const pageAt = (path: string): Page => {
 		case "blocks":
 			return {
 				title: "Effect UI blocks and app starters",
-				description: "Working Effect UI app starters and screens: issue tracker, automation builder, tables, coding agent workspace and personal assistant.",
+				description: "Working Effect UI app templates and screens: issue tracker, automation builder, tables, coding agent workspace and personal assistant.",
 				path: "/blocks",
 				crumbs: [blocksCrumb],
 				kind: "doc",
@@ -173,6 +178,7 @@ export const llmsTxt = () => {
 		"",
 		"## Docs",
 		"",
+		link("Introduction", "/docs", pageAt("/docs").description),
 		link("Installation", "/docs/installation", pageAt("/docs/installation").description),
 		link("Build AI interfaces", "/docs/ai-interfaces", pageAt("/docs/ai-interfaces").description),
 		link("Components", "/docs/components", pageAt("/docs/components").description),

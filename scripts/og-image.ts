@@ -3,23 +3,25 @@
 import { readFile, writeFile } from "node:fs/promises"
 import { chromium } from "playwright"
 
-const font = (await readFile(new URL("../www/public/fonts/instrument-sans.woff2", import.meta.url))).toString("base64")
+const font = (await readFile(new URL("../www/public/fonts/inter-latin.woff2", import.meta.url))).toString("base64")
+const mono = (await readFile(new URL("../www/public/fonts/jetbrains-mono-latin.woff2", import.meta.url))).toString("base64")
 const mark = (size: number, stroke: number) =>
 	`<svg width="${size}" height="${size}" viewBox="0 0 32 32"><path d="M8 16V8h8M24 16v8h-8" fill="none" stroke="#171717" stroke-width="${stroke}"/></svg>`
 const style = `<style>
-@font-face { font-family: "Instrument Sans"; src: url(data:font/woff2;base64,${font}) format("woff2"); font-weight: 400 700; }
+@font-face { font-family: "Inter Variable"; src: url(data:font/woff2;base64,${font}) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "JetBrains Mono Variable"; src: url(data:font/woff2;base64,${mono}) format("woff2"); font-weight: 100 800; }
 * { margin: 0; box-sizing: border-box; }
-body { font-family: "Instrument Sans", sans-serif; color: #171717; background: #fff; }
+body { font-family: "Inter Variable", sans-serif; color: #171717; background: #fff; }
 </style>`
 
 const card = `${style}
 <main style="width:1200px;height:630px;padding:72px 80px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid #e5e5e5">
-	<div style="display:flex;align-items:center;gap:14px;font-size:34px;font-weight:620">${mark(44, 2.5)}UiContext</div>
+	<div style="display:flex;align-items:center;gap:14px;font-size:34px;font-weight:600">${mark(44, 2.5)}UiContext</div>
 	<div>
-		<h1 style="font-size:76px;line-height:1.04;font-weight:640;letter-spacing:-0.02em;max-width:960px">Components for Effect&nbsp;UI and StyleX</h1>
+		<h1 style="font-size:76px;line-height:1.04;font-weight:600;letter-spacing:-0.035em;max-width:960px">Components for Effect&nbsp;UI and StyleX</h1>
 		<p style="margin-top:28px;font-size:30px;color:#616161;max-width:900px">Editable forms, app shells, record views, editors and agent interfaces, installed as source.</p>
 	</div>
-	<code style="align-self:flex-start;font:500 26px SFMono-Regular,Menlo,monospace;padding:16px 22px;background:#f7f7f7;border:1px solid #e5e5e5;border-radius:12px">npx shadcn add checkfu/uicontext/all</code>
+	<code style="align-self:flex-start;font:500 26px 'JetBrains Mono Variable',monospace;padding:16px 22px;background:#f7f7f7;border:1px solid #e5e5e5;border-radius:12px">npx shadcn add checkfu/uicontext/all</code>
 </main>`
 const icon = (size: number) => `${style}
 <main style="width:${size}px;height:${size}px;display:grid;place-items:center;background:#fff">${mark(size * 0.8, 2.5)}</main>`

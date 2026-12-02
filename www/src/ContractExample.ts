@@ -4,8 +4,10 @@ import composerSource from "../../verification/registry-consumer/cases/composer/
 import toolsSource from "../../verification/registry-consumer/cases/contracts/src/entry.ts?raw"
 import editorSource from "../../verification/registry-consumer/cases/contracts/src/notes.ts?raw"
 import tableSource from "../../verification/registry-consumer/cases/contracts/src/workflows.ts?raw"
+import { CodeLines } from "./Code.ts"
 import { sourceHref } from "./components.ts"
 import { contracts, type ContractSlug } from "./ComponentContracts.ts"
+import { highlight } from "./Highlight.ts"
 
 const source: Record<ContractSlug, string> = {
 	editor: editorSource,
@@ -26,9 +28,8 @@ export const ContractExample = Html.component({
 		const slug = h.props.slug
 		const { file, fixture } = contracts[slug]
 		return h.details.attr("class", "contract-example").children(
-			h.summary.children("View the executable example"),
-			h.pre.attrs({ class: "code-sample", tabindex: "0", "aria-label": "Example source" })
-				.children(h.code.attr("translate", "no").children(source[slug].trimEnd())),
+			h.summary.children("View a complete app example"),
+			CodeLines(h, { lines: highlight(source[slug].trimEnd()), lang: "ts", label: `${file}, a complete example` }),
 			h.a.attr("href", sourceHref(`verification/registry-consumer/cases/${fixture}/src/${file}`)).children(file + " on GitHub"),
 		)
 	},

@@ -11,6 +11,7 @@
     "registry:build": "bun run registry:check && shadcn build --output www/public/r",
     "registry:check": "bun scripts/registry.ts --check",
     "registry:generate": "bun scripts/registry.ts",
+    "api:generate": "bun scripts/api-reference.ts",
     "test": "vitest run",
     "test:browser": "vitest run -c vitest.browser.config.ts",
     "test:consumer": "bun scripts/verify-consumer.ts",

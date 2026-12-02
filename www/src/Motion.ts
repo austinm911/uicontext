@@ -1,0 +1,88 @@
+import { Mount } from "@effect/ui"
+import { Effect, Stream } from "effect"
+
+// DOM-only behavior the site's chrome needs and no Model holds: where a tab row's indicator sits and
+// which heading the reader is on. Each mount writes CSS variables and data attributes the view never
+// sets, so the renderer and the mount never fight over a value.
+
+const listen = (setup: () => () => void) =>
+	Stream.callback<never>(() => Effect.acquireRelease(Effect.sync(setup), (cleanup) => Effect.sync(cleanup)))
+
+/**
+ * Slides a tab row's indicator under its selected tab. The row is the mounted element; the tab is the
+ * child with `aria-selected="true"` or `aria-pressed="true"`. CSS draws the indicator from
+ * `--indicator-x` and `--indicator-width`, and animates only once `data-indicator="ready"`, so the
+ * first placement doesn't slide in from the left.
+ */
+export const TrackIndicator = Mount.makeStream("Site.TrackIndicator", {}, (node: HTMLElement) =>
+	listen(() => {
+		let frame = 0
+		const place = () => {
+			const active = node.querySelector<HTMLElement>(':scope > [aria-selected="true"], :scope > [aria-pressed="true"]')
+			if (active === null) {
+				node.removeAttribute("data-indicator")
+				return
+			}
+			node.style.setProperty("--indicator-x", `${active.offsetLeft}px`)
+			node.style.setProperty("--indicator-width", `${active.offsetWidth}px`)
+			if (!node.hasAttribute("data-indicator")) {
+				node.setAttribute("data-indicator", "placed")
+				frame = requestAnimationFrame(() => node.setAttribute("data-indicator", "ready"))
+			}
+		}
+		place()
+		const mutations = new MutationObserver(place)
+		mutations.observe(node, { subtree: true, attributes: true, attributeFilter: ["aria-selected", "aria-pressed"], childList: true })
+		const resize = new ResizeObserver(place)
+		resize.observe(node)
+		document.fonts?.ready.then(place, () => undefined)
+		return () => {
+			cancelAnimationFrame(frame)
+			mutations.disconnect()
+			resize.disconnect()
+		}
+	}),
+)
+
+/**
+ * Marks the table of contents link for the section the reader is in (`data-active`) and moves the
+ * rail beside it (`--rail-y`, `--rail-height`). The section is the last one whose heading has passed
+ * the top of the window; at the bottom of the page it's the last one.
+ */
+export const Scrollspy = Mount.makeStream("Site.Scrollspy", {}, (node: HTMLElement) =>
+	listen(() => {
+		let frame = 0
+		const update = () => {
+			frame = 0
+			const links = [...node.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')]
+			const targets = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))))
+			const offset = 120
+			let index = 0
+			targets.forEach((target, i) => {
+				if (target !== null && target.getBoundingClientRect().top <= offset) index = i
+			})
+			if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) index = links.length - 1
+			links.forEach((link, i) => link.toggleAttribute("data-active", i === index))
+			const active = links[index]
+			if (active !== undefined) {
+				node.style.setProperty("--rail-y", `${active.offsetTop}px`)
+				node.style.setProperty("--rail-height", `${active.offsetHeight}px`)
+				node.setAttribute("data-rail", "")
+			}
+		}
+		const schedule = () => {
+			if (frame === 0) frame = requestAnimationFrame(update)
+		}
+		update()
+		window.addEventListener("scroll", schedule, { passive: true })
+		window.addEventListener("resize", schedule)
+		const mutations = new MutationObserver(schedule)
+		mutations.observe(node, { childList: true, subtree: true })
+		return () => {
+			cancelAnimationFrame(frame)
+			window.removeEventListener("scroll", schedule)
+			window.removeEventListener("resize", schedule)
+			mutations.disconnect()
+		}
+	}),
+)

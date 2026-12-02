@@ -26,7 +26,7 @@ describe("site pages", () => {
 	})
 
 	it("keeps duplicates and previews out of the sitemap", () => {
-		expect(pageAt("/docs")).toMatchObject({ path: "/", index: false })
+		expect(pageAt("/docs")).toMatchObject({ path: "/docs", index: true })
 		expect(pageAt("/blocks/tables/preview")).toMatchObject({ path: "/blocks/tables", index: false })
 		expect(sitemapPaths()).not.toContain("/blocks/tables/preview")
 		expect(sitemapXml()).toContain("<loc>https://uicontext.com/docs/components/form-controls</loc>")
