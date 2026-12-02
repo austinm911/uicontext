@@ -71,9 +71,11 @@ export const ShareProps = Schema.Struct({
 	objectName: Schema.String,
 	/** "Share", "Share this agent"; `Share "<objectName>"` by default */
 	title: Schema.optional(Schema.String),
+	/** the roles that can be given, from least to most access: "Can view", "Can edit" */
 	roles: Schema.Array(RoleOption),
 	/** the most the person may grant, by value; roles above it are disabled */
 	maxRole: Schema.optional(Schema.String),
+	/** the people, groups and domains that have access now, each with a role */
 	entries: Schema.Array(ShareEntry),
 	/** who can be added; empty or left out hides the add row */
 	candidates: Schema.optional(Schema.Array(ShareCandidate)),
@@ -90,6 +92,7 @@ export const ShareProps = Schema.Struct({
 	),
 	/** what the person may do: "manage" changes sharing; without it everything is read-only with `readOnlyReason` */
 	can: Can(["manage"]),
+	/** why sharing can't be changed here, shown when `can` leaves out "manage" */
 	readOnlyReason: Schema.optional(Schema.String),
 	/** at least one entry must keep this role: { role: "owner", message: "A workspace needs at least one owner." } */
 	keepOne: Schema.optional(Schema.Struct({ role: Schema.String, message: Schema.String })),
@@ -122,6 +125,7 @@ export const ShareProps = Schema.Struct({
 	),
 	/** a native modal dialog (with `open`) or inline on the page */
 	layout: Schema.optional(Schema.Literals(["dialog", "inline"])),
+	/** whether the dialog is showing, with the `dialog` layout; closing it comes back as `RequestedClose` */
 	open: Schema.optional(Schema.Boolean),
 })
 export type ShareProps = typeof ShareProps.Type
@@ -156,12 +160,17 @@ export const ShareMessage = UiSchema.TaggedEnum({
 })
 
 export const ShareEvents = UiSchema.TaggedEnum({
+	/** give this person or group access with this role */
 	RequestedAdd: { id: Schema.String, role: Schema.String },
+	/** change the role of someone who already has access */
 	RequestedRole: { id: Schema.String, role: Schema.String },
+	/** take away this person's or group's access */
 	RequestedRemove: { id: Schema.String },
+	/** change who else can open it, to this general access option */
 	RequestedGeneral: { value: Schema.String },
 	/** make an invitation link; send it back as `invite.url` */
 	RequestedInviteLink: {},
+	/** the person closed the dialog */
 	RequestedClose: {},
 })
 
@@ -504,7 +513,10 @@ const styles = stylex.create({
 const kindMark = { group: "◎", domain: "@", link: "↗" } as const
 
 /** A role as a small pill: "Owner", "Can edit". */
-export const RoleBadge = <M>(h: Html.H<M>, options: { readonly label: string }) =>
+export const RoleBadge = <M>(h: Html.H<M>, options: {
+	/** the role's name: "Owner" */
+	readonly label: string
+}) =>
 	h.span.attrs(sx(styles.badge)).children(options.label)
 
 const KeepButton = Html.ref("Share.keep", "button")

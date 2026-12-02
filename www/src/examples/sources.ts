@@ -1,6 +1,7 @@
 // The text of every example file, for the Code tab. Vite inlines each file as a string, so the code a
 // page shows is the code its preview runs.
 import approval from "./approval.ts?raw"
+import blocks from "./blocks.ts?raw"
 import breadcrumbs from "./breadcrumbs.ts?raw"
 import pageTitle from "./page-title.ts?raw"
 import pageTree from "./page-tree.ts?raw"
@@ -34,6 +35,7 @@ import thread from "./thread.ts?raw"
 
 export const sources: Readonly<Record<string, string>> = {
 	approval,
+	blocks,
 	breadcrumbs,
 	"page-title": pageTitle,
 	"page-tree": pageTree,

@@ -1,11 +1,15 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Decision, Diff } from "../../../src/kit/Diff.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 
 // Code with per-hunk accept, the same change side by side, and a text change.
+
+// a diff takes the stage's whole width: side by side, two columns of code share it
+const styles = stylex.create({ wide: { inlineSize: "100%", maxWidth: 880 } })
 
 const before = `import { charge } from "./payments"
 
@@ -60,7 +64,7 @@ export const DiffSection = Html.component({
 			kit: "K-DIFF",
 			note: "Line diff with the changed words marked inside each line (<del> and <ins>). Hunks accept or reject one by one where the product allows; unchanged stretches fold.",
 			children: [
-				h.div.attrs(sx(gallery.column)).children(
+				h.div.attrs(sx(gallery.column, styles.wide)).children(
 					Diff(h, {
 						key: "unified",
 						props: {
@@ -79,7 +83,7 @@ export const DiffSection = Html.component({
 					}),
 					Diff(h, {
 						key: "split",
-						props: { id: "gallery-diff-split", title: "Side by side", before, after, layout: "split", context: 1 },
+						props: { id: "gallery-diff-split", title: "src/checkout.ts", before, after, layout: "split", context: 1 },
 						onEmit: { Decided: () => undefined, DecidedAll: () => undefined },
 					}),
 					Diff(h, {

@@ -56,6 +56,7 @@ export const PageTreeProps = Schema.Struct({
 	expanded: Schema.optional(Schema.Array(Schema.String)),
 	/** create, rename, move, delete; all by default */
 	can: Schema.optional(Can(["create", "rename", "move", "delete"])),
+	/** this tree's id for agents, unique on the page; `page-tree:<label>` by default */
 	agentId: Schema.optional(Schema.String),
 })
 export type PageTreeProps = typeof PageTreeProps.Type
@@ -282,13 +283,17 @@ export const PageTreeEvents = UiSchema.TaggedEnum({
 	RequestedOpen: { page: Schema.String },
 	/** a new page: inside `parent`, or at the top of `section` */
 	RequestedCreate: { parent: Schema.NullOr(Schema.String), section: PageSection },
+	/** give this page a new title */
 	RequestedRename: { page: Schema.String, title: Schema.String },
 	/** into `parent` (null: the top of `section`), before `before` (null: last); `movePage` applies it */
 	RequestedMove: { page: Schema.String, parent: Schema.NullOr(Schema.String), section: PageSection, before: Schema.NullOr(Schema.String) },
+	/** add the page to favorites, or take it out */
 	RequestedFavorite: { page: Schema.String, favorite: Schema.Boolean },
+	/** make a copy of this page beside it */
 	RequestedDuplicate: { page: Schema.String },
 	/** move it to the trash */
 	RequestedDelete: { page: Schema.String },
+	/** copy a link to this page */
 	RequestedCopyLink: { page: Schema.String },
 	/** opened: load its subpages if they aren't there yet */
 	Expanded: { page: Schema.String },

@@ -79,12 +79,6 @@ export const ActivitySection = Html.component({
 			kit: "K-ACTIVITY",
 			note: "An object's history. An agent's entry names the person it acted for and the way it came in. Changes by one actor a few minutes apart share one line of names. Use compact presentation and newest-first order for a revision list with one row per change. Restoring a version is destructive, so an agent must name the entry.",
 			children: [
-				h.div
-					.attrs(sx(gallery.row))
-					.children(
-						h.button.attrs({ type: "button" }).on("click", Message.ClickedAddChange()).children("Add a change"),
-						model.said !== "" && h.span.attrs(sx(gallery.note)).children(model.said),
-					),
 				h.div.attrs(sx(gallery.column)).children(
 					Activity(h, {
 						props: {
@@ -96,6 +90,12 @@ export const ActivitySection = Html.component({
 						onEmit: { RequestedRestore: ({ entry }) => Message.RequestedRestoreSection({ entry }) },
 					}),
 				),
+				h.div
+					.attrs(sx(gallery.row))
+					.children(
+						h.button.attrs({ type: "button" }).on("click", Message.ClickedAddChange()).children("Add a change"),
+						model.said !== "" && h.span.attrs(sx(gallery.note)).children(model.said),
+					),
 			],
 		}),
 })

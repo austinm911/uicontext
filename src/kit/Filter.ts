@@ -42,6 +42,13 @@ import {
 } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
+/** "48 records", or "12 of 48 records" while a filter hides some: a count says what it counts. */
+const formatCount = (count: { readonly shown: number; readonly total: number }, filtered: boolean, locale?: string) => {
+	const n = new Intl.NumberFormat(locale)
+	const noun = count.total === 1 ? "record" : "records"
+	return filtered ? `${n.format(count.shown)} of ${n.format(count.total)} ${noun}` : `${n.format(count.total)} ${noun}`
+}
+
 // K-FILTER: a filter bar and saved views. A filter is plain data (conditions on properties, all or
 // any), so the app can send it to its query or use `filterItems` on the client. The bar shows each
 // condition as a chip that opens its editor in a native popover; "Filter" adds one. Saved views
@@ -244,12 +251,15 @@ const sameFilter = (a: Filter, b: Filter) => JSON.stringify(a) === JSON.stringif
 export const FilterBarProps = Schema.Struct({
 	/** what the bar filters, for its accessible name: "Issues" */
 	label: Schema.String,
+	/** this bar's id for agents, unique on the page; `filter:<label>` by default */
 	agentId: Schema.optional(Schema.String),
 	/** the properties a person can filter on */
 	properties: Schema.Array(Property),
+	/** the conditions applied now; every change comes back as `ChangedFilter` */
 	filter: Filter,
 	/** the rest of the view this filter belongs to (layout, sort, grouping); a saved view keeps all of it */
 	current: Schema.optional(ViewInput),
+	/** the saved views the bar lists to switch between */
 	views: Schema.optional(Schema.Array(SavedView)),
 	/** the active view's id */
 	view: Schema.optional(Schema.NullOr(Schema.String)),
@@ -261,6 +271,7 @@ export const FilterBarProps = Schema.Struct({
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	/** how many items pass, of how many: "12 of 340" */
 	count: Schema.optional(Schema.Struct({ shown: Schema.Number, total: Schema.Number })),
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
 export type FilterBarProps = typeof FilterBarProps.Type
@@ -302,6 +313,7 @@ export type FilterBarMessage = typeof FilterBarMessage.Type
 export const FilterBarEvents = UiSchema.TaggedEnum({
 	/** the person changed the filter here; keep it as view state and pass it back as `filter` */
 	ChangedFilter: { filter: Filter },
+	/** show this saved view; pass its id back as `view` */
 	SelectedView: { view: Schema.String },
 	/** save `config` (the current view with this filter) to the view (null: a new view named `label`) */
 	RequestedSaveView: {
@@ -311,6 +323,7 @@ export const FilterBarEvents = UiSchema.TaggedEnum({
 		/** Present for a new view when the app supplies `outcome`. */
 		request: Schema.optional(Schema.String),
 	},
+	/** delete this saved view */
 	RequestedDeleteView: { view: Schema.String },
 })
 export type FilterBarEvents = typeof FilterBarEvents.Type
@@ -1011,9 +1024,7 @@ export const FilterBar = Html.component({
 					h.span
 						.attrs({ role: "status", ...sx(styles.count) })
 						.children(
-							filter.conditions.length === 0
-								? `${new Intl.NumberFormat(props.locale).format(props.count.total)}`
-								: `${new Intl.NumberFormat(props.locale).format(props.count.shown)} of ${new Intl.NumberFormat(props.locale).format(props.count.total)}`,
+							formatCount(props.count, filter.conditions.length > 0, props.locale),
 						),
 			),
 		)
@@ -1071,10 +1082,13 @@ export type ViewToolbarAction = typeof ViewToolbarAction.Type
 export const ViewToolbarProps = Schema.Struct({
 	/** what the view shows, for accessible names: "Deals" */
 	label: Schema.String,
+	/** this toolbar's id for agents, unique on the page; `view:<label>` by default */
 	agentId: Schema.optional(Schema.String),
+	/** the fields the view can filter, sort, group and show */
 	fields: Schema.Array(Property),
 	/** the view as shown now; every change comes back as `RequestedView` */
 	view: ViewInput,
+	/** the saved views the switcher lists */
 	views: Schema.optional(Schema.Array(SavedView)),
 	/** the saved view being shown, by id; null when the view is unsaved */
 	active: Schema.optional(Schema.NullOr(Schema.String)),
@@ -1086,6 +1100,7 @@ export const ViewToolbarProps = Schema.Struct({
 	locked: Schema.optional(Schema.String),
 	/** Pass null before saving, then return the outcome for each new view request. */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 	/** "editFields" offers New field and Edit field in the Fields menu */
 	can: Schema.optional(Can(["editFields"])),
@@ -1143,6 +1158,7 @@ export const ViewToolbarEvents = UiSchema.TaggedEnum({
 		/** Present for a new view when the app supplies `outcome`. */
 		request: Schema.optional(Schema.String),
 	},
+	/** delete this saved view */
 	RequestedDeleteView: { view: Schema.String },
 	/** open the field editor on this field, or on a new one (null) */
 	RequestedEditField: { key: Schema.NullOr(Schema.String) },
@@ -1426,10 +1442,6 @@ const bar = stylex.create({
 	saveAs: { display: "contents" },
 })
 
-const formatCount = (count: { readonly shown: number; readonly total: number }, filtered: boolean, locale?: string) => {
-	const n = new Intl.NumberFormat(locale)
-	return filtered ? `${n.format(count.shown)} of ${n.format(count.total)}` : n.format(count.total)
-}
 
 export const ViewToolbar = Html.component({
 	name: "ViewToolbar",

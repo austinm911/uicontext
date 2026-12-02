@@ -45,7 +45,9 @@ export type ActivityEntry = typeof ActivityEntry.Type
 export const ActivityProps = Schema.Struct({
 	/** the feed's accessible name: "Activity" */
 	label: Schema.String,
+	/** this feed's id for agents, unique on the page; `activity:<label>` by default */
 	agentId: Schema.optional(Schema.String),
+	/** what happened, each with its actor, verb, target and time */
 	entries: Schema.Array(ActivityEntry),
 	/** now, as an ISO timestamp, for "2 hours ago"; absolute dates when absent */
 	now: Schema.optional(Schema.String),
@@ -57,7 +59,9 @@ export const ActivityProps = Schema.Struct({
 	presentation: Schema.optional(Schema.Literals(["timeline", "compact"])),
 	/** why restoring isn't possible now: "A generation is in progress" */
 	restoreDisabled: Schema.optional(Schema.String),
+	/** shows placeholder rows while the entries load */
 	loading: Schema.optional(Schema.Boolean),
+	/** the locale dates and times are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 	/** the time zone times are shown in; the reader's when left out */
 	timeZone: Schema.optional(Schema.String),
@@ -73,7 +77,10 @@ export const ActivityMessage = UiSchema.TaggedEnum({
 })
 export type ActivityMessage = typeof ActivityMessage.Type
 
-export const ActivityEvents = UiSchema.TaggedEnum({ RequestedRestore: { entry: Schema.String } })
+export const ActivityEvents = UiSchema.TaggedEnum({
+	/** bring back the version this entry recorded */
+	RequestedRestore: { entry: Schema.String },
+})
 export type ActivityEvents = typeof ActivityEvents.Type
 
 const GROUP_MS = 5 * 60 * 1000

@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { Avatar } from "../Glyph.ts"
+import { Kbd } from "../Kbd.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Actor } from "../domain/Actor.ts"
@@ -43,8 +44,11 @@ export const CommentThread = Schema.Struct({
 export type CommentThread = typeof CommentThread.Type
 
 export const CommentsProps = Schema.Struct({
+	/** what the comments are on, for screen readers and agents: "Comments on ENG-12" */
 	label: Schema.String,
+	/** this list's id for agents, unique on the page; `comments:<label>` by default */
 	agentId: Schema.optional(Schema.String),
+	/** the threads to show, each with its comments in order */
 	threads: Schema.Array(CommentThread),
 	/** who can be mentioned: people and agents */
 	mentionables: Schema.optional(Schema.Array(Actor)),
@@ -56,10 +60,14 @@ export const CommentsProps = Schema.Struct({
 	newThread: Schema.optional(Schema.Boolean),
 	/** the app's answer to each RequestedPost, by its request id */
 	outcomes: Schema.optional(Schema.Array(Outcome)),
+	/** now, as an ISO timestamp, for "5 minutes ago"; absolute dates when absent */
 	now: Schema.optional(Schema.String),
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 	/** the time zone times are shown in; the reader's when left out */
 	timeZone: Schema.optional(Schema.String),
+	/** ⌘ on a Mac, Ctrl elsewhere, for the keycaps; true by default */
+	mac: Schema.optional(Schema.Boolean),
 })
 export type CommentsProps = typeof CommentsProps.Type
 
@@ -110,8 +118,11 @@ export const CommentsEvents = UiSchema.TaggedEnum({
 		body: Schema.String,
 		mentions: Schema.Array(Schema.String),
 	},
+	/** the person changed the text of their comment */
 	RequestedEdit: { comment: Schema.String, body: Schema.String },
+	/** the person deleted their comment */
 	RequestedDelete: { comment: Schema.String },
+	/** the person resolved the thread, or reopened it */
 	RequestedResolve: { thread: Schema.String, resolved: Schema.Boolean },
 	/** stop an agent's reply that is still streaming */
 	RequestedStop: { comment: Schema.String },
@@ -764,7 +775,7 @@ export const Comments = Html.component({
 							.children(
 								agents.length > 0
 									? `${agents.map((a) => a.name).join(" and ")} will start work when you post.`
-									: "Markdown · @ to mention · Mod+Enter to post",
+									: ["Markdown · @ to mention · ", Kbd(h, "Meta+Enter", { size: "sm", mac: props.mac ?? true }), " to post"],
 							),
 						h.button
 							.attrs({

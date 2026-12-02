@@ -33,6 +33,7 @@ export const InlineDatabaseProps = Schema.Struct({
 	block: Schema.String,
 	/** the collection's name */
 	title: Schema.String,
+	/** the saved views the switcher offers: an id, a name and a layout each */
 	views: Schema.Array(DatabaseView),
 	/** the view shown now, by id */
 	view: Schema.String,
@@ -61,9 +62,11 @@ const InlineDatabaseMessage = UiSchema.TaggedEnum({
 export const InlineDatabaseEvents = UiSchema.TaggedEnum({
 	/** show another saved view */
 	RequestedView: { block: Schema.String, view: Schema.String },
+	/** the person renamed the collection */
 	RequestedTitle: { block: Schema.String, title: Schema.String },
 	/** open the collection as a page of its own */
 	RequestedOpen: { block: Schema.String },
+	/** add a new record to the collection */
 	RequestedCreate: { block: Schema.String },
 })
 

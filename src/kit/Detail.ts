@@ -62,7 +62,9 @@ export type DetailBanner = typeof DetailBanner.Type
 export const DetailProps = Schema.Struct({
 	/** this pane's id for agents, unique on the page; `detail:<record id>` by default */
 	agentId: Schema.optional(Schema.String),
+	/** the record this page shows */
 	record: Item,
+	/** every field the record can have, with its kind and choices */
 	fields: Schema.Array(Property),
 	/** which fields the panel shows, in order; every field by default */
 	panel: Schema.optional(Schema.Array(Schema.String)),
@@ -70,17 +72,21 @@ export const DetailProps = Schema.Struct({
 	titleEditable: Schema.optional(Schema.Boolean),
 	/** what the trail above the title says: ["Engineering", "ENG-12"] */
 	trail: Schema.optional(Schema.Array(Schema.String)),
+	/** a line above the body, such as a duplicate notice, with an optional button */
 	banner: Schema.optional(Schema.NullOr(DetailBanner)),
 	/** buttons in the header: "Archive", "Delete" (consequential) */
 	actions: Schema.optional(Schema.Array(ItemAction)),
 	/** why nothing here can be edited: "This issue is in the trash" */
 	readOnly: Schema.optional(Schema.String),
+	/** shows placeholders while the record loads */
 	loading: Schema.optional(Schema.Boolean),
+	/** how the app settled each requested edit: pending, accepted, or refused with a reason */
 	outcomes: Schema.optional(Schema.Array(Outcome)),
 	/** a lock beside read-only properties; off by default (their reason is in the tooltip either way) */
 	showLocks: Schema.optional(Schema.Boolean),
 	/** the side panel's heading; "Properties" by default */
 	panelLabel: Schema.optional(Schema.String),
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
 export type DetailProps = typeof DetailProps.Type

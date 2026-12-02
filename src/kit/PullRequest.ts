@@ -25,14 +25,19 @@ export const PullRequestCheck = Schema.Struct({
 export type PullRequestCheck = typeof PullRequestCheck.Type
 
 export const PullRequestCardProps = Schema.Struct({
+	/** the pull request's id in the app, sent back with `RequestedReview` */
 	id: Schema.String,
+	/** the pull request's title */
 	title: Schema.String,
 	/** "#482" */
 	number: Schema.optional(Schema.String),
+	/** where the pull request opens on the code host */
 	href: Schema.optional(Schema.String),
 	/** "acme/web" */
 	repository: Schema.optional(Schema.String),
+	/** the branch with the changes: "fix/login-redirect" */
 	head: Schema.optional(Schema.String),
+	/** the branch it merges into: "main" */
 	base: Schema.optional(Schema.String),
 	/**
 	 * the pull request's lifecycle on the code host, not a run: pending (being opened), draft, open,
@@ -41,8 +46,11 @@ export const PullRequestCardProps = Schema.Struct({
 	state: Schema.Literals(["pending", "draft", "open", "merged", "closed", "refused"]),
 	/** why it was refused or closed: "This repository isn't granted to the agent." */
 	reason: Schema.optional(Schema.String),
+	/** how many lines were added and removed, in how many files */
 	diff: Schema.optional(Schema.Struct({ additions: Schema.Number, deletions: Schema.Number, files: Schema.Number })),
+	/** the checks run on it, each passed, failed, pending or skipped */
 	checks: Schema.optional(Schema.Array(PullRequestCheck)),
+	/** where review stands, with an optional line such as "Ada approved" */
 	review: Schema.optional(
 		Schema.Struct({
 			state: Schema.Literals(["none", "requested", "approved", "changes", "commented"]),
@@ -56,18 +64,23 @@ export const PullRequestCardProps = Schema.Struct({
 	owner: Schema.optional(Schema.Struct({ label: Schema.String, href: Schema.optional(Schema.String) })),
 	/** a verdict or note: "The auto-reviewer would approve" */
 	note: Schema.optional(Schema.String),
+	/** what the person may do: "review" offers the review button */
 	can: Schema.Array(Schema.Literals(["review"])),
 	/** "Ask the agent to review", "Request review" */
 	reviewLabel: Schema.optional(Schema.String),
 	/** the app's answer to a review request; its request is "review" */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
+	/** this card's id for agents, unique on the page; `pr:<id>` by default */
 	agentId: Schema.optional(Schema.String),
 })
 export type PullRequestCardProps = typeof PullRequestCardProps.Type
 
 const PullRequestCardMessage = UiSchema.TaggedEnum({ ClickedReview: {} })
 
-export const PullRequestCardEvents = UiSchema.TaggedEnum({ RequestedReview: { id: Schema.String } })
+export const PullRequestCardEvents = UiSchema.TaggedEnum({
+	/** ask for a review of this pull request; answer through `outcome` */
+	RequestedReview: { id: Schema.String },
+})
 
 const canReview = (p: PullRequestCardProps) =>
 	p.can.includes("review") && pendingOf(p.outcome) === null && (p.state === "open" || p.state === "draft")

@@ -20,6 +20,7 @@ import { Empty, Skeleton } from "./States.ts"
 export const GalleryProps = Schema.Struct({
 	/** what these records are, for screen readers and agents: "Projects" */
 	label: Schema.String,
+	/** the records to show as cards */
 	records: Schema.Array(Item),
 	/** the fields a card may show, in order; the title is the record's own */
 	fields: Schema.Array(Property),
@@ -27,9 +28,13 @@ export const GalleryProps = Schema.Struct({
 	view: Schema.optional(ViewInput),
 	/** how many fields a card shows (with or without a value); 4 by default */
 	cardFields: Schema.optional(Schema.Number),
+	/** shows placeholder cards while the records load */
 	loading: Schema.optional(Schema.Boolean),
+	/** what to say when no card is left to show, with an optional hint */
 	empty: Schema.optional(Schema.Struct({ title: Schema.String, hint: Schema.optional(Schema.String) })),
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
+	/** this gallery's id for agents, unique on the page; `gallery:<label>` by default */
 	agentId: Schema.optional(Schema.String),
 })
 export type GalleryProps = typeof GalleryProps.Type

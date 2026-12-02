@@ -125,6 +125,7 @@ export interface AttributionOptions extends AttributionData {
 	readonly compact?: boolean
 	/** show the actor's avatar before the line */
 	readonly avatar?: boolean
+	/** the words between the names ("by", "on behalf of", "via"), for other languages; English by default */
 	readonly words?: AttributionWords
 	/** the locale for the time; the reader's when left out */
 	readonly locale?: string
@@ -172,7 +173,12 @@ export const Attribution = <M>(h: Html.H<M>, options: AttributionOptions) => {
 }
 
 /** Marks a value a model wrote, so a person can tell it from one a person chose. */
-export const AiMark = <M>(h: Html.H<M>, options: { readonly label?: string; readonly title?: string } = {}) =>
+export const AiMark = <M>(h: Html.H<M>, options: {
+	/** the mark's text; "AI" by default */
+	readonly label?: string
+	/** the tooltip that explains the mark; "Written by AI" by default */
+	readonly title?: string
+} = {}) =>
 	h.span
 		.attrs({ title: options.title ?? "Written by AI", ...sx(styles.ai) })
 		.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.spark) }).children("✦"), options.label ?? "AI")

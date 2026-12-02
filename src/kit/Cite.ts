@@ -137,8 +137,11 @@ export const CiteChip = <M>(h: Html.H<M>, citation: Citation, options: CiteOptio
 export const CiteList = <M>(
 	h: Html.H<M>,
 	options: {
+		/** the sources, numbered in the order they come */
 		readonly citations: ReadonlyArray<Citation>
+		/** the list's accessible name; "Sources" by default */
 		readonly label?: string
+		/** the message to send when a source is opened; without it, sources with a link open it */
 		readonly onOpen?: (id: string) => M
 	},
 ) =>

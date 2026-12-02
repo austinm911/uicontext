@@ -49,6 +49,7 @@ export const FieldTarget = Schema.Struct({
 export type FieldTarget = typeof FieldTarget.Type
 
 export const FieldEditorProps = Schema.Struct({
+	/** whether the editor is showing; closing it comes back as `RequestedClose` */
 	open: Schema.Boolean,
 	/** the field to change; null makes a new one */
 	field: Schema.NullOr(Property),
@@ -60,7 +61,9 @@ export const FieldEditorProps = Schema.Struct({
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	/** "delete" offers Delete field when editing */
 	can: Schema.optional(Can(["delete"])),
+	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
+	/** this editor's id for agents, unique on the page; `field-editor` by default */
 	agentId: Schema.optional(Schema.String),
 })
 export type FieldEditorProps = typeof FieldEditorProps.Type

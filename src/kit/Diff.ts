@@ -304,7 +304,8 @@ const styles = stylex.create({
 	spacer: { flexGrow: 1 },
 	body: { overflowX: "auto" },
 	table: { width: "100%", borderCollapse: "collapse", tableLayout: "fixed" },
-	mono: { fontFamily: font.mono, fontSize: font.sm, lineHeight: 1.6 },
+	// code reads character by character here: `===` must not become one glyph
+	mono: { fontFamily: font.mono, fontSize: font.sm, lineHeight: 1.6, fontVariantLigatures: "none" },
 	prose: { fontFamily: font.sans, fontSize: font.base, lineHeight: 1.6 },
 	num: {
 		width: 44,
@@ -398,7 +399,14 @@ const wordsView = <M>(h: Html.H<M>, changes: ReadonlyArray<Change<string>>) =>
 	)
 
 /** A word-level diff of prose, inline: removed words struck through, added ones highlighted. */
-export const InlineDiff = <M>(h: Html.H<M>, options: { readonly before: string; readonly after: string; readonly label?: string }) =>
+export const InlineDiff = <M>(h: Html.H<M>, options: {
+	/** the text before the change */
+	readonly before: string
+	/** the text after the change */
+	readonly after: string
+	/** what changed, for screen readers; "Changes" by default */
+	readonly label?: string
+}) =>
 	h.div
 		.attrs({ "aria-label": options.label ?? "Changes", ...sx(styles.inline) })
 		.children(...wordsView(h, diffWords(options.before, options.after)))
@@ -421,14 +429,19 @@ const lineText = <M>(h: Html.H<M>, line: DiffLine, noteEnd: boolean) => {
 // ---------------------------------------------------------------------------
 
 export const DiffProps = Schema.Struct({
+	/** this diff's id for agents, unique on the page; `diff:<id>` by default */
 	agentId: Schema.optional(Schema.String),
+	/** names this change in the events it sends */
 	id: Schema.String,
+	/** the text before the change */
 	before: Schema.String,
+	/** the text after the change */
 	after: Schema.String,
 	/** the file, step or field this changes */
 	title: Schema.optional(Schema.String),
 	/** code (monospace, line numbers) or text (prose, no numbers) */
 	kind: Schema.optional(Schema.Literals(["code", "text"])),
+	/** `unified` shows one column, `split` shows before and after side by side; `unified` by default */
 	layout: Schema.optional(Schema.Literals(["unified", "split"])),
 	/** unchanged lines shown around each change */
 	context: Schema.optional(Schema.Number),
@@ -455,7 +468,9 @@ export const DiffMessage = UiSchema.TaggedEnum({
 })
 
 export const DiffEvents = UiSchema.TaggedEnum({
+	/** the person accepted or rejected one hunk */
 	Decided: { id: Schema.String, hunk: Schema.String, decision: Decision },
+	/** the person accepted or rejected every hunk at once */
 	DecidedAll: { id: Schema.String, decision: Decision },
 })
 
