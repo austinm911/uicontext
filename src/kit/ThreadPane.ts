@@ -65,7 +65,7 @@ const HoldFocus = Mount.makeStream("ThreadPane.HoldFocus", {}, (node: HTMLElemen
 			}),
 			(before) => Effect.sync(() => {
 				const active = document.activeElement
-				const lost = active === null || active === document.body || !active.isConnected
+				const lost = active === null || active === document.body || !active.isConnected || node.contains(active)
 				if (lost && before !== null && before.isConnected) before.focus({ preventScroll: true })
 			}),
 		),

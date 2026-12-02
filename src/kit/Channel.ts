@@ -140,11 +140,8 @@ const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
 const styles = stylex.create({
 	timeline: { display: "flex", flexDirection: "column", paddingBlock: space.lg },
 	day: { display: "flex", flexDirection: "column", margin: 0, padding: 0 },
-	// a day's separator: a hairline with the date on a pill, held at the top while its day scrolls
+	// a day's separator: a hairline with the date on a pill
 	separator: {
-		position: "sticky",
-		insetBlockStart: 0,
-		zIndex: 2,
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
@@ -158,6 +155,10 @@ const styles = stylex.create({
 		"::after": { content: "''", flexGrow: 1, height: 1, backgroundColor: color.line },
 	},
 	separatorLabel: {
+		fontSize: font.xs,
+		lineHeight: "16px",
+		fontWeight: 600,
+		letterSpacing: "0.01em",
 		paddingInline: space.md,
 		paddingBlock: 3,
 		borderRadius: radius.full,
@@ -401,8 +402,7 @@ export const StatusLine = <M>(h: Html.H<M>, status: ChannelStatus) => {
 					: status.status === "waiting"
 						? icon("M5.2 3.5v7M8.8 3.5v7", styles.waiting)
 						: icon("M3.5 7h7", styles.quiet),
-		h.span.children(status.label),
-		status.detail !== undefined && h.span.attrs(sx(styles.statusDetail)).children(status.detail),
+		h.span.children(status.label, status.detail !== undefined && h.span.attrs(sx(styles.statusDetail)).children(` · ${status.detail}`)),
 	)
 }
 
@@ -540,13 +540,13 @@ const ToolGlyph = <M>(h: Html.H<M>, d: string) =>
 	h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" })
 		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round" }))
 
-const messageRow = <M, R>(
+const messageRow = <M>(
 	h: Html.H<M>,
 	channel: ChannelParts,
 	props: ChannelProps,
 	grouped: Grouped<ChannelMessage>,
 	pickerId: (message: string) => string,
-	renderBody: ((message: ChannelMessage) => View.Input<M, R>) | undefined,
+	renderBody: ((message: ChannelMessage) => View.Input<M>) | undefined,
 ) => {
 	const m = grouped.message
 	const format = props
@@ -662,15 +662,15 @@ const pickerStyles = stylex.create({
 	},
 })
 
-export interface ChannelOptions<M, R> extends View.Child.Options<ChannelProps, ChannelEvents, NoInfer<M>> {
+export interface ChannelOptions<M> extends View.Child.Options<ChannelProps, ChannelEvents, NoInfer<M>> {
 	/** draw a message's body yourself (an Approval, Steps): return undefined to use its Markdown */
-	readonly renderBody?: (message: ChannelMessage) => View.Input<NoInfer<M>, R>
+	readonly renderBody?: (message: ChannelMessage) => View.Input<NoInfer<M>>
 	/** shown when there are no messages */
 	readonly empty?: string
 }
 
 /** A channel's timeline: days, grouped messages, threads, reactions and private replies. */
-export const Channel = <M, R = never>(h: Html.H<M>, options: ChannelOptions<M, R>) => {
+export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 	const props = options.props
 	const now = props.now ?? new Date().toISOString()
 	const scope = `${options.key ?? props.label}`

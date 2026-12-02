@@ -71,6 +71,8 @@ const styles = stylex.create({
 })
 
 export interface SwitchOptions<M> {
+	/** names the switch among others in the same view; needed for more than one */
+	readonly key?: string
 	readonly checked: boolean
 	readonly disabled?: boolean
 	readonly required?: boolean
@@ -92,6 +94,7 @@ export interface SwitchOptions<M> {
 export const Switch = <M>(h: Html.H<M>, options: SwitchOptions<M>) => {
 	const size = options.size ?? "md"
 	return KitSwitch(h, {
+		...(options.key === undefined ? {} : { key: options.key }),
 		props: {
 			checked: options.checked,
 			disabled: options.disabled === true,

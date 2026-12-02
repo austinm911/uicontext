@@ -100,7 +100,7 @@ const styles = stylex.create({
 	field: { position: "relative", display: "grid", minWidth: 0 },
 	textarea: {
 		...mirrorText,
-		gridArea: "1 / 1",
+		gridRow: "1", gridColumn: "1",
 		minHeight: 44,
 		maxHeight: 240,
 		margin: 0,
@@ -113,7 +113,7 @@ const styles = stylex.create({
 		"::placeholder": { color: color.faint },
 	},
 	// the same text under the field, invisible but for each mention's chip behind its name
-	mirror: { ...mirrorText, gridArea: "1 / 1", color: "transparent", pointerEvents: "none", userSelect: "none", overflow: "hidden" },
+	mirror: { ...mirrorText, gridRow: "1", gridColumn: "1", color: "transparent", pointerEvents: "none", userSelect: "none", overflow: "hidden" },
 	chip: {
 		borderRadius: radius.sm,
 		backgroundColor: `color-mix(in srgb, ${color.info} 13%, transparent)`,
@@ -276,7 +276,7 @@ const styles = stylex.create({
 		paddingInline: 0,
 		borderRadius: radius.full,
 		// unavailable reads as the same button, faded: never a dead gray
-		":disabled": { backgroundColor: color.accent, borderColor: color.accent, color: color.accentFg, opacity: 0.3, cursor: "not-allowed" },
+		opacity: { default: 1, ":disabled": 0.3 },
 	},
 	stopIcon: { display: "block", width: 10, height: 10, borderRadius: 2, backgroundColor: "currentColor" },
 })

@@ -107,6 +107,7 @@ export const AssistantPanelEvents = UiSchema.TaggedEnum({
 	RequestedOpenTarget: { change: Schema.String, target: Schema.String },
 })
 
+const endLine = (text: string) => (text.endsWith("\n") ? text : `${text}\n`)
 const canApply = (props: AssistantPanelProps) => props.can === undefined || props.can.includes("apply")
 const proposed = (props: AssistantPanelProps) => props.changes.filter((c) => c.status === "proposed")
 /** Requests the app hasn't answered yet. */
@@ -317,8 +318,9 @@ export const AssistantPanel = Html.component({
 						change.change._tag === "Diff"
 							? Diff(h, { key: change.id, props: {
 								id: change.id,
-								before: change.change.before,
-								after: change.change.after,
+								// a value isn't a file: no "No newline at end of file" note
+								before: endLine(change.change.before),
+								after: endLine(change.change.after),
 								kind: change.change.kind ?? "text",
 								context: 1,
 								stale: status !== "proposed",
