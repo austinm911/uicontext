@@ -1,0 +1,163 @@
+import { type Renderer, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { sx } from "../../Sx.ts"
+import { color, font, motion, radius, space } from "../../tokens.stylex.ts"
+
+// A one-time code: one real input drawn as a row of boxes. Because it's one input, paste, the
+// phone's "from Messages" suggestion (`autocomplete="one-time-code"`), Backspace and selection all
+// work as they do in any field; the boxes only show what's typed and where the next digit goes.
+// Anything that isn't a digit is dropped, so a code pasted as "123 456" or "123-456" still fits.
+
+export const CodeFieldProps = Schema.Struct({
+	id: Schema.String,
+	value: Schema.String,
+	/** digits in the code; 6 by default */
+	length: Schema.optional(Schema.Number),
+	/** the field's accessible name */
+	label: Schema.String,
+	invalid: Schema.optional(Schema.Boolean),
+	disabled: Schema.optional(Schema.Boolean),
+	describedBy: Schema.optional(Schema.String),
+})
+export type CodeFieldProps = typeof CodeFieldProps.Type
+
+const CodeFieldMessage = UiSchema.TaggedEnum({
+	UpdatedInput: { value: Schema.String },
+	FocusedInput: {},
+	BlurredInput: {},
+})
+
+export const CodeFieldEvents = UiSchema.TaggedEnum({
+	/** the digits typed so far */
+	Changed: { value: Schema.String },
+	/** every digit is in: the app may check the code at once */
+	Filled: { value: Schema.String },
+})
+
+/** The digits in what was typed or pasted, at most `length`. */
+export const codeDigits = (text: string, length = 6) => text.replaceAll(/\D/gu, "").slice(0, length)
+
+/** The input inside a code field, to move focus to it. */
+export const CodeInputRef: Renderer.Ref<HTMLInputElement> = Html.ref("CodeField.input", "input")
+
+const styles = stylex.create({
+	root: { position: "relative", display: "flex", justifyContent: "center", gap: space.sm },
+	group: { display: "grid", gridAutoFlow: "column", gridAutoColumns: "minmax(0, 48px)", gap: space.sm, minWidth: 0, flexGrow: 1, justifyContent: "center" },
+	dash: { alignSelf: "center", width: 8, height: 2, flexShrink: 0, borderRadius: 1, backgroundColor: color.lineStrong },
+	cell: {
+		boxSizing: "border-box",
+		display: "grid",
+		placeItems: "center",
+		height: { default: 52, "@container (max-width: 340px)": 46 },
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.controlLine,
+		borderRadius: radius.md,
+		backgroundColor: color.panel,
+		fontFamily: font.mono,
+		fontSize: 22,
+		fontWeight: 500,
+		fontVariantNumeric: "tabular-nums",
+		color: color.fg,
+		transitionProperty: "border-color, box-shadow",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+	active: {
+		borderColor: color.fg,
+		boxShadow: `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)`,
+	},
+	invalid: { borderColor: color.danger },
+	disabled: { backgroundColor: color.raised, color: color.muted },
+	// a blinking caret in the empty box that takes the next digit
+	caret: {
+		width: 1.5,
+		height: 22,
+		backgroundColor: color.fg,
+		animationName: stylex.keyframes({ "0%, 50%": { opacity: 1 }, "51%, 100%": { opacity: 0 } }),
+		animationDuration: "1s",
+		animationIterationCount: "infinite",
+	},
+	// the real input covers the boxes, so a tap anywhere on them focuses it; its own text is invisible
+	input: {
+		position: "absolute",
+		inset: 0,
+		inlineSize: "100%",
+		blockSize: "100%",
+		margin: 0,
+		padding: 0,
+		borderWidth: 0,
+		opacity: 0,
+		backgroundColor: "transparent",
+		color: "transparent",
+		caretColor: "transparent",
+		fontSize: 16,
+		letterSpacing: "1em",
+		cursor: { default: "text", ":disabled": "not-allowed" },
+		outline: "none",
+	},
+})
+
+/** A row of boxes for a one-time code, backed by one input. */
+export const CodeField = Html.component({
+	name: "CodeField",
+	props: CodeFieldProps,
+	model: Schema.Struct({ focused: Schema.Boolean }),
+	message: CodeFieldMessage,
+	events: CodeFieldEvents,
+	restore: false,
+}).make({
+	init: () => ({ focused: false }),
+	update: {
+		UpdatedInput: ($, { value }) => {
+			const length = $.props.length ?? 6
+			const digits = codeDigits(value, length)
+			if (digits === $.props.value) return $.model
+			const step = $.emit(CodeFieldEvents.Changed({ value: digits }))
+			return digits.length === length ? step.emit(CodeFieldEvents.Filled({ value: digits })) : step
+		},
+		FocusedInput: ($) => $.evolve({ focused: true }),
+		BlurredInput: ($) => $.evolve({ focused: false }),
+	},
+	view: (h, { focused }) => {
+		const props = h.props
+		const length = props.length ?? 6
+		const value = codeDigits(props.value, length)
+		const half = length === 6 ? 3 : length
+		const cell = (i: number) => {
+			const active = focused && (i === value.length || (value.length === length && i === length - 1))
+			return h.span
+				.key(String(i))
+				.attrs(sx(styles.cell, props.invalid === true && styles.invalid, props.disabled === true && styles.disabled, active && styles.active))
+				.children(value[i] ?? (active && i === value.length ? h.span.attrs(sx(styles.caret)) : ""))
+		}
+		const cells = Array.from({ length }, (_, i) => i)
+		return h.div.attrs(sx(styles.root)).children(
+			h.div.attrs({ "aria-hidden": "true", ...sx(styles.group) }).children(cells.slice(0, half).map(cell)),
+			half < length && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dash) }),
+			half < length && h.div.attrs({ "aria-hidden": "true", ...sx(styles.group) }).children(cells.slice(half).map(cell)),
+			h.input
+				.ref(CodeInputRef)
+				.attrs({
+					id: props.id,
+					name: "code",
+					type: "text",
+					inputmode: "numeric",
+					autocomplete: "one-time-code",
+					maxlength: String(length + 2),
+					spellcheck: "false",
+					"aria-label": props.label,
+					"aria-invalid": props.invalid === true ? "true" : undefined,
+					"aria-describedby": props.describedBy,
+					...sx(styles.input),
+				})
+				.disabled(props.disabled === true)
+				.value(value)
+				.on("input", ({ value }) => CodeFieldMessage.UpdatedInput({ value }))
+				.on("focus", () => CodeFieldMessage.FocusedInput())
+				.on("blur", () => CodeFieldMessage.BlurredInput()),
+		)
+	},
+})

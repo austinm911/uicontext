@@ -1,0 +1,285 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { Button, buttonStyle } from "../../Button.ts"
+import { formatNumber } from "../../domain/Format.ts"
+import { Avatar } from "../../Glyph.ts"
+import { Popover, PopoverTrigger } from "../../Popover.ts"
+import { SegmentedControl } from "../../SegmentedControl.ts"
+import { sx } from "../../Sx.ts"
+import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { Icon } from "./Icons.ts"
+
+// The notification center: a bell in the header with the unread count, opening a panel of what
+// happened, newest first, grouped by day. Tabs narrow it to unread or mentions. Opening one follows
+// its link and marks it read; each row's dot marks it read or unread without opening it, and Mark
+// all read clears the count. An empty tab says so and why. Times read "5m", "3h", then the time of day.
+
+export const Notice = Schema.Struct({
+	id: Schema.String,
+	actor: Schema.Struct({ id: Schema.String, name: Schema.String }),
+	/** what they did, after their name: "commented on" */
+	action: Schema.String,
+	/** what they did it to: "Spring campaign brief" */
+	target: Schema.String,
+	/** a quote from a comment or mention */
+	excerpt: Schema.optional(Schema.String),
+	at: Schema.String,
+	read: Schema.Boolean,
+	mention: Schema.optional(Schema.Boolean),
+	href: Schema.String,
+})
+export type Notice = typeof Notice.Type
+
+export const NotificationCenterProps = Schema.Struct({
+	notices: Schema.Array(Notice),
+	/** the app's instant, ISO: days and times are counted from it */
+	now: Schema.String,
+	timeZone: Schema.optional(Schema.String),
+	locale: Schema.optional(Schema.String),
+	settingsHref: Schema.String,
+	/** start open, for a picture of it */
+	initialOpen: Schema.optional(Schema.Boolean),
+})
+export type NotificationCenterProps = typeof NotificationCenterProps.Type
+
+const Tab = Schema.Literals(["all", "unread", "mentions"])
+
+export const NotificationCenterMessage = UiSchema.TaggedEnum({
+	ToggledPanel: { open: Schema.Boolean },
+	PickedTab: { tab: Schema.String },
+	ClickedNotice: { id: Schema.String },
+	ClickedReadDot: { id: Schema.String, read: Schema.Boolean },
+	ClickedMarkAll: {},
+})
+
+export const NotificationCenterEvents = UiSchema.TaggedEnum({
+	/** mark these read or unread */
+	RequestedRead: { ids: Schema.Array(Schema.String), read: Schema.Boolean },
+})
+
+const DAY = 86_400_000
+
+/** The calendar day of an instant in a zone, as "2026-12-01". */
+const dayKey = (iso: string, timeZone?: string) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso))
+
+/** "Today", "Yesterday", a weekday within the week, then a date. */
+export const dayLabel = (iso: string, now: string, options: { readonly timeZone?: string; readonly locale?: string } = {}) => {
+	const days = Math.round((Date.parse(dayKey(now, options.timeZone)) - Date.parse(dayKey(iso, options.timeZone))) / DAY)
+	if (days <= 0) return "Today"
+	if (days === 1) return "Yesterday"
+	return new Intl.DateTimeFormat(options.locale, { timeZone: options.timeZone, ...(days < 7 ? { weekday: "long" } : { month: "long", day: "numeric" }) }).format(new Date(iso))
+}
+
+/** "now", "5m", "3h"; older ones sit under their day's heading, so they show the time of day. */
+export const shortTime = (iso: string, now: string, options: { readonly timeZone?: string; readonly locale?: string } = {}) => {
+	const ms = Date.parse(now) - Date.parse(iso)
+	if (ms < 60_000) return "now"
+	if (ms < 3_600_000) return `${Math.floor(ms / 60_000)}m`
+	if (ms < DAY) return `${Math.floor(ms / 3_600_000)}h`
+	return new Intl.DateTimeFormat(options.locale, { timeZone: options.timeZone, hour: "numeric", minute: "2-digit" }).format(new Date(iso))
+}
+
+const styles = stylex.create({
+	bell: { position: "relative" },
+	count: {
+		position: "absolute",
+		top: -4,
+		right: -4,
+		minWidth: 18,
+		height: 18,
+		paddingInline: 5,
+		boxSizing: "border-box",
+		display: "grid",
+		placeItems: "center",
+		borderRadius: radius.full,
+		backgroundColor: color.danger,
+		color: "#ffffff",
+		fontSize: 11,
+		fontWeight: 600,
+		fontVariantNumeric: "tabular-nums",
+		boxShadow: `0 0 0 2px ${color.panel}`,
+		pointerEvents: "none",
+	},
+	// on a phone the panel spans the screen under the header, whatever the bell's place
+	panel: {
+		width: { default: 400, "@media (max-width: 520px)": "auto" },
+		left: { default: "auto", "@media (max-width: 520px)": 8 },
+		// null here would drop the placement's own anchor(right), as later styles win
+		right: { default: "anchor(right)", "@media (max-width: 520px)": 8 },
+		maxWidth: "calc(100vw - 16px)",
+		maxHeight: "min(72vh, 560px)",
+		padding: 0,
+		display: "flex",
+		flexDirection: "column",
+		overflow: "hidden",
+	},
+	head: { display: "grid", gap: space.md, padding: space.lg, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	headTop: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
+	title: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	body: { overflowY: "auto", overscrollBehavior: "contain", flexGrow: 1 },
+	day: {
+		position: "sticky",
+		top: 0,
+		zIndex: 1,
+		margin: 0,
+		paddingBlock: space.sm,
+		paddingInline: space.lg,
+		fontSize: font.xs,
+		fontWeight: 600,
+		color: color.muted,
+		backgroundColor: color.overlay,
+	},
+	list: { margin: 0, padding: 0, listStyle: "none" },
+	item: { position: "relative", display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", gap: space.md, paddingBlock: space.md, paddingInline: space.lg, alignItems: "start" },
+	unreadItem: { backgroundColor: `color-mix(in srgb, ${color.info} 5%, transparent)` },
+	link: {
+		display: "grid",
+		gap: space.xs,
+		minWidth: 0,
+		color: color.fg,
+		textDecoration: "none",
+		fontSize: font.sm,
+		lineHeight: 1.45,
+		outline: "none",
+		// the whole row is the link's target
+		"::after": { content: '""', position: "absolute", inset: 0 },
+	},
+	itemFocus: { outline: { default: "none", ":has(a:focus-visible)": `2px solid ${color.focusRing}` }, outlineOffset: -2, backgroundColor: { default: null, ":hover": color.hover } },
+	sentence: { overflowWrap: "anywhere" },
+	name: { fontWeight: 600 },
+	target: { fontWeight: 500 },
+	excerpt: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" },
+	time: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	side: { position: "relative", zIndex: 1, display: "grid", justifyItems: "end", gap: space.sm },
+	dot: {
+		display: "grid",
+		placeItems: "center",
+		width: { default: 20, "@media (pointer: coarse)": 36 },
+		height: { default: 20, "@media (pointer: coarse)": 36 },
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: radius.full,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	dotMark: { width: 8, height: 8, borderRadius: radius.full, borderWidth: 1.5, borderStyle: "solid", borderColor: color.lineStrong },
+	dotUnread: { backgroundColor: color.info, borderColor: color.info },
+	empty: { display: "grid", justifyItems: "center", gap: space.sm, paddingBlock: 48, paddingInline: space.xl, textAlign: "center" },
+	emptyIcon: { display: "grid", placeItems: "center", width: 44, height: 44, borderRadius: radius.full, backgroundColor: color.raised, color: color.muted },
+	emptyTitle: { margin: 0, fontWeight: 500, fontSize: font.base },
+	emptyHint: { margin: 0, fontSize: font.sm, color: color.muted, maxWidth: "32ch" },
+	foot: { display: "flex", justifyContent: "center", padding: space.sm, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
+})
+
+const emptyCopy = {
+	all: ["No notifications yet", "When someone assigns you, mentions you or replies, it shows here."],
+	unread: ["You’re all caught up", "Nothing new since you last looked."],
+	mentions: ["No mentions", "When someone @mentions you, it shows here."],
+} as const
+
+export const NotificationCenter = Html.component({
+	name: "NotificationCenter",
+	props: NotificationCenterProps,
+	model: Schema.Struct({ open: Schema.Boolean, tab: Tab }),
+	message: NotificationCenterMessage,
+	events: NotificationCenterEvents,
+}).make({
+	init: ($) => ({ open: $.props.initialOpen === true, tab: "all" as const }),
+	update: {
+		ToggledPanel: ($, { open }) => $.evolve({ open }),
+		PickedTab: ($, { tab }) => $.evolve({ tab: tab === "unread" || tab === "mentions" ? tab : "all" }),
+		ClickedNotice: ($, { id }) => ($.props.notices.find((n) => n.id === id)?.read === false ? $.emit(NotificationCenterEvents.RequestedRead({ ids: [id], read: true })) : $.model),
+		ClickedReadDot: ($, { id, read }) => $.emit(NotificationCenterEvents.RequestedRead({ ids: [id], read })),
+		ClickedMarkAll: ($) => {
+			const ids = $.props.notices.filter((n) => !n.read).map((n) => n.id)
+			return ids.length === 0 ? $.model : $.emit(NotificationCenterEvents.RequestedRead({ ids, read: true }))
+		},
+	},
+	view: (h, { open, tab }) => {
+		const props = h.props
+		const zone = { ...(props.timeZone === undefined ? {} : { timeZone: props.timeZone }), ...(props.locale === undefined ? {} : { locale: props.locale }) }
+		const unread = props.notices.filter((n) => !n.read).length
+		const shown = [...props.notices]
+			.filter((n) => (tab === "unread" ? !n.read : tab === "mentions" ? n.mention === true : true))
+			.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+		const days: Array<{ label: string; notices: Array<Notice> }> = []
+		for (const notice of shown) {
+			const label = dayLabel(notice.at, props.now, zone)
+			const last = days.at(-1)
+			if (last?.label === label) last.notices.push(notice)
+			else days.push({ label, notices: [notice] })
+		}
+		const [emptyTitle, emptyHint] = emptyCopy[tab]
+		const label = unread === 0 ? "Notifications" : `Notifications, ${formatNumber(unread)} unread`
+		return h.div.attrs(sx(styles.bell)).children(
+			PopoverTrigger(h, { target: "notification-center", style: buttonStyle({ emphasis: "ghost", iconOnly: true }) })
+				.attrs({ "aria-label": label, "aria-expanded": open ? "true" : "false" })
+				.children(Icon(h, "bell", 18), unread > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children(unread > 99 ? "99+" : String(unread))),
+			Popover(h, {
+				id: "notification-center",
+				open,
+				placement: "bottom-end",
+				label: "Notifications",
+				style: styles.panel,
+				onToggle: (open) => NotificationCenterMessage.ToggledPanel({ open }),
+				children: [
+					h.div.attrs(sx(styles.head)).children(
+						h.div.attrs(sx(styles.headTop)).children(
+							h.h2.attrs(sx(styles.title)).children("Notifications"),
+							Button(h, { size: "sm", emphasis: "ghost" }).disabled(unread === 0).on("click", NotificationCenterMessage.ClickedMarkAll()).children(Icon(h, "check", 14), "Mark all read"),
+						),
+						SegmentedControl(h, {
+							label: "Show",
+							size: "sm",
+							fullWidth: true,
+							value: tab,
+							options: [{ value: "all", label: "All" }, { value: "unread", label: unread === 0 ? "Unread" : `Unread (${unread})` }, { value: "mentions", label: "Mentions" }],
+							onPick: (tab) => NotificationCenterMessage.PickedTab({ tab }),
+						}),
+					),
+					h.div.attrs({ tabindex: "-1", ...sx(styles.body) }).children(
+						shown.length === 0
+							? h.div.attrs({ role: "status", ...sx(styles.empty) }).children(
+									h.span.attrs(sx(styles.emptyIcon)).children(Icon(h, tab === "unread" ? "check" : tab === "mentions" ? "at" : "bell", 20)),
+									h.p.attrs(sx(styles.emptyTitle)).children(emptyTitle),
+									h.p.attrs(sx(styles.emptyHint)).children(emptyHint),
+								)
+							: days.map((day) =>
+									h.section.key(day.label).attrs({ "aria-label": day.label }).children(
+										h.h3.attrs(sx(styles.day)).children(day.label),
+										h.ul.attrs(sx(styles.list)).children(
+											day.notices.map((n) =>
+												h.li.key(n.id).attrs(sx(styles.item, styles.itemFocus, !n.read && styles.unreadItem)).children(
+													Avatar(h, n.actor, 28),
+													h.a.attrs({ href: n.href, ...sx(styles.link) }).on("click", NotificationCenterMessage.ClickedNotice({ id: n.id })).children(
+														h.span.attrs(sx(styles.sentence)).children(
+															!n.read && h.span.attrs(sx(styles.srOnly)).children("Unread: "),
+															h.span.attrs(sx(styles.name)).children(n.actor.name),
+															` ${n.action} `,
+															h.span.attrs(sx(styles.target)).children(n.target),
+														),
+														n.excerpt !== undefined && h.span.attrs(sx(styles.excerpt)).children(`“${n.excerpt}”`),
+													),
+													h.div.attrs(sx(styles.side)).children(
+														h.time.attrs({ datetime: n.at, ...sx(styles.time) }).children(shortTime(n.at, props.now, zone)),
+														h.button
+															.attrs({ type: "button", "aria-label": n.read ? "Mark as unread" : "Mark as read", title: n.read ? "Mark as unread" : "Mark as read", ...sx(styles.dot) })
+															.on("click", NotificationCenterMessage.ClickedReadDot({ id: n.id, read: !n.read }))
+															.children(h.span.attrs(sx(styles.dotMark, !n.read && styles.dotUnread))),
+													),
+												),
+											),
+										),
+									),
+								),
+					),
+					h.div.attrs(sx(styles.foot)).children(h.a.attrs({ href: props.settingsHref, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("Notification settings")),
+				],
+			}),
+		)
+	},
+})

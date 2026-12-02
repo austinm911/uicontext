@@ -14,7 +14,35 @@ const previews = {
 	dashboard: Component.lazy("DashboardPreview", () => import("./block-previews/Dashboard.ts").then((m) => m.DashboardPreview)),
 	"agent-workspace": Component.lazy("AgentWorkspacePreview", () => import("./block-previews/AgentWorkspace.ts").then((m) => m.AgentWorkspacePreview)),
 	"assistant-panel": Component.lazy("WorkflowAssistant", () => import("./examples/assistant-panel.ts").then((m) => m.WorkflowAssistant)),
-} as const
+	"sign-in": Component.lazy("SignInPreview", () => import("./block-previews/saas/SignIn.ts").then((m) => m.SignInPreview)),
+	"sign-in-split": Component.lazy("SignInSplitPreview", () => import("./block-previews/saas/SignIn.ts").then((m) => m.SignInSplitPreview)),
+	"sign-up": Component.lazy("SignUpPreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.SignUpPreview)),
+	"forgot-password": Component.lazy("ForgotPasswordPreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.ForgotPasswordPreview)),
+	"reset-password": Component.lazy("ResetPasswordPreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.ResetPasswordPreview)),
+	"two-factor-setup": Component.lazy("TwoFactorSetupPreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.TwoFactorSetupPreview)),
+	"two-factor-challenge": Component.lazy("TwoFactorChallengePreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.TwoFactorChallengePreview)),
+	"verify-email": Component.lazy("VerifyEmailPreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.VerifyEmailPreview)),
+	"accept-invite": Component.lazy("AcceptInvitePreview", () => import("./block-previews/saas/Auth.ts").then((m) => m.AcceptInvitePreview)),
+	"workspace-setup": Component.lazy("WorkspaceSetupPreview", () => import("./block-previews/saas/Onboarding.ts").then((m) => m.WorkspaceSetupPreview)),
+	"welcome-checklist": Component.lazy("WelcomeChecklistPreview", () => import("./block-previews/saas/Onboarding.ts").then((m) => m.WelcomeChecklistPreview)),
+	"tour-hint": Component.lazy("TourHintPreview", () => import("./block-previews/saas/Onboarding.ts").then((m) => m.TourHintPreview)),
+	pricing: Component.lazy("PricingPreview", () => import("./block-previews/saas/Billing.ts").then((m) => m.PricingPreview)),
+	checkout: Component.lazy("CheckoutPreview", () => import("./block-previews/saas/Billing.ts").then((m) => m.CheckoutPreview)),
+	billing: Component.lazy("BillingPreview", () => import("./block-previews/saas/Billing.ts").then((m) => m.BillingPreview)),
+	"profile-settings": Component.lazy("ProfileSettingsPreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.ProfileSettingsPreview)),
+	"security-settings": Component.lazy("SecuritySettingsPreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.SecuritySettingsPreview)),
+	"notification-settings": Component.lazy("NotificationSettingsPreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.NotificationSettingsPreview)),
+	"team-settings": Component.lazy("TeamSettingsPreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.TeamSettingsPreview)),
+	"api-keys": Component.lazy("ApiKeysPreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.ApiKeysPreview)),
+	"danger-zone": Component.lazy("DangerZonePreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.DangerZonePreview)),
+	"notification-center": Component.lazy("NotificationCenterPreview", () => import("./block-previews/saas/States.ts").then((m) => m.NotificationCenterPreview)),
+	"not-found": Component.lazy("NotFoundPreview", () => import("./block-previews/saas/States.ts").then((m) => m.NotFoundPreview)),
+	"server-error": Component.lazy("ServerErrorPreview", () => import("./block-previews/saas/States.ts").then((m) => m.ServerErrorPreview)),
+	"maintenance": Component.lazy("MaintenancePreview", () => import("./block-previews/saas/States.ts").then((m) => m.MaintenancePreview)),
+	"offline": Component.lazy("OfflinePreview", () => import("./block-previews/saas/States.ts").then((m) => m.OfflinePreview)),
+	"no-access": Component.lazy("NoAccessPreview", () => import("./block-previews/saas/States.ts").then((m) => m.NoAccessPreview)),
+	"empty-states": Component.lazy("EmptyStatesPreview", () => import("./block-previews/saas/States.ts").then((m) => m.EmptyStatesPreview)),
+} as const satisfies Record<BlockSlug, unknown>
 
 export const preloadBlockDemo = (slug: BlockSlug): Promise<void> => previews[slug].preload()
 
@@ -28,26 +56,27 @@ const BlockDemo = <M>(h: Html.H<M>, slug: BlockSlug): View.Content<M> => {
 	})
 }
 
-const File = Schema.Literals(["block", "layout"])
-const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, ChoseFile: { file: File } })
+const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, ChoseFile: { file: Schema.String } })
 const slugFile = (source: string) => source.slice(source.lastIndexOf("/") + 1)
 
 export const Blocks = Html.component({
 	name: "Blocks",
 	props: Schema.Struct({ slug: BlockSlug }),
-	model: Schema.Struct({ mode: BlockMode, file: File }),
+	/** the source file shown, or null for the block's own */
+	model: Schema.Struct({ mode: BlockMode, file: Schema.NullOr(Schema.String) }),
 	message: Message,
 	restore: false,
 }).make({
-	init: () => ({ mode: "Preview", file: "block" }),
+	init: () => ({ mode: "Preview", file: null }),
 	update: {
 		ChangedMode: ($, { mode }) => $.evolve({ mode }),
 		ChoseFile: ($, { file }) => $.evolve({ file }),
 	},
 	view: (h, { mode, file }) => {
 		const { slug } = h.props
-		const { title, description, source, uses } = blocks[slug]
-		const files = { block: source, layout: "src/blocks/WorkspaceFrame.ts" }
+		const { title, description, source, files: extra, uses } = blocks[slug]
+		const files: ReadonlyArray<string> = [source, ...extra]
+		const shown = file !== null && files.includes(file) ? file : source
 		return h.div.attr("class", "blocks-shell block-detail").children(
 			BlockDetailHeader(h, { slug, title, description }),
 			BlockTabs(h, {
@@ -56,12 +85,12 @@ export const Blocks = Html.component({
 				actions: FullBlockPreview(h, slug),
 				preview: h.div.attr("class", "block-demo").children(BlockDemo(h, slug)),
 				source: () => h.div.attr("class", "block-code-pane").children(
-					h.div.attrs({ role: "group", "aria-label": "Source files", class: "block-buttons block-files" }).children(
-						File.literals.map((option) => h.button.key(option)
-							.attrs({ type: "button", "aria-pressed": String(file === option) })
-							.on("click", Message.ChoseFile({ file: option })).children(slugFile(files[option]))),
+					files.length > 1 && h.div.attrs({ role: "group", "aria-label": "Source files", class: "block-buttons block-files" }).children(
+						files.map((option) => h.button.key(option)
+							.attrs({ type: "button", "aria-pressed": String(shown === option) })
+							.on("click", Message.ChoseFile({ file: option })).children(slugFile(option))),
 					),
-					BlockSource(h, { key: files[file], props: { path: files[file] } }),
+					BlockSource(h, { key: shown, props: { path: shown } }),
 				),
 			}),
 			h.div.attr("class", "block-components").children(
