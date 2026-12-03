@@ -20,7 +20,7 @@ const templates = {
 	"tables": Component.lazy("Tables", () => import("../../src/templates/tables/App.ts").then((m) => m.Tables)),
 	crm: Component.lazy("CrmTemplate", () => import("../../src/templates/crm/App.ts").then((m) => m.CrmTemplate)),
 	analytics: Component.lazy("AnalyticsTemplate", () => import("../../src/templates/analytics/App.ts").then((m) => m.AnalyticsTemplate)),
-	"coding-agent-workspace": Component.lazy("CodingAgent", () => import("../../src/templates/coding-agent/App.ts").then((m) => m.CodingAgent)),
+	"agent-studio": Component.lazy("AgentStudio", () => import("../../src/templates/agent-studio/App.ts").then((m) => m.AgentStudio)),
 	"personal-assistant": Component.lazy("PersonalAssistant", () => import("../../src/templates/personal-assistant/App.ts").then((m) => m.PersonalAssistant)),
 	"team-assistant": Component.lazy("TeamAssistant", () => import("../../src/templates/team-assistant/App.ts").then((m) => m.TeamAssistant)),
 	"team-chat": Component.lazy("TeamChat", () => import("../../src/templates/team-chat/App.ts").then((m) => m.TeamChat)),
