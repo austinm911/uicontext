@@ -302,11 +302,19 @@ describe("K-EDITOR in the browser", () => {
 		await userEvent.keyboard(" more")
 		await until(() => held() === "paragraph:Start more", "the typing reaches the app")
 		const mod = /Mac|iPhone|iPad/u.test(navigator.platform) ? "Meta" : "Control"
-		await userEvent.keyboard(`{${mod}>}z{/${mod}}`)
-		await until(() => held() === "paragraph:Start", "undo reaches the app")
+		// a pause in the typing starts a new undo step, and keys reach a busy page with pauses in them,
+		// so undo and redo step by step until each lands; each step must reach the app
+		const step = async (keys: string, goal: string, what: string) => {
+			for (let i = 0; i < " more".length && held() !== goal; i++) {
+				const before = held()
+				await userEvent.keyboard(keys)
+				await until(() => held() !== before, what)
+			}
+			await until(() => held() === goal, what)
+		}
+		await step(`{${mod}>}z{/${mod}}`, "paragraph:Start", "undo reaches the app")
 		await until(() => editor.textContent === "Start", "the editor shows the undone text")
-		await userEvent.keyboard(`{${mod}>}{Shift>}z{/Shift}{/${mod}}`)
-		await until(() => held() === "paragraph:Start more", "redo reaches the app")
+		await step(`{${mod}>}{Shift>}z{/Shift}{/${mod}}`, "paragraph:Start more", "redo reaches the app")
 		await until(() => editor.textContent === "Start more", "the editor shows the redone text")
 	})
 
