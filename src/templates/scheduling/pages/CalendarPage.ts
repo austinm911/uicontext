@@ -206,6 +206,7 @@ const styles = stylex.create({
 	label: { display: { default: "inline", [narrow]: "none" } },
 	wideOnly: { display: { default: "inline", "@container (max-width: 599px)": "none" } },
 	phoneOnly: { display: { default: "none", "@container (max-width: 599px)": "inline" } },
+	gone: { display: "none" },
 	scopes: { display: "grid", gap: space.sm, paddingInline: space.xxl, paddingBlockEnd: space.md },
 	scope: { justifyContent: "start", inlineSize: "100%" },
 })
@@ -409,7 +410,8 @@ export const CalendarPageNoDeps = Html.component({
 			? new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(epochDay(`${model.date.slice(0, 8)}01`) * 86_400_000)
 			: model.view === "agenda" ? `From ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(epochDay(model.date) * 86_400_000)}` : periodTitle(daysOf(model.date, gridView, weekStart, phone), "en-US")
 		// until the page has measured itself, both versions are drawn and the container shows one
-		const both = <A, B>(wide: A, phone: B) => model.wide === null ? [h.span.key("wide").attrs(sx(styles.wideOnly)).children(wide), h.span.key("phone").attrs(sx(styles.phoneOnly)).children(phone)] : model.wide ? wide : phone
+		const hideWide = model.wide === null ? styles.wideOnly : model.wide ? null : styles.gone
+		const hidePhone = model.wide === null ? styles.phoneOnly : model.wide ? styles.gone : null
 		const views = (phone: boolean) => SegmentedControl(h, {
 			key: phone ? "views-phone" : "views",
 			// a phone shows one day of hours, so Week would say what it isn't showing
@@ -480,13 +482,13 @@ export const CalendarPageNoDeps = Html.component({
 
 		return h.div.attrs(sx(frame.page, styles.page)).onMount(TrackWidth({ at: 600 }).pipe(Mount.map((wide) => CalendarPageMessage.ChangedWidth({ wide })))).children(
 			h.header.attrs(sx(styles.bar)).children(
-				h.h1.attrs({ "aria-live": "polite", ...sx(styles.title) }).children(both(titleFor(false), titleFor(true))),
+				h.h1.attrs({ "aria-live": "polite", ...sx(styles.title) }).children(h.span.key("wide").attrs(sx(hideWide)).children(titleFor(false)), h.span.key("phone").attrs(sx(hidePhone)).children(titleFor(true))),
 				h.div.attrs({ role: "group", "aria-label": "Dates", ...sx(styles.nav) }).children(
 					Button(h, { size: "sm" }).attrs({ "aria-keyshortcuts": "t" }).on("click", CalendarPageMessage.ChoseDate({ date: today })).children("Today"),
 					Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ "aria-label": "Previous" }).on("click", CalendarPageMessage.ChoseDate({ date: shift(-1) })).children(previousIcon(h)),
 					Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ "aria-label": "Next" }).on("click", CalendarPageMessage.ChoseDate({ date: shift(1) })).children(nextIcon(h)),
 				),
-				h.div.attrs(sx(styles.views)).children(both(views(false), views(true))),
+				h.div.attrs(sx(styles.views)).children(model.wide !== false && h.span.key("wide").attrs(sx(hideWide)).children(views(false)), model.wide !== true && h.span.key("phone").attrs(sx(hidePhone)).children(views(true))),
 				PopoverTrigger(h, { target: "calendar-people", style: [...buttonStyleOf()] }).attrs({ "aria-expanded": model.peopleOpen ? "true" : "false" }).children(TemplateIcon(h, "people"), h.span.attrs(sx(styles.label)).children(peopleLabel)),
 				Popover(h, {
 					id: "calendar-people", open: model.peopleOpen, label: "Calendars", placement: "bottom-end",
