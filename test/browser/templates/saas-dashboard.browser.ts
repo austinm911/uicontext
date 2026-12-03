@@ -1,7 +1,7 @@
 import { Layer } from "effect"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { DashboardTemplate } from "../../../src/templates/dashboard/App.ts"
+import { DashboardTemplate } from "../../../src/templates/saas-dashboard/App.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
