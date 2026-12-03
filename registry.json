@@ -22432,8 +22432,8 @@
     {
       "name": "doc-workspace",
       "type": "registry:block",
-      "title": "Doc workspace",
-      "description": "Write pages in a nested tree, move blocks by their handles, keep a database inside a page, and discuss the text in comments.",
+      "title": "Company brain",
+      "description": "A team’s pages in teamspaces, with blocks, databases and a wiki whose pages are verified by their owners, and AI that answers from it all with links to the sources.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
         "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
@@ -22453,6 +22453,11 @@
           "path": "src/AppTheme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
         },
         {
           "path": "src/Button.ts",
@@ -22635,14 +22640,14 @@
           "target": "~/src/ui/uicontext/components/kit/CellHint.ts"
         },
         {
+          "path": "src/kit/Cite.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Cite.ts"
+        },
+        {
           "path": "src/kit/CollectionFocus.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/CollectionFocus.ts"
-        },
-        {
-          "path": "src/kit/CommandMenu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/CommandMenu.ts"
         },
         {
           "path": "src/kit/Comments.ts",
@@ -22678,6 +22683,16 @@
           "path": "src/kit/InlineDatabase.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/InlineDatabase.ts"
+        },
+        {
+          "path": "src/kit/KeepFocus.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/KeepFocus.ts"
+        },
+        {
+          "path": "src/kit/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Members.ts"
         },
         {
           "path": "src/kit/Mention.ts",
@@ -22750,6 +22765,11 @@
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
         },
         {
+          "path": "src/kit/cite.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/cite.stylex.ts"
+        },
+        {
           "path": "src/kit/collection.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/collection.stylex.ts"
@@ -22780,9 +22800,19 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/agent.ts"
         },
         {
+          "path": "src/templates/doc-workspace/components/AskPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/AskPanel.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/components/LinkedFrom.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/LinkedFrom.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/components/PagePanels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/PagePanels.ts"
         },
         {
           "path": "src/templates/doc-workspace/components/PagesSidebar.ts",
@@ -22790,9 +22820,34 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/PagesSidebar.ts"
         },
         {
+          "path": "src/templates/doc-workspace/components/SearchModal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/SearchModal.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/components/VerifiedBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/VerifiedBadge.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/components/WikiIndex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/WikiIndex.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/domain/Brain.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Brain.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/domain/Doc.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Doc.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/domain/Templates.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Templates.ts"
         },
         {
           "path": "src/templates/doc-workspace/main.ts",
@@ -22800,9 +22855,19 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/main.ts"
         },
         {
+          "path": "src/templates/doc-workspace/pages/inbox/InboxPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/pages/inbox/InboxPage.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/pages/pages/PagePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/pages/pages/PagePage.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/pages/teamspaces/TeamspacePage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/pages/teamspaces/TeamspacePage.ts"
         },
         {
           "path": "src/templates/doc-workspace/pages/today/TodayPage.ts",
@@ -22815,9 +22880,29 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/pages/trash/TrashPage.ts"
         },
         {
+          "path": "src/templates/doc-workspace/queries/GetAnalytics.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetAnalytics.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/queries/GetChat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetChat.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/queries/GetInbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetInbox.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/queries/GetPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetPage.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/queries/GetVersions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetVersions.ts"
         },
         {
           "path": "src/templates/doc-workspace/queries/GetWorkspace.ts",
@@ -22828,6 +22913,16 @@
           "path": "src/templates/doc-workspace/queries/ListTrash.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/ListTrash.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/queries/PreviewAnswer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/PreviewAnswer.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/queries/SearchPages.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/SearchPages.ts"
         },
         {
           "path": "src/templates/doc-workspace/routes.ts",
@@ -22843,6 +22938,11 @@
           "path": "src/templates/doc-workspace/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/services/seed.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/services/seedPages.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/services/seedPages.ts"
         },
         {
           "path": "src/templates/shared/Frame.ts",
