@@ -294,6 +294,7 @@ const styles = stylex.create({
 	loading: { padding: space.xl },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 	blocked: { opacity: 0.55, cursor: "not-allowed" },
+	notice: { color: color.fg, backgroundColor: `color-mix(in srgb, ${color.info} 8%, ${color.panel})` },
 	prLink: { display: { default: "inline-flex", "@container (max-width: 520px)": "none" } },
 })
 
@@ -585,7 +586,7 @@ export const WorkspacePageNoDeps = Html.component({
 				h.span.children(model.error),
 				h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", WorkspacePageMessage.DismissedError()).children("Dismiss"),
 			),
-			drafts > 0 && pane !== "changes" && h.div.attrs({ role: "status", ...sx(styles.error) }).children(h.span.children(`${drafts} review ${drafts === 1 ? "comment" : "comments"} not sent yet.`),
+			drafts > 0 && pane !== "changes" && h.div.attrs({ role: "status", ...sx(styles.error, styles.notice) }).children(h.span.children(`${drafts} review ${drafts === 1 ? "comment" : "comments"} not sent yet.`),
 				h.a.attrs({ href: workspaceHref(w.id, "changes"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("Open review")),
 			h.div.attrs(sx(styles.body)).children(
 				pane === null ? session
