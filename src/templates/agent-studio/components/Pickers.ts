@@ -1,0 +1,89 @@
+import type { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { sx } from "../../../Sx.ts"
+import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { type Effort, effortName, type Mode, models } from "../domain/Workspace.ts"
+
+// The small pickers a workspace starts with and a message carries: repository, base branch, model,
+// effort, and Code or Ask. Native selects dressed as quiet pills, so the keyboard, a phone's wheel
+// and screen readers all work as they expect.
+
+const styles = stylex.create({
+	wrap: { position: "relative", display: "inline-flex", alignItems: "center", flexShrink: 0, maxInlineSize: "100%", minWidth: 0 },
+	select: {
+		appearance: "none",
+		maxInlineSize: "100%",
+		minBlockSize: { default: 28, "@media (pointer: coarse)": 36 },
+		paddingInlineStart: space.md,
+		paddingInlineEnd: 22,
+		borderWidth: 0,
+		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", "@media (hover: hover)": { default: "transparent", ":hover": color.hover } },
+		color: { default: color.muted, ":hover": color.fg },
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontWeight: 500,
+		textOverflow: "ellipsis",
+		fieldSizing: "content",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		transitionProperty: "background-color, color",
+		transitionDuration: motion.fast,
+	},
+	strong: { color: color.fg, fontWeight: 600 },
+	mono: { fontFamily: font.mono, fontSize: font.xs },
+	caret: { position: "absolute", insetInlineEnd: 6, pointerEvents: "none", color: color.faint },
+	modes: { display: "inline-flex", alignItems: "center", gap: 2, padding: 2, flexShrink: 0, borderRadius: radius.md, backgroundColor: color.raised, boxShadow: `inset 0 0 0 1px ${color.line}` },
+	mode: {
+		minBlockSize: { default: 24, "@media (pointer: coarse)": 32 },
+		paddingInline: space.md,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: "transparent",
+		color: { default: color.muted, ":hover": color.fg },
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		fontWeight: 600,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	modeOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `0 0 0 1px ${color.line}` },
+})
+
+export interface PillOption {
+	readonly value: string
+	readonly label: string
+}
+
+/** A select that reads as a pill: "fieldwork/web ⌄". */
+export const PillSelect = <M>(h: Html.H<M>, o: {
+	readonly label: string
+	readonly value: string
+	readonly options: ReadonlyArray<PillOption>
+	readonly picked: (value: string) => M
+	readonly strong?: boolean
+	readonly mono?: boolean
+	readonly disabled?: boolean
+	readonly id?: string
+}) => h.span.attrs(sx(styles.wrap)).children(
+	h.select.attrs({ "aria-label": o.label, title: o.label, id: o.id, ...sx(styles.select, o.strong === true && styles.strong, o.mono === true && styles.mono) })
+		.disabled(o.disabled === true)
+		.value(o.value)
+		.on("change", ({ value }) => o.picked(value))
+		.children(o.options.map((opt) => h.option.key(opt.value).attrs({ value: opt.value }).children(opt.label))),
+	h.svg.attrs({ width: "12", height: "12", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.caret) })
+		.children(h.path.attrs({ d: "m4 6 4 4 4-4", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" })),
+)
+
+export const modelOptions: ReadonlyArray<PillOption> = models.map((m) => ({ value: m.id, label: m.name }))
+export const effortOptions: ReadonlyArray<PillOption> = (["low", "medium", "high"] as const).map((e: Effort) => ({ value: e, label: effortName[e] }))
+
+/** Code or Ask: whether the agent may change files. */
+export const ModeSwitch = <M>(h: Html.H<M>, o: { readonly value: Mode; readonly picked: (mode: Mode) => M; readonly disabled?: boolean }) =>
+	h.span.attrs({ role: "group", "aria-label": "Mode", ...sx(styles.modes) }).children(
+		([["code", "Code", "Reads, edits and runs code"], ["ask", "Ask", "Reads and answers; changes nothing"]] as const).map(([value, label, hint]) =>
+			h.button.key(value).attrs({ type: "button", "aria-pressed": String(o.value === value), title: hint, ...sx(styles.mode, o.value === value && styles.modeOn) })
+				.disabled(o.disabled === true)
+				.on("click", o.picked(value))
+				.children(label)),
+	)

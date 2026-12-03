@@ -364,6 +364,40 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Request review is a real button, disabled when a review can't be asked for, and a refusal shows its reason.",
 		"Agents read the state, checks and review, and the one action they can take is asking for a review.",
 	],
+	"diff-stat": [
+		"The stat is one image named in words, \"297 lines added, 2 removed\", so color is never the only signal.",
+		"Numbers use tabular figures and never shorten, so a column of stats lines up.",
+	],
+	"diff-review": [
+		"Every changed file is a diff with line numbers; Tab reaches one comment button and the arrow keys move it from line to line.",
+		"A comment box takes focus as it opens: Mod+Enter adds the comment and Escape closes it. Each comment says whether it's a draft, sent or addressed in words.",
+		"The drafts bar is a named region with one Send button. Agents read the comments and can write one on a named line.",
+	],
+	"workspace-list": [
+		"A `nav` landmark with a list per repository; each row is a link whose name says the title, status, unread and change size aloud.",
+		"Alt+Up and Alt+Down open the workspace before or after from anywhere on the page. Group headers are buttons with `aria-expanded`.",
+		"Archive is a real button that shows on hover and keyboard focus; agents must name the workspace they archive, and a person confirms.",
+	],
+	"tool-call-group": [
+		"The fold is a button with `aria-expanded`; the calls are an ordered list, each saying what it did in words, past tense once done.",
+		"A running call has a spinner named Running, and a failed one says Failed with its output beside it. Reduced motion stops the spinner.",
+	],
+	"change-summary": [
+		"The card is a section named by its heading, \"Edited 6 files\"; Review and each file are real buttons.",
+		"+N more is a button with `aria-expanded`. A new or deleted file says so in words.",
+	],
+	"turn-footer": [
+		"While the turn runs the footer is a status that says Working and for how long. The finish time is a `<time>` element.",
+		"The file chips are a named group of buttons, each titled with the full path.",
+	],
+	checks: [
+		"The counts are a description list; each check says its status in words beside its mark.",
+		"Re-run is a button named for its check, and the switches are labelled. Auto-merge is consequential for agents: a person confirms.",
+	],
+	"branch-strip": [
+		"The strip is a named group: the branch into its base, the change size in words, and how it stands against the base.",
+		"The checks chip is a real button that opens a popover; Escape or a press outside closes it and focus returns to the chip.",
+	],
 	"conversation-viewport": [
 		"The conversation is a named region that takes keyboard focus, so the arrow keys and Page Up and Page Down scroll it.",
 		"Scrolling up stops following new messages; Jump to latest scrolls to the end and moves focus back to the conversation.",

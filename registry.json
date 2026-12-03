@@ -4576,6 +4576,142 @@
       ]
     },
     {
+      "name": "diff-stat",
+      "type": "registry:item",
+      "title": "Diff Stat",
+      "description": "A change's size as lines added and removed, \"+297 −2\", in green and red.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/kit/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Diff.ts"
+        },
+        {
+          "path": "src/kit/DiffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/DiffStat.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "diff-review",
+      "type": "registry:item",
+      "title": "Code Review",
+      "description": "Review a change's files, leave comments on lines, and send them to an agent as one review.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/kit/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Diff.ts"
+        },
+        {
+          "path": "src/kit/DiffReview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/DiffReview.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "cite",
       "type": "registry:item",
       "title": "Citations",
@@ -8229,6 +8365,541 @@
           "path": "src/kit/Rules.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Rules.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "workspace-list",
+      "type": "registry:item",
+      "title": "Workspace List",
+      "description": "Parallel agents' workspaces grouped by repository, each with its status, branch and change size.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/kit/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Diff.ts"
+        },
+        {
+          "path": "src/kit/DiffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/DiffStat.ts"
+        },
+        {
+          "path": "src/kit/ToolCallGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ToolCallGroup.ts"
+        },
+        {
+          "path": "src/kit/WorkspaceList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/WorkspaceList.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "tool-call-group",
+      "type": "registry:item",
+      "title": "Tool Call Group",
+      "description": "An agent's tool calls folded into one line, \"Read 4 files, ran 2 commands\", that opens into each call.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/kit/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Diff.ts"
+        },
+        {
+          "path": "src/kit/DiffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/DiffStat.ts"
+        },
+        {
+          "path": "src/kit/ToolCallGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ToolCallGroup.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "change-summary",
+      "type": "registry:item",
+      "title": "Changed Files Summary",
+      "description": "The files an agent's turn changed, as a card with each file's stat and Review.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/kit/ChangeSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ChangeSummary.ts"
+        },
+        {
+          "path": "src/kit/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Diff.ts"
+        },
+        {
+          "path": "src/kit/DiffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/DiffStat.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "turn-footer",
+      "type": "registry:item",
+      "title": "Turn Footer",
+      "description": "The line under an agent's turn: time taken, tokens, cost, Copy and the files it changed.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/kit/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Diff.ts"
+        },
+        {
+          "path": "src/kit/DiffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/DiffStat.ts"
+        },
+        {
+          "path": "src/kit/ToolCallGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ToolCallGroup.ts"
+        },
+        {
+          "path": "src/kit/TurnFooter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/TurnFooter.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "checks",
+      "type": "registry:item",
+      "title": "CI Checks",
+      "description": "A branch's checks with counts, failures and Re-run, plus Auto-fix and Auto-merge switches.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Switch.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/kit/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Checks.ts"
+        },
+        {
+          "path": "src/kit/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Diff.ts"
+        },
+        {
+          "path": "src/kit/DiffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/DiffStat.ts"
+        },
+        {
+          "path": "src/kit/PullRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PullRequest.ts"
+        },
+        {
+          "path": "src/kit/Status.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Status.ts"
+        },
+        {
+          "path": "src/kit/ToolCallGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ToolCallGroup.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "branch-strip",
+      "type": "registry:item",
+      "title": "Branch Strip",
+      "description": "Where a branch merges, its size, conflicts, checks and the next step: Create PR or Merge.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Switch.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/kit/BranchStrip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/BranchStrip.ts"
+        },
+        {
+          "path": "src/kit/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Checks.ts"
+        },
+        {
+          "path": "src/kit/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Diff.ts"
+        },
+        {
+          "path": "src/kit/DiffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/DiffStat.ts"
+        },
+        {
+          "path": "src/kit/PullRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PullRequest.ts"
+        },
+        {
+          "path": "src/kit/Status.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Status.ts"
+        },
+        {
+          "path": "src/kit/ToolCallGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ToolCallGroup.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -12206,6 +12877,11 @@
           "target": "~/src/ui/uicontext/components/kit/Board.ts"
         },
         {
+          "path": "src/kit/BranchStrip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/BranchStrip.ts"
+        },
+        {
           "path": "src/kit/Breadcrumbs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Breadcrumbs.ts"
@@ -12236,6 +12912,11 @@
           "target": "~/src/ui/uicontext/components/kit/CellHint.ts"
         },
         {
+          "path": "src/kit/ChangeSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ChangeSummary.ts"
+        },
+        {
           "path": "src/kit/Channel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Channel.ts"
@@ -12249,6 +12930,11 @@
           "path": "src/kit/ChannelSidebar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/ChannelSidebar.ts"
+        },
+        {
+          "path": "src/kit/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Checks.ts"
         },
         {
           "path": "src/kit/Cite.ts",
@@ -12299,6 +12985,16 @@
           "path": "src/kit/Diff.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Diff.ts"
+        },
+        {
+          "path": "src/kit/DiffReview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/DiffReview.ts"
+        },
+        {
+          "path": "src/kit/DiffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/DiffStat.ts"
         },
         {
           "path": "src/kit/Editor.ts",
@@ -12611,9 +13307,24 @@
           "target": "~/src/ui/uicontext/components/kit/Timeline.ts"
         },
         {
+          "path": "src/kit/ToolCallGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ToolCallGroup.ts"
+        },
+        {
+          "path": "src/kit/TurnFooter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/TurnFooter.ts"
+        },
+        {
           "path": "src/kit/Usage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Usage.ts"
+        },
+        {
+          "path": "src/kit/WorkspaceList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/WorkspaceList.ts"
         },
         {
           "path": "src/kit/WorkspaceRail.ts",
@@ -22858,10 +23569,10 @@
       ]
     },
     {
-      "name": "coding-agent-workspace",
+      "name": "agent-studio",
       "type": "registry:block",
-      "title": "Coding agent",
-      "description": "Run coding sessions with a plan, an editor, a terminal and a browser, approve what the agent asks, and review its pull request.",
+      "title": "Agent development environment",
+      "description": "Run several coding agents at once, each on its own branch: watch them work, review their changes with comments on lines, and ship each through checks to a merge.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
         "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
@@ -22918,14 +23629,14 @@
           "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
-        },
-        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Switch.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -22978,19 +23689,9 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
-          "path": "src/domain/Chat.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
-        },
-        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/domain/Message.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -23023,19 +23724,49 @@
           "target": "~/src/ui/uicontext/components/kit/Approval.ts"
         },
         {
+          "path": "src/kit/BranchStrip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/BranchStrip.ts"
+        },
+        {
+          "path": "src/kit/Browser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Browser.ts"
+        },
+        {
+          "path": "src/kit/ChangeSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ChangeSummary.ts"
+        },
+        {
+          "path": "src/kit/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Checks.ts"
+        },
+        {
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
         },
         {
-          "path": "src/kit/Computer.ts",
+          "path": "src/kit/ConversationViewport.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Computer.ts"
+          "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
         },
         {
           "path": "src/kit/Diff.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Diff.ts"
+        },
+        {
+          "path": "src/kit/DiffReview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/DiffReview.ts"
+        },
+        {
+          "path": "src/kit/DiffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/DiffStat.ts"
         },
         {
           "path": "src/kit/Emoji.ts",
@@ -23088,19 +23819,24 @@
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
         },
         {
-          "path": "src/kit/Steps.ts",
+          "path": "src/kit/ToolCallGroup.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Steps.ts"
+          "target": "~/src/ui/uicontext/components/kit/ToolCallGroup.ts"
         },
         {
-          "path": "src/kit/Stream.ts",
+          "path": "src/kit/TurnFooter.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Stream.ts"
+          "target": "~/src/ui/uicontext/components/kit/TurnFooter.ts"
         },
         {
-          "path": "src/kit/Thread.ts",
+          "path": "src/kit/Usage.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Thread.ts"
+          "target": "~/src/ui/uicontext/components/kit/Usage.ts"
+        },
+        {
+          "path": "src/kit/WorkspaceList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/WorkspaceList.ts"
         },
         {
           "path": "src/kit/appShell.stylex.ts",
@@ -23108,89 +23844,104 @@
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
         },
         {
-          "path": "src/templates/coding-agent/App.ts",
+          "path": "src/templates/agent-studio/App.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/coding-agent/App.ts"
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/App.ts"
         },
         {
-          "path": "src/templates/coding-agent/agent.ts",
+          "path": "src/templates/agent-studio/agent.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/coding-agent/agent.ts"
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/agent.ts"
         },
         {
-          "path": "src/templates/coding-agent/components/SplitPane.ts",
+          "path": "src/templates/agent-studio/components/BrowserPreview.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/coding-agent/components/SplitPane.ts"
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/components/BrowserPreview.ts"
         },
         {
-          "path": "src/templates/coding-agent/components/Timeline.ts",
+          "path": "src/templates/agent-studio/components/Conversation.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/coding-agent/components/Timeline.ts"
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/components/Conversation.ts"
         },
         {
-          "path": "src/templates/coding-agent/components/Workbench.ts",
+          "path": "src/templates/agent-studio/components/NewWorkspace.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/coding-agent/components/Workbench.ts"
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/components/NewWorkspace.ts"
         },
         {
-          "path": "src/templates/coding-agent/domain/Session.ts",
+          "path": "src/templates/agent-studio/components/Pickers.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/coding-agent/domain/Session.ts"
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/components/Pickers.ts"
         },
         {
-          "path": "src/templates/coding-agent/main.ts",
+          "path": "src/templates/agent-studio/components/SplitPane.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/coding-agent/main.ts"
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/components/SplitPane.ts"
         },
         {
-          "path": "src/templates/coding-agent/pages/SessionsPage.ts",
+          "path": "src/templates/agent-studio/domain/Workspace.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/coding-agent/pages/SessionsPage.ts"
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Workspace.ts"
         },
         {
-          "path": "src/templates/coding-agent/pages/sessions/SessionPage.ts",
+          "path": "src/templates/agent-studio/main.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/coding-agent/pages/sessions/SessionPage.ts"
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/main.ts"
         },
         {
-          "path": "src/templates/coding-agent/pages/sessions/new/NewSessionPage.ts",
+          "path": "src/templates/agent-studio/pages/HomePage.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/coding-agent/pages/sessions/new/NewSessionPage.ts"
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/HomePage.ts"
         },
         {
-          "path": "src/templates/coding-agent/pages/sessions/pull-request/PullRequestPage.ts",
+          "path": "src/templates/agent-studio/pages/usage/UsagePage.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/coding-agent/pages/sessions/pull-request/PullRequestPage.ts"
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/usage/UsagePage.ts"
         },
         {
-          "path": "src/templates/coding-agent/queries/GetSession.ts",
+          "path": "src/templates/agent-studio/pages/workspaces/WorkspacePage.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/coding-agent/queries/GetSession.ts"
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/workspaces/WorkspacePage.ts"
         },
         {
-          "path": "src/templates/coding-agent/queries/ListSessions.ts",
+          "path": "src/templates/agent-studio/queries/GetWorkspace.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/coding-agent/queries/ListSessions.ts"
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetWorkspace.ts"
         },
         {
-          "path": "src/templates/coding-agent/routes.ts",
+          "path": "src/templates/agent-studio/queries/ListRepos.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/coding-agent/routes.ts"
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListRepos.ts"
         },
         {
-          "path": "src/templates/coding-agent/services/Sessions.ts",
+          "path": "src/templates/agent-studio/queries/ListWorkspaces.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/coding-agent/services/Sessions.ts"
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListWorkspaces.ts"
         },
         {
-          "path": "src/templates/coding-agent/services/seed.ts",
+          "path": "src/templates/agent-studio/routes.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/coding-agent/services/seed.ts"
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/routes.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/services/Workspaces.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/services/Workspaces.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/services/seed.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/services/seed.ts"
         },
         {
           "path": "src/templates/shared/Frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/Frame.ts"
+        },
+        {
+          "path": "src/templates/shared/account.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/account.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -23206,6 +23957,11 @@
           "path": "src/templates/shared/sample.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/templates/shared/width.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/width.ts"
         },
         {
           "path": "src/themes.stylex.ts",
