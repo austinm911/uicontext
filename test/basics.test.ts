@@ -5,7 +5,7 @@ import { initials } from "../src/domain/Format.ts"
 import { pageForSize, pageItems } from "../src/Pagination.ts"
 import { moveHandle, type ResizablePanel } from "../src/Resizable.ts"
 import { stepStatus } from "../src/Stepper.ts"
-import { splitTags, TagInput, TagInputMessage } from "../src/TagInput.ts"
+import { splitTags, TagInput, TagInputEvents, TagInputMessage } from "../src/TagInput.ts"
 
 describe("pagination", () => {
 	it("keeps the first and last pages and the same number of slots as the page moves", () => {
@@ -78,6 +78,21 @@ describe("tag input", () => {
 		s.send(TagInputMessage.RequestedText({ text: "BUG" }))
 		s.send(TagInputMessage.PickedTags({ tags: ["bug", "checkout", "\u0000create:BU"] }))
 		expect(s.current.emitted).toEqual([])
+		expect(s.current.model.error).toBe("“BUG” is already added.")
+	})
+
+	it("drops the tag just added from keys typed before the field was cleared on screen", () => {
+		// "docs," added the tag; "BUG" landed while the field still showed "docs", so it read "docsB", "docsBU"…
+		const props = { label: "Labels", tags: ["bug"], suggestions: [] }
+		const s = Story.start(TagInput, props)
+		s.send(TagInputMessage.RequestedText({ text: "docs" }))
+		s.send(TagInputMessage.PressedComma()).emitted(TagInputEvents.RequestedTags({ tags: ["bug", "docs"] }))
+		s.props({ ...props, tags: ["bug", "docs"] })
+		s.send(TagInputMessage.RequestedText({ text: "docsB" }))
+		s.send(TagInputMessage.RequestedText({ text: "docsBU" }))
+		s.send(TagInputMessage.RequestedText({ text: "docsBUG" }))
+		expect(s.current.model.text).toBe("BUG")
+		s.send(TagInputMessage.PressedEnter())
 		expect(s.current.model.error).toBe("“BUG” is already added.")
 	})
 })
