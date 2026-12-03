@@ -21,7 +21,7 @@ const templates = {
 	crm: Component.lazy("CrmTemplate", () => import("../../src/templates/crm/App.ts").then((m) => m.CrmTemplate)),
 	analytics: Component.lazy("AnalyticsTemplate", () => import("../../src/templates/analytics/App.ts").then((m) => m.AnalyticsTemplate)),
 	"coding-agent-workspace": Component.lazy("CodingAgent", () => import("../../src/templates/coding-agent/App.ts").then((m) => m.CodingAgent)),
-	"personal-assistant": Component.lazy("PersonalAssistant", () => import("../../src/templates/personal-assistant/App.ts").then((m) => m.PersonalAssistant)),
+	work: Component.lazy("WorkTemplate", () => import("../../src/templates/work/App.ts").then((m) => m.WorkTemplate)),
 	"team-assistant": Component.lazy("TeamAssistant", () => import("../../src/templates/team-assistant/App.ts").then((m) => m.TeamAssistant)),
 	"team-chat": Component.lazy("TeamChat", () => import("../../src/templates/team-chat/App.ts").then((m) => m.TeamChat)),
 	"bot-console": Component.lazy("BotConsole", () => import("../../src/templates/bot-console/App.ts").then((m) => m.BotConsole)),
