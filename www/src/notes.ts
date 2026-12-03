@@ -91,7 +91,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"The input is a combobox and the commands its listbox, so screen readers announce the active command.",
 		"Disabled commands stay in the list and say why they can't run.",
 	],
-	canvas: [
+	"flow-diagram": [
 		"Each step is a button that says its number, kind and title, and whether its setup is open (`aria-pressed`).",
 		"A step moves from its handle without a pointer: press the handle to pick it up, the arrow keys move it, the handle again drops it and Escape cancels. Each move is announced.",
 		"Removing a step asks first, and every add button names the step it adds after.",
@@ -103,7 +103,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Results are a listbox in labelled groups; the number of results is announced as you type.",
 		"Apps and events the workspace doesn't allow stay listed, marked unavailable, with the reason.",
 	],
-	mapper: [
+	"step-panel": [
 		"Setup, fields and test are fieldsets with legends; each field's hint, type warning and error are tied to it with `aria-describedby`.",
 		"A field's text and pills are one labelled group. Backspace at the start of a text run removes the pill before it, and the arrow keys step over pills.",
 		"Insert data opens a searchable list of earlier steps' outputs; the arrows and Enter insert one at the caret.",
@@ -304,7 +304,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	],
 	filter: [
 		"The filter bar is a `search` landmark named for its records; saved views are a `nav` of links with the open one marked `aria-current`, and an unsaved view says so.",
-		"Each filter chip is a button named for the whole condition (\"Edit filter: Status is Done\") with a Remove button beside it; a rating value is a radio group.",
+		"Each filter chip is a button named for the whole condition (\"Status is Done: edit filter\") with a Remove button beside it; a rating value is a radio group.",
 		"The count of matching records is a status, so it's announced as filters change. Sort, group and fields are menus.",
 		"Agents add and remove conditions, switch and save views, and get the reason when a field doesn't exist or can't group.",
 	],

@@ -13,10 +13,10 @@ import { DocWorkspaceRoute } from "./routes.ts"
 // routes (`/api/auth/*`), delete that line: people sign in first, and the sidebar shows who they are.
 
 export const app = createApp({
-	name: "Fieldnotes",
+	name: "Oakline",
 	routes: DocWorkspaceRoute,
 	auth: false,
-	title: (title) => `${title} · Fieldnotes`,
+	title: (title) => `${title} · Oakline`,
 	// one instance for every route: the app holds the route itself
 	page: (h, context) => DocWorkspaceApp(h, { key: "app", props: { route: context.route, account: accountOf(context) } }),
 	agent: { allow, tasks },

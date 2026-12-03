@@ -117,6 +117,7 @@ export const blockStyles = stylex.create({
 		color: color.muted,
 		fontSize: "0.75em",
 		cursor: "pointer",
+		rotate: { default: "0deg", ":dir(rtl)": "180deg" },
 		transitionProperty: "rotate, background-color",
 		transitionDuration: `${motion.move}, ${motion.fast}`,
 		transitionTimingFunction: `${motion.easeOut}, ${motion.ease}`,
@@ -666,7 +667,7 @@ export const BlocksView = <M>(
 					.children(h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.calloutIcon) }).children("💡"), contentView(h, block))
 			case "code":
 				return h.pre
-					.attrs({ ...attrs, "data-language": block.language })
+					.attrs({ dir: "ltr", ...attrs, "data-language": block.language })
 					.children(
 						block.language !== undefined &&
 							h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.codeLabel) }).children(languageName(block.language)),

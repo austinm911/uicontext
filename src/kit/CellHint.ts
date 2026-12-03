@@ -25,7 +25,7 @@ const styles = stylex.create({
 		// anchor() insets: StyleX's types don't take two-keyword position-area values yet
 		inset: "auto",
 		top: "anchor(bottom)",
-		left: "anchor(left)",
+		insetInlineStart: "anchor(self-start)",
 		positionTryFallbacks: "flip-block, flip-inline, flip-block flip-inline",
 		zIndex: 60,
 		boxSizing: "border-box",

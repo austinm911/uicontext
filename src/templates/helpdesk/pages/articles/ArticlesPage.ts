@@ -1,0 +1,133 @@
+import { Command, Component, Router, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import * as Agent from "../../../../agent/Agent.ts"
+import { Button } from "../../../../Button.ts"
+import { Input } from "../../../../FormControls.ts"
+import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { SegmentedControl } from "../../../../SegmentedControl.ts"
+import { sx } from "../../../../Sx.ts"
+import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
+import { directory } from "../../components/Directory.ts"
+import { count, day, percent } from "../../components/format.ts"
+import { type Article, HelpdeskTag, sections } from "../../domain/Helpdesk.ts"
+import { ListArticles } from "../../queries/ListArticles.ts"
+import { articleHref, HelpdeskRoute } from "../../routes.ts"
+import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
+
+// `/articles`: the knowledge base, by section. Each article shows whether it's live on the help
+// center, how often it's read and how often it helps. New article starts a draft and opens it.
+
+const Filter = Schema.Literals(["all", "published", "draft"])
+
+const ArticlesPageMessage = UiSchema.TaggedEnum({
+	SearchedArticles: { query: Schema.String },
+	PickedFilter: { filter: Schema.String },
+	ClickedNew: {},
+	CreatedArticle: { id: Schema.String },
+})
+
+export class CreateArticle extends Command.Service<CreateArticle>()("helpdesk/CreateArticle", {
+	args: { section: Schema.String },
+	success: ArticlesPageMessage,
+	invalidates: () => [HelpdeskTag],
+}) {
+	static readonly layer = this.toLayer(Helpdesk.useSync((desk) => ({ section }) => Effect.map(desk.createArticle(section), (a) => ArticlesPageMessage.CreatedArticle({ id: a.id }))))
+}
+
+const styles = stylex.create({
+	section: { display: "grid", gap: space.sm },
+	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.muted },
+	list: { listStyle: "none", margin: 0, padding: space.xs, display: "grid", borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	row: {
+		display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) auto auto auto", "@container (max-width: 640px)": "minmax(0, 1fr) auto" }, alignItems: "center", columnGap: space.lg,
+		minHeight: 44, paddingInline: space.md, borderRadius: radius.md, textDecoration: "none", color: color.fg,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+	},
+	name: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 500, fontSize: font.sm },
+	untitled: { color: color.muted, fontStyle: "italic" },
+	stat: { color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", display: { default: "block", "@container (max-width: 640px)": "none" } },
+	draft: { display: "inline-flex", alignItems: "center", height: 20, paddingInline: space.sm, borderRadius: radius.full, fontSize: font.xs, fontWeight: 500, color: color.muted, backgroundColor: color.selected },
+	live: { display: "inline-flex", alignItems: "center", height: 20, paddingInline: space.sm, borderRadius: radius.full, fontSize: font.xs, fontWeight: 500, color: color.success,
+		backgroundColor: `color-mix(in srgb, ${color.success} 12%, transparent)` },
+	tools: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+})
+
+export const ArticlesPageNoDeps = Html.component({
+	name: "ArticlesPage",
+	props: Schema.Struct({ now: Schema.String }),
+	model: Schema.Struct({ query: Schema.String, filter: Filter, creating: Schema.Boolean }),
+	message: ArticlesPageMessage,
+	queries: { articles: { query: ListArticles, args: () => ({}) } },
+	restore: (model) => ({ ...model, creating: false }),
+}).make({
+	init: () => ({ query: "", filter: "all", creating: false }),
+	subscriptions: ($) => [Agent.contract({
+		component: "ArticlesPage", message: ArticlesPageMessage, id: () => "helpdesk-articles", label: () => "Knowledge base",
+		snapshot: { schema: Schema.Struct({ search: Schema.String, filter: Schema.String }), from: (model: { readonly query: string; readonly filter: string }) => ({ search: model.query, filter: model.filter }) },
+		actions: {
+			SearchedArticles: { description: "Search articles by title or text" },
+			PickedFilter: { description: "Show all articles, only published ones, or only drafts" },
+			ClickedNew: { description: "Start a new draft article and open it" },
+		},
+	})($)],
+	update: {
+		SearchedArticles: ($, { query }) => $.evolve({ query }),
+		PickedFilter: ($, { filter }) => $.evolve({ filter: Schema.is(Filter)(filter) ? filter : "all" }),
+		ClickedNew: ($) => ($.model.creating ? $.model : $.evolve({ creating: true }).run(CreateArticle.make({ section: sections[0] }))),
+		CreatedArticle: ($, { id }) => $.evolve({ creating: false }).run(Router.push(HelpdeskRoute, HelpdeskRoute.Article({ params: { id } })).pipe(Command.asNoop)),
+	},
+	view: (h, model) => {
+		const result = h.queries.articles
+		const articles = AsyncResult.getOrElse(result, () => [])
+		const needle = model.query.trim().toLowerCase()
+		const shown = articles.filter((a) => (model.filter === "all" || a.status === model.filter) && (needle === "" || `${a.title} ${a.body}`.toLowerCase().includes(needle)))
+		const drafts = articles.filter((a) => a.status === "draft").length
+		const row = (a: Article) => h.li.key(a.id).children(h.a.attrs({ href: articleHref(a.id), ...sx(styles.row) }).children(
+			h.span.attrs(sx(styles.name, a.title === "" && styles.untitled)).children(a.title === "" ? "Untitled article" : a.title),
+			h.span.attrs(sx(styles.stat)).children(a.status === "draft" ? "—" : `${a.views.toLocaleString("en-US")} views`),
+			h.span.attrs(sx(styles.stat)).children(a.helpful === null ? "No votes" : `${percent(a.helpful)} helpful`),
+			a.status === "draft" ? h.span.attrs(sx(styles.draft)).children("Draft") : h.span.attrs({ title: `Updated ${day(a.updatedAt, h.props.now)}`, ...sx(styles.live) }).children("Live"),
+		))
+		return h.div.attrs(sx(frame.page)).children(
+			PageBar(h, {
+				trail: [{ label: "Knowledge base" }],
+				actions: [Button(h, { size: "sm", tone: "primary" }).attrs({ "aria-busy": model.creating ? "true" : undefined }).on("click", ArticlesPageMessage.ClickedNew()).children(TemplateIcon(h, "plus"), "New article")],
+			}),
+			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(directory.body)).children(
+				h.div.attrs(sx(directory.head)).children(
+					h.div.children(
+						h.h1.attrs(sx(directory.title)).children("Knowledge base"),
+						h.p.attrs(sx(directory.sub)).children(AsyncResult.isSuccess(result) ? `${count(articles.length - drafts, "article")} live${drafts === 0 ? "" : `, ${count(drafts, "draft")}`}` : "Loading…"),
+					),
+					h.div.attrs(sx(styles.tools)).children(
+						SegmentedControl(h, { label: "Show", size: "sm", value: model.filter, options: [{ value: "all", label: "All" }, { value: "published", label: "Live" }, { value: "draft", label: "Drafts" }],
+							onPick: (filter) => ArticlesPageMessage.PickedFilter({ filter }) }),
+						h.div.attrs(sx(directory.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search articles", placeholder: "Search articles…", autocomplete: "off" })
+							.value(model.query).on("input", ({ value }) => ArticlesPageMessage.SearchedArticles({ query: value }))),
+					),
+				),
+				!AsyncResult.isSuccess(result)
+					? Skeleton(h, { label: "Loading articles", shape: "rows", count: 8 })
+					: articles.length === 0
+						? Empty(h, { heading: "h2", title: "No articles yet", hint: "Write the answers you give most often, and link them from replies.", actions: [Button(h, { tone: "primary" }).on("click", ArticlesPageMessage.ClickedNew()).children("Write the first article")] })
+						: shown.length === 0
+							? Empty(h, { heading: "h2", title: "No articles match", hint: needle === "" ? "Nothing here with that status." : `No title or text has “${model.query.trim()}”.` })
+							: [...sections, ...new Set(shown.map((a) => a.section).filter((s) => !(sections as ReadonlyArray<string>).includes(s)))].map((section) => {
+								const inSection = shown.filter((a) => a.section === section).sort((a, b) => b.views - a.views)
+								return inSection.length === 0 ? null : h.section.key(section).attrs({ "aria-label": section, ...sx(styles.section) }).children(
+									h.h2.attrs(sx(styles.sectionTitle)).children(section),
+									h.ul.attrs(sx(styles.list)).children(inSection.map(row)),
+								)
+							}),
+			)),
+		)
+	},
+})
+
+export const ArticlesPage = ArticlesPageNoDeps.pipe(Component.provide(Layer.mergeAll(ListArticles.layer, CreateArticle.layer).pipe(Layer.provide(HelpdeskLive))))

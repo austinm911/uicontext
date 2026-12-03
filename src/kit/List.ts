@@ -67,6 +67,7 @@ import {
 	usableShortcuts,
 } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
+import { direction, inlineKey } from "../Direction.ts"
 
 // K-LIST: grouped, sorted rows with inline property chips and multi-select, for triage. Rows are a
 // WAI-ARIA treegrid with one Tab stop and the record views' shared keymap:
@@ -214,6 +215,10 @@ export type ListEvents = typeof ListEvents.Type
 
 const NONE = ":none"
 const DRAG_TYPE = "application/x-list-row"
+
+/** The action a single key runs, if one claims it. */
+const actionFor = (actions: ReadonlyArray<ItemAction> | undefined, key: string) =>
+	key.length === 1 ? actions?.find((a) => a.key !== undefined && a.key.toLowerCase() === key.toLowerCase()) : undefined
 
 // --- layout ----------------------------------------------------------------------------------------
 
@@ -594,7 +599,7 @@ const styles = stylex.create({
 		color: color.faint,
 		fontSize: font.xs,
 	},
-	chevronClosed: { rotate: "-90deg" },
+	chevronClosed: { rotate: { default: "-90deg", ":dir(rtl)": "90deg" } },
 	count: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
 	groupAdd: {
 		marginInlineStart: "auto",
@@ -927,7 +932,7 @@ export const List = Html.component({
 	model: ListModel,
 	message: ListMessage,
 	events: ListEvents,
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { toast: { owner: ToastProvider, optional: true }, direction },
 	restore: (model) => ({
 		...model,
 		nonce: makeRequestNonce(),
@@ -1111,8 +1116,15 @@ export const List = Html.component({
 		}
 
 		return ListMessage.match(message, {
-			FocusedCell: ({ item, key }) =>
-				model.focus?.item === item && model.focus.key === key ? $.model : $.evolve({ focus: { item, key } }),
+			FocusedCell: ({ item, key }) => {
+				if (model.focus?.item === item && model.focus.key === key) return $.model
+				// the focused row left (an edit moved it out of the view) and focus fell to the next row's
+				// first cell: keep the column it was in, so Enter still opens and the shortcuts still apply
+				const left = model.focus !== null && !layout.at.has(model.focus.item) && model.focus.key !== key && (model.focus.key === TITLE || layout.cells.includes(model.focus.key))
+				return left
+					? $.evolve({ focus: { item, key: model.focus!.key } }).run(focusCell(item, model.focus!.key))
+					: $.evolve({ focus: { item, key } })
+			},
 			ClickedCell: ({ item, key }) => (key === TITLE ? $.evolve({ focus: { item, key } }) : edit(item, key)),
 			PressedKey: ({ key, shift, alt, mod }) => {
 				const focus = effectiveFocus(layout, model.focus)
@@ -1145,6 +1157,10 @@ export const List = Html.component({
 								: edit(entry.item.id, intent.field, shortcutTargets(entry.item.id, visibleSelection(model, layout)), true)
 					}
 				}
+				const keyed = mod || alt || shift || onGroup ? undefined : actionFor(props.actions, key)
+				if (keyed !== undefined && entry._tag === "Row") {
+					return $.emit(ListEvents.RequestedAction({ action: keyed.id, items: shortcutTargets(entry.item.id, visibleSelection(model, layout)) }))
+				}
 				switch (key) {
 					case "ArrowDown":
 					case "ArrowUp": {
@@ -1169,7 +1185,7 @@ export const List = Html.component({
 					case "ArrowRight": {
 						if (onGroup) {
 							const collapsed = entry.collapsed
-							return (key === "ArrowLeft") === collapsed
+							return (inlineKey(key, $.reads.direction) === "ArrowLeft") === collapsed
 								? $.model
 								: $.evolve({
 										collapsed: collapsed
@@ -1177,7 +1193,7 @@ export const List = Html.component({
 											: [...model.collapsed, entry.group.value],
 									})
 						}
-						const next = layout.cells[col + (key === "ArrowRight" ? 1 : -1)]
+						const next = layout.cells[col + (inlineKey(key, $.reads.direction) === "ArrowRight" ? 1 : -1)]
 						return next === undefined ? $.model : moveTo(index, next, false)
 					}
 					case "Enter":
@@ -1339,7 +1355,11 @@ export const List = Html.component({
 		)
 		const focusItem = effectiveFocus(layout, model.focus)
 		const shortcuts = usableShortcuts(props.shortcuts, props.fields)
-		const handled = new Set([...HANDLED, ...collectionKeys(shortcuts)])
+		const handled = new Set([
+			...HANDLED,
+			...collectionKeys(shortcuts),
+			...(props.actions ?? []).flatMap((a) => (a.key === undefined ? [] : [a.key.toLowerCase(), a.key.toUpperCase()])),
+		])
 		const editingProperty = model.editing === null ? undefined : propertyOf(props, model.editing.key)
 		const editingItem = model.editing === null ? undefined : layout.byId.get(model.editing.item)
 		const menuOpen = editingProperty !== undefined && editingItem !== undefined && editorOf(editingProperty) === "menu"
@@ -1372,6 +1392,8 @@ export const List = Html.component({
 								.key(a.id)
 								.attrs({
 									type: "button",
+									"aria-keyshortcuts": a.key,
+									title: a.key === undefined ? undefined : `${a.label} (${a.key.toUpperCase()})`,
 									...sx(
 										...buttonStyle({
 											size: "sm",
@@ -1595,8 +1617,8 @@ export const List = Html.component({
 								h.span.attrs(sx(styles.titleStack)).children(
 									item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
 									item.href === undefined
-										? h.span.attrs(sx(styles.titleText)).children(item.title)
-										: h.a.attrs({ href: item.href, tabindex: "-1", ...sx(styles.titleText) }).children(item.title),
+										? h.span.attrs({ dir: "auto", ...sx(styles.titleText) }).children(item.title)
+										: h.a.attrs({ href: item.href, tabindex: "-1", dir: "auto", ...sx(styles.titleText) }).children(item.title),
 								),
 								item.busy !== undefined && BusyMark(h, item.busy),
 								item.note !== undefined && h.span.attrs(sx(styles.note)).children(item.note),

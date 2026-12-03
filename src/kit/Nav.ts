@@ -8,6 +8,7 @@ import { Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { motionStyles } from "../Motion.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { direction, inlineKey } from "../Direction.ts"
 
 // K-NAV: the sidebar's navigation. Sections ("Favorites", "Teams", "Channels"), each with a title
 // that collapses it and an optional add button, holding a tree of items: teams and sub-teams, pages
@@ -558,7 +559,8 @@ const styles = stylex.create({
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		rotate: "90deg",
+		// "›" mirrors itself in right-to-left text, so it turns the other way to point down
+		rotate: { default: "90deg", ":dir(rtl)": "-90deg" },
 		opacity: { default: 0, [stylex.when.ancestor(":hover")]: 1, [stylex.when.ancestor(":focus-within")]: 1 },
 	},
 	caretClosed: { rotate: "0deg", opacity: 1 },
@@ -588,7 +590,8 @@ const styles = stylex.create({
 		outlineOffset: -2,
 	},
 	current: { color: color.fg, fontWeight: 500, backgroundColor: { default: color.selected, ":hover": color.selected } },
-	muted: { opacity: 0.6 },
+	// dimmed by a quieter ink, not opacity, so the name still reads at 4.5:1
+	muted: { color: color.faint },
 	dropping: { backgroundColor: color.selected, outline: `1px dashed ${color.accent}` },
 	// where a drop lands: a line above or below the row, or the row itself for inside
 	dropBefore: { boxShadow: `inset 0 2px 0 0 ${color.accent}` },
@@ -750,6 +753,7 @@ export const Nav = Html.component({
 	props: NavProps,
 	model: NavModel,
 	message: NavMessage,
+	reads: { direction },
 	events: NavEvents,
 }).make({
 	init: ($) => ({
@@ -803,7 +807,7 @@ export const Nav = Html.component({
 				target === undefined
 					? $.evolve({ typed: "" })
 					: $.evolve({ focus: target.item.id, typed: "" }).run(focusRow(target.item))
-			switch (key) {
+			switch (inlineKey(key, $.reads.direction)) {
 				case "ArrowDown":
 					return moveTo(rows[index + 1])
 				case "ArrowUp":
@@ -1078,6 +1082,9 @@ export const Nav = Html.component({
 									.trigger({ element: h.button.attr("id", moreId(item.id)) })
 									.attrs({
 										tabindex: "-1",
+										// a tree holds only its items: the row's Shift+F10 opens this same menu for the
+										// keyboard and screen readers, so the button is for the pointer alone
+										"aria-hidden": "true",
 										"aria-label": `Actions for ${item.label}`,
 										...sx(styles.icon, styles.more, menuOpen && model.menu === item.id && styles.moreOpen),
 									})
@@ -1127,7 +1134,7 @@ export const Nav = Html.component({
 											type: "button",
 											id: titleId,
 											"aria-expanded": String(!closed),
-											"aria-controls": treeId,
+											"aria-controls": closed || section.items.length === 0 ? undefined : treeId,
 											...sx(styles.title),
 										})
 										.on("click", NavMessage.ClickedSection({ section: section.id }))

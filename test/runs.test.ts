@@ -114,7 +114,7 @@ describe("RunHistory", () => {
 				expect(html).toContain("3 tasks")
 				expect(html).toContain("US$0.42")
 				expect(html).toContain("Rate limit exceeded")
-				expect(html).toContain('aria-label="Stop Weekly report')
+				expect(html).toContain('aria-label="Stop: Weekly report')
 			}),
 		))
 
@@ -132,7 +132,7 @@ describe("RunHistory", () => {
 				expect(html).not.toContain("3 tasks")
 				expect(html).toContain(">Duration</th>")
 				expect(html).toContain("1.2 sec")
-				expect(html).toContain('aria-label="Stop Weekly report')
+				expect(html).toContain('aria-label="Stop: Weekly report')
 				expect(html.match(/scope="col"/g)).toHaveLength(5)
 				expect(html.match(/scope="rowgroup" colspan="5"/g)).toHaveLength(2)
 				expect(html.match(/<td[\s>]/g)).toHaveLength(history.runs.length * 5)

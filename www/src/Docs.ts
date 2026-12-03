@@ -13,6 +13,7 @@ import { highlight } from "./Highlight.ts"
 import { Icon } from "./icons.ts"
 import { InstallBlock } from "./Install.ts"
 import { Scrollspy } from "./Motion.ts"
+import { hasKeyboard } from "./keyboardSlugs.ts"
 import { accessibility } from "./notes.ts"
 import { Preview, preloadPreview } from "./Preview.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
@@ -29,6 +30,7 @@ export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: str
 const ExampleBlock = Component.lazy("ExampleBlock", () => import("./ExampleBlock.ts").then((m) => m.ExampleBlock))
 const ComponentReference = Component.lazy("ComponentReference", () => import("./Reference.ts").then((m) => m.ComponentReference))
 const ContractExample = Component.lazy("ContractExample", () => import("./ContractExample.ts").then((m) => m.ContractExample))
+const KeyboardTable = Component.lazy("KeyboardTable", () => import("./KeyboardTable.ts").then((m) => m.KeyboardTable))
 
 export const docPages = [
 	{ href: "/docs", label: "Introduction" },
@@ -160,6 +162,7 @@ export const preloadComponentDocument = (slug: string): Promise<void> =>
 		examplesOf(slug)?.demo === undefined ? preloadPreview(previewOf(slug)) : undefined,
 		examplesOf(slug) === undefined ? undefined : Promise.all([ExampleBlock.preload(), preloadExamples(slug)]),
 		contractOf(slug) === undefined ? undefined : ContractExample.preload(),
+		hasKeyboard(slug) ? KeyboardTable.preload() : undefined,
 	]).then(() => undefined)
 
 /** Text with `code` spans. */
@@ -213,6 +216,7 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 			...contract.guidance.map((paragraph) => h.p.key(paragraph).children(paragraph)),
 			ContractExample(h, { key: item.slug, props: { slug: contract.slug }, fallback }),
 		]),
+		hasKeyboard(item.slug) ? KeyboardTable(h, { key: item.slug, props: { slug: item.slug }, fallback }) : null,
 		notes === undefined ? null : Section(h, "accessibility", "Accessibility", [h.ul.attr("class", "doc-list").children(
 			notes.map((note) => h.li.key(note).children(inlineCode(h, note))),
 		)]),
@@ -239,6 +243,7 @@ export const componentLinks = (slug: string): ReadonlyArray<TocLink> => {
 		]),
 		...(documented.has(slug) ? [["api", "API reference"] as const] : []),
 		...(contractOf(slug) === undefined ? [] : [["integration", "Wiring it to your app"] as const]),
+		...(hasKeyboard(slug) ? [["keyboard", "Keyboard"] as const] : []),
 		...(Object.hasOwn(accessibility, slug) ? [["accessibility", "Accessibility"] as const] : []),
 		["source", "Source"],
 		["related", "Related"],

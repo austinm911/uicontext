@@ -96,7 +96,8 @@ export const TriageThread = Html.component({
 				onEmit,
 			})),
 			ThreadPane(h, {
-				props: { open: parent !== undefined, title: "Thread", subtitle: "#triage" },
+				// open from the start, so in a narrow page it takes over the row rather than opening a modal sheet over the docs
+				props: { open: parent !== undefined, title: "Thread", subtitle: "#triage", compactAs: "screen" },
 				onEmit: { RequestedClose: () => Message.ClosedThread() },
 				slots: {
 					content: parent === undefined ? null : Channel(h, {

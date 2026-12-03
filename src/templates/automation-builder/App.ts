@@ -1,26 +1,35 @@
 import { Command, Component, Router, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
+import { HelpButton, StatusBar, StatusItem } from "../../kit/AppShell.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
+import { space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
 import { builder } from "./domain/Workflow.ts"
+import { ConnectionsPage } from "./pages/connections/ConnectionsPage.ts"
+import { HistoryPage, resetsAfter } from "./pages/history/HistoryPage.ts"
+import { TemplatesPage } from "./pages/templates/TemplatesPage.ts"
 import { RunsPage } from "./pages/workflows/runs/RunsPage.ts"
 import { WorkflowPage } from "./pages/workflows/WorkflowPage.ts"
 import { WorkflowsPage } from "./pages/WorkflowsPage.ts"
+import { GetUsage } from "./queries/GetUsage.ts"
+import { ListFolders } from "./queries/ListFolders.ts"
 import { ListWorkflows } from "./queries/ListWorkflows.ts"
-import { runsHref, WorkflowRoute, workflowHref } from "./routes.ts"
+import { folderHref, historyHref, homeHref, runsHref, WorkflowRoute, workflowHref } from "./routes.ts"
 import { WorkflowsLive } from "./services/Workflows.ts"
 
-// The workflow builder's root: it holds the route and the clock, draws the app frame (every
-// workflow in the sidebar, and the open one's editor and run history), and picks the page. It owns
-// the `Workflows` service's lifetime, so every page shares one workspace. `AutomationBuilderApp`
-// reads the route from the Router you provide (main.ts provides the browser's); `AutomationBuilder`
-// brings its own in-memory Router, for mounting inside another app or a docs page.
+// The workflow builder's root: it holds the route and the clock, draws the app frame (the places,
+// the folders, the open workflow's editor and run history, and a status bar with the month's task
+// usage), and picks the page. It owns the `Workflows` service's lifetime, so every page shares one
+// workspace. `AutomationBuilderApp` reads the route from the Router you provide (main.ts provides
+// the browser's); `AutomationBuilder` brings its own in-memory Router, for mounting inside another
+// app or a docs page.
 
 export const AutomationBuilderMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: WorkflowRoute },
@@ -30,6 +39,8 @@ export const AutomationBuilderMessage = UiSchema.TaggedEnum({
 	RequestedOpenWorkflow: { id: Schema.String },
 	/** an agent opens a workflow's run history by its id */
 	RequestedOpenRuns: { id: Schema.String },
+	/** an agent opens every workflow's run history, optionally only the failed runs */
+	RequestedOpenHistory: { failed: Schema.Boolean },
 })
 
 const AutomationBuilderModel = Schema.Struct({ route: WorkflowRoute, now: Schema.String })
@@ -50,17 +61,26 @@ const AutomationBuilderAgent = Agent.contract({
 	actions: {
 		RequestedOpenWorkflow: { description: "Open a workflow's editor by its id, such as lead-intake" },
 		RequestedOpenRuns: { description: "Open a workflow's run history by its id" },
+		RequestedOpenHistory: { description: "Open every workflow's run history; failed: true shows only failed runs" },
 	},
 })
 
-const dots = { on: "#16a34a", off: "#a1a1aa", draft: "#d97706" } as const
+const styles = stylex.create({
+	bits: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
+})
+
+const count = (n: number, one: string, many: string) => `${new Intl.NumberFormat("en-US").format(n)} ${n === 1 ? one : many}`
 
 export const AutomationBuilderNoDeps = Html.component({
 	name: "AutomationBuilder",
 	props: Schema.Struct({ route: Schema.optional(WorkflowRoute) }),
 	model: AutomationBuilderModel,
 	message: AutomationBuilderMessage,
-	queries: { workflows: { query: ListWorkflows, args: () => ({}) } },
+	queries: {
+		workflows: { query: ListWorkflows, args: () => ({}) },
+		folders: { query: ListFolders, args: () => ({}) },
+		usage: { query: GetUsage, args: () => ({}) },
+	},
 }).make({
 	init: ($) => ({ route: $.props.route ?? WorkflowRoute.Workflows(), now: clockStart }),
 	subscriptions: ($) => [
@@ -74,35 +94,68 @@ export const AutomationBuilderNoDeps = Html.component({
 		Ticked: ($, { now }) => $.evolve({ now }),
 		RequestedOpenWorkflow: ($, { id }) => $.run(push(WorkflowRoute.Workflow({ params: { id } }))),
 		RequestedOpenRuns: ($, { id }) => $.run(push(WorkflowRoute.Runs({ params: { id } }))),
+		RequestedOpenHistory: ($, { failed }) => $.run(push(WorkflowRoute.History({ search: failed ? { status: "failed" } : {} }))),
 	},
 	view: (h, { route, now }) => {
 		const workflows = AsyncResult.getOrElse(h.queries.workflows, () => [])
-		const home = WorkflowRoute.print(WorkflowRoute.Workflows())
+		const folders = AsyncResult.getOrElse(h.queries.folders, () => [])
+		const usage = AsyncResult.isSuccess(h.queries.usage) ? h.queries.usage.value : undefined
 		const open = route._tag === "Workflow" || route._tag === "Runs" || route._tag === "Run" ? route.params.id : undefined
-		const current = route._tag === "Workflows" ? "all" : route._tag === "Workflow" ? "editor" : route._tag === "NotFound" ? undefined : "runs"
 		const openWorkflow = workflows.find((w) => w.id === open)
+		const failing = workflows.reduce((n, w) => n + w.failing, 0)
+		const current = route._tag === "Workflows"
+			? route.search.folder === undefined ? "all" : `folder:${route.search.folder}`
+			: route._tag === "Workflow" ? "editor"
+				: route._tag === "Runs" || route._tag === "Run" ? "runs"
+					: route._tag === "History" ? (route.search.status === "failed" ? "failed" : "history")
+						: route._tag === "Templates" ? "templates" : route._tag === "Connections" ? "connections" : undefined
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(TemplateFrame(h, {
-			app: { name: "Relay", mark: "R", href: home },
+			app: { name: "Relay", mark: "R", href: homeHref },
 			agentId: "automation-builder-shell",
-			account: { name: builder.name, meta: "Automations" },
+			account: { name: builder.name, meta: usage?.plan ?? "Workspace" },
 			current,
+			storageKey: "relay-workflows",
 			sections: [
-				{ items: [{ id: "all", label: "All workflows", href: home, icon: "flow", count: AsyncResult.isSuccess(h.queries.workflows) ? workflows.length : undefined }] },
+				{ items: [
+					{ id: "all", label: "All workflows", href: homeHref, icon: "flow", count: AsyncResult.isSuccess(h.queries.workflows) ? workflows.length : undefined },
+					{ id: "history", label: "Run history", href: historyHref(), icon: "clock" },
+					...(failing === 0 ? [] : [{ id: "failed", label: "Failed runs", href: historyHref({ status: "failed" }), icon: "bell" as const, count: failing }]),
+					{ id: "templates", label: "Templates", href: WorkflowRoute.print(WorkflowRoute.Templates()), icon: "grid4" },
+					{ id: "connections", label: "Connections", href: WorkflowRoute.print(WorkflowRoute.Connections()), icon: "plug" },
+				] },
 				...(open === undefined ? [] : [{ label: openWorkflow?.title ?? "Workflow", items: [
 					{ id: "editor", label: "Editor", href: workflowHref(open), icon: "flow" as const },
-					{ id: "runs", label: "Run history", href: runsHref(open), icon: "clock" as const, count: openWorkflow?.runs },
+					{ id: "runs", label: "Its runs", href: runsHref(open), icon: "clock" as const, count: openWorkflow?.runs },
 				] }]),
-				{ label: "Workflows", items: workflows.filter((w) => w.id !== open).map((w) => ({ id: `workflow:${w.id}`, label: w.title, href: workflowHref(w.id), dot: dots[w.status] })) },
+				{ label: "Folders", items: folders.map((f) => ({
+					id: `folder:${f.id}`, label: f.name, href: folderHref(f.id), icon: "folder" as const, count: workflows.filter((w) => w.folder === f.id).length,
+				})) },
 			],
+			status: StatusBar(h, {
+				start: h.span.attrs(sx(styles.bits)).children(
+					usage === undefined
+						? StatusItem(h, { label: "Tasks…" })
+						: StatusItem(h, {
+							label: `${count(usage.used, "task", "tasks")} of ${new Intl.NumberFormat("en-US").format(usage.limit)} this month`,
+							tone: usage.used >= usage.limit ? "bad" : usage.used >= usage.limit * 0.8 ? "busy" : "good",
+							title: `${usage.plan}. Resets ${resetsAfter(now)}.`,
+						}),
+					failing > 0 && StatusItem(h, { label: count(failing, "failed run to look at", "failed runs to look at"), tone: "bad" }),
+				),
+				end: h.span.attrs(sx(styles.bits)).children(HelpButton(h, { label: "⌘/ Shortcuts" })),
+			}),
 			main: WorkflowRoute.match(route, {
-				Workflows: () => WorkflowsPage(h, { key: "workflows", props: { now } }),
+				Workflows: (route) => WorkflowsPage(h, { key: "workflows", props: { now, ...(route.search.folder === undefined ? {} : { folder: route.search.folder }) } }),
 				Workflow: (route) => WorkflowPage(h, { key: `editor:${route.params.id}`, props: { id: route.params.id, now, ...(route.search.step === undefined ? {} : { step: route.search.step }) } }),
 				// one instance per workflow's history: opening another run keeps the list in place
 				Runs: (route) => RunsPage(h, { key: `runs:${route.params.id}`, props: { id: route.params.id, run: null, now } }),
 				Run: (route) => RunsPage(h, { key: `runs:${route.params.id}`, props: { id: route.params.id, run: route.params.run, now } }),
+				History: (route) => HistoryPage(h, { key: "history", props: { search: route.search, now } }),
+				Templates: () => TemplatesPage(h, { key: "templates", props: {} }),
+				Connections: () => ConnectionsPage(h, { key: "connections", props: {} }),
 				NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
 					heading: "h2", title: "Page not found", hint: "This link doesn’t match a workflow or a run.",
-					actions: [h.a.attrs({ href: home }).children("All workflows")],
+					actions: [h.a.attrs({ href: homeHref }).children("All workflows")],
 				})),
 			}),
 		}))
@@ -110,7 +163,9 @@ export const AutomationBuilderNoDeps = Html.component({
 })
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
-export const AutomationBuilderApp = AutomationBuilderNoDeps.pipe(Component.provide(ListWorkflows.layer.pipe(Layer.provideMerge(WorkflowsLive))))
+export const AutomationBuilderApp = AutomationBuilderNoDeps.pipe(Component.provide(
+	Layer.mergeAll(ListWorkflows.layer, ListFolders.layer, GetUsage.layer).pipe(Layer.provideMerge(WorkflowsLive)),
+))
 
 /** The whole app on its own in-memory Router, starting at `route` (the workflow list by default). */
 export const AutomationBuilder = AutomationBuilderApp.pipe(Component.provide((props: { readonly route?: WorkflowRoute | undefined }) =>

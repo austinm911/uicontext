@@ -123,7 +123,7 @@ const styles = stylex.create({
 		transitionProperty: "transform",
 		transitionDuration: motion.move,
 		transitionTimingFunction: motion.easeOut,
-		transform: { default: "rotate(0deg)", [stylex.when.ancestor("[open]")]: "rotate(90deg)" },
+		transform: { default: "rotate(0deg)", ":dir(rtl):not([open] *)": "rotate(180deg)", [stylex.when.ancestor("[open]")]: "rotate(90deg)" },
 	},
 	codeHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, minHeight: 28 },
 	code: {
@@ -191,7 +191,7 @@ const Payload = <M>(h: Html.H<M>, key: string, label: string, value: string) => 
 		h.span.attrs(sx(styles.label)).children(label),
 		CopyButton(h, { key, props: { value, label: "Copy", accessibleName: `Copy ${label.toLowerCase()}` } }),
 	),
-	h.pre.attrs(sx(styles.code)).children(value),
+	h.pre.attrs({ dir: "ltr", ...sx(styles.code) }).children(value),
 ]
 
 export const Steps = <M, R = never>(h: Html.H<M>, options: StepsOptions<M, R>) =>

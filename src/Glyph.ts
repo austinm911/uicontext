@@ -25,6 +25,7 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 1px ${color.lineStrong}, 0 1px 1px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.3))`,
 	},
 	agentMark: { display: "block", flexShrink: 0 },
+	initials: { "::before": { content: "attr(data-initials)" } },
 	image: { display: "block", width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" },
 	face: { position: "relative", display: "inline-grid", flexShrink: 0 },
 	presence: { position: "absolute", insetInlineEnd: -2, insetBlockEnd: -2, width: 8, height: 8, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.overlay}` },
@@ -72,8 +73,11 @@ export const Glyph = Schema.Union([
 	}),
 	/** a colored dot, as a label's */
 	Schema.TaggedStruct("Swatch", { color: Schema.String }),
-	/** one character, as an icon; `icon: "lock"` draws a padlock instead, as a private channel's */
-	Schema.TaggedStruct("Text", { text: Schema.String, icon: Schema.optional(Schema.Literal("lock")) }),
+	/**
+	 * one character, as an icon; `icon` draws a line icon instead: a padlock (a private channel's), or
+	 * where a message came from (mail, chat, a web form, a phone call)
+	 */
+	Schema.TaggedStruct("Text", { text: Schema.String, icon: Schema.optional(Schema.Literals(["lock", "mail", "chat", "form", "phone"])) }),
 ])
 export type Glyph = typeof Glyph.Type
 
@@ -216,16 +220,34 @@ export const Avatar = <M>(
 	if (!agent && who.image === undefined) {
 		rules.push(`background:light-dark(hsl(${hue} 70% 93%), hsl(${hue} 30% 22%));color:light-dark(hsl(${hue} 45% 30%), hsl(${hue} 70% 82%))`)
 	}
+	// the initials are drawn, not text: the avatar is a picture named by the whole name, so a control
+	// it sits in reads "Assignee: Grace Hopper", not "GH"
+	const drawn = who.image === undefined && !agent
 	return h.span
-		.attrs({ role: "img", "aria-label": who.name, title: who.name, class: sx(styles.avatar, agent && styles.agentTile).class, style: rules.join(";") })
+		.attrs({
+			role: "img",
+			"aria-label": who.name,
+			title: who.name,
+			"data-initials": drawn ? letters : undefined,
+			class: sx(styles.avatar, agent && styles.agentTile, drawn && styles.initials).class,
+			style: rules.join(";"),
+		})
 		.children(
 			who.image !== undefined
 				? h.img.attrs({ src: who.image, alt: "", width: String(size), height: String(size), ...sx(styles.image) })
 				: agent
 					? AgentMark(h, Math.max(10, Math.round(size * 0.66)))
-					: letters,
+					: null,
 		)
 }
+
+const TEXT_ICONS = {
+	lock: "M5 7V5a3 3 0 0 1 6 0v2M4 7h8v6H4z",
+	mail: "M2.5 4h11v8h-11zm0 0L8 8.5 13.5 4",
+	chat: "M3 3.5h10v7H7.5L4.5 13v-2.5H3z",
+	form: "M4 2.5h8v11H4zM6 5.5h4M6 8h4M6 10.5h2",
+	phone: "M4.5 2.5h2l1 3-1.5 1a7 7 0 0 0 3.5 3.5l1-1.5 3 1v2a1.5 1.5 0 0 1-1.5 1.5A10 10 0 0 1 3 4a1.5 1.5 0 0 1 1.5-1.5Z",
+} as const
 
 /** Any glyph. */
 export const GlyphView = <M>(h: Html.H<M>, glyph: Glyph, size = 16) =>
@@ -239,13 +261,16 @@ export const GlyphView = <M>(h: Html.H<M>, glyph: Glyph, size = 16) =>
 					: h.span.attrs(sx(styles.face)).children(Avatar(h, glyph, size), h.span.attrs({ "aria-hidden": "true", ...sx(styles.presence, styles[glyph.presence]) }))
 				: glyph._tag === "Swatch"
 					? h.span.attrs({ class: sx(styles.swatch).class, style: `background:${glyph.color}` })
-					: glyph.icon === "lock"
+					: glyph.icon !== undefined
 						? h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.text) })
-							.children(h.path.attrs({ d: "M5 7V5a3 3 0 0 1 6 0v2M4 7h8v6H4z", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round" }))
+							.children(h.path.attrs({ d: TEXT_ICONS[glyph.icon], stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "stroke-linecap": "round" }))
 						: h.span.attrs(sx(styles.text)).children(glyph.text)
 
-/** An app's mark: one letter on the accent. */
+/** An app's mark: one letter on the accent, drawn rather than text, so it never joins a name. */
 export const Mark = <M>(h: Html.H<M>, letter: string, size = 18) =>
-	h.span
-		.attrs({ class: sx(styles.mark).class, style: `width:${size}px;height:${size}px;font-size:${size * 0.62}px` })
-		.children(letter)
+	h.span.attrs({
+		"aria-hidden": "true",
+		"data-initials": letter,
+		class: sx(styles.mark, styles.initials).class,
+		style: `width:${size}px;height:${size}px;font-size:${size * 0.62}px`,
+	})

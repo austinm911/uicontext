@@ -314,7 +314,7 @@ const styles = stylex.create({
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 	},
-	gone: { opacity: 0.6 },
+	gone: { color: color.faint },
 	busy: { opacity: 0.7 },
 	// room for a name before the role and remove controls wrap under it
 	who: { display: "flex", flexDirection: "column", flexGrow: 1, flexBasis: 0, minWidth: 140 },

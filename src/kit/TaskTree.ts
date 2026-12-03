@@ -115,7 +115,7 @@ const TaskRow = <M>(h: Html.H<M>, task: TreeTask) => {
 		h.div.attrs(sx(styles.line, task.current === true && styles.lineCurrent)).children(
 			h.a.attrs({ href: task.href, "aria-current": task.current === true ? "page" : undefined,
 				...sx(styles.link, styles.taskLink, task.current === true && styles.taskCurrent) }).children(
-				h.span.attrs(sx(styles.taskTitle, unread && styles.unreadTitle)).children(task.title),
+				h.span.attrs({ dir: "auto", ...sx(styles.taskTitle, unread && styles.unreadTitle) }).children(task.title),
 				h.span.attrs(sx(styles.meta)).children(
 					task.routine === true && h.span.attrs({ title: "Runs on a routine", ...sx(styles.meta) }).children(Icon(h, clock), h.span.attrs(sx(styles.hidden)).children("Routine")),
 					unread ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }) : task.age,
