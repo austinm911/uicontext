@@ -10,7 +10,7 @@ export const blocksHref = "/blocks"
 export const blockHref = (slug: string) => `${blocksHref}/${slug}`
 export const blockOf = (slug: string) => Schema.is(BlockSlug)(slug) ? { slug, ...blocks[slug] } : undefined
 
-export const StarterSlug = Schema.Literals(Object.keys(starters) as Array<keyof typeof starters>)
+export const StarterSlug = Schema.Literals(Object.keys(starters))
 export type StarterSlug = typeof StarterSlug.Type
 export const starterOf = (slug: string) => Schema.is(StarterSlug)(slug) ? { slug, ...starters[slug] } : undefined
 

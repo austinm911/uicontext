@@ -118,8 +118,9 @@ items.push(makeItem("all","Full UI Kit", "Every UiContext component, theme, and 
 items.push(...Object.entries(blocks).map(([name, { title, description, source }]) =>
 	makeItem(name, title, description, [source], "registry:block"),
 ))
-// A template installs every file in its folder (pages, services, the browser entry), and what they import.
-const templateFiles = (dir: string) => sourceFilesIn(`src/templates/${dir}`)
+// A template installs every file in its folder (pages, services, the browser entry), and what they
+// import, but not template.ts, which registers it with this site.
+const templateFiles = (dir: string) => sourceFilesIn(`src/templates/${dir}`).filter((path) => path !== `src/templates/${dir}/template.ts`)
 items.push(...Object.entries(starters).map(([name, { title, description, dir }]) =>
 	makeItem(name, title, description, [...templateFiles(dir), "src/themes.stylex.ts"], "registry:block"),
 ))
