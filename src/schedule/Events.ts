@@ -380,3 +380,126 @@ export const eventOf = (events: ReadonlyArray<ScheduleEvent>, occurrence: string
 	const { event: id } = parseOccurrenceId(occurrence)
 	return events.find((e) => e.id === occurrence) ?? events.find((e) => e.id === id)
 }
+
+// ── One, following or all ───────────────────────────────────────────────────────────────────────────
+
+/** Which occurrences of a repeating event a change applies to, as calendars ask. */
+export const SeriesScope = Schema.Literals(["this", "following", "all"])
+export type SeriesScope = typeof SeriesScope.Type
+
+export const seriesScopeLabels: Readonly<Record<SeriesScope, string>> = {
+	this: "This event",
+	following: "This and following events",
+	all: "All events",
+}
+
+const minuteOfDay = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
+const firstDay = (series: ScheduleEvent) => (series.allDay === true ? series.start : wallTime(millis(series.start), series.timeZone).date)
+
+const shiftDays = (rule: Recurrence, days: number): Recurrence =>
+	rule.freq !== "weekly" || rule.byDay === undefined || days % 7 === 0 ? rule : { ...rule, byDay: rule.byDay.map((d) => (((d + days) % 7) + 7) % 7) }
+
+/**
+ * The series moved as one occurrence moved, on its own zone's clock: the same days and minutes
+ * later, its weekdays kept in step ("every Monday" moved a day is "every Tuesday"), and the length
+ * the occurrence now has.
+ */
+const shiftSeries = (series: ScheduleEvent, from: Occurrence, to: { readonly start: string; readonly end: string }): ScheduleEvent => {
+	const repeat = (days: number) => (series.repeat === undefined ? {} : { repeat: shiftDays(series.repeat, days) })
+	// days the series skipped or moved no longer line up once it moves to other days
+	const exceptions = (days: number) => (days === 0 ? {} : { skipped: [], moved: [] })
+	if (series.allDay === true) {
+		const days = epochDay(to.start) - epochDay(from.start)
+		const start = addDays(series.start, days)
+		return { ...series, start, end: addDays(start, epochDay(to.end) - epochDay(to.start)), ...repeat(days), ...exceptions(days) }
+	}
+	const a = wallTime(millis(from.start), series.timeZone)
+	const b = wallTime(millis(to.start), series.timeZone)
+	const days = epochDay(b.date) - epochDay(a.date)
+	const first = wallTime(millis(series.start), series.timeZone)
+	const total = minuteOfDay(first.time) + minuteOfDay(b.time) - minuteOfDay(a.time)
+	const date = addDays(first.date, days + Math.floor(total / 1440))
+	const m = ((total % 1440) + 1440) % 1440
+	const start = zonedInstant(date, `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`, series.timeZone).epochMillis
+	return { ...series, start: isoInstant(start), end: isoInstant(start + millis(to.end) - millis(to.start)), ...repeat(days), ...exceptions(days) }
+}
+
+/** The series cut to end the day before `date`; null when nothing would be left of it. */
+const endBefore = (series: ScheduleEvent, date: IsoDate): ScheduleEvent | null => {
+	const rule = series.repeat
+	if (rule === undefined) return null
+	const open: Recurrence = { freq: rule.freq, ...(rule.interval === undefined ? {} : { interval: rule.interval }), ...(rule.byDay === undefined ? {} : { byDay: rule.byDay }) }
+	const before = recurrenceDates(firstDay(series), open, addDays(date, -1)).length
+	if (before === 0) return null
+	return {
+		...series,
+		repeat: { ...open, ...(rule.count !== undefined ? { count: Math.min(rule.count, before) } : { until: addDays(date, -1) }) },
+		skipped: (series.skipped ?? []).filter((d) => d < date),
+		moved: (series.moved ?? []).filter((m) => m.date < date),
+	}
+}
+
+/** The rest of a series from `date`, as a series of its own: a count carries on where it was. */
+const restFrom = (series: ScheduleEvent, date: IsoDate, occurrence: Occurrence, newId: string): ScheduleEvent => {
+	const rule = series.repeat!
+	const used = recurrenceDates(firstDay(series), rule, addDays(date, -1)).length
+	return {
+		...series,
+		id: newId,
+		start: occurrence.start,
+		end: occurrence.end,
+		repeat: rule.count === undefined ? rule : { ...rule, count: Math.max(1, rule.count - used) },
+		skipped: (series.skipped ?? []).filter((d) => d >= date),
+		moved: (series.moved ?? []).filter((m) => m.date >= date),
+	}
+}
+
+/**
+ * The events after one occurrence gets new times (a drag, a resize, the keys) for `scope`: this one
+ * alone moves on its own and stays in the series; this and following ends the series the day before
+ * and carries on in a new one (`newId`) from the new time; all moves the whole series.
+ */
+export const moveInSeries = (events: ReadonlyArray<ScheduleEvent>, occurrence: Occurrence, scope: SeriesScope, start: string, end: string, newId: string): ReadonlyArray<ScheduleEvent> => {
+	const series = eventOf(events, occurrence.id)
+	if (series === undefined || series.repeat === undefined || occurrence.date === undefined || scope === "this") return moveOccurrence(events, occurrence.id, start, end)
+	const cut = scope === "following" ? endBefore(series, occurrence.date) : null
+	if (cut === null) return events.map((e) => (e.id === series.id ? shiftSeries(series, occurrence, { start, end }) : e))
+	const rest = shiftSeries(restFrom(series, occurrence.date, occurrence, newId), occurrence, { start, end })
+	return [...events.map((e) => (e.id === series.id ? cut : e)), rest]
+}
+
+/** The events after an occurrence is deleted for `scope`. */
+export const removeInSeries = (events: ReadonlyArray<ScheduleEvent>, occurrence: Occurrence, scope: SeriesScope): ReadonlyArray<ScheduleEvent> => {
+	const series = eventOf(events, occurrence.id)
+	if (series === undefined || series.repeat === undefined || occurrence.date === undefined) return events.filter((e) => e.id !== occurrence.id)
+	if (scope === "this") return removeOccurrence(events, occurrence.id)
+	const cut = scope === "following" ? endBefore(series, occurrence.date) : null
+	return cut === null ? events.filter((e) => e.id !== series.id) : events.map((e) => (e.id === series.id ? cut : e))
+}
+
+/**
+ * The events after the editor saves `next` (the whole event, with this occurrence's times) for
+ * `scope`: this one becomes an event of its own and the series skips its day; this and following
+ * starts a new series from it; all changes the series, moved by as much as this occurrence was.
+ */
+export const saveInSeries = (events: ReadonlyArray<ScheduleEvent>, occurrence: Occurrence, scope: SeriesScope, next: ScheduleEvent, newId: string): ReadonlyArray<ScheduleEvent> => {
+	const series = eventOf(events, occurrence.id)
+	if (series === undefined || series.repeat === undefined || occurrence.date === undefined) return events.map((e) => (e.id === next.id ? next : e))
+	const { repeat: nextRepeat, skipped: _skipped, moved: _moved, ...fields } = next
+	if (scope === "this") return [...removeOccurrence(events, occurrence.id), { ...fields, id: newId }]
+	const cut = scope === "following" ? endBefore(series, occurrence.date) : null
+	if (cut !== null) return [...events.map((e) => (e.id === series.id ? cut : e)), { ...fields, id: newId, ...(nextRepeat === undefined ? {} : { repeat: nextRepeat }) }]
+	const moved = shiftSeries(series, occurrence, { start: next.start, end: next.end })
+	// a repeat the editor changed wins; otherwise the series keeps its own, moved with it
+	const repeat = JSON.stringify(nextRepeat) === JSON.stringify(series.repeat) ? moved.repeat : nextRepeat
+	const saved: ScheduleEvent = {
+		...fields,
+		id: series.id,
+		start: moved.start,
+		end: moved.end,
+		...(repeat === undefined ? {} : { repeat }),
+		...(moved.skipped === undefined ? {} : { skipped: moved.skipped }),
+		...(moved.moved === undefined ? {} : { moved: moved.moved }),
+	}
+	return events.map((e) => (e.id === series.id ? saved : e))
+}

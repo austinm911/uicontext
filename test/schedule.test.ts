@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { type Availability, commonFreeTimes, computeSlots, intersectIntervals, mergeIntervals, rangesProblem, slotsByDay, subtractIntervals } from "../src/schedule/Availability.ts"
-import { describeRecurrence, expandEvents, parseRRule, recurrenceDates, type ScheduleEvent, toRRule } from "../src/schedule/Events.ts"
+import { describeRecurrence, expandEvents, moveInSeries, parseRRule, recurrenceDates, removeInSeries, saveInSeries, type ScheduleEvent, toRRule } from "../src/schedule/Events.ts"
 import { escapeText, foldLine, toIcs } from "../src/schedule/Ics.ts"
 import { allDayBars, dayLength, instantAt, layoutDay, segmentsOfDay } from "../src/schedule/Layout.ts"
 
@@ -207,5 +207,61 @@ describe("schedule: calendar file", () => {
 		const repeat = toIcs({ uid: "s", title: "Standup", start: "2026-12-07T14:00:00Z", end: "2026-12-07T14:15:00Z", timeZone: NY, repeat: { freq: "weekly", byDay: [1, 3], until: "2027-01-31" } }, "2026-12-02T10:00:00Z")
 		expect(repeat).toContain("DTSTART;TZID=America/New_York:20261207T090000")
 		expect(repeat).toContain("RRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270201T045959Z")
+	})
+})
+
+describe("schedule: this, following or all", () => {
+	// a stand-up at 9:30 in New York, Monday to Friday, from Monday Dec 7
+	const standup: ScheduleEvent = { id: "s", title: "Stand-up", start: "2026-12-07T14:30:00.000Z", end: "2026-12-07T14:45:00.000Z", timeZone: NY, repeat: { freq: "weekly", byDay: [1, 2, 3, 4, 5] } }
+	const all = (events: ReadonlyArray<ScheduleEvent>) => expandEvents(events, "2026-12-01T00:00:00Z", "2026-12-26T00:00:00Z")
+	const wed = all([standup]).find((o) => o.date === "2026-12-09")!
+	const later = { start: "2026-12-09T15:00:00.000Z", end: "2026-12-09T15:30:00.000Z" } // 10:00–10:30
+
+	it("moves one occurrence on its own", () => {
+		const after = all(moveInSeries([standup], wed, "this", later.start, later.end, "s2"))
+		expect(after.find((o) => o.date === "2026-12-09")?.start).toBe(later.start)
+		expect(after.find((o) => o.date === "2026-12-10")?.start).toBe("2026-12-10T14:30:00.000Z")
+	})
+
+	it("ends the series the day before and carries on from the new time", () => {
+		const events = moveInSeries([standup], wed, "following", later.start, later.end, "s2")
+		expect(events.find((e) => e.id === "s")?.repeat).toEqual({ freq: "weekly", byDay: [1, 2, 3, 4, 5], until: "2026-12-08" })
+		const after = all(events)
+		expect(after.filter((o) => o.event === "s").map((o) => o.date)).toEqual(["2026-12-07", "2026-12-08"])
+		expect(after.filter((o) => o.event === "s2").slice(0, 3).map((o) => [o.date, o.start.slice(11, 16)])).toEqual([["2026-12-09", "15:00"], ["2026-12-10", "15:00"], ["2026-12-11", "15:00"]])
+		// the new series lasts half an hour, as the occurrence now does
+		expect(after.find((o) => o.event === "s2")?.end).toBe(later.end)
+	})
+
+	it("moves every occurrence; a day later keeps the weekdays in step, and the clock time holds in March", () => {
+		const events = moveInSeries([standup], wed, "all", "2026-12-10T15:00:00.000Z", "2026-12-10T15:15:00.000Z", "s2")
+		expect(events.map((e) => [e.id, e.start, e.repeat?.byDay])).toEqual([["s", "2026-12-08T15:00:00.000Z", [2, 3, 4, 5, 6]]])
+		const march = expandEvents(events, "2027-03-12T00:00:00Z", "2027-03-17T00:00:00Z").map((o) => o.start.slice(11, 16))
+		// Friday and Saturday before the change, Tuesday after: still 10:00 in New York
+		expect(march).toEqual(["15:00", "15:00", "14:00"])
+	})
+
+	it("deletes one, the rest of the series, or all of it; following on the first day is all", () => {
+		expect(all(removeInSeries([standup], wed, "this")).some((o) => o.date === "2026-12-09")).toBe(false)
+		expect(all(removeInSeries([standup], wed, "following")).map((o) => o.date)).toEqual(["2026-12-07", "2026-12-08"])
+		expect(removeInSeries([standup], wed, "all")).toEqual([])
+		expect(removeInSeries([standup], all([standup])[0]!, "following")).toEqual([])
+	})
+
+	it("keeps a count across a split", () => {
+		const ten: ScheduleEvent = { ...standup, repeat: { freq: "weekly", byDay: [1, 2, 3, 4, 5], count: 10 } }
+		const events = moveInSeries([ten], all([ten]).find((o) => o.date === "2026-12-09")!, "following", later.start, later.end, "s2")
+		expect(events.map((e) => e.repeat?.count)).toEqual([2, 8])
+		expect(all(events).length).toBe(10)
+	})
+
+	it("saves this one as an event of its own, or the whole series with the new fields", () => {
+		const next = { ...standup, title: "Stand-up (demo day)", start: later.start, end: later.end }
+		const one = saveInSeries([standup], wed, "this", next, "s2")
+		expect(one.find((e) => e.id === "s2")).toMatchObject({ title: "Stand-up (demo day)", start: later.start })
+		expect(one.find((e) => e.id === "s2")?.repeat).toBeUndefined()
+		expect(one.find((e) => e.id === "s")?.skipped).toEqual(["2026-12-09"])
+		const every = saveInSeries([standup], wed, "all", { ...standup, title: "Daily sync", start: wed.start, end: wed.end }, "s2")
+		expect(every).toEqual([{ ...standup, title: "Daily sync" }])
 	})
 })
