@@ -19,31 +19,45 @@ const run = <A, E>(effect: Effect.Effect<A, E, Scheduling>, fixture: "sample" | 
 const NY = "America/New_York"
 
 describe("scheduling: sample service", () => {
-	it("moves one occurrence of a repeat, and undoes a removal", () =>
+	it("moves one occurrence of a repeat, the following or all, and undoes each", () =>
 		run(Effect.gen(function* () {
 			const s = yield* Scheduling
 			const standup = (yield* s.events).find((e) => e.id === "standup")!
 			const week = expandEvents([standup], new Date(Date.now() - 3 * 86_400_000).toISOString(), new Date(Date.now() + 10 * 86_400_000).toISOString())
 			const one = week[2]!
 			const later = { start: new Date(millis(one.start) + 3_600_000).toISOString(), end: new Date(millis(one.end) + 3_600_000).toISOString() }
-			yield* s.moveOccurrence(one.id, later.start, later.end)
+			const moveKey = yield* s.moveOccurrence(one.id, later.start, later.end, "this")
 			const moved = expandEvents(yield* s.events, week[0]!.start, new Date(millis(week.at(-1)!.end) + 1).toISOString()).filter((o) => o.event === "standup")
 			expect(moved.find((o) => o.id === one.id)?.start).toBe(later.start)
 			// the others stay put
 			expect(moved.filter((o) => o.id !== one.id).map((o) => o.start)).toEqual(week.filter((o) => o.id !== one.id).map((o) => o.start))
-			yield* s.removeOccurrence(week[3]!.id)
+			const removeKey = yield* s.removeOccurrence(week[3]!.id, "this")
 			expect(expandEvents(yield* s.events, week[0]!.start, week.at(-1)!.end).some((o) => o.id === week[3]!.id)).toBe(false)
-			yield* s.undoRemoval(week[3]!.id)
+			yield* s.undo(removeKey)
 			expect(expandEvents(yield* s.events, week[0]!.start, week.at(-1)!.end).some((o) => o.id === week[3]!.id)).toBe(true)
+			yield* s.undo(moveKey)
+			expect(yield* s.events).toContainEqual(standup)
+			// this and following: the series stops, a new one carries on an hour later; Undo puts back one series
+			const followKey = yield* s.moveOccurrence(one.id, later.start, later.end, "following")
+			const split = (yield* s.events).filter((e) => e.title === "Stand-up")
+			expect(split.length).toBe(2)
+			expect(split.find((e) => e.id === "standup")?.repeat?.until).toBeDefined()
+			yield* s.undo(followKey)
+			expect((yield* s.events).filter((e) => e.title === "Stand-up")).toEqual([standup])
+			// all of them, deleted, then back
+			const goneKey = yield* s.removeOccurrence(one.id, "all")
+			expect((yield* s.events).some((e) => e.id === "standup")).toBe(false)
+			yield* s.undo(goneKey)
+			expect((yield* s.events).some((e) => e.id === "standup")).toBe(true)
 		})))
 
 	it("refuses to move someone else's event, and an end before the start", () =>
 		run(Effect.gen(function* () {
 			const s = yield* Scheduling
 			const retro = (yield* s.events).find((e) => e.id === "retro")!
-			expect(yield* Effect.flip(s.moveOccurrence("retro", retro.start, retro.end))).toMatchObject({ _tag: "SchedulingRefused", reason: "Owned by Priya" })
+			expect(yield* Effect.flip(s.moveOccurrence("retro", retro.start, retro.end, "this"))).toMatchObject({ _tag: "SchedulingRefused", reason: "Owned by Priya" })
 			const review = (yield* s.events).find((e) => e.id === "review")!
-			expect(yield* Effect.flip(s.moveOccurrence("review", review.end, review.start))).toMatchObject({ reason: "An event ends after it starts." })
+			expect(yield* Effect.flip(s.moveOccurrence("review", review.end, review.start, "this"))).toMatchObject({ reason: "An event ends after it starts." })
 		})))
 
 	it("books an open time, puts it on the host's calendar, and refuses the same time twice", () =>

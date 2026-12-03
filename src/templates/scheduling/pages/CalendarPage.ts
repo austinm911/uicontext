@@ -11,10 +11,11 @@ import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { Value } from "../../../domain/Record.ts"
 import { Calendar } from "../../../kit/Calendar.ts"
 import { Empty } from "../../../kit/States.ts"
+import { Dialog, DialogFooter, DialogHeader } from "../../../Dialog.ts"
 import { Popover, PopoverTrigger } from "../../../Popover.ts"
 import { Agenda } from "../../../schedule/Agenda.ts"
 import { EventEditor, EventPopover } from "../../../schedule/EventDetails.ts"
-import { eventOf, expandEvents, millis, type Occurrence, ScheduleEvent } from "../../../schedule/Events.ts"
+import { eventOf, expandEvents, millis, type Occurrence, ScheduleEvent, SeriesScope, seriesScopeLabels } from "../../../schedule/Events.ts"
 import { monthRecords, movedToDay } from "../../../schedule/Month.ts"
 import { daysOf, periodDays, periodTitle, TimeGrid, TimeGridView } from "../../../schedule/TimeGrid.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
@@ -42,8 +43,6 @@ import { Scheduling, SchedulingLive } from "../services/Scheduling.ts"
 export const CalendarView = Schema.Literals(["day", "week", "month", "agenda"])
 export type CalendarView = typeof CalendarView.Type
 
-const Change = Schema.Struct({ occurrence: Schema.String, start: Schema.String, end: Schema.String, title: Schema.String })
-
 export const CalendarPageMessage = UiSchema.TaggedEnum({
 	ChangedWidth: { wide: Schema.Boolean },
 	ChoseDate: { date: Schema.String },
@@ -64,9 +63,12 @@ export const CalendarPageMessage = UiSchema.TaggedEnum({
 	SavedEvent: { event: ScheduleEvent },
 	ClosedEditor: {},
 	RequestedDeleteSeries: { event: Schema.String },
-	SucceededSaveEvent: { title: Schema.String, isNew: Schema.Boolean },
+	/** the answer to "this event, this and following, or all?" */
+	PickedScope: { scope: SeriesScope },
+	ClosedScope: {},
+	SucceededSaveEvent: { title: Schema.String, isNew: Schema.Boolean, key: Schema.NullOr(Schema.String) },
 	FailedSaveEvent: { reason: Schema.String },
-	SucceededMoveEvent: { request: Schema.String, change: Change },
+	SucceededMoveEvent: { request: Schema.String, key: Schema.String, title: Schema.String },
 	FailedMoveEvent: { request: Schema.String, reason: Schema.String },
 	SucceededRemoveEvent: { key: Schema.String, title: Schema.String },
 	FailedRemoveEvent: { reason: Schema.String },
@@ -75,54 +77,76 @@ export const CalendarPageMessage = UiSchema.TaggedEnum({
 })
 type CalendarPageMessage = typeof CalendarPageMessage.Type
 
+const refusal = (error: { readonly _tag: string; readonly reason?: string }) => (error._tag === "SchedulingRefused" && error.reason !== undefined ? error.reason : "This event no longer exists.")
+
+/** Saves the editor's event: a new or one-off event whole, or one occurrence of a repeat for `scope`. */
 export class SaveEvent extends Command.Service<SaveEvent>()("scheduling/SaveEvent", {
-	args: { event: ScheduleEvent, isNew: Schema.Boolean },
+	args: { event: ScheduleEvent, isNew: Schema.Boolean, occurrence: Schema.NullOr(Schema.String), scope: SeriesScope },
 	success: CalendarPageMessage,
 	invalidates: () => [CalendarTag],
 }) {
-	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ event, isNew }) =>
-		s.saveEvent(event).pipe(Effect.match({
-			onSuccess: (saved) => CalendarPageMessage.SucceededSaveEvent({ title: saved.title, isNew }),
-			onFailure: ({ reason }) => CalendarPageMessage.FailedSaveEvent({ reason }),
-		}))))
+	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ event, isNew, occurrence, scope }) =>
+		occurrence === null
+			? s.saveEvent(event).pipe(Effect.match({
+				onSuccess: (saved) => CalendarPageMessage.SucceededSaveEvent({ title: saved.title, isNew, key: null }),
+				onFailure: ({ reason }) => CalendarPageMessage.FailedSaveEvent({ reason }),
+			}))
+			: s.saveOccurrence(occurrence, event, scope).pipe(Effect.match({
+				onSuccess: (key) => CalendarPageMessage.SucceededSaveEvent({ title: event.title, isNew, key }),
+				onFailure: (error) => CalendarPageMessage.FailedSaveEvent({ reason: refusal(error) }),
+			}))))
 }
 
 export class MoveEvent extends Command.Service<MoveEvent>()("scheduling/MoveEvent", {
-	args: { request: Schema.String, change: Change, to: Schema.Struct({ start: Schema.String, end: Schema.String }) },
+	args: { request: Schema.String, occurrence: Schema.String, title: Schema.String, start: Schema.String, end: Schema.String, scope: SeriesScope },
 	success: CalendarPageMessage,
 	mode: "queue",
 	invalidates: () => [CalendarTag],
 }) {
-	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ request, change, to }) =>
-		s.moveOccurrence(change.occurrence, to.start, to.end).pipe(Effect.match({
-			onSuccess: () => CalendarPageMessage.SucceededMoveEvent({ request, change }),
-			onFailure: (error) => CalendarPageMessage.FailedMoveEvent({ request, reason: error._tag === "SchedulingRefused" ? error.reason : "This event no longer exists." }),
+	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ request, occurrence, title, start, end, scope }) =>
+		s.moveOccurrence(occurrence, start, end, scope).pipe(Effect.match({
+			onSuccess: (key) => CalendarPageMessage.SucceededMoveEvent({ request, key, title }),
+			onFailure: (error) => CalendarPageMessage.FailedMoveEvent({ request, reason: refusal(error) }),
 		}))))
 }
 
 export class RemoveEvent extends Command.Service<RemoveEvent>()("scheduling/RemoveEvent", {
-	args: { key: Schema.String, series: Schema.Boolean, title: Schema.String },
+	args: { occurrence: Schema.String, scope: SeriesScope, title: Schema.String },
 	success: CalendarPageMessage,
 	invalidates: () => [CalendarTag],
 }) {
-	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ key, series, title }) =>
-		(series ? s.deleteEvent(key) : s.removeOccurrence(key)).pipe(Effect.match({
-			onSuccess: () => CalendarPageMessage.SucceededRemoveEvent({ key, title }),
-			onFailure: (error) => CalendarPageMessage.FailedRemoveEvent({ reason: error._tag === "SchedulingRefused" ? error.reason : "This event no longer exists." }),
+	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ occurrence, scope, title }) =>
+		s.removeOccurrence(occurrence, scope).pipe(Effect.match({
+			onSuccess: (key) => CalendarPageMessage.SucceededRemoveEvent({ key, title }),
+			onFailure: (error) => CalendarPageMessage.FailedRemoveEvent({ reason: refusal(error) }),
 		}))))
 }
 
-/** Puts back the last change the page made: Ctrl+Z. */
+/** Puts back what a change replaced: Ctrl+Z. */
 export class UndoChange extends Command.Service<UndoChange>()("scheduling/UndoChange", {
-	args: { kind: Schema.Literals(["move", "remove"]), key: Schema.String, start: Schema.String, end: Schema.String },
+	args: { key: Schema.String },
 	success: CalendarPageMessage,
 	invalidates: () => [CalendarTag],
 }) {
-	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ kind, key, start, end }) =>
-		(kind === "move" ? s.moveOccurrence(key, start, end) : s.undoRemoval(key)).pipe(Effect.ignore, Effect.as(CalendarPageMessage.CompletedUndo()))))
+	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ key }) => s.undo(key).pipe(Effect.ignore, Effect.as(CalendarPageMessage.CompletedUndo()))))
 }
 
-const Editing = Schema.Struct({ initial: ScheduleEvent, isNew: Schema.Boolean, key: Schema.Number, error: Schema.NullOr(Schema.String) })
+const Editing = Schema.Struct({
+	initial: ScheduleEvent,
+	isNew: Schema.Boolean,
+	/** the occurrence of a repeat being edited, whose times the editor shows */
+	occurrence: Schema.NullOr(Schema.String),
+	key: Schema.Number,
+	error: Schema.NullOr(Schema.String),
+})
+
+/** A change to a repeating event, waiting for "this, following or all". */
+const Asking = Schema.Union([
+	Schema.TaggedStruct("Move", { request: Schema.String, occurrence: Schema.String, title: Schema.String, start: Schema.String, end: Schema.String }),
+	Schema.TaggedStruct("Remove", { occurrence: Schema.String, title: Schema.String }),
+	Schema.TaggedStruct("Save", { occurrence: Schema.String, event: ScheduleEvent }),
+])
+type Asking = typeof Asking.Type
 
 const CalendarPageModel = Schema.Struct({
 	date: IsoDate,
@@ -133,10 +157,11 @@ const CalendarPageModel = Schema.Struct({
 	secondZone: Schema.NullOr(Schema.String),
 	selected: Schema.NullOr(Schema.String),
 	editing: Schema.NullOr(Editing),
+	asking: Schema.NullOr(Asking),
 	opened: Schema.Number,
 	outcomes: Schema.Array(Outcome),
 	/** changes that can be undone, newest last */
-	undo: Schema.Array(Schema.Struct({ kind: Schema.Literals(["move", "remove"]), key: Schema.String, start: Schema.String, end: Schema.String })),
+	undo: Schema.Array(Schema.String),
 	wide: Schema.Boolean,
 })
 type CalendarPageModel = typeof CalendarPageModel.Type
@@ -178,6 +203,8 @@ const styles = stylex.create({
 	zone: { fontSize: font.xs, color: color.faint, marginInlineStart: "auto", whiteSpace: "nowrap" },
 	divider: { blockSize: 1, backgroundColor: color.line, marginBlock: space.xs },
 	label: { display: { default: "inline", [narrow]: "none" } },
+	scopes: { display: "grid", gap: space.sm, paddingInline: space.xxl, paddingBlockEnd: space.md },
+	scope: { justifyContent: "start", inlineSize: "100%" },
 })
 
 const dots = stylex.create({
@@ -215,7 +242,7 @@ export const CalendarPageNoDeps = Html.component({
 		people: { query: ListPeople, args: () => ({}) },
 		availability: { query: ListAvailability, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, outcomes: [], editing: null, selected: null, peopleOpen: false }),
+	restore: (model) => ({ ...model, outcomes: [], editing: null, asking: null, selected: null, peopleOpen: false }),
 	reads: { toast: { owner: ToastProvider, optional: true } },
 }).make({
 	init: ($) => ({
@@ -226,6 +253,7 @@ export const CalendarPageNoDeps = Html.component({
 		secondZone: null,
 		selected: null,
 		editing: null,
+		asking: null,
 		opened: 0,
 		outcomes: [],
 		undo: [],
@@ -253,8 +281,8 @@ export const CalendarPageNoDeps = Html.component({
 			const w = windowOf(model.date, model.view)
 			return expandEvents([event], w.from, w.to).find((o) => o.id === id)
 		}
-		const startEditing = (initial: ScheduleEvent, isNew: boolean) =>
-			$.evolve({ editing: { initial, isNew, key: model.opened + 1, error: null }, opened: (n) => n + 1, selected: null })
+		const startEditing = (initial: ScheduleEvent, isNew: boolean, occurrenceId: string | null = null) =>
+			$.evolve({ editing: { initial, isNew, occurrence: occurrenceId, key: model.opened + 1, error: null }, opened: (n) => n + 1, selected: null })
 		const draft = (start: string, end: string, allDay: boolean): ScheduleEvent => {
 			const owner = people.find((p) => p.id === me)
 			return {
@@ -263,13 +291,30 @@ export const CalendarPageNoDeps = Html.component({
 				...(owner === undefined ? {} : { guests: [{ id: owner.id, name: owner.name, email: owner.email, organizer: true, response: "accepted" as const }] }),
 			}
 		}
-		const move = (request: string, o: Occurrence, start: string, end: string) =>
-			$.evolve({ outcomes: (list) => [...list.slice(-40), pending(request)] })
-				.run(MoveEvent.make({ request, change: { occurrence: o.id, start: o.start, end: o.end, title: o.title }, to: { start, end } }).pipe(Command.afterRefetch("3 seconds")))
-		const remove = (key: string, series: boolean) => {
-			const event = eventOf(events, key)
-			return event === undefined ? $.model : $.evolve({ selected: null, editing: null }).run(RemoveEvent.make({ key, series, title: event.title }))
+		const repeats = (o: Occurrence) => o.repeats === true && o.date !== undefined
+		const runMove = (request: string, occurrenceId: string, title: string, start: string, end: string, scope: SeriesScope) =>
+			MoveEvent.make({ request, occurrence: occurrenceId, title, start, end, scope }).pipe(Command.afterRefetch("3 seconds"))
+		// a repeating event asks which occurrences first; the grid keeps the new place showing meanwhile
+		const move = (request: string, o: Occurrence, start: string, end: string) => {
+			const step = $.evolve({ outcomes: (list) => [...list.slice(-40), pending(request)] })
+			return repeats(o)
+				? step.evolve({ asking: { _tag: "Move", request, occurrence: o.id, title: o.title, start, end } })
+				: step.run(runMove(request, o.id, o.title, start, end, "this"))
 		}
+		const remove = (id: string, scope: SeriesScope | null) => {
+			const o = occurrence(id)
+			if (o === undefined) return $.model
+			if (repeats(o) && scope === null) return $.evolve({ selected: null, asking: { _tag: "Remove", occurrence: o.id, title: o.title } })
+			return $.evolve({ selected: null, editing: null }).run(RemoveEvent.make({ occurrence: o.id, scope: scope ?? "this", title: o.title }).pipe(Command.afterRefetch("3 seconds")))
+		}
+		/** the editor for an occurrence: a repeat's shows this day's times, and saving asks which days */
+		const editOccurrence = (id: string) => {
+			const event = eventOf(events, id)
+			const o = occurrence(id)
+			if (event === undefined) return $.model
+			return o !== undefined && repeats(o) ? startEditing({ ...event, start: o.start, end: o.end }, false, o.id) : startEditing(event, false)
+		}
+		const remember = (key: string) => (u: ReadonlyArray<string>) => [...u.slice(-20), key]
 		return CalendarPageMessage.match(message, {
 			ChangedWidth: ({ wide }) => $.evolve({ wide }),
 			ChoseDate: ({ date }) => (/^\d{4}-\d{2}-\d{2}$/u.test(date) ? $.evolve({ date, selected: null }) : $.model),
@@ -294,39 +339,52 @@ export const CalendarPageNoDeps = Html.component({
 				const to = movedToDay(o, value, timeZone)
 				return move(request, o, to.start, to.end)
 			},
-			RequestedDeleteGrid: ({ occurrence: id }) => remove(id, false),
+			RequestedDeleteGrid: ({ occurrence: id }) => remove(id, null),
 			RequestedOpenEvent: ({ occurrence: id }) => {
-				if (model.view === "month") {
-					const event = eventOf(events, id)
-					return event === undefined ? $.model : startEditing(event, false)
-				}
+				if (model.view === "month") return editOccurrence(id)
 				return $.evolve({ selected: model.selected === id ? null : id })
 			},
 			ClosedDetails: () => (model.selected === null ? $.model : $.evolve({ selected: null })),
-			ClickedEditEvent: () => {
-				const event = model.selected === null ? undefined : eventOf(events, model.selected)
-				return event === undefined ? $.model : startEditing(event, false)
+			ClickedEditEvent: () => (model.selected === null ? $.model : editOccurrence(model.selected)),
+			ClickedDeleteOccurrence: () => (model.selected === null ? $.model : remove(model.selected, null)),
+			SavedEvent: ({ event }) => {
+				const editing = model.editing
+				if (editing === null) return $.model
+				if (editing.occurrence !== null) return $.evolve({ asking: { _tag: "Save", occurrence: editing.occurrence, event } })
+				return $.evolve({ editing: { ...editing, error: null } }).run(SaveEvent.make({ event, isNew: editing.isNew, occurrence: null, scope: "all" }).pipe(Command.afterRefetch("3 seconds")))
 			},
-			ClickedDeleteOccurrence: () => (model.selected === null ? $.model : remove(model.selected, false)),
-			SavedEvent: ({ event }) => model.editing === null ? $.model
-				: $.evolve({ editing: { ...model.editing, error: null } }).run(SaveEvent.make({ event, isNew: model.editing.isNew }).pipe(Command.afterRefetch("3 seconds"))),
 			ClosedEditor: () => $.evolve({ editing: null }),
-			RequestedDeleteSeries: ({ event }) => remove(event, true),
-			SucceededSaveEvent: ({ title, isNew }) => $.evolve({ editing: null }).send(ToastProvider, showToast({ id: `saved|${title}`, title: isNew ? `Added “${title}”` : `Saved “${title}”`, variant: "success" })),
+			RequestedDeleteSeries: ({ event }) => remove(model.editing?.occurrence ?? event, null),
+			PickedScope: ({ scope }) => {
+				const asking = model.asking
+				if (asking === null) return $.model
+				const done = $.evolve({ asking: null })
+				switch (asking._tag) {
+					case "Move": return done.run(runMove(asking.request, asking.occurrence, asking.title, asking.start, asking.end, scope))
+					case "Remove": return done.evolve({ editing: null }).run(RemoveEvent.make({ occurrence: asking.occurrence, scope, title: asking.title }).pipe(Command.afterRefetch("3 seconds")))
+					case "Save": return model.editing === null ? done
+						: done.evolve({ editing: { ...model.editing, error: null } }).run(SaveEvent.make({ event: asking.event, isNew: false, occurrence: asking.occurrence, scope }).pipe(Command.afterRefetch("3 seconds")))
+				}
+			},
+			// cancelling a move puts the event back where it was
+			ClosedScope: () => {
+				const asking = model.asking
+				if (asking?._tag !== "Move") return $.evolve({ asking: null })
+				return $.evolve({ asking: null, outcomes: (o) => [...o.filter((x) => x.request !== asking.request), accepted(asking.request)] })
+			},
+			SucceededSaveEvent: ({ title, isNew, key }) => $.evolve({ editing: null, ...(key === null ? {} : { undo: remember(key) }) })
+				.send(ToastProvider, showToast({ id: key === null ? `saved|${title}` : `changed|${key}`, title: isNew ? `Added “${title}”` : `Saved “${title}”`, variant: "success" })),
 			FailedSaveEvent: ({ reason }) => $.evolve({ editing: model.editing === null ? null : { ...model.editing, error: reason } }),
-			SucceededMoveEvent: ({ request, change }) =>
-				$.evolve({
-					outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)],
-					undo: (u) => [...u.slice(-20), { kind: "move" as const, key: change.occurrence, start: change.start, end: change.end }],
-				}).send(ToastProvider, showToast({ id: `moved|${change.occurrence}|${change.start}|${change.end}`, title: `Moved “${change.title}”` })),
+			SucceededMoveEvent: ({ request, key, title }) =>
+				$.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)], undo: remember(key) })
+					.send(ToastProvider, showToast({ id: `changed|${key}`, title: `Moved “${title}”` })),
 			FailedMoveEvent: ({ request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
 			SucceededRemoveEvent: ({ key, title }) =>
-				$.evolve({ undo: (u) => [...u.slice(-20), { kind: "remove" as const, key, start: "", end: "" }] })
-					.send(ToastProvider, showToast({ id: `removed|${key}`, title: `Deleted “${title}”` })),
+				$.evolve({ undo: remember(key) }).send(ToastProvider, showToast({ id: `changed|${key}`, title: `Deleted “${title}”` })),
 			FailedRemoveEvent: ({ reason }) => $.send(ToastProvider, showToast({ id: `refused|${reason}`, title: reason, variant: "danger" })),
 			PressedUndoKey: () => {
 				const last = model.undo.at(-1)
-				return last === undefined ? $.model : $.evolve({ undo: (u) => u.slice(0, -1) }).run(UndoChange.make(last).pipe(Command.afterRefetch("3 seconds")))
+				return last === undefined ? $.model : $.evolve({ undo: (u) => u.slice(0, -1) }).run(UndoChange.make({ key: last }).pipe(Command.afterRefetch("3 seconds")))
 			},
 			CompletedUndo: () => $.model,
 		})
@@ -467,9 +525,33 @@ export const CalendarPageNoDeps = Html.component({
 					RequestedDelete: ({ event }) => CalendarPageMessage.RequestedDeleteSeries({ event }),
 				},
 			}),
+			model.asking !== null && ScopeDialog(h, model.asking),
 		)
 	},
 })
+
+const scopeTitles: Record<Asking["_tag"], string> = { Move: "Move a repeating event", Remove: "Delete a repeating event", Save: "Save a repeating event" }
+
+/** "This event, this and following, or all?": asked before a repeating event changes. */
+const ScopeDialog = (h: Html.H<CalendarPageMessage>, asking: Asking) =>
+	Dialog(h, {
+		key: "series-scope",
+		open: true,
+		size: "sm",
+		labelledBy: "series-scope-title",
+		onClose: CalendarPageMessage.ClosedScope(),
+		children: [
+			DialogHeader(h, { title: scopeTitles[asking._tag], titleId: "series-scope-title" }),
+			h.div.attrs({ role: "group", "aria-labelledby": "series-scope-title", ...sx(styles.scopes) }).children(
+				SeriesScope.literals.map((scope) => h.button.key(scope).attrs({
+					type: "button",
+					autofocus: scope === "this" ? "" : undefined,
+					...sx(...buttonStyle(scope === "this" ? { tone: asking._tag === "Remove" ? "danger" : "primary" } : {}), styles.scope),
+				}).on("click", CalendarPageMessage.PickedScope({ scope })).children(seriesScopeLabels[scope])),
+			),
+			DialogFooter(h, [Button(h).key("cancel").on("click", CalendarPageMessage.ClosedScope()).children("Cancel")]),
+		],
+	})
 
 const buttonStyleOf = () => buttonStyle({ size: "sm" })
 

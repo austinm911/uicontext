@@ -381,6 +381,16 @@ export const eventOf = (events: ReadonlyArray<ScheduleEvent>, occurrence: string
 	return events.find((e) => e.id === occurrence) ?? events.find((e) => e.id === id)
 }
 
+/** An occurrence by its id, as `expandEvents` makes it, or undefined. */
+export const findOccurrence = (events: ReadonlyArray<ScheduleEvent>, id: string): Occurrence | undefined => {
+	const event = eventOf(events, id)
+	if (event === undefined) return undefined
+	const { date } = parseOccurrenceId(id)
+	if (event.repeat === undefined || date === null) return expandEvents([event], "1970-01-02T00:00:00Z", "9999-01-01T00:00:00Z").find((o) => o.id === id)
+	// a moved occurrence can sit a while from its day; a month either side finds it
+	return expandEvents([event], `${addDays(date, -31)}T00:00:00Z`, `${addDays(date, 32)}T00:00:00Z`).find((o) => o.id === id)
+}
+
 // ── One, following or all ───────────────────────────────────────────────────────────────────────────
 
 /** Which occurrences of a repeating event a change applies to, as calendars ask. */

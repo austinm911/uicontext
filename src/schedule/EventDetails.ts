@@ -221,7 +221,7 @@ export const EventPopover = <M, X extends View.Children<M> = []>(h: Html.H<M>, o
 				o.video !== undefined && o.video !== "" && h.a.attrs({ href: o.video, target: "_blank", rel: "noreferrer", ...sx(...buttonStyle({ size: "sm", tone: "primary", style: pop.join })) }).children("Join call"),
 				locked !== undefined && h.span.attrs(sx(pop.locked)).children(locked),
 				options.extra,
-				locked === undefined && options.onDelete !== undefined && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", tone: "danger" })) }).on("click", options.onDelete).children(event.repeat === undefined ? "Delete" : "Delete this one"),
+				locked === undefined && options.onDelete !== undefined && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", tone: "danger" })) }).on("click", options.onDelete).children("Delete"),
 				locked === undefined && options.onEdit !== undefined && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) }).on("click", options.onEdit).children("Edit"),
 			),
 		)
@@ -591,7 +591,7 @@ export const EventEditor = Html.component({
 						props.error !== undefined && props.error !== null && h.p.attrs({ role: "alert", ...sx(ed.error) }).children(props.error),
 					)),
 				DialogFooter(h, [
-					!props.isNew && h.button.key("delete").attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "ghost", tone: "danger", style: ed.deleteButton })) }).on("click", EventEditorMessage.ClickedDelete()).children(props.initial.repeat === undefined ? "Delete" : "Delete series"),
+					!props.isNew && h.button.key("delete").attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "ghost", tone: "danger", style: ed.deleteButton })) }).on("click", EventEditorMessage.ClickedDelete()).children("Delete"),
 					h.button.key("cancel").attrs({ type: "button", ...sx(...buttonStyle()) }).on("click", EventEditorMessage.RequestedCloseDialog()).children("Cancel"),
 					h.button.key("save").attrs({ type: "submit", form: `${id}-form`, ...sx(...buttonStyle({ tone: "primary" })) }).children(props.isNew ? "Add event" : "Save"),
 				]),

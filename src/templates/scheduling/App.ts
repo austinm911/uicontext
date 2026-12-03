@@ -35,22 +35,20 @@ export const SchedulingMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: SchedulingRoute },
 	Ticked: { now: Schema.String },
 	FollowedLink: { href: Schema.String },
-	/** a toast's Undo for a move: the occurrence and the times it had */
-	UndidMove: { occurrence: Schema.String, start: Schema.String, end: Schema.String },
-	/** a toast's Undo for a delete */
-	UndidRemoval: { key: Schema.String },
+	/** a toast's Undo: the key the service gave the change */
+	UndidChange: { key: Schema.String },
 	/** an agent opens a screen by name */
 	RequestedOpenScreen: { screen: Schema.Literals(["calendar", "find-a-time", "booking", "availability", "bookings"]) },
 	/** an agent opens a booking page by its host and link */
 	RequestedOpenBookingPage: { host: Schema.String, type: Schema.String },
 })
 
-/** Puts an event back after an Undo. */
+/** Puts the events a change touched back after an Undo. */
 export class UndoCalendarChange extends Command.Service<UndoCalendarChange>()("scheduling/UndoCalendarChange", {
-	args: { kind: Schema.Literals(["move", "remove"]), key: Schema.String, start: Schema.String, end: Schema.String },
+	args: { key: Schema.String },
 	invalidates: () => [CalendarTag, BookingTag],
 }) {
-	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ kind, key, start, end }) => Effect.ignore(kind === "move" ? s.moveOccurrence(key, start, end) : s.undoRemoval(key))))
+	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ key }) => Effect.ignore(s.undo(key))))
 }
 
 const SchedulingModel = Schema.Struct({ route: SchedulingRoute, now: Schema.String })
@@ -115,8 +113,7 @@ export const SchedulingNoDeps = Html.component({
 		ChangedRoute: ($, { route }) => $.evolve({ route }),
 		Ticked: ($, { now }) => $.evolve({ now }),
 		FollowedLink: ($, { href }) => Option.match(SchedulingRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
-		UndidMove: ($, { occurrence, start, end }) => $.run(UndoCalendarChange.make({ kind: "move", key: occurrence, start, end }).pipe(Command.afterRefetch("3 seconds"))),
-		UndidRemoval: ($, { key }) => $.run(UndoCalendarChange.make({ kind: "remove", key, start: "", end: "" }).pipe(Command.afterRefetch("3 seconds"))),
+		UndidChange: ($, { key }) => $.run(UndoCalendarChange.make({ key }).pipe(Command.afterRefetch("3 seconds"))),
 		RequestedOpenScreen: ($, { screen }) => $.run(push(screens[screen])),
 		RequestedOpenBookingPage: ($, { host, type }) => $.run(push(SchedulingRoute.Book({ params: { host, type } }))),
 	},
@@ -146,10 +143,8 @@ export const SchedulingNoDeps = Html.component({
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(Toaster(h, {
 			style: frame.root,
 			action: (toast) => {
-				const [kind, key, start, end] = toast.id.split("|")
-				if (kind === "moved" && key !== undefined && start !== undefined && end !== undefined) return { label: "Undo", message: SchedulingMessage.UndidMove({ occurrence: key, start, end }) }
-				if (kind === "removed" && key !== undefined) return { label: "Undo", message: SchedulingMessage.UndidRemoval({ key }) }
-				return undefined
+				const [kind, key] = toast.id.split("|")
+				return kind === "changed" && key !== undefined ? { label: "Undo", message: SchedulingMessage.UndidChange({ key }) } : undefined
 			},
 			children: [isPublic(route)
 				? h.div.attrs(sx(frame.root, frame.scroll)).children(page)

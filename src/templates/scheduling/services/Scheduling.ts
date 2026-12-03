@@ -1,7 +1,7 @@
 import { Clock, Context, Effect, Layer, Ref } from "effect"
 import { addDays, wallTime } from "../../../dates/DateMath.ts"
 import { type Availability, computeSlots, rangesProblem } from "../../../schedule/Availability.ts"
-import { eventOf, expandEvents, millis, moveOccurrence, removeOccurrence, type ScheduleEvent } from "../../../schedule/Events.ts"
+import { eventOf, expandEvents, findOccurrence, millis, moveInSeries, removeInSeries, saveInSeries, type ScheduleEvent, type SeriesScope } from "../../../schedule/Events.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { roundTrip } from "../../shared/sample.ts"
 import { type Booking, type EventTypeRecord, me, type NewBooking, type Person, SchedulingNotFound, SchedulingRefused } from "../domain/Scheduling.ts"
@@ -23,14 +23,17 @@ export class Scheduling extends Context.Service<Scheduling, {
 	readonly events: Effect.Effect<ReadonlyArray<ScheduleEvent>>
 	/** adds an event, or replaces the one with its id */
 	readonly saveEvent: (event: ScheduleEvent) => Effect.Effect<ScheduleEvent, SchedulingRefused>
-	/** new times for one occurrence: a one-off event moves; a repeat moves that day only */
-	readonly moveOccurrence: (occurrence: string, start: string, end: string) => Effect.Effect<void, SchedulingRefused | SchedulingNotFound>
-	/** removes one occurrence: a one-off event, or that day of a repeat */
-	readonly removeOccurrence: (occurrence: string) => Effect.Effect<void, SchedulingRefused | SchedulingNotFound>
-	/** removes an event, and every occurrence of a repeat */
-	readonly deleteEvent: (id: string) => Effect.Effect<void, SchedulingRefused | SchedulingNotFound>
-	/** puts back what the last removal of `key` (an occurrence or an event id) took: an Undo */
-	readonly undoRemoval: (key: string) => Effect.Effect<void, SchedulingNotFound>
+	/**
+	 * new times for an occurrence: a one-off event moves; for a repeat, `scope` says which: this
+	 * day, this and the following, or all. Answers with a key `undo` takes.
+	 */
+	readonly moveOccurrence: (occurrence: string, start: string, end: string, scope: SeriesScope) => Effect.Effect<string, SchedulingRefused | SchedulingNotFound>
+	/** removes an occurrence: a one-off event, or this day, the following or all of a repeat */
+	readonly removeOccurrence: (occurrence: string, scope: SeriesScope) => Effect.Effect<string, SchedulingRefused | SchedulingNotFound>
+	/** saves the editor's event for one occurrence of a repeat (`event` has that occurrence's times) */
+	readonly saveOccurrence: (occurrence: string, event: ScheduleEvent, scope: SeriesScope) => Effect.Effect<string, SchedulingRefused | SchedulingNotFound>
+	/** puts the events a change touched back as they were: an Undo */
+	readonly undo: (key: string) => Effect.Effect<void, SchedulingNotFound>
 	readonly availability: Effect.Effect<Readonly<Record<string, Availability>>>
 	readonly setAvailability: (person: string, value: Availability) => Effect.Effect<Availability, SchedulingRefused>
 	readonly types: Effect.Effect<ReadonlyArray<EventTypeRecord>>
@@ -47,14 +50,32 @@ export class Scheduling extends Context.Service<Scheduling, {
 		const fixture = wantsFixture() ?? (yield* Effect.service(SchedulingFixture))
 		const state = yield* Ref.make<SchedulingState>(fixture === "worst" ? worstState(today) : fixture === "empty" ? emptyState() : seedState(today))
 		const ids = yield* Ref.make(0)
-		// what each removal took, so an Undo can put it back
-		const trash = yield* Ref.make<Readonly<Record<string, ScheduleEvent>>>({})
+		// what each change replaced, by its key, so an Undo can put it back
+		const history = yield* Ref.make<Readonly<Record<string, { readonly ids: ReadonlyArray<string>; readonly before: ReadonlyArray<ScheduleEvent> }>>>({})
 		const freshId = (prefix: string) => Effect.map(Ref.updateAndGet(ids, (n) => n + 1), (n) => `${prefix}-${n}`)
 		const get = Ref.get(state)
 		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
 		const findEvent = (occurrence: string) => Effect.flatMap(get, (s) => {
 			const event = eventOf(s.events, occurrence)
 			return event === undefined ? Effect.fail(new SchedulingNotFound({ kind: "event", id: occurrence })) : Effect.succeed(event)
+		})
+		/** the occurrence an id names, if its event can be changed here */
+		const findOne = (occurrence: string) => Effect.gen(function* () {
+			yield* editable(yield* findEvent(occurrence))
+			const o = findOccurrence((yield* get).events, occurrence)
+			return o === undefined ? yield* new SchedulingNotFound({ kind: "event", id: occurrence }) : o
+		})
+		/** applies a change to the events and keeps what it replaced under a fresh key, for an Undo */
+		const commit = (change: (events: ReadonlyArray<ScheduleEvent>) => ReadonlyArray<ScheduleEvent>) => Effect.gen(function* () {
+			const before = (yield* get).events
+			const after = change(before)
+			const was = new Map(before.map((e) => [e.id, e]))
+			const now = new Map(after.map((e) => [e.id, e]))
+			const ids = [...new Set([...was.keys(), ...now.keys()])].filter((id) => was.get(id) !== now.get(id))
+			const key = yield* freshId("change")
+			yield* Ref.update(history, (h) => ({ ...h, [key]: { ids, before: before.filter((e) => ids.includes(e.id)) } }))
+			yield* Ref.update(state, (s) => ({ ...s, events: after }))
+			return key
 		})
 		const editable = (event: ScheduleEvent) => (event.locked === undefined ? Effect.void : Effect.fail(new SchedulingRefused({ reason: event.locked })))
 		const findType = (id: string) => Effect.flatMap(get, (s) => {
@@ -85,28 +106,28 @@ export class Scheduling extends Context.Service<Scheduling, {
 				yield* Ref.update(state, (s) => ({ ...s, events: existing === undefined ? [...s.events, saved] : s.events.map((e) => (e.id === saved.id ? saved : e)) }))
 				return saved
 			})),
-			moveOccurrence: (occurrence, start, end) => roundTrip(Effect.gen(function* () {
-				yield* editable(yield* findEvent(occurrence))
+			moveOccurrence: (occurrence, start, end, scope) => roundTrip(Effect.gen(function* () {
+				const o = yield* findOne(occurrence)
 				if (millis(end) <= millis(start)) return yield* new SchedulingRefused({ reason: "An event ends after it starts." })
-				yield* Ref.update(state, (s) => ({ ...s, events: moveOccurrence(s.events, occurrence, start, end) }))
+				const id = yield* freshId("event")
+				return yield* commit((events) => moveInSeries(events, o, scope, start, end, id))
 			})),
-			removeOccurrence: (occurrence) => roundTrip(Effect.gen(function* () {
-				const event = yield* findEvent(occurrence)
-				yield* editable(event)
-				yield* Ref.update(trash, (t) => ({ ...t, [occurrence]: event }))
-				yield* Ref.update(state, (s) => ({ ...s, events: removeOccurrence(s.events, occurrence) }))
+			removeOccurrence: (occurrence, scope) => roundTrip(Effect.gen(function* () {
+				const o = yield* findOne(occurrence)
+				return yield* commit((events) => removeInSeries(events, o, scope))
 			})),
-			deleteEvent: (id) => roundTrip(Effect.gen(function* () {
-				const event = yield* findEvent(id)
-				yield* editable(event)
-				yield* Ref.update(trash, (t) => ({ ...t, [id]: event }))
-				yield* Ref.update(state, (s) => ({ ...s, events: s.events.filter((e) => e.id !== event.id) }))
+			saveOccurrence: (occurrence, event, scope) => roundTrip(Effect.gen(function* () {
+				const o = yield* findOne(occurrence)
+				if (event.title.trim() === "") return yield* new SchedulingRefused({ reason: "Give the event a title." })
+				if (event.allDay !== true && millis(event.end) <= millis(event.start)) return yield* new SchedulingRefused({ reason: "An event ends after it starts." })
+				const id = yield* freshId("event")
+				return yield* commit((events) => saveInSeries(events, o, scope, event, id))
 			})),
-			undoRemoval: (key) => roundTrip(Effect.gen(function* () {
-				const event = (yield* Ref.get(trash))[key]
-				if (event === undefined) return yield* new SchedulingNotFound({ kind: "removal", id: key })
-				yield* Ref.update(trash, (t) => Object.fromEntries(Object.entries(t).filter(([k]) => k !== key)))
-				yield* Ref.update(state, (s) => ({ ...s, events: s.events.some((e) => e.id === event.id) ? s.events.map((e) => (e.id === event.id ? event : e)) : [...s.events, event] }))
+			undo: (key) => roundTrip(Effect.gen(function* () {
+				const entry = (yield* Ref.get(history))[key]
+				if (entry === undefined) return yield* new SchedulingNotFound({ kind: "change", id: key })
+				yield* Ref.update(history, (h) => Object.fromEntries(Object.entries(h).filter(([k]) => k !== key)))
+				yield* Ref.update(state, (s) => ({ ...s, events: [...s.events.filter((e) => !entry.ids.includes(e.id)), ...entry.before] }))
 			})),
 			availability: roundTrip(Effect.map(get, (s) => s.availability)),
 			setAvailability: (person, value) => roundTrip(Effect.gen(function* () {
