@@ -30,7 +30,7 @@ Start a whole app from a template:
 npx shadcn@latest add checkfu/uicontext/issue-tracker
 ```
 
-Templates: `issue-tracker`, `doc-workspace`, `automation-builder`, `tables`, `coding-agent-workspace`, `team-assistant`, `bot-console` and `work`.
+Templates: `issue-tracker`, `doc-workspace`, `automation-builder`, `tables`, `agent-studio`, `team-assistant`, `bot-console` and `work`.
 
 [Installation](https://uicontext.com/docs/installation) covers new apps, existing apps and monorepos. [Updating](https://uicontext.com/docs/updating) covers pinning and upgrades.
 

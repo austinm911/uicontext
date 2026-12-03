@@ -20,7 +20,8 @@
     "tokens": "bun tokens/generate.ts",
     "typecheck": "bun run api:generate && tsc --noEmit",
     "lint": "eslint .",
-    "verify": "bun run typecheck && bun run lint && bun run test && bun run test:browser && bun run registry:generate && bun run test:consumer && bun run build && bun run test:previews"
+    "verify": "bun run verify:checks && bun run test:browser",
+    "verify:checks": "bun run typecheck && bun run lint && bun run test && bun run registry:generate && bun run test:consumer && bun run build && bun run test:previews"
   },
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",

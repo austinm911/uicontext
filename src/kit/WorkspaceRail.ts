@@ -14,7 +14,7 @@ import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 //     footer: Avatar(h, { id: me.id, name: me.name }, 28) })
 //   TabBar(h, { label: "Northwind Labs", places, current: "home" })
 
-export type RailIcon = "home" | "dms" | "activity" | "files" | "saved" | "more" | "you" | "search" | "plus"
+export type RailIcon = "home" | "dms" | "activity" | "files" | "saved" | "more" | "you" | "search" | "plus" | "docs" | "settings"
 
 const icons: Record<RailIcon, string> = {
 	home: "M3.5 10.5 12 4l8.5 6.5M5.5 9v10.5h5v-5h3v5h5V9",
@@ -26,6 +26,8 @@ const icons: Record<RailIcon, string> = {
 	you: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7.5 8.5a7.5 7.5 0 0 1 15 0",
 	search: "m20 20-4.2-4.2M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z",
 	plus: "M12 5v14M5 12h14",
+	docs: "M4.5 5.5c2.5-1 5-1 7.5.5 2.5-1.5 5-1.5 7.5-.5v13c-2.5-1-5-1-7.5.5-2.5-1.5-5-1.5-7.5-.5zM12 6v13",
+	settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2-1.2L14.5 3h-5l-.4 2.6a7.6 7.6 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7.6 7.6 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z",
 }
 
 export const RailIconView = <M>(h: Html.H<M>, name: RailIcon, size = 20) =>
@@ -62,33 +64,67 @@ const countText = (n: number) => (n > 99 ? "99+" : String(n))
 const spoken = (label: string, place: { readonly count?: number | undefined; readonly unread?: boolean | undefined }) =>
 	(place.count ?? 0) > 0 ? `${label}, ${place.count} new` : place.unread === true ? `${label}, unread` : label
 
+// Inside the app frame (AppShell), a narrow frame turns the rail into the phone's tab bar: the places
+// in a row along the bottom, the account last; the workspaces step aside.
+const phone = "@container shell (max-width: 639px)"
+
 const styles = stylex.create({
 	rail: {
 		boxSizing: "border-box",
 		display: "flex",
-		flexDirection: "column",
+		flexDirection: { default: "column", [phone]: "row" },
 		alignItems: "center",
-		gap: space.md,
-		inlineSize: 64,
-		blockSize: "100%",
+		gap: { default: space.md, [phone]: 0 },
+		inlineSize: { default: 64, [phone]: "100%" },
+		blockSize: { default: "100%", [phone]: "auto" },
 		flexShrink: 0,
-		paddingBlock: space.md,
-		backgroundColor: color.raised,
-		borderInlineEndWidth: 1,
+		paddingBlockStart: { default: space.md, [phone]: space.xxs },
+		paddingBlockEnd: { default: space.md, [phone]: `max(${space.xxs}, env(safe-area-inset-bottom))` },
+		paddingInline: { default: 0, [phone]: space.xs },
+		backgroundColor: { default: color.raised, [phone]: color.panel },
+		borderInlineEndWidth: { default: 1, [phone]: 0 },
 		borderInlineEndStyle: "solid",
 		borderInlineEndColor: color.line,
+		borderBlockStartWidth: { default: 0, [phone]: 1 },
+		borderBlockStartStyle: "solid",
+		borderBlockStartColor: color.line,
 	},
-	group: { display: "flex", flexDirection: "column", alignItems: "center", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
-	divider: { inlineSize: 28, blockSize: 1, flexShrink: 0, backgroundColor: color.line },
-	footer: { display: "flex", flexDirection: "column", alignItems: "center", gap: space.sm, marginBlockStart: "auto" },
+	group: {
+		display: "flex",
+		flexDirection: { default: "column", [phone]: "row" },
+		alignItems: "center",
+		justifyContent: { default: "flex-start", [phone]: "space-around" },
+		flexGrow: { default: 0, [phone]: 1 },
+		gap: { default: space.xs, [phone]: 0 },
+		margin: 0,
+		padding: 0,
+		listStyle: "none",
+	},
+	workspaces: { display: { default: "flex", [phone]: "none" } },
+	item: { display: { default: "block", [phone]: "flex" }, flexGrow: { default: 0, [phone]: 1 }, justifyContent: "center", minWidth: 0 },
+	divider: { display: { default: "block", [phone]: "none" }, inlineSize: 28, blockSize: 1, flexShrink: 0, backgroundColor: color.line },
+	footer: {
+		display: "flex",
+		flexDirection: "column",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: space.sm,
+		marginBlockStart: { default: "auto", [phone]: 0 },
+		minInlineSize: { default: 0, [phone]: 44 },
+		minBlockSize: { default: 0, [phone]: 48 },
+	},
 	place: {
 		position: "relative",
 		display: "flex",
 		flexDirection: "column",
 		alignItems: "center",
+		justifyContent: "center",
 		gap: 2,
-		inlineSize: 52,
-		paddingBlock: space.xs,
+		// a phone shares the bar's width among the places, down to 320px with six of them
+		inlineSize: { default: 52, [phone]: "100%" },
+		minInlineSize: { default: 0, [phone]: 44 },
+		minBlockSize: { default: 0, [phone]: 48 },
+		paddingBlock: { default: space.xs, [phone]: 0 },
 		borderRadius: radius.md,
 		color: { default: color.muted, ":hover": color.fg },
 		fontSize: 10,
@@ -221,7 +257,7 @@ export interface WorkspaceRailOptions<M> {
 export const WorkspaceRail = <M>(h: Html.H<M>, options: WorkspaceRailOptions<M>) =>
 	h.nav.attrs({ "aria-label": options.label, ...sx(styles.rail) }).children(
 		(options.workspaces ?? []).length > 0 && [
-			h.ul.key("workspaces").attrs({ "aria-label": "Workspaces", ...sx(styles.group) }).children(
+			h.ul.key("workspaces").attrs({ "aria-label": "Workspaces", ...sx(styles.group, styles.workspaces) }).children(
 				...(options.workspaces ?? []).map((w) => h.li.key(w.id).children(
 					h.a.attrs({
 						href: w.href,
@@ -235,7 +271,7 @@ export const WorkspaceRail = <M>(h: Html.H<M>, options: WorkspaceRailOptions<M>)
 			h.span.key("divider").attrs({ "aria-hidden": "true", ...sx(styles.divider) }),
 		],
 		h.ul.key("places").attrs(sx(styles.group)).children(
-			...options.places.map((p) => h.li.key(p.id).children(
+			...options.places.map((p) => h.li.key(p.id).attrs(sx(styles.item)).children(
 				h.a.attrs({
 					href: p.href,
 					"aria-label": spoken(p.label, p),

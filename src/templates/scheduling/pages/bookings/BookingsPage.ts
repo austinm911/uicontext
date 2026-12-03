@@ -1,0 +1,100 @@
+import { Component } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Badge } from "../../../../Badge.ts"
+import { buttonStyle } from "../../../../Button.ts"
+import { zoneCity } from "../../../../dates/DateMath.ts"
+import { Empty } from "../../../../kit/States.ts"
+import { millis } from "../../../../schedule/Events.ts"
+import { sx } from "../../../../Sx.ts"
+import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { timeZone } from "../../../shared/clock.ts"
+import { frame, PageBar } from "../../../shared/Frame.ts"
+import { type Booking, me } from "../../domain/Scheduling.ts"
+import { ListBookings } from "../../queries/ListBookings.ts"
+import { ListEventTypes } from "../../queries/ListEventTypes.ts"
+import { cancelHref, rescheduleHref, SchedulingRoute } from "../../routes.ts"
+import { SchedulingLive } from "../../services/Scheduling.ts"
+
+// `/bookings`: what people booked on your pages, soonest first, then past and cancelled ones. Each
+// says who, which page, when in your zone and theirs, and links to move or cancel it.
+
+const narrow = "@container (max-width: 640px)"
+const styles = stylex.create({
+	body: { display: "grid", gap: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, paddingBlock: space.xl, overflowY: "auto", minBlockSize: 0, alignContent: "start" },
+	heading: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	list: { margin: 0, padding: 0, listStyle: "none", display: "grid", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, overflow: "hidden" },
+	row: {
+		display: "grid", gridTemplateColumns: { default: "11rem minmax(0, 1fr) auto", [narrow]: "minmax(0, 1fr) auto" }, alignItems: "center", gap: space.md,
+		paddingBlock: space.md, paddingInline: space.lg, backgroundColor: color.panel,
+		borderBlockStartWidth: { default: 1, ":first-child": 0 }, borderBlockStartStyle: "solid", borderBlockStartColor: color.line,
+	},
+	when: { display: "grid", fontSize: font.sm, fontVariantNumeric: "tabular-nums", gridColumn: { default: "auto", [narrow]: "1 / -1" } },
+	whenDay: { fontWeight: 600 },
+	whenTime: { color: color.muted },
+	who: { display: "grid", gap: 2, minWidth: 0 },
+	name: { fontSize: font.sm, fontWeight: 600, overflowWrap: "anywhere" },
+	meta: { fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
+	notes: { fontSize: font.xs, color: color.muted, fontStyle: "italic", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	actions: { display: "flex", gap: space.xs, alignItems: "center" },
+	past: { opacity: 0.7 },
+})
+
+export const BookingsPageNoDeps = Html.component({
+	name: "BookingsPage",
+	props: Schema.Struct({ now: Schema.String }),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+	queries: { bookings: { query: ListBookings, args: () => ({}) }, types: { query: ListEventTypes, args: () => ({}) } },
+}).make({
+	init: () => ({}),
+	update: {},
+	view: (h) => {
+		const result = h.queries.bookings
+		const all = AsyncResult.getOrElse(result, () => []).filter((b) => b.host === me)
+		const types = AsyncResult.getOrElse(h.queries.types, () => [])
+		const now = millis(h.props.now)
+		const upcoming = all.filter((b) => b.status === "confirmed" && millis(b.end) >= now).sort((a, b) => millis(a.start) - millis(b.start))
+		const rest = all.filter((b) => !upcoming.includes(b)).sort((a, b) => millis(b.start) - millis(a.start))
+		const day = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone })
+		const time = (zone: string) => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone })
+		const row = (b: Booking) => {
+			const type = types.find((t) => t.id === b.type)
+			const theirs = b.timeZone === timeZone ? null : `${time(b.timeZone).format(millis(b.start))} for them (${zoneCity(b.timeZone).city})`
+			const live = b.status === "confirmed" && millis(b.end) >= now
+			return h.li.key(b.id).attrs(sx(styles.row, !live && styles.past)).children(
+				h.div.attrs(sx(styles.when)).children(h.span.attrs(sx(styles.whenDay)).children(day.format(millis(b.start))), h.span.attrs(sx(styles.whenTime)).children(time(timeZone).formatRange(millis(b.start), millis(b.end)))),
+				h.div.attrs(sx(styles.who)).children(
+					h.span.attrs(sx(styles.name)).children(b.details.name),
+					h.span.attrs(sx(styles.meta)).children([type?.title ?? "Booking", b.details.email, theirs].filter((x) => x !== null).join(" · ")),
+					b.details.notes !== "" && h.span.attrs({ title: b.details.notes, ...sx(styles.notes) }).children(`“${b.details.notes}”`),
+				),
+				live
+					? h.div.attrs(sx(styles.actions)).children(
+						h.a.attrs({ href: rescheduleHref(b.id), "aria-label": `Reschedule ${b.details.name}`, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("Reschedule"),
+						h.a.attrs({ href: cancelHref(b.id), "aria-label": `Cancel ${b.details.name}`, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", tone: "danger" })) }).children("Cancel"),
+					)
+					: Badge(h, { tone: b.status === "cancelled" ? "danger" : "neutral", size: "sm" }).children(b.status === "cancelled" ? "Cancelled" : "Done"),
+			)
+		}
+		return h.div.attrs(sx(frame.page)).children(
+			PageBar(h, { trail: [{ label: "Bookings" }] }),
+			h.div.attrs(sx(styles.body)).children(
+				!AsyncResult.isSuccess(result)
+					? h.p.attrs({ role: "status", ...sx(styles.meta) }).children("Loading…")
+					: all.length === 0
+						? Empty(h, { heading: "h2", title: "No bookings yet", hint: "Share a booking page and what people book shows here.", actions: [h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.EventTypes()) }).children("Your booking pages")] })
+						: [
+							h.h2.key("up").attrs(sx(styles.heading)).children(`Upcoming · ${upcoming.length}`),
+							upcoming.length === 0 ? h.p.key("none").attrs(sx(styles.meta)).children("Nothing booked ahead.") : h.ul.key("upcoming").attrs(sx(styles.list)).children(upcoming.map(row)),
+							rest.length > 0 && h.h2.key("past").attrs(sx(styles.heading)).children("Past and cancelled"),
+							rest.length > 0 && h.ul.key("rest").attrs(sx(styles.list)).children(rest.map(row)),
+						],
+			),
+		)
+	},
+})
+
+export const BookingsPage = BookingsPageNoDeps.pipe(Component.provide(Layer.mergeAll(ListBookings.layer, ListEventTypes.layer).pipe(Layer.provide(SchedulingLive))))
