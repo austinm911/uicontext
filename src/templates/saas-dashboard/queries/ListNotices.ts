@@ -1,0 +1,13 @@
+import { Query } from "@effect/ui"
+import { Schema } from "effect"
+import { Notice, NoticesTag } from "../domain/Dashboard.ts"
+import { Dashboard } from "../services/Dashboard.ts"
+
+/** What happened that the team should know, newest first. */
+export class ListNotices extends Query.Service<ListNotices>()("dashboard/ListNotices", {
+	success: Schema.Array(Notice),
+	staleTime: "5 minutes",
+	tags: [NoticesTag],
+}) {
+	static readonly layer = this.toLayer(Dashboard.useSync((dashboard) => () => dashboard.notices))
+}

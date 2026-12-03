@@ -56,7 +56,7 @@ const patterns = [
 		links: [
 			["AI chat", blockHref("ai-chat"), "A complete chat app: streaming, versions, models, files, voice and sharing."],
 			["Agent workspace", blockHref("agent-workspace"), "Send instructions and review a proposed action in one place."],
-			["Coding agent workspace", blockHref("coding-agent-workspace"), "Assign work in a session and inspect the resulting code and checks."],
+			["Agent development environment", blockHref("agent-studio"), "Run coding agents in parallel, review their changes and ship them through checks."],
 			["Personal assistant", blockHref("personal-assistant"), "Hand assistants a task, watch the plan tick, and approve the outcome."],
 		],
 	},
