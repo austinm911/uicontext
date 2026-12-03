@@ -7,7 +7,8 @@ import { Actor } from "../domain/Actor.ts"
 import { Outcome, refusalOf } from "../domain/Outcome.ts"
 import { buttonStyle } from "../Button.ts"
 import { Avatar } from "../Glyph.ts"
-import { Kbd } from "../Kbd.ts"
+import { formatKeys, Kbd } from "../Kbd.ts"
+import { ariaShortcut, Menu, type MenuEntry } from "../Menu.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { emojiMatches, emojiQuery, insertEmoji } from "./Emoji.ts"
@@ -56,11 +57,16 @@ export const ComposerCommand = Schema.Struct({
 })
 export type ComposerCommand = typeof ComposerCommand.Type
 
-const ComposerMessage = UiSchema.TaggedEnum({
-	ChangedDraft: { text: Schema.String, caret: Schema.optional(Schema.NullOr(Schema.Number)) },
-	MovedCaret: { caret: Schema.NullOr(Schema.Number) },
+export const ComposerMessage = UiSchema.TaggedEnum({
+	ChangedDraft: { text: Schema.String, caret: Schema.optional(Schema.NullOr(Schema.Number)), end: Schema.optional(Schema.NullOr(Schema.Number)) },
+	MovedCaret: { caret: Schema.NullOr(Schema.Number), end: Schema.optional(Schema.NullOr(Schema.Number)) },
 	ChangedMode: { mode: Schema.String },
 	SubmittedDraft: {},
+	ClickedFormatting: {},
+	ClickedFormat: { format: Schema.String },
+	PressedFormatKey: { format: Schema.String, start: Schema.NullOr(Schema.Number), end: Schema.NullOr(Schema.Number) },
+	PickedScheduleMenu: { value: Schema.String },
+	PickedShortcutMenu: { value: Schema.String },
 	SettledSubmission: { outcome: Outcome },
 	PickedFiles: { files: Schema.Array(IncomingFile) },
 	PastedFiles: { files: Schema.Array(IncomingFile) },
@@ -114,7 +120,30 @@ export const ComposerEvents = UiSchema.TaggedEnum({
 	RequestedEditLast: {},
 	/** the text changed, by typing, a pick or a send that emptied it: keep it as the draft */
 	Drafted: { text: Schema.String },
+	/**
+	 * With `schedule`: send this later. `preset` is the id of one of `schedule`, or "custom" for a
+	 * time the app asks for. The field empties, as on a send.
+	 */
+	RequestedSchedule: {
+		preset: Schema.String,
+		text: Schema.String,
+		mentions: Schema.optional(Schema.Array(Actor)),
+	},
+	/** With `shortcuts`: one of them was picked from the lightning-bolt menu */
+	PickedShortcut: { id: Schema.String },
 })
+
+/** When a message can go later: "Later today at 13:00". The composer adds "Custom time…" itself. */
+export const ComposerSchedule = Schema.Struct({ id: Schema.String, label: Schema.String })
+export type ComposerSchedule = typeof ComposerSchedule.Type
+
+/** A shortcut the lightning-bolt menu offers: a workflow to run, a form to fill. */
+export const ComposerShortcut = Schema.Struct({ id: Schema.String, label: Schema.String, description: Schema.optional(Schema.String) })
+export type ComposerShortcut = typeof ComposerShortcut.Type
+
+/** The formatting toolbar's buttons, each writing Markdown around the selection. */
+export const ComposerFormat = Schema.Literals(["bold", "italic", "strike", "code", "link", "bullets", "numbers", "quote"])
+export type ComposerFormat = typeof ComposerFormat.Type
 
 const narrow = "@container composer (max-width: 420px)"
 const mirrorText = {
@@ -364,6 +393,50 @@ const styles = stylex.create({
 		opacity: { default: 1, ":disabled": 0.3 },
 	},
 	stopIcon: { display: "block", width: 10, height: 10, borderRadius: 2, backgroundColor: "currentColor" },
+	// Send and its schedule menu read as one control
+	split: { display: "inline-flex", alignItems: "center", gap: 2, flexShrink: 0 },
+	formatBar: {
+		display: "flex",
+		flexWrap: "wrap",
+		alignItems: "center",
+		gap: 2,
+		paddingBlockEnd: space.xs,
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+	},
+	formatSep: { inlineSize: 1, blockSize: 16, marginInline: space.xs, backgroundColor: color.line },
+	tool: {
+		display: "inline-grid",
+		placeItems: "center",
+		flexShrink: 0,
+		minInlineSize: { default: 28, "@media (pointer: coarse)": 40 },
+		blockSize: { default: 28, "@media (pointer: coarse)": 40 },
+		paddingInline: space.xs,
+		borderWidth: 0,
+		borderRadius: radius.md,
+		backgroundColor: {
+			default: "transparent",
+			"@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover },
+		},
+		color: {
+			default: color.muted,
+			"@media (hover: hover) and (pointer: fine)": { default: color.muted, ":hover": color.fg },
+		},
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		lineHeight: 1,
+		cursor: "pointer",
+		transform: { default: "none", ":active": "scale(0.97)" },
+		transitionProperty: "transform, background-color, color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.easeOut,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	toolOn: { backgroundColor: color.selected, color: color.fg },
+	toolBold: { fontWeight: 700 },
+	toolItalic: { fontStyle: "italic", fontFamily: "Georgia, serif" },
+	toolStrike: { textDecorationLine: "line-through" },
 })
 
 type ComposerProps = {
@@ -379,11 +452,16 @@ type ComposerProps = {
 	readonly channels?: ReadonlyArray<ComposerChannel> | undefined
 	readonly emoji?: boolean | undefined
 	readonly broadcast?: string | undefined
+	readonly schedule?: ReadonlyArray<ComposerSchedule> | undefined
 }
 
 const ComposerModel = Schema.Struct({
 	draft: Schema.String,
 	caret: Schema.optional(Schema.NullOr(Schema.Number)),
+	/** where the selection ends; the caret when nothing is selected */
+	end: Schema.optional(Schema.NullOr(Schema.Number)),
+	/** the formatting toolbar shows */
+	formatting: Schema.optional(Schema.Boolean),
 	mode: Schema.NullOr(Schema.String),
 	files: Schema.Array(ComposerFile),
 	/** the highlighted typeahead choice; null when the person dismissed it for this query */
@@ -464,6 +542,50 @@ const ReleasePreview = Mount.makeStream("Composer.ReleasePreview", { args: { url
 		),
 	),
 )
+
+const FORMAT_MARKS: Partial<Record<ComposerFormat, string>> = { bold: "**", italic: "_", strike: "~~", code: "`" }
+const LINE_MARKS: Partial<Record<ComposerFormat, (i: number) => string>> = { bullets: () => "- ", numbers: (i) => `${i + 1}. `, quote: () => "> " }
+const LINE_PATTERN: Partial<Record<ComposerFormat, RegExp>> = { bullets: /^- /u, numbers: /^\d+\. /u, quote: /^> /u }
+
+/**
+ * The draft with Markdown for `format` around the selection `start`–`end`, and the selection after:
+ * the same words inside the marks, or the caret between them. Marks already around the selection
+ * come off instead; a list or a quote prefixes (or unprefixes) every line the selection touches. A
+ * link puts the words in brackets and selects the address to type.
+ */
+export const applyFormat = (draft: string, start: number, end: number, format: ComposerFormat) => {
+	const from = Math.max(0, Math.min(start, end, draft.length))
+	const to = Math.min(Math.max(start, end), draft.length)
+	const picked = draft.slice(from, to)
+	const mark = FORMAT_MARKS[format]
+	if (mark !== undefined) {
+		const n = mark.length
+		if (draft.slice(from - n, from) === mark && draft.slice(to, to + n) === mark) {
+			return { text: draft.slice(0, from - n) + picked + draft.slice(to + n), start: from - n, end: to - n }
+		}
+		return { text: draft.slice(0, from) + mark + picked + mark + draft.slice(to), start: from + n, end: to + n }
+	}
+	if (format === "link") {
+		const words = picked === "" ? "link" : picked
+		const address = "https://"
+		const text = `${draft.slice(0, from)}[${words}](${address})${draft.slice(to)}`
+		const at = from + words.length + 3
+		return { text, start: at, end: at + address.length }
+	}
+	const prefix = LINE_MARKS[format]!
+	const pattern = LINE_PATTERN[format]!
+	const lineStart = draft.lastIndexOf("\n", from - 1) + 1
+	const next = draft.indexOf("\n", to)
+	const lineEnd = next === -1 ? draft.length : next
+	const lines = draft.slice(lineStart, lineEnd).split("\n")
+	const off = lines.every((line) => pattern.test(line))
+	const changed = lines.map((line, i) => (off ? line.replace(pattern, "") : prefix(i) + line)).join("\n")
+	const text = draft.slice(0, lineStart) + changed + draft.slice(lineEnd)
+	const moved = text.length - draft.length
+	return picked === ""
+		? { text, start: Math.max(lineStart, from + moved), end: Math.max(lineStart, from + moved) }
+		: { text, start: lineStart, end: lineEnd + moved }
+}
 
 const initializeSubmission = () => ({ nonce: makeRequestNonce(), sequence: 0, request: null, refusal: null, accepted: null })
 const isSending = (model: ComposerModel) => model.submission?.request != null
@@ -601,6 +723,36 @@ const addFiles = (
 	}
 }
 
+const formatTools: ReadonlyArray<{ readonly format: ComposerFormat; readonly label: string; readonly keys?: string }> = [
+	{ format: "bold", label: "Bold", keys: "mod+b" },
+	{ format: "italic", label: "Italic", keys: "mod+i" },
+	{ format: "strike", label: "Strikethrough", keys: "mod+shift+x" },
+	{ format: "code", label: "Code", keys: "mod+e" },
+	{ format: "link", label: "Link" },
+	{ format: "bullets", label: "Bulleted list" },
+	{ format: "numbers", label: "Numbered list" },
+	{ format: "quote", label: "Quote" },
+]
+
+/** The format a key press asks for in the field: Mod+B, Mod+I, Mod+Shift+X, Mod+E. */
+const formatKey = (press: { readonly key: string; readonly meta: boolean; readonly ctrl: boolean; readonly shift: boolean; readonly alt: boolean }): ComposerFormat | undefined => {
+	if (!(press.meta || press.ctrl) || press.alt) return undefined
+	const key = press.key.toLowerCase()
+	if (press.shift) return key === "x" ? "strike" : undefined
+	return key === "b" ? "bold" : key === "i" ? "italic" : key === "e" ? "code" : undefined
+}
+
+const toolIcons: Partial<Record<ComposerFormat, string>> = {
+	code: "M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5",
+	link: "M7 9a2.5 2.5 0 0 0 3.5 0l2-2A2.5 2.5 0 0 0 9 3.5l-.7.7M9 7a2.5 2.5 0 0 0-3.5 0l-2 2A2.5 2.5 0 0 0 7 12.5l.7-.7",
+	bullets: "M6 4h8M6 8h8M6 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01",
+	numbers: "M7 4h7M7 8h7M7 12h7M2 3h1.2v3M2 6h2.4M2 10h2.2L2 12.5h2.4",
+	quote: "M3 3v10M6.5 5h7M6.5 8h7M6.5 11h4",
+}
+const ToolIcon = <M>(h: Html.H<M>, d: string) =>
+	h.svg.attrs({ viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.icon16) })
+		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+
 const ComposerSnapshot = Schema.Struct({
 	draft: Schema.String,
 	busy: Schema.Boolean,
@@ -640,7 +792,7 @@ const ComposerAgent = Agent.contract<ComposerModel, ComposerProps, typeof Compos
 	},
 })
 
-export const Composer = Html.component({
+const ComposerDef = Html.component({
 	name: "Composer",
 	props: Schema.Struct({
 		/** the id agents see this composer by; derived from `label` when left out */
@@ -677,6 +829,12 @@ export const Composer = Html.component({
 		initialDraft: Schema.optional(Schema.String),
 		/** in a thread: the label of a checkbox that sends the reply to the channel too, "Also send to #general" */
 		broadcast: Schema.optional(Schema.String),
+		/** when a message can go later: Send gets a menu beside it with these and "Custom time…" (`RequestedSchedule`) */
+		schedule: Schema.optional(Schema.Array(ComposerSchedule)),
+		/** an "Aa" button that shows a formatting toolbar; Mod+B, Mod+I, Mod+Shift+X and Mod+Shift+C work either way */
+		formatting: Schema.optional(Schema.Boolean),
+		/** workflows and forms a lightning-bolt menu offers (`PickedShortcut`) */
+		shortcuts: Schema.optional(Schema.Array(ComposerShortcut)),
 		/** show the keyboard hints beside the send button (on by default where there's room) */
 		hints: Schema.optional(Schema.Boolean),
 		/**
@@ -702,7 +860,20 @@ export const Composer = Html.component({
 		dropping: false,
 		submission: props.outcome === undefined ? undefined : initializeSubmission(),
 	}),
-}).make({
+})
+
+/** Markdown for `format` around `start`–`end`, with the same words selected after. */
+const formatted = (format: string, start: number, end: number) => ComposerDef.update(($) => {
+	const known = ComposerFormat.literals.find((f) => f === format)
+	if (known === undefined || isSending($.model) || ($.props.disabledReason ?? null) !== null) return $.model
+	const next = applyFormat($.model.draft, start, end, known)
+	return $.evolve({ draft: next.text, caret: next.start, end: next.end, mention: null })
+		.emit(ComposerEvents.Drafted({ text: next.text }))
+		.run(HtmlCommand.focus(Draft, silent))
+		.run(HtmlCommand.select(Draft, silent, { start: next.start, end: next.end }))
+})
+
+export const Composer = ComposerDef.make({
 	init: ($) => ({
 		draft: $.props.initialDraft ?? "",
 		caret: null,
@@ -722,8 +893,24 @@ export const Composer = Html.component({
 		]
 	},
 	update: {
-		ChangedDraft: ($, { text, caret }) =>
-			isSending($.model) ? $.model : $.evolve({ draft: text, caret: caret ?? null, mention: 0 }).emit(ComposerEvents.Drafted({ text })),
+		ChangedDraft: ($, { text, caret, end }) =>
+			isSending($.model) ? $.model : $.evolve({ draft: text, caret: caret ?? null, end: end ?? caret ?? null, mention: 0 }).emit(ComposerEvents.Drafted({ text })),
+		ClickedFormatting: ($) => $.evolve({ formatting: $.model.formatting !== true }),
+		ClickedFormat: ($, { format }) =>
+			$.combine(formatted(format, $.model.caret ?? $.model.draft.length, $.model.end ?? $.model.caret ?? $.model.draft.length)),
+		PressedFormatKey: ($, { format, start, end }) =>
+			$.combine(formatted(format, start ?? $.model.caret ?? $.model.draft.length, end ?? start ?? $.model.end ?? $.model.draft.length)),
+		PickedScheduleMenu: ($, { value }) => {
+			if ($.props.schedule === undefined || !canSubmit($.model, $.props)) return $.model
+			const text = $.model.draft.trim()
+			const mentions = $.props.mentionables === undefined ? undefined : [...mentionsIn(text, $.props.mentionables)]
+			return $.evolve({ draft: "", caret: null, end: null, files: [], broadcast: false })
+				.emit(ComposerEvents.RequestedSchedule({ preset: value, text, ...(mentions === undefined ? {} : { mentions }) }))
+				.emit(ComposerEvents.Drafted({ text: "" }))
+				.run(HtmlCommand.focus(Draft, silent))
+		},
+		PickedShortcutMenu: ($, { value }) =>
+			($.props.shortcuts ?? []).some((s) => s.id === value) ? $.emit(ComposerEvents.PickedShortcut({ id: value })) : $.model,
 		PressedEditLastKey: ($) => $.model.draft === "" && !isSending($.model) ? $.emit(ComposerEvents.RequestedEditLast()) : $.model,
 		ToggledBroadcast: ($, { checked }) => $.evolve({ broadcast: checked }),
 		PickedChannel: ($, { name }) => {
@@ -742,7 +929,8 @@ export const Composer = Html.component({
 				.run(HtmlCommand.focus(Draft, silent))
 				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
 		},
-		MovedCaret: ($, { caret }) => $.model.caret === caret ? $.model : $.evolve({ caret }),
+		MovedCaret: ($, { caret, end }) =>
+			$.model.caret === caret && ($.model.end ?? caret) === (end ?? caret) ? $.model : $.evolve({ caret, end: end ?? caret }),
 		ChangedMode: ($, { mode }) => isSending($.model) ? $.model : $.evolve({ mode }),
 		PickedFiles: ($, { files }) => {
 			if (isSending($.model) || $.props.attachments !== true || files.length === 0) return $.model
@@ -802,6 +990,8 @@ export const Composer = Html.component({
 				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
 		},
 		ClickedStop: ($) => $.props.running === true ? $.emit(ComposerEvents.RequestedStop()) : $.model,
+		// The field is controlled and messages arrive in order, so every key typed before Enter or Send
+		// is in the draft by now, however slowly the device delivers them
 		SubmittedDraft: ($) => {
 			if (!canSubmit($.model, $.props)) return $.model
 			const { draft, mode, submission, files } = $.model
@@ -944,6 +1134,27 @@ export const Composer = Html.component({
 							),
 						),
 					),
+				h.props.formatting === true && model.formatting === true && !blocked &&
+					h.div.key("format").attrs({ role: "toolbar", "aria-label": "Formatting", ...sx(styles.formatBar) }).children(
+						...formatTools.map((tool, i) => [
+							(i === 4 || i === 5) && h.span.key(`sep${i}`).attrs({ "aria-hidden": "true", ...sx(styles.formatSep) }),
+							h.button.key(tool.format)
+								.attrs({
+									type: "button",
+									"aria-label": tool.label,
+									title: tool.keys === undefined ? tool.label : `${tool.label} (${formatKeys(tool.keys)})`,
+									"aria-keyshortcuts": tool.keys === undefined ? undefined : ariaShortcut(tool.keys),
+									...sx(styles.tool, tool.format === "bold" && styles.toolBold, tool.format === "italic" && styles.toolItalic, tool.format === "strike" && styles.toolStrike),
+								})
+								.disabled(sending)
+								// the field keeps focus and its selection
+								.on("mousedown", ComposerMessage.ClickedFormat({ format: tool.format }), { preventDefault: true })
+								.on("click", ({ pointerType }) => pointerType === "" ? ComposerMessage.ClickedFormat({ format: tool.format }) : undefined)
+								.children(toolIcons[tool.format] !== undefined
+									? ToolIcon(h, toolIcons[tool.format]!)
+									: h.span.attrs({ "aria-hidden": "true" }).children(tool.format === "bold" ? "B" : tool.format === "italic" ? "I" : "S")),
+						]).flat(),
+					),
 				h.div.key("field").attrs({ id: fieldId, ...sx(styles.field) }).children(
 					hasChips && h.div.key("mirror").attrs({ "aria-hidden": "true", ...sx(styles.mirror) }).children(
 						...segments.map((s, i) => s._tag === "Text"
@@ -974,12 +1185,14 @@ export const Composer = Html.component({
 						})
 						.disabled(blocked)
 						.value(model.draft)
-						.on("input", ({ value, selectionStart }) => ComposerMessage.ChangedDraft({ text: value, caret: selectionStart }))
-						.on("selectionchange", ({ selectionStart }) => ComposerMessage.MovedCaret({ caret: selectionStart }))
+						.on("input", ({ value, selectionStart, selectionEnd }) => ComposerMessage.ChangedDraft({ text: value, caret: selectionStart, end: selectionEnd }))
+						.on("selectionchange", ({ selectionStart, selectionEnd }) => ComposerMessage.MovedCaret({ caret: selectionStart, end: selectionEnd }))
 						.on(
 							"keydown",
-							({ key, shift, meta, ctrl, composing }) => composing
+							({ key, shift, ctrl, meta, alt, composing, selectionStart, selectionEnd }) => composing
 								? undefined
+								: formatKey({ key, shift, ctrl, meta, alt }) !== undefined
+									? ComposerMessage.PressedFormatKey({ format: formatKey({ key, shift, ctrl, meta, alt })!, start: selectionStart, end: selectionEnd })
 								: choices.length > 0 && ["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].includes(key)
 									? ComposerMessage.PressedMentionKey({ key })
 									: key === "ArrowUp" && model.draft === "" && h.props.editLast === true
@@ -1021,6 +1234,40 @@ export const Composer = Html.component({
 									files: incoming(files),
 								})),
 						),
+					h.props.formatting === true && !blocked &&
+						h.button.key("formatting")
+							.attrs({
+								type: "button",
+								"aria-label": "Formatting",
+								"aria-pressed": String(model.formatting === true),
+								title: model.formatting === true ? "Hide formatting" : "Show formatting",
+								...sx(styles.tool, model.formatting === true && styles.toolOn),
+							})
+							// the field keeps focus and its selection; a key press on the button toggles too
+							.on("mousedown", ComposerMessage.ClickedFormatting(), { preventDefault: true })
+							.on("click", ({ pointerType }) => (pointerType === "" ? ComposerMessage.ClickedFormatting() : undefined))
+							.children(h.span.attrs({ "aria-hidden": "true" }).children("Aa")),
+					(h.props.shortcuts ?? []).length > 0 && !blocked &&
+						Menu(h, {
+							key: "shortcuts",
+							props: {
+								label: "Shortcuts",
+								iconOnly: true,
+								icon: "\u26A1\uFE0E",
+								emphasis: "ghost",
+								size: "sm",
+								disabled: sending,
+								entries: [
+									{ _tag: "Label", label: "Shortcuts" },
+									...(h.props.shortcuts ?? []).map((s): MenuEntry => ({ _tag: "Item", value: s.id, label: s.description === undefined ? s.label : `${s.label} · ${s.description}` })),
+								],
+							},
+							onEmit: {
+								Picked: ({ value }) => ComposerMessage.PickedShortcutMenu({ value }),
+								Toggled: () => undefined,
+								PickedRadio: () => undefined,
+							},
+						}),
 					h.slots.tools,
 					h.props.broadcast !== undefined && !blocked &&
 						h.label.key("broadcast").attrs(sx(styles.broadcast)).children(
@@ -1047,7 +1294,7 @@ export const Composer = Html.component({
 							.attrs({ type: "button", "aria-label": "Stop", title: "Stop", ...sx(...buttonStyle({ tone: "primary", style: styles.send })) })
 							.on("click", ComposerMessage.ClickedStop())
 							.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.stopIcon) }))
-						: h.button.key("send")
+						: h.span.key("split").attrs(sx(styles.split)).children(h.button.key("send")
 							.attrs({
 								type: "submit",
 								"aria-label": h.props.busy === true ? "Queue" : "Send",
@@ -1069,6 +1316,30 @@ export const Composer = Html.component({
 										}),
 									),
 							),
+							(h.props.schedule ?? []).length > 0 && !blocked && Menu(h, {
+								key: "schedule",
+								props: {
+									label: "Schedule message",
+									iconOnly: true,
+									icon: "chevron",
+									emphasis: "ghost",
+									size: "sm",
+									align: "end",
+									disabled: sending || !hasContent(model),
+									entries: [
+										{ _tag: "Label", label: "Schedule message" },
+										...(h.props.schedule ?? []).map((preset): MenuEntry => ({ _tag: "Item", value: preset.id, label: preset.label })),
+										{ _tag: "Separator" },
+										{ _tag: "Item", value: "custom", label: "Custom time…" },
+									],
+								},
+								onEmit: {
+									Picked: ({ value }) => ComposerMessage.PickedScheduleMenu({ value }),
+									Toggled: () => undefined,
+									PickedRadio: () => undefined,
+								},
+							}),
+						),
 				),
 			)
 	},

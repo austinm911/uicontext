@@ -339,7 +339,7 @@ export const ChannelPageNoDeps = Html.component({
 								onEmit: {
 									Sent: ({ text, mentions }) => ChannelPageMessage.SentComposer({ text, mentions: mentions ?? [] }),
 									Attached: () => undefined,
-									RequestedStop: () => ChannelPageMessage.RequestedStopComposer(), RequestedEditLast: () => undefined, Drafted: () => undefined,
+									RequestedStop: () => ChannelPageMessage.RequestedStopComposer(), RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
 								},
 							}),
 						),
@@ -359,7 +359,7 @@ export const ChannelPageNoDeps = Html.component({
 							composer: thread !== null && Composer(h, {
 								key: `reply:${thread}`,
 								props: { label: "Reply in thread", agentId: `team-assistant-reply:${thread}`, placeholder: "Reply…", mentionables: members, hints: false },
-								onEmit: { Sent: ({ text }) => ChannelPageMessage.SentReplyComposer({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+								onEmit: { Sent: ({ text }) => ChannelPageMessage.SentReplyComposer({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
 							}),
 						},
 					}),

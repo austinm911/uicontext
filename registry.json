@@ -6193,6 +6193,7 @@
       "description": "Write and send a message, with attachments and modes.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -6216,6 +6217,16 @@
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -15654,6 +15665,11 @@
           "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -15871,6 +15887,11 @@
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
         },
         {
           "path": "src/Motion.ts",
@@ -21837,6 +21858,11 @@
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
         },
         {
           "path": "src/Motion.ts",
@@ -27941,6 +27967,16 @@
           "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -28805,6 +28841,11 @@
           "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -29150,7 +29191,7 @@
       "name": "team-chat",
       "type": "registry:block",
       "title": "Team chat",
-      "description": "Channels, DMs, threads, calls and apps for a team that keeps chat open all day: quick to switch, quiet unless it's you, and nothing lost.",
+      "description": "Channels, DMs, threads, huddles and agents for a company that talks all day: canvases and lists beside the talk, messages sent later, and summaries when you fall behind.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
         "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
@@ -29332,6 +29373,11 @@
           "target": "~/src/ui/uicontext/components/kit/ActivityInbox.ts"
         },
         {
+          "path": "src/kit/AppShell.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/AppShell.ts"
+        },
+        {
           "path": "src/kit/Artifact.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Artifact.ts"
@@ -29390,6 +29436,21 @@
           "path": "src/kit/ConversationViewport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
+        },
+        {
+          "path": "src/kit/Editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Editor.ts"
+        },
+        {
+          "path": "src/kit/EditorBlocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/EditorBlocks.ts"
+        },
+        {
+          "path": "src/kit/EditorMount.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/EditorMount.ts"
         },
         {
           "path": "src/kit/Emoji.ts",
@@ -29462,9 +29523,19 @@
           "target": "~/src/ui/uicontext/components/kit/WorkspaceRail.ts"
         },
         {
+          "path": "src/kit/appShell.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
+        },
+        {
           "path": "src/kit/cite.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/cite.stylex.ts"
+        },
+        {
+          "path": "src/kit/editor.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/editor.stylex.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -29492,14 +29563,44 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/agent.ts"
         },
         {
+          "path": "src/templates/team-chat/components/ChannelCanvas.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/components/ChannelCanvas.ts"
+        },
+        {
+          "path": "src/templates/team-chat/components/ChannelList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/components/ChannelList.ts"
+        },
+        {
+          "path": "src/templates/team-chat/components/RecapPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/components/RecapPanel.ts"
+        },
+        {
+          "path": "src/templates/team-chat/components/ScheduleDialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/components/ScheduleDialog.ts"
+        },
+        {
           "path": "src/templates/team-chat/components/StatusPanel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/StatusPanel.ts"
         },
         {
+          "path": "src/templates/team-chat/domain/ChannelTools.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/domain/ChannelTools.ts"
+        },
+        {
           "path": "src/templates/team-chat/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Chat.ts"
+        },
+        {
+          "path": "src/templates/team-chat/domain/Schedule.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Schedule.ts"
         },
         {
           "path": "src/templates/team-chat/main.ts",
@@ -29517,9 +29618,24 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/pages/conversations/ConversationPage.ts"
         },
         {
+          "path": "src/templates/team-chat/pages/saved/SavedPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/pages/saved/SavedPage.ts"
+        },
+        {
+          "path": "src/templates/team-chat/pages/scheduled/ScheduledPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/pages/scheduled/ScheduledPage.ts"
+        },
+        {
           "path": "src/templates/team-chat/pages/search/SearchPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/pages/search/SearchPage.ts"
+        },
+        {
+          "path": "src/templates/team-chat/pages/unreads/UnreadsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/pages/unreads/UnreadsPage.ts"
         },
         {
           "path": "src/templates/team-chat/queries/GetActivity.ts",
@@ -29537,9 +29653,34 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/GetMe.ts"
         },
         {
+          "path": "src/templates/team-chat/queries/GetRecap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/GetRecap.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/GetSaved.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/GetSaved.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/GetScheduled.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/GetScheduled.ts"
+        },
+        {
           "path": "src/templates/team-chat/queries/GetThread.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/GetThread.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/GetTools.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/GetTools.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/GetUnreads.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/GetUnreads.ts"
         },
         {
           "path": "src/templates/team-chat/queries/GetWorkspace.ts",
@@ -29657,6 +29798,16 @@
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Popover.ts",

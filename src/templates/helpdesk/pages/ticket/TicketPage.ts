@@ -629,7 +629,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 			onEmit: {
 				Sent: ({ text, request, files }) => TicketPageMessage.SentComposer({ text, files: files ?? [], ...(request === undefined ? {} : { request }) }),
 				Drafted: ({ text }) => TicketPageMessage.DraftedComposer({ text }),
-				Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined,
+				Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined,
 			},
 			slots: {
 				tools: h.label.attrs(sx(styles.afterLabel)).children(
