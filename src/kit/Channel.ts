@@ -18,7 +18,7 @@ import { AppCard, AppCardView, AttachmentCards, LinkCard, LinkPreview } from "./
 import { Prose } from "./Prose.ts"
 import { AddReactionIcon, addReactionStyle, Reaction, ReactionChips, reactionBarStyle, reactionPopoverStyle } from "./Reactions.ts"
 import { Reasoning, Thinking } from "./Stream.ts"
-import { groupMessages, type Grouped, MessageAction, ThreadMessage } from "./Conversation.ts"
+import { groupMessages, type Grouped, MessageAction, ConversationMessage } from "./Conversation.ts"
 
 // K-CHANNEL: a team's timeline, where people and agents talk. Days are separated ("Today",
 // "Yesterday", "Monday, November 30") by a date that sticks to the top while you scroll through its
@@ -51,7 +51,7 @@ export type ChannelStatus = typeof ChannelStatus.Type
 
 /** A message in a channel: a thread message, plus its replies, reactions and visibility. */
 export const ChannelMessage = Schema.Struct({
-	...ThreadMessage.fields,
+	...ConversationMessage.fields,
 	/** the thread this message started: how many replies, who replied, when the last one came */
 	replies: Schema.optional(Schema.Struct({
 		count: Schema.Number,

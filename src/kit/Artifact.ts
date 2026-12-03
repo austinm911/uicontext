@@ -26,6 +26,9 @@ import { Prose } from "./Prose.ts"
 // - `ArtifactViewer`: the artifact open: header with version picker and actions, a notice for its
 //   state (deleted, changed since you opened it, pending edits), and its content: an image, a video,
 //   Markdown, a sandboxed frame for a hosted page, or the `body` slot (K-EDITOR, a table, a chart).
+// - `ArtifactLink`: the card in an AI reply that opens what it made beside the conversation.
+// - `ArtifactPanel`: that artifact beside the conversation, as its Preview or its Code, with its
+//   versions, when it was edited, Copy and Download.
 
 // An artifact's status is the object's own lifecycle (is it there, can it be opened), not an
 // execution: the run that makes it has a RunStatus; this says what the file itself is now.
@@ -1201,7 +1204,7 @@ export const ArtifactPanel = Html.component({
 						onPick: (value) => ArtifactPanelMessage.ClickedView({ view: value === "code" ? "code" : "preview" }),
 					}),
 				h.button
-					.attrs({ type: "button", "aria-label": "Close", title: "Close", ...sx(panelStyles.iconButton) })
+					.attrs({ type: "button", "aria-label": `Close ${p.title}`, title: "Close", ...sx(panelStyles.iconButton) })
 					.on("click", ArtifactPanelMessage.ClickedClose())
 					.children(panelIcon(h, "M4.5 4.5l7 7m0-7-7 7")),
 			),

@@ -267,9 +267,10 @@ export class Chats extends Context.Service<Chats, {
 					return next
 				})),
 				project: (id) => roundTrip(findProject(id)),
-				setInstructions: (id, instructions) => roundTrip(instructions.length > 1_500
-					? Effect.fail(new ChatRefused({ reason: "Instructions can be up to 1,500 characters." }))
-					: changeProject(id, (p) => ({ ...p, instructions }))),
+				setInstructions: (id, instructions) => roundTrip(Effect.gen(function* () {
+					if (instructions.length > 1_500) return yield* new ChatRefused({ reason: "Instructions can be up to 1,500 characters." })
+					yield* changeProject(id, (p) => ({ ...p, instructions }))
+				})),
 				addFiles: (id, files) => roundTrip(Effect.gen(function* () {
 					const project = yield* findProject(id)
 					const big = files.find((f) => f.size > 30 * 1024 * 1024)

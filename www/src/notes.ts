@@ -373,6 +373,20 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Each step's status is said in words beside its title, never by color alone.",
 		"A checklist is a live list, so screen readers hear the plan change as the agent works through it.",
 	],
+	"tool-call": [
+		"Each call is a native disclosure: Enter or Space on its row shows the sources it read, each a link that opens in a new tab.",
+		"A running call's words are a polite live region, so the change from “Searching” to “Searched” is heard once, not every frame.",
+		"The sweep of light over a running call stops under reduced motion; the words still say it's running.",
+	],
+	"composer-controls": [
+		"Research is a toggle button: its pressed state is announced, and its tooltip says what the next answer will do.",
+		"Effort is a menu of radio items, each with what it's for; agents set it by level and read the current one.",
+	],
+	"project-knowledge": [
+		"Add is a real file input behind a label, so it works from the keyboard and with a screen reader. Dropping files on the card does the same.",
+		"Long file names are cut in the middle so the extension stays; the full name is the row's tooltip.",
+		"Instructions count their characters as you type and refuse to save past the limit; Escape cancels.",
+	],
 	question: [
 		"The question is a region named by the question. Its options are buttons; without options it's a labelled text field that Enter sends.",
 		"Once answered, the card says the answer and who gave it, and the choices go away.",
@@ -387,6 +401,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Each card is an article named by its title; its status is announced, and a failure is read as an alert.",
 		"Its actions sit behind a button named for the artifact, in a popover that closes with Escape.",
 		"The viewer's version picker is a labelled select, and unsaved edits are announced. Agents can open, switch versions and run actions, and a destructive action waits for a person to confirm.",
+		"The panel's Preview and Code are a radio group; its versions are buttons in a group that says which version shows. A page previews in a sandboxed frame that can't reach the app.",
 	],
 	channel: [
 		"Each day is a named region with an ordered list of messages; each message names its author and time, and says when only you can see it.",

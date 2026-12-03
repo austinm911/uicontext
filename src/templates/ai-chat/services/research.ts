@@ -65,7 +65,10 @@ const generic = (subject: string): ReadonlyArray<Citation> => {
 
 /** Searches, reads and a cited report on what `prompt` asks about. */
 export const research = (prompt: string): Researched => {
-	const subject = prompt.trim().replace(/[?.!]+$/u, "").replace(/^(?:research|look up|find out|dig into|investigate)(?:\s+(?:on|about|into))?\s+/iu, "") || "this topic"
+	const asked = prompt.trim().replace(/[?.!]+$/u, "")
+		.replace(/^(?:research|look up|find out|dig into|investigate)(?:\s+(?:on|about|into))?\s+/iu, "")
+		.replace(/^(?:what(?:'s| is| has)|how (?:has|have|is|are))\s+(?:changed|new|happening|going on)\s+(?:in|with|for)\s+/iu, "")
+	const subject = asked === "" ? "this topic" : /^[A-Z][a-z]/u.test(asked) && !/^[A-Z][a-z]+[A-Z]/u.test(asked) ? asked[0]!.toLowerCase() + asked.slice(1) : asked
 	const known = /passkey/iu.test(prompt)
 	const citations = known ? passkeys : generic(subject)
 	const query = known ? "passkey adoption 2026" : subject.slice(0, 60)

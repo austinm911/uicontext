@@ -356,7 +356,7 @@ const sourceStyles = stylex.create({
 		outlineOffset: -2,
 	},
 	gone: { opacity: 0.6 },
-	number: { gridRow: "1 / span 3", alignSelf: "start", paddingTop: 1, color: color.faint, fontSize: font.xs, fontWeight: 600, fontVariantNumeric: "tabular-nums", textAlign: "end" },
+	number: { gridRowStart: "1", gridRowEnd: "span 3", alignSelf: "start", paddingTop: 1, color: color.faint, fontSize: font.xs, fontWeight: 600, fontVariantNumeric: "tabular-nums", textAlign: "end" },
 	host: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.xs },
 	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 16, height: 16, borderRadius: radius.full, backgroundColor: color.selected, fontSize: 9, fontWeight: 700, textTransform: "uppercase" },
 	hostName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

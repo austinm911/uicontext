@@ -134,7 +134,7 @@ export const PromptSuggestions = <M>(
 				const mark = suggestion.icon === undefined ? undefined : marks.get(suggestion.icon)
 				return h.li.key(suggestion.id).attrs(sx(index >= 4 && styles.extraChip)).children(
 					h.button
-						.attrs({ type: "button", title: suggestion.detail === undefined ? undefined : promptOf(suggestion), ...sx(styles.chip) })
+						.attrs({ type: "button", title: promptOf(suggestion) === suggestion.title ? undefined : promptOf(suggestion), ...sx(styles.chip) })
 						.on("click", options.onPick(suggestion))
 						.children(
 							mark !== undefined && h.svg.attrs({ viewBox: "0 0 16 16", width: "14", height: "14", fill: "none", "aria-hidden": "true", ...sx(styles.chipMark) }).children(

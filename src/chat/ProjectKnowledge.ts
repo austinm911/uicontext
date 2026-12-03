@@ -364,7 +364,7 @@ export const ProjectKnowledge = Html.component({
 					: h.ul.key("files").attrs({ "aria-label": "Files", ...sx(styles.files) }).children(
 						...p.files.map((f) => {
 							const kind = fileKind(f.name, f.type)
-							const short = middleTruncate(f.name, 44)
+							const short = middleTruncate(f.name, 34)
 							return h.li.key(f.id).attrs(sx(styles.row)).children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.badge, kind === "PDF" && styles.pdf, (kind === "DOC" || kind === "DOCX") && styles.doc, (kind === "CSV" || kind === "XLSX") && styles.sheet) }).children(kind),
 								h.span.attrs(sx(styles.fileText)).children(
