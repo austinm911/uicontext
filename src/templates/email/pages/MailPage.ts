@@ -863,7 +863,7 @@ function MailView(h: Html.H<MailPageMessage>, model: MailPageModel) {
 		? h.div.attrs({ "aria-label": "Reading pane", ...sx(styles.readPane, styles.hideNarrow) }).children(h.div.attrs(sx(styles.idle)).children(
 			MailIcon(h, "inbox", 28),
 			h.p.attrs(sx(styles.idleTitle)).children(loading ? "Loading…" : flat.length === 0 ? "Nothing to read" : "Pick a conversation to read"),
-			h.div.attrs({ "aria-hidden": "true", ...sx(styles.keys) }).children(
+			flat.length > 0 && h.div.attrs({ "aria-hidden": "true", ...sx(styles.keys) }).children(
 				[["j", "next"], ["k", "previous"], ["enter", "open"], ["e", "archive"], ["c", "write"], ["?", "all shortcuts"]].map(([k, does]) =>
 					h.span.key(k!).attrs(sx(styles.keyHint)).children(Kbd(h, k!), does!)),
 			),

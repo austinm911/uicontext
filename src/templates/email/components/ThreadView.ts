@@ -41,6 +41,8 @@ import { printableThread, PrintThread } from "./print.ts"
 // toolbar's actions are requests the mailbox page carries out, so the list and the reader agree.
 
 export const ThreadViewMessage = UiSchema.TaggedEnum({
+	/** the conversation arrived: which messages open by default (null while it hasn't) */
+	LoadedThread: { open: Schema.NullOr(Schema.Array(Schema.String)) },
 	ClickedMessage: { message: Schema.String },
 	ClickedEarlier: {},
 	ClickedQuote: { message: Schema.String },
@@ -145,7 +147,10 @@ const styles = stylex.create({
 	fromHead: { display: "flex", alignItems: "baseline", gap: space.sm, minWidth: 0, flexWrap: "wrap", border: "none", padding: 0, backgroundColor: "transparent",
 		fontFamily: "inherit", color: color.fg, textAlign: "start", cursor: "pointer", borderRadius: radius.sm,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
-	name: { fontWeight: 600, fontSize: font.base, overflowWrap: "anywhere" },
+	// a very long name stops at two lines
+	name: { fontWeight: 600, fontSize: font.base, overflowWrap: "anywhere", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" },
+	// on a narrow reader these two move into More
+	roomy: { display: { default: "inline-flex", "@container (max-width: 400px)": "none" } },
 	email: { color: color.faint, fontSize: font.xs, overflowWrap: "anywhere", display: { default: "inline", [narrow]: "none" } },
 	to: { justifySelf: "start", display: "inline-flex", alignItems: "center", gap: space.xxs, fontSize: font.xs, color: { default: color.muted, ":hover": color.fg }, padding: 0, borderWidth: 0, backgroundColor: "transparent", fontFamily: "inherit", textAlign: "start", cursor: "pointer",
 		overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "100%", borderRadius: radius.sm,
@@ -194,6 +199,11 @@ const styles = stylex.create({
 })
 
 const ThreadViewModel = Schema.Struct({
+	/**
+	 * what was unread when the conversation opened, kept open: opening marks it read, and the
+	 * messages mustn't fold under the reader as that lands
+	 */
+	opened: Schema.NullOr(Schema.Array(Schema.String)),
 	/** messages opened or closed against the default (newest and unread open) */
 	toggled: Schema.Array(Schema.String),
 	earlier: Schema.Boolean,
@@ -224,7 +234,8 @@ const ThreadViewProps = Schema.Struct({
 })
 type ThreadViewProps = typeof ThreadViewProps.Type
 
-const openByDefault = (thread: Thread, m: Message, index: number) => index === thread.messages.length - 1 || m.unread
+const openByDefault = (thread: Thread, m: Message, index: number, opened: ReadonlyArray<string> | null) =>
+	index === thread.messages.length - 1 || (opened === null ? m.unread : opened.includes(m.id))
 
 export const ThreadViewNoDeps = Html.component({
 	name: "ThreadView",
@@ -232,12 +243,19 @@ export const ThreadViewNoDeps = Html.component({
 	model: ThreadViewModel,
 	message: ThreadViewMessage,
 	events: ThreadViewEvents,
-	queries: { thread: { query: GetThread, args: ({ props }) => ({ id: props.id }) } },
+	queries: {
+		thread: {
+			query: GetThread,
+			args: ({ props }) => ({ id: props.id }),
+			onChange: (result) => ThreadViewMessage.LoadedThread({ open: AsyncResult.isSuccess(result) ? result.value.messages.filter((m) => m.unread).map((m) => m.id) : null }),
+		},
+	},
 	restore: (model) => ({ ...model, preview: null, confirm: null, tip: null }),
 }).make({
-	init: ($) => $.set({ toggled: [], earlier: false, quotes: [], recipients: [], preview: null, responses: {}, confirm: null, unsubscribed: false, tip: null })
+	init: ($) => $.set({ opened: null, toggled: [], earlier: false, quotes: [], recipients: [], preview: null, responses: {}, confirm: null, unsubscribed: false, tip: null })
 		.run(MarkRead.make({ id: $.props.id })),
 	update: {
+		LoadedThread: ($, { open }) => ($.model.opened !== null || open === null ? $.model : $.evolve({ opened: open })),
 		ClickedMessage: ($, { message }) => $.evolve({ toggled: (t) => (t.includes(message) ? t.filter((x) => x !== message) : [...t, message]) }),
 		ClickedEarlier: ($) => $.evolve({ earlier: true }),
 		ClickedQuote: ($, { message }) => $.evolve({ quotes: (q) => (q.includes(message) ? q.filter((x) => x !== message) : [...q, message]) }),
@@ -291,7 +309,7 @@ export const ThreadViewNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const tipped = (key: string, icon: Parameters<typeof IconButton>[1]["icon"], label: string, action: string, shortcut?: string, extra: { pressed?: boolean; filled?: boolean } = {}) =>
+		const tipped = (key: string, icon: Parameters<typeof IconButton>[1]["icon"], label: string, action: string, shortcut?: string, extra: { pressed?: boolean; filled?: boolean; style?: typeof styles.roomy } = {}) =>
 			IconButton(h, { key, icon, label, tip: model.tip, onTip: (tip) => ThreadViewMessage.ChangedTip({ tip }), onClick: ThreadViewMessage.ClickedAction({ action }),
 				...(shortcut === undefined ? {} : { shortcut }), ...extra })
 		const away = props.box === "trash" || props.box === "spam"
@@ -302,8 +320,8 @@ export const ThreadViewNoDeps = Html.component({
 				: props.inInbox ? tipped("archive", "archive", "Archive", "archive", "e") : tipped("inbox", "inbox", "Move to Inbox", "inbox"),
 			props.box !== "trash" && tipped("delete", "trash", "Delete", "delete", "#"),
 			!away && tipped("snooze", "snooze", "Snooze", "snooze", "b"),
-			tipped("unread", "unread", "Mark as unread", "unread", "U"),
-			!away && tipped("label", "label", "Label", "label", "l"),
+			tipped("unread", "unread", "Mark as unread", "unread", "U", { style: styles.roomy }),
+			!away && tipped("label", "label", "Label", "label", "l", { style: styles.roomy }),
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }),
 			tipped("star", "star", props.starred ? "Remove star" : "Star", "star", "s", { pressed: props.starred, filled: true }),
 			AsyncResult.isSuccess(h.queries.thread) && Menu(h, {
@@ -311,6 +329,9 @@ export const ThreadViewNoDeps = Html.component({
 				props: {
 					label: "More actions", iconOnly: true, emphasis: "ghost", size: "sm",
 					entries: [
+						{ _tag: "Item", value: "unread", label: "Mark as unread" },
+						...(away ? [] : [{ _tag: "Item" as const, value: "label", label: "Label…" }]),
+						{ _tag: "Separator" },
 						{ _tag: "Item", value: "print", label: "Print" },
 						...(props.box === "spam" ? [] : [{ _tag: "Item" as const, value: "spam", label: "Report spam" }]),
 						...(h.queries.thread.value.list !== null && !h.queries.thread.value.list.unsubscribed && !model.unsubscribed ? [{ _tag: "Item" as const, value: "unsubscribe", label: `Unsubscribe from ${h.queries.thread.value.list.name}` }] : []),
@@ -350,7 +371,7 @@ const recipientLine = (m: Message) => {
 const Conversation = (h: Html.H<ThreadViewMessage>, thread: Thread, model: ThreadViewModel, props: ThreadViewProps) => {
 	const labelById = new Map<string, Label>(props.labels.map((l) => [l.id, l]))
 	const n = thread.messages.length
-	const open = (m: Message, i: number) => openByDefault(thread, m, i) !== model.toggled.includes(m.id)
+	const open = (m: Message, i: number) => openByDefault(thread, m, i, model.opened) !== model.toggled.includes(m.id)
 	// a long run folds: the first message, then "N earlier", then the last two and any open ones
 	const hidden = new Set<number>()
 	if (n >= 5 && !model.earlier) for (let i = 1; i < n - 2; i++) if (!open(thread.messages[i]!, i)) hidden.add(i)

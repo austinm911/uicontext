@@ -50,7 +50,12 @@ export const SwipeRows = Mount.makeStream("SwipeRows", {}, (node: HTMLElement) =
 						if (Math.hypot(dx, dy) < 8) return
 						drag.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? "x" : "y"
 						if (drag.axis === "x") {
-							drag.face.setPointerCapture(event.pointerId)
+							// keeps the moves coming if the finger leaves the row
+							try {
+								drag.face.setPointerCapture(event.pointerId)
+							} catch {
+								// a pointer the browser no longer tracks: the row still follows the moves it gets
+							}
 							drag.face.style.transition = "none"
 						}
 					}

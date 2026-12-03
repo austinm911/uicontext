@@ -199,11 +199,12 @@ export const SettingsPageNoDeps = SettingsPageDef.make({
 					: Vacation(h, s, localDay(now))
 				return SettingsBody(h, {
 					title: tabs.find((t) => t.id === tab)!.label,
-					children: [content, SettingsSaveBar(h, { state, changes, ...(model.error === null ? {} : { error: model.error }), onSave: SettingsPageMessage.ClickedSave(), onDiscard: SettingsPageMessage.ClickedDiscard() })],
+					children: [...content, SettingsSaveBar(h, { state, changes, ...(model.error === null ? {} : { error: model.error }), onSave: SettingsPageMessage.ClickedSave(), onDiscard: SettingsPageMessage.ClickedDiscard() })],
 				})
 			},
 		})
-		return h.div.attrs(sx(frame.page)).children(PageBar(h, { trail: crumbs }), nav, h.div.attrs(sx(frame.scroll)).children(body))
+		// each tab scrolls from its top
+		return h.div.attrs(sx(frame.page)).children(PageBar(h, { trail: crumbs }), nav, h.div.key(tab).attrs(sx(frame.scroll)).children(body))
 	},
 })
 
@@ -240,7 +241,7 @@ const Signatures = (h: Html.H<SettingsPageMessage>, s: Settings) => [
 
 const Filters = (h: Html.H<SettingsPageMessage>, s: Settings, labels: ReadonlyArray<{ readonly id: string; readonly name: string }>, matching: (q: string) => number) => [
 	SettingsSection(h, {
-		title: "Filters",
+		title: "Your filters",
 		description: "Each new message that matches a search gets the filter’s action, before it reaches the inbox. Searches use the same operators as the search field.",
 		card: false,
 		children: [h.div.attrs(sx(styles.list)).children(
@@ -273,7 +274,7 @@ const Vacation = (h: Html.H<SettingsPageMessage>, s: Settings, today: string) =>
 	const v = s.vacation
 	return [
 		SettingsSection(h, {
-			title: "Vacation reply",
+			title: "Automatic reply",
 			description: "While it’s on, people who write to you get this reply once every four days.",
 			aside: [Switch(h, { checked: v.on, ariaLabel: "Vacation reply", onToggle: (on) => SettingsPageMessage.ToggledVacation({ on }) })],
 			children: [h.div.attrs(sx(styles.fields)).children(

@@ -357,7 +357,7 @@ const settings = (): Settings => ({
 	],
 	defaultSignature: "work",
 	filters: [
-		{ id: "fl1", query: "from:slowtype.news", action: "label", label: "receipts" },
+		{ id: "fl1", query: "from:greenleafmarket.com", action: "label", label: "receipts" },
 		{ id: "fl2", query: "from:forge.tidewater.studio is:unread", action: "markRead", label: null },
 	],
 	vacation: { on: false, start: "2026-12-14", end: "2026-12-22", subject: "Away until Dec 22", body: "Thanks for your message. I’m traveling until Dec 22 with little access to email. For anything urgent, write to priya@tidewater.studio.", contactsOnly: false },
@@ -388,7 +388,6 @@ const shift = (state: MailState, time: SampleTime): MailState => ({
 	})),
 	drafts: state.drafts.map((d) => ({ ...d, updatedAt: time.instant(d.updatedAt) })),
 	outbox: state.outbox.map((o) => ({ ...o, at: time.instant(o.at), draft: { ...o.draft, updatedAt: time.instant(o.draft.updatedAt) } })),
-	settings: { ...state.settings, vacation: { ...state.settings.vacation, start: time.day(state.settings.vacation.start), end: state.settings.vacation.end === null ? null : time.day(state.settings.vacation.end) } },
 })
 
 export const seedState = (time: SampleTime): MailState =>
