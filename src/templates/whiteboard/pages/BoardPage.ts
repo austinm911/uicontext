@@ -1,51 +1,101 @@
 import { Command, Component, Mount, Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Queue, Schema, Stream } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
-import { answerCanvas, CanvasState, canvasState, changeCanvas } from "../../../canvas/Editor.ts"
+import { Camera, initialCamera, toWorld } from "../../../canvas/Camera.ts"
+import { answerCanvas, CanvasState, canvasState, changeCanvas, commandCanvas } from "../../../canvas/Editor.ts"
 import { canRedo, canUndo } from "../../../canvas/History.ts"
-import { indexScene, isConnector, Shape } from "../../../canvas/Scene.ts"
-import { defaultDrawStyle, styleChanges, StylePanel, type StylePick, withStyle } from "../../../canvas/StylePanel.ts"
-import { boardTools, ToolPalette } from "../../../canvas/ToolPalette.ts"
+import { alignChanges, type CanvasCommand, distributeChanges, indexScene, isLocked, patch, Shape, topmost } from "../../../canvas/Scene.ts"
 import { CanvasTool, CanvasViewport, CanvasViewportEvents, DrawStyle } from "../../../canvas/Viewport.ts"
+import { Outcome } from "../../../domain/Outcome.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { Comments, CommentsEvents } from "../../../kit/Comments.ts"
 import { makeRequestNonce } from "../../../kit/RequestNonce.ts"
+import { Menu } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, radius, shadow, space } from "../../../tokens.stylex.ts"
-import { Outcome } from "../../../domain/Outcome.ts"
-import { Board, BoardThread } from "../domain/Board.ts"
-import { sectionHref } from "../routes.ts"
+import { color, font, motion, radius, shadow, space } from "../../../tokens.stylex.ts"
+import { chrome } from "../components/chrome.ts"
+import { diagramExamples, diagramShapes, diagramSummary, parseDiagram } from "../components/diagram.ts"
+import { type ExportFormat, ExportDialog, HelpDialog, ShareDialog } from "../components/Dialogs.ts"
+import { exportBounds, sceneToSvg, svgDataUrl } from "../components/exportSvg.ts"
+import { Icon } from "../components/icons.ts"
+import { itemBounds, itemFrom, LibraryItem, librarySets, placeShapes } from "../components/library.ts"
+import { AssistantPanel, LibraryPanel } from "../components/Panels.ts"
+import { peersAt } from "../components/presence.ts"
+import { realShape } from "../components/real.ts"
+import { applyPick, boardStyle, styleOf, type StylePick, styleRows } from "../components/style.ts"
+import { type ArrangeAction, BoardStylePanel } from "../components/StylePanel.ts"
+import { BoardToolbar, toolForDigit } from "../components/Toolbar.ts"
+import { Board, type BoardSummary, BoardThread, LinkAccess } from "../domain/Board.ts"
 import { Boards, BoardsLive } from "../services/Boards.ts"
 
-// The board: sections listed on the left (each jumps the canvas there), the canvas with its tools
-// along the bottom, the style panel beside them while drawing or with something selected, a minimap,
-// and the people on the board. Comments open from their pins. Everything people draw saves in the
-// background. On a phone the board is view and comment only.
+// The board: the canvas fills the window and every control floats over it. The Toolbar sits at the
+// top with a digit per tool; the Style panel shows on the left while something is selected or a
+// drawing tool is picked; people, comments, the Library and Share are top right; undo and help bottom
+// left; zoom and the minimap bottom right. The Assistant drafts diagrams and makes sketches real, as
+// previews to accept or reject. Frames present as slides. Collaborators' cursors move live and any of
+// them can be followed. Every edit is one undo step and saves in the background.
 
 export const BoardPageProps = Schema.Struct({
 	initialBoard: Board,
-	/** a section to bring into view */
+	boards: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String, team: Schema.String, shapes: Schema.Number })),
+	/** a frame to bring into view */
 	section: Schema.optional(Schema.String),
 	now: Schema.String,
 })
 
+const Panel = Schema.Literals(["none", "library", "comments", "assistant"])
+type Panel = typeof Panel.Type
+const DialogName = Schema.Literals(["none", "share", "export", "help"])
+
 const BoardPageModel = Schema.Struct({
 	canvas: CanvasState,
 	style: DrawStyle,
+	sketch: Schema.Boolean,
+	access: LinkAccess,
+	name: Schema.String,
+	renaming: Schema.Boolean,
+	toolLocked: Schema.Boolean,
 	threads: Schema.Array(BoardThread),
 	activeThread: Schema.NullOr(Schema.String),
 	draftPin: Schema.NullOr(Schema.Struct({ x: Schema.Number, y: Schema.Number, shape: Schema.NullOr(Schema.String) })),
 	outcomes: Schema.Array(Outcome),
-	shown: Schema.Record(Schema.String, Schema.String),
-	reveal: Schema.NullOr(Schema.String),
+	showResolved: Schema.Boolean,
+	panel: Panel,
+	dialog: DialogName,
+	exportBackground: Schema.Boolean,
+	exportDark: Schema.Boolean,
+	exportScale: Schema.Number,
+	exportSelected: Schema.Boolean,
+	invite: Schema.String,
+	invites: Schema.Array(Schema.String),
+	prompt: Schema.String,
+	assistant: Schema.Literals(["idle", "thinking", "preview"]),
+	assistantKind: Schema.Literals(["diagram", "real"]),
+	proposal: Schema.Array(Shape),
+	proposalTitle: Schema.String,
+	proposalSummary: Schema.String,
+	request: Schema.Number,
+	presenting: Schema.NullOr(Schema.Number),
+	following: Schema.NullOr(Schema.String),
+	clipboard: Schema.Array(Shape),
+	pastes: Schema.Number,
+	camera: Camera,
+	stage: Schema.Struct({ w: Schema.Number, h: Schema.Number }),
+	image: Schema.NullOr(Schema.Struct({ src: Schema.String, w: Schema.Number, h: Schema.Number })),
+	library: Schema.Array(LibraryItem),
+	notice: Schema.NullOr(Schema.String),
+	noticeSeq: Schema.Number,
 	phone: Schema.Boolean,
+	styleOpen: Schema.Boolean,
+	reveal: Schema.NullOr(Schema.String),
 	save: Schema.Literals(["saved", "saving", "failed"]),
 	saveSeq: Schema.Number,
 	tick: Schema.Number,
 	nonce: Schema.String,
+	made: Schema.Number,
 })
 type BoardPageModel = typeof BoardPageModel.Type
 
@@ -53,18 +103,68 @@ const BoardPageMessage = UiSchema.TaggedEnum({
 	RequestedCanvas: { event: CanvasViewportEvents },
 	ChangedSection: { section: Schema.String },
 	PickedTool: { tool: CanvasTool },
-	PickedStyle: { pick: Schema.Any },
+	ToggledToolLock: {},
+	PickedStyle: { pick: Schema.Unknown, group: Schema.optional(Schema.String) },
+	PickedArrange: { action: Schema.String },
 	ClickedUndo: {},
 	ClickedRedo: {},
-	ClickedFitAll: {},
+	PressedBoardKey: { key: Schema.String, mod: Schema.Boolean, shift: Schema.Boolean, alt: Schema.Boolean },
 	RequestedComments: { event: CommentsEvents },
+	ClickedThread: { id: Schema.String },
 	ClickedCloseThread: {},
+	ToggledShowResolved: { on: Schema.Boolean },
+	ClickedPanel: { panel: Panel },
+	PickedMainMenu: { value: Schema.String },
+	ToggledMainMenu: { value: Schema.String, checked: Schema.Boolean },
+	PickedBoardMenu: { value: Schema.String },
+	ClickedCloseDialog: {},
+	ClickedName: {},
+	UpdatedName: { name: Schema.String },
+	FinishedName: {},
+	ToggledExportBackground: { on: Schema.Boolean },
+	ToggledExportDark: { on: Schema.Boolean },
+	ToggledExportSelected: { on: Schema.Boolean },
+	PickedExportScale: { scale: Schema.Number },
+	ClickedDownload: { format: Schema.Literals(["png", "svg"]) },
+	SucceededDownload: { file: Schema.String },
+	FailedDownload: { file: Schema.String },
+	PickedAccess: { access: LinkAccess },
+	UpdatedInvite: { text: Schema.String },
+	SubmittedInvite: {},
+	UpdatedPrompt: { text: Schema.String },
+	ClickedDraw: {},
+	/** for agents: describe a diagram and start drawing it */
+	RequestedDiagram: { text: Schema.String },
+	ClickedMakeReal: {},
+	CompletedThinking: { request: Schema.Number },
+	ClickedAccept: {},
+	ClickedReject: {},
+	ClickedPresent: {},
+	ClickedNextSlide: {},
+	ClickedPreviousSlide: {},
+	ClickedStopPresenting: {},
+	ClickedPerson: { id: Schema.String },
+	ClickedStopFollowing: {},
+	ClickedLibraryItem: { set: Schema.String, item: Schema.String },
+	PickedImageFile: { src: Schema.String, w: Schema.Number, h: Schema.Number },
+	FailedImageFile: {},
+	ExpiredNotice: { seq: Schema.Number },
+	ClickedStyleToggle: {},
 	SucceededSave: { seq: Schema.Number },
 	FailedSave: { seq: Schema.Number },
-	MeasuredWidth: { width: Schema.Number },
+	MeasuredStage: { w: Schema.Number, h: Schema.Number },
 	Ticked: {},
 })
 type BoardPageMessage = typeof BoardPageMessage.Type
+
+export const BoardPageEvents = UiSchema.TaggedEnum({
+	/** open another board */
+	RequestedBoard: { id: Schema.String },
+	/** start a blank board */
+	RequestedNewBoard: {},
+})
+
+// --- commands -------------------------------------------------------------------------------------
 
 export class SaveShapes extends Command.Service<SaveShapes>()("whiteboard/SaveShapes", {
 	args: { id: Schema.String, shapes: Schema.Array(Shape), seq: Schema.Number },
@@ -79,6 +179,138 @@ export class SaveShapes extends Command.Service<SaveShapes>()("whiteboard/SaveSh
 		}))))
 }
 
+/** Saves the board's look, link access, name and Library: settings that don't need a reply. */
+export class SaveSettings extends Command.Service<SaveSettings>()("whiteboard/SaveSettings", {
+	args: { id: Schema.String, sketch: Schema.Boolean, access: LinkAccess, name: Schema.String, library: Schema.Array(LibraryItem) },
+	mode: "switch",
+}) {
+	static readonly layer = this.toLayer(Boards.useSync((boards) => ({ id, sketch, access, name, library }) =>
+		Effect.all([boards.saveLook(id, { sketch, access }), boards.rename(id, name), boards.saveLibrary(id, library)]).pipe(Effect.ignore)))
+}
+
+/** The Assistant's pause before it shows a draft: long enough to read as work, short enough to wait for. */
+const Think = Command.make("whiteboard/Think", { args: { request: Schema.Number }, mode: "switch" }, ({ request }) =>
+	Effect.as(Effect.sleep("1100 millis"), BoardPageMessage.CompletedThinking({ request })))
+
+const WaitForNotice = Command.make("whiteboard/WaitForNotice", { args: { seq: Schema.Number }, mode: "switch" }, ({ seq }) =>
+	Effect.as(Effect.sleep("2400 millis"), BoardPageMessage.ExpiredNotice({ seq })))
+
+const saveBlob = (blob: Blob, file: string) => {
+	const url = URL.createObjectURL(blob)
+	const a = document.createElement("a")
+	a.href = url
+	a.download = file
+	document.body.append(a)
+	a.click()
+	a.remove()
+	setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** Writes the export to a file: the SVG as it is, or painted onto a PNG at the chosen scale. */
+const DownloadExport = Command.make("whiteboard/DownloadExport", {
+	args: { svg: Schema.String, w: Schema.Number, h: Schema.Number, scale: Schema.Number, format: Schema.Literals(["png", "svg"]), file: Schema.String },
+	mode: "switch",
+}, ({ svg, w, h, scale, format, file }) =>
+	(format === "svg"
+		? Effect.sync(() => saveBlob(new Blob([svg], { type: "image/svg+xml" }), file))
+		: Effect.callback<void, string>((resume) => {
+			const image = new Image()
+			image.onload = () => {
+				const canvas = document.createElement("canvas")
+				canvas.width = Math.round(w * scale)
+				canvas.height = Math.round(h * scale)
+				const ctx = canvas.getContext("2d")
+				if (ctx === null) return resume(Effect.fail("no canvas"))
+				ctx.scale(scale, scale)
+				ctx.drawImage(image, 0, 0, w, h)
+				canvas.toBlob((blob) => {
+					if (blob === null) return resume(Effect.fail("no image"))
+					saveBlob(blob, file)
+					resume(Effect.void)
+				}, "image/png")
+			}
+			image.onerror = () => resume(Effect.fail("unreadable"))
+			image.src = svgDataUrl(svg)
+		})
+	).pipe(Effect.match({ onSuccess: () => BoardPageMessage.SucceededDownload({ file }), onFailure: () => BoardPageMessage.FailedDownload({ file }) })))
+
+// --- mounts ---------------------------------------------------------------------------------------
+
+const ImageInputRef = Html.ref("BoardPage.image", "input")
+
+/** Reads a picked picture: its address and natural size, so the image tool can place it. */
+const ReadImage = Mount.makeStream("BoardPage.ReadImage", {}, (node: HTMLInputElement) =>
+	Stream.callback<BoardPageMessage>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const change = () => {
+					const file = node.files?.[0]
+					if (file === undefined) return
+					const reader = new FileReader()
+					reader.onload = () => {
+						const src = String(reader.result)
+						const image = new Image()
+						image.onload = () => Queue.offerUnsafe(queue, BoardPageMessage.PickedImageFile({ src, w: image.naturalWidth || 320, h: image.naturalHeight || 240 }))
+						image.onerror = () => Queue.offerUnsafe(queue, BoardPageMessage.FailedImageFile())
+						image.src = src
+					}
+					reader.onerror = () => Queue.offerUnsafe(queue, BoardPageMessage.FailedImageFile())
+					reader.readAsDataURL(file)
+					node.value = ""
+				}
+				node.addEventListener("change", change)
+				return () => node.removeEventListener("change", change)
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		)))
+
+const editable = (target: EventTarget | null) =>
+	target instanceof HTMLElement && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")
+
+/**
+ * The board's own keys, beside the canvas's: tool digits, D for the diamond, Q for the tool lock,
+ * copy, cut and paste, export, help, and the slide keys while presenting. Fields keep their keys.
+ */
+const TrackKeys = Mount.makeStream("BoardPage.TrackKeys", {}, (node: HTMLElement) =>
+	Stream.callback<BoardPageMessage>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const keydown = (e: KeyboardEvent) => {
+					if (editable(e.target) || e.isComposing) return
+					if ((e.target as Element | null)?.closest?.("dialog, [role=menu]") != null) return
+					if (!node.contains(document.activeElement) && document.activeElement !== document.body) return
+					// while presenting or following, the slide keys and Escape are the board's, whatever the canvas did with them
+					const steering = node.hasAttribute("data-presenting") || node.hasAttribute("data-following")
+					if (e.defaultPrevented && !(steering && ["ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Escape", " "].includes(e.key))) return
+					const mod = e.metaKey || e.ctrlKey
+					const key = /^Digit\d$/u.test(e.code) && !mod && !e.altKey ? e.code.slice(5) : e.key
+					const ours = (!mod && !e.altKey && (/^\d$/u.test(key) && !e.shiftKey || key === "d" || key === "q" || key === "?"))
+						|| (mod && /^[cxv]$/iu.test(key) && !e.shiftKey)
+						|| (mod && e.shiftKey && key.toLowerCase() === "e")
+						// undo and redo from anywhere on the board; the canvas handles its own
+						|| (mod && (key.toLowerCase() === "z" || key.toLowerCase() === "y") && (e.target as Element | null)?.closest?.("[data-canvas]") == null)
+						|| ["ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Escape", " "].includes(key)
+					if (!ours) return
+					if (!["ArrowLeft", "ArrowRight", "Escape", " "].includes(key)) e.preventDefault()
+					Queue.offerUnsafe(queue, BoardPageMessage.PressedBoardKey({ key, mod, shift: e.shiftKey, alt: e.altKey }))
+				}
+				document.addEventListener("keydown", keydown)
+				return () => document.removeEventListener("keydown", keydown)
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		)))
+
+const MeasureStage = Mount.makeStream("BoardPage.MeasureStage", {}, (node: HTMLElement) =>
+	Stream.callback<BoardPageMessage>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const observer = new ResizeObserver(() => Queue.offerUnsafe(queue, BoardPageMessage.MeasuredStage({ w: node.clientWidth, h: node.clientHeight })))
+				observer.observe(node)
+				return observer
+			}),
+			(observer) => Effect.sync(() => observer.disconnect()),
+		)))
+
 /** A new comment's box takes focus as it opens, so people type at once. */
 const FocusComposer = Mount.makeStream("BoardPage.FocusComposer", { args: { open: Schema.String } }, (node: HTMLElement, _args, changes) =>
 	changes.pipe(
@@ -89,81 +321,151 @@ const FocusComposer = Mount.makeStream("BoardPage.FocusComposer", { args: { open
 		Stream.drain,
 	))
 
-const MeasureWidth = Mount.makeStream("BoardPage.MeasureWidth", {}, (node: HTMLElement) =>
-	Stream.callback<BoardPageMessage>((queue) =>
-		Effect.acquireRelease(
-			Effect.sync(() => {
-				const observer = new ResizeObserver(() => Queue.offerUnsafe(queue, BoardPageMessage.MeasuredWidth({ width: node.clientWidth })))
-				observer.observe(node)
-				return observer
-			}),
-			(observer) => Effect.sync(() => observer.disconnect()),
-		),
-	).pipe(Stream.changes))
+// --- pure helpers ---------------------------------------------------------------------------------
 
-const drawing: ReadonlySet<string> = new Set(["pen", "highlighter", "rect", "ellipse", "arrow", "line", "text", "sticky"])
+/** The frames that present as slides: top-level frames, in reading order. */
+export const slidesOf = (shapes: ReadonlyArray<Shape>) =>
+	shapes.filter((s) => s.kind === "frame" && (s.parent ?? null) === null && s.hidden !== true)
+		.sort((a, b) => Math.round(a.y / 240) - Math.round(b.y / 240) || a.x - b.x)
+
+const drawingTools: ReadonlySet<string> = new Set(["rect", "ellipse", "diamond", "arrow", "line", "pen", "text", "sticky"])
+
+const fileName = (name: string, format: ExportFormat) => `${name.trim().toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "board"}.${format}`
+
+const hints: Record<string, string> = {
+	select: "Drag to select. Hold Alt and drag to duplicate. Double-click a shape to label it.",
+	hand: "Drag to move around the board.",
+	rect: "Drag to draw. Hold Shift for a square.",
+	diamond: "Drag to draw a decision.",
+	ellipse: "Drag to draw. Hold Shift for a circle.",
+	arrow: "Drag from one shape to another to connect them.",
+	line: "Drag to draw a line.",
+	pen: "Draw freehand. Slow strokes come out heavier.",
+	text: "Click to type.",
+	image: "Click to place the image.",
+	eraser: "Drag over what you want to erase.",
+	sticky: "Click to add a sticky note.",
+	frame: "Drag to draw a frame. Frames present as slides.",
+	laser: "Point at things while you talk.",
+	comment: "Click to leave a comment.",
+}
+
+// --- styles ---------------------------------------------------------------------------------------
 
 const styles = stylex.create({
-	root: { containerType: "inline-size", display: "grid", gridTemplateRows: "48px minmax(0, 1fr)", height: "100%", minHeight: 0, backgroundColor: color.panel, color: color.fg, fontFamily: font.sans, overflow: "hidden" },
-	top: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.lg, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
-	title: { display: "grid", minWidth: 0, lineHeight: 1.2 },
-	name: { fontSize: font.sm, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	meta: { fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
-	spacer: { flexGrow: 1 },
-	faces: { display: "flex", alignItems: "center" },
-	face: { display: "inline-flex", marginInlineStart: { default: -4, ":first-child": 0 }, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.panel}` },
-	body: { position: "relative", display: "grid", gridTemplateColumns: "200px minmax(0, 1fr)", minHeight: 0 },
-	bodyComments: { gridTemplateColumns: "200px minmax(0, 1fr) 300px" },
-	bodyPhone: { gridTemplateColumns: "minmax(0, 1fr)" },
-	sections: { display: "grid", alignContent: "start", gap: space.xxs, padding: space.sm, borderInlineEndWidth: 1, borderInlineEndStyle: "solid", borderInlineEndColor: color.line, overflowY: "auto" },
-	label: { margin: 0, paddingInline: space.sm, paddingBlock: space.xs, fontSize: font.xs, fontWeight: 600, color: color.faint },
-	section: {
-		display: "flex",
-		alignItems: "center",
-		minHeight: { default: 28, "@media (pointer: coarse)": 40 },
-		paddingInline: space.sm,
-		borderRadius: radius.sm,
+	root: {
+		containerType: "inline-size",
+		position: "relative",
+		display: "grid",
+		gridTemplateRows: "minmax(0, 1fr)",
+		height: "100%",
+		minHeight: 0,
+		overflow: "hidden",
+		backgroundColor: color.panel,
 		color: color.fg,
-		fontSize: font.xs,
-		textDecoration: "none",
+		fontFamily: font.sans,
+	},
+	rootPhone: { gridTemplateRows: "52px minmax(0, 1fr)" },
+	stage: { position: "relative", minWidth: 0, minHeight: 0 },
+	ring: { position: "absolute", inset: 0, borderWidth: 3, borderStyle: "solid", pointerEvents: "none", zIndex: 3 },
+	layer: { position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2 },
+	topStart: { position: "absolute", insetInlineStart: space.md, top: space.md, display: "flex", alignItems: "center", gap: space.xs, maxWidth: "calc(50% - 320px)", minWidth: 0 },
+	topCenter: { position: "absolute", insetInline: 0, top: space.md, display: "grid", justifyItems: "center", gap: space.xs, pointerEvents: "none", paddingInline: space.md },
+	topEnd: { position: "absolute", insetInlineEnd: space.md, top: space.md, display: "flex", alignItems: "center", gap: space.xs },
+	bottomStart: { position: "absolute", insetInlineStart: space.md, bottom: space.md, display: "flex", alignItems: "center", gap: space.xs },
+	bottomStartPhone: { bottom: 76 },
+	hit: { pointerEvents: "auto" },
+	bottomCenter: { position: "absolute", insetInline: 0, bottom: space.md, display: "grid", justifyItems: "center", gap: space.xs, paddingInline: space.sm, pointerEvents: "none" },
+	side: { position: "absolute", insetInlineStart: space.md, top: 72, bottom: 72, display: "flex", alignItems: "flex-start", maxHeight: "calc(100% - 144px)" },
+	sidePanel: { position: "absolute", insetInlineEnd: space.md, top: 72, bottom: 72, width: 320, display: "grid", maxHeight: "calc(100% - 144px)" },
+	sideSheet: { position: "absolute", insetInline: space.sm, bottom: 76, top: "auto", maxHeight: "60%", width: "auto" },
+	styleSheet: { position: "absolute", insetInline: space.sm, bottom: 128, top: "auto", maxHeight: "50%" },
+	styleSheetPanel: { width: "auto" },
+	name: {
+		minWidth: 0,
+		maxWidth: 260,
+		height: 36,
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontWeight: 500,
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
-		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		cursor: "text",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		outlineOffset: -2,
 	},
-	sectionButton: { width: "100%", borderWidth: 0, fontFamily: "inherit", textAlign: "start", cursor: "pointer", marginTop: space.sm, color: color.muted },
-	stage: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0, minHeight: 0 },
-	stageStyled: { gridTemplateColumns: "minmax(0, 1fr) 232px" },
-	canvasCell: { position: "relative", minWidth: 0, minHeight: 0 },
-	styleDock: { minHeight: 0, overflowY: "auto", padding: space.md, borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.panel },
-	styleFlat: { width: "100%", padding: 0, boxShadow: "none", backgroundColor: "transparent" },
-	dock: { position: "absolute", insetInline: 0, bottom: space.lg, display: "flex", justifyContent: "center", paddingInline: space.lg, pointerEvents: "none", zIndex: 2 },
-	comments: { display: "flex", flexDirection: "column", minHeight: 0, overflowY: "auto", borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
-	commentsSheet: { position: "absolute", insetInline: 0, bottom: 0, maxHeight: "60%", zIndex: 3, backgroundColor: color.panel, borderStartStartRadius: radius.xl, borderStartEndRadius: radius.xl, boxShadow: shadow.lg },
-	commentsHead: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingInline: space.md, paddingBlock: space.sm, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, fontSize: font.xs, fontWeight: 600 },
-	undo: {
-		display: "grid",
+	nameInput: { width: 220, cursor: "text", backgroundColor: color.panel, boxShadow: `inset 0 0 0 1px ${color.controlLine}` },
+	status: { fontSize: font.xs, color: color.faint, whiteSpace: "nowrap", paddingInlineEnd: space.xs },
+	hint: { margin: 0, maxWidth: "100%", fontSize: font.xs, color: color.faint, textAlign: "center", textWrap: "balance" },
+	contextBar: { display: "flex", alignItems: "center", gap: space.xs, paddingInline: space.sm, fontSize: font.sm },
+	contextName: { maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.muted, paddingInline: space.xs },
+	faces: { display: "flex", alignItems: "center", paddingInlineEnd: space.xs },
+	face: {
+		display: "inline-grid",
 		placeItems: "center",
-		width: { default: 32, "@media (pointer: coarse)": 44 },
-		height: { default: 36, "@media (pointer: coarse)": 44 },
+		marginInlineStart: { default: -6, ":first-child": 0 },
 		padding: 0,
+		borderWidth: 2,
+		borderStyle: "solid",
+		borderRadius: radius.full,
+		backgroundColor: "transparent",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 1,
+		scale: { default: 1, ":active": 0.94 },
+		transitionProperty: "scale",
+		transitionDuration: motion.fast,
+	},
+	count: { position: "absolute", top: 2, insetInlineEnd: 2, minWidth: 16, height: 16, paddingInline: 4, borderRadius: radius.full, backgroundColor: color.accent, color: color.accentFg, fontSize: 10, lineHeight: "16px", fontVariantNumeric: "tabular-nums", textAlign: "center", pointerEvents: "none" },
+	banner: { display: "flex", alignItems: "center", gap: space.sm, paddingBlock: space.xxs, paddingInlineStart: space.md, paddingInlineEnd: space.xxs, borderRadius: radius.full, color: "#FFFFFF", fontSize: font.sm, fontWeight: 500, pointerEvents: "auto", boxShadow: shadow.md },
+	bannerButton: { height: 28, paddingInline: space.sm, borderWidth: 0, borderRadius: radius.full, backgroundColor: "rgb(255 255 255 / 0.22)", color: "#FFFFFF", fontFamily: "inherit", fontSize: font.xs, fontWeight: 600, cursor: "pointer", outline: { default: "none", ":focus-visible": "2px solid #FFFFFF" } },
+	slides: { display: "flex", alignItems: "center", gap: space.xs, paddingInline: space.xs, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
+	slideName: { minWidth: 0, maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingInline: space.xs },
+	notice: { paddingInline: space.md, paddingBlock: space.xs, borderRadius: radius.full, backgroundColor: color.fg, color: color.panel, fontSize: font.sm, boxShadow: shadow.md },
+	comments: { display: "grid", gridTemplateRows: "auto auto minmax(0, 1fr)", gap: space.sm, minHeight: 0 },
+	threadList: { display: "grid", alignContent: "start", gap: space.xxs, margin: 0, padding: 0, listStyle: "none", overflowY: "auto" },
+	threadRow: {
+		display: "grid",
+		gap: 2,
+		width: "100%",
+		padding: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.md,
-		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover:not(:disabled)": color.hover } },
-		color: { default: color.fg, ":disabled": color.faint },
-		fontSize: font.lg,
-		cursor: { default: "pointer", ":disabled": "default" },
-		flexShrink: 0,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		color: color.fg,
+		textAlign: "start",
+		fontFamily: "inherit",
+		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
+	threadOn: { backgroundColor: { default: color.selected, ":hover": color.selected } },
+	threadWho: { fontSize: font.xs, fontWeight: 600 },
+	threadBody: { fontSize: font.sm, color: color.muted, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
+	threadMeta: { fontSize: font.xs, color: color.faint },
+	resolved: { opacity: 0.6 },
+	phoneBar: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, paddingInline: space.xs, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, backgroundColor: color.panel },
+	grow: { flexGrow: 1, minWidth: 0 },
+	empty: { position: "absolute", inset: 0, pointerEvents: "none", fontFamily: "\"Comic Neue\", \"Chalkboard SE\", \"Segoe Print\", \"Bradley Hand\", cursive", color: color.faint },
+	emptyCenter: { position: "absolute", insetInline: 0, top: "34%", display: "grid", justifyItems: "center", gap: space.sm, textAlign: "center" },
+	emptyTitle: { margin: 0, fontSize: 44, color: color.muted },
+	emptyLine: { margin: 0, fontSize: 20 },
+	emptyActions: { display: "grid", gap: space.xxs, marginTop: space.md, pointerEvents: "auto", fontFamily: font.sans },
+	emptyHint: { position: "absolute", display: "grid", gap: 2, fontSize: 17, lineHeight: 1.2 },
+	hiddenInput: { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" },
 })
 
-const peerCursor = (anchor: { readonly x: number; readonly y: number }, tick: number, seed: number) => {
-	const t = tick * 0.35 + seed
-	return { x: anchor.x + Math.cos(t) * 80 + Math.sin(t * 0.6) * 40, y: anchor.y + Math.sin(t * 1.2) * 50 }
-}
+const dyn = stylex.create({
+	tint: (backgroundColor: string) => ({ backgroundColor }),
+	border: (borderColor: string) => ({ borderColor }),
+	at: (insetInlineStart: string, top: string) => ({ insetInlineStart, top }),
+})
+
+// --- the agent contract ----------------------------------------------------------------------------
 
 const BoardPageAgent = Agent.contract({
 	component: "BoardPage",
@@ -171,26 +473,41 @@ const BoardPageAgent = Agent.contract({
 	id: () => "board",
 	label: () => "Whiteboard",
 	snapshot: {
-		schema: Schema.Struct({ tool: Schema.String, threads: Schema.Number }),
-		from: (m: BoardPageModel) => ({ tool: m.canvas.tool, threads: m.threads.filter((t) => t.resolved !== true).length }),
+		schema: Schema.Struct({ tool: Schema.String, sketch: Schema.Boolean, threads: Schema.Number, presenting: Schema.NullOr(Schema.Number), following: Schema.NullOr(Schema.String), assistant: Schema.String }),
+		from: (m: BoardPageModel) => ({ tool: m.canvas.tool, sketch: m.sketch, threads: m.threads.filter((t) => t.resolved !== true).length, presenting: m.presenting, following: m.following, assistant: m.assistant }),
 	},
 	actions: {
-		PickedTool: { description: "Pick a tool: select, hand, pen, highlighter, eraser, sticky, rect, ellipse, arrow, line, text, frame, laser, comment" },
-		ClickedFitAll: { description: "Bring the whole board into view" },
+		PickedTool: { description: "Pick a tool: select, hand, rect, diamond, ellipse, arrow, line, pen, text, image, eraser, sticky, frame, laser, comment" },
+		RequestedDiagram: { description: "Draft a flowchart from text: steps joined by ->, one chain per line, a step ending in ? is a decision, yes: or no: labels the arrow into a step. It shows a preview to accept." },
+		ClickedAccept: { description: "Accept the Assistant's preview and add it to the board", enabled: (m) => m.assistant === "preview" },
+		ClickedReject: { description: "Reject the Assistant's preview", enabled: (m) => m.assistant === "preview" },
+		ClickedPresent: { description: "Present the board's frames as slides" },
+		ClickedPerson: { description: "Follow a person's cursor by their id, or stop when already following them" },
 	},
 })
+
+// --- the component --------------------------------------------------------------------------------
 
 export const BoardPageNoDeps = Html.component({
 	name: "BoardPage",
 	props: BoardPageProps,
 	model: BoardPageModel,
 	message: BoardPageMessage,
-	restore: (model) => ({ ...model, draftPin: null, save: "saved" as const, tick: 0, nonce: makeRequestNonce() }),
+	events: BoardPageEvents,
+	restore: (model) => ({ ...model, draftPin: null, save: "saved" as const, tick: 0, nonce: makeRequestNonce(), assistant: model.assistant === "thinking" ? "idle" as const : model.assistant, notice: null, renaming: false }),
 }).make({
-	init: ($) => ({
-		canvas: canvasState($.props.initialBoard.shapes), style: defaultDrawStyle, threads: $.props.initialBoard.threads, activeThread: null, draftPin: null,
-		outcomes: [], shown: {}, reveal: $.props.section ?? null, phone: false, save: "saved" as const, saveSeq: 0, tick: 0, nonce: makeRequestNonce(),
-	}),
+	init: ($) => {
+		const board = $.props.initialBoard
+		return {
+			canvas: canvasState(board.shapes), style: boardStyle, sketch: board.sketch, access: board.access, name: board.name, renaming: false, toolLocked: false,
+			threads: board.threads, activeThread: null, draftPin: null, outcomes: [], showResolved: false,
+			panel: "none" as const, dialog: "none" as const, exportBackground: true, exportDark: false, exportScale: 2, exportSelected: false, invite: "", invites: [],
+			prompt: diagramExamples[0]!.text, assistant: "idle" as const, assistantKind: "diagram" as const, proposal: [], proposalTitle: "", proposalSummary: "", request: 0,
+			presenting: null, following: null, clipboard: [], pastes: 0, camera: initialCamera, stage: { w: 0, h: 0 }, image: null, library: board.library,
+			notice: null, noticeSeq: 0, phone: false, styleOpen: false, reveal: $.props.section ?? null,
+			save: "saved" as const, saveSeq: 0, tick: 0, nonce: makeRequestNonce(), made: 0,
+		}
+	},
 	subscriptions: ($) => [
 		BoardPageAgent($),
 		$.props.section !== undefined && Subscription.make("BoardPage.section", $.props.section, () => Stream.make(BoardPageMessage.ChangedSection({ section: $.props.section! }))),
@@ -199,58 +516,151 @@ export const BoardPageNoDeps = Html.component({
 	update: ($, message: BoardPageMessage) => {
 		const m = $.model
 		const p = $.props
+		const board = p.initialBoard
+		const editable = !m.phone || true
+		const prefix = () => `${board.id}-${m.nonce.slice(0, 4)}-${m.made}`
 		const save = (next: BoardPageModel) => {
 			const seq = next.saveSeq + 1
-			return $.set({ ...next, save: "saving", saveSeq: seq }).run(SaveShapes.make({ id: p.initialBoard.id, shapes: next.canvas.shapes, seq }))
+			return $.set({ ...next, save: "saving", saveSeq: seq }).run(SaveShapes.make({ id: board.id, shapes: next.canvas.shapes, seq }))
 		}
-		const groupOf = (tool: string) => {
-			const group = boardTools.find((g) => g.tools.some((t) => t.tool === tool))
-			return group === undefined ? {} : { [group.id]: tool }
+		const settings = (next: BoardPageModel) => $.set(next).run(SaveSettings.make({ id: board.id, sketch: next.sketch, access: next.access, name: next.name, library: next.library }))
+		const notify = (next: BoardPageModel, notice: string) => {
+			const seq = next.noticeSeq + 1
+			return { model: { ...next, notice, noticeSeq: seq }, command: WaitForNotice.make({ seq }) }
+		}
+		const say = (next: BoardPageModel, notice: string) => {
+			const n = notify(next, notice)
+			return $.set(n.model).run(n.command)
+		}
+		const sayAndSave = (next: BoardPageModel, notice: string) => {
+			const n = notify(next, notice)
+			const seq = n.model.saveSeq + 1
+			return $.set({ ...n.model, save: "saving", saveSeq: seq }).run(n.command, SaveShapes.make({ id: board.id, shapes: n.model.canvas.shapes, seq }))
+		}
+		const center = () => m.stage.w === 0 ? { x: 400, y: 300 } : toWorld(m.camera, { x: m.stage.w / 2, y: m.stage.h / 2 })
+		const pickTool = (tool: CanvasTool) => {
+			if (tool === "image" && m.image === null) return $.set({ ...m, presenting: null }).run(HtmlCommand.showPicker(ImageInputRef, () => BoardPageMessage.ClickedStyleToggle()).pipe(Command.asNoop))
+			return $.set({ ...m, canvas: { ...m.canvas, tool }, styleOpen: m.phone ? false : m.styleOpen })
+		}
+		const insert = (shapes: ReadonlyArray<Shape>, notice: string) => {
+			const canvas = changeCanvas(m.canvas, [{ _tag: "Create", shapes }], { selection: topmost(indexScene(shapes), shapes.map((s) => s.id)) })
+			return sayAndSave({ ...m, canvas: { ...canvas, tool: "select" }, made: m.made + 1 }, notice)
+		}
+		const arrange = (action: ArrangeAction) => {
+			const ids = m.canvas.selection
+			if (ids.length === 0) return $.set(m)
+			const commands: Partial<Record<ArrangeAction, CanvasCommand>> = { back: "back", backward: "backward", forward: "forward", front: "front", duplicate: "duplicate", delete: "delete", group: "group", ungroup: "ungroup", lock: "lock" }
+			const command = commands[action]
+			if (command !== undefined) return save({ ...m, canvas: commandCanvas(m.canvas, command, `${prefix()}-c`), made: m.made + 1 })
+			if (action === "distribute-x" || action === "distribute-y") return save({ ...m, canvas: changeCanvas(m.canvas, distributeChanges(m.canvas.shapes, ids, action === "distribute-x" ? "x" : "y")) })
+			if (action === "library") {
+				const item = itemFrom(m.canvas.shapes, ids, `mine-${prefix()}`, ids.length === 1 ? indexScene(m.canvas.shapes).byId.get(ids[0]!)?.name ?? "Item" : `${ids.length} shapes`)
+				if (item === null) return $.set(m)
+				const next = { ...m, library: [item, ...m.library], panel: "library" as const, made: m.made + 1 }
+				const n = notify(next, "Added to your library")
+				return settings(n.model).run(n.command)
+			}
+			return save({ ...m, canvas: changeCanvas(m.canvas, alignChanges(m.canvas.shapes, ids, action as "left")) })
+		}
+		const startThinking = (next: BoardPageModel) => $.set({ ...next, assistant: "thinking", request: next.request + 1, panel: "assistant" }).run(Think.make({ request: next.request + 1 }))
+		const slides = slidesOf(m.canvas.shapes)
+		const present = (index: number) => {
+			const slide = slides[index]
+			if (slide === undefined) return $.set({ ...m, presenting: null })
+			return $.set({ ...m, presenting: index, following: null, panel: "none", dialog: "none", canvas: { ...m.canvas, selection: [] }, reveal: `${slide.id}:p${index}:${m.tick}` })
 		}
 		switch (message._tag) {
 			case "RequestedCanvas": {
 				const e = message.event
 				switch (e._tag) {
 					case "RequestedComment":
-						return $.set({ ...m, draftPin: { x: e.x, y: e.y, shape: e.shape }, activeThread: null })
+						return $.set({ ...m, draftPin: { x: e.x, y: e.y, shape: e.shape }, activeThread: null, panel: "comments" })
 					case "RequestedOpenPin":
-						return $.set({ ...m, activeThread: e.id, draftPin: null })
+						return $.set({ ...m, activeThread: e.id, draftPin: null, panel: "comments" })
 					case "RequestedTool":
-						return $.set({ ...m, canvas: { ...m.canvas, tool: e.tool }, shown: { ...m.shown, ...groupOf(e.tool) } })
+						if (m.presenting !== null) return $.set(m)
+						// a locked tool stays picked after drawing
+						if (m.toolLocked && e.tool === "select" && m.canvas.tool !== "select") return $.set(m)
+						return pickTool(e.tool)
 					case "RequestedSelect":
-						return $.set({ ...m, canvas: { ...m.canvas, selection: e.ids } })
+						return $.set({ ...m, canvas: { ...m.canvas, selection: e.ids }, styleOpen: e.ids.length === 0 ? false : m.styleOpen })
+					case "MovedCamera":
+						// moving the view yourself stops following
+						return $.set({ ...m, camera: e.camera, following: e.camera.zoom === m.camera.zoom && m.following !== null && m.presenting === null ? m.following : m.following })
 					case "RequestedLink":
 					case "MovedPointer":
 					case "LeftPointer":
-					case "MovedCamera":
 						return $.set(m)
 					default: {
-						if (m.phone) return $.set(m)
-						const canvas = answerCanvas(m.canvas, e, `${m.nonce.slice(0, 6)}-c`)
-						return canvas.shapes === m.canvas.shapes ? $.set({ ...m, canvas }) : save({ ...m, canvas })
+						if (!editable || m.presenting !== null) return $.set(m)
+						const canvas = answerCanvas(m.canvas, e, `${prefix()}-v`)
+						// the image tool places one picture, then hands back to select
+						const placed = m.canvas.tool === "image" && canvas.shapes.length > m.canvas.shapes.length
+						const next = { ...m, canvas: placed ? { ...canvas, tool: "select" } : canvas, image: placed ? null : m.image, made: e._tag === "RequestedCommand" ? m.made + 1 : m.made }
+						return canvas.shapes === m.canvas.shapes ? $.set(next) : save(next)
 					}
 				}
 			}
 			case "ChangedSection":
 				return $.set({ ...m, reveal: `${message.section}:${m.tick}` })
 			case "PickedTool":
-				return $.set({ ...m, canvas: { ...m.canvas, tool: message.tool }, shown: { ...m.shown, ...groupOf(message.tool) } })
+				return pickTool(message.tool)
+			case "ToggledToolLock":
+				return $.set({ ...m, toolLocked: !m.toolLocked })
 			case "PickedStyle": {
-				const pick = message.pick as StylePick
-				const style = withStyle(m.style, pick)
-				const changes = styleChanges(m.canvas.shapes, m.canvas.selection, style, pick)
-				const next = { ...m, style }
-				return changes.length === 0 || m.phone ? $.set(next) : save({ ...next, canvas: changeCanvas(m.canvas, changes) })
+				const result = applyPick(m.style, m.canvas.shapes, m.canvas.selection, message.pick as StylePick)
+				const next = { ...m, style: result.style }
+				return result.changes.length === 0 ? $.set(next) : save({ ...next, canvas: changeCanvas(m.canvas, result.changes, message.group === undefined ? {} : { group: message.group }) })
 			}
+			case "PickedArrange":
+				return arrange(message.action as ArrangeAction)
 			case "ClickedUndo":
-				return m.phone ? $.set(m) : save({ ...m, canvas: answerCanvas(m.canvas, { _tag: "RequestedUndo" }, "u") })
+				return save({ ...m, canvas: answerCanvas(m.canvas, { _tag: "RequestedUndo" }, "u") })
 			case "ClickedRedo":
-				return m.phone ? $.set(m) : save({ ...m, canvas: answerCanvas(m.canvas, { _tag: "RequestedRedo" }, "r") })
-			case "ClickedFitAll":
-				return $.set({ ...m, reveal: `all:${m.tick}` })
+				return save({ ...m, canvas: answerCanvas(m.canvas, { _tag: "RequestedRedo" }, "r") })
+			case "PressedBoardKey": {
+				const { key, mod, shift } = message
+				if (m.presenting !== null) {
+					if (key === "Escape") return $.set({ ...m, presenting: null, reveal: `all:${m.tick}` })
+					if (key === "ArrowRight" || key === "PageDown" || key === " ") return present(Math.min(slides.length - 1, m.presenting + 1))
+					if (key === "ArrowLeft" || key === "PageUp") return present(Math.max(0, m.presenting - 1))
+					return $.set(m)
+				}
+				if (key === "Escape" && m.following !== null) return $.set({ ...m, following: null })
+				if (m.dialog !== "none") return $.set(m)
+				if (!mod && /^\d$/u.test(key)) {
+					const tool = toolForDigit(key)
+					return tool === undefined ? $.set(m) : pickTool(tool)
+				}
+				if (!mod && key === "d") return pickTool("diamond")
+				if (!mod && key === "q") return $.set({ ...m, toolLocked: !m.toolLocked })
+				if (key === "?") return $.set({ ...m, dialog: "help" })
+				if (mod && (key.toLowerCase() === "z" || key.toLowerCase() === "y")) {
+					const redo = key.toLowerCase() === "y" || shift
+					return save({ ...m, canvas: answerCanvas(m.canvas, { _tag: redo ? "RequestedRedo" : "RequestedUndo" }, "k") })
+				}
+				if (mod && shift && key.toLowerCase() === "e") return $.set({ ...m, dialog: "export", exportSelected: m.canvas.selection.length > 0 })
+				if (mod && (key.toLowerCase() === "c" || key.toLowerCase() === "x")) {
+					const item = itemFrom(m.canvas.shapes, m.canvas.selection, "clip", "Clipboard")
+					if (item === null) return $.set(m)
+					const count = topmost(indexScene(m.canvas.shapes), m.canvas.selection).length
+					const words = `${count} ${count === 1 ? "shape" : "shapes"}`
+					if (key.toLowerCase() === "c") return say({ ...m, clipboard: item.shapes, pastes: 0 }, `Copied ${words}`)
+					return sayAndSave({ ...m, clipboard: item.shapes, pastes: 0, canvas: commandCanvas(m.canvas, "delete", "x"), made: m.made + 1 }, `Cut ${words}`)
+				}
+				if (mod && key.toLowerCase() === "v") {
+					if (m.clipboard.length === 0) return $.set(m)
+					const at = center()
+					const step = (m.pastes % 6) * 24
+					const shapes = placeShapes(m.clipboard, { x: at.x + step, y: at.y + step }, (n) => `${prefix()}-p${n}`)
+					const canvas = changeCanvas(m.canvas, [{ _tag: "Create", shapes }], { selection: topmost(indexScene(shapes), shapes.map((s) => s.id)) })
+					return save({ ...m, canvas: { ...canvas, tool: "select" }, pastes: m.pastes + 1, made: m.made + 1 })
+				}
+				return $.set(m)
+			}
 			case "RequestedComments": {
 				const e = message.event
-				const me = { id: p.initialBoard.me.id, name: p.initialBoard.me.name, kind: p.initialBoard.me.kind }
+				const me = { id: board.me.id, name: board.me.name, kind: board.me.kind }
 				const accepted = (request: string) => [...m.outcomes.slice(-10), { _tag: "Accepted" as const, request }]
 				switch (e._tag) {
 					case "RequestedPost": {
@@ -268,15 +678,148 @@ export const BoardPageNoDeps = Html.component({
 						return $.set(m)
 				}
 			}
+			case "ClickedThread": {
+				const thread = m.threads.find((t) => t.id === message.id)
+				return $.set({ ...m, activeThread: message.id, draftPin: null, reveal: thread?.shape === null || thread?.shape === undefined ? m.reveal : `${thread.shape}:${m.tick}` })
+			}
 			case "ClickedCloseThread":
 				return $.set({ ...m, activeThread: null, draftPin: null })
+			case "ToggledShowResolved":
+				return $.set({ ...m, showResolved: message.on })
+			case "ClickedPanel":
+				return $.set({ ...m, panel: m.panel === message.panel ? "none" : message.panel, draftPin: null })
+			case "PickedMainMenu":
+				switch (message.value) {
+					case "export": return $.set({ ...m, dialog: "export", exportSelected: m.canvas.selection.length > 0 })
+					case "share": return $.set({ ...m, dialog: "share" })
+					case "help": return $.set({ ...m, dialog: "help" })
+					case "present": return present(0)
+					case "library": return $.set({ ...m, panel: "library" })
+					case "unlock": {
+						const locked = m.canvas.shapes.filter((s) => s.locked === true)
+						if (locked.length === 0) return say(m, "Nothing is locked")
+						return sayAndSave({ ...m, canvas: changeCanvas(m.canvas, [patch(locked.map((s) => ({ id: s.id, patch: { locked: false } })))], { selection: locked.map((s) => s.id) }) }, `Unlocked ${locked.length} ${locked.length === 1 ? "shape" : "shapes"}`)
+					}
+					case "clear": {
+						const top = (indexScene(m.canvas.shapes).children.get(null) ?? []).filter((s) => !isLocked(indexScene(m.canvas.shapes), s)).map((s) => s.id)
+						return top.length === 0 ? $.set(m) : sayAndSave({ ...m, canvas: changeCanvas(m.canvas, [{ _tag: "Remove", ids: top }], { selection: [] }) }, "Cleared the board. Undo brings it back.")
+					}
+					default: return $.set(m)
+				}
+			case "ToggledMainMenu":
+				return message.value === "sketch" ? settings({ ...m, sketch: message.checked }) : $.set(m)
+			case "PickedBoardMenu":
+				return message.value === "new" ? $.set(m).emit(BoardPageEvents.RequestedNewBoard()) : message.value === board.id ? $.set(m) : $.set(m).emit(BoardPageEvents.RequestedBoard({ id: message.value }))
+			case "ClickedCloseDialog":
+				return $.set({ ...m, dialog: "none" })
+			case "ClickedName":
+				return $.set({ ...m, renaming: true })
+			case "UpdatedName":
+				return $.set({ ...m, name: message.name })
+			case "FinishedName": {
+				const name = m.name.trim() === "" ? board.name : m.name.trim()
+				return settings({ ...m, name, renaming: false })
+			}
+			case "ToggledExportBackground":
+				return $.set({ ...m, exportBackground: message.on })
+			case "ToggledExportDark":
+				return $.set({ ...m, exportDark: message.on })
+			case "ToggledExportSelected":
+				return $.set({ ...m, exportSelected: message.on })
+			case "PickedExportScale":
+				return $.set({ ...m, exportScale: message.scale })
+			case "ClickedDownload": {
+				const svg = sceneToSvg(m.canvas.shapes, { sketch: m.sketch, background: m.exportBackground ? "#FFFFFF" : null, dark: m.exportDark }, m.exportSelected ? m.canvas.selection : undefined)
+				if (svg === null) return $.set(m)
+				return $.set(m).run(DownloadExport.make({ ...svg, scale: m.exportScale, format: message.format, file: fileName(m.name, message.format) }))
+			}
+			case "SucceededDownload":
+				return say({ ...m, dialog: "none" }, `Saved ${message.file}`)
+			case "FailedDownload":
+				return say(m, `Couldn't save ${message.file}. Try SVG, or a smaller scale.`)
+			case "PickedAccess":
+				return settings({ ...m, access: message.access })
+			case "UpdatedInvite":
+				return $.set({ ...m, invite: message.text })
+			case "SubmittedInvite": {
+				const email = m.invite.trim().toLowerCase()
+				if (!/^\S+@\S+\.\S+$/u.test(email) || m.invites.includes(email)) return $.set(m)
+				return say({ ...m, invites: [...m.invites, email], invite: "" }, `Invited ${email}`)
+			}
+			case "UpdatedPrompt":
+				return $.set({ ...m, prompt: message.text })
+			case "ClickedDraw":
+				return m.prompt.trim() === "" || m.assistant === "thinking" ? $.set(m) : startThinking({ ...m, assistantKind: "diagram" })
+			case "RequestedDiagram":
+				return message.text.trim() === "" ? $.set(m) : startThinking({ ...m, prompt: message.text, assistantKind: "diagram" })
+			case "ClickedMakeReal": {
+				const frame = m.canvas.selection.map((id) => indexScene(m.canvas.shapes).byId.get(id)).find((s) => s?.kind === "frame")
+				return frame === undefined || m.assistant === "thinking" ? $.set(m) : startThinking({ ...m, assistantKind: "real", proposal: [], proposalTitle: frame.id })
+			}
+			case "CompletedThinking": {
+				if (message.request !== m.request || m.assistant !== "thinking") return $.set(m)
+				if (m.assistantKind === "real") {
+					const shape = realShape(m.canvas.shapes, m.proposalTitle, `${prefix()}-real`)
+					if (shape === null) return say({ ...m, assistant: "idle" }, "That frame is gone. Select a frame and try again.")
+					return $.set({ ...m, assistant: "preview", proposal: [shape], proposalTitle: `Make “${shape.name.replace(/^Preview: /u, "")}” real`, proposalSummary: "A working screen beside the sketch", made: m.made + 1 })
+				}
+				const diagram = parseDiagram(m.prompt)
+				if (diagram.steps.length === 0) return say({ ...m, assistant: "idle" }, "Write a few steps joined by -> and try again.")
+				const draft = diagramShapes(diagram, { x: 0, y: 0 }, `${prefix()}-d`, { sketch: m.sketch, stroke: "#1E1E1E" })
+				// below what's on the board, so it never lands on someone's notes
+				const size = itemBounds(draft)
+				const content = exportBounds(m.canvas.shapes)
+				const at = content === null ? center() : { x: content.x + size.w / 2, y: content.y + content.h + 120 + size.h / 2 }
+				const shapes = placeShapes(draft, at, (n) => `${prefix()}-d${n}`)
+				return $.set({ ...m, assistant: "preview", proposal: shapes, proposalTitle: "Add a flowchart", proposalSummary: `Adds ${diagramSummary(diagram)} below the board`, made: m.made + 1 })
+			}
+			case "ClickedAccept": {
+				if (m.assistant !== "preview" || m.proposal.length === 0) return $.set(m)
+				const next = { ...m, assistant: "idle" as const, proposal: [] }
+				const canvas = changeCanvas(m.canvas, [{ _tag: "Create", shapes: m.proposal }], { selection: topmost(indexScene(m.proposal), m.proposal.map((s) => s.id)) })
+				const first = m.proposal[0]!
+				return sayAndSave({ ...next, canvas: { ...canvas, tool: "select" }, reveal: m.assistantKind === "real" ? `${first.id}:${m.tick}` : `all:${m.tick}` }, m.assistantKind === "real" ? "Added the screen beside the sketch" : "Added the flowchart. Undo removes it.")
+			}
+			case "ClickedReject":
+				return $.set({ ...m, assistant: "idle", proposal: [] })
+			case "ClickedPresent": {
+				const selected = m.canvas.selection.length === 1 ? slides.findIndex((s) => s.id === m.canvas.selection[0]) : -1
+				if (slides.length === 0) return say(m, "Add a frame to present. Each frame is a slide.")
+				return present(Math.max(0, selected))
+			}
+			case "ClickedNextSlide":
+				return m.presenting === null ? $.set(m) : present(Math.min(slides.length - 1, m.presenting + 1))
+			case "ClickedPreviousSlide":
+				return m.presenting === null ? $.set(m) : present(Math.max(0, m.presenting - 1))
+			case "ClickedStopPresenting":
+				return $.set({ ...m, presenting: null, reveal: `all:${m.tick}` })
+			case "ClickedPerson":
+				return $.set({ ...m, following: m.following === message.id ? null : board.members.some((x) => x.id === message.id) ? message.id : m.following })
+			case "ClickedStopFollowing":
+				return $.set({ ...m, following: null })
+			case "ClickedLibraryItem": {
+				const list = message.set === "mine" ? m.library : librarySets.find((s) => s.id === message.set)?.items ?? []
+				const item = list.find((i) => i.id === message.item)
+				if (item === undefined) return $.set(m)
+				const at = center()
+				const step = (m.pastes % 6) * 24
+				return insert(placeShapes(item.shapes, { x: at.x + step, y: at.y + step }, (n) => `${prefix()}-l${n}`), `Added ${item.name}`)
+			}
+			case "PickedImageFile":
+				return $.set({ ...m, image: { src: message.src, w: message.w, h: message.h }, canvas: { ...m.canvas, tool: "image" } })
+			case "FailedImageFile":
+				return say(m, "That file isn't an image this browser can open.")
+			case "ExpiredNotice":
+				return message.seq === m.noticeSeq ? $.set({ ...m, notice: null }) : $.set(m)
+			case "ClickedStyleToggle":
+				return $.set({ ...m, styleOpen: !m.styleOpen })
 			case "SucceededSave":
 				return message.seq === m.saveSeq ? $.set({ ...m, save: "saved" }) : $.set(m)
 			case "FailedSave":
 				return message.seq === m.saveSeq ? $.set({ ...m, save: "failed" }) : $.set(m)
-			case "MeasuredWidth": {
-				const phone = message.width < 700
-				return phone === m.phone ? $.set(m) : $.set({ ...m, phone, canvas: phone && !["select", "hand", "comment", "laser"].includes(m.canvas.tool) ? { ...m.canvas, tool: "select" } : m.canvas })
+			case "MeasuredStage": {
+				const phone = message.w < 700
+				return $.set({ ...m, phone, stage: { w: message.w, h: message.h }, panel: phone !== m.phone ? "none" : m.panel })
 			}
 			case "Ticked":
 				return $.set({ ...m, tick: m.tick + 1 })
@@ -286,83 +829,120 @@ export const BoardPageNoDeps = Html.component({
 		const p = h.props
 		const board = p.initialBoard
 		const index = indexScene(m.canvas.shapes)
-		const sections = (index.children.get(null) ?? []).filter((s) => s.kind === "frame")
 		const tool = m.canvas.tool as CanvasTool
-		const sel = m.canvas.selection.flatMap((id) => { const s = index.byId.get(id); return s === undefined ? [] : [s] })
-		const showStyle = !m.phone && (drawing.has(tool) || (tool === "select" && sel.length > 0 && sel.every((s) => s.kind !== "frame")))
+		const selected = m.canvas.selection.flatMap((id) => { const s = index.byId.get(id); return s === undefined ? [] : [s] })
+		const presenting = m.presenting !== null
+		const slides = slidesOf(m.canvas.shapes)
+		const slide = m.presenting === null ? undefined : slides[m.presenting]
+		const peers = presenting ? [] : peersAt(m.canvas.shapes, board.members, m.tick)
+		const followed = m.following === null ? undefined : peers.find((x) => x.id === m.following)
+		const followedMember = board.members.find((x) => x.id === m.following)
+		const rows = styleRows(tool, selected)
+		const showStyle = !presenting && rows.any && (tool !== "select" ? drawingTools.has(tool) : selected.length > 0) && selected.every((s) => s.kind !== "image" || selected.length > 1 || true)
+		const frame = selected.length === 1 && selected[0]!.kind === "frame" ? selected[0]! : null
+		const openThreads = m.threads.filter((t) => t.resolved !== true)
 		const thread = m.threads.find((t) => t.id === m.activeThread)
-		const showComments = thread !== undefined || m.draftPin !== null
-		const peers = board.members.map((member, i) => {
-			const anchor = m.threads[i] ?? { x: 300 + i * 400, y: 300 }
-			return { id: member.id, name: member.name.split(" ")[0]!, color: member.color, cursor: peerCursor({ x: anchor.x + 60, y: anchor.y + 80 }, m.tick, i * 2.3) }
+		const savedText = m.save === "saving" ? "Saving…" : m.save === "failed" ? "Couldn't save. Retrying with your next edit." : "Saved"
+		const url = `https://boards.example.com/b/${board.id}`
+		const exportSvg = m.dialog === "export" ? sceneToSvg(m.canvas.shapes, { sketch: m.sketch, background: m.exportBackground ? "#FFFFFF" : null, dark: m.exportDark }, m.exportSelected ? m.canvas.selection : undefined) : null
+		const proposalImage = m.assistant === "preview" && m.proposal.length > 0
+			? (() => { const svg = sceneToSvg(m.proposal, { sketch: m.sketch, background: "#FFFFFF", padding: 16 }); return svg === null ? "" : svgDataUrl(svg.svg) })()
+			: ""
+		const empty = m.canvas.shapes.length === 0 && !presenting
+		const iconButton = (key: string, label: string, icon: Parameters<typeof Icon>[1], msg: BoardPageMessage, options: { readonly on?: boolean; readonly disabled?: boolean; readonly title?: string } = {}) =>
+			h.button.key(key).attrs({ type: "button", "aria-label": label, title: options.title ?? label, ...(options.on !== undefined && { "aria-pressed": options.on ? "true" : "false" }), ...sx(chrome.icon, options.on === true && chrome.iconSoft) })
+				.disabled(options.disabled === true).on("click", msg).children(Icon(h, icon))
+
+		const mainMenu = Menu(h, {
+			key: "main-menu",
+			props: {
+				label: "Menu",
+				iconOnly: true,
+				icon: "≡",
+				emphasis: "ghost",
+				entries: [
+					{ _tag: "Item", value: "export", label: "Export image…", shortcut: "shift+mod+e" },
+					{ _tag: "Item", value: "share", label: "Share…" },
+					{ _tag: "Item", value: "present", label: "Present frames", disabled: slides.length === 0 },
+					{ _tag: "Item", value: "library", label: "Library" },
+					{ _tag: "Separator" },
+					{ _tag: "Checkbox", value: "sketch", label: "Hand-drawn look", checked: m.sketch },
+					{ _tag: "Item", value: "unlock", label: "Unlock everything" },
+					{ _tag: "Item", value: "clear", label: "Clear the board" },
+					{ _tag: "Separator" },
+					{ _tag: "Item", value: "help", label: "Keyboard shortcuts", shortcut: "?" },
+				],
+			},
+			onEmit: (event) => event._tag === "Picked" ? BoardPageMessage.PickedMainMenu({ value: event.value }) : event._tag === "Toggled" ? BoardPageMessage.ToggledMainMenu({ value: event.value, checked: event.checked }) : undefined,
 		})
-		const savedText = m.phone ? "View only" : m.save === "saving" ? "Saving…" : m.save === "failed" ? "Couldn't save. Retrying with your next edit." : "Saved"
-		return h.div.attrs({ "data-board": "", ...sx(styles.root) }).onMount(MeasureWidth()).children(
-			h.header.attrs(sx(styles.top)).children(
-				h.div.attrs(sx(styles.title)).children(
-					h.span.attrs(sx(styles.name)).children(board.name),
-					h.span.attrs({ role: "status", ...sx(styles.meta) }).children(`${board.team} · ${savedText}`),
-				),
-				h.div.attrs(sx(styles.spacer)),
-				h.div.attrs({ role: "group", "aria-label": "People on this board", ...sx(styles.faces) }).children(
-					[...board.members, board.me].map((c) => h.span.key(c.id).attrs({ title: c.name, ...sx(styles.face) }).children(Avatar(h, { id: c.id, name: c.name }, 24))),
-				),
-				Button(h, { size: "sm", tone: "primary" }).children("Share"),
+		const boardMenu = Menu(h, {
+			key: "board-menu",
+			props: {
+				label: "Boards",
+				iconOnly: true,
+				icon: "⌄",
+				emphasis: "ghost",
+				size: "sm",
+				entries: [
+					{ _tag: "Radio", group: "board", label: "Boards", value: board.id, options: p.boards.map((b: BoardSummary) => ({ value: b.id, label: b.id === board.id ? m.name : b.name })) },
+					{ _tag: "Separator" },
+					{ _tag: "Item", value: "new", label: "New blank board" },
+				],
+			},
+			onEmit: (event) => event._tag === "PickedRadio" ? BoardPageMessage.PickedBoardMenu({ value: event.value }) : event._tag === "Picked" ? BoardPageMessage.PickedBoardMenu({ value: event.value }) : undefined,
+		})
+		const nameControl = m.renaming
+			? h.input.key("name-input").attrs({ "aria-label": "Board name", autofocus: "autofocus", ...sx(styles.name, styles.nameInput) }).value(m.name)
+				.on("input", ({ value }) => BoardPageMessage.UpdatedName({ name: value }))
+				.on("blur", () => BoardPageMessage.FinishedName())
+				.on("keydown", ({ key }) => (key === "Enter" || key === "Escape" ? BoardPageMessage.FinishedName() : undefined))
+			: h.button.key("name").attrs({ type: "button", title: "Rename", "aria-label": `${m.name}, rename`, ...sx(styles.name) }).on("click", BoardPageMessage.ClickedName()).children(m.name)
+		const faces = h.div.key("faces").attrs({ role: "group", "aria-label": "People here. Pick one to follow them.", ...sx(styles.faces) }).children(
+			board.members.slice(0, m.phone ? 2 : 6).map((member) => h.button.key(member.id).attrs({
+				type: "button",
+				"aria-pressed": m.following === member.id ? "true" : "false",
+				"aria-label": m.following === member.id ? `Stop following ${member.name}` : `Follow ${member.name}`,
+				title: m.following === member.id ? `Following ${member.name}` : `Follow ${member.name}`,
+				...sx(styles.face, dyn.border(member.color)),
+			}).on("click", BoardPageMessage.ClickedPerson({ id: member.id })).children(Avatar(h, { id: member.id, name: member.name }, 28))),
+		)
+		const commentsButton = h.span.key("comments-wrap").attrs({ ...sx(chrome.island), style: "position: relative; padding: 2px" }).children(
+			iconButton("comments", `Comments, ${openThreads.length} open`, "comment", BoardPageMessage.ClickedPanel({ panel: "comments" }), { on: m.panel === "comments", title: "Comments" }),
+			openThreads.length > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children(String(openThreads.length)),
+		)
+
+		const toolbar = BoardToolbar(h, {
+			tool,
+			locked: m.toolLocked,
+			onPick: (picked) => BoardPageMessage.PickedTool({ tool: picked }),
+			onLock: BoardPageMessage.ToggledToolLock(),
+			assistant: { open: m.panel === "assistant", onToggle: BoardPageMessage.ClickedPanel({ panel: "assistant" }) },
+			compact: m.phone,
+		})
+
+		const stylePanel = showStyle && BoardStylePanel(h, {
+			value: styleOf(m.style, selected),
+			rows,
+			selected: topmost(index, m.canvas.selection).length,
+			grouped: selected.some((s) => s.kind === "group" || s.kind === "frame"),
+			locked: selected.length > 0 && selected.every((s) => s.locked === true),
+			onPick: (pick, group) => BoardPageMessage.PickedStyle({ pick, ...(group !== undefined && { group }) }),
+			onArrange: (action) => BoardPageMessage.PickedArrange({ action }),
+			...(m.phone && { style: styles.styleSheetPanel }),
+		})
+
+		const commentsPanel = h.section.attrs({ "aria-label": "Comments", ...sx(chrome.panel, styles.comments) }).onMount(FocusComposer({ open: m.draftPin === null ? "" : `${m.draftPin.x},${m.draftPin.y}` })).children(
+			h.div.attrs({ style: "display: flex; align-items: center; justify-content: space-between; gap: 8px" }).children(
+				h.h2.attrs({ style: "margin: 0; font-size: 14px; font-weight: 600" }).children("Comments"),
+				iconButton("close-comments", "Close comments", "close", BoardPageMessage.ClickedPanel({ panel: "comments" })),
 			),
-			h.div.attrs(sx(styles.body, showComments && !m.phone && styles.bodyComments, m.phone && styles.bodyPhone)).children(
-				!m.phone && h.nav.key("sections").attrs({ "aria-label": "Sections", ...sx(styles.sections) }).children(
-					h.p.attrs(sx(styles.label)).children("Sections"),
-					sections.map((s) => h.a.key(s.id).attrs({ href: sectionHref(s.id), ...sx(styles.section) }).children(s.name)),
-					h.button.attrs({ type: "button", ...sx(styles.section, styles.sectionButton) }).on("click", BoardPageMessage.ClickedFitAll()).children("Whole board"),
-				),
-				h.main.key("stage").attrs({ "aria-label": "Board", ...sx(styles.stage, showStyle && styles.stageStyled) }).children(h.div.key("canvas").attrs(sx(styles.canvasCell)).children(
-					CanvasViewport(h, {
-						key: "board",
-						props: {
-							label: board.name,
-							shapes: m.canvas.shapes,
-							selection: m.canvas.selection,
-							tool,
-							can: m.phone ? ["comment"] : ["edit", "comment"],
-							peers,
-							pins: m.threads.filter((t) => t.resolved !== true).map((t) => ({ id: t.id, x: t.x, y: t.y, author: t.comments[0]?.actor.name ?? "", color: board.members.find((x) => x.id === t.comments[0]?.actor.id)?.color ?? board.me.color, count: t.comments.length, preview: t.comments[0]?.body ?? "" })),
-							activePin: m.activeThread,
-							drawStyle: m.style,
-							minimap: true,
-							reveal: m.reveal,
-							idPrefix: `${board.id}-${m.nonce.slice(0, 4)}`,
-							agentId: "board-canvas",
-						},
-						onEmit: (event) => BoardPageMessage.RequestedCanvas({ event }),
-					}),
-					h.div.attrs(sx(styles.dock)).children(ToolPalette(h, {
-						tool,
-						groups: m.phone ? boardTools.filter((g) => g.id === "pointer" || g.id === "laser").concat([{ id: "comment", tools: [{ tool: "comment", label: "Comment", shortcut: "c" }] }]) : [...boardTools, { id: "comment", tools: [{ tool: "comment", label: "Comment", shortcut: "c" }] }],
-						shown: m.shown as Readonly<Record<string, CanvasTool>>,
-						onPick: (picked) => BoardPageMessage.PickedTool({ tool: picked }),
-						...(!m.phone && { end: [
-							h.button.key("undo").attrs({ type: "button", "aria-label": "Undo", title: "Undo (⌘Z)", ...sx(styles.undo) }).disabled(!canUndo(m.canvas.history)).on("click", BoardPageMessage.ClickedUndo()).children("↶"),
-							h.button.key("redo").attrs({ type: "button", "aria-label": "Redo", title: "Redo (⇧⌘Z)", ...sx(styles.undo) }).disabled(!canRedo(m.canvas.history)).on("click", BoardPageMessage.ClickedRedo()).children("↷"),
-						] }),
-					})),
-				),
-					// docked beside the board, so it never covers what is selected
-					showStyle && h.div.key("style").attrs(sx(styles.styleDock)).children(StylePanel(h, {
-						value: m.style,
-						onPick: (pick) => BoardPageMessage.PickedStyle({ pick }),
-						show: { route: tool === "arrow" || tool === "line" || sel.some(isConnector), sticky: tool === "sticky" || sel.some((s) => s.kind === "sticky") },
-						style: styles.styleFlat,
-					})),
-				),
-				showComments && h.aside.key("comments").attrs({ "aria-label": "Comments", ...sx(styles.comments, m.phone && styles.commentsSheet) }).onMount(FocusComposer({ open: m.draftPin === null ? "" : `${m.draftPin.x},${m.draftPin.y}` })).children(
-					h.div.attrs(sx(styles.commentsHead)).children(
-						m.draftPin !== null ? "New comment" : "Comment",
-						Button(h, { size: "sm", emphasis: "ghost" }).on("click", BoardPageMessage.ClickedCloseThread()).children("Close"),
-					),
+			thread !== undefined || m.draftPin !== null
+				? h.div.key("thread").children(
+					Button(h, { size: "sm", emphasis: "ghost" }).on("click", BoardPageMessage.ClickedCloseThread()).children("‹ All comments"),
 					Comments(h, {
 						key: m.draftPin !== null ? "new" : `thread-${m.activeThread}`,
 						props: {
-							label: `Comments on ${board.name}`,
+							label: `Comments on ${m.name}`,
 							agentId: "board-comments",
 							threads: thread === undefined ? [] : [thread],
 							me: { id: board.me.id, name: board.me.name, kind: board.me.kind },
@@ -373,10 +953,204 @@ export const BoardPageNoDeps = Html.component({
 						},
 						onEmit: (event) => BoardPageMessage.RequestedComments({ event }),
 					}),
+				)
+				: [
+					h.label.key("resolved").attrs({ style: "display: flex; align-items: center; gap: 8px; font-size: 12px; color: inherit" }).children(
+						h.input.attrs({ type: "checkbox" }).checked(m.showResolved).on("change", ({ checked }) => BoardPageMessage.ToggledShowResolved({ on: checked })),
+						"Show resolved",
+					),
+					(m.showResolved ? m.threads : openThreads).length === 0
+						? h.p.key("none").attrs(sx(chrome.text)).children("No open comments. Pick the comment tool (C) and click the board to start one.")
+						: h.ul.key("list").attrs({ "aria-label": "Threads", ...sx(styles.threadList) }).children((m.showResolved ? m.threads : openThreads).map((t) => {
+							const first = t.comments[0]
+							const replies = t.comments.length - 1
+							return h.li.key(t.id).children(h.button.attrs({ type: "button", ...sx(styles.threadRow, t.id === m.activeThread && styles.threadOn, t.resolved === true && styles.resolved) }).on("click", BoardPageMessage.ClickedThread({ id: t.id })).children(
+								h.span.attrs(sx(styles.threadWho)).children(first?.actor.name ?? ""),
+								h.span.attrs(sx(styles.threadBody)).children(first?.body ?? ""),
+								h.span.attrs(sx(styles.threadMeta)).children(`${replies === 0 ? "No replies" : replies === 1 ? "1 reply" : `${replies} replies`}${t.resolved === true ? " · Resolved" : ""}`),
+							))
+						})),
+				],
+		)
+
+		const sidePanel = !presenting && m.panel !== "none" && h.div.key("side").attrs(sx(styles.sidePanel, m.phone && styles.sideSheet)).children(
+			m.panel === "library" ? LibraryPanel(h, {
+				sets: librarySets,
+				mine: m.library,
+				sketch: m.sketch,
+				canSave: m.canvas.selection.length > 0,
+				onInsert: (set, item) => BoardPageMessage.ClickedLibraryItem({ set, item }),
+				onSave: BoardPageMessage.PickedArrange({ action: "library" }),
+				onClose: BoardPageMessage.ClickedPanel({ panel: "library" }),
+			})
+			: m.panel === "assistant" ? AssistantPanel(h, {
+				prompt: m.prompt,
+				examples: diagramExamples,
+				status: m.assistant,
+				kind: m.assistantKind,
+				proposal: m.assistant === "preview" ? { title: m.proposalTitle, summary: m.proposalSummary, image: proposalImage } : null,
+				frame: frame?.name ?? null,
+				onPrompt: (text) => BoardPageMessage.UpdatedPrompt({ text }),
+				onDraw: BoardPageMessage.ClickedDraw(),
+				onReal: BoardPageMessage.ClickedMakeReal(),
+				onAccept: BoardPageMessage.ClickedAccept(),
+				onReject: BoardPageMessage.ClickedReject(),
+				onClose: BoardPageMessage.ClickedPanel({ panel: "assistant" }),
+			})
+			: commentsPanel,
+		)
+
+		const canvas = CanvasViewport(h, {
+			key: `board-${board.id}`,
+			props: {
+				label: m.name,
+				shapes: m.canvas.shapes,
+				selection: m.canvas.selection,
+				tool: presenting ? "laser" : tool,
+				can: presenting ? [] : ["edit", "comment"],
+				peers,
+				pins: presenting ? [] : openThreads.map((t) => ({ id: t.id, x: t.x, y: t.y, author: t.comments[0]?.actor.name ?? "", color: board.members.find((x) => x.id === t.comments[0]?.actor.id)?.color ?? board.me.color, count: t.comments.length, preview: t.comments[0]?.body ?? "" })),
+				activePin: m.activeThread,
+				drawStyle: m.style,
+				sketch: m.sketch,
+				background: presenting ? "plain" : "dots",
+				minimap: !presenting && !m.phone && m.panel === "none",
+				reveal: m.reveal,
+				image: m.image,
+				follow: followed?.cursor ?? null,
+				idPrefix: `${board.id}-${m.nonce.slice(0, 4)}`,
+				agentId: "board-canvas",
+			},
+			onEmit: (event) => BoardPageMessage.RequestedCanvas({ event }),
+		})
+
+		const hiddenFile = h.input.key("image-input").ref(ImageInputRef).attrs({ type: "file", accept: "image/*", tabindex: "-1", "aria-hidden": "true", ...sx(styles.hiddenInput) }).onMount(ReadImage())
+
+		const contextBar = !presenting && frame !== null && h.div.key("context").attrs({ role: "group", "aria-label": `Frame ${frame.name}`, ...sx(chrome.island, styles.contextBar) }).children(
+			h.span.attrs(sx(styles.contextName)).children(frame.name),
+			Button(h, { size: "sm", emphasis: "ghost" }).on("click", BoardPageMessage.ClickedPresent()).children("Present"),
+			Button(h, { size: "sm", emphasis: "ghost" }).on("click", BoardPageMessage.ClickedMakeReal()).disabled(m.assistant === "thinking").children("Make it real"),
+		)
+		const followBanner = followedMember !== undefined && !presenting && h.div.key("follow").attrs({ role: "status", ...sx(styles.banner, dyn.tint(followedMember.color)) }).children(
+			`Following ${followedMember.name.split(" ")[0]}`,
+			h.button.attrs({ type: "button", ...sx(styles.bannerButton) }).on("click", BoardPageMessage.ClickedStopFollowing()).children("Stop"),
+		)
+		const notice = m.notice !== null && h.div.key("notice").attrs(sx(styles.notice)).children(m.notice)
+
+		const undoRedo = h.div.key("undo").attrs({ role: "group", "aria-label": "History", ...sx(chrome.island) }).children(
+			iconButton("undo", "Undo", "undo", BoardPageMessage.ClickedUndo(), { disabled: !canUndo(m.canvas.history), title: "Undo (⌘Z)" }),
+			iconButton("redo", "Redo", "redo", BoardPageMessage.ClickedRedo(), { disabled: !canRedo(m.canvas.history), title: "Redo (⇧⌘Z)" }),
+		)
+
+		const emptyState = empty && !m.phone && h.div.key("empty").attrs({ "aria-hidden": "false", ...sx(styles.empty) }).children(
+			h.svg.attrs({ width: "100%", height: "100%", "aria-hidden": "true", style: "position: absolute; inset: 0; overflow: visible" }).children(
+				h.path.attrs({ d: "M 70 150 C 50 120, 40 95, 32 64", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round" }),
+				h.path.attrs({ d: "M 24 76 L 32 62 L 42 74", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+			),
+			h.div.attrs(sx(styles.emptyHint, dyn.at("60px", "150px"))).children(h.span.children("Export, share"), h.span.children("and more")),
+			h.div.attrs({ ...sx(styles.emptyHint, dyn.at("calc(50% - 60px)", "110px")) }).children(h.span.children("↑ Pick a tool and"), h.span.children("start drawing!")),
+			h.div.attrs(sx(styles.emptyHint, dyn.at("24px", "calc(100% - 130px)"))).children(h.span.children("Shortcuts and help"), h.span.children("↓")),
+			h.div.attrs(sx(styles.emptyCenter)).children(
+				h.p.attrs(sx(styles.emptyTitle)).children(m.name),
+				h.p.attrs(sx(styles.emptyLine)).children("Diagrams, retros and sketches, together."),
+				h.div.attrs(sx(styles.emptyActions)).children(
+					Button(h, { size: "sm", emphasis: "ghost" }).on("click", BoardPageMessage.ClickedPanel({ panel: "library" })).children("Open the library"),
+					Button(h, { size: "sm", emphasis: "ghost" }).on("click", BoardPageMessage.ClickedPanel({ panel: "assistant" })).children("Make a diagram from text"),
+					Button(h, { size: "sm", emphasis: "ghost" }).on("click", BoardPageMessage.PickedMainMenu({ value: "help" })).children("Keyboard shortcuts"),
 				),
 			),
+		)
+
+		const chromeLayer = h.div.key("chrome").attrs(sx(styles.layer)).children(
+			!presenting && !m.phone && h.div.key("top-start").attrs(sx(styles.topStart)).children(
+				h.div.attrs(sx(chrome.island)).children(mainMenu),
+				h.div.attrs(sx(chrome.island)).children(nameControl, boardMenu, h.span.attrs({ role: "status", ...sx(styles.status) }).children(savedText)),
+			),
+			!presenting && !m.phone && h.div.key("top-center").attrs(sx(styles.topCenter)).children(
+				toolbar,
+				h.p.attrs({ "aria-live": "polite", ...sx(styles.hint) }).children(tool === "image" && m.image === null ? "Choose an image to place." : hints[tool] ?? ""),
+				contextBar,
+				followBanner,
+			),
+			!presenting && !m.phone && h.div.key("top-end").attrs(sx(styles.topEnd)).children(
+				h.div.attrs(sx(chrome.island)).children(faces),
+				commentsButton,
+				h.div.attrs(sx(chrome.island)).children(iconButton("library", "Library", "library", BoardPageMessage.ClickedPanel({ panel: "library" }), { on: m.panel === "library" })),
+				Button(h, { tone: "primary", style: styles.hit }).on("click", BoardPageMessage.PickedMainMenu({ value: "share" })).children("Share"),
+			),
+			!presenting && !m.phone && stylePanel !== false && h.div.key("style").attrs(sx(styles.side)).children(stylePanel),
+			!presenting && m.phone && stylePanel !== false && m.styleOpen && h.div.key("style-sheet").attrs(sx(styles.styleSheet)).children(stylePanel),
+			sidePanel,
+			!presenting && !(m.phone && m.panel !== "none") && h.div.key("bottom-start").attrs(sx(styles.bottomStart, m.phone && styles.bottomStartPhone)).children(
+				undoRedo,
+				!m.phone && h.div.attrs(sx(chrome.island)).children(
+					iconButton("present", "Present frames", "present", BoardPageMessage.ClickedPresent(), { disabled: slides.length === 0 }),
+					iconButton("help", "Keyboard shortcuts", "help", BoardPageMessage.PickedMainMenu({ value: "help" })),
+				),
+				m.phone && showStyle && h.div.attrs(sx(chrome.island)).children(iconButton("style", "Style", "hachure", BoardPageMessage.ClickedStyleToggle(), { on: m.styleOpen })),
+			),
+			h.div.key("bottom-center").attrs(sx(styles.bottomCenter)).children(
+				notice,
+				m.phone && !presenting && followBanner,
+				m.phone && !presenting && toolbar,
+				presenting && slide !== undefined && h.div.key("slides").attrs({ role: "toolbar", "aria-label": "Slides", ...sx(chrome.island, styles.slides) }).children(
+					iconButton("prev", "Previous slide", "left", BoardPageMessage.ClickedPreviousSlide(), { disabled: m.presenting === 0 }),
+					h.span.attrs({ role: "status", ...sx(styles.slideName) }).children(`${m.presenting! + 1} of ${slides.length} · ${slide.name}`),
+					iconButton("next", "Next slide", "right", BoardPageMessage.ClickedNextSlide(), { disabled: m.presenting === slides.length - 1 }),
+					h.span.attrs({ "aria-hidden": "true", ...sx(chrome.sep) }),
+					Button(h, { size: "sm", emphasis: "ghost" }).on("click", BoardPageMessage.ClickedStopPresenting()).children("Exit"),
+				),
+			),
+			emptyState,
+		)
+
+		return h.div.attrs({ "data-board": "", ...(presenting && { "data-presenting": "" }), ...(m.following !== null && { "data-following": "" }), ...sx(styles.root, m.phone && !presenting && styles.rootPhone) }).onMount(TrackKeys()).children(
+			m.phone && !presenting && h.header.key("phone-bar").attrs(sx(styles.phoneBar)).children(
+				mainMenu,
+				h.div.attrs(sx(styles.grow)).children(nameControl),
+				boardMenu,
+				faces,
+				iconButton("comments-phone", `Comments, ${openThreads.length} open`, "comment", BoardPageMessage.ClickedPanel({ panel: "comments" }), { on: m.panel === "comments" }),
+				Button(h, { size: "sm", tone: "primary" }).on("click", BoardPageMessage.PickedMainMenu({ value: "share" })).children("Share"),
+			),
+			h.main.key("stage").attrs({ "aria-label": "Board", ...sx(styles.stage) }).onMount(MeasureStage()).children(
+				canvas,
+				hiddenFile,
+				followedMember !== undefined && !presenting && h.div.key("ring").attrs({ "aria-hidden": "true", ...sx(styles.ring, dyn.border(followedMember.color)) }),
+				chromeLayer,
+			),
+			ShareDialog(h, {
+				open: m.dialog === "share",
+				url,
+				access: m.access,
+				me: board.me,
+				members: board.members,
+				invites: m.invites,
+				invite: m.invite,
+				onAccess: (access) => BoardPageMessage.PickedAccess({ access }),
+				onInviteText: (text) => BoardPageMessage.UpdatedInvite({ text }),
+				onInvite: BoardPageMessage.SubmittedInvite(),
+				onClose: BoardPageMessage.ClickedCloseDialog(),
+			}),
+			ExportDialog(h, {
+				open: m.dialog === "export",
+				preview: exportSvg === null ? null : svgDataUrl(exportSvg.svg),
+				size: exportSvg === null ? null : { w: exportSvg.w, h: exportSvg.h },
+				background: m.exportBackground,
+				dark: m.exportDark,
+				scale: m.exportScale,
+				selectedOnly: m.exportSelected,
+				hasSelection: m.canvas.selection.length > 0,
+				onBackground: (on) => BoardPageMessage.ToggledExportBackground({ on }),
+				onDark: (on) => BoardPageMessage.ToggledExportDark({ on }),
+				onSelectedOnly: (on) => BoardPageMessage.ToggledExportSelected({ on }),
+				onScale: (scale) => BoardPageMessage.PickedExportScale({ scale }),
+				onDownload: (format) => BoardPageMessage.ClickedDownload({ format }),
+				onClose: BoardPageMessage.ClickedCloseDialog(),
+			}),
+			HelpDialog(h, { open: m.dialog === "help", onClose: BoardPageMessage.ClickedCloseDialog() }),
 		)
 	},
 })
 
-export const BoardPage = BoardPageNoDeps.pipe(Component.provide(SaveShapes.layer.pipe(Layer.provideMerge(BoardsLive))))
+export const BoardPage = BoardPageNoDeps.pipe(Component.provide(Layer.mergeAll(SaveShapes.layer, SaveSettings.layer).pipe(Layer.provideMerge(BoardsLive))))
