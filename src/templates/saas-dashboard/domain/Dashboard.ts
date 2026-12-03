@@ -1,0 +1,110 @@
+import { Query } from "@effect/ui"
+import { Schema } from "effect"
+import { BillingPlan, Invoice } from "../../../blocks/saas/Billing.ts"
+import { Notice } from "../../../blocks/saas/NotificationCenter.ts"
+import { DateRange } from "../../../dates/DateMath.ts"
+import { Member } from "../../../kit/Members.ts"
+
+// The dashboard's nouns. The company sells a subscription; its customers are accounts on a plan,
+// paying a monthly amount (MRR) for seats. Every account has a health score, a timeline of what
+// happened to it, and notes the team writes about it.
+
+export const company = { name: "Tallyhawk", mark: "T" } as const
+
+export const me = { id: "ada", name: "Ada Okafor", email: "ada@tallyhawk.example", title: "Head of Customer Success" } as const
+
+export const Plan = Schema.Literals(["Starter", "Growth", "Enterprise"])
+export type Plan = typeof Plan.Type
+
+export const AccountStatus = Schema.Literals(["active", "trial", "past_due", "cancelling"])
+export type AccountStatus = typeof AccountStatus.Type
+
+export const statusLabel: Record<AccountStatus, string> = { active: "Active", trial: "Trial", past_due: "Past due", cancelling: "Cancelling" }
+
+export const Customer = Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+	domain: Schema.String,
+	plan: Plan,
+	status: AccountStatus,
+	/** what they pay a month, in USD */
+	mrr: Schema.Number,
+	/** what they paid a month 30 days ago */
+	mrrBefore: Schema.Number,
+	seats: Schema.Number,
+	seatsUsed: Schema.Number,
+	/** 0 to 100: usage, support load and payments, folded into one number */
+	health: Schema.Number,
+	owner: Schema.String,
+	country: Schema.String,
+	contact: Schema.Struct({ name: Schema.String, email: Schema.String }),
+	signedUp: Schema.String,
+	lastActive: Schema.String,
+	/** a trial's last day */
+	trialEnds: Schema.optional(Schema.String),
+})
+export type Customer = typeof Customer.Type
+
+/** An account that may leave: poor health, a failed payment, or cancelling. */
+export const atRisk = (c: Customer) => c.health < 50 || c.status === "past_due" || c.status === "cancelling"
+
+export const ActivityKind = Schema.Literals(["signup", "upgrade", "downgrade", "payment", "failed", "ticket", "login", "invite"])
+export type ActivityKind = typeof ActivityKind.Type
+
+export const Activity = Schema.Struct({ id: Schema.String, at: Schema.String, kind: ActivityKind, text: Schema.String })
+export type Activity = typeof Activity.Type
+
+export const Note = Schema.Struct({ id: Schema.String, at: Schema.String, author: Schema.String, body: Schema.String })
+export type Note = typeof Note.Type
+
+export const CustomerDetail = Schema.Struct({
+	customer: Customer,
+	activity: Schema.Array(Activity),
+	notes: Schema.Array(Note),
+	plan: BillingPlan,
+	invoices: Schema.Array(Invoice),
+	card: Schema.NullOr(Schema.Struct({ brand: Schema.String, last4: Schema.String, expires: Schema.String })),
+})
+export type CustomerDetail = typeof CustomerDetail.Type
+
+/** A failed payment that can be tried again. */
+export const FailedPayment = Schema.Struct({ id: Schema.String, customer: Schema.String, name: Schema.String, amount: Schema.Number, number: Schema.String })
+export type FailedPayment = typeof FailedPayment.Type
+
+export const Day = Schema.Struct({ date: Schema.String, mrr: Schema.Number, customers: Schema.Number, newMrr: Schema.Number, churnedMrr: Schema.Number })
+export type Day = typeof Day.Type
+
+export const Overview = Schema.Struct({
+	days: Schema.Array(Day),
+	/** the period before, day for day */
+	previous: Schema.Array(Day),
+	/** monthly churn, as a fraction of MRR */
+	churn: Schema.Number,
+	churnBefore: Schema.Number,
+	/** net revenue retention over the period */
+	retention: Schema.Number,
+	retentionBefore: Schema.Number,
+	failed: Schema.Array(FailedPayment),
+})
+export type Overview = typeof Overview.Type
+
+export const Settings = Schema.Struct({
+	profile: Schema.Struct({ id: Schema.String, name: Schema.String, title: Schema.String, email: Schema.String, zone: Schema.String }),
+	/** `event:channel` keys that are on */
+	notify: Schema.Array(Schema.String),
+	digest: Schema.String,
+	members: Schema.Array(Member),
+	invitations: Schema.Array(Schema.Struct({ id: Schema.String, email: Schema.String, role: Schema.String, sent: Schema.String })),
+})
+export type Settings = typeof Settings.Type
+
+export { Notice }
+
+export const OverviewArgs = Schema.Struct({ range: DateRange })
+
+export class DashboardNotFound extends Schema.TaggedError<DashboardNotFound>()("DashboardNotFound", { what: Schema.String }) {}
+export class DashboardRefused extends Schema.TaggedError<DashboardRefused>()("DashboardRefused", { reason: Schema.String }) {}
+
+export const CustomersTag = Query.Tag("dashboard/customers")
+export const NoticesTag = Query.Tag("dashboard/notices")
+export const SettingsTag = Query.Tag("dashboard/settings")
