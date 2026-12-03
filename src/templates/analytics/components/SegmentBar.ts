@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Button } from "../../../Button.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, space } from "../../../tokens.stylex.ts"
+import { space } from "../../../tokens.stylex.ts"
 import { type Dimension, dimensionLabel, dimensions, type Segment } from "../domain/Analytics.ts"
 
 // The segment every report is narrowed to: one chip per filter, each a menu of its values, and
@@ -11,7 +11,6 @@ import { type Dimension, dimensionLabel, dimensions, type Segment } from "../dom
 
 const styles = stylex.create({
 	bar: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, minWidth: 0 },
-	label: { color: color.faint, fontSize: font.xs, fontWeight: 500, marginInlineEnd: space.xs },
 })
 
 export interface SegmentBarOptions<M> {
@@ -42,7 +41,6 @@ export const SegmentBar = <M>(h: Html.H<M>, options: SegmentBarOptions<M>) => {
 		return options.toggle(pick.dimension, pick.value, checked)
 	}
 	return h.div.attrs({ role: "group", "aria-label": "Segment", ...sx(styles.bar) }).children(
-		h.span.attrs(sx(styles.label)).children("Segment"),
 		active.map((f) => Menu(h, {
 			key: `chip:${f.dimension}`,
 			props: {

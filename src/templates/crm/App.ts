@@ -29,7 +29,7 @@ import { ListPeople } from "./queries/ListPeople.ts"
 import { ListTasks } from "./queries/ListTasks.ts"
 import { ListViews } from "./queries/ListViews.ts"
 import { CrmRoute, dealsViewRoute } from "./routes.ts"
-import { Crm, CrmLive } from "./services/Crm.ts"
+import { Crm, CrmFixture, CrmLive } from "./services/Crm.ts"
 
 // The CRM's root: it holds the route and the clock, draws the app frame (the pipeline, the record
 // lists and the deals' saved views in the sidebar, with counts) and picks the page. It owns the
@@ -114,6 +114,8 @@ export const CrmNoDeps = Html.component({
 		route: Schema.optional(CrmRoute),
 		/** who is signed in, for the sidebar; the sample person when left out */
 		account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
+		/** the sample to start from, for a preview: the stress case or an empty workspace; read where the service is built */
+		fixture: Schema.optional(Schema.Literals(["sample", "worst", "empty"])),
 	}),
 	model: CrmModel,
 	message: CrmMessage,
@@ -208,6 +210,8 @@ export const CrmApp = CrmNoDeps.pipe(Component.provide(
 		.pipe(Layer.provideMerge(CrmLive)),
 ))
 
-/** The whole app on its own in-memory Router, starting at `route` (the pipeline by default). */
-export const CrmTemplate = CrmApp.pipe(Component.provide((props: { readonly route?: CrmRoute | undefined }) =>
-	Router.memory({ routes: CrmRoute, url: CrmRoute.print(props.route ?? CrmRoute.Pipeline()) })))
+/** The whole app on its own in-memory Router, starting at `route` (the pipeline by default), from the `fixture` sample. */
+export const CrmTemplate = CrmApp.pipe(Component.provide((props: { readonly route?: CrmRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | undefined }) =>
+	props.fixture === undefined
+		? Router.memory({ routes: CrmRoute, url: CrmRoute.print(props.route ?? CrmRoute.Pipeline()) })
+		: Layer.mergeAll(Router.memory({ routes: CrmRoute, url: CrmRoute.print(props.route ?? CrmRoute.Pipeline()) }), Layer.succeed(CrmFixture, props.fixture))))

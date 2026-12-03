@@ -14,6 +14,10 @@ export const StarterSlug = Schema.Literals(Object.keys(starters) as Array<keyof 
 export type StarterSlug = typeof StarterSlug.Type
 export const starterOf = (slug: string) => Schema.is(StarterSlug)(slug) ? { slug, ...starters[slug] } : undefined
 
+/** A sample a template's full preview can start from instead of its usual one, in development. */
+export const Fixture = Schema.Literals(["worst", "empty"])
+export type Fixture = typeof Fixture.Type
+
 export type BlockEntry = { readonly title: string; readonly description: string; readonly screens?: ReadonlyArray<{ readonly path: string }> }
 
 export const BlocksCatalog = <M>(h: Html.H<M>) => {
