@@ -20,6 +20,7 @@ const templates = {
 	"tables": Component.lazy("Tables", () => import("../../src/templates/tables/App.ts").then((m) => m.Tables)),
 	crm: Component.lazy("CrmTemplate", () => import("../../src/templates/crm/App.ts").then((m) => m.CrmTemplate)),
 	analytics: Component.lazy("AnalyticsTemplate", () => import("../../src/templates/analytics/App.ts").then((m) => m.AnalyticsTemplate)),
+	scheduling: Component.lazy("SchedulingTemplate", () => import("../../src/templates/scheduling/App.ts").then((m) => m.SchedulingTemplate)),
 	"coding-agent-workspace": Component.lazy("CodingAgent", () => import("../../src/templates/coding-agent/App.ts").then((m) => m.CodingAgent)),
 	"personal-assistant": Component.lazy("PersonalAssistant", () => import("../../src/templates/personal-assistant/App.ts").then((m) => m.PersonalAssistant)),
 	"team-assistant": Component.lazy("TeamAssistant", () => import("../../src/templates/team-assistant/App.ts").then((m) => m.TeamAssistant)),
@@ -42,6 +43,7 @@ const Demo = <M>(h: Html.H<M>, slug: StarterSlug, key: string, fixture?: Fixture
 	// the templates with a stress case and an empty workspace start from the one asked for
 	if (fixture !== undefined && slug === "crm") return templates[slug](h, { key, props: { fixture }, fallback })
 	if (fixture !== undefined && slug === "analytics") return templates[slug](h, { key, props: { fixture }, fallback })
+	if (fixture !== undefined && slug === "scheduling") return templates[slug](h, { key, props: { fixture }, fallback })
 	return templates[slug](h, { key, props: {}, fallback })
 }
 

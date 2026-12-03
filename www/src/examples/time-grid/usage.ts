@@ -26,5 +26,8 @@ export const Week = (h: Html.H<typeof Message.Type>, events: ReadonlyArray<Sched
 			RequestedCreate: ({ start, end }) => Message.RequestedNewEvent({ start, end }),
 			// move it at once with moveOccurrence; keep `previous` for an Undo
 			RequestedChange: ({ occurrence, start, end }) => Message.RequestedMoveEvent({ occurrence, start, end }),
+			RequestedOpen: () => undefined,
+			RequestedDelete: () => undefined,
+			RequestedView: () => undefined,
 		},
 	})

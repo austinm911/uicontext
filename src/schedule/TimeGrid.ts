@@ -380,6 +380,7 @@ const TrackGestures = Mount.makeStream("TimeGrid.TrackGestures", {}, (node: HTML
 				const startDrag = (p: Press) => {
 					p.mode = "drag"
 					node.dataset["tgDragging"] = ""
+					if (node.hasPointerCapture(p.pointer) === false) node.setPointerCapture(p.pointer)
 					if (p.touch) navigator.vibrate?.(8)
 					report(p)
 				}
@@ -437,8 +438,7 @@ const TrackGestures = Mount.makeStream("TimeGrid.TrackGestures", {}, (node: HTML
 							if (press === p && p.mode === "pending") startDrag(p)
 						}, HOLD_MS)
 					} else if (canDrag) {
-						node.setPointerCapture(event.pointerId)
-						// no text selection while dragging
+						// no text selection while dragging; the capture waits for a real drag, so a click still lands on its event
 						event.preventDefault()
 					}
 				}
@@ -563,7 +563,9 @@ const ScrollToMinute = Mount.make("TimeGrid.ScrollToMinute", { args: { minute: S
 	Effect.sync(() => {
 		const body = node.querySelector<HTMLElement>("[data-tg-body]")
 		const head = node.querySelector<HTMLElement>("[data-tg-head]")?.offsetHeight ?? 0
-		if (body !== null) node.scrollTop = Math.max(0, body.offsetTop - head + (body.offsetHeight * args.minute) / 1440)
+		if (body === null) return
+		const top = body.getBoundingClientRect().top - node.getBoundingClientRect().top + node.scrollTop
+		node.scrollTop = Math.max(0, top - head + (body.offsetHeight * args.minute) / 1440)
 	}).pipe(Effect.as(Component.noop)),
 )
 
@@ -1026,7 +1028,9 @@ export const TimeGrid = Html.component({
 		const secondLabel = props.secondZone === undefined ? undefined : new Intl.DateTimeFormat(props.locale, { hour: "numeric", minute: "2-digit", timeZone: props.secondZone, ...(props.hour12 === undefined ? {} : { hour12: props.hour12 }) })
 		const columnsTemplate = place.cells(`repeat(${days.length}, minmax(0, 1fr))`)
 		const work = props.workingHours ?? [[], [{ start: 540, end: 1020 }], [{ start: 540, end: 1020 }], [{ start: 540, end: 1020 }], [{ start: 540, end: 1020 }], [{ start: 540, end: 1020 }], []]
-		const scrollMinute = props.scrollTo ?? Math.max(0, (work.flat().reduce((m, r) => Math.min(m, r.start), 1440) % 1440) - 60)
+		// opens an hour before the day starts: the working hours, or the first event if it comes earlier
+		const firstEvent = placed.flat().filter((p) => !p.continuesBefore).reduce((m, p) => Math.min(m, p.top), 1440)
+		const scrollMinute = props.scrollTo ?? Math.max(0, Math.min(firstEvent, work.flat().reduce((m, r) => Math.min(m, r.start), 1440) % 1440) - 60)
 		const selected = props.selected ?? null
 		const cursorDay = model.cursor.day !== null && days.includes(model.cursor.day) ? model.cursor.day : days.includes(today) ? today : days[0]!
 		const cursorIndex = days.indexOf(cursorDay)
