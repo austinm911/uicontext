@@ -252,6 +252,7 @@ const styles = stylex.create({
 	moveHint: {
 		position: "absolute",
 		top: "50%",
+		// eslint-disable-next-line no-restricted-syntax -- centered, the same in either direction
 		left: "50%",
 		translate: "-50% -50%",
 		paddingBlock: space.xs,
@@ -371,8 +372,8 @@ const styles = stylex.create({
 		position: { default: null, "@media (max-width: 480px)": "fixed" },
 		top: { default: null, "@media (max-width: 480px)": "auto" },
 		bottom: { default: null, "@media (max-width: 480px)": space.sm },
-		left: { default: null, "@media (max-width: 480px)": space.sm },
-		right: { default: null, "@media (max-width: 480px)": space.sm },
+		insetInlineStart: { default: null, "@media (max-width: 480px)": space.sm },
+		insetInlineEnd: { default: null, "@media (max-width: 480px)": space.sm },
 		marginTop: { default: null, "@media (max-width: 480px)": 0 },
 	},
 	pickerHead: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: space.sm, color: color.muted, fontSize: font.xs, fontWeight: 500 },

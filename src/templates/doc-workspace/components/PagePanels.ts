@@ -1,0 +1,207 @@
+import { Component, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import * as Agent from "../../../agent/Agent.ts"
+import { Avatar } from "../../../Avatar.ts"
+import { buttonStyle } from "../../../Button.ts"
+import { Editor } from "../../../kit/Editor.ts"
+import { Skeleton } from "../../../kit/States.ts"
+import { sx } from "../../../Sx.ts"
+import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { since } from "../../shared/clock.ts"
+import { nameOf, type PageVersion } from "../domain/Doc.ts"
+import { GetAnalytics } from "../queries/GetAnalytics.ts"
+import { GetVersions } from "../queries/GetVersions.ts"
+import { DocsLive } from "../services/Docs.ts"
+
+// The page's side panels besides comments: its history (saved versions, newest first; pick one to
+// read it as it was, then restore it) and its analytics (views per day over four weeks, and who
+// read it last).
+
+const styles = stylex.create({
+	root: { display: "grid", gap: space.lg, minWidth: 0 },
+	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
+	version: {
+		display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: space.md, rowGap: space.xxs, alignItems: "center", width: "100%",
+		minHeight: { default: 44, "@media (pointer: coarse)": 52 }, paddingBlock: space.sm, paddingInline: space.md, borderWidth: 0, borderRadius: radius.md,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+	},
+	versionOn: { backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } } },
+	when: { fontSize: font.sm, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
+	who: { gridColumn: "2", minWidth: 0, color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	diff: { fontVariantNumeric: "tabular-nums" },
+	added: { color: color.success },
+	removed: { color: color.danger },
+	preview: { display: "grid", gap: space.md, padding: space.md, borderRadius: radius.lg, boxShadow: `inset 0 0 0 1px ${color.line}`, backgroundColor: color.panel, minWidth: 0 },
+	previewHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
+	previewTitle: { margin: 0, fontSize: font.base, fontWeight: 600, minWidth: 0, overflowWrap: "anywhere" },
+	previewBody: { maxHeight: 360, overflowY: "auto", minWidth: 0 },
+	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	stats: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.md },
+	stat: { display: "grid", gap: space.xxs, padding: space.md, borderRadius: radius.md, backgroundColor: color.raised },
+	statValue: { fontSize: font.xl, fontWeight: 600, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" },
+	statLabel: { color: color.muted, fontSize: font.xs },
+	chart: { display: "block", width: "100%", height: 64, color: color.info },
+	axis: { display: "flex", justifyContent: "space-between", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
+	heading: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: 500 },
+	viewer: { display: "flex", alignItems: "center", gap: space.md, minHeight: 36, minWidth: 0 },
+	viewerName: { flexGrow: 1, minWidth: 0, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	viewerMeta: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
+})
+
+const when = (iso: string) => new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(Date.parse(iso))
+const count = (n: number, one: string, many: string) => `${new Intl.NumberFormat("en").format(n)} ${new Intl.PluralRules("en").select(n) === "one" ? one : many}`
+
+/** Blocks added and removed since the version before. */
+const changeOf = (version: PageVersion, before: PageVersion | undefined) => {
+	if (before === undefined) return null
+	const old = new Map(before.blocks.map((b) => [b.id, JSON.stringify(b.content)]))
+	const ids = new Set(version.blocks.map((b) => b.id))
+	const added = version.blocks.filter((b) => !old.has(b.id)).length
+	const changed = version.blocks.filter((b) => old.has(b.id) && old.get(b.id) !== JSON.stringify(b.content)).length
+	const removed = before.blocks.filter((b) => !ids.has(b.id)).length
+	return { added: added + changed, removed }
+}
+
+export const PageHistoryMessage = UiSchema.TaggedEnum({
+	PickedVersion: { version: Schema.String },
+	ClickedRestore: { version: Schema.String },
+})
+
+export const PageHistoryEvents = UiSchema.TaggedEnum({
+	/** put the page back as it was in this version */
+	RequestedRestore: { version: Schema.String },
+})
+
+const PageHistoryProps = Schema.Struct({ page: Schema.String, now: Schema.String })
+const PageHistoryModel = Schema.Struct({ picked: Schema.NullOr(Schema.String) })
+
+const HistoryAgent = Agent.contract({
+	component: "PageHistory",
+	message: PageHistoryMessage,
+	id: (props: typeof PageHistoryProps.Type) => `doc-workspace-history:${props.page}`,
+	label: () => "Page history",
+	snapshot: {
+		schema: Schema.Struct({ picked: Schema.NullOr(Schema.String) }),
+		from: (model: typeof PageHistoryModel.Type) => ({ picked: model.picked }),
+	},
+	actions: {
+		PickedVersion: { description: "Show a saved version of the page by its id" },
+		ClickedRestore: { description: "Restore the page to a saved version by its id", consequential: true, reversible: true },
+	},
+})
+
+export const PageHistoryNoDeps = Html.component({
+	name: "PageHistory",
+	props: PageHistoryProps,
+	model: PageHistoryModel,
+	message: PageHistoryMessage,
+	events: PageHistoryEvents,
+	queries: { versions: { query: GetVersions, args: ({ props }) => ({ id: props.page }) } },
+}).make({
+	init: () => ({ picked: null }),
+	subscriptions: ($) => [HistoryAgent($)],
+	update: {
+		PickedVersion: ($, { version }) => $.evolve({ picked: $.model.picked === version ? null : version }),
+		ClickedRestore: ($, { version }) => $.evolve({ picked: null }).emit(PageHistoryEvents.RequestedRestore({ version })),
+	},
+	view: (h, model) => AsyncResult.match(h.queries.versions, {
+		onInitial: () => Skeleton(h, { label: "Loading history", shape: "rows", count: 4 }),
+		onFailure: () => h.p.attrs(sx(styles.note)).children("Couldn’t load this page’s history."),
+		onSuccess: ({ value: versions }) => {
+			if (versions.length === 0) return h.p.attrs(sx(styles.note)).children("No earlier versions yet. Each editing session saves one.")
+			const picked = versions.find((v) => v.id === model.picked)
+			const latest = versions[0]!
+			return h.div.attrs(sx(styles.root)).children(
+				h.ul.attrs({ "aria-label": "Versions", ...sx(styles.list) }).children(versions.map((version, i) => {
+					const change = changeOf(version, versions[i + 1])
+					return h.li.key(version.id).children(
+						h.button.attrs({ type: "button", "aria-pressed": String(version.id === model.picked), ...sx(styles.version, version.id === model.picked && styles.versionOn) })
+							.on("click", PageHistoryMessage.PickedVersion({ version: version.id }))
+							.children(
+								Avatar(h, { id: version.author, name: nameOf(version.author), size: "xs", decorative: true }),
+								h.span.attrs(sx(styles.when)).children(i === 0 ? `Current · ${since(version.at, h.props.now)}` : when(version.at)),
+								h.span.attrs(sx(styles.who)).children(
+									nameOf(version.author),
+									version.note !== undefined && ` · ${version.note}`,
+									change !== null && h.span.attrs(sx(styles.diff)).children(
+										change.added > 0 && h.span.attrs(sx(styles.added)).children(` +${change.added}`),
+										change.removed > 0 && h.span.attrs(sx(styles.removed)).children(` −${change.removed}`),
+									),
+								),
+							),
+					)
+				})),
+				picked !== undefined && h.section.attrs({ "aria-label": `Version of ${when(picked.at)}`, ...sx(styles.preview) }).children(
+					h.div.attrs(sx(styles.previewHead)).children(
+						h.h3.attrs(sx(styles.previewTitle)).children(picked.title || "Untitled"),
+						picked.id !== latest.id && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
+							.on("click", PageHistoryMessage.ClickedRestore({ version: picked.id })).children("Restore this version"),
+					),
+					h.p.attrs(sx(styles.note)).children(picked.id === latest.id ? "This is the page as it is now." : `As ${nameOf(picked.author)} left it on ${when(picked.at)}. Restoring keeps today’s version in history.`),
+					h.div.attrs(sx(styles.previewBody)).children(Editor(h, {
+						key: picked.id,
+						props: { id: `version-${picked.id}`, label: `Version of ${when(picked.at)}`, blocks: picked.blocks, readOnly: true, compact: true, handles: false },
+						onEmit: {
+							Changed: () => undefined, ChoseCommand: () => undefined, QueriedMention: () => undefined, RequestedAction: () => undefined, OpenedLink: () => undefined,
+							OpenedMention: () => undefined, Blurred: () => undefined, OpenedComment: () => undefined, RequestedUpload: () => undefined,
+						},
+					})),
+				),
+			)
+		},
+	}),
+})
+
+export const PageHistory = PageHistoryNoDeps.pipe(Component.provide(GetVersions.layer.pipe(Layer.provide(DocsLive))))
+
+/** Views per day as bars, today at the end. */
+const Bars = <M>(h: Html.H<M>, days: ReadonlyArray<number>) => {
+	const top = Math.max(1, ...days)
+	const w = 100 / days.length
+	return h.svg.attrs({ viewBox: "0 0 100 40", preserveAspectRatio: "none", role: "img", "aria-label": `Views per day, the last ${days.length} days`, ...sx(styles.chart) })
+		.children(days.map((n, i) => h.rect.key(String(i)).attrs({
+			x: String(i * w + w * 0.15), width: String(w * 0.7), y: String(40 - Math.max(n > 0 ? 1.5 : 0.6, (n / top) * 40)),
+			height: String(Math.max(n > 0 ? 1.5 : 0.6, (n / top) * 40)), rx: "0.6", fill: "currentColor", opacity: n === 0 ? "0.25" : "0.85",
+		})))
+}
+
+export const PageAnalyticsPanelNoDeps = Html.component({
+	name: "PageAnalyticsPanel",
+	props: Schema.Struct({ page: Schema.String, now: Schema.String }),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+	queries: { analytics: { query: GetAnalytics, args: ({ props }) => ({ id: props.page }) } },
+}).make({
+	init: () => ({}),
+	update: {},
+	view: (h) => AsyncResult.match(h.queries.analytics, {
+		onInitial: () => Skeleton(h, { label: "Loading analytics", shape: "rows", count: 4 }),
+		onFailure: () => h.p.attrs(sx(styles.note)).children("Couldn’t load who read this page."),
+		onSuccess: ({ value: { days, viewers } }) => {
+			const total = days.reduce((a, b) => a + b, 0)
+			const week = days.slice(-7).reduce((a, b) => a + b, 0)
+			return h.div.attrs(sx(styles.root)).children(
+				h.div.attrs(sx(styles.stats)).children(
+					h.div.attrs(sx(styles.stat)).children(h.span.attrs(sx(styles.statValue)).children(new Intl.NumberFormat("en").format(total)), h.span.attrs(sx(styles.statLabel)).children("Views, 28 days")),
+					h.div.attrs(sx(styles.stat)).children(h.span.attrs(sx(styles.statValue)).children(new Intl.NumberFormat("en").format(viewers.length)), h.span.attrs(sx(styles.statLabel)).children(viewers.length === 1 ? "Reader" : "Readers")),
+				),
+				h.div.children(Bars(h, days), h.div.attrs(sx(styles.axis)).children(h.span.children("4 weeks ago"), h.span.children(`${count(week, "view", "views")} this week`), h.span.children("Today"))),
+				h.h3.attrs(sx(styles.heading)).children("Read lately by"),
+				viewers.length === 0
+					? h.p.attrs(sx(styles.note)).children("Nobody has opened it in the last 28 days.")
+					: h.ul.attrs(sx(styles.list)).children(viewers.slice(0, 12).map((v) => h.li.key(v.person).attrs(sx(styles.viewer)).children(
+						Avatar(h, { id: v.person, name: nameOf(v.person), size: "sm", decorative: true }),
+						h.span.attrs(sx(styles.viewerName)).children(nameOf(v.person)),
+						h.span.attrs(sx(styles.viewerMeta)).children(`${count(v.views, "view", "views")} · ${since(v.last, h.props.now)}`),
+					))),
+			)
+		},
+	}),
+})
+
+export const PageAnalyticsPanel = PageAnalyticsPanelNoDeps.pipe(Component.provide(GetAnalytics.layer.pipe(Layer.provide(DocsLive))))

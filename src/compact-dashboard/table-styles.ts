@@ -22,7 +22,7 @@ export const tableStyles = stylex.create({
 	heading: {
 		height: 40,
 		paddingInline: space.md,
-		textAlign: "left",
+		textAlign: "start",
 		verticalAlign: "middle",
 		fontSize: font.xs,
 		lineHeight: "1rem",

@@ -139,6 +139,8 @@ const AccountMenuAgent = Agent.contract({
 
 
 const styles = stylex.create({
+	// the mark is drawn, so the button is named by the workspace alone
+	markGlyph: { "::before": { content: "attr(data-mark)" } },
 	root: { minInlineSize: 0 },
 	trigger: {
 		display: "flex",
@@ -313,7 +315,7 @@ export const AccountMenu = Html.component({
 						.children(
 							props.workspace === undefined
 								? Avatar(h, { id: props.person.id, name: props.person.name }, 20)
-								: h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(markOf(props.workspace)),
+								: h.span.attrs({ "aria-hidden": "true", "data-mark": markOf(props.workspace), ...sx(styles.mark, styles.markGlyph) }),
 							h.span.attrs(sx(styles.name)).children(props.workspace?.name ?? props.person.name),
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron) }).children("⌄"),
 						),
@@ -373,7 +375,7 @@ export const AccountMenu = Html.component({
 																	item.glyph !== undefined && GlyphView(h, item.glyph),
 																	h.span.attrs(sx(styles.entryLabel)).children(item.label),
 																	item.shortcut !== undefined &&
-																		h.kbd.attrs(sx(styles.shortcut)).children(item.shortcut),
+																		h.kbd.attrs({ dir: "ltr", ...sx(styles.shortcut) }).children(item.shortcut),
 																]
 																return item.href !== undefined
 																	? // Enter follows the link, as a link does

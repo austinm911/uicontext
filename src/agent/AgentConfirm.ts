@@ -317,7 +317,7 @@ const Fields = <M>(h: Html.H<M>, title: string, fields: ReadonlyArray<ConfirmFie
 						h.dd.attrs(sx(styles.value)).children(
 							f.value.length <= MAX_VALUE ? f.value : h.details.children(
 								h.summary.children(`${f.value.slice(0, MAX_VALUE - 1)}…`),
-								h.pre.attrs(sx(styles.fullValue)).children(f.value),
+								h.pre.attrs({ dir: "auto", ...sx(styles.fullValue) }).children(f.value),
 							),
 						),
 					]),

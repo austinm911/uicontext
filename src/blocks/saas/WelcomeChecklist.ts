@@ -109,7 +109,7 @@ const styles = stylex.create({
 		display: "block",
 		height: "100%",
 		backgroundColor: color.success,
-		transformOrigin: "left",
+		transformOrigin: { default: "left", ":dir(rtl)": "right" },
 		transitionProperty: "transform",
 		transitionDuration: motion.slow,
 		transitionTimingFunction: motion.easeOut,

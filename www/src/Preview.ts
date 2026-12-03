@@ -7,9 +7,9 @@ import { Button, Toggle } from "../../src/Button.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../../src/Dialog.ts"
 import { sx } from "../../src/Sx.ts"
 import { isSectionSlug, preloadSection, renderPreview } from "./sections/index.ts"
-import { PreviewTheme, previewThemes, themeLabels } from "./Themes.ts"
+import { Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, themeLabels } from "./Themes.ts"
 
-const Message = UiSchema.TaggedEnum({ ChoseTheme: { theme: PreviewTheme }, Toggled: {}, DialogChanged: { open: Schema.Boolean } })
+const Message = UiSchema.TaggedEnum({ ChoseTheme: { theme: PreviewTheme }, ChoseDirection: { direction: PreviewDirection }, Toggled: {}, DialogChanged: { open: Schema.Boolean } })
 const ControlPreview = Component.lazy("ControlPreview", () =>
 	import("./ControlPreview.ts").then(({ ControlPreview }) => ControlPreview),
 )
@@ -42,17 +42,18 @@ export const preloadPreview = (slug: string): Promise<void> => {
 export const Preview = Html.component({
 	name: "ComponentPreview",
 	props: Schema.Struct({ slug: Schema.String, item: Schema.String }),
-	model: Schema.Struct({ theme: PreviewTheme, toggled: Schema.Boolean, dialog: Schema.Boolean }),
+	model: Schema.Struct({ theme: PreviewTheme, direction: PreviewDirection, toggled: Schema.Boolean, dialog: Schema.Boolean }),
 	message: Message,
 	restore: false,
 }).make({
-	init: () => ({ theme: "default", toggled: false, dialog: false }),
+	init: () => ({ theme: "default", direction: "ltr", toggled: false, dialog: false }),
 	update: {
 		ChoseTheme: ($, { theme }) => $.evolve({ theme }),
+		ChoseDirection: ($, { direction }) => $.evolve({ direction }),
 		Toggled: ($) => $.evolve({ toggled: !$.model.toggled }),
 		DialogChanged: ($, { open }) => $.evolve({ dialog: open }),
 	},
-	view: (h, { theme, toggled, dialog }): View.Content<typeof Message.Type> => {
+	view: (h, { theme, direction, toggled, dialog }): View.Content<typeof Message.Type> => {
 		const { slug, item } = h.props
 		const row = (children: View.Children<typeof Message.Type, never>) =>
 			h.div.attr("class", "preview-row").children(children)
@@ -130,6 +131,7 @@ export const Preview = Html.component({
 					h.span.attrs({ class: "line-tab", "aria-current": "true" }).children("Preview"),
 				),
 				h.div.attr("class", "example-tools").children(
+					DirectionToggle(h, direction, (direction) => Message.ChoseDirection({ direction })),
 					h.div.attrs({ class: "theme-dots", role: "group", "aria-label": "Preview theme", "data-copy-skip": "" }).children(
 						PreviewTheme.literals.map((option) =>
 							h.button.key(option).attrs({
@@ -152,8 +154,9 @@ export const Preview = Html.component({
 						"data-preview-item": item,
 						"data-copy-skip": "",
 						class: `example-stage${section ? " example-stage--section" : ""} ${themed.class ?? ""}`,
+						dir: direction,
 					})
-					.children(h.div.attr("class", "example-stage-inner").children(example())),
+					.children(Directed(h, direction, () => h.div.attr("class", "example-stage-inner").children(example()))),
 			),
 		)
 	},

@@ -20,10 +20,10 @@ import { color, motion, radius, shadow, space } from "./tokens.stylex.ts"
 const below = stylex.positionTry({
 	top: "anchor(bottom)",
 	bottom: "auto",
-	left: "anchor(left)",
-	right: "auto",
+	insetInlineStart: "anchor(self-start)",
+	insetInlineEnd: "auto",
 	marginTop: space.xs,
-	marginLeft: 0,
+	marginInlineStart: 0,
 })
 
 const styles = stylex.create({
@@ -52,20 +52,33 @@ const styles = stylex.create({
 		transitionBehavior: "allow-discrete",
 	},
 	// anchor() insets: StyleX's types don't take two-keyword position-area values yet
-	// each placement grows from the corner nearest its trigger
-	bottomStart: { inset: "auto", top: "anchor(bottom)", left: "anchor(left)", marginTop: space.xs, transformOrigin: "top left" },
-	bottomEnd: { inset: "auto", top: "anchor(bottom)", right: "anchor(right)", marginTop: space.xs, transformOrigin: "top right" },
-	topStart: { inset: "auto", bottom: "anchor(top)", left: "anchor(left)", marginBottom: space.xs, transformOrigin: "bottom left" },
+	// each placement grows from the corner nearest its trigger. Sides follow the reading direction:
+	// `self-start` is the popover's own start, since a top-layer popover's containing block is the
+	// page, whose direction may differ from the region it opened in.
+	bottomStart: {
+		inset: "auto", top: "anchor(bottom)", insetInlineStart: "anchor(self-start)", marginTop: space.xs,
+		transformOrigin: { default: "top left", ":dir(rtl)": "top right" },
+	},
+	bottomEnd: {
+		inset: "auto", top: "anchor(bottom)", insetInlineEnd: "anchor(self-end)", marginTop: space.xs,
+		transformOrigin: { default: "top right", ":dir(rtl)": "top left" },
+	},
+	topStart: {
+		inset: "auto", bottom: "anchor(top)", insetInlineStart: "anchor(self-start)", marginBottom: space.xs,
+		transformOrigin: { default: "bottom left", ":dir(rtl)": "bottom right" },
+	},
+	// beside its trigger, on the reading direction's far side: a submenu
 	rightStart: {
 		inset: "auto",
 		top: "anchor(top)",
-		left: "anchor(right)",
-		marginLeft: space.xs,
-		transformOrigin: "top left",
+		insetInlineStart: "anchor(self-end)",
+		marginInlineStart: space.xs,
+		transformOrigin: { default: "top left", ":dir(rtl)": "top right" },
 		positionTryFallbacks: `flip-inline, ${below}`,
 	},
 })
 
+/** Where the popover sits against its trigger. Sides follow the reading direction: "right-start" opens on the left in right-to-left text. */
 export type Placement = "bottom-start" | "bottom-end" | "top-start" | "right-start"
 const placements: Record<Placement, Style> = {
 	"bottom-start": styles.bottomStart,
@@ -98,7 +111,9 @@ export const Anchor = Mount.makeStream("Popover.Anchor", { args: { id: Schema.St
 					node.style.setProperty("position", "fixed")
 					node.style.setProperty("inset", "auto")
 					node.style.setProperty("top", `${rect.bottom + 4}px`)
-					node.style.setProperty("left", `${rect.left}px`)
+					// the start edge in the popover's reading direction
+					if (getComputedStyle(node).direction === "rtl") node.style.setProperty("right", `${innerWidth - rect.right}px`)
+					else node.style.setProperty("left", `${rect.left}px`)
 				}
 				node.addEventListener("toggle", place)
 				return () => node.removeEventListener("toggle", place)

@@ -1,0 +1,103 @@
+import { Component } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Avatar } from "../../../../Avatar.ts"
+import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { sx } from "../../../../Sx.ts"
+import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { since } from "../../../shared/clock.ts"
+import { frame, PageBar } from "../../../shared/Frame.ts"
+import { pathOf } from "../../domain/Brain.ts"
+import { type InboxItem, nameOf } from "../../domain/Doc.ts"
+import { GetInbox } from "../../queries/GetInbox.ts"
+import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { pageHref } from "../../routes.ts"
+import { DocsLive } from "../../services/Docs.ts"
+
+// `/inbox`: what's waiting on you. Pages you own whose verification has run out or runs out within
+// two weeks come first, as reminders to check them and verify again; then the places people
+// mentioned you. Each row opens the page, at the mention's block.
+
+const styles = stylex.create({
+	body: { width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, paddingBlock: space.xl, display: "grid", gap: space.xl },
+	group: { display: "grid", gap: space.xs },
+	heading: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: 500 },
+	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
+	row: {
+		display: "grid", gridTemplateColumns: "28px minmax(0, 1fr) auto", columnGap: space.md, rowGap: space.xxs, alignItems: "center",
+		minHeight: { default: 52, "@media (pointer: coarse)": 60 }, paddingBlock: space.md, paddingInline: space.md, borderRadius: radius.md, color: color.fg, textDecoration: "none",
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+	},
+	icon: { fontSize: font.lg, textAlign: "center" },
+	title: { minWidth: 0, fontSize: font.base, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	when: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	detail: { gridColumnStart: "2", gridColumnEnd: "4", minWidth: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere",
+		display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
+	warn: { color: color.warning, fontWeight: 500 },
+})
+
+const day = (iso: string) => new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(Date.parse(iso))
+
+export const InboxPageNoDeps = Html.component({
+	name: "InboxPage",
+	props: Schema.Struct({ now: Schema.String }),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+	queries: {
+		inbox: { query: GetInbox, args: () => ({}) },
+		workspace: { query: GetWorkspace, args: () => ({}) },
+	},
+}).make({
+	init: () => ({}),
+	update: {},
+	view: (h) => {
+		const tree = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.pages : []
+		const { now } = h.props
+		const row = (item: InboxItem) => {
+			const page = tree.find((p) => p.id === item.page)
+			const title = page?.title || "Untitled"
+			const path = pathOf(tree, item.page)
+			return h.li.key(item.id).children(
+				h.a.attrs({ href: pageHref(item.page, item.block ?? null), ...sx(styles.row) }).children(
+					item.kind === "mention" && item.actor !== undefined
+						? Avatar(h, { id: item.actor, name: nameOf(item.actor), size: "sm", decorative: true })
+						: h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(page?.icon ?? "📄"),
+					h.span.attrs(sx(styles.title)).children(item.kind === "mention" ? `${nameOf(item.actor ?? "")} mentioned you in ${title}` : title),
+					h.span.attrs(sx(styles.when)).children(item.kind === "mention" ? since(item.at, now) : day(item.at)),
+					h.span.attrs(sx(styles.detail)).children(item.kind === "mention"
+						? (item.excerpt ?? "")
+						: [h.span.attrs(sx(styles.warn)).children(item.kind === "expired" ? `Verification ran out ${since(item.at, now)}.` : `Verification runs out ${since(item.at, now)}.`),
+							` Check it’s still right, then verify it again.${path === "" ? "" : ` In ${path}.`}`]),
+				),
+			)
+		}
+		return h.div.attrs(sx(frame.page)).children(
+			PageBar(h, { trail: [{ label: "Inbox" }] }),
+			h.div.attrs(sx(frame.scroll)).children(AsyncResult.match(h.queries.inbox, {
+				onInitial: () => h.div.attrs(sx(styles.body)).children(Skeleton(h, { label: "Loading inbox", shape: "rows", count: 5 })),
+				onFailure: () => Empty(h, { heading: "h2", title: "Couldn’t load your inbox", hint: "Check your connection, then reload the page." }),
+				onSuccess: ({ value: items }) => {
+					if (items.length === 0) return Empty(h, { heading: "h2", title: "Nothing waiting on you", hint: "Reminders to verify your pages, and mentions of you, show up here." })
+					const reminders = items.filter((i) => i.kind !== "mention")
+					const mentions = items.filter((i) => i.kind === "mention")
+					return h.div.attrs(sx(styles.body)).children(
+						reminders.length > 0 && h.section.attrs({ "aria-labelledby": "inbox-verify", ...sx(styles.group) }).children(
+							h.h2.attrs({ id: "inbox-verify", ...sx(styles.heading) }).children("Pages to verify"),
+							h.ul.attrs(sx(styles.list)).children(reminders.map(row)),
+						),
+						mentions.length > 0 && h.section.attrs({ "aria-labelledby": "inbox-mentions", ...sx(styles.group) }).children(
+							h.h2.attrs({ id: "inbox-mentions", ...sx(styles.heading) }).children("Mentions"),
+							h.ul.attrs(sx(styles.list)).children(mentions.map(row)),
+						),
+					)
+				},
+			})),
+		)
+	},
+})
+
+export const InboxPage = InboxPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetInbox.layer, GetWorkspace.layer).pipe(Layer.provide(DocsLive))))

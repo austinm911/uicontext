@@ -104,7 +104,7 @@ const styles = stylex.create({
 	},
 	tile: { flexDirection: "column", alignItems: "stretch", gap: space.sm, padding: 0, overflow: "hidden", maxWidth: "none" },
 	row: { borderWidth: 0, borderRadius: radius.md, paddingBlock: space.sm, maxWidth: "none", boxShadow: "none", backgroundColor: { default: "transparent", ":hover": color.hover } },
-	gone: { opacity: 0.6, backgroundColor: color.panel },
+	gone: { color: color.faint, backgroundColor: color.panel },
 	icon: {
 		display: "flex",
 		alignItems: "center",
@@ -755,7 +755,7 @@ export const ArtifactViewer = Html.component({
 							CopyButton(h, { key: "copy", props: { value: c.text, label: "Copy", accessibleName: `Copy ${c.filename ?? p.title}` } }),
 						),
 						h.pre
-							.attrs({ tabindex: "0", "aria-label": c.filename ?? p.title, ...sx(styles.code) })
+							.attrs({ dir: "ltr", tabindex: "0", role: "region", "aria-label": c.filename ?? p.title, ...sx(styles.code) })
 							.children(
 								h.code.attrs({ "data-language": c.language }).children(
 									...lines.map((line, i) =>

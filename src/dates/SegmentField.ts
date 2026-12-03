@@ -353,7 +353,9 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 					return $.evolve({ focused: null, buffer: "", draft: settled, base: p.value, problem: problemOf(kind, settled, p) })
 				}
 				case "PressedKey": {
-					const { segment, key } = message
+					const { segment } = message
+					// the parts always run left to right, so the arrows stay physical
+					const { key } = message
 					if (key === "ArrowLeft" || key === "ArrowRight") {
 						const next = neighbour(segment, key === "ArrowRight" ? 1 : -1)
 						return next === null ? m : $.run(focus(next))

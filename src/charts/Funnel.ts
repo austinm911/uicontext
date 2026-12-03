@@ -69,7 +69,8 @@ const styles = stylex.create({
 		minInlineSize: 2,
 		borderRadius: 4,
 		backgroundColor: series.color,
-		transformOrigin: "left center",
+		// grows from the start of the line
+		transformOrigin: { default: "left center", ":dir(rtl)": "right center" },
 		animationName: { default: grow, "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "500ms",
 		animationTimingFunction: motion.easeOut,
