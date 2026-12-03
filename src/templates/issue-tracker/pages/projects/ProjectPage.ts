@@ -7,7 +7,7 @@ import { Avatar } from "../../../../Avatar.ts"
 import { Button } from "../../../../Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { defaultView, Value } from "../../../../domain/Record.ts"
-import { formatAge } from "../../../../domain/Time.ts"
+import { ago } from "../../components/ago.ts"
 import { Textarea } from "../../../../FormControls.ts"
 import { Kbd } from "../../../../Kbd.ts"
 import { List } from "../../../../kit/List.ts"
@@ -133,7 +133,7 @@ const columns = [
 	{ key: "status", at: "start", compact: true },
 	{ key: "labels" },
 	{ key: "cycle", compact: true },
-	{ key: "estimate", compact: true },
+	{ key: "estimate" },
 	{ key: "assignee", compact: true },
 ] as const
 
@@ -227,7 +227,7 @@ export const ProjectPageNoDeps = Html.component({
 					h.div.attrs(sx(styles.cardHead)).children(
 						h.h2.attrs({ id: "project-update", ...sx(styles.cardTitle) }).children("Latest update"),
 						shownUpdate !== undefined && HealthBadge(h, shownUpdate.health),
-						shownUpdate !== undefined && h.span.children(`${personName(shownUpdate.author)} · ${model.posting === null ? `${formatAge(shownUpdate.at, now)} ago` : "Posting…"}`),
+						shownUpdate !== undefined && h.span.children(`${personName(shownUpdate.author)} · ${model.posting === null ? ago(shownUpdate.at, now) : "Posting…"}`),
 					),
 					shownUpdate === undefined
 						? h.p.attrs(sx(styles.summary)).children("No updates yet. Write the first one below.")
@@ -237,7 +237,7 @@ export const ProjectPageNoDeps = Html.component({
 							h.summary.attrs(sx(styles.cardHead)).children(`Earlier updates (${(model.posting === null ? earlier : project.updates).length})`),
 							h.ul.attrs(sx(styles.older)).children(...(model.posting === null ? earlier : project.updates.slice().reverse()).map((u) =>
 								h.li.key(u.id).attrs(sx(styles.olderItem)).children(
-									h.div.attrs(sx(styles.cardHead)).children(HealthBadge(h, u.health), h.span.children(`${personName(u.author)} · ${formatAge(u.at, now)} ago`)),
+									h.div.attrs(sx(styles.cardHead)).children(HealthBadge(h, u.health), h.span.children(`${personName(u.author)} · ${ago(u.at, now)}`)),
 									h.p.attrs(sx(styles.updateBody)).children(u.body),
 								))),
 						),

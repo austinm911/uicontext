@@ -102,7 +102,7 @@ export const labelOptions: ReadonlyArray<PropertyOption> = [
 
 /** Points, on the usual doubling scale. */
 export const estimateOptions: ReadonlyArray<PropertyOption> = [1, 2, 3, 5, 8].map((n) => ({
-	value: String(n), label: n === 1 ? "1 point" : `${n} points`, glyph: { _tag: "Text", text: "◮" },
+	value: String(n), label: String(n), glyph: { _tag: "Text", text: "◮" },
 }))
 
 export const personOptions: ReadonlyArray<PropertyOption> = people.map((p) => ({

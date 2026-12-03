@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { buttonStyle } from "../../../../Button.ts"
 import { Dialog, DialogBody, DialogHeader } from "../../../../Dialog.ts"
 import type { Item } from "../../../../domain/Record.ts"
-import { formatAge } from "../../../../domain/Time.ts"
+import { ago } from "../../components/ago.ts"
 import { Input } from "../../../../FormControls.ts"
 import { GlyphView } from "../../../../Glyph.ts"
 import { Kbd } from "../../../../Kbd.ts"
@@ -272,7 +272,7 @@ export const TriagePageNoDeps = Html.component({
 											team !== undefined && h.span.attrs({ "aria-hidden": "true", class: sx(styles.dot).class, style: `background-color:${team.color}` }),
 											h.span.attrs(sx(styles.sourceName)).children(`${String(issue.values["source"] ?? "Someone")} · ${team?.name ?? ""}`),
 										),
-										h.span.attrs({ title: new Date(created).toLocaleString("en-US"), ...sx(styles.age) }).children(`${formatAge(created, now)} ago`),
+										h.span.attrs({ title: new Date(created).toLocaleString("en-US"), ...sx(styles.age) }).children(ago(created, now)),
 									)
 							}),
 						),

@@ -1,5 +1,5 @@
 import { Command, Component, Router, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Html, HtmlSubscription } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -32,6 +32,8 @@ export const InboxPageMessage = UiSchema.TaggedEnum({
 	RequestedDone: { item: Schema.String },
 	RequestedSnooze: { item: Schema.String, until: Schema.NullOr(Schema.String) },
 	RequestedCommand: { id: Schema.String },
+	/** j or k with focus outside the list: move into it */
+	PressedMoveKey: {},
 })
 
 /** Writes to the inbox; the service doesn't refuse them, so they report nothing. */
@@ -48,6 +50,13 @@ export class ChangeNotifications extends Command.Service<ChangeNotifications>()(
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) =>
 		change._tag === "Read" ? issues.markRead(change.ids, change.read) : change._tag === "Snooze" ? issues.snooze(change.id, change.until) : issues.archive(change.id)))
 }
+
+/** Focuses the inbox's current row, unless focus is already in the list. */
+const FocusInbox = Command.make("InboxPage/FocusInbox", {}, () => Effect.sync(() => {
+	const list = document.querySelector<HTMLElement>("[data-inbox-list]")
+	if (list !== null && !list.contains(document.activeElement)) list.querySelector<HTMLElement>('[tabindex="0"]')?.focus()
+	return Component.noop
+}))
 
 const InboxPageModel = Schema.Struct({
 	/** what the person did, shown over the list until the list agrees */
@@ -94,6 +103,10 @@ export const InboxPageNoDeps = Html.component({
 	},
 }).make({
 	init: () => ({ read: {}, snoozed: {}, cleared: [] }),
+	subscriptions: () => [HtmlSubscription.shortcuts([
+		{ key: "j", message: InboxPageMessage.PressedMoveKey() },
+		{ key: "k", message: InboxPageMessage.PressedMoveKey() },
+	])],
 	update: {
 		RequestedOpen: ($, { item }) => {
 			const found = AsyncResult.getOrElse($.queries.inbox, () => []).find((n) => n.id === item)
@@ -109,6 +122,7 @@ export const InboxPageNoDeps = Html.component({
 			$.evolve({ cleared: (c) => [...c, item] }).run(ChangeNotifications.make({ change: { _tag: "Archive", id: item } })),
 		RequestedSnooze: ($, { item, until }) =>
 			$.evolve({ snoozed: (s) => ({ ...s, [item]: until }) }).run(ChangeNotifications.make({ change: { _tag: "Snooze", id: item, until } })),
+		PressedMoveKey: ($) => $.run(FocusInbox.make()),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			switch (command?._tag) {
@@ -129,7 +143,7 @@ export const InboxPageNoDeps = Html.component({
 			.map((n): InboxItem => itemOf(n, byId.get(n.issue), model))
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { trail: [{ label: "Inbox" }] }),
-			h.div.attrs(sx(styles.body)).children(Inbox(h, {
+			h.div.attrs({ "data-inbox-list": "", ...sx(styles.body) }).children(Inbox(h, {
 				key: "inbox",
 				props: {
 					label: "Inbox", agentId: "issue-tracker-inbox", items, now, snoozeChoices: snoozeChoices(now), locale: "en-US", timeZone,

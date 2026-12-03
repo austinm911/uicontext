@@ -98,7 +98,9 @@ export class DeleteView extends Command.Service<DeleteView>()("issue-tracker/Del
 const FocusIssues = Command.make("IssuesPage/FocusIssues", {}, () => Effect.sync(() => {
 	const stage = document.querySelector<HTMLElement>("[data-issues-stage]")
 	if (stage === null || stage.contains(document.activeElement)) return Component.noop
-	stage.querySelector<HTMLElement>('[tabindex="0"]')?.focus()
+	// a list's current cell (its scroller takes Tab too, but keys go to the cells), else a card or a bar
+	const target = stage.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]') ?? stage.querySelector<HTMLElement>('[tabindex="0"]')
+	target?.focus()
 	return Component.noop
 }))
 
@@ -143,7 +145,7 @@ const listColumns = [
 	{ key: "project" },
 	{ key: "milestone" },
 	{ key: "cycle", compact: true },
-	{ key: "estimate", compact: true },
+	{ key: "estimate" },
 	{ key: "team" },
 	{ key: "due" },
 	{ key: "start" },
@@ -153,7 +155,7 @@ const listColumns = [
 ] as const
 const compactHidden: ReadonlyArray<string> = ["labels", "project", "milestone", "cycle", "estimate", "due", "start", "created", "creator", "team"]
 const card = [
-	{ key: "priority", compact: true }, { key: "labels" }, { key: "project" }, { key: "estimate", compact: true }, { key: "due" }, { key: "cycle", compact: true },
+	{ key: "priority", compact: true }, { key: "labels" }, { key: "project" }, { key: "estimate" }, { key: "due" }, { key: "cycle", compact: true },
 	{ key: "assignee", at: "corner" },
 ] as const
 

@@ -2,11 +2,11 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Chart } from "../../../charts/Chart.ts"
 import { chart } from "../../../charts/chart.stylex.ts"
-import { ProgressRing } from "../../../charts/Radial.ts"
 import type { Item } from "../../../domain/Record.ts"
+import { GlyphView } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, radius, space } from "../../../tokens.stylex.ts"
-import { burnUp, type Cycle, cycleState, cycleTotals, weekdaysLeft } from "../domain/Workspace.ts"
+import { addDays, burnUp, type Cycle, daysBetween, cycleState, cycleTotals, weekdaysLeft } from "../domain/Workspace.ts"
 
 // A cycle's progress, as the cycles list and the cycle page show it: how full it is against the
 // team's capacity, how much is started and completed, and the burn-up day by day, with the line a
@@ -38,8 +38,10 @@ export const cycleDates = (cycle: Cycle) => {
 /** "62% of capacity", with its ring: red past the team's capacity. */
 export const CapacityMeter = <M>(h: Html.H<M>, cycle: Cycle, issues: ReadonlyArray<Item>) => {
 	const totals = cycleTotals(cycle, issues)
+	const share = cycle.capacity === 0 ? 0 : totals.scope / cycle.capacity
 	return h.span.attrs(sx(styles.capacity)).children(
-		ProgressRing(h, { label: `${cycle.number} capacity`, value: totals.scope, max: cycle.capacity, size: 18, locale: "en-US" }),
+		// past capacity, the ring fills and turns red
+		GlyphView(h, { _tag: "Ring", color: share > 1 ? "#ef4444" : "#6366f1", progress: Math.min(1, share), label: "Capacity" }),
 		h.span.attrs(sx(styles.capacityValue)).children(percent(totals.scope, cycle.capacity)),
 		"of capacity",
 	)
@@ -53,6 +55,12 @@ export const cycleWhen = (cycle: Cycle, now: string) => {
 		return left === 1 ? "1 weekday left" : `${left} weekdays left`
 	}
 	return state === "upcoming" ? "Upcoming" : "Completed"
+}
+
+/** A steady pace from nothing on the first day to today's scope on the last, a point a day. */
+const target = (cycle: Cycle, scope: number) => {
+	const length = Math.max(1, daysBetween(cycle.start, cycle.end))
+	return Array.from({ length: length + 1 }, (_, i) => ({ x: addDays(cycle.start, i), y: Math.round(((scope * i) / length) * 10) / 10 }))
 }
 
 /** The three numbers and the burn-up chart. */
@@ -84,10 +92,10 @@ export const CycleProgress = <M>(h: Html.H<M>, options: { readonly cycle: Cycle;
 				empty: "Nothing is planned into this cycle yet.",
 				series: [
 					{ id: "scope", label: "Scope", color: "quiet", points: days.map((d) => ({ x: d.date, y: d.scope })) },
-					{ id: "started", label: "Started", color: 4, points: days.map((d) => ({ x: d.date, y: d.started + d.completed })) },
+					{ id: "started", label: "Started", color: 4, points: days.map((d) => ({ x: d.date, y: d.started })) },
 					{ id: "completed", label: "Completed", color: 7, points: days.map((d) => ({ x: d.date, y: d.completed })) },
 					// the pace that finishes today's scope on the last day
-					{ id: "target", label: "Target", color: 7, line: "dashed", points: [{ x: cycle.start, y: 0 }, { x: cycle.end, y: totals.scope }] },
+					{ id: "target", label: "Target", color: 7, line: "dashed", points: target(cycle, totals.scope) },
 				],
 			},
 			onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },

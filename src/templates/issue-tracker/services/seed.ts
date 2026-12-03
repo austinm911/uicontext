@@ -178,8 +178,11 @@ const build = (team: string, key: string, rows: ReadonlyArray<Row>, time: Sample
 			: status === "todo" ? (seed % 3 === 0 ? "c25" : "c24")
 			: status === "done" && seed % 4 === 0 ? null : "c24"
 		const created = addDays("2026-11-30", -(index * 2 + 3 + (seed % 5)))
-		const startDay = status === "started" || status === "review" || status === "done" ? addDays(C24.start, seed % 6) : null
-		const doneDay = status === "done" && cycle === "c24" ? addDays(C24.start, 1 + (seed % 7)) : status === "done" ? addDays(C24.start, -(2 + (seed % 9))) : null
+		// work in this cycle started in its first days and finished a day or few later, before today
+		const startDay = status === "started" || status === "review" || status === "done"
+			? (cycle === "c24" ? addDays(C24.start, seed % 4) : addDays(C24.start, -(6 + (seed % 9))))
+			: null
+		const doneDay = status !== "done" || startDay === null ? null : addDays(startDay, 1 + (seed % 3))
 		const estimate = status === "backlog" && seed % 2 === 0 ? null : pick(seed, ["1", "2", "3", "3", "5", "2", "8", "1"])
 		const due = project !== "" && status !== "done" && seed % 3 !== 1 ? addDays("2026-11-30", (seed % 24) - 4) : null
 		const values: Record<string, Value> = {
@@ -247,7 +250,7 @@ export const seedIssues = (time: SampleTime): ReadonlyArray<Item> => {
 		}
 	}
 	// "My issues" reads well: Maya follows a few she didn't create
-	for (const id of ["WEB-46", "PLT-47", "MOB-40"]) {
+	for (const id of ["WEB-40", "PLT-47", "MOB-40"]) {
 		const issue = byId.get(id)
 		if (issue !== undefined) issue.values["subscribers"] = ["maya"]
 	}
@@ -270,8 +273,8 @@ export const seedIssues = (time: SampleTime): ReadonlyArray<Item> => {
 export const seedCounters: Readonly<Record<string, number>> = { WEB: 69, PLT: 69, MOB: 69 }
 
 export const seedCycles = (time: SampleTime): ReadonlyArray<Cycle> => [
-	{ id: "c24", number: 24, start: time.day(C24.start), end: time.day(C24.end), capacity: 70 },
-	{ id: "c25", number: 25, start: time.day(C25.start), end: time.day(C25.end), capacity: 70 },
+	{ id: "c24", number: 24, start: time.day(C24.start), end: time.day(C24.end), capacity: 180 },
+	{ id: "c25", number: 25, start: time.day(C25.start), end: time.day(C25.end), capacity: 180 },
 ]
 
 export const seedProjects = (time: SampleTime): ReadonlyArray<Project> => [
@@ -326,11 +329,11 @@ export const seedProjects = (time: SampleTime): ReadonlyArray<Project> => [
 
 const markdown: Readonly<Record<string, string>> = {
 	"WEB-47": "The card form, the address and the review should fit on one page. Keep each step's errors next to its field.\n\n## Done when\n\n- [x] Card form keeps focus after an error\n- [ ] Order summary collapses on small screens\n- [ ] Promo codes sit below the total",
-	"WEB-46": "Clicking Pay after a field error clears the error, but the button stays disabled until a reload.\n\n> Seen on Safari and Chrome. Every retry after the first.",
+	"WEB-40": "Clicking Pay after a field error clears the error, but the button stays disabled until a reload.\n\n> Seen on Safari and Chrome. Every retry after the first.",
 	"PLT-47": "Each key gets a scope (read, write) and an optional expiry. Requests with a read key that try to write get `403` with a code that says why.",
-	"PLT-45": "Retry failed deliveries at 1, 5 and 30 minutes, then hourly for a day. Record every attempt in the delivery log.",
-	"MOB-46": "Edits made offline go into a queue on the device and replay in order once the connection is back.\n\n## Open questions\n\n- What happens to an edit on a record someone deleted?\n- How long do we keep a queue before asking?",
-	"WEB-60": "Customer reports the Export button does nothing in Safari 18. No error in the console. Works in Chrome.",
+	"PLT-44": "Retry failed deliveries at 1, 5 and 30 minutes, then hourly for a day. Record every attempt in the delivery log.",
+	"MOB-47": "Edits made offline go into a queue on the device and replay in order once the connection is back.\n\n## Open questions\n\n- What happens to an edit on a record someone deleted?\n- How long do we keep a queue before asking?",
+	"WEB-61": "Customer reports the Export button does nothing in Safari 18. No error in the console. Works in Chrome.",
 	"MOB-60": "Several customers on Android 15 say push notifications stopped after the last update. Notifications arrive on Android 14.",
 }
 
@@ -347,42 +350,42 @@ const ring = (value: string) => {
 }
 
 export const seedThreads = (time: SampleTime): Readonly<Record<string, ReadonlyArray<CommentThread>>> => ({
-	"WEB-46": [
-		{ id: "t-web46-1", comments: [
-			{ id: "c-web46-1", actor: person("leo"), at: time.instant("2026-11-29T16:20:00.000Z"), body: "The disabled state comes from the old submit handler. It never resets after the first try." },
-			{ id: "c-web46-2", actor: person("maya"), at: time.instant("2026-11-29T17:05:00.000Z"), body: "I'll move it onto the form's state. Should land with the card form fix.", mine: true },
+	"WEB-40": [
+		{ id: "t-web40-1", comments: [
+			{ id: "c-web40-1", actor: person("leo"), at: time.instant("2026-11-29T16:20:00.000Z"), body: "The disabled state comes from the old submit handler. It never resets after the first try." },
+			{ id: "c-web40-2", actor: person("maya"), at: time.instant("2026-11-29T17:05:00.000Z"), body: "I'll move it onto the form's state. Should land with the card form fix.", mine: true },
 		] },
-		{ id: "t-web46-2", comments: [
-			{ id: "c-web46-3", actor: person("priya"), at: time.instant("2026-11-30T12:58:00.000Z"), body: "@Maya Chen this blocks the beta. Can we get it in this cycle?" },
+		{ id: "t-web40-2", comments: [
+			{ id: "c-web40-3", actor: person("priya"), at: time.instant("2026-11-30T12:58:00.000Z"), body: "@Maya Chen this blocks the beta. Can we get it in this cycle?" },
 		] },
 	],
-	"PLT-45": [
-		{ id: "t-plt45-1", comments: [
-			{ id: "c-plt45-1", actor: person("noor"), at: time.instant("2026-11-30T09:40:00.000Z"), body: "Two partners send `Retry-After` as a date. The parser only reads seconds." },
+	"PLT-44": [
+		{ id: "t-plt44-1", comments: [
+			{ id: "c-plt44-1", actor: person("noor"), at: time.instant("2026-11-30T09:40:00.000Z"), body: "Two partners send `Retry-After` as a date. The parser only reads seconds." },
 		] },
 	],
 })
 
 export const seedActivity = (time: SampleTime): Readonly<Record<string, ReadonlyArray<ActivityEntry>>> => ({
-	"WEB-46": [
-		{ id: "a-web46-1", actor: person("sam"), action: "created the issue", at: time.instant("2026-11-25T10:12:00.000Z") },
-		{ id: "a-web46-2", actor: person("priya"), action: "assigned", to: { label: "Maya Chen" }, at: time.instant("2026-11-25T10:13:00.000Z") },
-		{ id: "a-web46-3", actor: person("maya"), action: "changed the status", from: ring("todo"), to: ring("started"), at: time.instant("2026-11-30T08:30:00.000Z") },
+	"WEB-40": [
+		{ id: "a-web40-1", actor: person("sam"), action: "created the issue", at: time.instant("2026-11-25T10:12:00.000Z") },
+		{ id: "a-web40-2", actor: person("priya"), action: "assigned", to: { label: "Maya Chen" }, at: time.instant("2026-11-25T10:13:00.000Z") },
+		{ id: "a-web40-3", actor: person("maya"), action: "changed the status", from: ring("todo"), to: ring("started"), at: time.instant("2026-11-30T08:30:00.000Z") },
 	],
-	"PLT-45": [
-		{ id: "a-plt45-1", actor: person("elliot"), action: "created the issue", at: time.instant("2026-11-20T15:00:00.000Z") },
-		{ id: "a-plt45-2", actor: person("noor"), action: "changed the status", from: ring("todo"), to: ring("started"), at: time.instant("2026-11-26T11:00:00.000Z") },
+	"PLT-44": [
+		{ id: "a-plt44-1", actor: person("elliot"), action: "created the issue", at: time.instant("2026-11-20T15:00:00.000Z") },
+		{ id: "a-plt44-2", actor: person("noor"), action: "changed the status", from: ring("todo"), to: ring("started"), at: time.instant("2026-11-26T11:00:00.000Z") },
 	],
 })
 
 export const seedNotifications = (time: SampleTime): ReadonlyArray<Notification> => [
-	{ id: "n1", issue: "WEB-46", kind: "mentioned", actor: "priya", text: "Priya Nair mentioned you in a comment", at: time.instant("2026-11-30T12:58:00.000Z"), read: false },
+	{ id: "n1", issue: "WEB-40", kind: "mentioned", actor: "priya", text: "Priya Nair mentioned you in a comment", at: time.instant("2026-11-30T12:58:00.000Z"), read: false },
 	{ id: "n2", issue: "WEB-43", kind: "assigned", actor: "priya", text: "Priya Nair assigned the issue to you", at: time.instant("2026-11-30T11:02:00.000Z"), read: false },
 	{ id: "n3", issue: "PLT-47", kind: "status", actor: "elliot", text: "Elliot James moved it to In Review", at: time.instant("2026-11-30T09:15:00.000Z"), read: false },
-	{ id: "n4", issue: "WEB-60", kind: "triage", actor: "leo", text: "New in Web triage, from the support inbox", at: time.instant("2026-11-30T13:12:00.000Z"), read: false },
+	{ id: "n4", issue: "WEB-61", kind: "triage", actor: "leo", text: "New in Web triage, from the support inbox", at: time.instant("2026-11-30T13:12:00.000Z"), read: false },
 	{ id: "n5", issue: "MOB-40", kind: "commented", actor: "jonas", text: "Jonas Weber commented: “Android needs a foreground service for this.”", at: time.instant("2026-11-29T15:40:00.000Z"), read: true },
 	{ id: "n6", issue: "WEB-41", kind: "due", actor: "maya", text: "Due tomorrow", at: time.instant("2026-11-29T09:00:00.000Z"), read: true },
-	{ id: "n7", issue: "PLT-45", kind: "commented", actor: "noor", text: "Noor Patel commented: “Two partners send Retry-After as a date.”", at: time.instant("2026-11-30T09:40:00.000Z"), read: false },
+	{ id: "n7", issue: "PLT-44", kind: "commented", actor: "noor", text: "Noor Patel commented: “Two partners send Retry-After as a date.”", at: time.instant("2026-11-30T09:40:00.000Z"), read: false },
 	{ id: "n8", issue: "WEB-35", kind: "assigned", actor: "sam", text: "Sam Rivera assigned the issue to you", at: time.instant("2026-11-27T14:20:00.000Z"), read: true },
 ]
 

@@ -94,8 +94,7 @@ const IssueListColumns = [
 	{ key: "priority", at: "start", compact: true },
 	{ key: "status", at: "start", compact: true },
 	{ key: "labels" },
-	{ key: "project" },
-	{ key: "estimate", compact: true },
+	{ key: "estimate" },
 	{ key: "assignee", compact: true },
 ] as const
 
