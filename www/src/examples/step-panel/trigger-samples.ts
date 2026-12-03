@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { StepConfigurator } from "../../../../src/kit/Mapper.ts"
+import { StepPanel } from "../../../../src/kit/StepPanel.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { catalog } from "../_shared/automation.ts"
 
@@ -19,7 +19,7 @@ export const TriggerSamples = Html.component({
 	update: { ChoseSample: (_$, { sample }) => sample },
 	view: (h, sample) =>
 		h.div.attrs(sx(styles.frame)).children(
-			StepConfigurator(h, {
+			StepPanel(h, {
 				key: "trigger",
 				props: {
 					id: "form",
@@ -63,6 +63,7 @@ export const TriggerSamples = Html.component({
 					RequestedField: () => undefined,
 					RequestedRename: () => undefined,
 					RequestedTest: () => undefined,
+					RequestedContinue: () => undefined,
 				},
 			}),
 		),

@@ -4,17 +4,17 @@ import { Story, TestHost } from "@effect/ui/testing"
 import { Effect, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import {
-	type CanvasStep,
+	type FlowStep,
 	ROOT,
-	WorkflowCanvas,
-	WorkflowCanvasEvents,
-	type WorkflowCanvasProps,
-} from "../src/kit/Canvas.ts"
+	FlowDiagram,
+	FlowDiagramEvents,
+	type FlowDiagramProps,
+} from "../src/kit/FlowDiagram.ts"
 import { agentPage, run } from "./kitHarness.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
 
-const steps: ReadonlyArray<CanvasStep> = [
+const steps: ReadonlyArray<FlowStep> = [
 	{ id: "t", kind: "trigger", number: "1", title: "New form response", app: "Forms" },
 	{ id: "a", kind: "action", number: "2", title: "Create contact", app: "CRM", status: "attention" },
 	{ id: "b", kind: "action", number: "3", title: "Send email", app: "Mail" },
@@ -29,19 +29,19 @@ const steps: ReadonlyArray<CanvasStep> = [
 		],
 	},
 ]
-const props: WorkflowCanvasProps = { id: "w", label: "Lead flow", steps, selected: "a", can: ["add", "move", "remove"] }
+const props: FlowDiagramProps = { id: "w", label: "Lead flow", steps, selected: "a", can: ["add", "move", "remove"] }
 
-describe("WorkflowCanvas", () => {
+describe("FlowDiagram", () => {
 	it("selects, adds and moves within a sequence, and keeps the trigger first", () =>
 		scoped(
 			Effect.gen(function* () {
-				const s = yield* Story.make(WorkflowCanvas, props)
-				s.send({ _tag: "ClickedStep", step: "b" }).emitted(WorkflowCanvasEvents.RequestedSelect({ step: "b" }))
-				s.send({ _tag: "ClickedAdd", path: ROOT, index: 2 }).emitted(WorkflowCanvasEvents.RequestedAdd({ path: ROOT, index: 2 }))
-				s.send({ _tag: "ClickedAdd", path: "pb", index: 0 }).emitted(WorkflowCanvasEvents.RequestedAdd({ path: "pb", index: 0 }))
+				const s = yield* Story.make(FlowDiagram, props)
+				s.send({ _tag: "ClickedStep", step: "b" }).emitted(FlowDiagramEvents.RequestedSelect({ step: "b" }))
+				s.send({ _tag: "ClickedAdd", path: ROOT, index: 2 }).emitted(FlowDiagramEvents.RequestedAdd({ path: ROOT, index: 2 }))
+				s.send({ _tag: "ClickedAdd", path: "pb", index: 0 }).emitted(FlowDiagramEvents.RequestedAdd({ path: "pb", index: 0 }))
 				s.send({ _tag: "ClickedAdd", path: ROOT, index: 0 })
 				s.send({ _tag: "MovedStep", path: ROOT, from: 2, to: 1 }).emitted(
-					WorkflowCanvasEvents.RequestedMove({ path: ROOT, from: 2, to: 1 }),
+					FlowDiagramEvents.RequestedMove({ path: ROOT, from: 2, to: 1 }),
 				)
 				s.send({ _tag: "MovedStep", path: ROOT, from: 1, to: 0 })
 			}),
@@ -50,27 +50,27 @@ describe("WorkflowCanvas", () => {
 	it("removes only after a confirmation, never the trigger, and stops adding at the limit", () =>
 		scoped(
 			Effect.gen(function* () {
-				const s = yield* Story.make(WorkflowCanvas, props)
+				const s = yield* Story.make(FlowDiagram, props)
 				s.send({ _tag: "ClickedRemove", step: "t" })
 				expect(s.model.confirming).toBeNull()
 				s.send({ _tag: "ClickedRemove", step: "x" })
 				expect(s.model.confirming).toBe("x")
-				s.send({ _tag: "ConfirmedRemove" }).emitted(WorkflowCanvasEvents.RequestedRemove({ step: "x" }))
-				const full = yield* Story.make(WorkflowCanvas, { ...props, maxSteps: 5 })
+				s.send({ _tag: "ConfirmedRemove" }).emitted(FlowDiagramEvents.RequestedRemove({ step: "x" }))
+				const full = yield* Story.make(FlowDiagram, { ...props, maxSteps: 5 })
 				full.send({ _tag: "ClickedAdd", path: ROOT, index: 2 })
-				const ro = yield* Story.make(WorkflowCanvas, {
+				const ro = yield* Story.make(FlowDiagram, {
 					...props,
 					readOnly: { notice: { tone: "neutral", text: "You're viewing the published version." }, editLabel: "Edit" },
 				})
 				ro.send({ _tag: "ClickedAdd", path: ROOT, index: 2 }).send({ _tag: "ClickedRemove", step: "a" })
-				ro.send({ _tag: "ClickedEdit" }).emitted(WorkflowCanvasEvents.RequestedEdit())
+				ro.send({ _tag: "ClickedEdit" }).emitted(FlowDiagramEvents.RequestedEdit())
 			}),
 		))
 
 	it("rechecks step permissions in the reducer and keeps each permission independent", () =>
 		scoped(
 			Effect.gen(function* () {
-				const s = yield* Story.make(WorkflowCanvas, props)
+				const s = yield* Story.make(FlowDiagram, props)
 				const restricted = {
 					...props,
 					steps: steps.map((step) =>
@@ -86,11 +86,11 @@ describe("WorkflowCanvas", () => {
 				s.send({ _tag: "MovedStep", path: ROOT, from: 1, to: 2 })
 				s.send({ _tag: "MovedStep", path: ROOT, from: 1.5, to: 2 })
 				s.send({ _tag: "MovedStep", path: ROOT, from: 2, to: 1 }).emitted(
-					WorkflowCanvasEvents.RequestedMove({ path: ROOT, from: 2, to: 1 }),
+					FlowDiagramEvents.RequestedMove({ path: ROOT, from: 2, to: 1 }),
 				)
-				s.send({ _tag: "ClickedStep", step: "b" }).emitted(WorkflowCanvasEvents.RequestedSelect({ step: "b" }))
+				s.send({ _tag: "ClickedStep", step: "b" }).emitted(FlowDiagramEvents.RequestedSelect({ step: "b" }))
 				s.send({ _tag: "ClickedRemove", step: "a" }).send({ _tag: "ConfirmedRemove" }).emitted(
-					WorkflowCanvasEvents.RequestedRemove({ step: "a" }),
+					FlowDiagramEvents.RequestedRemove({ step: "a" }),
 				)
 			}),
 		))
@@ -98,7 +98,7 @@ describe("WorkflowCanvas", () => {
 	it("renders steps as buttons with handles, paths side by side, and add buttons named by place", () =>
 		Effect.runPromise(
 			Effect.gen(function* () {
-				const { html } = yield* HtmlServer.renderToHtml(WorkflowCanvas, props)
+				const { html } = yield* HtmlServer.renderToHtml(FlowDiagram, props)
 				expect(html).toContain('aria-label="Action 2. Create contact, Needs setup"')
 				expect(html).toContain('aria-pressed="true"')
 				expect(html).toContain('aria-label="Move 3. Send email"')
@@ -120,7 +120,7 @@ const PageMessage = UiSchema.TaggedEnum({
 	Moved: { from: Schema.Number, to: Schema.Number },
 	Removed: { step: Schema.String },
 })
-const withLockedSteps = (items: ReadonlyArray<CanvasStep>, lock: "one" | "all" | undefined): ReadonlyArray<CanvasStep> =>
+const withLockedSteps = (items: ReadonlyArray<FlowStep>, lock: "one" | "all" | undefined): ReadonlyArray<FlowStep> =>
 	items.map((step) =>
 		lock === "all" || (lock === "one" && step.id === "b")
 			? {
@@ -147,7 +147,7 @@ const Page = Html.component({
 	},
 	view: (h, ids) =>
 		h.div.children(
-			WorkflowCanvas(h, {
+			FlowDiagram(h, {
 				props: {
 					...props,
 					steps: withLockedSteps(ids.flatMap((id) => steps.filter((step) => step.id === id)), h.props.locked),
@@ -168,11 +168,11 @@ const Page = Html.component({
 		),
 })
 
-describe("WorkflowCanvas's agent contract", () => {
+describe("FlowDiagram's agent contract", () => {
 	it("reads the outline, moves a step, and removes one against the named target", () =>
 		run(
 			Effect.gen(function* () {
-				const page = yield* agentPage(Page, {}, ["WorkflowCanvas.*"])
+				const page = yield* agentPage(Page, {}, ["FlowDiagram.*"])
 				const snap = yield* page.snapshot()
 				expect(snap.components[0].state.outline[1]).toBe("2 Action: Create contact (CRM) [attention] #a")
 				const bad = yield* page.act({ id: "canvas:w", action: "MovedStep", input: { path: ROOT, from: 2, to: 0 } })
@@ -193,7 +193,7 @@ describe("WorkflowCanvas's agent contract", () => {
 	it("rejects protected targets and advertises edits only when a valid step exists", () =>
 		run(
 			Effect.gen(function* () {
-				const page = yield* agentPage(Page, { locked: "one" }, ["WorkflowCanvas.*"])
+				const page = yield* agentPage(Page, { locked: "one" }, ["FlowDiagram.*"])
 				const rejectedMove = yield* page.act({ id: "canvas:w", action: "MovedStep", input: { path: ROOT, from: 2, to: 1 } })
 				expect(rejectedMove.results[0].error).toContain("can't be moved")
 				const rejectedRemove = yield* page.act({ id: "canvas:w", action: "ClickedRemove", input: { step: "b" } })
@@ -205,7 +205,7 @@ describe("WorkflowCanvas's agent contract", () => {
 				yield* TestHost.settle
 				expect(page.root.text()).toContain("t,b,a,p")
 
-				const lockedPage = yield* agentPage(Page, { locked: "all" }, ["WorkflowCanvas.*"])
+				const lockedPage = yield* agentPage(Page, { locked: "all" }, ["FlowDiagram.*"])
 				const snap = yield* lockedPage.snapshot()
 				expect(snap.components[0].actions.map((action: { name: string }) => action.name).sort()).toEqual(["ClickedAdd", "ClickedAddPath", "ClickedNextProblem", "ClickedPath", "ClickedStep"])
 			}),

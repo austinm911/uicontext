@@ -1,10 +1,10 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
-import { type CanvasPath, CanvasStep, ROOT, WorkflowCanvas } from "../../../src/kit/Canvas.ts"
+import { type FlowPath, FlowStep, ROOT, FlowDiagram } from "../../../src/kit/FlowDiagram.ts"
 import { Section } from "../Section.ts"
 
-// K-CANVAS: a workflow with a trigger, steps and two paths. The section plays the app: it applies
+// K-FLOW-DIAGRAM: a workflow with a trigger, steps and two paths. The section plays the app: it applies
 // adds, moves and removes to its own copy of the steps and numbers them.
 
 const Message = UiSchema.TaggedEnum({
@@ -15,7 +15,7 @@ const Message = UiSchema.TaggedEnum({
 	Edited: {},
 })
 
-const seed: ReadonlyArray<CanvasStep> = [
+const seed: ReadonlyArray<FlowStep> = [
 	{ id: "t", kind: "trigger", title: "New form response", app: "Forms", status: "ready" },
 	{ id: "f", kind: "filter", title: "Only continue if the email is set", app: "Filter", status: "ready" },
 	{
@@ -62,10 +62,10 @@ const seed: ReadonlyArray<CanvasStep> = [
 
 // Apply a change to one sequence, wherever it is.
 const edit = (
-	steps: ReadonlyArray<CanvasStep>,
+	steps: ReadonlyArray<FlowStep>,
 	path: string,
-	change: (steps: ReadonlyArray<CanvasStep>) => ReadonlyArray<CanvasStep>,
-): ReadonlyArray<CanvasStep> =>
+	change: (steps: ReadonlyArray<FlowStep>) => ReadonlyArray<FlowStep>,
+): ReadonlyArray<FlowStep> =>
 	path === ROOT
 		? change(steps)
 		: steps.map((s) =>
@@ -73,18 +73,18 @@ const edit = (
 					? s
 					: {
 							...s,
-							paths: s.paths.map((p): CanvasPath =>
+							paths: s.paths.map((p): FlowPath =>
 								p.id === path ? { ...p, steps: change(p.steps) } : { ...p, steps: edit(p.steps, path, change) },
 							),
 						},
 			)
-const without = (steps: ReadonlyArray<CanvasStep>, id: string): ReadonlyArray<CanvasStep> =>
+const without = (steps: ReadonlyArray<FlowStep>, id: string): ReadonlyArray<FlowStep> =>
 	steps.flatMap((s) =>
 		s.id === id
 			? []
 			: [s.paths === undefined ? s : { ...s, paths: s.paths.map((p) => ({ ...p, steps: without(p.steps, id) })) }],
 	)
-const numbered = (steps: ReadonlyArray<CanvasStep>, prefix: string): ReadonlyArray<CanvasStep> =>
+const numbered = (steps: ReadonlyArray<FlowStep>, prefix: string): ReadonlyArray<FlowStep> =>
 	steps.map((s, i) => ({
 		...s,
 		number: `${prefix}${i + 1}`,
@@ -94,10 +94,10 @@ const numbered = (steps: ReadonlyArray<CanvasStep>, prefix: string): ReadonlyArr
 		})),
 	}))
 
-export const CanvasSection = Html.component({
-	name: "CanvasSection",
+export const FlowDiagramSection = Html.component({
+	name: "FlowDiagramSection",
 	model: Schema.Struct({
-		steps: Schema.Array(CanvasStep),
+		steps: Schema.Array(FlowStep),
 		selected: Schema.String,
 		count: Schema.Number,
 		readOnly: Schema.Boolean,
@@ -109,7 +109,7 @@ export const CanvasSection = Html.component({
 		Selected: ($, { step }) => $.evolve({ selected: step }),
 		Added: ($, { path, index }) => {
 			const id = `new-${$.model.count}`
-			const step: CanvasStep = { id, kind: "action", title: "Choose an app and event", status: "attention" }
+			const step: FlowStep = { id, kind: "action", title: "Choose an app and event", status: "attention" }
 			return $.evolve({
 				steps: edit($.model.steps, path, (s) => [...s.slice(0, index), step, ...s.slice(index)]),
 				count: $.model.count + 1,
@@ -129,9 +129,9 @@ export const CanvasSection = Html.component({
 	},
 	view: (h, model) =>
 		Section(h, {
-			title: "Workflow canvas",
+			title: "Flow diagram",
 			children: [
-				WorkflowCanvas(h, {
+				FlowDiagram(h, {
 					props: {
 						id: "lead",
 						agentId: "gallery-canvas",

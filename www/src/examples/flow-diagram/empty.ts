@@ -1,6 +1,6 @@
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
-import { WorkflowCanvas } from "../../../../src/kit/Canvas.ts"
+import { FlowDiagram } from "../../../../src/kit/FlowDiagram.ts"
 
 export const EmptyWorkflow = Html.component({
 	name: "EmptyWorkflow",
@@ -10,7 +10,7 @@ export const EmptyWorkflow = Html.component({
 	init: () => ({}),
 	update: ($) => $.model,
 	view: (h) =>
-		WorkflowCanvas(h, {
+		FlowDiagram(h, {
 			props: { id: "new", agentId: "canvas:empty", label: "Untitled workflow", steps: [], can: ["add"] },
 			onEmit: {
 				RequestedAdd: () => undefined,

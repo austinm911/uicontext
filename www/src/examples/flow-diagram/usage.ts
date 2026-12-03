@@ -1,7 +1,7 @@
 import { UiSchema } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import { Schema } from "effect"
-import { type CanvasStep, WorkflowCanvas } from "../../../../src/kit/Canvas.ts"
+import { type FlowStep, FlowDiagram } from "../../../../src/kit/FlowDiagram.ts"
 
 const Message = UiSchema.TaggedEnum({
 	SelectedStep: { step: Schema.String },
@@ -10,8 +10,8 @@ const Message = UiSchema.TaggedEnum({
 	RemovedStep: { step: Schema.String },
 })
 
-export const Steps = (h: Html.H<typeof Message.Type>, steps: ReadonlyArray<CanvasStep>, selected: string | null) =>
-	WorkflowCanvas(h, {
+export const Steps = (h: Html.H<typeof Message.Type>, steps: ReadonlyArray<FlowStep>, selected: string | null) =>
+	FlowDiagram(h, {
 		props: { id: "lead-intake", label: "New lead intake", steps, selected, can: ["add", "move", "remove"] },
 		onEmit: {
 			RequestedSelect: ({ step }) => Message.SelectedStep({ step }),

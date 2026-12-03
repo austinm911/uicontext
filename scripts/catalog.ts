@@ -1,8 +1,14 @@
 // Every registry item, grouped as the docs list them. The key is the install name (`npx shadcn add
-// checkfu/uicontext/<slug>`) and never changes; the title is the public name people search for, and
+// checkfu/uicontext/<slug>`) and rarely changes (a moved name stays in `renamed`, so old installs keep working); the title is the public name people search for, and
 // the description says in one plain sentence what the item is for.
 
 type CatalogEntry = readonly [title: string, description: string, ...sources: string[]]
+
+/** Install names that moved: the old name keeps installing the same files. */
+export const renamed: Readonly<Record<string, string>> = {
+	canvas: "flow-diagram",
+	mapper: "step-panel",
+}
 
 export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEntry>>>> = {
 	App: {
@@ -196,8 +202,8 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"branch-strip": ["Branch Strip", "Where a branch merges, its size, conflicts, checks and the next step: Create PR or Merge.", "src/kit/BranchStrip.ts"],
 	},
 	Automation: {
-		canvas: ["Workflow Canvas", "Lay out an automation's trigger and steps, and connect them.", "src/kit/Canvas.ts"],
-		mapper: ["Step Configurator", "Set up a workflow step: its app, account and fields mapped from earlier steps, then test it.", "src/kit/Mapper.ts"],
+		"flow-diagram": ["Flow Diagram", "A workflow's trigger and steps as a column, with paths that branch and loops, to add, move and select steps.", "src/kit/FlowDiagram.ts"],
+		"step-panel": ["Step Panel", "Set up a workflow step in three stages, Setup › Configure › Test: its app and account, fields mapped from earlier steps, filter rules, and a test whose output later steps map from.", "src/kit/StepPanel.ts"],
 		"step-picker": ["Step Picker", "Choose what a workflow step does from a searchable catalog of apps and events.", "src/kit/StepPicker.ts"],
 		runs: ["Run History", "Every run of an automation, its status, and each step's result.", "src/kit/Runs.ts"],
 		routine: ["Routines", "Schedules and triggers that start an agent or an automation, and one routine's detail.", "src/kit/Routine.ts", "src/kit/RoutineEditor.ts"],

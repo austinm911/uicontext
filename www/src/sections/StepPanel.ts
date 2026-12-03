@@ -1,11 +1,11 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
-import { StepConfigurator } from "../../../src/kit/Mapper.ts"
+import { StepPanel } from "../../../src/kit/StepPanel.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 
-// K-MAPPER: one action step's setup. The section plays the app: it keeps the chosen app, event,
+// K-STEP-PANEL: one action step's setup. The section plays the app: it keeps the chosen app, event,
 // account and field values, and answers a test with output.
 
 const Message = UiSchema.TaggedEnum({
@@ -37,8 +37,8 @@ const data = [
 	},
 ]
 
-export const MapperSection = Html.component({
-	name: "MapperSection",
+export const StepPanelSection = Html.component({
+	name: "StepPanelSection",
 	model: Schema.Struct({
 		app: Schema.NullOr(Schema.String),
 		event: Schema.NullOr(Schema.String),
@@ -67,10 +67,10 @@ export const MapperSection = Html.component({
 	},
 	view: (h, model) =>
 		Section(h, {
-			title: "Step setup and field mapper",
+			title: "Step panel",
 			children: [
 				h.div.attrs(sx(gallery.column)).children(
-					StepConfigurator(h, {
+					StepPanel(h, {
 						props: {
 							id: "s4",
 							agentId: "gallery-mapper",
@@ -163,6 +163,7 @@ export const MapperSection = Html.component({
 							RequestedRename: () => undefined,
 							RequestedField: ({ field, value }) => Message.Field({ field, value }),
 							RequestedTest: () => Message.Test(),
+							RequestedContinue: () => undefined,
 						},
 					}),
 				),

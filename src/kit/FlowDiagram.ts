@@ -17,7 +17,7 @@ import { Tip } from "../Tip.ts"
 import { Skeleton } from "./States.ts"
 import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
 
-// K-CANVAS: a workflow as a column of steps under its trigger, with paths that branch into side-by-side
+// K-FLOW-DIAGRAM: a workflow as a column of steps under its trigger, with paths that branch into side-by-side
 // columns (stacked in a narrow pane) and loops that run their steps for each item. The layout is CSS
 // flex and the connectors are borders, so there are no absolute positions and no inline styles. Each
 // step is a real button that selects it; the up and down arrows move between steps. Each sequence of
@@ -33,19 +33,19 @@ import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
  * own words: ready, attention (needs setup before it can run) and error (its setup broke, such as an
  * expired account).
  */
-export const CanvasStepSetup = Schema.Literals(["ready", "attention", "error"])
-export type CanvasStepSetup = typeof CanvasStepSetup.Type
+export const FlowStepSetup = Schema.Literals(["ready", "attention", "error"])
+export type FlowStepSetup = typeof FlowStepSetup.Type
 
 /** A step shows either its setup or, after a test or a run, its RunStatus. */
-export const CanvasStepStatus = Schema.Literals([...CanvasStepSetup.literals, ...RunStatus.literals])
-export type CanvasStepStatus = typeof CanvasStepStatus.Type
+export const FlowStepStatus = Schema.Literals([...FlowStepSetup.literals, ...RunStatus.literals])
+export type FlowStepStatus = typeof FlowStepStatus.Type
 
 /** What can be done to one step; absent allows all. */
-export const CanvasStepAction = Schema.Literals(["move", "remove", "duplicate", "disable"])
-export type CanvasStepAction = typeof CanvasStepAction.Type
+export const FlowStepAction = Schema.Literals(["move", "remove", "duplicate", "disable"])
+export type FlowStepAction = typeof FlowStepAction.Type
 
 /** What a step is: the trigger, an app's action or search, or one of the product's own tools. */
-export const CanvasStepKind = Schema.Literals([
+export const FlowStepKind = Schema.Literals([
 	"trigger",
 	"action",
 	"search",
@@ -58,11 +58,11 @@ export const CanvasStepKind = Schema.Literals([
 	"approval",
 	"ai",
 ])
-export type CanvasStepKind = typeof CanvasStepKind.Type
+export type FlowStepKind = typeof FlowStepKind.Type
 
-export interface CanvasStep {
+export interface FlowStep {
 	readonly id: string
-	readonly kind: CanvasStepKind
+	readonly kind: FlowStepKind
 	/** "1", "3A.1"; shown before the title */
 	readonly number?: string | undefined
 	/** what it does: "New form response" */
@@ -70,64 +70,67 @@ export interface CanvasStep {
 	/** the app or service: "Forms", "CRM" */
 	readonly app?: string | undefined
 	readonly picture?: AgentPicture | undefined
-	readonly status?: CanvasStepStatus | undefined
+	readonly status?: FlowStepStatus | undefined
+	/** replaces the status's words on the badge: "Not tested" */
+	readonly statusLabel?: string | undefined
 	/** why it needs attention or failed: "Choose an account" */
 	readonly statusText?: string | undefined
 	/**
 	 * What may be done to this step: leave "move" out to keep it in place (siblings may still move
 	 * across its position), "remove" out to prevent removing it directly. Absent allows all.
 	 */
-	readonly can?: ReadonlyArray<CanvasStepAction> | undefined
+	readonly can?: ReadonlyArray<FlowStepAction> | undefined
 	/** a mark that it changed: { tone: "info", label: "Edited by the assistant" } */
 	readonly badge?: { readonly tone: Tone; readonly label: string } | undefined
 	/** turned off: runs pass over it */
 	readonly disabled?: boolean | undefined
 	/** a paths step's branches, or a loop's one body */
-	readonly paths?: ReadonlyArray<CanvasPath> | undefined
+	readonly paths?: ReadonlyArray<FlowPath> | undefined
 }
-export interface CanvasPath {
+export interface FlowPath {
 	readonly id: string
 	/** "Path A: Big company" */
 	readonly label: string
 	/** when it runs, in plain words: "Company size is more than 200" */
 	readonly condition?: string | undefined
 	/** whether its conditions are set up */
-	readonly status?: CanvasStepSetup | undefined
-	readonly steps: ReadonlyArray<CanvasStep>
+	readonly status?: FlowStepSetup | undefined
+	readonly steps: ReadonlyArray<FlowStep>
 }
 
-export const CanvasStep: Schema.Codec<CanvasStep> = Schema.Struct({
+export const FlowStep: Schema.Codec<FlowStep> = Schema.Struct({
 	id: Schema.String,
-	kind: CanvasStepKind,
+	kind: FlowStepKind,
 	number: Schema.optional(Schema.String),
 	title: Schema.String,
 	app: Schema.optional(Schema.String),
 	picture: Schema.optional(AgentPicture),
-	status: Schema.optional(CanvasStepStatus),
+	status: Schema.optional(FlowStepStatus),
+	statusLabel: Schema.optional(Schema.String),
 	statusText: Schema.optional(Schema.String),
-	can: Schema.optional(Can(CanvasStepAction.literals)),
+	can: Schema.optional(Can(FlowStepAction.literals)),
 	badge: Schema.optional(Schema.Struct({ tone: Tone, label: Schema.String })),
 	disabled: Schema.optional(Schema.Boolean),
-	paths: Schema.optional(Schema.Array(Schema.suspend((): Schema.Codec<CanvasPath> => CanvasPath))),
+	paths: Schema.optional(Schema.Array(Schema.suspend((): Schema.Codec<FlowPath> => FlowPath))),
 })
-export const CanvasPath: Schema.Codec<CanvasPath> = Schema.Struct({
+export const FlowPath: Schema.Codec<FlowPath> = Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	condition: Schema.optional(Schema.String),
-	status: Schema.optional(CanvasStepSetup),
-	steps: Schema.Array(Schema.suspend((): Schema.Codec<CanvasStep> => CanvasStep)),
+	status: Schema.optional(FlowStepSetup),
+	steps: Schema.Array(Schema.suspend((): Schema.Codec<FlowStep> => FlowStep)),
 })
 
 /** The sequence a step lives in: the main column, or a path by its id. */
 export const ROOT = "root"
 
-export const WorkflowCanvasProps = Schema.Struct({
+export const FlowDiagramProps = Schema.Struct({
 	/** the workflow's id, which names it to agents */
 	id: Schema.String,
 	/** the workflow's name, read by screen readers and agents */
 	label: Schema.String,
 	/** the trigger first, then the steps; a paths step carries its branches */
-	steps: Schema.Array(CanvasStep),
+	steps: Schema.Array(FlowStep),
 	/** `loading` shows placeholder steps while the workflow loads */
 	status: Schema.optional(Schema.Literals(["loading", "ready"])),
 	/** the id of the step or path whose setup is open */
@@ -143,21 +146,21 @@ export const WorkflowCanvasProps = Schema.Struct({
 	/** the id agents know this canvas by; `canvas:<id>` by default */
 	agentId: Schema.optional(Schema.String),
 })
-export type WorkflowCanvasProps = typeof WorkflowCanvasProps.Type
+export type FlowDiagramProps = typeof FlowDiagramProps.Type
 
 const Zoom = Schema.Literals(["50", "75", "100"])
 type Zoom = typeof Zoom.Type
 const zooms = Zoom.literals
 // `tip` is the step whose move handle shows its tooltip; `collapsed` lists the steps whose paths are folded
-const WorkflowCanvasModel = Schema.Struct({
+const FlowDiagramModel = Schema.Struct({
 	confirming: Schema.NullOr(Schema.String),
 	tip: Schema.NullOr(Schema.String),
 	zoom: Zoom,
 	collapsed: Schema.Array(Schema.String),
 })
-type WorkflowCanvasModel = typeof WorkflowCanvasModel.Type
+type FlowDiagramModel = typeof FlowDiagramModel.Type
 
-const WorkflowCanvasMessage = UiSchema.TaggedEnum({
+const FlowDiagramMessage = UiSchema.TaggedEnum({
 	ClickedStep: { step: Schema.String },
 	PressedStepKey: { step: Schema.String, key: Schema.String },
 	ClickedPath: { path: Schema.String },
@@ -177,9 +180,9 @@ const WorkflowCanvasMessage = UiSchema.TaggedEnum({
 	RequestedOpenHandleTip: { step: Schema.String },
 	RequestedCloseHandleTip: { step: Schema.String },
 })
-type WorkflowCanvasMessage = typeof WorkflowCanvasMessage.Type
+type FlowDiagramMessage = typeof FlowDiagramMessage.Type
 
-export const WorkflowCanvasEvents = UiSchema.TaggedEnum({
+export const FlowDiagramEvents = UiSchema.TaggedEnum({
 	/** a step was clicked: open its setup */
 	RequestedSelect: { step: Schema.String },
 	/** a path's label was clicked: open its conditions */
@@ -200,16 +203,16 @@ export const WorkflowCanvasEvents = UiSchema.TaggedEnum({
 	RequestedEdit: {},
 })
 
-const allSteps = (steps: ReadonlyArray<CanvasStep>): ReadonlyArray<CanvasStep> =>
+const allSteps = (steps: ReadonlyArray<FlowStep>): ReadonlyArray<FlowStep> =>
 	steps.flatMap((s) => [s, ...(s.paths ?? []).flatMap((p) => allSteps(p.steps))])
-const allPaths = (steps: ReadonlyArray<CanvasStep>): ReadonlyArray<CanvasPath> =>
+const allPaths = (steps: ReadonlyArray<FlowStep>): ReadonlyArray<FlowPath> =>
 	steps.flatMap((s) => (s.paths ?? []).flatMap((p) => [p, ...allPaths(p.steps)]))
-const sequence = (p: WorkflowCanvasProps, path: string) =>
+const sequence = (p: FlowDiagramProps, path: string) =>
 	path === ROOT ? p.steps : allPaths(p.steps).find((x) => x.id === path)?.steps
-const stepOf = (p: WorkflowCanvasProps, id: string) => allSteps(p.steps).find((s) => s.id === id)
-const pathOf = (p: WorkflowCanvasProps, id: string) => allPaths(p.steps).find((x) => x.id === id)
+const stepOf = (p: FlowDiagramProps, id: string) => allSteps(p.steps).find((s) => s.id === id)
+const pathOf = (p: FlowDiagramProps, id: string) => allPaths(p.steps).find((x) => x.id === id)
 /** The sequence a step is in, and where. */
-const placeOf = (p: WorkflowCanvasProps, id: string): { readonly path: string; readonly index: number } | undefined => {
+const placeOf = (p: FlowDiagramProps, id: string): { readonly path: string; readonly index: number } | undefined => {
 	const root = p.steps.findIndex((s) => s.id === id)
 	if (root !== -1) return { path: ROOT, index: root }
 	for (const path of allPaths(p.steps)) {
@@ -219,25 +222,25 @@ const placeOf = (p: WorkflowCanvasProps, id: string): { readonly path: string; r
 	return undefined
 }
 
-const stepAllows = (step: CanvasStep | undefined, action: CanvasStepAction) =>
+const stepAllows = (step: FlowStep | undefined, action: FlowStepAction) =>
 	step?.can === undefined || step.can.includes(action)
-const editable = (p: WorkflowCanvasProps) => p.readOnly === undefined && pendingOf(p.outcome) === null
-const full = (p: WorkflowCanvasProps) => p.maxSteps !== undefined && allSteps(p.steps).length >= p.maxSteps
-const canAdd = (p: WorkflowCanvasProps) => editable(p) && p.can.includes("add") && !full(p)
-const canMove = (p: WorkflowCanvasProps) => editable(p) && p.can.includes("move")
-const hasMoveSource = (steps: ReadonlyArray<CanvasStep>) =>
+const editable = (p: FlowDiagramProps) => p.readOnly === undefined && pendingOf(p.outcome) === null
+const full = (p: FlowDiagramProps) => p.maxSteps !== undefined && allSteps(p.steps).length >= p.maxSteps
+const canAdd = (p: FlowDiagramProps) => editable(p) && p.can.includes("add") && !full(p)
+const canMove = (p: FlowDiagramProps) => editable(p) && p.can.includes("move")
+const hasMoveSource = (steps: ReadonlyArray<FlowStep>) =>
 	steps.length > 1 && steps.some((step) => stepAllows(step, "move"))
-const allowsRemoval = (step: CanvasStep) => step.kind !== "trigger" && stepAllows(step, "remove")
-const canRemove = (p: WorkflowCanvasProps, step: CanvasStep | undefined) =>
+const allowsRemoval = (step: FlowStep) => step.kind !== "trigger" && stepAllows(step, "remove")
+const canRemove = (p: FlowDiagramProps, step: FlowStep | undefined) =>
 	step !== undefined && allowsRemoval(step) && editable(p) && p.can.includes("remove")
-const canDuplicate = (p: WorkflowCanvasProps, step: CanvasStep | undefined) =>
+const canDuplicate = (p: FlowDiagramProps, step: FlowStep | undefined) =>
 	step !== undefined && step.kind !== "trigger" && stepAllows(step, "duplicate") && canAdd(p) && p.can.includes("duplicate")
-const canDisable = (p: WorkflowCanvasProps, step: CanvasStep | undefined) =>
+const canDisable = (p: FlowDiagramProps, step: FlowStep | undefined) =>
 	step !== undefined && step.kind !== "trigger" && stepAllows(step, "disable") && editable(p) && p.can.includes("disable")
 
-const needsSetup = (s: CanvasStep) => s.disabled !== true && (s.status === "attention" || s.status === "error")
+const needsSetup = (s: FlowStep) => s.disabled !== true && (s.status === "attention" || s.status === "error")
 /** Steps and paths that need setup, in reading order. */
-const problems = (steps: ReadonlyArray<CanvasStep>): ReadonlyArray<string> =>
+const problems = (steps: ReadonlyArray<FlowStep>): ReadonlyArray<string> =>
 	steps.flatMap((s) => [
 		...(needsSetup(s) ? [s.id] : []),
 		...(s.disabled === true
@@ -245,15 +248,15 @@ const problems = (steps: ReadonlyArray<CanvasStep>): ReadonlyArray<string> =>
 			: (s.paths ?? []).flatMap((p) => [...(p.status === "attention" || p.status === "error" ? [p.id] : []), ...problems(p.steps)])),
 	])
 /** Every step a person can reach, in reading order: the steps inside folded paths are left out. */
-const visibleSteps = (steps: ReadonlyArray<CanvasStep>, collapsed: ReadonlyArray<string>): ReadonlyArray<CanvasStep> =>
+const visibleSteps = (steps: ReadonlyArray<FlowStep>, collapsed: ReadonlyArray<string>): ReadonlyArray<FlowStep> =>
 	steps.flatMap((s) => [s, ...(collapsed.includes(s.id) ? [] : (s.paths ?? []).flatMap((p) => visibleSteps(p.steps, collapsed)))])
 
 const blockedDrag: Html.DragSourceOptions = { data: {}, preventDefault: "always" }
 
-const rootOffset = (steps: ReadonlyArray<CanvasStep>) => (steps[0]?.kind === "trigger" ? 1 : 0)
+const rootOffset = (steps: ReadonlyArray<FlowStep>) => (steps[0]?.kind === "trigger" ? 1 : 0)
 
 /** Why a move can't happen, or undefined. The trigger stays first. */
-const moveProblem = (p: WorkflowCanvasProps, path: string, from: number, to: number) => {
+const moveProblem = (p: FlowDiagramProps, path: string, from: number, to: number) => {
 	const steps = sequence(p, path)
 	if (steps === undefined) return `${path} isn't a sequence here.`
 	const first = path === ROOT ? rootOffset(steps) : 0
@@ -263,14 +266,14 @@ const moveProblem = (p: WorkflowCanvasProps, path: string, from: number, to: num
 	if (steps[from] !== undefined && !stepAllows(steps[from], "move")) return "This step can't be moved."
 	return from === to ? "The step is already there." : undefined
 }
-const addProblem = (p: WorkflowCanvasProps, path: string, index: number) => {
+const addProblem = (p: FlowDiagramProps, path: string, index: number) => {
 	const steps = sequence(p, path)
 	if (steps === undefined) return `${path} isn't a sequence here.`
 	const first = path === ROOT ? rootOffset(steps) : 0
 	return index < first || index > steps.length ? `Add at a position from ${first} to ${steps.length}.` : undefined
 }
 
-const kindWords: Record<CanvasStepKind, string> = {
+const kindWords: Record<FlowStepKind, string> = {
 	trigger: "Trigger",
 	action: "Action",
 	search: "Search",
@@ -283,7 +286,7 @@ const kindWords: Record<CanvasStepKind, string> = {
 	approval: "Approval",
 	ai: "AI",
 }
-const statusTone: Record<CanvasStepStatus, Tone> = {
+const statusTone: Record<FlowStepStatus, Tone> = {
 	ready: "success",
 	attention: "warning",
 	error: "danger",
@@ -296,7 +299,7 @@ const statusTone: Record<CanvasStepStatus, Tone> = {
 	stopped: "neutral",
 	refused: "danger",
 }
-const statusWords: Record<CanvasStepStatus, string> = {
+const statusWords: Record<FlowStepStatus, string> = {
 	ready: "Ready",
 	attention: "Needs setup",
 	error: "Error",
@@ -310,7 +313,7 @@ const statusWords: Record<CanvasStepStatus, string> = {
 	refused: "Refused",
 }
 
-const outline = (steps: ReadonlyArray<CanvasStep>, depth: number): ReadonlyArray<string> =>
+const outline = (steps: ReadonlyArray<FlowStep>, depth: number): ReadonlyArray<string> =>
 	steps.flatMap((s) => [
 		`${"  ".repeat(depth)}${s.number ?? ""} ${kindWords[s.kind]}: ${s.title}${s.app === undefined ? "" : ` (${s.app})`}${s.status === undefined ? "" : ` [${s.status}]`}${s.disabled === true ? " [off]" : ""} #${s.id}`.trim(),
 		...(s.paths ?? []).flatMap((p) => [
@@ -320,11 +323,11 @@ const outline = (steps: ReadonlyArray<CanvasStep>, depth: number): ReadonlyArray
 	])
 
 /** Agents read the outline, select, add, move, copy, turn off and remove steps; removing needs a person's confirmation. */
-const WorkflowCanvasAgent = Agent.contract({
-	component: "WorkflowCanvas",
-	message: WorkflowCanvasMessage,
-	id: (props: WorkflowCanvasProps) => props.agentId ?? `canvas:${props.id}`,
-	label: (_model: WorkflowCanvasModel, props: WorkflowCanvasProps) => props.label,
+const FlowDiagramAgent = Agent.contract({
+	component: "FlowDiagram",
+	message: FlowDiagramMessage,
+	id: (props: FlowDiagramProps) => props.agentId ?? `canvas:${props.id}`,
+	label: (_model: FlowDiagramModel, props: FlowDiagramProps) => props.label,
 	snapshot: {
 		schema: Schema.Struct({
 			outline: Schema.Array(Schema.String),
@@ -334,7 +337,7 @@ const WorkflowCanvasAgent = Agent.contract({
 			readOnly: Schema.NullOr(Schema.String),
 			outcome: Schema.NullOr(Outcome),
 		}),
-		from: (_m: WorkflowCanvasModel, p: WorkflowCanvasProps) => {
+		from: (_m: FlowDiagramModel, p: FlowDiagramProps) => {
 			const lines = outline(p.steps, 0)
 			return {
 				outline: lines.slice(0, 40),
@@ -346,7 +349,7 @@ const WorkflowCanvasAgent = Agent.contract({
 			}
 		},
 	},
-	choices: (_m: WorkflowCanvasModel, p: WorkflowCanvasProps) => [
+	choices: (_m: FlowDiagramModel, p: FlowDiagramProps) => [
 		...allSteps(p.steps).map((s) => ({ value: s.id, label: `${s.number ?? ""} ${s.title}`.trim() })),
 		...allPaths(p.steps).map((x) => ({ value: x.id, label: `Path: ${x.label}` })),
 	],
@@ -412,14 +415,14 @@ const WorkflowCanvasAgent = Agent.contract({
  * A workflow with paths can be wider than a narrow pane. The board opens on the main column, the
  * trigger in the middle, rather than on the left edge of the widest branch.
  */
-const CenterBoard = Mount.make("WorkflowCanvas.CenterBoard", {}, (node: HTMLElement) =>
+const CenterBoard = Mount.make("FlowDiagram.CenterBoard", {}, (node: HTMLElement) =>
 	Effect.sync(() => {
 		const overflow = node.scrollWidth - node.clientWidth
 		if (overflow > 0) node.scrollLeft = overflow / 2
 	}).pipe(Effect.as(Component.noop)),
 )
 
-const StepRef = Html.ref("WorkflowCanvas.step", "button")
+const StepRef = Html.ref("FlowDiagram.step", "button")
 const silent = () => Component.noop
 
 const coarse = "@media (pointer: coarse)"
@@ -730,38 +733,38 @@ const zoomStyle = { "50": styles.zoom50, "75": styles.zoom75, "100": undefined }
 const zoomLabel = (z: Zoom) => `${z}%`
 
 /**
- * A workflow on a board. Put it beside the step setup (K-MAPPER) and open the selected step there.
+ * A workflow on a board. Put it beside the step setup (K-STEP-PANEL) and open the selected step there.
  *
- *   WorkflowCanvas(h, { props: { id, label: "Lead to CRM", steps, selected, can: ["add", "move", "remove", "duplicate", "disable"] },
+ *   FlowDiagram(h, { props: { id, label: "Lead to CRM", steps, selected, can: ["add", "move", "remove", "duplicate", "disable"] },
  *     onEmit: { RequestedSelect: ..., RequestedAdd: ..., RequestedMove: ..., RequestedRemove: ..., ... } })
  */
-export const WorkflowCanvas = Html.component({
-	name: "WorkflowCanvas",
-	props: WorkflowCanvasProps,
-	model: WorkflowCanvasModel,
-	message: WorkflowCanvasMessage,
-	events: WorkflowCanvasEvents,
+export const FlowDiagram = Html.component({
+	name: "FlowDiagram",
+	props: FlowDiagramProps,
+	model: FlowDiagramModel,
+	message: FlowDiagramMessage,
+	events: FlowDiagramEvents,
 	restore: (model) => ({ ...model, tip: null }),
 }).make({
 	init: () => ({ confirming: null, tip: null, zoom: "100", collapsed: [] }),
-	subscriptions: ($) => [WorkflowCanvasAgent($)],
-	update: ($, message: WorkflowCanvasMessage) => {
+	subscriptions: ($) => [FlowDiagramAgent($)],
+	update: ($, message: FlowDiagramMessage) => {
 		const p = $.props
 		const m = $.model
-		const duplicate = (step: string) => (canDuplicate(p, stepOf(p, step)) ? $.emit(WorkflowCanvasEvents.RequestedDuplicate({ step })) : m)
+		const duplicate = (step: string) => (canDuplicate(p, stepOf(p, step)) ? $.emit(FlowDiagramEvents.RequestedDuplicate({ step })) : m)
 		const disable = (step: string, disabled: boolean) =>
-			canDisable(p, stepOf(p, step)) ? $.emit(WorkflowCanvasEvents.RequestedDisable({ step, disabled })) : m
+			canDisable(p, stepOf(p, step)) ? $.emit(FlowDiagramEvents.RequestedDisable({ step, disabled })) : m
 		const nudge = (step: string, by: number) => {
 			const place = placeOf(p, step)
 			if (place === undefined) return m
 			const to = place.index + by
 			return canMove(p) && moveProblem(p, place.path, place.index, to) === undefined
-				? $.emit(WorkflowCanvasEvents.RequestedMove({ path: place.path, from: place.index, to }))
+				? $.emit(FlowDiagramEvents.RequestedMove({ path: place.path, from: place.index, to }))
 				: m
 		}
 		switch (message._tag) {
 			case "ClickedStep":
-				return stepOf(p, message.step) === undefined ? m : $.emit(WorkflowCanvasEvents.RequestedSelect({ step: message.step }))
+				return stepOf(p, message.step) === undefined ? m : $.emit(FlowDiagramEvents.RequestedSelect({ step: message.step }))
 			case "PressedStepKey": {
 				const order = visibleSteps(p.steps, m.collapsed)
 				const at = order.findIndex((s) => s.id === message.step)
@@ -771,16 +774,16 @@ export const WorkflowCanvas = Html.component({
 				return next === undefined ? m : $.run(HtmlCommand.focus(StepRef.at(next.id), silent))
 			}
 			case "ClickedPath":
-				return pathOf(p, message.path) === undefined ? m : $.emit(WorkflowCanvasEvents.RequestedSelectPath({ path: message.path }))
+				return pathOf(p, message.path) === undefined ? m : $.emit(FlowDiagramEvents.RequestedSelectPath({ path: message.path }))
 			case "ClickedAdd":
 				return canAdd(p) && addProblem(p, message.path, message.index) === undefined
-					? $.emit(WorkflowCanvasEvents.RequestedAdd({ path: message.path, index: message.index }))
+					? $.emit(FlowDiagramEvents.RequestedAdd({ path: message.path, index: message.index }))
 					: m
 			case "ClickedAddPath":
-				return canAdd(p) && stepOf(p, message.step)?.kind === "paths" ? $.emit(WorkflowCanvasEvents.RequestedAddPath({ step: message.step })) : m
+				return canAdd(p) && stepOf(p, message.step)?.kind === "paths" ? $.emit(FlowDiagramEvents.RequestedAddPath({ step: message.step })) : m
 			case "MovedStep":
 				return canMove(p) && moveProblem(p, message.path, message.from, message.to) === undefined
-					? $.emit(WorkflowCanvasEvents.RequestedMove({ path: message.path, from: message.from, to: message.to }))
+					? $.emit(FlowDiagramEvents.RequestedMove({ path: message.path, from: message.from, to: message.to }))
 					: m
 			case "PickedStepMenu":
 				switch (message.value) {
@@ -808,13 +811,13 @@ export const WorkflowCanvas = Html.component({
 			case "ConfirmedRemove": {
 				const step = m.confirming
 				return step !== null && canRemove(p, stepOf(p, step))
-					? $.evolve({ confirming: null }).emit(WorkflowCanvasEvents.RequestedRemove({ step }))
+					? $.evolve({ confirming: null }).emit(FlowDiagramEvents.RequestedRemove({ step }))
 					: $.evolve({ confirming: null })
 			}
 			case "ClickedCancelRemove":
 				return $.evolve({ confirming: null })
 			case "ClickedEdit":
-				return p.readOnly === undefined ? m : $.emit(WorkflowCanvasEvents.RequestedEdit())
+				return p.readOnly === undefined ? m : $.emit(FlowDiagramEvents.RequestedEdit())
 			case "ClickedNextProblem": {
 				const all = problems(p.steps)
 				if (all.length === 0) return m
@@ -828,8 +831,8 @@ export const WorkflowCanvas = Html.component({
 				}
 				const step = $.evolve({ collapsed: m.collapsed.filter((id) => !inside(id)) })
 				return pathOf(p, next) !== undefined
-					? step.emit(WorkflowCanvasEvents.RequestedSelectPath({ path: next }))
-					: step.emit(WorkflowCanvasEvents.RequestedSelect({ step: next })).run(HtmlCommand.focus(StepRef.at(next), silent))
+					? step.emit(FlowDiagramEvents.RequestedSelectPath({ path: next }))
+					: step.emit(FlowDiagramEvents.RequestedSelect({ step: next })).run(HtmlCommand.focus(StepRef.at(next), silent))
 			}
 			case "ClickedZoom":
 				return $.evolve({ zoom: message.zoom })
@@ -850,11 +853,11 @@ export const WorkflowCanvas = Html.component({
 		const fullText = p.maxSteps === undefined ? undefined : `A workflow can have at most ${p.maxSteps} steps.`
 		const confirming = model.confirming === null ? undefined : stepOf(p, model.confirming)
 		const confirmationAllowed = canRemove(p, confirming)
-		const name = (s: CanvasStep) => `${s.number === undefined ? "" : `${s.number}. `}${s.title}`
+		const name = (s: FlowStep) => `${s.number === undefined ? "" : `${s.number}. `}${s.title}`
 		const total = allSteps(p.steps).length
 		const toFix = problems(p.steps)
 		const zoomAt = zooms.indexOf(model.zoom)
-		type Content = View.Content<WorkflowCanvasMessage>
+		type Content = View.Content<FlowDiagramMessage>
 
 		const addButton = (path: string, index: number, after: string, end: boolean, plain = false, off = false) =>
 			h.div.attrs(sx(styles.connector, end && styles.connectorEnd, off && styles.connectorOff)).children(
@@ -868,11 +871,11 @@ export const WorkflowCanvas = Html.component({
 							...sx(styles.add),
 						})
 						.disabled(!adding)
-						.on("click", WorkflowCanvasMessage.ClickedAdd({ path, index }))
+						.on("click", FlowDiagramMessage.ClickedAdd({ path, index }))
 						.children(h.span.attrs({ "aria-hidden": "true" }).children("+")),
 			)
 
-		const menuOf = (s: CanvasStep, place: { readonly index: number; readonly length: number; readonly first: number }): ReadonlyArray<MenuEntry> => {
+		const menuOf = (s: FlowStep, place: { readonly index: number; readonly length: number; readonly first: number }): ReadonlyArray<MenuEntry> => {
 			const entries: Array<MenuEntry> = []
 			if (p.can.includes("duplicate") && s.kind !== "trigger" && stepAllows(s, "duplicate")) {
 				entries.push({ _tag: "Item", value: "duplicate", label: "Duplicate", disabled: !canDuplicate(p, s) })
@@ -893,8 +896,8 @@ export const WorkflowCanvas = Html.component({
 			return entries
 		}
 
-		const card = (s: CanvasStep, handle: Content | false, place: { readonly index: number; readonly length: number; readonly first: number }) => {
-			const label = `${kindWords[s.kind]} ${name(s)}${s.disabled === true ? ", turned off" : `${s.status === undefined ? "" : `, ${statusWords[s.status]}`}${s.statusText === undefined ? "" : `: ${s.statusText}`}`}`
+		const card = (s: FlowStep, handle: Content | false, place: { readonly index: number; readonly length: number; readonly first: number }) => {
+			const label = `${kindWords[s.kind]} ${name(s)}${s.disabled === true ? ", turned off" : `${s.status === undefined ? "" : `, ${s.statusLabel ?? statusWords[s.status]}`}${s.statusText === undefined ? "" : `: ${s.statusText}`}`}`
 			// Descendants such as images can start a native drag even on a non-draggable row.
 			const surface = !stepAllows(s, "move") ? h.div.on("dragstart", () => undefined, blockedDrag) : h.div
 			const entries = p.readOnly === undefined ? menuOf(s, place) : []
@@ -920,12 +923,12 @@ export const WorkflowCanvas = Html.component({
 							"aria-pressed": p.selected === s.id ? "true" : "false",
 							...sx(styles.select),
 						})
-						.on("click", WorkflowCanvasMessage.ClickedStep({ step: s.id }))
+						.on("click", FlowDiagramMessage.ClickedStep({ step: s.id }))
 						.on(
 							"keydown",
 							({ key }) =>
 								key === "ArrowDown" || key === "ArrowUp" || key === "Home" || key === "End"
-									? WorkflowCanvasMessage.PressedStepKey({ step: s.id, key })
+									? FlowDiagramMessage.PressedStepKey({ step: s.id, key })
 									: undefined,
 							{ preventDefault: true },
 						)
@@ -942,7 +945,7 @@ export const WorkflowCanvas = Html.component({
 										s.disabled !== true &&
 											s.status !== undefined &&
 											s.status !== "ready" &&
-											StatusBadge(h, { tone: statusTone[s.status], label: statusWords[s.status] }),
+											StatusBadge(h, { tone: statusTone[s.status], label: s.statusLabel ?? statusWords[s.status] }),
 										s.disabled !== true && s.statusText !== undefined && h.span.attrs(sx(styles.statusText)).children(s.statusText),
 										s.badge !== undefined && StatusBadge(h, s.badge),
 									),
@@ -954,7 +957,7 @@ export const WorkflowCanvas = Html.component({
 								key: `menu-${s.id}`,
 								props: { label: `Actions for ${name(s)}`, entries, iconOnly: true, emphasis: "ghost", size: "xs", align: "end" },
 								onEmit: {
-									Picked: ({ value }) => WorkflowCanvasMessage.PickedStepMenu({ step: s.id, value }),
+									Picked: ({ value }) => FlowDiagramMessage.PickedStepMenu({ step: s.id, value }),
 									Toggled: () => undefined,
 									PickedRadio: () => undefined,
 								},
@@ -964,9 +967,9 @@ export const WorkflowCanvas = Html.component({
 		}
 
 		// One sequence: the steps after `offset` are sortable; each is followed by its connector and "+".
-		const seq = (path: string, steps: ReadonlyArray<CanvasStep>, offset: number): Content => {
+		const seq = (path: string, steps: ReadonlyArray<FlowStep>, offset: number): Content => {
 			const sortableSteps = steps.slice(offset)
-			const branches = (s: CanvasStep): Content | false => {
+			const branches = (s: FlowStep): Content | false => {
 				const paths = s.paths ?? []
 				if (paths.length === 0) return false
 				const count = allSteps(paths.flatMap((x) => x.steps)).length
@@ -974,7 +977,7 @@ export const WorkflowCanvas = Html.component({
 					return h.div.attrs(sx(styles.item)).children(
 						h.button
 							.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.folded) })
-							.on("click", WorkflowCanvasMessage.ClickedCollapse({ step: s.id, collapsed: false }))
+							.on("click", FlowDiagramMessage.ClickedCollapse({ step: s.id, collapsed: false }))
 							.children(
 								s.kind === "loop"
 									? `Show the loop’s ${count} ${count === 1 ? "step" : "steps"}`
@@ -987,7 +990,7 @@ export const WorkflowCanvas = Html.component({
 					canFold &&
 						h.button
 							.attrs({ type: "button", "aria-expanded": "true", ...sx(styles.folded) })
-							.on("click", WorkflowCanvasMessage.ClickedCollapse({ step: s.id, collapsed: true }))
+							.on("click", FlowDiagramMessage.ClickedCollapse({ step: s.id, collapsed: true }))
 							.children(s.kind === "loop" ? "Hide the loop’s steps" : "Hide paths"),
 					canFold && h.div.attrs(sx(styles.connector, styles.connectorEnd)),
 					h.div.attrs(sx(styles.branches)).children(
@@ -1019,7 +1022,7 @@ export const WorkflowCanvas = Html.component({
 														p.selected === branch.id && styles.pathLabelSelected,
 													),
 												})
-												.on("click", WorkflowCanvasMessage.ClickedPath({ path: branch.id }))
+												.on("click", FlowDiagramMessage.ClickedPath({ path: branch.id }))
 												.children(
 													h.span.children(branch.label),
 													branch.condition !== undefined && h.span.attrs(sx(styles.pathCondition)).children(branch.condition),
@@ -1036,12 +1039,12 @@ export const WorkflowCanvas = Html.component({
 								.key("add-path")
 								.attrs({ type: "button", "aria-label": `Add a path to ${name(s)}`, ...sx(styles.addPath) })
 								.disabled(!adding)
-								.on("click", WorkflowCanvasMessage.ClickedAddPath({ step: s.id }))
+								.on("click", FlowDiagramMessage.ClickedAddPath({ step: s.id }))
 								.children("+ Path"),
 					),
 				)
 			}
-			const after = (s: CanvasStep, index: number, last: boolean) =>
+			const after = (s: FlowStep, index: number, last: boolean) =>
 				addButton(path, index, name(s), last && (s.paths ?? []).length === 0, (s.paths ?? []).length > 0, s.disabled === true)
 			return h.div.attrs(sx(styles.column)).children(
 				...steps.slice(0, offset).map((s, i) =>
@@ -1054,7 +1057,7 @@ export const WorkflowCanvas = Html.component({
 					SortableList(h, {
 						key: path,
 						props: { items: sortableSteps.map((s) => s.id), disabled: !canMove(p) || !hasMoveSource(sortableSteps) },
-						onEmit: ({ from, to }) => WorkflowCanvasMessage.MovedStep({ path, from: from + offset, to: to + offset }),
+						onEmit: ({ from, to }) => FlowDiagramMessage.MovedStep({ path, from: from + offset, to: to + offset }),
 						view: (sortable) => {
 							const moving = sortable.moving
 							const announce = sortable.announcement
@@ -1083,8 +1086,8 @@ export const WorkflowCanvas = Html.component({
 															key: s.id,
 															open: model.tip === s.id && moving === undefined,
 															text: "Drag, or press to move with the arrow keys",
-															onRequestedOpen: WorkflowCanvasMessage.RequestedOpenHandleTip({ step: s.id }),
-															onRequestedClose: WorkflowCanvasMessage.RequestedCloseHandleTip({ step: s.id }),
+															onRequestedOpen: FlowDiagramMessage.RequestedOpenHandleTip({ step: s.id }),
+															onRequestedClose: FlowDiagramMessage.RequestedCloseHandleTip({ step: s.id }),
 															trigger: (tooltip) =>
 																tooltip.trigger(sortable
 																	.handle({ element: h.button, id: s.id }))
@@ -1132,7 +1135,7 @@ export const WorkflowCanvas = Html.component({
 				h.div.key("readonly").attrs(sx(styles.editBar)).children(
 					h.div.attrs(sx(styles.grow)).children(NoticeView(h, p.readOnly.notice)),
 					p.readOnly.editLabel !== undefined &&
-						Button(h, { size: "sm", tone: "primary" }).on("click", WorkflowCanvasMessage.ClickedEdit()).children(p.readOnly.editLabel),
+						Button(h, { size: "sm", tone: "primary" }).on("click", FlowDiagramMessage.ClickedEdit()).children(p.readOnly.editLabel),
 				),
 			refusalOf(p.outcome) !== null && h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
 			full(p) && p.readOnly === undefined && h.div.key("full").children(NoticeView(h, { tone: "neutral", text: fullText ?? "" })),
@@ -1144,21 +1147,21 @@ export const WorkflowCanvas = Html.component({
 							: `${total} ${total === 1 ? "step" : "steps"} · ${toFix.length} ${toFix.length === 1 ? "needs" : "need"} setup`,
 					),
 					toFix.length > 0 &&
-						Button(h, { size: "sm" }).on("click", WorkflowCanvasMessage.ClickedNextProblem()).children(toFix.length === 1 ? "Open it" : "Open next"),
+						Button(h, { size: "sm" }).on("click", FlowDiagramMessage.ClickedNextProblem()).children(toFix.length === 1 ? "Open it" : "Open next"),
 					h.div.attrs({ role: "group", "aria-label": "Zoom", ...sx(styles.zoom) }).children(
 						h.button
 							.attrs({ type: "button", "aria-label": "Zoom out", ...sx(styles.zoomButton) })
 							.disabled(zoomAt <= 0)
-							.on("click", WorkflowCanvasMessage.ClickedZoom({ zoom: zooms[Math.max(0, zoomAt - 1)]! }))
+							.on("click", FlowDiagramMessage.ClickedZoom({ zoom: zooms[Math.max(0, zoomAt - 1)]! }))
 							.children("−"),
 						h.button
 							.attrs({ type: "button", "aria-label": `Zoom ${zoomLabel(model.zoom)}, reset to 100%`, ...sx(styles.zoomButton) })
-							.on("click", WorkflowCanvasMessage.ClickedZoom({ zoom: "100" }))
+							.on("click", FlowDiagramMessage.ClickedZoom({ zoom: "100" }))
 							.children(zoomLabel(model.zoom)),
 						h.button
 							.attrs({ type: "button", "aria-label": "Zoom in", ...sx(styles.zoomButton) })
 							.disabled(zoomAt >= zooms.length - 1)
-							.on("click", WorkflowCanvasMessage.ClickedZoom({ zoom: zooms[Math.min(zooms.length - 1, zoomAt + 1)]! }))
+							.on("click", FlowDiagramMessage.ClickedZoom({ zoom: zooms[Math.min(zooms.length - 1, zoomAt + 1)]! }))
 							.children("+"),
 					),
 				),
@@ -1168,7 +1171,7 @@ export const WorkflowCanvas = Html.component({
 						? h.div.attrs(sx(styles.column)).children(
 								Button(h, { tone: "primary" })
 									.disabled(!adding)
-									.on("click", WorkflowCanvasMessage.ClickedAdd({ path: ROOT, index: 0 }))
+									.on("click", FlowDiagramMessage.ClickedAdd({ path: ROOT, index: 0 }))
 									.children("Choose a trigger"),
 							)
 						: seq(ROOT, p.steps, rootOffset(p.steps)),
@@ -1185,9 +1188,38 @@ export const WorkflowCanvas = Html.component({
 							: "Its setup is lost. Steps after it move up, and fields that use its data need new values.",
 				confirmLabel: "Delete",
 				confirmDisabled: !confirmationAllowed,
-				onCancel: WorkflowCanvasMessage.ClickedCancelRemove(),
-				onConfirm: WorkflowCanvasMessage.ConfirmedRemove(),
+				onCancel: FlowDiagramMessage.ClickedCancelRemove(),
+				onConfirm: FlowDiagramMessage.ConfirmedRemove(),
 			}),
 		)
 	},
 })
+
+// ---------------------------------------------------------------------------
+// Earlier names, kept so code written against them still builds
+// ---------------------------------------------------------------------------
+
+/** @deprecated Renamed `FlowDiagram`. */
+export const WorkflowCanvas = FlowDiagram
+/** @deprecated Renamed `FlowDiagramProps`. */
+export const WorkflowCanvasProps = FlowDiagramProps
+/** @deprecated Renamed `FlowDiagramProps`. */
+export type WorkflowCanvasProps = FlowDiagramProps
+/** @deprecated Renamed `FlowDiagramEvents`. */
+export const WorkflowCanvasEvents = FlowDiagramEvents
+/** @deprecated Renamed `FlowStep`. */
+export const CanvasStep = FlowStep
+/** @deprecated Renamed `FlowStep`. */
+export type CanvasStep = FlowStep
+/** @deprecated Renamed `FlowPath`. */
+export const CanvasPath = FlowPath
+/** @deprecated Renamed `FlowPath`. */
+export type CanvasPath = FlowPath
+/** @deprecated Renamed `FlowStepKind`. */
+export const CanvasStepKind = FlowStepKind
+/** @deprecated Renamed `FlowStepKind`. */
+export type CanvasStepKind = FlowStepKind
+/** @deprecated Renamed `FlowStepStatus`. */
+export const CanvasStepStatus = FlowStepStatus
+/** @deprecated Renamed `FlowStepStatus`. */
+export type CanvasStepStatus = FlowStepStatus

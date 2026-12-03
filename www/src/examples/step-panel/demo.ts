@@ -2,7 +2,7 @@ import { Command, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
-import { StepConfigurator } from "../../../../src/kit/Mapper.ts"
+import { StepPanel } from "../../../../src/kit/StepPanel.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { catalog, formData } from "../_shared/automation.ts"
 
@@ -45,7 +45,7 @@ export const CreateContact = Html.component({
 	},
 	view: (h, model) =>
 		h.div.attrs(sx(styles.frame)).children(
-			StepConfigurator(h, {
+			StepPanel(h, {
 				key: "contact",
 				props: {
 					id: "contact",
@@ -96,6 +96,7 @@ export const CreateContact = Html.component({
 					RequestedSample: () => undefined,
 					RequestedRename: () => undefined,
 					RequestedTest: () => Message.Tested(),
+					RequestedContinue: () => undefined,
 				},
 			}),
 		),
