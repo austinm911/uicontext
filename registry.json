@@ -22233,8 +22233,8 @@
     {
       "name": "issue-tracker",
       "type": "registry:block",
-      "title": "Issue tracker",
-      "description": "Triage issues with the keyboard in saved views, move work across a board, and discuss any issue on its own page.",
+      "title": "Task manager",
+      "description": "Track a product team's work by keyboard: an inbox, a triage queue, cycles with a burn-up, projects with health updates, and saved views as a list, board or timeline.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
         "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
@@ -22254,6 +22254,11 @@
           "path": "src/AppTheme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
         },
         {
           "path": "src/Button.ts",
@@ -22309,6 +22314,11 @@
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Progress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Progress.ts"
         },
         {
           "path": "src/SegmentedControl.ts",
@@ -22374,6 +22384,41 @@
           "path": "src/button.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/charts/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Chart.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
         },
         {
           "path": "src/domain/Actor.ts",
@@ -22476,6 +22521,11 @@
           "target": "~/src/ui/uicontext/components/kit/Filter.ts"
         },
         {
+          "path": "src/kit/Inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Inbox.ts"
+        },
+        {
           "path": "src/kit/List.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/List.ts"
@@ -22526,6 +22576,11 @@
           "target": "~/src/ui/uicontext/components/kit/States.ts"
         },
         {
+          "path": "src/kit/Timeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Timeline.ts"
+        },
+        {
           "path": "src/kit/appShell.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
@@ -22561,9 +22616,49 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/commands.ts"
         },
         {
+          "path": "src/templates/issue-tracker/components/CycleProgress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/CycleProgress.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/NewIssueDialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/NewIssueDialog.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/ProjectParts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ProjectParts.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/TrackerCommands.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/TrackerCommands.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/ago.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ago.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/scope.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/scope.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/Inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Inbox.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Issue.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Issue.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/Workspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Workspace.ts"
         },
         {
           "path": "src/templates/issue-tracker/main.ts",
@@ -22576,9 +22671,39 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/IssuesPage.ts"
         },
         {
+          "path": "src/templates/issue-tracker/pages/cycles/CyclePage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/cycles/CyclePage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/cycles/CyclesPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/cycles/CyclesPage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/inbox/InboxPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/inbox/InboxPage.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/pages/issues/IssuePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/issues/IssuePage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/projects/ProjectPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/projects/ProjectPage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/projects/ProjectsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/projects/ProjectsPage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/triage/TriagePage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/triage/TriagePage.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/GetIssue.ts",
@@ -22586,9 +22711,19 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetIssue.ts"
         },
         {
+          "path": "src/templates/issue-tracker/queries/GetWorkspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetWorkspace.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/queries/ListIssues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListIssues.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/ListNotifications.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListNotifications.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/ListViews.ts",

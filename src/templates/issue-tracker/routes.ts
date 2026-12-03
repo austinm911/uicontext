@@ -1,17 +1,48 @@
 import { Route } from "@effect/ui"
 import { Schema } from "effect"
 
-// Every screen of the issue tracker has a URL. Build links with `IssueTrackerRoute.print`, never by
+// Every screen of the task manager has a URL. Build links with `IssueTrackerRoute.print`, never by
 // hand: under a base path (an app mounted at `/tracker`) the printed URL carries it.
 export const IssueTrackerRoute = Route.union({
-	/** the first saved view */
+	/** the first saved view, across teams */
 	Issues: Route.make("/"),
 	View: Route.make("/views/:view", { params: { view: Schema.String } }),
+	/** one team's issues, in the first saved view or another */
+	Team: Route.make("/teams/:team", { params: { team: Schema.String } }),
+	TeamView: Route.make("/teams/:team/views/:view", { params: { team: Schema.String, view: Schema.String } }),
+	/** the signed-in person's issues: assigned, created, subscribed */
+	MyIssues: Route.make("/my-issues"),
+	MyView: Route.make("/my-issues/:view", { params: { view: Schema.String } }),
 	Issue: Route.make("/issues/:id", { params: { id: Schema.String } }),
+	Inbox: Route.make("/inbox"),
+	Triage: Route.make("/triage"),
+	Cycles: Route.make("/cycles"),
+	Cycle: Route.make("/cycles/:id", { params: { id: Schema.String } }),
+	Projects: Route.make("/projects"),
+	Project: Route.make("/projects/:id", { params: { id: Schema.String } }),
 	NotFound: Route.make("/*"),
 })
 export type IssueTrackerRoute = typeof IssueTrackerRoute.Type
 
-export const viewHref = (view: string, first: string | undefined) =>
-	IssueTrackerRoute.print(view === first ? IssueTrackerRoute.Issues() : IssueTrackerRoute.View({ params: { view } }))
+/** Which issues a list page shows: everyone's, one team's, or the signed-in person's. */
+export const IssueScope = Schema.Union([
+	Schema.TaggedStruct("All", {}),
+	Schema.TaggedStruct("Team", { team: Schema.String }),
+	Schema.TaggedStruct("Mine", {}),
+])
+export type IssueScope = typeof IssueScope.Type
+
+/** My issues' tabs are the saved views whose ids start with this. */
+export const MINE = "my-"
+
+/** The route of saved view `view` in `scope`: the scope's own address for its first view. */
+export const viewRoute = (scope: IssueScope, view: string, first: string | undefined): IssueTrackerRoute => {
+	switch (scope._tag) {
+		case "All": return view === first ? IssueTrackerRoute.Issues() : IssueTrackerRoute.View({ params: { view } })
+		case "Team": return view === first ? IssueTrackerRoute.Team({ params: { team: scope.team } }) : IssueTrackerRoute.TeamView({ params: { team: scope.team, view } })
+		case "Mine": return view === first ? IssueTrackerRoute.MyIssues() : IssueTrackerRoute.MyView({ params: { view } })
+	}
+}
+
+export const viewHref = (view: string, first: string | undefined, scope: IssueScope = { _tag: "All" }) => IssueTrackerRoute.print(viewRoute(scope, view, first))
 export const issueHref = (id: string) => IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id } }))
