@@ -1,259 +1,573 @@
-import type { Persona } from "../../../kit/Persona.ts"
-import type { Agent, Entry, MemoryEntry, Routine, Screen, Session, Skill } from "../domain/Agent.ts"
+import { nextRun, type Schedule } from "../../../kit/ScheduledTasks.ts"
+import type { Bot, Entry, Group, GroupSession, MemoryEntry, Report, Routine, Run, Screen, Session, Skill } from "../domain/Bot.ts"
+import { timeZone } from "../domain/Bot.ts"
 
-// The sample console the in-memory service starts from: eleven agents with their jobs, a few
-// conversations, the routines and memory of the Chief of Staff, and what each agent says when you
-// message it. Times are minutes before the moment the service starts, so the sample always reads as
-// today. Delete this file once your backend runs real agents.
+// The sample company the in-memory service starts from: Northfield Coffee, a small roaster with an
+// online shop, two cafés and wholesale accounts, and six bots that work for its founder. Each routine
+// has run for the past week and written a report; times are read from the moment the service starts,
+// so the sample always reads as this week. Delete this file once your backend runs real bots.
 
 export interface State {
-	readonly agents: ReadonlyArray<Agent>
+	readonly bots: ReadonlyArray<Bot>
 	readonly sessions: Readonly<Record<string, Session>>
-	readonly routines: Readonly<Record<string, ReadonlyArray<Routine>>>
+	readonly groups: ReadonlyArray<Group>
+	readonly groupSessions: Readonly<Record<string, GroupSession>>
+	readonly routines: ReadonlyArray<Routine>
+	readonly reports: ReadonlyArray<Report>
 	readonly memory: Readonly<Record<string, ReadonlyArray<MemoryEntry>>>
 	readonly skills: Readonly<Record<string, ReadonlyArray<Skill>>>
 }
 
-/** What an agent says and shows when it gets a message it has no special script for. */
+const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n)
+const signed = (n: number, suffix = "") => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(n)}${suffix}`
+const pct = (now: number, before: number) => Math.round(((now - before) / before) * 100)
+const dayLabel = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { timeZone, ...options }).format(new Date(iso))
+const shop = "https://shop.northfield.example"
+
+/** What a bot says and shows when it gets a message, and how it reports. */
 export interface Job {
-	readonly page: Screen["page"]
+	/** the words that make a message this bot's business */
+	readonly topics: RegExp
 	readonly url: string
+	readonly page: Screen["page"]
 	readonly doing: ReadonlyArray<string>
 	readonly answer: string
 	readonly status: string
-	/** the words that make a message this agent's business */
-	readonly topics: RegExp
+	/** what it says to a follow-up on one of its reports */
+	readonly followUp: string
 }
 
 interface Seat {
-	readonly id: string
-	readonly name: string
-	readonly persona: Persona
-	readonly status: string
-	readonly ago: number
+	readonly bot: Omit<Bot, "at" | "status" | "unread" | "state" | "activity" | "paused">
+	readonly job: Job
 	readonly unread?: boolean
-	readonly state?: Agent["state"]
-	readonly pinned?: boolean
-	readonly work: Job
+	readonly state?: Bot["state"]
 }
 
 const seats: ReadonlyArray<Seat> = [
 	{
-		id: "chief", name: "Chief of Staff", persona: { shape: "circle", color: "purple" }, ago: 4, pinned: true,
-		status: "Morning check-in done. All on track, no blockers.",
-		work: {
-			topics: /\b(?:halcyon|pilot|sso|on track|blocker|priorit|team|board|status|latest|update)/iu,
-			url: "https://crm.harborpine.example/accounts/halcyon", page: { title: "Halcyon Health · Pilot", lines: ["Stage: Pilot planning", "Open item: SSO before pilot", "Owner: Ada Okafor", "Next call: Thursday, 10:00 AM", "Contract value: $86,000"], highlight: 1 },
-			doing: ["Opening the CRM", "Reading Thursday's call notes"],
-			answer: "Halcyon's pilot plan is current. The one open item is SSO, which their IT lead owns and expects by Thursday.",
-			status: "Halcyon pilot on track. SSO due Thursday.",
+		bot: {
+			id: "juno", name: "Juno", persona: { shape: "circle", color: "purple" }, role: "Chief of staff", primary: true,
+			instructions: "You coordinate the other bots for Ada, who runs Northfield Coffee. Take any request, hand it to the bot whose job it is, and report back in one short message. Ask before anything that spends money or speaks for the company.",
+			tools: ["browse", "mail", "calendar", "docs", "sheets"], connections: ["mail", "calendar", "chat", "store"], where: ["Direct messages", "#leads"],
+		},
+		job: {
+			topics: /\b(?:plan|week|priorit|status|everyone|team|update|wrap)/iu,
+			url: "https://docs.northfield.example/weekly-plan", page: { title: "Weekly plan", lines: ["Holiday blend ships Dec 8", "Label proofs due Thursday", "Guji stock: reorder this week", "Café hours change Dec 22"], highlight: 0 },
+			doing: ["Checking in with the team", "Writing it up"],
+			answer: "Everyone's on track. Two things need you this week: Otto's Guji reorder and Pip's holiday teaser.",
+			status: "Two things need you this week.",
+			followUp: "I can split that out by bot, or hand any line to the bot who owns it. Which one?",
 		},
 	},
 	{
-		id: "inbox", name: "Inbox", persona: { shape: "drop", color: "blue" }, ago: 15, pinned: true, state: "waiting",
-		status: "Inbox at 3. Two need replies.",
-		work: {
-			topics: /\b(?:inbox|e-?mails?|mail|repl(?:y|ies)|priya|thread)/iu,
-			url: "https://mail.harborpine.example/inbox", page: { title: "Inbox · 3", lines: ["Priya Anand · Remittance for invoice 4410", "Marcus Lee · Thursday's pilot call", "Kestrel Foods · Revised PO 44710"], highlight: 0 },
-			doing: ["Opening your inbox", "Reading Priya's reply"],
-			answer: "Drafted a reply to Priya. Send it?",
-			status: "Inbox at 3. A reply to Priya is ready.",
+		bot: {
+			id: "sol", name: "Sol", persona: { shape: "blob", color: "amber" }, role: "Morning briefing", primary: false,
+			instructions: "Every morning, read yesterday's sales, the cafés' takings, wholesale orders and today's calendar. Send Ada a briefing she can read in two minutes: what changed, what needs her today, and anything at risk.",
+			tools: ["sheets", "calendar", "mail", "docs"], connections: ["store", "calendar", "mail"], where: ["Direct messages"],
+		},
+		unread: true,
+		job: {
+			topics: /\b(?:sales|revenue|orders?|yesterday|today|brief|numbers|cafés?|wholesale)/iu,
+			url: `${shop}/admin/reports/sales`, page: { title: "Sales · last 7 days", lines: ["Online $2,140 · 96 orders", "Cafés $2,310", "Wholesale $790", "Average order $22.30"], highlight: 2 },
+			doing: ["Opening the sales report", "Comparing with last week"],
+			answer: "Yesterday came to $5,240, 9% under the day before. Wholesale was the dip; online and the cafés held.",
+			status: "Yesterday $5,240. Wholesale dipped.",
+			followUp: "Wholesale dipped because Harbor Street Café skipped its Tuesday order. They confirmed it moves to Thursday, so the week should even out.",
 		},
 	},
 	{
-		id: "calendar", name: "Calendar", persona: { shape: "cloud", color: "green" }, ago: 50, pinned: true,
-		status: "Moved Thursday's 1:1. Conflict cleared.",
-		work: {
-			topics: /\b(?:calendar|meeting|1:1|free|busy|availab|thursday|friday|week)/iu,
-			url: "https://calendar.harborpine.example/week", page: { title: "This week", lines: ["Mon 10:00 · Pipeline review", "Tue 14:00 · Halcyon prep", "Thu 10:00 · Halcyon pilot call", "Thu 15:30 · 1:1 with Marcus", "Fri 16:00 · Team update"], highlight: 3 },
-			doing: ["Checking this week", "Finding a free half hour"],
-			answer: "You're free Thursday from 2:00 to 3:30 PM and Friday morning. Want me to hold one?",
-			status: "Thursday 2:00 PM is open. Holding nothing yet.",
+		bot: {
+			id: "wren", name: "Wren", persona: { shape: "drop", color: "teal" }, role: "Research", primary: false,
+			instructions: "Research what Ada asks with sources she can check. Every Wednesday, watch green coffee prices and importer offers, and flag lots that fit our espresso and filter blends.",
+			tools: ["browse", "docs", "sheets"], connections: ["mail"], where: ["Direct messages", "#sourcing"],
+		},
+		unread: true,
+		job: {
+			topics: /\b(?:research|price|competitor|market|importer|green|lots?|find out|look into|compare)/iu,
+			url: "https://market.example/coffee/arabica", page: { title: "Arabica futures", lines: ["Front month $2.84/lb", "Week −2.1%", "Brazil harvest 94% in", "Freight Santos → NY steady"], highlight: 0 },
+			doing: ["Searching", "Reading the sources", "Checking the numbers"],
+			answer: "Here's what I found. The short version is at the top; every number links to its source.",
+			status: "Research ready.",
+			followUp: "Good question. The figures come from three importer lists and one futures quote; I'd trust the importer prices more, since they're what we'd actually pay.",
 		},
 	},
 	{
-		id: "recruiting", name: "Recruiting", persona: { shape: "circle", color: "brown" }, ago: 23, unread: true,
-		status: "Shortlist of 5 ready for your review.",
-		work: {
-			topics: /\b(?:candidate|shortlist|hire|hiring|recruit|design lead|interview|portfolio)/iu,
-			url: "https://jobs.harborpine.example/design-lead", page: { title: "Design lead · 48 applicants", lines: ["Jo Tanaka · 9 yrs · Portfolio ✓", "Ólafur Darri · 7 yrs · Portfolio ✓", "Seán O'Brien · 11 yrs · Referred", "Mei Lin · 6 yrs · Portfolio ✓", "Amara Okoye · 8 yrs · Portfolio ✓"] },
-			doing: ["Opening the applicants", "Comparing portfolios"],
-			answer: "Jo and Seán are the strongest. Both can start in January. Want me to book first calls?",
-			status: "Jo and Seán lead the shortlist.",
+		bot: {
+			id: "pip", name: "Pip", persona: { shape: "cloud", color: "pink" }, role: "Social and content", primary: false,
+			instructions: "Draft one post every weekday in our voice: warm, plain, no hype. Use photos from the shared folder. Never publish without Ada's OK. On Fridays, recap what worked.",
+			tools: ["docs", "post", "browse"], connections: ["social", "chat"], where: ["Direct messages", "#marketing"],
+		},
+		state: "waiting",
+		job: {
+			topics: /\b(?:post|social|caption|content|instagram|followers|teaser|photo)/iu,
+			url: "https://social.example/northfieldcoffee/drafts", page: { title: "Drafts · @northfieldcoffee", lines: ["Holiday blend teaser · Friday", "Behind the roaster · next week", "Café hours · Dec 22"], highlight: 0 },
+			doing: ["Looking through the photo folder", "Drafting the caption"],
+			answer: "Drafted it. Want it to go out as is?",
+			status: "A post is waiting for your OK.",
+			followUp: "Saves did best on the roasting video, so I'd lean into more behind-the-scenes posts next week.",
 		},
 	},
 	{
-		id: "outreach", name: "Outreach", persona: { shape: "blob", color: "teal" }, ago: 40,
-		status: "14 drafts queued for approval.",
-		work: {
-			topics: /\b(?:outreach|sequence|drafts?|prospect|clinic|opened)/iu,
-			url: "https://crm.harborpine.example/sequences", page: { title: "Q1 clinic outreach", lines: ["14 drafts · waiting", "Opened last week: 38%", "Replies: 6", "Meetings booked: 2"], highlight: 0 },
-			doing: ["Opening the sequence", "Checking last week's replies"],
-			answer: "Six replies last week, two meetings booked. The 14 new drafts follow the same opener.",
-			status: "14 drafts queued. 2 meetings booked.",
+		bot: {
+			id: "otto", name: "Otto", persona: { shape: "square", color: "blue" }, role: "Ops", primary: false,
+			instructions: "Every evening, check green and roasted stock against the roast plan and open orders. Flag anything with under two weeks left, and draft reorders for Ada to approve. Watch for late shipments.",
+			tools: ["sheets", "order", "browse", "mail"], connections: ["inventory", "store", "mail"], where: ["Direct messages", "#roastery"],
+		},
+		state: "waiting",
+		job: {
+			topics: /\b(?:stock|inventory|reorder|order|ship|shipping|roast|beans?|guji|supplier|late)/iu,
+			url: "https://sheets.northfield.example/inventory", page: { title: "Green stock", lines: ["Ethiopia Guji · 9 days", "Colombia Huila · 26 days", "Brazil Cerrado · 41 days", "Decaf Mexico · 18 days"], highlight: 0 },
+			doing: ["Opening the inventory sheet", "Checking the roast plan"],
+			answer: "Ethiopia Guji is the only coffee under two weeks: 9 days at this pace. Everything else is fine.",
+			status: "Guji has 9 days left.",
+			followUp: "The 9 days assumes holiday orders keep their pace. If the blend sells like last year, it's closer to 6, which is why I'd order this week.",
 		},
 	},
 	{
-		id: "support", name: "Support", persona: { shape: "pill", color: "red" }, ago: 60 * 18,
-		status: "9 resolved, 1 escalated.",
-		work: {
-			topics: /\b(?:tickets?|support|escalat|customer|login|bug)/iu,
-			url: "https://help.harborpine.example/queue", page: { title: "Support queue", lines: ["#2291 · Login loop on mobile · escalated", "#2290 · Invoice copy · resolved", "#2288 · Export to CSV · resolved"], highlight: 0 },
-			doing: ["Opening the queue", "Reading the escalated ticket"],
-			answer: "The escalated ticket is a login loop on mobile. Engineering has it; I told the customer to expect a fix Wednesday.",
-			status: "1 escalated. Customer updated.",
+		bot: {
+			id: "mae", name: "Mae", persona: { shape: "pill", color: "green" }, role: "Support triage", primary: false,
+			instructions: "Twice each weekday, read new help desk tickets. Answer the simple ones with our saved replies, tag the rest, and draft replies for anything about refunds or damaged orders for Ada to approve.",
+			tools: ["tickets", "mail", "send"], connections: ["helpdesk", "mail", "store"], where: ["Direct messages", "#support"],
 		},
-	},
-	{
-		id: "receipts", name: "Receipts", persona: { shape: "triangle", color: "pink" }, ago: 60 * 24 * 6,
-		status: "13 coded, one missing a total.",
-		work: {
-			topics: /\b(?:receipts?|expenses?|statements?|card|coded)/iu,
-			url: "https://cards.harborpine.example/statements", page: { title: "Business card ••4417", lines: ["Nov 21 · Harbor Café · —", "Nov 20 · Marlow Freight · $1,240.00", "Nov 19 · Office supplies · $86.40"], highlight: 0 },
-			doing: ["Opening the card portal"],
-			answer: "Matched 13 receipts. One is missing a total: Harbor Café, November 21.",
-			status: "13 coded, one missing a total.",
-		},
-	},
-	{
-		id: "bills", name: "Vendor Bills", persona: { shape: "square", color: "amber" }, ago: 60 * 26,
-		status: "Pulled 7 invoices from vendor portals.",
-		work: {
-			topics: /\b(?:invoices?|bills?|vendor|supplier|alder|due)/iu,
-			url: "https://portal.alder-supply.example/invoices", page: { title: "Alder Supply · Invoices", lines: ["4410 · $1,920.00 · due Friday", "4416 · $1,402.50 · due Friday", "4421 · $860.00 · due Friday"] },
-			doing: ["Opening the supplier portal"],
-			answer: "Signed in. Three invoices are due Friday, $4,182.50 in all. Pay them?",
-			status: "3 invoices ready to pay. $4,182.50.",
-		},
-	},
-	{
-		id: "homes", name: "Home Search", persona: { shape: "hexagon", color: "green" }, ago: 60 * 24 * 2,
-		status: "2 new listings under budget.",
-		work: {
-			topics: /\b(?:listings?|house|home|open house|quarry|budget|yard)/iu,
-			url: "https://homes.example/search", page: { title: "Saved search · 3 bed", lines: ["14 Alder Lane · $612,000 · new", "9 Quarry Road · $589,000 · new", "201 Harbor St · $640,000"], highlight: 0 },
-			doing: ["Checking new listings"],
-			answer: "Two new listings under $620,000. 9 Quarry Road has the bigger yard and an open house Saturday.",
-			status: "Open house Saturday at 9 Quarry Road.",
-		},
-	},
-	{
-		id: "travel", name: "Travel", persona: { shape: "blob", color: "orange" }, ago: 60 * 24 * 3,
-		status: "Fares to Lisbon dropped $84.",
-		work: {
-			topics: /\b(?:flights?|fares?|lisbon|trip|travel|porto|hotel)/iu,
-			url: "https://fares.example/lisbon", page: { title: "Boston → Lisbon · Mar 12", lines: ["Nonstop 7:05 PM · $612 (was $696)", "1 stop 9:40 PM · $544", "Nonstop 10:15 PM · $701"], highlight: 0 },
-			doing: ["Checking fares"],
-			answer: "The 7:05 PM nonstop is $612, down $84. Fares usually rise again in two weeks.",
-			status: "Lisbon nonstop at $612.",
-		},
-	},
-	{
-		id: "night", name: "Night Shift", persona: { shape: "square", color: "blue" }, ago: 105,
-		status: "Digest ready for 7:00 AM.",
-		work: {
-			topics: /\b(?:digest|overnight|tomorrow|morning)/iu,
-			url: "https://notes.harborpine.example/digest", page: { title: "Morning digest", lines: ["3 decisions waiting", "Halcyon pilot call Thursday", "Payroll closes Wednesday"] },
-			doing: ["Writing the digest"],
-			answer: "Tomorrow's digest will lead with the three decisions waiting on you.",
-			status: "Tomorrow's digest is queued.",
+		state: "waiting",
+		job: {
+			topics: /\b(?:tickets?|support|customer|refund|reply|damaged|complain|help desk)/iu,
+			url: "https://help.northfield.example/queue", page: { title: "Help desk · Open", lines: ["#4127 · Bag arrived split · Dana W.", "#4125 · Change subscription day", "#4122 · Grind for moka pot"], highlight: 0 },
+			doing: ["Opening the queue", "Reading the open tickets"],
+			answer: "Three open. Two are simple and answered; one needs you, a refund for a split bag.",
+			status: "One refund needs your OK.",
+			followUp: "Most of this week's tickets were about delivery days. A line on the order page about cut-off times would probably halve them.",
 		},
 	},
 ]
 
-/** What each agent does when you message it. */
-export const work: Readonly<Record<string, Job>> = Object.fromEntries(seats.map((seat) => [seat.id, seat.work]))
+/** What each bot does when you message it. */
+export const jobs: Readonly<Record<string, Job>> = Object.fromEntries(seats.map((seat) => [seat.bot.id, seat.job]))
 
-const screenOf = (seat: Seat): Screen => ({ state: "idle", control: "agent", url: seat.work.url, page: seat.work.page })
+/** The instants a schedule fired in the week before `now`, oldest first. */
+const firedIn = (schedule: Schedule, now: number, days = 7): ReadonlyArray<string> => {
+	const out: Array<string> = []
+	let at = nextRun(schedule, new Date(now - days * 86_400_000).toISOString(), timeZone)
+	while (at !== undefined && Date.parse(at) < now) {
+		out.push(at)
+		at = nextRun(schedule, at, timeZone)
+	}
+	return out
+}
 
-/** The sample state, with every time `ago` minutes before `now` (epoch milliseconds). */
+interface RoutineSeed {
+	readonly id: string
+	readonly bot: string
+	readonly name: string
+	readonly instruction: string
+	readonly schedules: ReadonlyArray<Schedule>
+	readonly active?: boolean
+	/** the report a run writes: `n` counts back from the newest run (0) */
+	readonly report?: (n: number, at: string) => Omit<Report, "id" | "bot" | "at" | "routine" | "read">
+	/** what the bot says above the report */
+	readonly say?: (n: number) => string
+	/** runs that went wrong, by `n` */
+	readonly failed?: Readonly<Record<number, string>>
+}
+
+const revenue = [5240, 5760, 4990, 4410, 6120, 5480, 4870, 5130, 4720, 5610, 4380, 4960, 5890, 5320, 4650, 5070]
+const online = [2140, 2380, 2020, 1890, 2630, 2210, 1960, 2080, 1910, 2290, 1780, 2010, 2440, 2170, 1880, 2050]
+const cafes = [2310, 2290, 2240, 2010, 2580, 2470, 2190, 2260, 2130, 2420, 1990, 2210, 2530, 2300, 2080, 2240]
+const orders = [96, 108, 91, 84, 117, 99, 88, 93, 86, 104, 79, 90, 112, 97, 85, 92]
+const tickets = [7, 11, 6, 9, 14, 8, 10, 5, 9]
+const resolved = [6, 10, 6, 8, 12, 8, 9, 5, 8]
+const guji = [9, 10, 11, 12, 13, 14, 15]
+
+const routineSeeds: ReadonlyArray<RoutineSeed> = [
+	{
+		id: "briefing", bot: "sol", name: "Morning briefing", schedules: [{ repeat: "daily", time: "07:00" }],
+		instruction: "Read yesterday's sales, the cafés' takings and wholesale orders, and today's calendar. Send a two-minute briefing: what changed, what needs me today, anything at risk.",
+		say: (n) => (n === 0 ? "Good morning. Here's yesterday." : ["Here's yesterday.", "Your briefing.", "Yesterday, in two minutes.", "Morning. Here's the day before."][n % 4]!),
+		report: (n, at) => {
+			const day = (k: number) => dayLabel(new Date(Date.parse(at) - (k + 1) * 86_400_000).toISOString(), { weekday: "short" })
+			const total = revenue[n]!
+			const wholesale = total - online[n]! - cafes[n]!
+			const change = pct(total, revenue[n + 1]!)
+			return {
+				title: `Morning briefing, ${dayLabel(at, { weekday: "long", month: "short", day: "numeric" })}`,
+				summary: `Yesterday came to ${money(total)}, ${change >= 0 ? `up ${change}%` : `down ${-change}%`} on the day before. ${n === 0 ? "Wholesale dipped: Harbor Street Café moved its order to Thursday." : "No surprises in the orders."}`,
+				metrics: [
+					{ label: "Revenue", value: money(total), change: signed(change, "%"), tone: change >= 0 ? "good" : "bad" },
+					{ label: "Online orders", value: String(orders[n]), change: signed(orders[n]! - orders[n + 1]!), tone: orders[n]! >= orders[n + 1]! ? "good" : "bad" },
+					{ label: "Cafés", value: money(cafes[n]!) },
+					{ label: "Wholesale", value: money(wholesale) },
+				],
+				chart: { label: "Revenue, last 7 days", unit: "$", points: [6, 5, 4, 3, 2, 1, 0].map((k) => ({ label: day(k), value: revenue[Math.min(k + n, revenue.length - 1)]! })) },
+				sections: [
+					{ heading: "What changed", body: n === 0
+						? `- Online held at ${orders[n]} orders; the holiday gift box sold 14.\n- Wholesale fell to ${money(wholesale)}. Harbor Street Café skipped Tuesday and orders Thursday instead.\n- The Main Street café had its best morning since October.`
+						: `- ${orders[n]} online orders, average ${money(Math.round(online[n]! / orders[n]!))}.\n- Cafés steady at ${money(cafes[n]!)}.` },
+					{ heading: "Needs you today", body: n === 0
+						? "- Approve Otto's Guji reorder before Thursday's cut-off.\n- Pip's holiday teaser is waiting for your OK.\n- Mae has one refund to approve."
+						: "- Nothing urgent." },
+					{ heading: "On the calendar", body: n === 0 ? "- 10:00 Label proofs call with the printer\n- 2:30 Interview: weekend barista" : "- No meetings before noon." },
+				],
+				links: [
+					{ label: "Yesterday's orders", href: `${shop}/admin/orders?range=yesterday` },
+					{ label: "Sales sheet", href: "https://sheets.northfield.example/sales" },
+				],
+			}
+		},
+	},
+	{
+		id: "market", bot: "wren", name: "Green coffee watch", schedules: [{ repeat: "weekly", time: "09:00", day: 3 }],
+		instruction: "Check arabica futures and our three importers' offer lists. Flag lots under $5.50/lb that fit our espresso or filter blends, with links.",
+		say: () => "This week's green coffee watch.",
+		report: (n, at) => ({
+			title: `Green coffee watch, ${dayLabel(at, { month: "short", day: "numeric" })}`,
+			summary: n === 0
+				? "Futures eased 2% this week. Halden has a Guji natural at $4.95/lb that would cover our holiday blend."
+				: "Futures flat. Nothing new under our price line.",
+			metrics: [
+				{ label: "Arabica futures", value: n === 0 ? "$2.84/lb" : "$2.90/lb", change: n === 0 ? "−2.1%" : "+0.4%", tone: n === 0 ? "good" : "neutral" },
+				{ label: "Lots that fit", value: n === 0 ? "3" : "1" },
+			],
+			chart: { label: "Arabica futures, last 8 weeks", unit: "$", points: [3.12, 3.05, 2.98, 3.01, 2.94, 2.91, 2.90, 2.84].slice(0, 8 - n).map((value, i) => ({ label: `W${i + 1}`, value })) },
+			sections: [
+				{ heading: "Prices", body: "Front-month arabica closed at **$2.84/lb**, down 2.1% on the week as Brazil's harvest came in. Freight from Santos is steady." },
+				{ heading: "Lots worth a look", body: "1. [Ethiopia Guji natural](https://halden.example/offers/guji-g1) — Halden Imports, $4.95/lb, 20 bags\n2. [Colombia Huila washed](https://ridgeway.example/lots/huila-22) — Ridgeway Green, $5.20/lb\n3. [Peru Cajamarca](https://ridgeway.example/lots/caja-7) — Ridgeway Green, $4.60/lb, decaf available" },
+				{ heading: "What I couldn't check", body: "Marlow Green's list is behind a login. Sign in once and I'll include it." },
+			],
+			links: [
+				{ label: "Halden offer list", href: "https://halden.example/offers" },
+				{ label: "Arabica futures", href: "https://market.example/coffee/arabica" },
+			],
+		}),
+	},
+	{
+		id: "post", bot: "pip", name: "Draft today's post", schedules: [{ repeat: "weekdays", time: "10:00" }],
+		instruction: "Draft one post for today from the photo folder and the week's news. Send it to me to approve; never publish on your own.",
+		say: (n) => (n === 0 ? "Today's draft is ready." : "Posted after your OK."),
+	},
+	{
+		id: "recap", bot: "pip", name: "Content recap", schedules: [{ repeat: "weekly", time: "16:00", day: 5 }],
+		instruction: "Recap the week's posts: reach, saves, new followers, and what to do more of.",
+		say: () => "Here's how the week's posts did.",
+		report: (_n, at) => ({
+			title: `Content recap, week of ${dayLabel(new Date(Date.parse(at) - 4 * 86_400_000).toISOString(), { month: "short", day: "numeric" })}`,
+			summary: "Reach up 18%. The roasting video got the most saves; the price post did least.",
+			metrics: [
+				{ label: "Reach", value: "12,480", change: "+18%", tone: "good" },
+				{ label: "Saves", value: "342", change: "+41", tone: "good" },
+				{ label: "New followers", value: "96", change: "+12", tone: "good" },
+			],
+			chart: { label: "Reach by post", points: [{ label: "Mon", value: 1840 }, { label: "Tue", value: 4210 }, { label: "Wed", value: 2380 }, { label: "Thu", value: 1310 }, { label: "Fri", value: 2740 }] },
+			sections: [
+				{ heading: "What worked", body: "Tuesday's 30-second roasting video: 4,210 reach, 168 saves. People asked what the first crack sounds like." },
+				{ heading: "What didn't", body: "Thursday's price-change post. Plain announcements do better in stories than in the feed." },
+				{ heading: "Next week", body: "- Two more behind-the-scenes clips\n- Holiday blend teaser Friday (waiting on you)" },
+			],
+			links: [{ label: "Post insights", href: "https://social.example/northfieldcoffee/insights" }],
+		}),
+	},
+	{
+		id: "stock", bot: "otto", name: "Inventory check", schedules: [{ repeat: "daily", time: "18:00" }],
+		instruction: "Check green and roasted stock against the roast plan and open orders. Flag anything under 14 days and draft reorders. List late shipments.",
+		say: (n) => (n === 0 ? "Tonight's stock check. One coffee is running low." : "Stock check."),
+		failed: { 4: "The inventory sheet was locked for editing. I'll try again tomorrow." },
+		report: (n) => ({
+			title: "Inventory check",
+			summary: n === 0 ? `Ethiopia Guji has ${guji[n]} days left; I drafted a reorder. Two shipments are late.` : `Everything over 14 days except Guji (${guji[n]} days).`,
+			metrics: [
+				{ label: "Lowest stock", value: `Guji · ${guji[n]} days`, tone: "bad" },
+				{ label: "Orders to ship", value: n === 0 ? "38" : "31" },
+				{ label: "Late shipments", value: n === 0 ? "2" : "0", tone: n === 0 ? "bad" : "good" },
+			],
+			chart: { label: "Days of green stock left", unit: "days", points: [{ label: "Guji", value: guji[n]! }, { label: "Huila", value: 26 }, { label: "Cerrado", value: 41 }, { label: "Decaf", value: 18 }, { label: "Sumatra", value: 33 }] },
+			sections: [
+				{ heading: "Running low", body: `**Ethiopia Guji**: ${guji[n]} days at this week's pace. It's 40% of the holiday blend. Halden can deliver in 5 days if we order by Thursday.` },
+				{ heading: "Late shipments", body: n === 0 ? "- Order #10482 to Portland, 3 days late. The carrier says Friday.\n- Order #10477 to Ithaca, scanned but stuck at the hub." : "None." },
+				{ heading: "Roast plan", body: "Tomorrow: 3 batches of house espresso, 2 of Huila, 1 of decaf." },
+			],
+			links: [{ label: "Inventory sheet", href: "https://sheets.northfield.example/inventory" }, { label: "Halden Guji offer", href: "https://halden.example/offers/guji-g1" }],
+		}),
+	},
+	{
+		id: "sweep", bot: "mae", name: "Support sweep", schedules: [{ repeat: "weekdays", time: "09:00" }, { repeat: "weekdays", time: "14:00" }],
+		instruction: "Read new tickets. Answer simple ones with saved replies, tag the rest, and draft replies about refunds or damaged orders for me to approve.",
+		say: (n) => (n === 0 ? "Sweep done. One needs you." : "Sweep done."),
+		report: (n) => ({
+			title: "Support sweep",
+			summary: `${tickets[n % tickets.length]} new tickets, ${resolved[n % resolved.length]} answered. ${n === 0 ? "A refund for a split bag is waiting on you." : "Nothing waiting on you."}`,
+			metrics: [
+				{ label: "New", value: String(tickets[n % tickets.length]) },
+				{ label: "Answered", value: String(resolved[n % resolved.length]), tone: "good" },
+				n === 0 ? { label: "First reply", value: "38 min", change: "−14 min", tone: "good" } : { label: "First reply", value: "52 min" },
+			],
+			chart: { label: "Tickets per sweep", points: [6, 5, 4, 3, 2, 1, 0].map((k) => ({ label: `#${7 - k}`, value: tickets[(k + n) % tickets.length]! })) },
+			sections: [
+				{ heading: "Answered", body: "- Delivery days (3)\n- Grind for moka pot\n- Change subscription day" },
+				{ heading: "Needs you", body: n === 0 ? "Dana Whitfield's bag arrived split. I drafted a refund of $19.50 and an apology." : "Nothing." },
+			],
+			links: [{ label: "Help desk queue", href: "https://help.northfield.example/queue" }],
+		}),
+	},
+	{
+		id: "plan", bot: "juno", name: "Weekly plan", schedules: [{ repeat: "weekly", time: "08:30", day: 1 }],
+		instruction: "Ask each bot what's ahead this week, then send me the plan: what ships, what's at risk, and what needs me.",
+		say: () => "This week's plan, from everyone.",
+		report: (_n, at) => ({
+			title: `Weekly plan, ${dayLabel(at, { month: "short", day: "numeric" })}`,
+			summary: "Holiday blend ships Monday the 8th. The one risk is Guji stock; Otto has a reorder ready.",
+			metrics: [{ label: "Bots reporting", value: "5 of 5", tone: "good" }, { label: "Needs you", value: "3" }],
+			sections: [
+				{ heading: "Ships this week", body: "- Holiday blend labels (proofs Thursday)\n- Café holiday hours, posted Friday" },
+				{ heading: "At risk", body: "- **Guji stock** (Otto): 9 days. Reorder by Thursday." },
+				{ heading: "Needs you", body: "- Otto's reorder\n- Pip's teaser post\n- Mae's refund" },
+			],
+			links: [],
+		}),
+	},
+	{
+		id: "wrap", bot: "juno", name: "End-of-day wrap", schedules: [{ repeat: "weekdays", time: "17:30" }],
+		instruction: "At the end of each weekday, list what every bot finished today and anything still waiting on me.",
+		say: (n) => (n === 0 ? "Today's wrap." : "Wrap."),
+		active: false,
+	},
+]
+
+/** What a sample routine says and reports when it runs now; undefined for a routine made since. */
+export const runNow = (routine: string, at: string) => {
+	const found = routineSeeds.find((r) => r.id === routine)
+	return found === undefined ? undefined : { say: found.say?.(0) ?? "Done.", report: found.report?.(0, at) }
+}
+
+/** A report for a request a bot has no script for: what it was asked and what it did. */
+export const requestReport = (title: string, text: string, doing: ReadonlyArray<string>): Omit<Report, "id" | "bot" | "at" | "read"> => /\breviews?\b/iu.test(text) ? reviewsReport(title) : ({
+	title,
+	summary: `Finished “${title}”. Here's what I did, and what I'd do next.`,
+	metrics: [],
+	sections: [
+		{ heading: "What you asked", body: text },
+		{ heading: "What I did", body: doing.map((step) => `- ${step}`).join("\n") },
+		{ heading: "Next", body: "Reply here to change what I look at, or give me a schedule and I'll do this on my own." },
+	],
+	links: [],
+})
+
+/** A sample read of the cafés' reviews, for a bot made to watch them. */
+const reviewsReport = (title: string): Omit<Report, "id" | "bot" | "at" | "read"> => ({
+	title,
+	summary: "14 new reviews, averaging 4.6. Main Street dipped to 4.1 over slow weekend service.",
+	metrics: [
+		{ label: "New reviews", value: "14", change: "+5", tone: "good" },
+		{ label: "Average", value: "4.6", change: "−0.1", tone: "bad" },
+		{ label: "Lowest", value: "Main St · 4.1" },
+	],
+	chart: { label: "Average rating by café", points: [{ label: "Harbor", value: 4.8 }, { label: "Mill", value: 4.7 }, { label: "Station", value: 4.6 }, { label: "Main St", value: 4.1 }] },
+	sections: [
+		{ heading: "What people liked", body: "- The holiday blend, by name, in four reviews.\n- Fast mobile pickup at Harbor." },
+		{ heading: "What needs a look", body: "- Main Street: three reviews mention a 15-minute wait on Saturday morning.\n- One oat milk complaint at Station." },
+		{ heading: "Posted", body: "A summary went to #cafes." },
+	],
+	links: [{ label: "All reviews this week", href: "https://reviews.northfield.example/week" }],
+})
+
+/** Wren's answer to a research request: a short report with sources, picked by what was asked. */
+export const researchReport = (text: string): Omit<Report, "id" | "bot" | "at" | "read"> =>
+	/\b(?:price|charge|cost|competitor)/iu.test(text)
+		? {
+			title: "Prices nearby", summary: "Most roasters nearby sit between $17 and $20 for 12 oz; two charge more for single origins.",
+			metrics: [{ label: "Median", value: "$19.00" }, { label: "Roasters checked", value: "8" }],
+			chart: { label: "12 oz bag, nearby roasters", unit: "$", points: [{ label: "Pine St.", value: 16 }, { label: "Commons", value: 17.5 }, { label: "Larkin", value: 18 }, { label: "Foundry", value: 19 }, { label: "Halfway", value: 20 }, { label: "Kiln", value: 22 }] },
+			sections: [{ heading: "Short answer", body: "We're priced with the pack. Single origins have room for a dollar more." }, { heading: "Sources", body: "Each roaster's online shop, checked this morning." }],
+			links: [{ label: "Price sheet", href: "https://sheets.northfield.example/competitor-prices" }],
+		}
+		: /\b(?:importer|supplier|green|lots?)/iu.test(text)
+		? {
+			title: "Importers with holiday stock", summary: "Halden and Ridgeway both have Ethiopian naturals in stock; Halden is cheaper and faster.",
+			metrics: [{ label: "Best price", value: "$4.95/lb" }, { label: "Fastest", value: "5 days" }],
+			sections: [{ heading: "Offers", body: "1. [Halden Imports, Guji natural](https://halden.example/offers/guji-g1): $4.95/lb, 5 days\n2. [Ridgeway Green, Sidama natural](https://ridgeway.example/lots/sidama-3): $5.35/lb, 9 days" }],
+			links: [{ label: "Halden offers", href: "https://halden.example/offers" }],
+		}
+		: {
+			title: `Research: ${text.replace(/[.?!]+$/u, "").slice(0, 60)}`, summary: "Three sources agree; one is older and I left it out.",
+			metrics: [{ label: "Sources", value: "3" }],
+			sections: [{ heading: "What I found", body: "The sources agree on the main point. Each one is linked below so you can check it." }, { heading: "Sources", body: "- An industry survey from this year\n- Two trade articles from the last month" }],
+			links: [{ label: "Search results", href: `https://search.example/?q=${encodeURIComponent(text)}` }],
+		}
+
+/** The sample state, with every time read back from `now` (epoch milliseconds). */
 export const seed = (now: number): State => {
 	const at = (minutes: number) => new Date(now - minutes * 60_000).toISOString()
-	const person = (id: string, minutes: number, text: string, mentions: ReadonlyArray<string> = []): Entry => ({ _tag: "Person", id, text, at: at(minutes), mentions })
-	const reply = (id: string, minutes: number, text: string, files: Extract<Entry, { _tag: "Reply" }>["files"] = []): Entry =>
-		({ _tag: "Reply", id, text, at: at(minutes), status: "done", files })
-	const conversations: Readonly<Record<string, ReadonlyArray<Entry>>> = {
-		chief: [
-			person("c1", 60 * 15 + 9, "What's the latest on Halcyon Health?"),
-			reply("c2", 60 * 15 + 8, "From Tuesday's call notes, they need SSO and a calendar integration before they'll start a pilot."),
-			reply("c3", 60 * 15 + 8, "The pilot plan and their account notes in the CRM are up to date.", [{ id: "f1", name: "Halcyon kickoff agenda.pdf", size: 1_240_000, detail: "12 pages" }]),
-			person("c4", 60 * 15 + 2, "Good. Post an update in their shared channel, and brief me every morning at 8."),
-			reply("c5", 60 * 15, "Posted in #halcyon-shared."),
-			{ _tag: "Event", id: "c6", at: at(60 * 15), icon: "routine", text: "Created routine", subject: "Morning briefing", routine: "briefing" },
-			reply("c7", 60 * 15, "I'll brief you every day at 8:00 AM, starting tomorrow."),
-			reply("c8", 4, "Morning check-in done. All on track, no blockers.\n\nInbox has two replies for you, and Recruiting's shortlist is ready."),
+	const reports: Array<Report> = []
+	const entries: Record<string, Array<Entry>> = Object.fromEntries(seats.map((s) => [s.bot.id, [] as Array<Entry>]))
+	const routines: Array<Routine> = routineSeeds.map((seedOf): Routine => {
+		const times = seedOf.schedules.flatMap((s) => firedIn(s, now)).sort()
+		const runs: Array<Run> = times.map((when, index) => {
+			const n = times.length - 1 - index
+			const id = `${seedOf.id}-run-${index + 1}`
+			const failure = seedOf.failed?.[n]
+			if (seedOf.active === false) return { id, at: when, status: "skipped", reason: "The routine was off." }
+			if (failure !== undefined) {
+				entries[seedOf.bot]!.push({ _tag: "Reply", id: `${id}-say`, from: seedOf.bot, at: when, status: "done", text: failure })
+				return { id, at: when, status: "failed", reason: failure }
+			}
+			const report = seedOf.report?.(n, when)
+			const reportId = report === undefined ? undefined : `${seedOf.id}-${index + 1}`
+			if (report !== undefined && reportId !== undefined) reports.push({ ...report, id: reportId, bot: seedOf.bot, at: when, routine: seedOf.id, read: Date.parse(when) < now - 20 * 3_600_000 })
+			entries[seedOf.bot]!.push({
+				_tag: "Reply", id: `${id}-say`, from: seedOf.bot, at: when, status: "done", text: seedOf.say?.(n) ?? "Done.",
+				...(reportId === undefined ? {} : { report: reportId }),
+			})
+			return { id, at: when, status: "succeeded", ...(reportId === undefined ? {} : { report: reportId }) }
+		}).reverse()
+		return { id: seedOf.id, bot: seedOf.bot, name: seedOf.name, instruction: seedOf.instruction, schedules: seedOf.schedules, active: seedOf.active !== false, runs }
+	})
+
+	// a week of talking to them, besides the reports
+	const person = (id: string, minutes: number, text: string, extra: { readonly mentions?: ReadonlyArray<string>; readonly about?: string } = {}): Entry =>
+		({ _tag: "Person", id, text, at: at(minutes), mentions: extra.mentions ?? [], ...(extra.about === undefined ? {} : { about: extra.about }) })
+	const reply = (id: string, from: string, minutes: number, text: string, report?: string): Entry =>
+		({ _tag: "Reply", id, from, text, at: at(minutes), status: "done", ...(report === undefined ? {} : { report }) })
+	const event = (id: string, minutes: number, icon: Extract<Entry, { _tag: "Event" }>["icon"], text: string, subject: string, link: { readonly bot?: string; readonly routine?: string } = {}): Entry =>
+		({ _tag: "Event", id, at: at(minutes), icon, text, subject, ...link })
+
+	const cafeReport: Report = {
+		id: "cafe-prices", bot: "wren", at: at(60 * 26), read: true, title: "What cafés nearby charge for a 12 oz bag",
+		summary: "Our $19.50 sits in the middle. Two of the eight roasters nearby charge $22 or more for a single origin.",
+		metrics: [{ label: "Median", value: "$19.00" }, { label: "Ours", value: "$19.50" }, { label: "Range", value: "$16–$24" }],
+		chart: { label: "12 oz single origin, nearby roasters", unit: "$", points: [{ label: "Pine St.", value: 16 }, { label: "Commons", value: 17.5 }, { label: "Larkin", value: 18 }, { label: "Ours", value: 19.5 }, { label: "Foundry", value: 19 }, { label: "Halfway", value: 20 }, { label: "Kiln", value: 22 }, { label: "Oro", value: 24 }] },
+		sections: [
+			{ heading: "Short answer", body: "We could go to **$20.50** on single origins without leaving the pack. Blends are already priced at the median." },
+			{ heading: "How I checked", body: "Prices from each roaster's online shop this morning, 12 oz bags only, shipping left out." },
 		],
-		inbox: [
-			person("i1", 60 * 2, "Clear what you can. Draft anything that needs me."),
-			reply("i2", 16, "Archived 41. Three are left, and two need replies from you."),
+		links: [{ label: "Price sheet", href: "https://sheets.northfield.example/competitor-prices" }],
+	}
+	reports.push(cafeReport)
+
+	const pending = { _tag: "Pending" } as const
+	const extra: Readonly<Record<string, ReadonlyArray<Entry>>> = {
+		juno: [
+			person("j1", 60 * 27, "Find out what cafés near us charge for a 12 oz bag."),
+			reply("j2", "juno", 60 * 27 - 1, "That's Wren's. Handing it over."),
+			event("j3", 60 * 27 - 1, "handoff", "Handed to", "Wren", { bot: "wren" }),
+			reply("j4", "juno", 60 * 26, "Wren's done: we're in the middle at $19.50.", "cafe-prices"),
+			person("j5", 60 * 26 - 3, "Good. Keep prices as they are until January.", { about: "cafe-prices" }),
+			reply("j6", "juno", 60 * 26 - 4, "Noted. I've told Pip not to mention prices in posts until then."),
+			event("j7", 60 * 26 - 4, "memory", "Remembered", "Prices stay until January"),
+		],
+		sol: [
+			person("s1", 60 * 24 * 2 + 30, "Can you add the cafés' numbers separately?", { about: "briefing-5" }),
+			reply("s2", "sol", 60 * 24 * 2 + 29, "Yes. From tomorrow they get their own line."),
+		],
+		wren: [
+			{ _tag: "Person", id: "w1", text: "What cafés near us charge for a 12 oz bag?", at: at(60 * 27 - 1), mentions: [] },
+			event("w0", 60 * 27 - 1, "message", "Asked by", "Juno", { bot: "juno" }),
+			reply("w2", "wren", 60 * 26, "Here's the comparison. We're in the middle.", "cafe-prices"),
+		],
+		pip: [
 			{
-				_tag: "Action", id: "i3", at: at(15), title: "Reply to Priya Anand", tool: "mail.send",
+				_tag: "Action", id: "pip-teaser", from: "pip", at: at(40), title: "Publish: holiday blend teaser", tool: "social.publish", state: pending,
 				fields: [
-					{ label: "To", value: "priya.anand@alder-supply.example" },
-					{ label: "Subject", value: "Re: Remittance for invoice 4410" },
-					{ label: "Message", value: "Hi Priya, thanks for the remittance. We've matched the $1,920.00 to invoice 4410 and marked it paid. No final notice will go out.\n\nBest,\nAda", kind: "long" },
+					{ label: "Account", value: "@northfieldcoffee" },
+					{ label: "When", value: "Friday, 9:00 AM" },
+					{ label: "Caption", value: "Something warm is coming. Our holiday blend: Guji for berries, Huila for chocolate, roasted this week in small batches. Out Monday the 8th.", kind: "long" },
 				],
-				choices: [{ id: "send", label: "Send", primary: true }, { id: "discard", label: "Discard", dismiss: true }],
-				state: { _tag: "Pending" },
+				choices: [{ id: "approve", label: "Approve & schedule", primary: true }, { id: "later", label: "Not now", dismiss: true }],
 			},
 		],
-		recruiting: [
-			person("r1", 60 * 26, "Find me five strong candidates for the design lead role."),
-			reply("r2", 23, "Shortlist of 5 ready for your review. Jo Tanaka and Seán O'Brien stand out.", [{ id: "f2", name: "Design lead shortlist.pdf", size: 348_000, detail: "5 pages" }]),
+		otto: [
+			{
+				_tag: "Action", id: "otto-reorder", from: "otto", at: at(60 * 15), title: "Order 10 bags of Ethiopia Guji", tool: "supplier.order", state: pending,
+				fields: [
+					{ label: "Supplier", value: "Halden Imports" },
+					{ label: "Lot", value: "Guji natural G1 · 60 kg bags" },
+					{ label: "Quantity", value: "10 bags" },
+					{ label: "Total", value: "$6,534.00" },
+					{ label: "Arrives", value: "In 5 days" },
+				],
+				choices: [{ id: "approve", label: "Approve order", primary: true }, { id: "later", label: "Not now", dismiss: true }],
+			},
 		],
-		bills: [
-			person("b1", 60 * 27, "Pull this week's supplier invoices."),
-			reply("b2", 60 * 26, "Pulled 7 invoices from vendor portals. Three are due Friday.", [{ id: "f3", name: "Invoices due Friday.csv", size: 4_200 }]),
+		mae: [
+			{
+				_tag: "Action", id: "mae-refund", from: "mae", at: at(60 * 4), title: "Reply to Dana Whitfield", tool: "helpdesk.reply", state: pending,
+				fields: [
+					{ label: "Ticket", value: "#4127 · Bag arrived split" },
+					{ label: "Refund", value: "$19.50 to the card on file" },
+					{ label: "Reply", value: "Hi Dana, I'm sorry your bag arrived split. I've refunded the $19.50, and a fresh bag ships tomorrow at no charge. Thanks for telling us.\n\nMae, for Northfield Coffee", kind: "long" },
+				],
+				choices: [{ id: "send", label: "Refund & send", primary: true }, { id: "discard", label: "Discard", dismiss: true }],
+			},
 		],
 	}
-	const agents = seats.map((seat): Agent => ({
-		id: seat.id, name: seat.name, persona: seat.persona, status: seat.status, at: at(seat.ago),
-		unread: seat.unread === true, state: seat.state ?? "done", pinned: seat.pinned === true,
+
+	const sessions = Object.fromEntries(seats.map((seat) => {
+		const all = [...(entries[seat.bot.id] ?? []), ...(extra[seat.bot.id] ?? [])].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+		return [seat.bot.id, {
+			bot: seat.bot.id, running: false, entries: all,
+			screen: { state: "idle", control: "agent", url: seat.job.url, page: seat.job.page },
+		} satisfies Session]
 	}))
-	const sessions = Object.fromEntries(seats.map((seat) => [seat.id, {
-		agent: seat.id, running: false, screen: screenOf(seat),
-		entries: conversations[seat.id] ?? [reply(`${seat.id}-1`, seat.ago, seat.status)],
-	} satisfies Session]))
-	const run = (id: string, minutes: number) => ({ id, at: at(minutes), status: "succeeded" as const })
+	const bots = seats.map((seat): Bot => {
+		const list = sessions[seat.bot.id]!.entries
+		const last = list.at(-1)
+		const latest = [...reports].filter((r) => r.bot === seat.bot.id).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0]
+		const waiting = list.some((e) => e._tag === "Action" && e.state._tag === "Pending")
+		return {
+			...seat.bot, at: last?.at ?? at(60), unread: seat.unread === true, state: seat.state ?? "done", paused: false,
+			status: waiting ? seat.job.status : latest?.summary.split(". ")[0]?.replace(/\.?$/u, ".") ?? seat.job.status,
+		}
+	})
+
+	const launch: ReadonlyArray<Entry> = [
+		person("g1", 60 * 5, "@Juno where are we on the holiday blend?", { mentions: ["juno"] }),
+		reply("g2", "juno", 60 * 5 - 1, "On track for Monday the 8th. Two open items: label proofs and Guji stock. @Otto, can you confirm stock?"),
+		event("g3", 60 * 5 - 1, "handoff", "Handed to", "Otto", { bot: "otto" }),
+		reply("g4", "otto", 60 * 5 - 2, "9 days of Guji at this pace. The blend is 40% Guji, so I'd order 10 bags this week. The order is drafted in my messages."),
+		reply("g5", "pip", 60 * 5 - 3, "The teaser is ready for Friday. It names the origins but not the price, per Juno's note."),
+		person("g6", 60 * 4, "Thanks. @Wren is Halden's price still good?", { mentions: ["wren"] }),
+		reply("g7", "wren", 60 * 4 - 1, "Yes: $4.95/lb as of Wednesday, 20 bags left. It's the best Guji on any list I checked."),
+	]
+	const groups: ReadonlyArray<Group> = [
+		{ id: "holiday-blend", name: "Holiday blend launch", members: ["juno", "otto", "pip", "wren"], status: "Wren: Yes: $4.95/lb as of Wednesday.", at: at(60 * 4 - 1), unread: false },
+	]
+
 	return {
-		agents,
+		bots,
 		sessions,
-		routines: {
-			chief: [
-				{ id: "briefing", name: "Morning briefing", active: true, schedules: ["Every day at 8:00 AM"], runs: [run("rb2", 45), run("rb1", 60 * 24 + 45)],
-					instruction: "Check every agent's latest status, my calendar and my inbox. Send me a five-line briefing: what changed, what needs me today, and anything at risk." },
-				{ id: "sweep", name: "Inbox sweep", active: true, schedules: ["Weekdays at 6:00 PM"], runs: [run("rs1", 60 * 15)],
-					instruction: "Ask Inbox to archive what's handled and draft replies for anything waiting on me. List the drafts." },
-				{ id: "weekly", name: "Weekly team update", active: false, schedules: ["Every Friday at 4:00 PM"], runs: [],
-					instruction: "Write the weekly team update from the week's decisions and shipped work. Keep it under 200 words." },
-			],
-			night: [
-				{ id: "digest", name: "Overnight digest", active: true, schedules: ["Every day at 6:00 AM"], runs: [run("rd1", 60 * 3)],
-					instruction: "Read everything that came in overnight and write a digest for 7:00 AM: decisions first, then news." },
-			],
-		},
+		groups,
+		groupSessions: { "holiday-blend": { group: "holiday-blend", entries: launch, working: [] } },
+		routines,
+		reports,
 		memory: {
-			chief: [
-				{ id: "k1", text: "Ada prefers briefings as five short lines, newest first.", state: "remembered", savedAt: at(60 * 24 * 9), source: { label: "Chat" }, group: "How Ada works" },
-				{ id: "k2", text: "Meetings only between 10:00 AM and 4:00 PM.", state: "remembered", savedAt: at(60 * 24 * 12), source: { label: "Chat" }, group: "How Ada works" },
-				{ id: "k3", text: "Halcyon Health's IT lead is Marcus Lee.", state: "remembered", savedAt: at(60 * 15), source: { label: "Call notes" }, group: "Accounts" },
-				{ id: "k4", text: "Board decks live in the Strategy folder.", state: "proposed", savedAt: at(60 * 3), source: { label: "Chat" }, group: "Accounts" },
+			juno: [
+				{ id: "m1", text: "Prices stay as they are until January.", state: "remembered", savedAt: at(60 * 26), source: { label: "Chat" }, group: "Decisions" },
+				{ id: "m2", text: "Anything that spends over $500 waits for Ada.", state: "remembered", savedAt: at(60 * 24 * 20), source: { label: "Instructions" }, group: "How Ada works" },
+				{ id: "m3", text: "Ada reads messages at 7:15 and after 4:00; nothing urgent between.", state: "remembered", savedAt: at(60 * 24 * 12), source: { label: "Chat" }, group: "How Ada works" },
+				{ id: "m4", text: "Harbor Street Café is the biggest wholesale account.", state: "proposed", savedAt: at(60 * 3), source: { label: "Sol's briefing" }, group: "Accounts" },
 			],
+			sol: [
+				{ id: "m5", text: "Keep the briefing under 200 words; Ada reads it on her phone.", state: "remembered", savedAt: at(60 * 24 * 9), source: { label: "Chat" }, group: "How Ada works" },
+				{ id: "m6", text: "Show the cafés' takings on their own line.", state: "remembered", savedAt: at(60 * 24 * 2), source: { label: "Chat" }, group: "How Ada works" },
+			],
+			otto: [
+				{ id: "m7", text: "Flag any coffee under 14 days of stock.", state: "remembered", savedAt: at(60 * 24 * 30), source: { label: "Instructions" }, group: "Rules" },
+				{ id: "m8", text: "Halden delivers in 5 days if ordered by Thursday.", state: "remembered", savedAt: at(60 * 24 * 6), source: { label: "Supplier email" }, group: "Suppliers" },
+			],
+			mae: [{ id: "m9", text: "Refunds under $25 can go out with an apology; anything more asks Ada.", state: "proposed", savedAt: at(60 * 4), source: { label: "Chat" }, group: "Rules" }],
 		},
 		skills: {
-			chief: [
-				{ id: "board", name: "Board update", description: "Turns the month's numbers and decisions into a one-page board update.", enabled: true, origin: "Written by Ada", version: "v3" },
-				{ id: "notes", name: "Meeting notes", description: "Writes notes with decisions and owners after each call.", enabled: true, origin: "Written by Ada", version: "v1" },
-				{ id: "risks", name: "Risk sweep", description: "Flags any account with no reply in ten days.", enabled: false, draft: true, origin: "Proposed by Chief of Staff", version: "v1" },
+			juno: [
+				{ id: "handoff", name: "Hand off", description: "Sends each request to the bot whose job it is, and reports back.", enabled: true, origin: "Built in", version: "v2" },
+				{ id: "plan", name: "Weekly plan", description: "Asks every bot what's ahead and writes one plan.", enabled: true, origin: "Written by Ada", version: "v3" },
+				{ id: "risks", name: "Risk sweep", description: "Flags anything a bot has said twice without a fix.", enabled: false, draft: true, origin: "Proposed by Juno", version: "v1" },
 			],
+			mae: [{ id: "saved", name: "Saved replies", description: "Answers delivery, grind and subscription questions from the saved replies.", enabled: true, origin: "Written by Ada", version: "v4" }],
 		},
 	}
 }
 
-/** Suggestions on the new-agent pane: a face, a name and a job. */
-export const suggestions = [
-	{ id: "night-shift", name: "Night Shift", job: "Works overnight and preps your morning digest.", persona: { shape: "hexagon", color: "orange" } },
-	{ id: "inbox-triage", name: "Inbox Triage", job: "Sorts your email and drafts replies in your voice.", persona: { shape: "cloud", color: "pink" } },
-	{ id: "expenses", name: "Expenses", job: "Codes receipts and chases the missing ones.", persona: { shape: "triangle", color: "teal" } },
-	{ id: "scheduler", name: "Scheduler", job: "Finds times, books rooms and moves meetings when plans change.", persona: { shape: "pill", color: "purple" } },
-] as const
+/** Starting points on the new-bot page: one sentence each. */
+export const suggestions: ReadonlyArray<{ readonly id: string; readonly label: string; readonly sentence: string }> = [
+	{ id: "reviews", label: "Review watcher", sentence: "Every morning at 8, read new reviews of our cafés and post a summary in #cafes, called Critic." },
+	{ id: "pricing", label: "Price checker", sentence: "Every Monday at 9, check what competitors charge for 12 oz bags and send me a report." },
+	{ id: "wholesale", label: "Wholesale follow-up", sentence: "Every Friday at 3 PM, email wholesale accounts that haven't ordered in two weeks, called Rally." },
+]
