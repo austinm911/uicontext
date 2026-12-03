@@ -331,7 +331,7 @@ export type ProductDraft = typeof ProductDraft.Type
 export const Dashboard = Schema.Struct({
 	/** one row a day, oldest first */
 	days: Schema.Array(Schema.Struct({ date: Schema.String, sales: Cents, orders: Schema.Int, sessions: Schema.Int })),
-	top: Schema.Array(Schema.Struct({ product: Schema.String, title: Schema.String, kind: Schema.String, units: Schema.Int, sales: Cents })),
+	top: Schema.Array(Schema.Struct({ product: Schema.String, title: Schema.String, kind: Kind, color: Schema.NullOr(Schema.String), units: Schema.Int, sales: Cents })),
 	toFulfill: Schema.Int,
 	lowStock: Schema.Array(Schema.Struct({ product: Schema.String, title: Schema.String, variant: Schema.String, stock: Schema.Int })),
 })

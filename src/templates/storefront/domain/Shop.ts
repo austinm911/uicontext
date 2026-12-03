@@ -1,4 +1,4 @@
-import type { Address, Cart, CartEdit, CartLine, Cents, DeliveryOption, Discount, Product, Variant } from "./Store.ts"
+import type { Address, Cart, CartEdit, CartLine, Cents, Order, DeliveryOption, Discount, Product, Variant } from "./Store.ts"
 
 // Pure rules over the shop's nouns, shared by the pages and the sample service: the palette the
 // swatches and the art draw from, prices and totals, delivery by country, and what each country's
@@ -240,6 +240,22 @@ export const addressLines = (a: Address): ReadonlyArray<string> => {
 }
 
 export const emptyAddress = (country = "US"): Address => ({ name: "", line1: "", line2: "", city: "", region: "", postal: "", country, phone: "" })
+
+// ——— refunds ———
+
+/** Whether the order's shipping has been refunded already. */
+export const shippingRefunded = (order: Pick<Order, "events">) => order.events.some((e) => e.kind === "refunded" && e.text.includes("shipping"))
+
+/**
+ * What a refund of these units pays back: their price less their share of the discount, plus their
+ * share of the tax where it was added on top, plus the shipping when asked and not yet refunded.
+ */
+export const refundAmount = (order: Order, lines: ReadonlyArray<{ readonly variant: string; readonly quantity: number }>, shipping: boolean) => {
+	const goods = lines.reduce((sum, l) => sum + (order.lines.find((x) => x.variant === l.variant)?.price ?? 0) * l.quantity, 0)
+	const share = order.subtotal === 0 ? 0 : goods / order.subtotal
+	const tax = countryOf(order.address.country).taxIncluded ? 0 : order.tax * share
+	return Math.round(goods - order.discount * share + tax) + (shipping && !shippingRefunded(order) ? order.shipping : 0)
+}
 
 // ——— the bag, before the server answers ———
 

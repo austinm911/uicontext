@@ -1,6 +1,6 @@
 import { Clock, Context, Effect, Layer, Ref } from "effect"
 import { roundTrip, sampleTime } from "../../shared/sample.ts"
-import { countryOf, deliveryOptions, discountLabel, discountProblem, subtotalOf, totalsOf } from "../domain/Shop.ts"
+import { deliveryOptions, discountLabel, discountProblem, refundAmount, shippingRefunded, subtotalOf, totalsOf } from "../domain/Shop.ts"
 import {
 	type Address,
 	type Cart,
@@ -275,9 +275,9 @@ export class Store extends Context.Service<Store, {
 					const placed = s.orders.filter((o) => o.placedAt.slice(0, 10) === date && o.fulfillment !== "canceled")
 					return { date, sales: placed.reduce((n, o) => n + o.total - o.refunded, 0), orders: placed.length, sessions: s.sessions[i] ?? 0 }
 				})
-				const units = new Map<string, { product: string; title: string; kind: string; units: number; sales: number }>()
+				const units = new Map<string, { product: string; title: string; kind: Product["kind"]; color: string | null; units: number; sales: number }>()
 				for (const o of s.orders) for (const l of o.lines) {
-					const row = units.get(l.product) ?? { product: l.product, title: l.title, kind: l.kind, units: 0, sales: 0 }
+					const row = units.get(l.product) ?? { product: l.product, title: l.title, kind: l.kind, color: l.color, units: 0, sales: 0 }
 					units.set(l.product, { ...row, units: row.units + l.quantity, sales: row.sales + l.price * l.quantity })
 				}
 				const lowStock = s.products.filter((p) => p.status === "active").flatMap((p) => p.variants.filter((v) => v.offered && v.stock <= 3)
@@ -344,18 +344,13 @@ export class Store extends Context.Service<Store, {
 			})),
 			refund: (id, request) => roundTrip(Effect.gen(function* () {
 				const order = yield* refuseMissing(findOrder(id))
-				let amount = 0
 				for (const line of request.lines) {
 					const l = order.lines.find((x) => x.variant === line.variant)
 					if (l === undefined) return yield* new StoreRefused({ reason: "That item isn’t on this order." })
-					if (line.quantity > l.quantity - l.refunded) return yield* new StoreRefused({ reason: `Only ${l.quantity - l.refunded} of ${l.title} can still be refunded.` })
-					amount += l.price * line.quantity
+					if (line.quantity < 0 || line.quantity > l.quantity - l.refunded) return yield* new StoreRefused({ reason: `Only ${l.quantity - l.refunded} of ${l.title} can still be refunded.` })
 				}
-				// the discount comes off what's refunded in proportion, and so does the tax on it
-				const share = order.subtotal === 0 ? 0 : amount / order.subtotal
-				amount = Math.round(amount - order.discount * share + (countryOf(order.address.country).taxIncluded ? 0 : order.tax * share))
-				const shippingBack = request.shipping && !order.events.some((e) => e.kind === "refunded" && e.text.includes("shipping")) ? order.shipping : 0
-				amount += shippingBack
+				const shippingBack = request.shipping && !shippingRefunded(order) ? order.shipping : 0
+				const amount = refundAmount(order, request.lines, request.shipping)
 				const left = order.total - order.refunded
 				if (amount <= 0) return yield* new StoreRefused({ reason: "Choose items or shipping to refund." })
 				if (amount > left) return yield* new StoreRefused({ reason: `That’s more than the ${(left / 100).toFixed(2)} USD left to refund.` })

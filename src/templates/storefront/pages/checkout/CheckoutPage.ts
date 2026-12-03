@@ -6,7 +6,6 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
 import { FormField, Input, Select } from "../../../../FormControls.ts"
-import { FieldGrid, fullRow } from "../../../../forms/FormLayout.ts"
 import { FormWizard, goToStep, nextStep, previousStep, startWizard, stepHeadingId, WizardReview, WizardState } from "../../../../forms/Wizard.ts"
 import { Empty } from "../../../../kit/States.ts"
 import { RadioGroup } from "../../../../RadioGroup.ts"
@@ -14,11 +13,12 @@ import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import type { Step } from "../../../../Stepper.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { AddressFields } from "../../components/AddressFields.ts"
 import { BagLines, Summary } from "../../components/Bag.ts"
 import { linkButton } from "../../components/Bits.ts"
 import { FocusById } from "../../components/mounts.ts"
 import {
-	type AddressField, addressLines, addressProblems, arrival, countries, countryOf, deliveryOptions, emailProblem, emptyAddress, itemCount, money, moneyExact, normalizePostal, subtotalOf, totalsOf,
+	addressLines, addressProblems, arrival, countryOf, deliveryOptions, emailProblem, emptyAddress, itemCount, money, moneyExact, normalizePostal, subtotalOf, totalsOf,
 } from "../../domain/Shop.ts"
 import { AccountTag, Address, Cart, CartTag, CatalogTag, OrdersTag } from "../../domain/Store.ts"
 import { ListAddresses } from "../../queries/ListAddresses.ts"
@@ -201,23 +201,6 @@ export const CheckoutPageNoDeps = Html.component({
 		const problems = problemsOf(model)
 		const today = h.props.now.slice(0, 10)
 		const errorOf = (field: string) => (shows(model, field) ? problems[field as keyof typeof problems] : undefined)
-		const text = (field: AddressField | "line2", label: string, extra: { readonly autocomplete: string; readonly optional?: boolean; readonly full?: boolean; readonly placeholder?: string; readonly inputmode?: string }) => {
-			const error = field === "line2" ? undefined : errorOf(field)
-			return FormField(h, { id: `checkout-${field}`, label, ...(error === undefined ? {} : { error }), ...(extra.optional === true ? { optional: true } : { required: true }), ...(extra.full === true ? { style: fullRow } : {}) }, (attrs) =>
-				Input(h, { invalid: error !== undefined }).attrs({ ...attrs, name: field, autocomplete: extra.autocomplete, ...(extra.placeholder === undefined ? {} : { placeholder: extra.placeholder }), ...(extra.inputmode === undefined ? {} : { inputmode: extra.inputmode as "numeric" }) })
-					.value(model.address[field]).on("input", ({ value }) => CheckoutPageMessage.UpdatedAddress({ field, value })).on("blur", CheckoutPageMessage.BlurredField({ field })))
-		}
-		const region = rules.region === null ? null : (() => {
-			const error = errorOf("region")
-			return FormField(h, { id: "checkout-region", label: rules.region.label, required: true, ...(error === undefined ? {} : { error }) }, (attrs) =>
-				Select(h, { invalid: error !== undefined }).attrs({ ...attrs, autocomplete: "address-level1" }).value(model.address.region)
-					.on("change", ({ value }) => CheckoutPageMessage.UpdatedAddress({ field: "region", value })).on("blur", CheckoutPageMessage.BlurredField({ field: "region" }))
-					.children(h.option.attrs({ value: "", disabled: "" }).children(`Choose a ${rules.region!.label.toLowerCase()}`), rules.region!.options.map((o) => h.option.key(o.value).attrs({ value: o.value }).children(o.label))))
-		})()
-		const postal = rules.postal === null ? null : text("postal", rules.postal.label, { autocomplete: "postal-code", placeholder: rules.postal.example, ...(model.address.country === "US" || model.address.country === "DE" || model.address.country === "AU" ? { inputmode: "numeric" } : {}) })
-		const city = text("city", model.address.country === "GB" ? "Town or city" : model.address.country === "JP" ? "City, ward" : "City", { autocomplete: "address-level2" })
-		const line1 = text("line1", model.address.country === "JP" ? "Street, block and building number" : "Address", { autocomplete: "address-line1", full: true })
-		const line2 = text("line2", "Apartment, suite or floor", { autocomplete: "address-line2", optional: true, full: true })
 		const addresses = AsyncResult.getOrElse(h.queries.addresses, () => [])
 		const body = (() => {
 			switch (model.wizard.step) {
@@ -231,15 +214,13 @@ export const CheckoutPageNoDeps = Html.component({
 					addresses.length > 0 && FormField(h, { id: "checkout-saved", label: "Saved addresses" }, (attrs) =>
 						Select(h).attrs(attrs).value("").on("change", ({ value }) => CheckoutPageMessage.PickedSavedAddress({ id: value }))
 							.children(h.option.attrs({ value: "" }).children("Choose one to fill in the form"), addresses.map((a) => h.option.key(a.id).attrs({ value: a.id }).children(`${a.label}: ${a.address.line1}, ${a.address.city}`)))),
-					FieldGrid(h, [
-						FormField(h, { id: "checkout-country", label: "Country or region", style: fullRow }, (attrs) =>
-							Select(h).attrs({ ...attrs, autocomplete: "country" }).value(model.address.country).on("change", ({ value }) => CheckoutPageMessage.PickedCountry({ country: value }))
-								.children(countries.map((c) => h.option.key(c.code).attrs({ value: c.code }).children(c.name)))),
-						text("name", "Full name", { autocomplete: "name", full: true }),
-						// Japanese addresses read from the postal code down; the rest from the street
-						...(model.address.country === "JP" ? [postal, region, city, line1, line2] : [line1, line2, city, region, postal]),
-						text("phone", "Phone", { autocomplete: "tel", optional: true, inputmode: "tel", full: true }),
-					]),
+					AddressFields(h, {
+						id: "checkout", address: model.address,
+						errors: Object.fromEntries((["name", "line1", "city", "region", "postal", "phone"] as const).flatMap((f) => (errorOf(f) === undefined ? [] : [[f, errorOf(f)!]]))),
+						onInput: (field, value) => CheckoutPageMessage.UpdatedAddress({ field: field as "name", value }),
+						onCountry: (country) => CheckoutPageMessage.PickedCountry({ country }),
+						onBlur: (field) => CheckoutPageMessage.BlurredField({ field }),
+					}),
 				)
 				case "delivery": return RadioGroup(h, {
 					id: "checkout-delivery", label: `Delivery to ${rules.name}`, value: delivery.id,
