@@ -4,41 +4,68 @@ import { type Block, type Embed, insertDatabase, plainText } from "../../../kit/
 import type { CommentThread } from "../../../kit/Comments.ts"
 import type { EditorComment } from "../../../kit/Editor.ts"
 import { ancestorsOf, movePage, type TreePage } from "../../../kit/PageTree.ts"
-import { roundTrip, sampleTime } from "../../shared/sample.ts"
+import { roundTrip, SampleLatency, sampleTime } from "../../shared/sample.ts"
+import { answerQuestion, type AskScope, type AskTurn, type Corpus, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
 import {
 	type Collection,
+	type InboxItem,
 	me,
 	type NewComment,
 	type Page,
+	type PageAnalytics,
 	type PageDetail,
+	type PageInfo,
 	type PageMove,
 	PageNotFound,
 	type PagePatch,
+	type PageVersion,
+	schemaOf,
 	type Sharing,
+	type Teamspace,
+	type TeamspaceAccess,
+	type TeamspaceRole,
 	type TrashEntry,
+	type Verification,
 	type Workspace,
 } from "../domain/Doc.ts"
 import { pageHref } from "../routes.ts"
 import {
+	analyticsSeed,
 	anchorsSeed,
 	collectionsSeed,
 	commentedPage,
 	editedSeed,
 	favoritesSeed,
 	pagesSeed,
+	questionsSeed,
+	recentSeed,
 	sharingSeed,
+	teamspacesSeed,
 	threadsSeed,
 	trashSeed,
+	versionsSeed,
 } from "./seed.ts"
 
-// Every read and write the doc workspace makes goes through this service. Queries and Commands
+// Every read and write the company brain makes goes through this service. Queries and Commands
 // capture it; no page or component names it. To use your backend, implement `Docs` (over HTTP, a
-// sync engine, a database client) and point `DocsLive` at your Layer.
+// sync engine, a database client) and point `DocsLive` at your Layer. `search` and `ask` stand in
+// for a search index and a model: the sample answers from the pages with `answerQuestion`.
+
+/** A change to a teamspace's settings or members. */
+export interface TeamspaceChange {
+	readonly access?: TeamspaceAccess
+	readonly pageAccess?: string
+	readonly role?: { readonly person: string; readonly role: TeamspaceRole }
+	readonly remove?: string
+	readonly add?: string
+}
 
 export class Docs extends Context.Service<Docs, {
-	/** the sidebar's tree */
+	/** the sidebar's tree, the teamspaces and each page's facts */
 	readonly workspace: Effect.Effect<Workspace>
 	readonly page: (id: string) => Effect.Effect<PageDetail, PageNotFound>
+	/** the person opened a page: count the view, and put it first among recent pages */
+	readonly viewPage: (id: string) => Effect.Effect<void>
 	readonly trash: Effect.Effect<ReadonlyArray<TrashEntry>>
 	/** the daily note for `day` (YYYY-MM-DD), made with `title` in `section` the first time; answers its id */
 	readonly dailyNote: (note: { readonly day: string; readonly title: string; readonly section: "workspace" | "private" }) => Effect.Effect<string>
@@ -66,6 +93,32 @@ export class Docs extends Context.Service<Docs, {
 	readonly deleteComment: (comment: string) => Effect.Effect<void>
 	readonly resolveThread: (thread: string, resolved: boolean) => Effect.Effect<void>
 	readonly changeSharing: (change: { readonly role?: { readonly id: string; readonly role: string }; readonly remove?: string; readonly general?: string }) => Effect.Effect<void>
+	// the brain
+	/** pages matching a query under filters, best first */
+	readonly search: (query: string, filters: SearchFilters) => Effect.Effect<ReadonlyArray<SearchHit>>
+	/** the Ask conversation, oldest first */
+	readonly chat: Effect.Effect<ReadonlyArray<AskTurn>>
+	/** answers a question from the pages in scope; `again` replaces that turn's answer */
+	readonly ask: (question: { readonly question: string; readonly scope: AskScope; readonly again?: string | undefined }) => Effect.Effect<AskTurn>
+	/** an answer for search to show above its results; it isn't kept in the conversation */
+	readonly preview: (question: string) => Effect.Effect<AskTurn>
+	/** starts a new conversation */
+	readonly clearChat: Effect.Effect<void>
+	// trust
+	/** verifies a page until a time (null: with no end), or removes its verification (`until` undefined) */
+	readonly verifyPage: (id: string, until: string | null | undefined) => Effect.Effect<void, PageNotFound>
+	readonly setOwner: (id: string, owner: string) => Effect.Effect<void, PageNotFound>
+	/** a wiki page lists the pages under it with their owners and verification */
+	readonly setWiki: (id: string, wiki: boolean) => Effect.Effect<void, PageNotFound>
+	/** pages of yours whose verification runs out, and mentions of you */
+	readonly inbox: Effect.Effect<ReadonlyArray<InboxItem>>
+	// history and reach
+	/** a page's saved versions, newest first */
+	readonly versions: (id: string) => Effect.Effect<ReadonlyArray<PageVersion>, PageNotFound>
+	readonly restoreVersion: (id: string, version: string) => Effect.Effect<void, PageNotFound>
+	readonly analytics: (id: string) => Effect.Effect<PageAnalytics, PageNotFound>
+	// teamspaces
+	readonly editTeamspace: (id: string, change: TeamspaceChange) => Effect.Effect<void>
 }>()("doc-workspace/Docs") {
 	/** An in-memory workspace with sample pages, and a short delay on every call. */
 	static readonly sample = Layer.effect(Docs, Effect.gen(function* () {
@@ -80,10 +133,17 @@ export class Docs extends Context.Service<Docs, {
 			readonly edited: Readonly<Record<string, string>>
 			/** daily notes by day */
 			readonly daily: Readonly<Record<string, string>>
+			readonly teamspaces: ReadonlyArray<Teamspace>
+			readonly recent: ReadonlyArray<string>
+			readonly chat: ReadonlyArray<AskTurn>
+			/** saved versions by page, newest first; a page missing here has its sample versions */
+			readonly versions: Readonly<Record<string, ReadonlyArray<PageVersion>>>
+			/** views the person made since the service started, by page */
+			readonly views: Readonly<Record<string, number>>
 			readonly next: number
 		}
 		const time = yield* sampleTime
-		const edited = editedSeed(time)
+		const started = new Date(yield* Clock.currentTimeMillis).toISOString()
 		const state = yield* Ref.make<State>({
 			pages: pagesSeed(time),
 			favorites: favoritesSeed,
@@ -92,8 +152,13 @@ export class Docs extends Context.Service<Docs, {
 			threads: threadsSeed(time).map((thread) => ({ page: commentedPage, thread })),
 			anchors: anchorsSeed.map((comment) => ({ page: commentedPage, comment })),
 			sharing: sharingSeed,
-			edited: {},
+			edited: editedSeed(time),
 			daily: {},
+			teamspaces: teamspacesSeed,
+			recent: recentSeed,
+			chat: [],
+			versions: {},
+			views: {},
 			next: 1,
 		})
 		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
@@ -102,11 +167,24 @@ export class Docs extends Context.Service<Docs, {
 			const found = s.pages.find((p) => p.id === page)
 			return found === undefined ? Effect.fail(new PageNotFound({ id: page })) : Effect.succeed(found)
 		}
+		const editedOf = (s: State, page: string) => s.edited[page] ?? started
+		const versionsOf = (s: State, page: Page) => s.versions[page.id] ?? versionsSeed(page, editedOf(s, page.id))
 		const edit = (page: string, change: (page: Page) => Page) => Effect.gen(function* () {
 			const at = yield* now
 			const s = yield* Ref.get(state)
 			yield* find(s, page)
 			yield* Ref.set(state, { ...s, pages: s.pages.map((p) => (p.id === page ? change(p) : p)), edited: { ...s.edited, [page]: at } })
+		})
+		/** keeps a version of the page as it is now: one per person per ten minutes of editing */
+		const snapshot = (page: string, note?: string) => Effect.gen(function* () {
+			const at = yield* now
+			const s = yield* Ref.get(state)
+			const found = s.pages.find((p) => p.id === page)
+			if (found === undefined) return
+			const [last, ...rest] = versionsOf(s, found)
+			const fresh = last !== undefined && note === undefined && last.note === undefined && last.author === me.id && Date.parse(at) - Date.parse(last.at) < 10 * 60_000
+			const version: PageVersion = { id: `${page}:saved-${s.next}`, at, author: me.id, title: found.title, blocks: found.blocks, ...(note === undefined ? {} : { note }) }
+			yield* Ref.set(state, { ...s, next: s.next + 1, versions: { ...s.versions, [page]: fresh ? [version, ...rest] : [version, ...(last === undefined ? [] : [last]), ...rest] } })
 		})
 		const patched = (patch: PagePatch) => (p: Page): Page => {
 			const { icon: _icon, cover: _cover, ...rest } = p
@@ -126,12 +204,37 @@ export class Docs extends Context.Service<Docs, {
 			...(parent === undefined ? {} : { parent }),
 			...(section === undefined ? {} : { section }),
 		})
+		const infoOf = (s: State, p: Page): PageInfo => ({
+			author: p.author ?? me.id,
+			createdAt: p.createdAt ?? editedOf(s, p.id),
+			editedAt: editedOf(s, p.id),
+			database: p.blocks.some((b) => b.type === "database"),
+			...(p.kind === undefined ? {} : { kind: p.kind }),
+			...(p.owner === undefined ? {} : { owner: p.owner }),
+			...(p.verification === undefined ? {} : { verification: p.verification }),
+		})
+		const corpusOf = (s: State): Corpus => ({
+			pages: s.pages, tree: s.pages.map(summary), teamspaces: s.teamspaces, questions: questionsSeed,
+			info: Object.fromEntries(s.pages.map((p) => [p.id, infoOf(s, p)])),
+		})
 		const descendants = (pages: ReadonlyArray<Page>, page: string) => pages.filter((p) => ancestorsOf(pages, p.id).includes(page))
 		const editThreads = (change: (thread: CommentThread) => CommentThread) =>
 			Ref.update(state, (s) => ({ ...s, threads: s.threads.map((t) => ({ ...t, thread: change(t.thread) })) }))
+		const editMeta = (page: string, change: (page: Page) => Page) => Effect.gen(function* () {
+			const s = yield* Ref.get(state)
+			yield* find(s, page)
+			yield* Ref.set(state, { ...s, pages: s.pages.map((p) => (p.id === page ? change(p) : p)) })
+		})
 
 		return Docs.of({
-			workspace: roundTrip(Effect.map(Ref.get(state), (s) => ({ pages: s.pages.map(summary), favorites: s.favorites, trashed: s.trash.length }))),
+			workspace: roundTrip(Effect.map(Ref.get(state), (s) => ({
+				pages: s.pages.map(summary),
+				favorites: s.favorites,
+				trashed: s.trash.length,
+				teamspaces: s.teamspaces,
+				info: Object.fromEntries(s.pages.map((p) => [p.id, infoOf(s, p)])),
+				recent: s.recent.filter((id) => s.pages.some((p) => p.id === id)),
+			}))),
 			page: (page) => roundTrip(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
 				const found = yield* find(s, page)
@@ -142,43 +245,47 @@ export class Docs extends Context.Service<Docs, {
 					threads: s.threads.filter((t) => t.page === page).map((t) => t.thread),
 					anchors: s.anchors.filter((a) => a.page === page).map((a) => a.comment),
 					sharing: s.sharing,
-					editedAt: s.edited[page] ?? edited,
+					editedAt: editedOf(s, page),
 					linkedFrom: s.pages.flatMap((p) => {
 						if (p.id === page) return []
 						const linking = p.blocks.find((b) => linksTo(b, page))
 						if (linking === undefined) return []
-						return [{ id: p.id, title: p.title, ...(p.icon === undefined ? {} : { icon: p.icon }), excerpt: plainText(linking.content) }]
+						return [{ id: p.id, title: p.title, ...(p.icon === undefined ? {} : { icon: p.icon }), excerpt: plainText(linking.content), block: linking.id }]
 					}),
 				}
+			})),
+			viewPage: (page) => Ref.update(state, (s) => ({
+				...s, recent: [page, ...s.recent.filter((r) => r !== page)].slice(0, 12), views: { ...s.views, [page]: (s.views[page] ?? 0) + 1 },
 			})),
 			trash: roundTrip(Effect.map(Ref.get(state), (s) => s.trash)),
 			dailyNote: ({ day, title, section }) => roundTrip(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
 				const known = s.daily[day]
 				if (known !== undefined && s.pages.some((p) => p.id === known)) return known
-				const page: Page = { id: `daily-${day}`, title, icon: "🗓️", section, blocks: [] }
 				const at = yield* now
+				const page: Page = { id: `daily-${day}`, title, icon: "🗓️", section, blocks: [], author: me.id, createdAt: at }
 				yield* Ref.update(state, (s) => ({
 					...s, pages: [...s.pages.filter((p) => p.id !== page.id), page], daily: { ...s.daily, [day]: page.id }, edited: { ...s.edited, [page.id]: at },
 				}))
 				return page.id
 			})),
 			createPage: ({ parent, section }) => roundTrip(Effect.gen(function* () {
-				const page: Page = { id: yield* id("page"), title: "", blocks: [], ...(parent === null ? { section } : { parent }) }
 				const at = yield* now
+				const page: Page = { id: yield* id("page"), title: "", blocks: [], author: me.id, createdAt: at, ...(parent === null ? { section } : { parent }) }
 				yield* Ref.update(state, (s) => ({ ...s, pages: [...s.pages, page], edited: { ...s.edited, [page.id]: at } }))
 				return page
 			})),
-			editPage: (page, patch) => roundTrip(edit(page, patched(patch))),
+			editPage: (page, patch) => roundTrip(Effect.andThen(edit(page, patched(patch)), patch.blocks === undefined && patch.title === undefined ? Effect.void : snapshot(page))),
 			// no round trip: the page that sends it may be gone before an answer would come
-			keepPage: (page, patch) => Effect.ignore(edit(page, patched(patch))),
+			keepPage: (page, patch) => Effect.ignore(Effect.andThen(edit(page, patched(patch)), snapshot(page))),
 			movePage: (move) => roundTrip(Ref.update(state, (s) => ({ ...s, pages: movePage(s.pages, move) as ReadonlyArray<Page> }))),
 			favoritePage: (page, favorite) => roundTrip(Ref.update(state, (s) => ({
 				...s, favorites: favorite ? [...s.favorites.filter((f) => f !== page), page] : s.favorites.filter((f) => f !== page),
 			}))),
 			duplicatePage: (page) => roundTrip(Effect.gen(function* () {
 				const source = yield* find(yield* Ref.get(state), page)
-				const copy: Page = { ...source, id: yield* id("page"), title: `${source.title || "Untitled"} (copy)` }
+				const { verification: _, ...rest } = source
+				const copy: Page = { ...rest, id: yield* id("page"), title: `${source.title || "Untitled"} (copy)`, author: me.id, createdAt: yield* now }
 				yield* Ref.update(state, (s) => {
 					const at = s.pages.findIndex((p) => p.id === page) + 1
 					return { ...s, pages: [...s.pages.slice(0, at), copy, ...s.pages.slice(at)] }
@@ -210,7 +317,7 @@ export class Docs extends Context.Service<Docs, {
 			deleteForever: (page) => roundTrip(Ref.update(state, (s) => ({ ...s, trash: s.trash.filter((t) => t.page.id !== page) }))),
 			createCollection: roundTrip(Effect.gen(function* () {
 				const collection = yield* id("db")
-				yield* Ref.update(state, (s) => ({ ...s, collections: { ...s.collections, [collection]: { title: "Untitled database", items: [], view: "all" } } }))
+				yield* Ref.update(state, (s) => ({ ...s, collections: { ...s.collections, [collection]: { title: "Untitled database", schema: "tasks", items: [], view: "all" } } }))
 				return { kind: "database", id: collection, title: "Untitled database" } satisfies Embed
 			})),
 			addDatabase: (page, block) => roundTrip(Effect.gen(function* () {
@@ -218,7 +325,7 @@ export class Docs extends Context.Service<Docs, {
 				const embed: Embed = { kind: "database", id: collection, title: "Untitled database" }
 				let n = 0
 				yield* edit(page, (p) => ({ ...p, blocks: insertDatabase(p.blocks, block, embed, () => `${collection}-b${n++}`).blocks }))
-				yield* Ref.update(state, (s) => ({ ...s, collections: { ...s.collections, [collection]: { title: "Untitled database", items: [], view: "all" } } }))
+				yield* Ref.update(state, (s) => ({ ...s, collections: { ...s.collections, [collection]: { title: "Untitled database", schema: "tasks", items: [], view: "all" } } }))
 			})),
 			editCollection: (collection, { title, view }) => roundTrip(Ref.update(state, (s) => {
 				const found = s.collections[collection]
@@ -226,7 +333,9 @@ export class Docs extends Context.Service<Docs, {
 				return { ...s, collections: { ...s.collections, [collection]: { ...found, ...(title === undefined ? {} : { title }), ...(view === undefined ? {} : { view }) } } }
 			})),
 			addRecord: (collection) => roundTrip(Effect.gen(function* () {
-				const item: Item = { id: yield* id("record"), title: "New task", values: { status: "todo", owner: me.id } }
+				const s0 = yield* Ref.get(state)
+				const schema = schemaOf(s0.collections[collection] ?? {})
+				const item: Item = { id: yield* id("record"), title: schema.create, values: { ...schema.blank, owner: me.id } }
 				yield* Ref.update(state, (s) => {
 					const found = s.collections[collection]
 					return found === undefined ? s : { ...s, collections: { ...s.collections, [collection]: { ...found, items: [...found.items, item] } } }
@@ -268,6 +377,92 @@ export class Docs extends Context.Service<Docs, {
 						.filter((e) => e.id !== remove)
 						.map((e) => (role !== undefined && e.id === role.id ? { ...e, role: role.role } : e)),
 				},
+			}))),
+			search: (query, filters) => roundTrip(Effect.gen(function* () {
+				const s = yield* Ref.get(state)
+				return searchWorkspace(corpusOf(s), query, filters, yield* now).slice(0, 40)
+			})),
+			chat: roundTrip(Effect.map(Ref.get(state), (s) => s.chat)),
+			ask: ({ question, scope, again }) => Effect.gen(function* () {
+				// a model takes a moment to read and write
+				if ((yield* Effect.service(SampleLatency)) > 0) yield* Effect.sleep("900 millis")
+				const at = yield* now
+				const turn = answerQuestion(corpusOf(yield* Ref.get(state)), { id: again ?? (yield* id("turn")), question, scope, at })
+				yield* Ref.update(state, (s) => ({ ...s, chat: again === undefined ? [...s.chat, turn] : s.chat.map((t) => (t.id === again ? turn : t)) }))
+				return turn
+			}),
+			preview: (question) => roundTrip(Effect.gen(function* () {
+				return answerQuestion(corpusOf(yield* Ref.get(state)), { id: "preview", question, scope: { kind: "all", id: null }, at: yield* now })
+			})),
+			clearChat: roundTrip(Ref.update(state, (s) => ({ ...s, chat: [] }))),
+			verifyPage: (page, until) => roundTrip(Effect.gen(function* () {
+				const at = yield* now
+				yield* editMeta(page, (p) => {
+					const { verification: _, ...rest } = p
+					if (until === undefined) return rest
+					const verification: Verification = { by: me.id, at, until }
+					return { ...rest, verification, owner: p.owner ?? me.id }
+				})
+			})),
+			setOwner: (page, owner) => roundTrip(editMeta(page, (p) => ({ ...p, owner }))),
+			setWiki: (page, wiki) => roundTrip(editMeta(page, (p) => {
+				const { kind: _, ...rest } = p
+				return wiki ? { ...rest, kind: "wiki", owner: p.owner ?? p.author ?? me.id } : rest
+			})),
+			inbox: roundTrip(Effect.gen(function* () {
+				const s = yield* Ref.get(state)
+				const at = Date.parse(yield* now)
+				const reminders = s.pages.flatMap((p): ReadonlyArray<InboxItem> => {
+					if (p.owner !== me.id || p.verification?.until == null) return []
+					const left = Date.parse(p.verification.until) - at
+					if (left > 14 * 86_400_000) return []
+					return [{ id: `verify:${p.id}`, kind: left < 0 ? "expired" : "expiring", page: p.id, at: p.verification.until }]
+				})
+				const mentions = s.pages.flatMap((p): ReadonlyArray<InboxItem> => p.author === me.id ? [] : p.blocks.flatMap((b) =>
+					b.content.some((i) => i.mention?.kind === "person" && i.mention.id === me.id)
+						? [{ id: `mention:${p.id}:${b.id}`, kind: "mention" as const, page: p.id, block: b.id, at: editedOf(s, p.id), excerpt: plainText(b.content), actor: p.author ?? me.id }]
+						: []))
+				return [...reminders, ...mentions].sort((a, b) => (a.kind === "mention") === (b.kind === "mention") ? b.at.localeCompare(a.at) : a.kind === "mention" ? 1 : -1)
+			})),
+			versions: (page) => roundTrip(Effect.gen(function* () {
+				const s = yield* Ref.get(state)
+				return versionsOf(s, yield* find(s, page))
+			})),
+			restoreVersion: (page, version) => roundTrip(Effect.gen(function* () {
+				const s = yield* Ref.get(state)
+				const found = versionsOf(s, yield* find(s, page)).find((v) => v.id === version)
+				if (found === undefined) return
+				yield* edit(page, (p) => ({ ...p, title: found.title, blocks: found.blocks }))
+				const label = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(Date.parse(found.at))
+				yield* snapshot(page, `Restored from ${label}`)
+			})),
+			analytics: (page) => roundTrip(Effect.gen(function* () {
+				const s = yield* Ref.get(state)
+				const found = yield* find(s, page)
+				const base = analyticsSeed(found, started)
+				const mine = s.views[page] ?? 0
+				if (mine === 0) return base
+				const at = yield* now
+				const others = base.viewers.filter((v) => v.person !== me.id)
+				const before = base.viewers.find((v) => v.person === me.id)?.views ?? 0
+				return {
+					days: [...base.days.slice(0, -1), (base.days.at(-1) ?? 0) + mine],
+					viewers: [{ person: me.id, views: before + mine, last: at }, ...others],
+				}
+			})),
+			editTeamspace: (teamspace, change) => roundTrip(Ref.update(state, (s) => ({
+				...s,
+				teamspaces: s.teamspaces.map((t) => t.id !== teamspace ? t : {
+					...t,
+					...(change.access === undefined ? {} : { access: change.access }),
+					...(change.pageAccess === undefined ? {} : { pageAccess: change.pageAccess }),
+					members: [
+						...t.members
+							.filter((m) => m.person !== change.remove)
+							.map((m) => (change.role !== undefined && m.person === change.role.person ? { ...m, role: change.role.role } : m)),
+						...(change.add === undefined || t.members.some((m) => m.person === change.add) ? [] : [{ person: change.add, role: "member" as const }]),
+					],
+				}),
 			}))),
 		})
 	}))

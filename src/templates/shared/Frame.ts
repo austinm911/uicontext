@@ -202,7 +202,10 @@ export interface FrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never, S
 	/** the main region's accessible name: the page or tab it shows */
 	readonly mainLabel?: string | undefined
 	/** an end panel: an assistant, a detail rail; `toggled` answers ⌘. */
-	readonly panel?: { readonly open: boolean; readonly label: string; readonly content: Panel; readonly closed: M; readonly toggled?: M | undefined } | undefined
+	readonly panel?: { readonly open: boolean; readonly label: string; readonly content: Panel; readonly closed: M; readonly toggled?: M | undefined
+		/** false: the panel draws its own header and close button */
+		readonly header?: boolean | undefined
+	} | undefined
 	/** the far-start rail: a WorkspaceRail */
 	readonly rail?: Rail
 	/** document tabs over the page: a TabStrip */
@@ -247,6 +250,7 @@ export const TemplateFrame = <
 			...(options.mainLabel === undefined ? {} : { mainLabel: options.mainLabel }),
 			...(options.storageKey === undefined ? {} : { storageKey: options.storageKey }),
 			...(options.shortcuts === undefined ? {} : { shortcuts: options.shortcuts }),
+			...(panel?.header === false ? { panelHeader: false } : {}),
 		},
 		onEmit: (event) => (event._tag === "RequestedClosePanel" ? panel?.closed : event._tag === "RequestedTogglePanel" ? panel?.toggled : undefined),
 		slots: {
