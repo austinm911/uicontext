@@ -33,6 +33,8 @@ const ItemFields = {
 	/** shown on the right and announced as the item's shortcut: "mod+r", "⌘⇧P" */
 	shortcut: Schema.optional(Schema.String),
 	disabled: Schema.optional(Schema.Boolean),
+	/** a second, quieter line under the label: what the item does */
+	description: Schema.optional(Schema.String),
 }
 
 /** An action. */
@@ -48,7 +50,13 @@ export const MenuRadio = Schema.TaggedStruct("Radio", {
 	group: Schema.String,
 	label: Schema.optional(Schema.String),
 	value: Schema.NullOr(Schema.String),
-	options: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String, disabled: Schema.optional(Schema.Boolean) })),
+	options: Schema.Array(Schema.Struct({
+		value: Schema.String,
+		label: Schema.String,
+		disabled: Schema.optional(Schema.Boolean),
+		/** a second, quieter line under the label: what the choice means */
+		description: Schema.optional(Schema.String),
+	})),
 })
 export const MenuSeparator = Schema.TaggedStruct("Separator", {})
 /** A heading over the items that follow it. */
@@ -234,6 +242,10 @@ const styles = stylex.create({
 	danger: { color: color.danger },
 	gutter: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 16, flexShrink: 0, color: color.fg },
 	entryLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	// a row with a description grows to two lines
+	entryTall: { height: "auto", minHeight: { default: 32, "@media (pointer: coarse)": 40 }, alignItems: "flex-start", paddingBlock: space.sm },
+	entryText: { display: "flex", flexDirection: "column", gap: 1, flexGrow: 1, minWidth: 0 },
+	description: { color: color.muted, fontSize: font.sm, lineHeight: 1.35, whiteSpace: "normal" },
 	shortcut: { flexShrink: 0, color: color.faint, fontFamily: "inherit", fontSize: font.xs, letterSpacing: "0.04em" },
 	more: { flexShrink: 0, color: color.faint, fontSize: font.base, lineHeight: 1 },
 	mark: { width: 12, height: 12 },
@@ -287,6 +299,15 @@ const Tick = <M>(h: Html.H<M>) =>
 		h.path.attrs({ d: "M2.25 6.25l2.5 2.5 5-5.5", ...sx(styles.stroke) }),
 	)
 
+/** A row's label, with its description under it when it has one. */
+const EntryLabel = <M>(h: Html.H<M>, label: string, description: string | undefined) =>
+	description === undefined
+		? h.span.attrs(sx(styles.entryLabel)).children(label)
+		: h.span.attrs(sx(styles.entryText)).children(
+			h.span.attrs(sx(styles.entryLabel)).children(label),
+			h.span.attrs(sx(styles.description)).children(description),
+		)
+
 /** The rows of one menu, drawn with that menu's parts. */
 const Rows = <M>(
 	h: Html.H<M>,
@@ -309,21 +330,21 @@ const Rows = <M>(
 					.item({ element: h.div, value: entry.value })
 					.attrs({
 						"aria-keyshortcuts": entry.shortcut === undefined ? undefined : ariaShortcut(entry.shortcut),
-						...sx(styles.entry, entry.tone === "danger" && styles.danger),
+						...sx(styles.entry, entry.description !== undefined && styles.entryTall, entry.tone === "danger" && styles.danger),
 					})
-					.children(blank, h.span.attrs(sx(styles.entryLabel)).children(entry.label), shortcut(entry.shortcut))
+					.children(blank, EntryLabel(h, entry.label, entry.description), shortcut(entry.shortcut))
 			case "Checkbox":
 				return menu
 					.checkboxItem({ element: h.div, value: entry.value })
 					.attrs({
 						"aria-keyshortcuts": entry.shortcut === undefined ? undefined : ariaShortcut(entry.shortcut),
-						...sx(styles.entry),
+						...sx(styles.entry, entry.description !== undefined && styles.entryTall),
 					})
 					.children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.gutter) }).children(
 							menu.checkboxItemIndicator({ element: h.span, value: entry.value })?.children(Tick(h)),
 						),
-						h.span.attrs(sx(styles.entryLabel)).children(entry.label),
+						EntryLabel(h, entry.label, entry.description),
 						shortcut(entry.shortcut),
 					)
 			case "Radio":
@@ -337,12 +358,12 @@ const Rows = <M>(
 							const value = radioValue(entry.group, option.value)
 							return menu
 								.radioItem({ element: h.div, value })
-								.attrs(sx(styles.entry))
+								.attrs(sx(styles.entry, option.description !== undefined && styles.entryTall))
 								.children(
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.gutter) }).children(
 										menu.radioItemIndicator({ element: h.span, value })?.attrs(sx(styles.dot)),
 									),
-									h.span.attrs(sx(styles.entryLabel)).children(option.label),
+									EntryLabel(h, option.label, option.description),
 								)
 						}),
 					)

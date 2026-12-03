@@ -29,6 +29,7 @@ const kinds = {
 	pdf: { label: "PDF", tone: "red" },
 	doc: { label: "DOC", tone: "blue" },
 	sheet: { label: "XLS", tone: "green" },
+	slides: { label: "PPT", tone: "orange" },
 	csv: { label: "CSV", tone: "green" },
 	md: { label: "MD", tone: "indigo" },
 	image: { label: "IMG", tone: "purple" },
@@ -46,6 +47,7 @@ export const fileKind = (name: string): FileKind => {
 	if (ext === "pdf") return "pdf"
 	if (["doc", "docx", "rtf", "odt"].includes(ext)) return "doc"
 	if (["xls", "xlsx", "numbers", "ods"].includes(ext)) return "sheet"
+	if (["ppt", "pptx", "key", "odp"].includes(ext)) return "slides"
 	if (ext === "csv") return "csv"
 	if (["md", "markdown"].includes(ext)) return "md"
 	if (["png", "jpg", "jpeg", "gif", "webp", "heic", "svg"].includes(ext)) return "image"
