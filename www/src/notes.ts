@@ -253,9 +253,15 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Agents read the current value and the choices, and pick one by value.",
 	],
 	"app-shell": [
-		"The page sits in a `main` landmark and the side panel in a labelled `aside`.",
-		"The sidebar's button says whether it's shown (`aria-expanded`), and Mod+\\ does the same. Its edge is a focusable separator: Left and Right resize it, Home and End jump, and Enter collapses it.",
-		"On a narrow frame the sidebar is a drawer that closes with Escape or a click outside. Agents can show or hide the sidebar and close the panel.",
+		"Each region is a named landmark: the rail's `nav`, the sidebar and side panel as labelled `aside`s, the tabs and status bar as labelled regions, and the page in `main`.",
+		"F6 moves focus to the next region and Shift+F6 back, landing on what's current there. ⌘B (or Mod+\\) shows or hides the sidebar, ⌘. asks for the side panel, and ⌘/ lists every shortcut.",
+		"The sidebar's button says whether it's shown (`aria-expanded`). Its edge is a focusable separator: Left and Right resize it, Home and End jump, and Enter collapses it.",
+		"On a narrow frame the sidebar is a drawer that closes with Escape or a click outside, and the side panel a sheet that takes focus and closes with Escape. Agents can show or hide the sidebar and the panel.",
+	],
+	"tab-strip": [
+		"A `tablist` with one Tab stop on the open tab: Left and Right move, Home and End jump, Enter or Space shows the focused tab, Delete closes it and Alt+Shift with the arrows moves it.",
+		"Each × is named for its tab (“Close Billing”) and left out of the Tab order, since Delete does the same; a tab with unsaved changes reads “(edited)”.",
+		"Agents read the tabs and show, close or move one by id.",
 	],
 	nav: [
 		"A `nav` landmark whose sections are each a WAI-ARIA tree and one Tab stop: Up and Down move, Right opens or moves in, Left closes or moves out, Home and End jump, and typing jumps to an item.",
