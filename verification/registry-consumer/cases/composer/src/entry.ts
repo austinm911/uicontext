@@ -38,6 +38,8 @@ const App = Html.component({
 				Attached: () => undefined,
 				RequestedStop: () => undefined,
 				RequestedEditLast: () => undefined,
+				RequestedSchedule: () => undefined,
+				PickedShortcut: () => undefined,
 				Drafted: () => undefined,
 			},
 		}),
