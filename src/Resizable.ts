@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Option, Queue, Schema, Stream } from "effect"
 import { type Style, sx } from "./Sx.ts"
 import { color, motion } from "./tokens.stylex.ts"
+import { direction, inlineKey } from "./Direction.ts"
 
 // Resizable: panels side by side (or stacked) with a handle between each pair: a mail app's list and
 // message, an editor and its preview, a chat and its thread. Drag a handle, or focus it and use the
@@ -181,6 +182,7 @@ export const ResizableParts = Html.component({
 	}),
 	model: Schema.Struct({ sizes: Schema.NullOr(Sizes), last: Sizes, dragging: Schema.Number }),
 	message: ResizableMessage,
+	reads: { direction },
 	events: ResizableEvents,
 }).make({
 	init: () => ({ sizes: null, last: [], dragging: -1 }),
@@ -196,7 +198,8 @@ export const ResizableParts = Html.component({
 			const saved = $.props.storageKey === undefined ? next : next.run(SaveSizes.make({ key: $.props.storageKey, sizes }))
 			return saved.emit(ResizableEvents.Resized({ sizes }))
 		},
-		PressedKey: ($, { handle, key, shift }) => {
+		PressedKey: ($, { handle, key: pressed, shift }) => {
+			const key = $.props.direction === "vertical" ? pressed : inlineKey(pressed, $.reads.direction)
 			const panels = $.props.panels
 			const current = $.model.sizes ?? panels.map((p) => p.defaultSize)
 			const before = current.slice(0, handle).reduce((s, n) => s + n, 0)
@@ -299,10 +302,11 @@ const styles = stylex.create({
 			content: '""',
 			position: "absolute",
 			insetBlockStart: "50%",
-			insetInlineStart: "50%",
+			insetInline: 0,
+			marginInline: "auto",
 			inlineSize: 4,
 			blockSize: 24,
-			transform: "translate(-50%, -50%)",
+			transform: "translateY(-50%)",
 			borderRadius: 2,
 			backgroundColor: color.lineStrong,
 			zIndex: 2,
@@ -317,10 +321,11 @@ const styles = stylex.create({
 			content: '""',
 			position: "absolute",
 			insetBlockStart: "50%",
-			insetInlineStart: "50%",
+			insetInline: 0,
+			marginInline: "auto",
 			inlineSize: 24,
 			blockSize: 4,
-			transform: "translate(-50%, -50%)",
+			transform: "translateY(-50%)",
 			borderRadius: 2,
 			backgroundColor: color.lineStrong,
 			zIndex: 2,

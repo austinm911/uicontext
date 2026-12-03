@@ -4,6 +4,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+import { mirrorInRtl } from "./Direction.ts"
 
 // Pagination: move through a long list a page at a time. It shows where you are ("21–40 of 1,284"),
 // the pages around the current one with the first and last always in reach, previous and next, and
@@ -138,7 +139,7 @@ export interface PaginationOptions<M> {
 
 const Arrow = <M>(h: Html.H<M>, d: string) =>
 	h.svg
-		.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" })
+		.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(mirrorInRtl) })
 		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }))
 
 export const Pagination = <M>(h: Html.H<M>, options: PaginationOptions<M>) => {
@@ -157,15 +158,17 @@ export const Pagination = <M>(h: Html.H<M>, options: PaginationOptions<M>) => {
 		const button = h.button.attrs({ type: "button", ...attrs }).disabled(off)
 		return off ? button : button.on("click", options.onPage(target))
 	}
+	// the span of rows is isolated, so "21–40" doesn't turn around in right-to-left text
+	const span = h.span.attrs({ dir: "ltr" }).children(`${formatNumber(first)}–${formatNumber(last)}`)
 	const range =
 		total === 0
-			? `No${noun || " results"}`
+			? [`No${noun || " results"}`]
 			: total === null
-				? `${formatNumber(first)}–${formatNumber(last)}${noun}`
-				: `${formatNumber(first)}–${formatNumber(last)} of ${formatNumber(total)}${noun}`
+				? [span, noun]
+				: [span, ` of ${formatNumber(total)}${noun}`]
 	return h.nav.attrs({ "aria-label": options.label ?? "Pagination", ...sx(styles.root, options.style) }).children(
 		h.div.attrs(sx(styles.bar)).children(
-			h.span.attrs({ role: "status", ...sx(styles.range) }).children(range),
+			h.span.attrs({ role: "status", ...sx(styles.range) }).children(...range),
 			h.div.attrs(sx(styles.end)).children(
 				options.pageSizes === undefined || options.onPageSize === undefined
 					? null

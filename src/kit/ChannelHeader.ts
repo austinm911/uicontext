@@ -243,7 +243,7 @@ export const ChannelHeader = Html.component({
 						),
 					h.button.attrs({
 						type: "button",
-						"aria-label": props.call === null ? "Start a call" : props.call.joined ? "In the call" : `Join the call, ${props.call.people} in it`,
+						"aria-label": props.call === null ? "Call" : props.call.joined ? "In call" : `Join, ${props.call.people} in the call`,
 						title: props.call === null ? "Start a call" : undefined,
 						...sx(styles.pill, props.call !== null && styles.callLive),
 					}).on("click", ChannelHeaderMessage.ClickedCall()).children(

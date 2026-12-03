@@ -68,11 +68,12 @@ export const Attachments = Html.component({
 									open: tip === file,
 									text: file,
 									side: "bottom",
-									// the link's own text is cut short, so the full name is its label, not a description
-									describesTrigger: false,
+									// the link is named by the words it shows, as voice control needs; the full name
+									// is its description
+									describesTrigger: true,
 									onRequestedOpen: Message.RequestedOpenTip({ file }),
 									onRequestedClose: Message.RequestedCloseTip({ file }),
-									trigger: (tooltip) => tooltip.trigger(link).attrs({ "aria-label": file }).children(shown),
+									trigger: (tooltip) => tooltip.trigger(link).children(shown),
 								}),
 					)
 				}),

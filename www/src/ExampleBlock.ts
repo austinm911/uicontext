@@ -6,7 +6,7 @@ import { sx } from "../../src/Sx.ts"
 import { examplesOf, previewOf, tabName } from "./examples/index.ts"
 import { fileSource } from "./ExampleSource.ts"
 import { TrackIndicator } from "./Motion.ts"
-import { PreviewTheme, previewThemes, themeLabels } from "./Themes.ts"
+import { Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, themeLabels } from "./Themes.ts"
 
 // One example on a component page: Preview and Code tabs, the preview staged on a clean canvas in
 // any of the registry's themes, and the example's source with the sample data it imports. The
@@ -17,6 +17,7 @@ const Message = UiSchema.TaggedEnum({
 	ClickedTab: { tab: Tab },
 	ClickedFile: { file: Schema.String },
 	ClickedTheme: { theme: PreviewTheme },
+	ClickedDirection: { direction: PreviewDirection },
 })
 
 export const ExampleBlock = Html.component({
@@ -26,17 +27,18 @@ export const ExampleBlock = Html.component({
 		/** the example's file name without `.ts`: "demo", "sizes" */
 		name: Schema.String,
 	}),
-	model: Schema.Struct({ tab: Tab, file: Schema.String, theme: PreviewTheme }),
+	model: Schema.Struct({ tab: Tab, file: Schema.String, theme: PreviewTheme, direction: PreviewDirection }),
 	message: Message,
 	restore: false,
 }).make({
-	init: () => ({ tab: "preview", file: "", theme: "default" }),
+	init: () => ({ tab: "preview", file: "", theme: "default", direction: "ltr" }),
 	update: {
 		ClickedTab: ($, { tab }) => $.evolve({ tab }),
 		ClickedFile: ($, { file }) => $.evolve({ file }),
 		ClickedTheme: ($, { theme }) => $.evolve({ theme }),
+		ClickedDirection: ($, { direction }) => $.evolve({ direction }),
 	},
-	view: (h, { tab, file, theme }): View.Content<typeof Message.Type> => {
+	view: (h, { tab, file, theme, direction }): View.Content<typeof Message.Type> => {
 		const { slug, name } = h.props
 		const item = examplesOf(slug)
 		const example = [item?.demo, ...(item?.examples ?? [])].find((e) => e?.name === name)
@@ -68,6 +70,7 @@ export const ExampleBlock = Html.component({
 					),
 				),
 				h.div.attr("class", "example-tools").children(
+					DirectionToggle(h, direction, (direction) => Message.ClickedDirection({ direction }), tab !== "preview"),
 					h.div.attrs({ class: "theme-dots", role: "group", "aria-label": "Preview theme", "data-copy-skip": "", hidden: tab === "preview" ? undefined : "" }).children(
 						PreviewTheme.literals.map((option) =>
 							h.button.key(option).attrs({
@@ -88,7 +91,8 @@ export const ExampleBlock = Html.component({
 					"data-copy-skip": "",
 					"data-example": slug,
 					"data-stage": example.stage ?? "center",
-				}).children(
+					dir: direction,
+				}).children(Directed(h, direction, () =>
 					h.div.attr("class", "example-stage-inner").children(
 						example.still === undefined
 							? Preview(h, { key: example.file, fallback })
@@ -100,7 +104,7 @@ export const ExampleBlock = Html.component({
 								),
 							),
 					),
-				),
+				)),
 			),
 			h.div.attrs({ id: panelId("code"), role: "tabpanel", "aria-labelledby": tabId("code"), class: "example-panel example-code", hidden: tab === "code" ? undefined : "" }).children(
 				example.files.length === 1 ? null : h.div.attr("class", "code-head").children(

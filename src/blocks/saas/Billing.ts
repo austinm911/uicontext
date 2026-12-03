@@ -321,7 +321,7 @@ export const Billing = Html.component({
 													h.td.attrs(td(styles.num)).children(money(invoice.amount)),
 													h.td.attrs(td()).children(Badge(h, { tone, dot: true }).children(label)),
 													h.td.attrs(td(styles.num)).children(
-														h.a.attrs({ href: invoice.href, download: "", "aria-label": `Download invoice ${invoice.number}`, ...sx(styles.download) }).children(Icon(h, "download", 14), h.span.attrs(sx(styles.pdfWord)).children("PDF")),
+														h.a.attrs({ href: invoice.href, download: "", "aria-label": `PDF of invoice ${invoice.number}`, ...sx(styles.download) }).children(Icon(h, "download", 14), h.span.attrs(sx(styles.pdfWord)).children("PDF")),
 													),
 												)
 											}),

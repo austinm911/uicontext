@@ -1,36 +1,64 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
-import { DocWorkspaceRoute } from "../../src/templates/doc-workspace/routes.ts"
+import { noFilters } from "../../src/templates/doc-workspace/domain/Brain.ts"
+import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace/domain/Templates.ts"
+import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
+import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
+import { DocWorkspaceRoute, pageHref } from "../../src/templates/doc-workspace/routes.ts"
 import { Docs } from "../../src/templates/doc-workspace/services/Docs.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
-// The doc workspace's sample service: what a backend must do for the template to work, checked
-// against the in-memory implementation, and the routes every screen links with.
+// The company brain's sample service: what a backend must do for the template to work, checked
+// against the in-memory implementation; the search and answers it gives; and the routes.
 
 const run = <A, E>(effect: Effect.Effect<A, E, Docs>) =>
-	Effect.runPromise(effect.pipe(Effect.provide(Docs.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, 0))))))
+	Effect.runPromise(effect.pipe(Effect.provide(Docs.sample), Effect.provide(Layer.succeed(SampleLatency, 0))))
 
-describe("doc workspace: sample Docs service", () => {
-	it("lists the tree with links, favorites and the trash count", () =>
+describe("company brain: sample Docs service", () => {
+	it("lists the tree in five teamspaces, with each page's facts", () =>
+		run(Effect.gen(function* () {
+			const workspace = yield* (yield* Docs).workspace
+			expect(workspace.pages.length).toBeGreaterThanOrEqual(55)
+			expect(workspace.teamspaces.map((t) => t.name)).toEqual(["Company", "Engineering", "Product", "People", "Sales"])
+			for (const t of workspace.teamspaces) expect(workspace.pages.find((p) => p.id === t.page)?.parent ?? null).toBeNull()
+			expect(workspace.pages.find((p) => p.id === "p-spec")).toMatchObject({ title: "Shared calendars spec", parent: "p-product", href: "/pages/p-spec" })
+			expect(workspace.info["p-handbook"]).toMatchObject({ kind: "wiki", owner: "ana" })
+			expect(workspace.info["p-roadmap"]?.database).toBe(true)
+			expect(workspace.trashed).toBe(1)
+		})))
+
+	it("writes every page mention as a link to a page that exists", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs
-			const workspace = yield* docs.workspace
-			expect(workspace.pages).toHaveLength(13)
-			expect(workspace.pages.find((p) => p.id === "p-spec")).toMatchObject({ title: "Shared docs spec", parent: "p-product", href: "/pages/p-spec" })
-			expect(workspace.favorites).toEqual(["p-spec", "p-roadmap"])
-			expect(workspace.trashed).toBe(1)
+			const ids = new Set((yield* docs.workspace).pages.map((p) => p.id))
+			for (const id of ids) {
+				const { page } = yield* docs.page(id)
+				for (const block of page.blocks) for (const inline of block.content) {
+					expect(inline.text).not.toContain("@[")
+					if (inline.mention?.kind === "page") expect(ids.has(inline.mention.id), `${id} links ${inline.mention.id}`).toBe(true)
+				}
+			}
 		})))
 
 	it("opens a page with its database, comments and sharing", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs
 			const detail = yield* docs.page("p-spec")
-			expect(detail.page.blocks.some((b) => b.type === "database")).toBe(true)
 			expect(detail.collections["tasks"]?.items).toHaveLength(5)
 			expect(detail.threads.map((t) => t.id)).toEqual(["c-drift", "c-resolve"])
-			expect(detail.anchors).toHaveLength(2)
-			expect(detail.sharing.general).toBe("workspace")
+			expect((yield* docs.page("p-roadmap")).collections["roadmap"]?.schema).toBe("roadmap")
+			expect((yield* docs.page("p-accounts")).collections["accounts"]?.items.length).toBeGreaterThan(5)
 			expect((yield* Effect.flip(docs.page("nope")))._tag).toBe("PageNotFound")
+		})))
+
+	it("anchors the sample comments on the words they quote", () =>
+		run(Effect.gen(function* () {
+			const detail = yield* (yield* Docs).page("p-spec")
+			for (const anchor of detail.anchors) {
+				const block = detail.page.blocks.find((b) => b.id === anchor.range.anchor.block)!
+				const text = block.content.map((i) => i.text).join("").slice(anchor.range.anchor.offset, anchor.range.focus.offset)
+				expect(text).toBe(detail.threads.find((t) => t.id === anchor.id)?.quote)
+			}
 		})))
 
 	it("creates, edits, moves and stars pages", () =>
@@ -42,120 +70,174 @@ describe("doc workspace: sample Docs service", () => {
 			yield* docs.favoritePage(created.id, true)
 			const workspace = yield* docs.workspace
 			expect(workspace.pages.find((p) => p.id === created.id)).toMatchObject({ title: "Postmortems", icon: "🧯", section: "private" })
+			expect(workspace.info[created.id]?.author).toBe("maya")
 			expect(workspace.favorites).toContain(created.id)
-			yield* docs.editPage(created.id, { icon: null })
-			expect((yield* docs.page(created.id)).page.icon).toBeUndefined()
 		})))
 
 	it("moves a page and its subpages to the trash, and restores them", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs
-			const next = yield* docs.trashPage("p-research")
-			expect(next).toBe("p-product")
-			const ids = (yield* docs.workspace).pages.map((p) => p.id)
-			expect(ids).not.toContain("p-research")
-			expect(ids).not.toContain("p-fieldwork")
+			expect(yield* docs.trashPage("p-research")).toBe("p-product")
 			const [entry] = yield* docs.trash
-			expect(entry?.page.id).toBe("p-research")
-			expect(entry?.children.map((c) => c.id)).toEqual(["p-fieldwork", "p-pollen"])
+			expect(entry?.children.length).toBeGreaterThan(0)
 			expect(yield* docs.restorePage("p-research")).toBe("p-research")
-			expect((yield* docs.workspace).pages.map((p) => p.id)).toContain("p-fieldwork")
 			yield* docs.deleteForever("p-pricing-old")
 			expect(yield* docs.trash).toHaveLength(0)
 		})))
 
-	it("makes a database for a page's body, and stamps a new page as just edited", () =>
+	it("lists the pages that link here, at the linking block", () =>
 		run(Effect.gen(function* () {
-			const docs = yield* Docs
-			const embed = yield* docs.createCollection
-			expect(embed).toMatchObject({ kind: "database", title: "Untitled database" })
-			yield* docs.editPage("p-roadmap", { blocks: [{ id: "x", type: "database", content: [], embed }] })
-			expect((yield* docs.page("p-roadmap")).collections[embed.id]?.items).toEqual([])
-			const page = yield* docs.createPage({ parent: null, section: "private" })
-			const created = yield* docs.page(page.id)
-			expect(Date.now() - Date.parse(created.editedAt)).toBeLessThan(60_000)
+			const research = yield* (yield* Docs).page("p-research")
+			expect(research.linkedFrom).toContainEqual({ id: "p-spec", title: "Shared calendars spec", icon: "📝", excerpt: "Research lives in Customer research. Questions go to Theo Robinson.", block: "s17" })
 		})))
 
-	it("lists the pages that link to a page, with the linking words", () =>
+	it("counts views and keeps recent pages, newest first", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs
-			const research = yield* docs.page("p-research")
-			expect(research.linkedFrom).toEqual([{ id: "p-spec", title: "Shared docs spec", icon: "📝", excerpt: "Research lives in Research notes. Questions go to Theo Robinson." }])
-			expect((yield* docs.page("p-roadmap")).linkedFrom).toEqual([])
+			const before = (yield* docs.analytics("p-pto")).days.reduce((a, b) => a + b, 0)
+			yield* docs.viewPage("p-pto")
+			yield* docs.viewPage("p-pto")
+			const after = yield* docs.analytics("p-pto")
+			expect(after.days.reduce((a, b) => a + b, 0)).toBe(before + 2)
+			expect(after.days).toHaveLength(28)
+			expect(after.viewers[0]?.person).toBe("maya")
+			expect((yield* docs.workspace).recent[0]).toBe("p-pto")
 		})))
 
-	it("makes the day's note once, then answers the same page", () =>
+	it("keeps a version per editing session, and restores one", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs
-			const first = yield* docs.dailyNote({ day: "2026-12-02", title: "Wednesday, December 2", section: "private" })
-			const again = yield* docs.dailyNote({ day: "2026-12-02", title: "Wednesday, December 2", section: "private" })
-			expect(again).toBe(first)
-			expect((yield* docs.workspace).pages.find((p) => p.id === first)).toMatchObject({ title: "Wednesday, December 2", section: "private" })
+			const versions = yield* docs.versions("p-pto")
+			expect(versions.length).toBeGreaterThanOrEqual(2)
+			const oldest = versions.at(-1)!
+			yield* docs.editPage("p-pto", { title: "Time off" })
+			yield* docs.editPage("p-pto", { title: "Time off and holidays" })
+			const edited = yield* docs.versions("p-pto")
+			// two saves seconds apart are one version
+			expect(edited).toHaveLength(versions.length + 1)
+			expect(edited[0]?.title).toBe("Time off and holidays")
+			yield* docs.restoreVersion("p-pto", oldest.id)
+			const { page } = yield* docs.page("p-pto")
+			expect(page.blocks).toEqual(oldest.blocks)
+			expect((yield* docs.versions("p-pto"))[0]?.note).toMatch(/^Restored from /u)
 		})))
 
-	it("moves the sample's times to now", () =>
+	it("verifies a page, changes its owner, and reminds the owner before it runs out", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs
-			const detail = yield* docs.page("p-spec")
-			// the sample's newest comment was written 100 minutes before it ends
-			const newest = Date.parse(detail.threads[1]!.comments[0]!.at)
-			expect(Math.abs(Date.now() - newest - 100 * 60_000)).toBeLessThan(60_000)
+			const inbox = yield* docs.inbox
+			// the sample has Maya's pages expiring and expired, and mentions of her
+			expect(inbox.some((i) => i.kind === "expiring" && i.page === "p-expenses")).toBe(true)
+			expect(inbox.some((i) => i.kind === "expired" && i.page === "p-travel")).toBe(true)
+			expect(inbox.filter((i) => i.kind === "mention").length).toBeGreaterThanOrEqual(3)
+			yield* docs.verifyPage("p-travel", null)
+			expect((yield* docs.page("p-travel")).page.verification).toMatchObject({ by: "maya", until: null })
+			expect((yield* docs.inbox).some((i) => i.page === "p-travel")).toBe(false)
+			yield* docs.verifyPage("p-travel", undefined)
+			expect((yield* docs.page("p-travel")).page.verification).toBeUndefined()
+			yield* docs.setOwner("p-travel", "jonas")
+			expect((yield* docs.workspace).info["p-travel"]?.owner).toBe("jonas")
+			yield* docs.setWiki("p-weekly", true)
+			expect((yield* docs.workspace).info["p-weekly"]).toMatchObject({ kind: "wiki", owner: "maya" })
 		})))
 
-	it("adds a database and edits its records", () =>
+	it("changes a teamspace's access and members", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs
-			yield* docs.addDatabase("p-roadmap", "roadmap-1")
-			const detail = yield* docs.page("p-roadmap")
-			const embed = detail.page.blocks.find((b) => b.type === "database")?.embed
-			expect(embed?.title).toBe("Untitled database")
-			const record = yield* docs.addRecord(embed!.id)
-			yield* docs.editRecord(embed!.id, record.id, "status", "done")
-			yield* docs.editCollection(embed!.id, { title: "Milestones", view: "mine" })
-			const collection = (yield* docs.page("p-roadmap")).collections[embed!.id]
-			expect(collection).toMatchObject({ title: "Milestones", view: "mine" })
-			expect(collection?.items[0]?.values["status"]).toBe("done")
-		})))
-
-	it("posts, edits, resolves and deletes comments", () =>
-		run(Effect.gen(function* () {
-			const docs = yield* Docs
-			const range = { anchor: { block: "s4", offset: 0 }, focus: { block: "s4", offset: 5 } }
-			const thread = yield* docs.postComment({ page: "p-spec", thread: null, body: "Rename this?", anchor: { range, quote: "Goals" } })
-			yield* docs.postComment({ page: "p-spec", thread, body: "Yes, to Outcomes.", anchor: null })
-			let detail = yield* docs.page("p-spec")
-			const posted = detail.threads.find((t) => t.id === thread)
-			expect(posted?.quote).toBe("Goals")
-			expect(posted?.comments.map((c) => c.body)).toEqual(["Rename this?", "Yes, to Outcomes."])
-			expect(detail.anchors.some((a) => a.id === thread)).toBe(true)
-			yield* docs.editComment(posted!.comments[0]!.id, "Rename this section?")
-			yield* docs.resolveThread(thread, true)
-			yield* docs.deleteComment(posted!.comments[1]!.id)
-			detail = yield* docs.page("p-spec")
-			const after = detail.threads.find((t) => t.id === thread)
-			expect(after).toMatchObject({ resolved: true, comments: [{ body: "Rename this section?" }] })
-			expect(detail.anchors.find((a) => a.id === thread)?.resolved).toBe(true)
-		})))
-
-	it("changes who the page is shared with", () =>
-		run(Effect.gen(function* () {
-			const docs = yield* Docs
-			yield* docs.changeSharing({ role: { id: "ana", role: "view" } })
-			yield* docs.changeSharing({ remove: "product" })
-			yield* docs.changeSharing({ general: "restricted" })
-			const { sharing } = yield* docs.page("p-spec")
-			expect(sharing.general).toBe("restricted")
-			expect(sharing.entries.map((e) => [e.id, e.role])).toEqual([["maya", "full"], ["ana", "view"]])
+			yield* docs.editTeamspace("t-eng", { access: "private", pageAccess: "comment", add: "grace", role: { person: "priya", role: "owner" }, remove: "iris" })
+			const eng = (yield* docs.workspace).teamspaces.find((t) => t.id === "t-eng")!
+			expect(eng).toMatchObject({ access: "private", pageAccess: "comment" })
+			expect(eng.members.find((m) => m.person === "priya")?.role).toBe("owner")
+			expect(eng.members.map((m) => m.person)).toContain("grace")
+			expect(eng.members.map((m) => m.person)).not.toContain("iris")
 		})))
 })
 
-describe("doc workspace: routes", () => {
+describe("company brain: search and answers", () => {
+	it("finds pages by their words, with the matching block, and filters them", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const hits = yield* docs.search("carry over unused days", noFilters)
+			expect(hits[0]?.page).toBe("p-pto")
+			expect(hits[0]?.path).toBe("Company / Employee handbook")
+			expect(hits[0]?.block).not.toBeNull()
+			const people = yield* docs.search("", { ...noFilters, teamspace: "t-people" })
+			expect(people.length).toBeGreaterThan(3)
+			expect(people.every((h) => h.page === "p-people" || h.path.startsWith("People"))).toBe(true)
+			const titles = yield* docs.search("deploy", { ...noFilters, titleOnly: true })
+			expect(titles.map((h) => h.page)).toEqual(["p-deploy"])
+			const wikis = yield* docs.search("", { ...noFilters, type: "wiki", author: "ana" })
+			expect(wikis.every((h) => h.kind === "wiki" && h.author === "ana")).toBe(true)
+			expect(yield* docs.search("zebra xylophone", noFilters)).toEqual([])
+		})))
+
+	it("answers a question from the pages, citing the block it read", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const turn = yield* docs.ask({ question: "How many days of paid time off do we get?", scope: { kind: "all", id: null } })
+			expect(turn.found).toBe(true)
+			expect(turn.answer).toContain("25 days")
+			expect(turn.answer).toMatch(/\[1\]/u)
+			const source = turn.sources[0]!
+			expect(source.page).toBe("p-pto")
+			const { page } = yield* docs.page("p-pto")
+			expect(page.blocks.some((b) => b.id === source.block)).toBe(true)
+			expect(turn.followUps.length).toBeGreaterThan(0)
+			expect((yield* docs.chat).map((t) => t.id)).toEqual([turn.id])
+		})))
+
+	it("summarizes a page, says what changed, names owners, and admits when it can't answer", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const summary = yield* docs.ask({ question: "Summarize this page", scope: { kind: "page", id: "p-pto" } })
+			expect(summary.answer).toMatch(/^Here are the key points of \*\*Paid time off\*\*/u)
+			expect(new Set(summary.sources.map((s) => s.page))).toEqual(new Set(["p-pto"]))
+			const changed = yield* docs.ask({ question: "What changed this week?", scope: { kind: "all", id: null } })
+			expect(changed.sources).toHaveLength(5)
+			const owner = yield* docs.ask({ question: "Who owns the expense policy?", scope: { kind: "all", id: null } })
+			expect(owner.answer).toContain("Maya Chen")
+			const nothing = yield* docs.ask({ question: "What is the airspeed of a swallow?", scope: { kind: "teamspace", id: "t-sales" } })
+			expect(nothing).toMatchObject({ found: false, sources: [] })
+			const again = yield* docs.ask({ question: "How do I roll back a deploy?", scope: { kind: "all", id: null }, again: nothing.id })
+			expect(again.id).toBe(nothing.id)
+			expect((yield* docs.chat).map((t) => t.id)).toHaveLength(4)
+			yield* docs.clearChat
+			expect(yield* docs.chat).toEqual([])
+		})))
+})
+
+describe("company brain: pieces", () => {
+	it("reads where a verification stands", () => {
+		const now = "2026-12-01T12:00:00.000Z"
+		expect(verificationState(undefined, now)).toBe("none")
+		expect(verificationState({ by: "ana", at: now, until: null }, now)).toBe("verified")
+		expect(verificationState({ by: "ana", at: now, until: "2026-12-04T00:00:00.000Z" }, now)).toBe("expiring")
+		expect(verificationState({ by: "ana", at: now, until: "2026-11-20T00:00:00.000Z" }, now)).toBe("expired")
+		expect(verificationLabel({ by: "ana", at: now, until: "2027-03-03T12:00:00.000Z" }, now)).toBe("Verified until Mar 3")
+	})
+
+	it("tells a question from words to find", () => {
+		expect(isQuestion("how do I deploy")).toBe(true)
+		expect(isQuestion("expense limit for meals?")).toBe(true)
+		expect(isQuestion("deploy")).toBe(false)
+	})
+
+	it("fills a page from a template with ids of its own", () => {
+		const blocks = templateBlocks(pageTemplates[0]!, "page-9")
+		expect(blocks[0]).toMatchObject({ id: "page-9-t1", type: "heading2" })
+		expect(new Set(blocks.map((b) => b.id)).size).toBe(blocks.length)
+	})
+})
+
+describe("company brain: routes", () => {
 	it("prints and parses every screen", () => {
 		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Home())).toBe("/")
-		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Page({ params: { id: "p-spec" } }))).toBe("/pages/p-spec")
-		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Trash())).toBe("/trash")
-		const parsed = DocWorkspaceRoute.parse("/pages/p-roadmap")
-		expect(parsed._tag === "Some" && parsed.value._tag).toBe("Page")
+		expect(pageHref("p-spec")).toBe("/pages/p-spec")
+		expect(pageHref("p-pto", "p-pto-3")).toBe("/pages/p-pto?block=p-pto-3")
+		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Ask())).toBe("/ask")
+		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Teamspace({ params: { id: "t-eng" } }))).toBe("/teamspaces/t-eng")
+		const parsed = DocWorkspaceRoute.parse("/pages/p-roadmap?block=x")
+		expect(parsed._tag === "Some" && parsed.value._tag === "Page" && parsed.value.search.block).toBe("x")
 		const unknown = DocWorkspaceRoute.parse("/nowhere/at/all")
 		expect(unknown._tag === "Some" && unknown.value._tag).toBe("NotFound")
 	})

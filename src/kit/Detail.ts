@@ -474,7 +474,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
-	asideChevronClosed: { rotate: "-90deg" },
+	asideChevronClosed: { rotate: { default: "-90deg", ":dir(rtl)": "90deg" } },
 	row: {
 		display: "grid",
 		gridTemplateColumns: "104px minmax(0, 1fr)",

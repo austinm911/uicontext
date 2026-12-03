@@ -25,6 +25,7 @@ import { titleOf } from "./Gallery.ts"
 import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { Empty } from "./States.ts"
+import { direction, inlineKey } from "../Direction.ts"
 
 // K-CALENDAR: records on a month of days, by a date field (`view.start`, a database's calendar
 // view). The month is the app's (usually in the URL): Previous, Today and Next ask for another month
@@ -515,7 +516,7 @@ export const Calendar = Html.component({
 	model: CalendarModel,
 	message: CalendarMessage,
 	events: CalendarEvents,
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { toast: { owner: ToastProvider, optional: true }, direction },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), dragging: null, over: null }),
 }).make({
 	init: () => ({
@@ -584,7 +585,7 @@ export const Calendar = Html.component({
 			MovedRecord: ({ item, day }) => (/^\d{4}-\d{2}-\d{2}$/u.test(day) ? reschedule(item, day, false) : $.model),
 			PressedChipKey: ({ item, key }) => {
 				const record = props.records.find((i) => i.id === item)
-				const step = by[key]
+				const step = by[inlineKey(key, $.reads.direction)]
 				if (record === undefined || date === undefined || step === undefined) return $.model
 				const current = shownDate(model, props, record, date.key)
 				if (typeof current !== "string" || !DAY_TEXT.test(current)) return $.model
@@ -603,7 +604,7 @@ export const Calendar = Html.component({
 			PressedDayKey: ({ day, key }) => {
 				const start = Math.min(6, Math.max(0, Math.trunc(props.weekStart ?? 0)))
 				const weekday = (new Date(`${day}T00:00:00Z`).getUTCDay() - start + 7) % 7
-				const step = key === "Home" ? -weekday : key === "End" ? 6 - weekday : (by[key] ?? 0)
+				const step = key === "Home" ? -weekday : key === "End" ? 6 - weekday : (by[inlineKey(key, $.reads.direction)] ?? 0)
 				const next = shiftDay(day, step)
 				const shown = MONTH.test(props.month) ? weeksOf(props.month, start).flat() : []
 				if (step === 0 || !shown.includes(next)) return $.model

@@ -1125,7 +1125,8 @@ const styles = stylex.create({
 	cross: { cursor: "crosshair" },
 	text: { cursor: "text" },
 	comment: { cursor: "cell" },
-	plane: { position: "absolute", insetInlineStart: 0, top: 0, width: 0, height: 0, transformOrigin: "0 0" },
+	// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
+	plane: { position: "absolute", left: 0, top: 0, width: 0, height: 0, transformOrigin: "0 0" },
 	layer: { position: "absolute", inset: 0, pointerEvents: "none" },
 	shape: { position: "absolute", boxSizing: "border-box", transformOrigin: "center" },
 	clip: { overflow: "hidden" },
@@ -1139,7 +1140,8 @@ const styles = stylex.create({
 	handle: { pointerEvents: "all" },
 	label: {
 		position: "absolute",
-		insetInlineStart: 0,
+		// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
+		left: 0,
 		top: 0,
 		maxWidth: 400,
 		overflow: "hidden",
@@ -1155,7 +1157,8 @@ const styles = stylex.create({
 	labelComponent: { color: { default: canvasColor.component, ":hover": canvasColor.component } },
 	pill: {
 		position: "absolute",
-		insetInlineStart: 0,
+		// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
+		left: 0,
 		top: 0,
 		translate: "-50% 0",
 		paddingInline: 5,
@@ -1172,10 +1175,12 @@ const styles = stylex.create({
 	pillMeasure: { backgroundColor: canvasColor.measure },
 	pillComponent: { backgroundColor: canvasColor.component },
 	pillCenter: { translate: "-50% -50%" },
-	cursor: { position: "absolute", insetInlineStart: 0, top: 0, pointerEvents: "none", willChange: "transform", opacity: 0 },
+	// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
+	cursor: { position: "absolute", left: 0, top: 0, pointerEvents: "none", willChange: "transform", opacity: 0 },
 	cursorTag: {
 		position: "absolute",
-		insetInlineStart: 14,
+		// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
+		left: 14,
 		top: 16,
 		paddingInline: 6,
 		paddingBlock: 2,
@@ -1186,9 +1191,11 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		color: "#fff",
 	},
+	pinInitials: { "::before": { content: "attr(data-initials)" } },
 	pin: {
 		position: "absolute",
-		insetInlineStart: 0,
+		// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
+		left: 0,
 		top: 0,
 		display: "grid",
 		placeItems: "center",
@@ -1223,7 +1230,8 @@ const styles = stylex.create({
 	pinResolved: { opacity: 0.55 },
 	editor: {
 		position: "absolute",
-		insetInlineStart: 0,
+		// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
+		left: 0,
 		top: 0,
 		margin: 0,
 		padding: 0,
@@ -1295,8 +1303,12 @@ const styles = stylex.create({
 	host: { containerType: "size", position: "relative", width: "100%", height: "100%", minHeight: 0 },
 })
 
+/** A person's color, deepened so white text on it reads at 4.5:1 whatever the hue. */
+const deepen = (tone: string) => `color-mix(in oklab, ${tone} 72%, black)`
+
 const dyn = stylex.create({
 	transform: (transform: string) => ({ transform }),
+	// eslint-disable-next-line no-restricted-syntax -- canvas coordinates
 	place: (left: string, top: string, width: string, height: string) => ({ left, top, width, height }),
 	turn: (rotate: string) => ({ rotate }),
 	look: (backgroundImage: string, outlineWidth: string, outlineStyle: "solid" | "dashed" | "dotted" | "none", outlineColor: string, outlineOffset: string, boxShadow: string, borderRadius: string, opacity: string, filter: string) =>
@@ -1798,7 +1810,7 @@ export const CanvasViewport = Html.component({
 						h.svg.attrs({ width: "18", height: "20", viewBox: "0 0 18 20", "aria-hidden": "true" }).children(
 							h.path.attrs({ d: "M1.5 1.5 L1.5 16 L5.6 12.2 L8.4 18.4 L11 17.2 L8.3 11.2 L14 11 Z", fill: peer.color, stroke: "white", "stroke-width": "1.4", "stroke-linejoin": "round" }),
 						),
-						h.span.attrs(sx(styles.cursorTag, dyn.tint(peer.color))).children(peer.name),
+						h.span.attrs(sx(styles.cursorTag, dyn.tint(deepen(peer.color)))).children(peer.name),
 					)
 				}),
 			),
@@ -1813,8 +1825,10 @@ export const CanvasViewport = Html.component({
 						"data-canvas-ui": "",
 						"aria-label": `${pin.author}: ${pin.preview ?? "comment"}. ${count}${pin.resolved === true ? ", resolved" : ""}`,
 						"aria-pressed": props.activePin === pin.id ? "true" : "false",
-						...sx(styles.pin, dyn.tint(pin.color ?? "#3d7eff"), props.activePin === pin.id && styles.pinActive, pin.resolved === true && styles.pinResolved, dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y, 1)}px)`)),
-					}).on("click", CanvasViewportMessage.ClickedPin({ id: pin.id })).children(initials)
+						// the initials are drawn: the pin is named by its comment
+						"data-initials": initials,
+						...sx(styles.pin, styles.pinInitials, dyn.tint(deepen(pin.color ?? "#3d7eff")), props.activePin === pin.id && styles.pinActive, pin.resolved === true && styles.pinResolved, dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y, 1)}px)`)),
+					}).on("click", CanvasViewportMessage.ClickedPin({ id: pin.id }))
 				}),
 				editingShape !== undefined && (() => {
 					const s = editingShape

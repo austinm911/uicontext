@@ -344,7 +344,7 @@ export const Approval = Html.component({
 								.attrs(sx(styles.dd))
 								.children(
 									f.kind === "code"
-										? h.pre.attrs(sx(styles.code)).children(f.value)
+										? h.pre.attrs({ dir: "auto", ...sx(styles.code) }).children(f.value)
 										: h.span.attrs(sx(f.kind === "long" && styles.long)).children(f.value),
 								),
 						]),

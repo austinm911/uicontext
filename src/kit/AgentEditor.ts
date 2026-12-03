@@ -777,7 +777,7 @@ const styles = stylex.create({
 		borderTopColor: color.line,
 	},
 	legend: {
-		float: "left",
+		float: "inline-start",
 		width: "100%",
 		padding: 0,
 		fontSize: font.base,

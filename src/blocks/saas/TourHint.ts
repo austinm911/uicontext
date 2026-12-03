@@ -77,8 +77,8 @@ const styles = stylex.create({
 		top: { default: "anchor(bottom)", "@media (max-width: 520px)": "auto" },
 
 		bottom: { default: "auto", "@media (max-width: 520px)": space.lg },
-		left: { default: "anchor(left)", "@media (max-width: 520px)": space.lg },
-		right: { default: "auto", "@media (max-width: 520px)": space.lg },
+		insetInlineStart: { default: "anchor(self-start)", "@media (max-width: 520px)": space.lg },
+		insetInlineEnd: { default: "auto", "@media (max-width: 520px)": space.lg },
 		positionTryFallbacks: "flip-block, flip-inline",
 		margin: 0,
 		marginTop: { default: space.lg, "@media (max-width: 520px)": 0 },

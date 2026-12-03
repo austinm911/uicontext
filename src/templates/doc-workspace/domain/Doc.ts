@@ -9,10 +9,21 @@ import type { DatabaseView } from "../../../kit/InlineDatabase.ts"
 import { PageSection, TreePage } from "../../../kit/PageTree.ts"
 import { type RoleOption, ShareEntry } from "../../../kit/Share.ts"
 
-// The doc workspace's nouns. A page has a place in the tree, a header (icon, cover, title and, for a
-// page that is a record, its properties) and a body of blocks. A database block shows a collection
-// of records. Comments are threads anchored to a range of a page's text. The fields, roles and
-// people below are configuration the app owns.
+// The company brain's nouns. A page has a place in the tree, a header (icon, cover, title and, for a
+// page that is a record, its properties) and a body of blocks. Top-level pages are teamspaces: each
+// has members, an access level and a default role for its pages. A wiki page lists the pages under
+// it with their owners, and an owner verifies a page until a date. A database block shows a
+// collection of records. Comments are threads anchored to a range of a page's text. The fields,
+// roles and people below are configuration the app owns.
+
+/** Who vouches for a page and until when: `until` null is verified with no end. */
+export const Verification = Schema.Struct({
+	/** who verified it last */
+	by: Schema.String,
+	at: Schema.String,
+	until: Schema.NullOr(Schema.String),
+})
+export type Verification = typeof Verification.Type
 
 /** A page with its body. */
 export const Page = Schema.Struct({
@@ -21,18 +32,71 @@ export const Page = Schema.Struct({
 	blocks: Schema.Array(Block),
 	/** a page that is a record in a database */
 	record: Schema.optional(Item),
+	/** "wiki": the page lists the pages under it, each with an owner and a verification */
+	kind: Schema.optional(Schema.Literal("wiki")),
+	/** who answers for it: a person's id */
+	owner: Schema.optional(Schema.String),
+	verification: Schema.optional(Verification),
+	/** who made it, and when */
+	author: Schema.optional(Schema.String),
+	createdAt: Schema.optional(Schema.String),
 })
 export type Page = typeof Page.Type
 
-/** The records an inline database shows, its title and the view it shows them in. */
-export const Collection = Schema.Struct({ title: Schema.String, items: Schema.Array(Item), view: Schema.String })
+/** The records an inline database shows, what they are, its title and the view it shows them in. */
+export const Collection = Schema.Struct({
+	title: Schema.String,
+	/** which properties and views it has: "tasks", "roadmap", "accounts" */
+	schema: Schema.optional(Schema.String),
+	items: Schema.Array(Item),
+	view: Schema.String,
+})
 export type Collection = typeof Collection.Type
+
+export const TeamspaceAccess = Schema.Literals(["open", "closed", "private"])
+export type TeamspaceAccess = typeof TeamspaceAccess.Type
+
+export const TeamspaceRole = Schema.Literals(["owner", "member"])
+export type TeamspaceRole = typeof TeamspaceRole.Type
+
+/** A teamspace: the top-level page its pages live under, its members and who may join or see it. */
+export const Teamspace = Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+	icon: Schema.String,
+	description: Schema.String,
+	/** the top-level page the teamspace's pages sit under */
+	page: Schema.String,
+	access: TeamspaceAccess,
+	/** what members may do with its pages unless a page says otherwise: a role from `roles` */
+	pageAccess: Schema.String,
+	members: Schema.Array(Schema.Struct({ person: Schema.String, role: TeamspaceRole })),
+})
+export type Teamspace = typeof Teamspace.Type
+
+/** What search and the wiki need to know of each page, without its body. */
+export const PageInfo = Schema.Struct({
+	author: Schema.String,
+	createdAt: Schema.String,
+	editedAt: Schema.String,
+	kind: Schema.optional(Schema.Literal("wiki")),
+	owner: Schema.optional(Schema.String),
+	verification: Schema.optional(Verification),
+	/** it holds a database */
+	database: Schema.Boolean,
+})
+export type PageInfo = typeof PageInfo.Type
 
 /** The sidebar's tree: every page without its body, the starred ones, and how many are in the trash. */
 export const Workspace = Schema.Struct({
 	pages: Schema.Array(TreePage),
 	favorites: Schema.Array(Schema.String),
 	trashed: Schema.Number,
+	teamspaces: Schema.Array(Teamspace),
+	/** each page's author, dates, owner and verification, by id */
+	info: Schema.Record(Schema.String, PageInfo),
+	/** pages the person opened lately, newest first */
+	recent: Schema.Array(Schema.String),
 })
 export type Workspace = typeof Workspace.Type
 
@@ -47,6 +111,8 @@ export const Backlink = Schema.Struct({
 	icon: Schema.optional(Schema.String),
 	/** the linking block's text */
 	excerpt: Schema.String,
+	/** the linking block, to open the page at it */
+	block: Schema.optional(Schema.String),
 })
 export type Backlink = typeof Backlink.Type
 
@@ -95,6 +161,41 @@ export const NewComment = Schema.Struct({
 })
 export type NewComment = typeof NewComment.Type
 
+/** A saved state of a page: its title and blocks as they were at `at`, and who wrote them. */
+export const PageVersion = Schema.Struct({
+	id: Schema.String,
+	at: Schema.String,
+	author: Schema.String,
+	title: Schema.String,
+	blocks: Schema.Array(Block),
+	/** what made it: "Restored from Nov 28, 10:12" */
+	note: Schema.optional(Schema.String),
+})
+export type PageVersion = typeof PageVersion.Type
+
+/** Who read a page and how often, over the last 28 days. */
+export const PageAnalytics = Schema.Struct({
+	/** views per day, oldest first, ending today */
+	days: Schema.Array(Schema.Number),
+	viewers: Schema.Array(Schema.Struct({ person: Schema.String, views: Schema.Number, last: Schema.String })),
+})
+export type PageAnalytics = typeof PageAnalytics.Type
+
+/** Something in the inbox: a page of yours whose verification runs out, or a mention of you. */
+export const InboxItem = Schema.Struct({
+	id: Schema.String,
+	kind: Schema.Literals(["expiring", "expired", "mention"]),
+	page: Schema.String,
+	/** when it happened, or when the verification runs out */
+	at: Schema.String,
+	/** the mention's words */
+	excerpt: Schema.optional(Schema.String),
+	block: Schema.optional(Schema.String),
+	/** who mentioned you */
+	actor: Schema.optional(Schema.String),
+})
+export type InboxItem = typeof InboxItem.Type
+
 export const RecordValue = Value
 
 export class PageNotFound extends Schema.TaggedError<PageNotFound>()("PageNotFound", { id: Schema.String }) {}
@@ -105,9 +206,14 @@ export const TreeTag = Query.Tag("doc-workspace/tree")
 export const PagesTag = Query.Tag("doc-workspace/pages")
 /** The trash. */
 export const TrashTag = Query.Tag("doc-workspace/trash")
+/** The Ask conversation. */
+export const ChatTag = Query.Tag("doc-workspace/chat")
 
-/** The page the workspace opens on. */
-export const homePage = "p-spec"
+/** The page the workspace opens on: the company wiki. */
+export const homePage = "p-home"
+
+/** The company the sample workspace belongs to. */
+export const company = "Oakline"
 
 /** The person using the app. With sign-in, this comes from the session. */
 export const me: Actor = { id: "maya", name: "Maya Chen", kind: "person" }
@@ -116,17 +222,27 @@ export const people: ReadonlyArray<Actor> = [
 	{ id: "ana", name: "Ana Ruiz", kind: "person" },
 	{ id: "theo", name: "Theo Robinson", kind: "person" },
 	{ id: "iris", name: "Iris Park", kind: "person" },
+	{ id: "sam", name: "Sam Okafor", kind: "person" },
+	{ id: "priya", name: "Priya Nair", kind: "person" },
+	{ id: "jonas", name: "Jonas Weber", kind: "person" },
+	{ id: "lena", name: "Lena Duarte", kind: "person" },
+	{ id: "kofi", name: "Kofi Mensah", kind: "person" },
+	{ id: "grace", name: "Grace Liu", kind: "person" },
 	{ id: "scribe", name: "Scribe", kind: "agent" },
 ]
+/** A person's name by id; the id itself for someone who left. */
+export const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? id
 
 /** The public address of a page, for "Copy link" and the share dialog. */
-export const pageLink = (id: string) => `https://fieldnotes.example/${id}`
+export const pageLink = (id: string) => `https://oakline.example/${id}`
+
+const personOptions = people.filter((a) => a.kind === "person").map((a) => ({ value: a.id, label: a.name }))
 
 export const pageFields: ReadonlyArray<Property> = [
 	{ key: "status", label: "Status", kind: "select", options: [
 		{ value: "draft", label: "Draft", tone: "gray" }, { value: "review", label: "In review", tone: "orange" }, { value: "approved", label: "Approved", tone: "green" },
 	] },
-	{ key: "owner", label: "Owner", kind: "person", options: people.filter((a) => a.kind === "person").map((a) => ({ value: a.id, label: a.name })) },
+	{ key: "owner", label: "Owner", kind: "person", options: personOptions },
 	{ key: "target", label: "Target date", kind: "date" },
 	{ key: "team", label: "Teams", kind: "multiSelect", options: [
 		{ value: "editor", label: "Editor", tone: "blue" }, { value: "platform", label: "Platform", tone: "purple" },
@@ -137,21 +253,88 @@ export const taskFields: ReadonlyArray<Property> = [
 	{ key: "status", label: "Status", kind: "select", options: [
 		{ value: "todo", label: "Not started", tone: "gray" }, { value: "doing", label: "In progress", tone: "blue" }, { value: "done", label: "Done", tone: "green" },
 	] },
-	{ key: "owner", label: "Owner", kind: "person", options: people.filter((a) => a.kind === "person").map((a) => ({ value: a.id, label: a.name })) },
+	{ key: "owner", label: "Owner", kind: "person", options: personOptions },
 	{ key: "due", label: "Due", kind: "date" },
 ]
-/** The task database's view: which columns show, in what order and how wide. */
-export const taskView = { order: ["status", "owner", "due"], widths: { status: 130, owner: 150, due: 110 } }
 
-export const taskViews: ReadonlyArray<DatabaseView> = [
-	{ id: "all", label: "All tasks", layout: "table" },
-	{ id: "mine", label: "My tasks", layout: "table" },
-	{ id: "board", label: "Board", layout: "board" },
+export const roadmapFields: ReadonlyArray<Property> = [
+	{ key: "status", label: "Status", kind: "select", options: [
+		{ value: "planned", label: "Planned", tone: "gray" }, { value: "building", label: "Building", tone: "blue" },
+		{ value: "beta", label: "Beta", tone: "purple" }, { value: "shipped", label: "Shipped", tone: "green" },
+	] },
+	{ key: "owner", label: "Owner", kind: "person", options: personOptions },
+	{ key: "quarter", label: "Quarter", kind: "select", options: [
+		{ value: "q4", label: "Q4 2026", tone: "gray" }, { value: "q1", label: "Q1 2027", tone: "blue" }, { value: "q2", label: "Q2 2027", tone: "indigo" },
+	] },
+	{ key: "due", label: "Target", kind: "date" },
 ]
+
+export const accountFields: ReadonlyArray<Property> = [
+	{ key: "stage", label: "Stage", kind: "select", options: [
+		{ value: "trial", label: "Trial", tone: "gray" }, { value: "proposal", label: "Proposal", tone: "orange" },
+		{ value: "won", label: "Won", tone: "green" }, { value: "renewal", label: "Renewal due", tone: "yellow" },
+	] },
+	{ key: "owner", label: "Owner", kind: "person", options: personOptions },
+	{ key: "seats", label: "Seats", kind: "number" },
+	{ key: "arr", label: "ARR", kind: "number", format: { style: "currency", currency: "USD", decimals: 0 } },
+	{ key: "renews", label: "Renews", kind: "date" },
+]
+
+/** A database's properties, the column a board groups by, its views and what a new record is called. */
+export interface DatabaseSchema {
+	readonly fields: ReadonlyArray<Property>
+	readonly view: { readonly order: ReadonlyArray<string>; readonly widths: Readonly<Record<string, number>> }
+	readonly groupBy: string
+	readonly card: ReadonlyArray<string>
+	readonly views: ReadonlyArray<DatabaseView>
+	/** the title column's heading */
+	readonly title: string
+	readonly create: string
+	/** what a new record starts with */
+	readonly blank: Readonly<Record<string, string>>
+}
+
+const tasks: DatabaseSchema = {
+	fields: taskFields,
+	view: { order: ["status", "owner", "due"], widths: { status: 130, owner: 150, due: 110 } },
+	groupBy: "status", card: ["owner", "due"], title: "Task", create: "New task", blank: { status: "todo" },
+	views: [{ id: "all", label: "All tasks", layout: "table" }, { id: "mine", label: "My tasks", layout: "table" }, { id: "board", label: "Board", layout: "board" }],
+}
+
+export const databaseSchemas: Readonly<Record<string, DatabaseSchema>> = {
+	tasks,
+	roadmap: {
+		fields: roadmapFields,
+		view: { order: ["status", "owner", "quarter", "due"], widths: { status: 120, owner: 150, quarter: 110, due: 110 } },
+		groupBy: "status", card: ["owner", "quarter"], title: "Project", create: "New project", blank: { status: "planned", quarter: "q1" },
+		views: [{ id: "all", label: "All projects", layout: "table" }, { id: "mine", label: "Mine", layout: "table" }, { id: "board", label: "By status", layout: "board" }],
+	},
+	accounts: {
+		fields: accountFields,
+		view: { order: ["stage", "owner", "seats", "arr", "renews"], widths: { stage: 130, owner: 150, seats: 80, arr: 110, renews: 110 } },
+		groupBy: "stage", card: ["owner", "arr"], title: "Account", create: "New account", blank: { stage: "trial" },
+		views: [{ id: "all", label: "All accounts", layout: "table" }, { id: "mine", label: "My accounts", layout: "table" }, { id: "board", label: "Pipeline", layout: "board" }],
+	},
+}
+/** The schema a collection uses; tasks when it names none. */
+export const schemaOf = (collection: Pick<Collection, "schema">): DatabaseSchema => databaseSchemas[collection.schema ?? "tasks"] ?? tasks
 
 export const roles: ReadonlyArray<RoleOption> = [
 	{ value: "view", label: "Can view" },
 	{ value: "comment", label: "Can comment" },
 	{ value: "edit", label: "Can edit" },
 	{ value: "full", label: "Full access", description: "Edit, share and delete" },
+]
+
+/** What a teamspace's members may be: owners manage its members and settings. */
+export const teamspaceRoles: ReadonlyArray<{ readonly value: TeamspaceRole; readonly label: string; readonly description: string }> = [
+	{ value: "owner", label: "Teamspace owner", description: "Manages members and settings" },
+	{ value: "member", label: "Member", description: "Works in the teamspace’s pages" },
+]
+
+/** Who may find and join a teamspace. */
+export const accessOptions: ReadonlyArray<{ readonly value: TeamspaceAccess; readonly label: string; readonly description: string }> = [
+	{ value: "open", label: "Open", description: "Anyone at the company can see and join it" },
+	{ value: "closed", label: "Closed", description: "Anyone can see it; members add people" },
+	{ value: "private", label: "Private", description: "Only members know it exists" },
 ]
