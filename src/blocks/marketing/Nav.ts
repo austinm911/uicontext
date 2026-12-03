@@ -1,0 +1,362 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { NavigationMenu } from "@effect/ui-kit"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { buttonStyle } from "../../Button.ts"
+import { motionStyles } from "../../Motion.ts"
+import { Sheet } from "../../Sheet.ts"
+import { sx } from "../../Sx.ts"
+import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
+import { Icon, isIconName } from "../saas/Icons.ts"
+import { at, rhythm } from "./marketing.stylex.ts"
+import { Action, BrandLink, SiteBrand, sectionStyles } from "./Section.ts"
+
+// The site's header: the product's mark, its main links, and Sign in beside the main action. A
+// link can open a panel of links instead (a mega menu): the arrow keys move along the bar, Down or
+// Enter opens a panel, Tab walks into it, and Escape or a press outside closes it. The mouse opens
+// a panel by resting on its link, and moves between panels at once while one is open.
+//
+// Below 768px of its own width the links fold into a sheet behind a Menu button: every link, the
+// panels' links under their names, and the two actions at the bottom within a thumb's reach.
+
+export const NavLink = Schema.TaggedStruct("Link", { label: Schema.String, href: Schema.String })
+
+/** A link inside a panel, with a line that says what's there and an optional icon. */
+export const NavPanelLink = Schema.Struct({
+	label: Schema.String,
+	href: Schema.String,
+	description: Schema.optional(Schema.String),
+	icon: Schema.optional(Schema.String),
+})
+export type NavPanelLink = typeof NavPanelLink.Type
+
+/** A link on the bar that opens a panel of links, with an optional card at its end. */
+export const NavGroup = Schema.TaggedStruct("Group", {
+	/** names the panel: what `open` holds */
+	value: Schema.String,
+	label: Schema.String,
+	links: Schema.Array(NavPanelLink),
+	/** a card at the panel's end: a guide, the latest release */
+	feature: Schema.optional(Schema.Struct({ title: Schema.String, description: Schema.String, action: Action })),
+})
+export type NavGroup = typeof NavGroup.Type
+
+export const NavItem = Schema.Union([NavLink, NavGroup])
+export type NavItem = typeof NavItem.Type
+
+export const SiteNavProps = Schema.Struct({
+	brand: SiteBrand,
+	items: Schema.Array(NavItem),
+	/** the quiet link at the end: "Sign in" */
+	signIn: Schema.optional(Action),
+	/** the main action: "Start free" */
+	primary: Schema.optional(Action),
+	/** the href of the page showing, marked as current */
+	current: Schema.optional(Schema.String),
+	/** stays at the top of the page as it scrolls */
+	sticky: Schema.optional(Schema.Boolean),
+	/** shows the phone layout, the Menu button and its sheet, at any width */
+	compact: Schema.optional(Schema.Boolean),
+})
+export type SiteNavProps = typeof SiteNavProps.Type
+
+export const SiteNavModel = Schema.Struct({
+	/** the open panel's value */
+	open: Schema.NullOr(Schema.String),
+	/** the phone menu is open */
+	sheet: Schema.Boolean,
+})
+
+export const SiteNavMessage = UiSchema.TaggedEnum({
+	RequestedPanel: { value: Schema.String },
+	ClosedPanel: {},
+	OpenedSheet: {},
+	ClosedSheet: {},
+})
+
+const styles = stylex.create({
+	root: {
+		containerType: "inline-size",
+		boxSizing: "border-box",
+		inlineSize: "100%",
+		zIndex: 10,
+		color: color.fg,
+		fontFamily: font.sans,
+		backgroundColor: `color-mix(in srgb, ${color.panel} 88%, transparent)`,
+		backdropFilter: "saturate(1.4) blur(12px)",
+		borderBlockEndWidth: 1,
+		borderBlockEndStyle: "solid",
+		borderBlockEndColor: color.line,
+	},
+	sticky: { position: "sticky", insetBlockStart: 0 },
+	bar: {
+		boxSizing: "border-box",
+		display: "flex",
+		alignItems: "center",
+		gap: space.xl,
+		blockSize: 64,
+		maxInlineSize: `calc(${rhythm.page} + 2 * ${rhythm.gutter})`,
+		marginInline: "auto",
+		paddingInline: rhythm.gutter,
+	},
+	brand: { marginInlineEnd: { default: "auto", [at.md]: space.lg } },
+	// the bar's links and actions show from 768px; below, the Menu button stands for them
+	wide: { display: { default: "none", [at.md]: "flex" } },
+	narrow: { display: { default: "inline-flex", [at.md]: "none" } },
+	compactHide: { display: "none" },
+	compactShow: { display: "inline-flex" },
+	compactBrand: { marginInlineEnd: "auto" },
+	nav: { flexGrow: 1, minInlineSize: 0 },
+	list: { display: "flex", alignItems: "center", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
+	item: { display: "flex" },
+	barLink: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.xs,
+		blockSize: 36,
+		paddingInline: space.lg,
+		borderWidth: 0,
+		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", ":hover": color.hover, ":is([data-popup-open])": color.hover },
+		color: { default: color.muted, ":hover": color.fg, ":is([data-popup-open], [aria-current=page])": color.fg },
+		fontFamily: "inherit",
+		fontSize: font.base,
+		fontWeight: 500,
+		textDecoration: "none",
+		whiteSpace: "nowrap",
+		cursor: "pointer",
+		transitionProperty: "background-color, color",
+		transitionDuration: motion.fast,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
+	chevron: {
+		display: "inline-flex",
+		color: color.faint,
+		transitionProperty: "transform",
+		transitionDuration: motion.base,
+		transitionTimingFunction: motion.easeOut,
+		transform: { default: "none", ":is([data-popup-open] > *)": "rotate(180deg)" },
+	},
+	actions: { alignItems: "center", gap: space.md, flexShrink: 0 },
+	signIn: { textDecoration: "none" },
+	// the main action stays on the bar from 560px, beside the Menu button
+	primaryNarrow: { textDecoration: "none", display: { default: "none", [at.sm]: "inline-flex", [at.md]: "none" } },
+	primaryCompact: { textDecoration: "none", display: { default: "none", [at.sm]: "inline-flex" } },
+	menuButton: { flexShrink: 0 },
+	positioner: { zIndex: 20, outline: "none" },
+	panel: {
+		boxSizing: "border-box",
+		display: "grid",
+		gridTemplateColumns: "minmax(0, 1fr) 15rem",
+		inlineSize: "min(40rem, calc(100vw - 2rem))",
+		marginBlockStart: space.md,
+		overflow: "hidden",
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.xl,
+		backgroundColor: color.overlay,
+		color: color.fg,
+		boxShadow: shadow.lg,
+		fontFamily: font.sans,
+	},
+	panelPlain: { gridTemplateColumns: "minmax(0, 1fr)", inlineSize: "min(28rem, calc(100vw - 2rem))" },
+	panelLinks: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.xxs, margin: 0, padding: space.md, listStyle: "none" },
+	panelLink: {
+		display: "grid",
+		gridTemplateColumns: "auto minmax(0, 1fr)",
+		columnGap: space.lg,
+		rowGap: space.xxs,
+		alignItems: "start",
+		padding: space.lg,
+		borderRadius: radius.lg,
+		color: color.fg,
+		textDecoration: "none",
+		backgroundColor: { default: "transparent", ":hover": color.hover, ":focus-visible": color.hover },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
+	panelIcon: {
+		display: "grid",
+		placeItems: "center",
+		gridRow: "span 2",
+		inlineSize: 32,
+		blockSize: 32,
+		borderRadius: radius.md,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.panel,
+		color: color.fg,
+	},
+	panelLabel: { fontSize: font.base, fontWeight: 550, lineHeight: 1.3 },
+	panelText: { fontSize: font.sm, lineHeight: 1.45, color: color.muted },
+	feature: {
+		display: "grid",
+		alignContent: "end",
+		gap: space.sm,
+		padding: space.xxl,
+		backgroundColor: color.raised,
+		borderInlineStartWidth: 1,
+		borderInlineStartStyle: "solid",
+		borderInlineStartColor: color.line,
+	},
+	featureTitle: { margin: 0, fontSize: font.base, fontWeight: 600, lineHeight: 1.35 },
+	featureText: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
+	featureLink: { fontSize: font.sm, marginBlockStart: space.sm },
+	// the phone menu
+	sheetGroups: { display: "grid", gap: space.xxl },
+	sheetGroup: { display: "grid", gap: space.xs },
+	sheetHeading: { margin: 0, paddingBlockEnd: space.xs, fontSize: font.xs, fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", color: color.muted },
+	sheetLinks: { display: "grid", margin: 0, padding: 0, listStyle: "none" },
+	sheetLink: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.lg,
+		minBlockSize: 44,
+		paddingInline: space.md,
+		marginInline: `calc(-1 * ${space.md})`,
+		borderRadius: radius.md,
+		color: color.fg,
+		fontSize: font.lg,
+		fontWeight: 500,
+		textDecoration: "none",
+		backgroundColor: { default: "transparent", ":hover": color.hover, ":active": color.selected, ":is([aria-current=page])": color.selected },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
+	sheetIcon: { display: "inline-flex", color: color.muted },
+	sheetFooter: { display: "grid", gap: space.md, inlineSize: "100%" },
+	sheetAction: { inlineSize: "100%", textDecoration: "none" },
+})
+
+const iconOf = (name: string | undefined) => (name !== undefined && isIconName(name) ? name : undefined)
+
+export const SiteNav = Html.component({
+	name: "SiteNav",
+	props: SiteNavProps,
+	model: SiteNavModel,
+	message: SiteNavMessage,
+	restore: false,
+}).make({
+	init: () => ({ open: null, sheet: false }),
+	update: {
+		RequestedPanel: ($, { value }) => $.evolve({ open: value }),
+		ClosedPanel: ($) => $.evolve({ open: null }),
+		OpenedSheet: ($) => $.evolve({ sheet: true, open: null }),
+		ClosedSheet: ($) => $.evolve({ sheet: false }),
+	},
+	view: (h, model) => {
+		const props = h.props
+		const compact = props.compact === true
+		const wide = compact ? styles.compactHide : styles.wide
+		const groups = props.items.filter((item): item is NavGroup => item._tag === "Group")
+		const links = props.items.filter((item) => item._tag === "Link")
+		const openGroup = groups.find((group) => group.value === model.open)
+		return h.header.attrs(sx(styles.root, props.sticky === true && styles.sticky)).children(
+			h.div.attrs(sx(styles.bar)).children(
+				BrandLink(h, props.brand, compact ? styles.compactBrand : styles.brand),
+				NavigationMenu(h, {
+					props: { value: model.open, side: "bottom", align: "start", sideOffset: 4, collisionPadding: 16 },
+					onEmit: {
+						RequestedOpen: ({ value }) => SiteNavMessage.RequestedPanel({ value }),
+						RequestedClose: () => SiteNavMessage.ClosedPanel(),
+						Settled: () => undefined,
+					},
+					view: (menu) =>
+						menu.root(h.nav.attrs({ "aria-label": "Main", ...sx(styles.nav, wide) })).children(
+							menu.list(h.ul.attrs(sx(styles.list))).children(
+								props.items.map((item) =>
+									menu.item(h.li.key(item.label).attrs(sx(styles.item))).children(
+										item._tag === "Group"
+											? menu.trigger({ element: h.button.attrs(sx(styles.barLink)), value: item.value }).children(
+													item.label,
+													h.span.attrs(sx(styles.chevron)).children(Icon(h, "chevronDown", 14)),
+												)
+											: menu.link({ element: h.a.attrs({ href: item.href, ...sx(styles.barLink) }), active: item.href === props.current }).children(item.label),
+									),
+								),
+							),
+							menu.portal(h.div)?.children(
+								menu.positioner(h.div.attrs(sx(styles.positioner))).children(
+									menu.popup(h.div.attrs(sx(motionStyles.popup))).children(
+										menu.viewport(h.div).children(
+											openGroup !== undefined && h.div.attrs(sx(styles.panel, openGroup.feature === undefined && styles.panelPlain)).children(
+												h.ul.attrs({ "aria-label": openGroup.label, ...sx(styles.panelLinks) }).children(
+													openGroup.links.map((item) => {
+														const icon = iconOf(item.icon)
+														return h.li.key(item.href).children(
+															menu.link({ element: h.a.attrs({ href: item.href, ...sx(styles.panelLink) }), active: item.href === props.current, closeOnClick: true }).children(
+																icon !== undefined && h.span.attrs(sx(styles.panelIcon)).children(Icon(h, icon, 16)),
+																h.span.attrs(sx(styles.panelLabel)).children(item.label),
+																item.description !== undefined && h.span.attrs(sx(styles.panelText)).children(item.description),
+															),
+														)
+													}),
+												),
+												openGroup.feature !== undefined && h.div.attrs(sx(styles.feature)).children(
+													h.p.attrs(sx(styles.featureTitle)).children(openGroup.feature.title),
+													h.p.attrs(sx(styles.featureText)).children(openGroup.feature.description),
+													menu.link({ element: h.a.attrs({ href: openGroup.feature.action.href, ...sx(sectionStyles.textLink, sectionStyles.focus, styles.featureLink) }), closeOnClick: true }).children(
+														openGroup.feature.action.label,
+														h.span.attrs(sx(sectionStyles.arrowFlip)).children(Icon(h, "arrowRight", 14)),
+													),
+												),
+											),
+										),
+									),
+								),
+							),
+						),
+				}),
+				h.div.attrs(sx(styles.actions, wide)).children(
+					props.signIn !== undefined && h.a.attrs({ href: props.signIn.href, ...sx(...buttonStyle({ emphasis: "ghost" }), styles.signIn) }).children(props.signIn.label),
+					props.primary !== undefined && h.a.attrs({ href: props.primary.href, ...sx(...buttonStyle({ tone: "primary" }), styles.signIn) }).children(props.primary.label),
+				),
+				props.primary !== undefined && h.a.attrs({ href: props.primary.href, ...sx(...buttonStyle({ tone: "primary" }), compact ? styles.primaryCompact : styles.primaryNarrow) }).children(props.primary.label),
+				Sheet(h, {
+					key: "site-menu",
+					open: model.sheet,
+					side: "right",
+					size: "sm",
+					title: "Menu",
+					onRequestedOpen: SiteNavMessage.OpenedSheet(),
+					onRequestedClose: SiteNavMessage.ClosedSheet(),
+					trigger: (sheet) =>
+						sheet.trigger(h.button).attrs({
+							type: "button",
+							"aria-label": "Menu",
+							...sx(...buttonStyle({ emphasis: "ghost", iconOnly: true }), styles.menuButton, compact ? styles.compactShow : styles.narrow),
+						}).children(Icon(h, "menu", 20)),
+					children: h.div.attrs(sx(styles.sheetGroups)).children(
+						links.length > 0 && h.nav.attrs({ "aria-label": "Main", ...sx(styles.sheetGroup) }).children(
+							h.ul.attrs(sx(styles.sheetLinks)).children(links.map((link) => h.li.key(link.href).children(SheetLink(h, link, props.current)))),
+						),
+						groups.map((group) =>
+							h.nav.key(group.value).attrs({ "aria-labelledby": `site-menu-${group.value}`, ...sx(styles.sheetGroup) }).children(
+								h.h3.attrs({ id: `site-menu-${group.value}`, ...sx(styles.sheetHeading) }).children(group.label),
+								h.ul.attrs(sx(styles.sheetLinks)).children(group.links.map((link) => h.li.key(link.href).children(SheetLink(h, link, props.current)))),
+							),
+						),
+					),
+					footer: h.div.attrs(sx(styles.sheetFooter)).children(
+						props.primary !== undefined && h.a.attrs({ href: props.primary.href, ...sx(...buttonStyle({ tone: "primary", size: "lg" }), styles.sheetAction) }).on("click", SiteNavMessage.ClosedSheet()).children(props.primary.label),
+						props.signIn !== undefined && h.a.attrs({ href: props.signIn.href, ...sx(...buttonStyle({ size: "lg" }), styles.sheetAction) }).on("click", SiteNavMessage.ClosedSheet()).children(props.signIn.label),
+					),
+				}),
+			),
+		)
+	},
+})
+
+type Msg = typeof SiteNavMessage.Type
+
+const SheetLink = (h: Html.H<Msg>, link: { readonly label: string; readonly href: string; readonly icon?: string | undefined }, current: string | undefined) => {
+	const icon = iconOf(link.icon)
+	return h.a
+		.attrs({ href: link.href, "aria-current": link.href === current ? "page" : undefined, ...sx(styles.sheetLink) })
+		.on("click", SiteNavMessage.ClosedSheet())
+		.children(icon !== undefined && h.span.attrs(sx(styles.sheetIcon)).children(Icon(h, icon, 18)), link.label)
+}

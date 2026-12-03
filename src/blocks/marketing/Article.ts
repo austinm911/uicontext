@@ -1,0 +1,282 @@
+import { Mount, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Queue, Schema, Stream } from "effect"
+import { Avatar } from "../../Avatar.ts"
+import { sx } from "../../Sx.ts"
+import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { Icon } from "../saas/Icons.ts"
+import { longDate, readingTime } from "./Content.ts"
+import { at, rhythm, type } from "./marketing.stylex.ts"
+import { Action, sectionStyles } from "./Section.ts"
+
+// A blog post: the headline, who wrote it and when, then the text at a reading width (about 65
+// characters a line) with a list of its sections beside it on a wide screen and above it on a
+// phone. The list marks the section being read as the page scrolls.
+//
+// The body is data, not HTML: paragraphs with links, code and bold, headings with anchors, lists,
+// quotes, code blocks, notes and pictures with their size, so nothing moves as they load.
+
+export const Inline = Schema.Union([
+	Schema.String,
+	Schema.Struct({ text: Schema.String, href: Schema.optional(Schema.String), code: Schema.optional(Schema.Boolean), strong: Schema.optional(Schema.Boolean) }),
+])
+export type Inline = typeof Inline.Type
+
+export const ArticleBlock = Schema.Union([
+	Schema.TaggedStruct("Paragraph", { text: Schema.Array(Inline) }),
+	/** a section's heading: 2 for a section, 3 for a part of one; `id` is its anchor */
+	Schema.TaggedStruct("Heading", { id: Schema.String, text: Schema.String, level: Schema.Literals([2, 3]) }),
+	Schema.TaggedStruct("List", { items: Schema.Array(Schema.Array(Inline)), ordered: Schema.optional(Schema.Boolean) }),
+	Schema.TaggedStruct("Quote", { text: Schema.String, cite: Schema.optional(Schema.String) }),
+	Schema.TaggedStruct("Code", { code: Schema.String, language: Schema.optional(Schema.String) }),
+	Schema.TaggedStruct("Note", { text: Schema.Array(Inline) }),
+	Schema.TaggedStruct("Figure", { src: Schema.String, width: Schema.Number, height: Schema.Number, alt: Schema.String, caption: Schema.optional(Schema.String) }),
+])
+export type ArticleBlock = typeof ArticleBlock.Type
+
+export const BlogPostProps = Schema.Struct({
+	title: Schema.String,
+	/** the sentence under the headline */
+	dek: Schema.optional(Schema.String),
+	/** the post's category, linking to the others in it */
+	category: Schema.optional(Action),
+	author: Schema.Struct({ name: Schema.String, role: Schema.optional(Schema.String), avatar: Schema.optional(Schema.String) }),
+	/** the ISO day it was published */
+	date: Schema.String,
+	minutes: Schema.Number,
+	body: Schema.Array(ArticleBlock),
+	/** "All posts", above the headline */
+	back: Schema.optional(Action),
+	locale: Schema.optional(Schema.String),
+})
+export type BlogPostProps = typeof BlogPostProps.Type
+
+export const BlogPostMessage = UiSchema.TaggedEnum({ ScrolledTo: { id: Schema.String } })
+
+const styles = stylex.create({
+	root: { containerType: "inline-size", inlineSize: "100%", backgroundColor: color.panel, color: color.fg, fontFamily: font.sans },
+	inner: {
+		boxSizing: "border-box",
+		maxInlineSize: `calc(${rhythm.page} + 2 * ${rhythm.gutter})`,
+		marginInline: "auto",
+		paddingInline: rhythm.gutter,
+		paddingBlock: rhythm.section,
+		display: "grid",
+		gap: { default: space.xxl, [at.lg]: 48 },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", [at.lg]: "minmax(0, 1fr) minmax(0, 42rem) minmax(0, 1fr)" },
+	},
+	header: { display: "grid", gap: space.xl, gridColumn: { default: "auto", [at.lg]: "2" }, paddingBlockEnd: { default: space.md, [at.md]: space.xxl } },
+	back: { display: "inline-flex", alignItems: "center", gap: space.xs, justifySelf: "start", fontSize: font.sm, color: color.muted, textDecoration: { default: "none", ":hover": "underline" }, textUnderlineOffset: 3 },
+	category: { justifySelf: "start", fontSize: font.sm, fontWeight: 600, color: color.muted, textDecoration: { default: "none", ":hover": "underline" }, textUnderlineOffset: 3 },
+	title: { margin: 0, fontSize: "clamp(2rem, 1.4rem + 2.6cqi, 3.25rem)", lineHeight: 1.08, fontWeight: 680, letterSpacing: "-0.03em", textWrap: "balance" },
+	dek: { margin: 0, fontSize: type.lede, lineHeight: 1.55, color: color.muted, textWrap: "pretty" },
+	byline: { display: "flex", alignItems: "center", gap: space.lg, flexWrap: "wrap", marginBlockStart: space.sm },
+	bylineText: { display: "grid", fontSize: font.sm, lineHeight: 1.4, minInlineSize: 0 },
+	bylineName: { fontWeight: 600, color: color.fg },
+	bylineMeta: { color: color.muted },
+	toc: {
+		gridColumn: { default: "auto", [at.lg]: "3" },
+		gridRow: { default: "auto", [at.lg]: "2" },
+		alignSelf: "start",
+		position: { default: "static", [at.lg]: "sticky" },
+		insetBlockStart: space.xxl,
+		padding: { default: space.xl, [at.lg]: 0 },
+		paddingInlineStart: { default: space.xl, [at.lg]: space.xxl },
+		borderWidth: { default: 1, [at.lg]: 0 },
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: { default: radius.lg, [at.lg]: 0 },
+		fontSize: font.sm,
+	},
+	tocTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.sm, fontWeight: 600 },
+	tocList: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
+	tocLink: {
+		display: "block",
+		paddingBlock: { default: space.xs, "@media (pointer: coarse)": space.md },
+		paddingInlineStart: space.md,
+		marginInlineStart: { default: 0, [at.lg]: -1 },
+		borderInlineStartWidth: { default: 0, [at.lg]: 1 },
+		borderInlineStartStyle: "solid",
+		borderInlineStartColor: { default: "transparent", ":is([aria-current=true])": color.fg },
+		color: { default: color.muted, ":hover": color.fg, ":is([aria-current=true])": color.fg },
+		fontWeight: { default: 400, ":is([aria-current=true])": 550 },
+		lineHeight: 1.45,
+		textDecoration: "none",
+		borderRadius: { default: radius.sm, [at.lg]: 0 },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+	},
+	tocSub: { paddingInlineStart: space.xxl },
+	tocRail: { borderInlineStartWidth: { default: 0, [at.lg]: 1 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
+	body: { gridColumn: { default: "auto", [at.lg]: "2" }, gridRow: { default: "auto", [at.lg]: "2" }, minInlineSize: 0, maxInlineSize: "65ch", fontSize: type.prose, lineHeight: 1.75 },
+	p: { margin: 0, marginBlockEnd: "1.25em", textWrap: "pretty" },
+	h2: { margin: 0, marginBlockStart: "2.2em", marginBlockEnd: "0.6em", fontSize: "1.5em", lineHeight: 1.25, fontWeight: 650, letterSpacing: "-0.02em", scrollMarginBlockStart: 96 },
+	h3: { margin: 0, marginBlockStart: "1.8em", marginBlockEnd: "0.5em", fontSize: "1.2em", lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.01em", scrollMarginBlockStart: 96 },
+	first: { marginBlockStart: 0 },
+	list: { margin: 0, marginBlockEnd: "1.25em", paddingInlineStart: "1.35em" },
+	li: { marginBlockEnd: "0.4em", paddingInlineStart: "0.25em" },
+	quote: {
+		margin: 0,
+		marginBlock: "1.75em",
+		paddingInlineStart: "1.1em",
+		borderInlineStartWidth: 2,
+		borderInlineStartStyle: "solid",
+		borderInlineStartColor: color.fg,
+		fontSize: "1.125em",
+		lineHeight: 1.6,
+	},
+	quoteText: { margin: 0 },
+	cite: { display: "block", marginBlockStart: "0.5em", fontSize: font.sm, fontStyle: "normal", color: color.muted },
+	pre: {
+		margin: 0,
+		marginBlockEnd: "1.5em",
+		padding: space.xl,
+		overflowX: "auto",
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.lg,
+		backgroundColor: color.raised,
+		fontFamily: font.mono,
+		fontSize: font.sm,
+		lineHeight: 1.65,
+		tabSize: 2,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	code: { fontFamily: font.mono, fontSize: "0.875em", paddingInline: "0.35em", paddingBlock: "0.1em", borderRadius: radius.sm, backgroundColor: color.raised, overflowWrap: "anywhere" },
+	link: { color: color.fg, textDecoration: "underline", textDecorationColor: { default: color.lineStrong, ":hover": color.fg }, textUnderlineOffset: 3, textDecorationThickness: 1, overflowWrap: "anywhere" },
+	note: {
+		display: "flex",
+		gap: space.lg,
+		margin: 0,
+		marginBlockEnd: "1.5em",
+		padding: space.xl,
+		borderRadius: radius.lg,
+		backgroundColor: `color-mix(in srgb, ${color.info} 8%, ${color.panel})`,
+		fontSize: "0.9375em",
+		lineHeight: 1.6,
+	},
+	noteIcon: { display: "inline-flex", color: color.info, marginBlockStart: 3 },
+	figure: { margin: 0, marginBlock: "1.75em" },
+	img: { display: "block", inlineSize: "100%", blockSize: "auto", borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	caption: { marginBlockStart: space.md, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
+})
+
+/** Marks the heading nearest the top of the screen as the one being read. */
+const TrackSection = Mount.makeStream("BlogPost.TrackSection", { args: { ids: Schema.Array(Schema.String) } }, (article: HTMLElement, args) =>
+	Stream.callback<typeof BlogPostMessage.Type>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				if (typeof IntersectionObserver === "undefined") return () => {}
+				const headings = args.ids.map((id) => article.querySelector<HTMLElement>(`#${CSS.escape(id)}`)).filter((el): el is HTMLElement => el !== null)
+				const visible = new Set<HTMLElement>()
+				let last = ""
+				const observer = new IntersectionObserver(
+					(entries) => {
+						for (const entry of entries) {
+							if (entry.isIntersecting) visible.add(entry.target as HTMLElement)
+							else visible.delete(entry.target as HTMLElement)
+						}
+						// the first heading in view, or above the view, the last one passed
+						const inView = headings.find((el) => visible.has(el))
+						const passed = [...headings].reverse().find((el) => el.getBoundingClientRect().top < 120)
+						const id = (inView ?? passed ?? headings[0])?.id ?? ""
+						if (id !== "" && id !== last) {
+							last = id
+							Queue.offerUnsafe(queue, BlogPostMessage.ScrolledTo({ id }))
+						}
+					},
+					{ rootMargin: "0px 0px -60% 0px" },
+				)
+				headings.forEach((el) => observer.observe(el))
+				return () => observer.disconnect()
+			}),
+			(stop) => Effect.sync(stop),
+		),
+	),
+)
+
+export const BlogPost = Html.component({
+	name: "BlogPost",
+	props: BlogPostProps,
+	model: Schema.Struct({ active: Schema.NullOr(Schema.String) }),
+	message: BlogPostMessage,
+	restore: false,
+}).make({
+	init: () => ({ active: null }),
+	update: { ScrolledTo: ($, { id }) => $.evolve({ active: id }) },
+	view: (h, model) => {
+		const props = h.props
+		const headings = props.body.filter((block): block is Extract<ArticleBlock, { _tag: "Heading" }> => block._tag === "Heading")
+		const active = model.active ?? headings[0]?.id ?? null
+		const inline = (runs: ReadonlyArray<Inline>) =>
+			runs.map((run) =>
+				typeof run === "string"
+					? run
+					: run.href !== undefined
+						? h.a.attrs({ href: run.href, ...sx(styles.link) }).children(run.code === true ? h.code.attrs(sx(styles.code)).children(run.text) : run.text)
+						: run.code === true
+							? h.code.attrs(sx(styles.code)).children(run.text)
+							: run.strong === true
+								? h.strong.children(run.text)
+								: run.text,
+			)
+		return h.article.attrs({ "aria-labelledby": "post-title", ...sx(styles.root) }).children(
+			h.div.attrs(sx(styles.inner)).children(
+				h.header.attrs(sx(styles.header)).children(
+					props.back !== undefined && h.a.attrs({ href: props.back.href, ...sx(styles.back, sectionStyles.focus) }).children(
+						h.span.attrs(sx(sectionStyles.arrowFlip)).children(Icon(h, "arrowLeft", 14)),
+						props.back.label,
+					),
+					props.category !== undefined && h.a.attrs({ href: props.category.href, ...sx(styles.category, sectionStyles.focus) }).children(props.category.label),
+					h.h1.attrs({ id: "post-title", ...sx(styles.title) }).children(props.title),
+					props.dek !== undefined && h.p.attrs(sx(styles.dek)).children(props.dek),
+					h.div.attrs(sx(styles.byline)).children(
+						Avatar(h, { key: "author", id: props.author.name, name: props.author.name, size: "lg", decorative: true, ...(props.author.avatar === undefined ? {} : { image: props.author.avatar }) }),
+						h.p.attrs(sx(styles.bylineText, sectionStyles.list)).children(
+							h.span.attrs(sx(styles.bylineName)).children(props.author.name, props.author.role !== undefined && h.span.attrs(sx(styles.bylineMeta)).children(`, ${props.author.role}`)),
+							h.span.attrs(sx(styles.bylineMeta)).children(h.time.attrs({ datetime: props.date }).children(longDate(props.date, props.locale)), " · ", readingTime(props.minutes)),
+						),
+					),
+				),
+				headings.length > 1 && h.nav.attrs({ "aria-labelledby": "post-toc", ...sx(styles.toc) }).children(
+					h.h2.attrs({ id: "post-toc", ...sx(styles.tocTitle) }).children("On this page"),
+					h.ul.attrs(sx(styles.tocList, styles.tocRail)).children(
+						headings.map((heading) =>
+							h.li.key(heading.id).children(
+								h.a.attrs({ href: `#${heading.id}`, "aria-current": heading.id === active ? "true" : undefined, ...sx(styles.tocLink, heading.level === 3 && styles.tocSub) }).children(heading.text),
+							),
+						),
+					),
+				),
+				h.div.attrs(sx(styles.body)).onMount(TrackSection({ ids: headings.map((heading) => heading.id) })).children(
+					props.body.map((block, i) => {
+						switch (block._tag) {
+							case "Paragraph":
+								return h.p.key(`${i}`).attrs(sx(styles.p)).children(inline(block.text))
+							case "Heading":
+								return (block.level === 2 ? h.h2 : h.h3).key(block.id).attrs({ id: block.id, ...sx(block.level === 2 ? styles.h2 : styles.h3, i === 0 && styles.first) }).children(block.text)
+							case "List":
+								return (block.ordered === true ? h.ol : h.ul).key(`${i}`).attrs(sx(styles.list)).children(block.items.map((item, j) => h.li.key(`${j}`).attrs(sx(styles.li)).children(inline(item))))
+							case "Quote":
+								return h.figure.key(`${i}`).attrs(sx(styles.quote)).children(
+									h.blockquote.attrs(sx(styles.quoteText)).children(block.text),
+									block.cite !== undefined && h.figcaption.attrs(sx(styles.cite)).children(`— ${block.cite}`),
+								)
+							case "Code":
+								return h.pre.key(`${i}`).attrs({ tabindex: "0", "aria-label": block.language === undefined ? "Code" : `${block.language} code`, ...sx(styles.pre) }).children(h.code.children(block.code))
+							case "Note":
+								return h.p.key(`${i}`).attrs(sx(styles.note)).children(h.span.attrs(sx(styles.noteIcon)).children(Icon(h, "info", 18)), h.span.children(inline(block.text)))
+							case "Figure":
+								return h.figure.key(`${i}`).attrs(sx(styles.figure)).children(
+									h.img.attrs({ src: block.src, width: String(block.width), height: String(block.height), alt: block.alt, loading: "lazy", decoding: "async", ...sx(styles.img) }),
+									block.caption !== undefined && h.figcaption.attrs(sx(styles.caption)).children(block.caption),
+								)
+						}
+					}),
+				),
+			),
+		)
+	},
+})
