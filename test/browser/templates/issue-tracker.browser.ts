@@ -1,112 +1,104 @@
 import { Layer } from "effect"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 import { IssueTracker } from "../../../src/templates/issue-tracker/App.ts"
 import { IssueTrackerRoute } from "../../../src/templates/issue-tracker/routes.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
-// The issue tracker as a whole app on its in-memory Router: every route renders its screen, the
-// sidebar's links move between them, and an edit goes through the sample service.
+// The task manager as a whole app on its in-memory Router: every screen renders, the sidebar moves
+// between them, and the keyboard does the daily work: triage, create, change, move a cycle's
+// unfinished work, post a project update.
 
 let dispose = async () => {}
 afterEach(() => dispose())
 
 const start = (route?: IssueTrackerRoute) => {
-	const mounted = mount(IssueTracker, route === undefined ? {} : { route }, { width: 1280, height: 760, layer: Layer.succeed(SampleLatency, 0) })
+	const mounted = mount(IssueTracker, route === undefined ? {} : { route }, { width: 1280, height: 800, layer: Layer.succeed(SampleLatency, 0) })
 	dispose = mounted.dispose
 	return mounted.root
 }
-const heading = (root: HTMLElement) => root.querySelector('[aria-current="page"]')?.textContent ?? ""
 const text = (root: HTMLElement) => root.textContent ?? ""
+/** Waits for `get` to find an element, and gives it back. */
+const found = <E>(get: () => E | undefined, what: string) =>
+	vi.waitFor(() => {
+		const element = get()
+		if (element === undefined) throw new Error(`Still waiting: ${what}`)
+		return element
+	}, { timeout: 8000 })
 
-describe("issue tracker template", () => {
-	it("opens on the first view and follows the sidebar's links", async () => {
+describe("task manager template", () => {
+	it("opens on the first view and follows the sidebar to every screen", async () => {
 		const root = start()
-		await until(() => text(root).includes("Recover drafts after a tab closes"), "the issues load")
-		expect(heading(root)).toContain("All issues")
-		const triage = await find<HTMLAnchorElement>(root, 'a[href="/views/triage"]')
-		await userEvent.click(triage)
-		await until(() => triage.getAttribute("aria-current") === "page", "triage is current")
-		await until(() => !text(root).includes("Recover drafts after a tab closes"), "the triage view filters")
-		expect(text(root)).toContain("Rate-limit invite emails per workspace")
-		await userEvent.click(await find(root, 'a[href="/views/board"]'))
-		await until(() => root.querySelector('[aria-label="Done"], [data-column]') !== null || text(root).includes("Done"), "the board shows")
+		await until(() => text(root).includes("Inline errors for expired cards"), "the issues load")
+		for (const [href, shows] of [["/inbox", "Priya Nair mentioned you in a comment"], ["/triage", "issues to triage"], ["/cycles", "of capacity"], ["/projects", "Checkout redesign"], ["/my-issues", "Assigned"]] as const) {
+			await userEvent.click(await find(root, `a[href="${href}"]`))
+			await until(() => text(root).includes(shows), `${href} shows`)
+		}
 	})
 
-	it("deep-links to an issue page and back to the issues", async () => {
-		const root = start(IssueTrackerRoute.Issue({ params: { id: "35" } }))
-		await until(() => text(root).includes("Retry deliveries after rate limits"), "the issue loads")
-		expect(text(root)).toContain("receiver’s backoff window")
-		await userEvent.click(await find(root, 'nav[aria-label="Breadcrumb"] a[href="/"]'))
-		await until(() => text(root).includes("Cache avatars between sessions"), "the list shows again")
+	it("triages by keyboard: 1 accepts, 3 declines, and the next issue takes focus", async () => {
+		const root = start(IssueTrackerRoute.Triage())
+		await until(() => text(root).includes("9 issues to triage"), "the queue loads")
+		await userEvent.keyboard("1")
+		await until(() => text(root).includes("8 issues to triage"), "accepted")
+		expect(root.querySelector('[role="option"][aria-selected="true"]')?.textContent).toContain("Export button does nothing in Safari")
+		await userEvent.keyboard("3")
+		await until(() => text(root).includes("7 issues to triage"), "declined")
+		expect(text(root)).not.toContain("Export button does nothing in Safari")
+	})
+
+	it("creates an issue with c and Mod+Enter, numbered in its team", async () => {
+		const root = start()
+		await until(() => text(root).includes("Inline errors"), "the issues load")
+		await userEvent.keyboard("c")
+		const title = await find<HTMLInputElement>(document.body, "#new-issue-title")
+		await userEvent.type(title, "Write the template docs")
+		await userEvent.keyboard("{Meta>}{Enter}{/Meta}")
+		// the list is long and only draws what's on screen, so the toast and the count say it's there
+		await until(() => (document.body.textContent ?? "").includes("Created WEB-69"), "the new issue is announced")
+		expect(text(root)).toContain("112 records")
+	})
+
+	it("changes an issue's status with s on its page, and keeps the history", async () => {
+		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-40" } }))
+		await until(() => text(root).includes("Pay button stays disabled after a retry"), "the issue loads")
+		expect(text(root)).toContain("Every retry after the first")
+		await userEvent.keyboard("s")
+		const review = await found(() => [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"], [role="option"], [role="menuitem"]')].find((e) => e.textContent?.trim() === "In Review"), "the status picker opens")
+		await userEvent.click(review)
+		await until(() => (root.querySelector('section[aria-labelledby="issue-WEB-40-activity"]')?.textContent ?? "").includes("In Review"), "the change shows in the history")
+	})
+
+	it("moves a cycle's unfinished issues to the next cycle", async () => {
+		const root = start(IssueTrackerRoute.Cycle({ params: { id: "c24" } }))
+		const move = await found(() => [...root.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Move unfinished issues")), "the cycle loads")
+		await userEvent.click(move)
+		const confirm = await found(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "Move issues"), "it asks first")
+		await userEvent.click(confirm)
+		await until(() => /Moved \d+ issues to Cycle 25/u.test(document.body.textContent ?? ""), "the issues move")
+		await until(() => ![...root.querySelectorAll("button")].some((b) => b.textContent?.startsWith("Move unfinished issues")), "nothing is left to move")
+	})
+
+	it("posts a project update, which becomes the latest", async () => {
+		const root = start(IssueTrackerRoute.Project({ params: { id: "offline" } }))
+		const box = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="What’s happening"]')
+		await userEvent.click([...root.querySelectorAll<HTMLElement>('[role="radio"]')].find((e) => e.textContent?.includes("At risk"))!)
+		await userEvent.click(box)
+		await userEvent.keyboard("Android sync needs another week.")
+		await userEvent.keyboard("{Meta>}{Enter}{/Meta}")
+		await until(() => (root.querySelector('section[aria-labelledby="project-update"]')?.textContent ?? "").includes("Android sync needs another week."), "the update shows")
+		expect(root.querySelector('section[aria-labelledby="project-update"]')?.textContent).toContain("At risk")
+		expect(box.value).toBe("")
 	})
 
 	it("shows a not-found page for an unknown issue and an unknown path", async () => {
-		const root = start(IssueTrackerRoute.Issue({ params: { id: "999" } }))
+		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-999" } }))
 		await until(() => text(root).includes("This issue doesn’t exist"), "the issue is missing")
 		await dispose()
 		const parsed = IssueTrackerRoute.parse("/nowhere/at/all")
 		if (parsed._tag === "None") throw new Error("The catch-all route parses every path.")
 		const other = start(parsed.value)
 		await until(() => text(other).includes("Page not found"), "the not-found page shows")
-	})
-
-	it("creates an issue through the dialog", async () => {
-		const root = start()
-		await until(() => text(root).includes("Recover drafts"), "the issues load")
-		// a DOM click: the dialog it opens is modal, and a pointer click waits on the page to settle
-		;(await find<HTMLButtonElement>(root, 'button[aria-label="New issue"]')).click()
-		const title = await find<HTMLInputElement>(document.body, "#new-issue-title")
-		await userEvent.type(title, "Write the template docs")
-		await userEvent.keyboard("{Enter}")
-		await until(() => text(root).includes("Write the template docs"), "the new issue is listed")
-		expect(text(root)).toContain("ENG-43")
-	})
-
-	it("discusses an issue, changes it from the command menu, and keeps its history", async () => {
-		const root = start(IssueTrackerRoute.Issue({ params: { id: "41" } }))
-		await until(() => text(root).includes("Rate-limit invite emails per workspace"), "the issue loads")
-		const box = await find<HTMLTextAreaElement>(root, 'section[aria-labelledby="issue-41-comments"] textarea')
-		await userEvent.click(box)
-		await userEvent.keyboard("Start with 50 an hour.")
-		await userEvent.keyboard("{Meta>}{Enter}{/Meta}")
-		await until(() => root.querySelector('[aria-busy="true"][aria-label="Posting"]') === null && text(root).includes("Start with 50 an hour."), "the comment posts")
-		await userEvent.keyboard("{Meta>}k{/Meta}")
-		const input = await find<HTMLInputElement>(document.body, 'input[role="combobox"]')
-		await userEvent.type(input, "priority low")
-		await userEvent.keyboard("{Enter}")
-		await until(() => text(root).includes("changed the priority"), "the change shows in the history")
-		const history = root.querySelector('section[aria-labelledby="issue-41-activity"]')?.textContent ?? ""
-		expect(history).toContain("High")
-		expect(history).toContain("Low")
-	})
-
-	it("creates with chips and Mod+Enter, keeps going with Create more, and offers to open the new issue", async () => {
-		const root = start()
-		await until(() => text(root).includes("Recover drafts"), "the issues load")
-		;(await find<HTMLButtonElement>(root, 'button[aria-label="New issue"]')).click()
-		const title = await find<HTMLInputElement>(document.body, "#new-issue-title")
-		await userEvent.type(title, "Cap invite emails")
-		const chip = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('[role="group"][aria-label="Fields"] button')].find((b) => b.textContent?.startsWith(label))
-		await until(() => chip("Priority:") !== undefined, "the chips show")
-		await userEvent.click(chip("Priority:")!)
-		const high = [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find((e) => e.textContent?.trim() === "High")
-		if (high === undefined) throw new Error("the priority menu lists High")
-		await userEvent.click(high)
-		await userEvent.keyboard("{Escape}")
-		await until(() => chip("Priority:")?.textContent?.includes("High") === true, "the chip shows the choice")
-		await userEvent.click(await find(document.body, 'button[role="switch"]'))
-		title.focus()
-		await userEvent.keyboard("{Meta>}{Enter}{/Meta}")
-		await until(() => text(root).includes("Cap invite emails") && title.value === "", "created, and the title clears for the next one")
-		await userEvent.type(title, "Second issue")
-		await userEvent.keyboard("{Meta>}{Enter}{/Meta}")
-		await until(() => text(root).includes("Second issue"), "the second is created")
-		const open = await find<HTMLButtonElement>(document.body, '[aria-label="Notifications"] button')
-		expect(document.body.textContent).toContain("Created ENG-44")
-		await userEvent.keyboard("{Escape}")
-		open.click()
-		await until(() => root.querySelector('[aria-current="page"]')?.textContent?.includes("ENG-44") === true, "Open goes to the new issue")
 	})
 })

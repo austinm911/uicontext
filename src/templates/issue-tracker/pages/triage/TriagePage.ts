@@ -89,6 +89,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	rowOn: { backgroundColor: { default: color.selected, ":hover": color.selected } },
+	rowActions: { display: { default: "flex", [wide]: "none" }, flexWrap: "wrap", gap: space.sm, gridColumnStart: "1", gridColumnEnd: "-1", paddingTop: space.sm },
 	title: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg, fontSize: font.sm, fontWeight: 500 },
 	key: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "end" },
 	source: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.xs },
@@ -100,7 +101,7 @@ const styles = stylex.create({
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.sm },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	quiet: { color: color.faint, fontSize: font.sm, margin: 0 },
-	bar: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, paddingInline: space.xl, paddingBlock: space.sm, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, color: color.faint, fontSize: font.xs },
+	bar: { display: { default: "flex", "@container (max-width: 640px)": "none" }, alignItems: "center", flexWrap: "wrap", gap: space.md, paddingInline: space.xl, paddingBlock: space.sm, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, color: color.faint, fontSize: font.xs },
 	barKeys: { display: "inline-flex", alignItems: "center", gap: space.xs },
 	loading: { padding: space.xl },
 	mergeList: { display: "grid", margin: 0, padding: 0, listStyle: "none", maxHeight: 320, overflowY: "auto" },
@@ -273,6 +274,13 @@ export const TriagePageNoDeps = Html.component({
 											h.span.attrs(sx(styles.sourceName)).children(`${String(issue.values["source"] ?? "Someone")} · ${team?.name ?? ""}`),
 										),
 										h.span.attrs({ title: new Date(created).toLocaleString("en-US"), ...sx(styles.age) }).children(ago(created, now)),
+										// without the side panel, the focused row carries the decisions, for touch
+										on && h.div.attrs({ role: "group", "aria-label": `Triage ${issue.id}`, ...sx(styles.rowActions) }).children(
+											h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).on("click", decide(issue.id, { _tag: "Accept" })).children("Accept"),
+											h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", TriagePageMessage.RequestedMerge({ id: issue.id })).children("Duplicate…"),
+											h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", decide(issue.id, { _tag: "Decline" })).children("Decline"),
+											h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: issue.id } })), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("Open"),
+										),
 									)
 							}),
 						),

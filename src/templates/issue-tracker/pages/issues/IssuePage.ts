@@ -25,7 +25,7 @@ import { SaveOnLeave } from "../../../shared/leave.ts"
 import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { issueFieldsFor, IssuesTag, issueShortcuts, me, meActor, members, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
+import { issueFieldsFor, IssuesTag, issueShortcuts, me, meActor, members, relationKeys, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
 import { personName, teamOf, type Workspace } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -228,8 +228,12 @@ const IssuePageProps = Schema.Struct({
 const push = (route: IssueTrackerRoute) => Router.push(IssueTrackerRoute, route).pipe(Command.asNoop)
 const emptyWorkspace: Workspace = { cycles: [], projects: [] }
 
-/** The rail's properties, in order. */
-const panel = ["status", "priority", "assignee", "estimate", "labels", "cycle", "project", "milestone", "due", "start", "parent", "blocks", "blockedBy", "related", "duplicateOf", "team", "created", "creator"]
+/** The rail's properties, in order: a relation shows once it holds an issue (Mod+K adds one). */
+const panelOf = (issue: Item) => [
+	"status", "priority", "assignee", "estimate", "labels", "cycle", "project", ...(issue.values["project"] == null ? [] : ["milestone"]), "due",
+	...relationKeys.filter((key) => { const v = issue.values[key]; return Array.isArray(v) ? v.length > 0 : v != null }),
+	"team", "created",
+]
 
 const editRequest = (model: { readonly outcomes: ReadonlyArray<unknown> }, key: string, value: Value) => `page:${model.outcomes.length}:${key}:${String(value)}`
 
@@ -354,7 +358,7 @@ export const IssuePageNoDeps = Html.component({
 					return Detail(h, {
 						key: issue.id,
 						props: {
-							record: issue, fields, panel, outcomes, titleEditable: true, shortcuts: issueShortcuts, banner,
+							record: issue, fields, panel: panelOf(issue), outcomes, titleEditable: true, shortcuts: issueShortcuts, banner,
 							agentId: `issue-tracker-issue:${issue.id}`, locale: "en-US",
 							...(position === null ? {} : { position: { index: position.index, count: position.count, previous: position.previous, next: position.next } }),
 						},

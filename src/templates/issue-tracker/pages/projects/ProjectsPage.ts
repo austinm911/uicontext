@@ -54,7 +54,6 @@ const styles = stylex.create({
 	swatch: { width: 10, height: 10, borderRadius: radius.sm, flexShrink: 0 },
 	cell: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.sm, whiteSpace: "nowrap" },
 	hideNarrow: { display: { default: "flex", [narrow]: "none" } },
-	switch: { display: "flex", justifyContent: "flex-end" },
 	timeline: { display: "flex", flexDirection: "column", height: 360 },
 	loading: { padding: space.xl },
 })
