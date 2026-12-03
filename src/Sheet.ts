@@ -6,13 +6,13 @@ import { buttonStyle } from "./Button.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 
-// Sheet: a panel that slides in from the right, the left or the bottom of the screen, over the page:
+// Sheet: a panel that slides in from the end, the start or the bottom of the screen, over the page:
 // filters, a record's details, a phone's menu. It's a modal dialog: focus moves in and stays, Escape
 // or a press on the dimmed page asks to close, and focus goes back to what opened it. On a touch
 // screen a swipe toward its edge dismisses it. The caller owns whether it's open: pass `open`, and
 // store what `onRequestedOpen` and `onRequestedClose` ask for (refusing a close keeps it open).
 //
-//   Sheet(h, { open: model.filters, title: "Filters", side: "right",
+//   Sheet(h, { open: model.filters, title: "Filters", side: "end",
 //     onRequestedOpen: Msg.OpenedFilters(), onRequestedClose: Msg.ClosedFilters(),
 //     trigger: (sheet) => sheet.trigger(h.button).children("Filters"),
 //     children: [...], footer: [...] })
@@ -36,8 +36,8 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.easeDrawer,
 	},
 	viewport: { position: "fixed", inset: 0, display: "flex", pointerEvents: "none" },
-	viewportRight: { justifyContent: "flex-end" },
-	viewportLeft: { justifyContent: "flex-start" },
+	viewportEnd: { justifyContent: "flex-end" },
+	viewportStart: { justifyContent: "flex-start" },
 	viewportBottom: { alignItems: "flex-end" },
 	popup: {
 		boxSizing: "border-box",
@@ -64,28 +64,29 @@ const styles = stylex.create({
 		},
 		transitionTimingFunction: motion.easeDrawer,
 	},
-	right: {
+	// sides follow the reading direction: the end is the right in English and the left in Arabic
+	end: {
 		height: "100dvh",
 		borderInlineStartWidth: 1,
 		transform: {
 			default: "translateX(var(--drawer-swipe-movement-x, 0px))",
-			":is([data-starting-style], [data-ending-style])": "translateX(100%)",
+			":is([data-starting-style], [data-ending-style])": { default: "translateX(100%)", ":dir(rtl)": "translateX(-100%)" },
 		},
 	},
-	left: {
+	start: {
 		height: "100dvh",
 		borderInlineEndWidth: 1,
 		transform: {
 			default: "translateX(var(--drawer-swipe-movement-x, 0px))",
-			":is([data-starting-style], [data-ending-style])": "translateX(-100%)",
+			":is([data-starting-style], [data-ending-style])": { default: "translateX(-100%)", ":dir(rtl)": "translateX(100%)" },
 		},
 	},
 	bottom: {
 		width: "100%",
 		maxHeight: "min(85dvh, 720px)",
 		borderTopWidth: 1,
-		borderTopLeftRadius: radius.xl,
-		borderTopRightRadius: radius.xl,
+		borderStartStartRadius: radius.xl,
+		borderStartEndRadius: radius.xl,
 		paddingBottom: "env(safe-area-inset-bottom)",
 		transform: {
 			default: "translateY(var(--drawer-swipe-movement-y, 0px))",
@@ -180,7 +181,7 @@ const styles = stylex.create({
 export const SheetPreview = <M, C extends View.Children<M>, F extends View.Children<M> = []>(
 	h: Html.H<M>,
 	options: {
-		/** the edge it's drawn against; right by default */
+		/** the edge it's drawn against; the end by default */
 		readonly side?: SheetSide
 		/** the width of a side sheet */
 		readonly size?: "sm" | "md" | "lg"
@@ -196,13 +197,13 @@ export const SheetPreview = <M, C extends View.Children<M>, F extends View.Child
 		readonly style?: Style
 	},
 ) => {
-	const side = options.side ?? "right"
+	const side = sideOf(options.side)
 	return h.div
 		.attrs({
 			"aria-hidden": "true",
 			"data-still": "",
 			inert: "",
-			...sx(styles.frame, side === "right" && styles.viewportRight, side === "left" && styles.viewportLeft, options.style),
+			...sx(styles.frame, side === "end" && styles.viewportEnd, side === "start" && styles.viewportStart, options.style),
 		})
 		.children(
 			h.div
@@ -249,7 +250,14 @@ export const SheetPreview = <M, C extends View.Children<M>, F extends View.Child
 type DrawerView<M> = Parameters<typeof Drawer<M>>[1]["view"]
 export type SheetParts<M> = Parameters<DrawerView<M>>[0]
 
-export type SheetSide = "right" | "left" | "bottom"
+/**
+ * The edge a sheet slides in from. `end` and `start` follow the reading direction: `end` is the right
+ * in English and the left in Arabic. `right` and `left` are the same as `end` and `start`.
+ */
+export type SheetSide = "end" | "start" | "bottom" | "right" | "left"
+
+const sideOf = (side: SheetSide | undefined): "end" | "start" | "bottom" =>
+	side === undefined || side === "right" ? "end" : side === "left" ? "start" : side
 
 /** A key pressed inside a sheet, without its modifiers' details beyond whether any was held. */
 export interface SheetKeyPress {
@@ -259,15 +267,19 @@ export interface SheetKeyPress {
 	readonly modified: boolean
 }
 
-const swipe = { right: "right", left: "left", bottom: "down" } as const
+// the way a swipe dismisses it: toward its own edge
+const swipeOf = (side: "end" | "start" | "bottom", direction: "ltr" | "rtl") =>
+	side === "bottom" ? "down" : (side === "end") === (direction === "ltr") ? "right" : "left"
 
 export interface SheetOptions<M, C extends View.Children<M>, F extends View.Children<M>> {
 	/** names the sheet among others in the same view; needed for more than one */
 	readonly key?: string
 	/** whether the sheet shows; the caller keeps it */
 	readonly open: boolean
-	/** the edge it slides in from; right by default */
+	/** the edge it slides in from; the end by default */
 	readonly side?: SheetSide
+	/** the reading direction, so a swipe toward a start or end edge dismisses it; `ltr` by default */
+	readonly direction?: "ltr" | "rtl"
 	/** the width of a side sheet */
 	readonly size?: "sm" | "md" | "lg"
 	/** the sheet's heading and accessible name */
@@ -297,10 +309,10 @@ export const Sheet = <M, C extends View.Children<M>, F extends View.Children<M> 
 	h: Html.H<M>,
 	options: SheetOptions<M, C, F>,
 ) => {
-	const side = options.side ?? "right"
+	const side = sideOf(options.side)
 	return Drawer(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
-		props: { open: options.open, swipeDirection: swipe[side] },
+		props: { open: options.open, swipeDirection: swipeOf(side, options.direction ?? "ltr") },
 		onEmit: {
 			RequestedOpen: () => options.onRequestedOpen,
 			RequestedClose: () => options.onRequestedClose,
@@ -317,8 +329,8 @@ export const Sheet = <M, C extends View.Children<M>, F extends View.Children<M> 
 						.attrs(
 							sx(
 								styles.viewport,
-								side === "right" && styles.viewportRight,
-								side === "left" && styles.viewportLeft,
+								side === "end" && styles.viewportEnd,
+								side === "start" && styles.viewportStart,
 								side === "bottom" && styles.viewportBottom,
 							),
 						)

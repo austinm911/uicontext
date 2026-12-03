@@ -124,9 +124,9 @@ it("moves with j and k, selects with x, and changes every selected card from a s
 		// x selects ENG-1, Shift+j adds ENG-2
 		await userEvent.keyboard("x")
 		await userEvent.keyboard("{Shift>}j{/Shift}")
-		await expect.element(card("ENG-1 Export drops the last row")).toHaveAttribute("aria-selected", "true")
-		await expect.element(card("ENG-2 Search flashes")).toHaveAttribute("aria-selected", "true")
-		await expect.element(card("ENG-3 Badge contrast")).toHaveAttribute("aria-selected", "false")
+		await expect.element(card("ENG-1 Export drops the last row")).toHaveAttribute("data-selected", "true")
+		await expect.element(card("ENG-2 Search flashes")).toHaveAttribute("data-selected", "true")
+		await expect.element(card("ENG-3 Badge contrast")).toHaveAttribute("data-selected", "false")
 		await expect.element(page.getByText("2 selected")).toBeVisible()
 
 		// p opens Priority's picker on the focused card; a pick changes both selected cards

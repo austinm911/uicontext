@@ -207,7 +207,7 @@ const styles = stylex.create({
 		position: "fixed",
 		inset: "auto",
 		bottom: "anchor(top)",
-		left: "anchor(left)",
+		insetInlineStart: "anchor(self-start)",
 		margin: 0,
 		marginBottom: space.sm,
 		positionTryFallbacks: "flip-block",
@@ -281,7 +281,7 @@ const styles = stylex.create({
 		paddingInlineEnd: 24,
 		backgroundImage: `linear-gradient(45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px)), linear-gradient(-45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px))`,
 		backgroundRepeat: "no-repeat",
-		backgroundPosition: "right 12px center, right 8px center",
+		backgroundPosition: { default: "right 12px center, right 8px center", ":dir(rtl)": "left 8px center, left 12px center" },
 		backgroundSize: "4px 4px",
 		borderRadius: radius.full,
 		borderWidth: 0,
@@ -950,6 +950,8 @@ export const Composer = Html.component({
 						.ref(Draft)
 						.onMount(FocusDraft({ focus: h.props.autoFocus === true }))
 						.attrs({
+							// typed text runs the way its language does, whatever the page's direction
+							dir: "auto",
 							"aria-label": h.props.label,
 							placeholder: h.props.placeholder ?? (mentionables.length > 0 ? "Write a message… @ to mention" : "Write a message…"),
 							rows: "2",

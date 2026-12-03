@@ -119,6 +119,7 @@ const styles = stylex.create({
 		// below the frame's dimming, so it reads as one picture with the outside darkened
 		zIndex: 0,
 	},
+	// eslint-disable-next-line no-restricted-syntax -- a region of the image, which doesn't mirror
 	place: (width: string, height: string, left: string, top: string) => ({ width, height, left, top }),
 	hidden: { visibility: "hidden" },
 	loading: {

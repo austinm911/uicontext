@@ -187,7 +187,7 @@ const ansiStyles = stylex.create({
 	cyan: { color: `color-mix(in oklab, ${choice.blue}, ${choice.green})` },
 	white: { color: color.fg },
 	bold: { fontWeight: 700 },
-	dim: { opacity: 0.7 },
+	dim: { opacity: 0.8 },
 	italic: { fontStyle: "italic" },
 	underline: { textDecorationLine: "underline", textUnderlineOffset: 2 },
 	bgblack: { backgroundColor: color.raised },
@@ -319,7 +319,7 @@ const TerminalOutput = <M>(h: Html.H<M>, entry: TerminalEntry, maxLines: number)
 						.attrs(sx(termStyles.earlierSummary))
 						.children(formatCount(hidden, "earlier line")),
 					h.pre
-						.attrs(sx(termStyles.earlierText, mono.block))
+						.attrs({ dir: "ltr", ...sx(termStyles.earlierText, mono.block) })
 						.children(
 							lines
 								.slice(0, hidden)
@@ -327,7 +327,7 @@ const TerminalOutput = <M>(h: Html.H<M>, entry: TerminalEntry, maxLines: number)
 								.join("\n"),
 						),
 				),
-		h.pre.key("out").attrs(sx(termStyles.out, mono.block)).children(
+		h.pre.key("out").attrs({ dir: "ltr", ...sx(termStyles.out, mono.block) }).children(
 			...lines.slice(hidden).flatMap((line, i) => [
 				...(i > 0 ? ["\n"] : []),
 				...line.map((p, j) => piece(p, `${hidden + i}.${j}`)),
@@ -547,6 +547,8 @@ const treeStyles = stylex.create({
 		flexShrink: 0,
 		width: 10,
 		color: color.faint,
+		// a closed chevron points toward the end of the line
+		rotate: { default: "0deg", ":dir(rtl)": "180deg" },
 		transitionProperty: "rotate",
 		transitionDuration: motion.move,
 		transitionTimingFunction: motion.easeOut,
@@ -921,7 +923,7 @@ export const FileEditor = Html.component({
 						)
 				: h.pre
 						.key("text")
-						.attrs({ "aria-label": `Contents of ${p.path}`, tabindex: "0", ...sx(editorStyles.pre, mono.block) })
+						.attrs({ dir: "ltr", role: "region", "aria-label": `Contents of ${p.path}`, tabindex: "0", ...sx(editorStyles.pre, mono.block) })
 						.children(...value.split("\n").map((l, i) => h.span.key(`${i}`).attrs(sx(editorStyles.line)).children(l))),
 			h.footer
 				.key("foot")

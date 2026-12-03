@@ -156,7 +156,7 @@ const styles = stylex.create({
 	},
 	rowHead: {
 		position: "sticky",
-		left: 0,
+		insetInlineStart: 0,
 		zIndex: 1,
 		backgroundColor: color.panel,
 		textAlign: "start",
@@ -177,7 +177,7 @@ const styles = stylex.create({
 		textTransform: "uppercase",
 		color: color.muted,
 		position: "sticky",
-		left: 0,
+		insetInlineStart: 0,
 	},
 	td: { paddingBlock: space.md, paddingInline: space.lg, textAlign: "center", color: color.muted, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
 	tdHead: { borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },

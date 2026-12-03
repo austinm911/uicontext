@@ -27,7 +27,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": color.fg },
 		fontSize: font.sm, fontWeight: 500, textDecoration: "none", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent",
 		marginBottom: -1, transitionProperty: "color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderTopLeftRadius: radius.sm, borderTopRightRadius: radius.sm },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderStartStartRadius: radius.sm, borderStartEndRadius: radius.sm },
 	current: { color: color.fg, borderBottomColor: color.fg },
 	count: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	on: { color: color.success },

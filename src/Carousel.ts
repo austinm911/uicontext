@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { type Style, sx } from "./Sx.ts"
 import { color, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { direction, inlineKey, mirrorInRtl } from "./Direction.ts"
 
 // Carousel: a row of slides you swipe, scroll or step through: product shots, onboarding cards,
 // templates to start from. It's a native scroll-snap row, so a finger, a trackpad and a scroll wheel
@@ -49,7 +50,8 @@ const TrackCarousel = Mount.makeStream(
 					let index = 0
 					let best = Infinity
 					slides.forEach((slide, i) => {
-						const distance = Math.abs(slide.offsetLeft - origin - left)
+						// slides run leftward in right-to-left text, so offsets count from the first either way
+						const distance = Math.abs(Math.abs(slide.offsetLeft - origin) - left)
 						if (distance < best) {
 							best = distance
 							index = i
@@ -109,6 +111,7 @@ export const CarouselParts = Html.component({
 	}),
 	model: Schema.Struct({ index: Schema.Number, atStart: Schema.Boolean, atEnd: Schema.Boolean, target: Schema.Number, nonce: Schema.Number, moving: Schema.Boolean }),
 	message: CarouselMessage,
+	reads: { direction },
 	restore: false,
 }).make({
 	init: () => ({ index: 0, atStart: true, atEnd: false, target: 0, nonce: 0, moving: false }),
@@ -118,7 +121,8 @@ export const CarouselParts = Html.component({
 		ClickedPrevious: ($) => $.evolve({ target: Math.max(0, from($.model) - 1), nonce: (n) => n + 1, moving: true }),
 		ClickedNext: ($) => ($.model.atEnd && !$.model.moving ? $.model : $.evolve({ target: Math.min($.props.count - 1, from($.model) + 1), nonce: (n) => n + 1, moving: true })),
 		ClickedDot: ($, { index }) => $.evolve({ target: index, nonce: (n) => n + 1, moving: true }),
-		PressedKey: ($, { key }) => {
+		PressedKey: ($, { key: pressed }) => {
+			const key = inlineKey(pressed, $.reads.direction)
 			const last = $.props.count - 1
 			const at = from($.model)
 			const target = key === "ArrowLeft" ? Math.max(0, at - 1) : key === "ArrowRight" ? Math.min(last, at + 1) : key === "Home" ? 0 : last
@@ -210,9 +214,9 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		// the dot is small; the button around it is a full target
-		inlineSize: { default: 20, "@media (pointer: coarse)": 28 },
-		blockSize: { default: 20, "@media (pointer: coarse)": 28 },
+		// the dot is small; the button around it is a full target, 24px at least (40 for a finger)
+		inlineSize: { default: 24, "@media (pointer: coarse)": 40 },
+		blockSize: { default: 24, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",
@@ -236,7 +240,7 @@ const styles = stylex.create({
 })
 
 const Chevron = <M>(h: Html.H<M>, d: string) =>
-	h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" })
+	h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(mirrorInRtl) })
 		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }))
 
 export interface CarouselOptions<M, A> {
