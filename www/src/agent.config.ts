@@ -8,6 +8,7 @@ import * as CrmAgent from "../../src/templates/crm/agent.ts"
 import * as DesignToolAgent from "../../src/templates/design-tool/agent.ts"
 import * as DocWorkspaceAgent from "../../src/templates/doc-workspace/agent.ts"
 import * as IssueTrackerAgent from "../../src/templates/issue-tracker/agent.ts"
+import * as StorefrontAgent from "../../src/templates/storefront/agent.ts"
 import * as TablesAgent from "../../src/templates/tables/agent.ts"
 import * as TeamAssistantAgent from "../../src/templates/team-assistant/agent.ts"
 import * as TeamChatAgent from "../../src/templates/team-chat/agent.ts"
@@ -16,7 +17,7 @@ import * as WorkAgent from "../../src/templates/work/agent.ts"
 
 // The app templates' own tools, so an agent can operate a template in its preview as it would the
 // installed app. Each template's agent.ts lists them.
-const templates = [AiChatAgent, IssueTrackerAgent, DocWorkspaceAgent, AutomationBuilderAgent, TablesAgent, CrmAgent, AnalyticsAgent, CodingAgentAgent,
+const templates = [AiChatAgent, IssueTrackerAgent, DocWorkspaceAgent, AutomationBuilderAgent, TablesAgent, CrmAgent, AnalyticsAgent, StorefrontAgent, CodingAgentAgent,
 	WorkAgent, TeamAssistantAgent, TeamChatAgent, BotConsoleAgent, DesignToolAgent, WhiteboardAgent]
 
 export const tasks: ReadonlyArray<TaskTool> = templates.flatMap((template) => template.tasks)
