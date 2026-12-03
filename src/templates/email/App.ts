@@ -348,7 +348,7 @@ export const EmailNoDeps = EmailDef.make({
 			children: [
 				Notices(h, { props: { notices: model.notices } }),
 				h.div.attrs(sx(frame.root)).onMount(TrackWidth({ at: 640 }).pipe(Mount.map((wide) => EmailMessage.Resized({ narrow: !wide })))).children(TemplateFrame(h, {
-					app: { name: "Larkspur", mark: "L", href: home },
+					app: { name: "Inkwell", mark: "I", href: home },
 					agentId: "email-shell",
 					account: h.props.account ?? { name: me.name, meta: me.email },
 					current,

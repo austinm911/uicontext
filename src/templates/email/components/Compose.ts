@@ -336,7 +336,8 @@ export const ComposeWindowNoDeps = Html.component({
 		const signature = props.signatures.find((s) => s.id === model.signature)
 		const presets = laterPresets(props.now)
 		const minimized = props.mode === "minimized"
-		const bar = h.div.attrs(sx(styles.bar)).children(
+		// a minimized window's bar, and an open one's footer, keep toasts above them
+		const bar = h.div.attrs({ "data-toast-avoid": minimized ? "" : undefined, ...sx(styles.bar) }).children(
 			h.button.attrs({ type: "button", "aria-expanded": String(!minimized), ...sx(styles.title) }).on("click", ComposeWindowMessage.ClickedTitle()).children(title),
 			minimized ? tip("restore", "up", "Open", ComposeWindowMessage.ClickedTitle()) : tip("minimize", "minimize", "Minimize", ComposeWindowMessage.ClickedMinimize(), "Esc"),
 			tip("expand", props.mode === "expanded" ? "shrink" : "expand", props.mode === "expanded" ? "Exit full screen" : "Full screen", ComposeWindowMessage.ClickedExpand()),
@@ -389,7 +390,7 @@ export const ComposeWindowNoDeps = Html.component({
 			model.problem !== null && h.p.attrs({ role: "alert", ...sx(styles.problem) }).children(
 				MailIcon(h, "spam", 16), h.span.attrs(sx(styles.problemText)).children(model.problem),
 			),
-			h.div.attrs(sx(styles.footer)).children(
+			h.div.attrs({ "data-toast-avoid": "", ...sx(styles.footer) }).children(
 				h.div.attrs({ role: "group", "aria-label": "Send", ...sx(styles.sendGroup) }).children(
 					Button(h, { tone: "primary", size: "md", style: styles.sendMain }).attrs({ "aria-keyshortcuts": "Meta+Enter Control+Enter", title: `Send (${formatKeys(["mod", "enter"])})` })
 						.on("click", ComposeWindowMessage.ClickedSend()).children("Send"),
