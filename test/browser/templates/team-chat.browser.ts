@@ -24,6 +24,12 @@ const start = (options: { readonly route?: TeamChatRoute; readonly width?: numbe
 	return mounted.root
 }
 const text = (root: HTMLElement) => root.textContent ?? ""
+/** Waits for `get` to find something, and gives it back. */
+const found = async <T>(get: () => T | undefined, what: string): Promise<T> => {
+	let value: T | undefined
+	await until(() => (value = get()) !== undefined, what)
+	return value!
+}
 const conversation = (id: string) => TeamChatRoute.Conversation({ params: { id } })
 
 describe("team chat template", () => {
@@ -64,6 +70,49 @@ describe("team chat template", () => {
 		await userEvent.click(reply)
 		await userEvent.keyboard("{Enter}")
 		await until(() => text(root).includes("Replied to a thread:"), "the reply shows in the channel too")
+	})
+
+	it("schedules a message from Send's menu, and lists it under Scheduled", async () => {
+		const root = start({ route: conversation("general") })
+		await userEvent.click(await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message #general"]'))
+		await userEvent.keyboard("All-hands moves to 3 PM")
+		await userEvent.click(await find(root, 'button[aria-label="Schedule message"]'))
+		const tomorrow = await found(() => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((i) => i.textContent?.startsWith("Tomorrow")), "the presets show")
+		await userEvent.click(tomorrow)
+		await until(() => text(root).includes("1 message scheduled for tomorrow"), "the composer says it's waiting")
+		expect((await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message #general"]')).value).toBe("")
+		await userEvent.click(await find(root, 'a[href="/scheduled"]'))
+		await until(() => text(root).includes("All-hands moves to 3 PM"), "it's in the Scheduled list")
+	})
+
+	it("opens a channel's canvas and list, and adds an item to the list", async () => {
+		const root = start({ route: conversation("launch-q3") })
+		await userEvent.click(await found(() => [...root.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => t.textContent === "Canvas"), "the tabs show"))
+		await until(() => text(root).includes("Q3 launch plan") && text(root).includes("Stakeholder review"), "the canvas opens")
+		await userEvent.keyboard("{ArrowRight}")
+		await until(() => text(root).includes("Launch tracker") && text(root).includes("Legal review of the comparison table"), "ArrowRight opens the list")
+		await userEvent.click(await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Add item"), "Add item shows"))
+		await userEvent.keyboard("Book the launch room{Enter}")
+		await until(() => text(root).includes("Book the launch room") && text(root).includes("8 items"), "the item is added")
+	})
+
+	it("answers a mention of an agent in place, and summarizes the channel", async () => {
+		const root = start({ route: conversation("sales-deals") })
+		await userEvent.click(await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message #sales-deals"]'))
+		await userEvent.keyboard("@Scout what discount can a two-year deal get?{Enter}")
+		await until(() => text(root).includes("up to 10% off without approval"), "Scout answers in the channel")
+		expect(text(root)).toContain("Sources:")
+		await userEvent.click(await find(root, 'button[aria-label="Conversation options"]'))
+		await userEvent.click(await found(() => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((i) => i.textContent === "Summarize"), "Summarize shows"))
+		await until(() => text(root).includes("Summary of #sales-deals") && text(root).includes("Sources"), "the summary opens beside the channel")
+	})
+
+	it("joins the huddle from its banner and docks it in the sidebar", async () => {
+		const root = start({ route: conversation("design-crit") })
+		await until(() => text(root).includes("A huddle is happening"), "the banner shows")
+		await userEvent.click(await find(root, '[aria-label="Huddle"] button'))
+		await until(() => root.querySelector('section[aria-label="Huddle in #design-crit"]') !== null, "the huddle docks in the sidebar")
+		expect(text(root)).not.toContain("A huddle is happening")
 	})
 
 	it("holds the worst case at a phone's width", async () => {

@@ -33,7 +33,7 @@ export const ComposerControlsDemo = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			Composer(h, {
 				props: { label: "Message", placeholder: model.research ? "What should I research?" : "How can I help today?", attachments: true, hints: false },
-				onEmit: { Sent: ({ text }) => Message.Sent({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+				onEmit: { Sent: ({ text }) => Message.Sent({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
 				slots: {
 					tools: [
 						ResearchToggle(h, { on: model.research, onToggle: Message.ToggledResearch() }),

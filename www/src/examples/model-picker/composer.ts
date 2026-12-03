@@ -28,7 +28,7 @@ export const ComposerModelPicker = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			Composer(h, {
 				props: { label: "Message the assistant", placeholder: "Ask anything", attachments: true, hints: false },
-				onEmit: { Sent: () => undefined, Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+				onEmit: { Sent: () => undefined, Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
 				slots: {
 					tools: ModelPicker(h, {
 						props: { models: chatModels, value: model.model, side: "top" },

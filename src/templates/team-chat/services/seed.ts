@@ -1,13 +1,17 @@
+import { fromMarkdown } from "../../../kit/Blocks.ts"
 import type { ChannelMessage } from "../../../kit/Channel.ts"
 import type { SidebarSection } from "../../../kit/ChannelSidebar.ts"
 import type { LinkPreview } from "../../../kit/MessageCards.ts"
 import { fresh } from "../../shared/clock.ts"
-import type { CallState, Conversation, Person } from "../domain/Chat.ts"
+import type { CallState, Conversation, Person, ScheduledMessage } from "../domain/Chat.ts"
+import type { CanvasDoc, ChannelListDoc } from "../domain/ChannelTools.ts"
 
 // Northwind Labs, the sample workspace the in-memory service starts from: about sixty people, the
-// channels a product team keeps open all day, DMs and a group DM, threads, a CI bot posting builds,
-// a standup bot, a calendar bot and a lunch poll. Times are written against Monday 13:45 UTC and
-// moved to the moment the page loads. Delete this file once your backend serves real conversations.
+// twelve channels a product company keeps open all day, DMs and a group DM, threads, two agents
+// (Scout answers from the workspace, Dispatch files follow-ups), a CI bot, a standup bot, a calendar
+// bot and a lunch poll, two scheduled messages, and a canvas and a list in #launch-q3. Times are
+// written against Monday 13:45 UTC and moved to the moment the page loads. Delete this file once
+// your backend serves real conversations.
 
 const at = (iso: string) => fresh(iso)
 
@@ -32,7 +36,16 @@ export const standup = app("standup", "Standup", "Asks the daily questions")
 export const calendar = app("calendar", "Calendar", "Meeting reminders")
 export const lunch = app("lunch", "Lunch Poll", "Polls")
 
-export const people: ReadonlyArray<Person> = [me, ben, mira, dana, theo, priya, sam, lena, ci, standup, calendar, lunch]
+export const rosa = person("rosa", "Rosa Alvarez", "Account executive", "America/New_York", "active")
+export const jonas = person("jonas", "Jonas Berg", "Recruiter", "Europe/Stockholm", "away")
+
+const agent = (id: string, name: string, title: string): Person => ({ id, name, kind: "agent", title, presence: "active" })
+/** Answers questions from what the workspace has written: messages, canvases and lists. */
+export const scout = agent("scout", "Scout", "Answers from your workspace")
+/** Turns talk into follow-ups: list items, reminders and recaps. */
+export const dispatch = agent("dispatch", "Dispatch", "Files follow-ups and recaps")
+
+export const people: ReadonlyArray<Person> = [me, ben, mira, dana, theo, priya, sam, lena, rosa, jonas, scout, dispatch, ci, standup, calendar, lunch]
 
 const ids = (...ps: ReadonlyArray<Person>) => ps.map((p) => p.id)
 const everyone = ids(me, ben, mira, dana, theo, priya, sam)
@@ -45,24 +58,33 @@ export const conversations: ReadonlyArray<Conversation> = [
 	{ id: "launch-q3", name: "launch-q3", kind: "private", topic: "Q3 launch on September 18. Shared with Studio Brava.", members: ids(me, priya, lena, mira, theo, dana), memberCount: 9 },
 	{ id: "incidents", name: "incidents", kind: "public", topic: "Something broken for customers? Post here first.", members: everyone, memberCount: 31 },
 	{ id: "random", name: "random", kind: "public", topic: "Dogs, lunch, croissants.", members: everyone, memberCount: 52 },
-	{ id: "customer-feedback", name: "customer-feedback", kind: "public", topic: "What customers ask for, in their words.", members: ids(me, sam, priya, theo), memberCount: 17 },
+	{ id: "customer-feedback", name: "customer-feedback", kind: "public", topic: "What customers ask for, in their words.", members: ids(me, sam, priya, theo, rosa), memberCount: 17 },
+	{ id: "product-roadmap", name: "product-roadmap", kind: "public", topic: "What we're building next quarter, and why.", members: ids(me, priya, dana, mira, ben), memberCount: 26 },
+	{ id: "sales-deals", name: "sales-deals", kind: "public", topic: "Deals in flight. Ask before you discount.", members: ids(me, rosa, priya, theo), memberCount: 12 },
+	{ id: "hiring", name: "hiring", kind: "private", topic: "Open roles, loops and offers. Keep it in here.", members: ids(me, jonas, dana, mira), memberCount: 7 },
+	{ id: "office-lisbon", name: "office-lisbon", kind: "public", topic: "The Lisbon office: desks, visits, pastéis.", members: ids(me, ben, theo), memberCount: 11 },
 	{ id: "dm-ben", name: ben.name, kind: "dm", members: ids(me, ben), memberCount: 2 },
 	{ id: "dm-mira", name: mira.name, kind: "dm", members: ids(me, mira), memberCount: 2 },
 	{ id: "group-review", name: "Mira Patel, Dana Ruiz", kind: "group", members: ids(me, mira, dana), memberCount: 3 },
 	{ id: "dm-theo", name: theo.name, kind: "dm", members: ids(me, theo), memberCount: 2 },
+	{ id: "agent-scout", name: scout.name, kind: "app", topic: scout.title, members: ids(me, scout), memberCount: 2 },
+	{ id: "agent-dispatch", name: dispatch.name, kind: "app", topic: dispatch.title, members: ids(me, dispatch), memberCount: 2 },
 	{ id: "app-ci", name: ci.name, kind: "app", members: ids(me, ci), memberCount: 2 },
 	{ id: "app-standup", name: standup.name, kind: "app", members: ids(me, standup), memberCount: 2 },
 ]
 
 /** Which person a DM is with: drives its face and presence. */
-export const dmPerson: Readonly<Record<string, string>> = { "dm-ben": "ben", "dm-mira": "mira", "dm-theo": "theo", "app-ci": "ci", "app-standup": "standup" }
+export const dmPerson: Readonly<Record<string, string>> = {
+	"dm-ben": "ben", "dm-mira": "mira", "dm-theo": "theo", "app-ci": "ci", "app-standup": "standup", "agent-scout": "scout", "agent-dispatch": "dispatch",
+}
 
 /** The sidebar's sections, in order; the reader can fold them and move rows between them. */
 export const sections: ReadonlyArray<Pick<SidebarSection, "id" | "label" | "collapsed"> & { readonly rows: ReadonlyArray<string> }> = [
 	{ id: "starred", label: "Starred", rows: ["design-crit"] },
 	{ id: "launch", label: "Launch", rows: ["launch-q3", "incidents"] },
-	{ id: "channels", label: "Channels", rows: ["general", "announcements", "eng-platform", "random", "customer-feedback"] },
+	{ id: "channels", label: "Channels", rows: ["general", "announcements", "eng-platform", "product-roadmap", "customer-feedback", "sales-deals", "hiring", "office-lisbon", "random"] },
 	{ id: "dms", label: "Direct messages", rows: ["dm-ben", "group-review", "dm-mira", "dm-theo"] },
+	{ id: "agents", label: "Agents", rows: ["agent-scout", "agent-dispatch"] },
 	{ id: "apps", label: "Apps", rows: ["app-ci", "app-standup"] },
 ]
 
@@ -194,6 +216,36 @@ export const messages: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 	],
 	"customer-feedback": [
 		msg("customer-feedback-1", sam, "2026-11-30T08:45:00.000Z", "Three customers this week asked for single sign-on on the Team plan."),
+		msg("customer-feedback-2", rosa, "2026-11-30T10:12:00.000Z", "Same from Halden Freight on Friday's call: SSO is the blocker for 80 seats."),
+		msg("customer-feedback-3", priya, "2026-11-30T10:30:00.000Z", "@Scout how often has SSO on the Team plan come up lately?"),
+		msg("customer-feedback-4", scout, "2026-11-30T10:30:30.000Z", "Four times since Friday: three support conversations [1](/c/customer-feedback) and one deal in #sales-deals worth 80 seats [2](/c/customer-feedback). It's on the roadmap draft for next quarter [3](/c/product-roadmap).", {
+			reactedBy: { "🙏": names(priya) },
+		}),
+	],
+	"product-roadmap": [
+		msg("product-roadmap-1", priya, "2026-11-27T14:00:00.000Z", "Draft for next quarter: SSO on the Team plan, audit log export, and the new pricing page. Comments by Wednesday please."),
+		msg("product-roadmap-2", dana, "2026-11-30T09:10:00.000Z", "Platform can take SSO if we push the audit export to the following quarter.", { reactedBy: { "👍": names(priya, ben) } }),
+		msg("product-roadmap-3", ben, "2026-11-30T11:20:00.000Z", "SSO estimate is three weeks with two people. The identity provider sandbox is already set up."),
+	],
+	"sales-deals": [
+		msg("sales-deals-1", rosa, "2026-11-28T16:40:00.000Z", "Halden Freight: 80 seats, wants a 15% discount on a two-year term. Thoughts?"),
+		msg("sales-deals-2", theo, "2026-11-28T17:05:00.000Z", "Two-year terms get up to 10% without approval. Above that, ask Dana."),
+		msg("sales-deals-3", rosa, "2026-11-30T12:50:00.000Z", "They'll sign at 10% if SSO ships before March. 🤞", { reactedBy: { "🤞": names(priya, theo, me) } }),
+	],
+	hiring: [
+		msg("hiring-1", jonas, "2026-11-27T10:00:00.000Z", "Senior product designer: four onsites this week. Loops are on the calendar."),
+		msg("hiring-2", jonas, "2026-11-30T09:45:00.000Z", "@Maya Chen can you take the portfolio review for Thursday's candidate?"),
+	],
+	"office-lisbon": [
+		msg("office-lisbon-1", ben, "2026-11-28T08:30:00.000Z", "Desks 4 to 7 are free next week if anyone's visiting."),
+		msg("office-lisbon-2", theo, "2026-11-30T08:05:00.000Z", "Pastéis on the kitchen counter, first come first served 🥧"),
+	],
+	"agent-scout": [
+		msg("agent-scout-1", scout, "2026-11-30T08:00:00.000Z", "Hi Maya. Ask me anything the workspace has written down: decisions, owners, dates, who said what. I'll cite the messages I use."),
+	],
+	"agent-dispatch": [
+		msg("agent-dispatch-1", dispatch, "2026-11-30T08:00:00.000Z", "Morning. Mention me in a channel or thread and I'll turn it into a list item or a reminder, or summarize what you missed."),
+		msg("agent-dispatch-2", dispatch, "2026-11-30T12:00:00.000Z", "Added to the Launch tracker in #launch-q3: **Upgrade dialog cut off on tablets** (P1, owner Maya). [Open the list](/c/launch-q3)"),
 	],
 	"dm-ben": [
 		msg("dm-ben-1", me, "2026-11-27T17:05:00.000Z", "Thanks for fixing the CSV export!"),
@@ -238,6 +290,8 @@ export const threads: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 		msg("incidents-2-r1", sam, "2026-11-30T11:56:00.000Z", "From two customers, both in landscape.", {
 			attachments: [{ id: "tablet", name: "upgrade-dialog-tablet.png", size: 640_000, type: "image/png", href: art("Upgrade dialog", 20) }],
 		}),
+		msg("incidents-2-r2", sam, "2026-11-30T11:58:00.000Z", "@Dispatch add this to the launch list for Maya, P1."),
+		msg("incidents-2-r3", dispatch, "2026-11-30T11:58:20.000Z", "Added **Upgrade dialog cut off on tablets** to the Launch tracker in #launch-q3: P1, owner Maya Chen, due Thursday."),
 	],
 }
 
@@ -251,6 +305,12 @@ export const lastRead: Readonly<Record<string, string | null>> = {
 	incidents: "incidents-1",
 	random: "random-1",
 	"customer-feedback": "customer-feedback-1",
+	"product-roadmap": "product-roadmap-1",
+	"sales-deals": "sales-deals-3",
+	hiring: "hiring-1",
+	"office-lisbon": "office-lisbon-2",
+	"agent-scout": "agent-scout-1",
+	"agent-dispatch": "agent-dispatch-1",
 	"dm-ben": "dm-ben-2",
 	"dm-mira": "dm-mira-2",
 	"group-review": null,
@@ -267,13 +327,14 @@ export const threadRead: Readonly<Record<string, string>> = {
 
 export const muted: ReadonlyArray<string> = ["random"]
 
-/** The call going on in #design-crit when the page loads. */
+/** The huddle going on in #design-crit when the page loads. */
 export const call: CallState = {
 	conversation: "design-crit",
 	startedAt: at("2026-11-30T13:41:00.000Z"),
 	participants: [
 		{ id: mira.id, name: mira.name, speaking: true },
 		{ id: dana.id, name: dana.name, muted: true },
+		{ id: priya.id, name: priya.name },
 	],
 }
 
@@ -287,3 +348,84 @@ export const replyFor = (conversation: string, text: string) =>
 
 /** Who answers in a conversation, by its id. */
 export const replierOf: Readonly<Record<string, Person>> = { "dm-ben": ben, "dm-mira": mira, "group-review": dana }
+
+/** Messages the reader wrote to go out later. */
+export const scheduled: ReadonlyArray<ScheduledMessage> = [
+	{ id: "scheduled-1", conversation: "launch-q3", parent: null, body: "Reminder: the press embargo lifts tomorrow at 9 AM Eastern. Nothing public before then, please.", at: at("2026-12-01T16:00:00.000Z") },
+	{ id: "scheduled-2", conversation: "dm-theo", parent: null, body: "Welcome back! Copy questions for the pricing page are in the #design-crit canvas, no rush.", at: at("2026-12-07T17:00:00.000Z") },
+]
+
+/** Messages the reader saved for later, oldest first, and the reminder that's due on one. */
+export const saved: ReadonlyArray<string> = ["launch-q3-1", "design-crit-5"]
+export const reminders: Readonly<Record<string, string>> = { "launch-q3-1": at("2026-11-30T13:30:00.000Z") }
+
+/** Block ids that stay the same on the server and in the browser. */
+const blockIds = (prefix: string) => {
+	let n = 0
+	return () => `${prefix}-${++n}`
+}
+
+/** Each channel's canvas: a doc that lives beside the talk. */
+export const canvases: ReadonlyArray<CanvasDoc> = [
+	{
+		conversation: "launch-q3",
+		title: "Q3 launch plan",
+		updatedAt: at("2026-11-30T11:10:00.000Z"),
+		updatedBy: priya.name,
+		blocks: fromMarkdown([
+			"Research and decisions for the September 18 launch, kept with #launch-q3.",
+			"## Goal",
+			"Launch the new pricing and the night-sky campaign together, and reach 1,200 Team plan trials in the first month.",
+			"## Action items",
+			"- [x] Budget signed off",
+			"- [x] Pick the hero direction: night sky",
+			"- [ ] Press kit to the agency by Friday",
+			"- [ ] Stakeholder review on Wednesday",
+			"## Dates",
+			"- **Sep 4**: press briefing under embargo",
+			"- **Sep 18, 9 AM ET**: embargo lifts, launch post goes live",
+			"> Owners and status live in the List tab.",
+		].join("\n\n"), blockIds("launch-canvas")),
+	},
+	{
+		conversation: "design-crit",
+		title: "How we crit",
+		updatedAt: at("2026-11-20T15:00:00.000Z"),
+		updatedBy: mira.name,
+		blocks: fromMarkdown([
+			"## Before you post",
+			"- Say what stage it's in, and what feedback you want",
+			"- One link per piece of work",
+			"## When you give feedback",
+			"- Be specific: name the screen and the element",
+			"- Ask before you redesign",
+		].join("\n\n"), blockIds("crit-canvas")),
+	},
+]
+
+/** Each channel's list: a light tracker people edit together. */
+export const lists: ReadonlyArray<ChannelListDoc> = [
+	{
+		conversation: "launch-q3",
+		title: "Launch tracker",
+		updatedAt: at("2026-11-30T12:00:00.000Z"),
+		items: [
+			{ id: "launch-1", title: "Internal kick-off", status: "done", priority: "p0", owner: "priya", due: "2026-11-20" },
+			{ id: "launch-2", title: "Agency kick-off with Studio Brava", status: "done", priority: "p0", owner: "lena", due: "2026-11-24" },
+			{ id: "launch-3", title: "Final pricing copy", status: "doing", priority: "p1", owner: "theo", due: "2026-12-02" },
+			{ id: "launch-4", title: "Hero illustration, two crops", status: "doing", priority: "p1", owner: "lena", due: "2026-12-04" },
+			{ id: "launch-5", title: "Upgrade dialog cut off on tablets", status: "todo", priority: "p1", owner: "maya", due: "2026-12-03" },
+			{ id: "launch-6", title: "Legal review of the comparison table", status: "blocked", priority: "p2", owner: "dana", due: "2026-12-10" },
+			{ id: "launch-7", title: "Launch post and press kit", status: "todo", priority: "p2", owner: "priya", due: "2026-12-12" },
+		],
+	},
+]
+
+/** What Scout knows beyond the messages: short answers to what people ask most, by keyword. */
+export const knowledge: ReadonlyArray<{ readonly keys: ReadonlyArray<string>; readonly answer: string }> = [
+	{ keys: ["discount", "two-year"], answer: "Two-year terms get up to 10% off without approval; above that, Dana approves." },
+	{ keys: ["launch", "embargo", "press"], answer: "The launch is September 18. The press embargo lifts at 9 AM Eastern that day." },
+	{ keys: ["sso", "single sign-on"], answer: "SSO on the Team plan is on next quarter's roadmap draft; Ben estimates three weeks with two people." },
+	{ keys: ["expense", "receipt", "meal"], answer: "Meals under $40 need no receipt under the new expense policy." },
+	{ keys: ["deploy", "migration", "staging"], answer: "Staging's failed deploy was migration 0042; the index was split out and build #1284 passed. Production ships tomorrow morning." },
+]

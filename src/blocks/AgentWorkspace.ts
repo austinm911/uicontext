@@ -44,7 +44,7 @@ export const AgentWorkspace = Html.component({
 					}),
 				Composer(h, {
 					props: { label: "Message the assistant", busy },
-					onEmit: { Sent: ({ text, queued }) => AgentWorkspaceEvents.Sent({ text, queued }), Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+					onEmit: { Sent: ({ text, queued }) => AgentWorkspaceEvents.Sent({ text, queued }), Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
 				}),
 			),
 			approval !== undefined && h.aside.attrs({ "aria-label": "Review action", ...sx(workspace.pane, workspace.secondary) }).children(

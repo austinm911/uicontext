@@ -20,6 +20,13 @@ export const tasks: ReadonlyArray<TaskTool> = [
 		target: { id: "team-chat-conversation", action: "RequestedPost" },
 		input: Schema.Struct({ text: Schema.String }),
 	},
+	{
+		name: "team_chat_summarize",
+		title: "Summarize a conversation",
+		description: "Summarize a conversation in the side panel, by its id; parent names a thread in it, or null.",
+		target: { id: "team-chat", action: "RequestedRecapConversation" },
+		input: Schema.Struct({ conversation: Schema.String, parent: Schema.NullOr(Schema.String) }),
+	},
 ]
 
 export const allow: AllowList = {
@@ -35,6 +42,11 @@ export const allow: AllowList = {
 		"StatusPicker.*",
 		"Call.*",
 		"CommandMenu.*",
+		"UnreadsPage.*",
+		"SavedPage.*",
+		"ScheduledPage.*",
+		"ChannelCanvas.*",
+		"ChannelList.*",
 	],
 	tasks: tasks.map((task) => task.name),
 }
