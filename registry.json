@@ -2169,9 +2169,10 @@
       "name": "app-shell",
       "type": "registry:item",
       "title": "App Shell",
-      "description": "The frame of an app: a sidebar, a header and the page, on any screen size.",
+      "description": "The frame of an app: a rail, a sidebar, tabs, the page, a side panel and a status bar, each optional, on any screen size.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -2180,6 +2181,16 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -2205,6 +2216,75 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "tab-strip",
+      "type": "registry:item",
+      "title": "Tab Strip",
+      "description": "Document tabs over the page: open, close, drag to reorder, and every tab one press away when they overflow.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/kit/TabStrip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/TabStrip.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -12496,6 +12576,11 @@
           "target": "~/src/ui/uicontext/components/kit/Summary.ts"
         },
         {
+          "path": "src/kit/TabStrip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/TabStrip.ts"
+        },
+        {
           "path": "src/kit/Table.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Table.ts"
@@ -18236,6 +18321,553 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "saas-dashboard",
+      "type": "registry:block",
+      "title": "SaaS dashboard",
+      "description": "Run a SaaS business from one frame: revenue and accounts at a glance, every customer a click away in the side panel or a tab of their own, billing, and a status bar that says when it last synced.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "devDependencies": [
+        "webmcp-types@0.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AppTheme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Badge.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checkbox.ts"
+        },
+        {
+          "path": "src/Controls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Controls.ts"
+        },
+        {
+          "path": "src/DateField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DateField.ts"
+        },
+        {
+          "path": "src/DateRangePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DateRangePicker.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Layout.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/RadioGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RadioGroup.ts"
+        },
+        {
+          "path": "src/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TimeZonePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TimeZonePicker.ts"
+        },
+        {
+          "path": "src/Toast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Toast.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/agent/AgentConfirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/AgentConfirm.ts"
+        },
+        {
+          "path": "src/agent/AgentPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/AgentPage.ts"
+        },
+        {
+          "path": "src/agent/WebMcp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/WebMcp.ts"
+        },
+        {
+          "path": "src/app/AuthGate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/AuthGate.ts"
+        },
+        {
+          "path": "src/app/Connection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/Connection.ts"
+        },
+        {
+          "path": "src/app/createApp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/createApp.ts"
+        },
+        {
+          "path": "src/blocks/saas/AuthFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/AuthFrame.ts"
+        },
+        {
+          "path": "src/blocks/saas/Billing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Billing.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/blocks/saas/NotificationCenter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/NotificationCenter.ts"
+        },
+        {
+          "path": "src/blocks/saas/NotificationSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/NotificationSettings.ts"
+        },
+        {
+          "path": "src/blocks/saas/ProfileSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/ProfileSettings.ts"
+        },
+        {
+          "path": "src/blocks/saas/TeamSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/TeamSettings.ts"
+        },
+        {
+          "path": "src/blocks/saas/form.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/charts/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Chart.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Sparkline.ts"
+        },
+        {
+          "path": "src/charts/Stat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Stat.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
+          "path": "src/dates/CalendarParts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/CalendarParts.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/dates/SegmentField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/SegmentField.ts"
+        },
+        {
+          "path": "src/dates/Segments.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Segments.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/kit/AppShell.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/AppShell.ts"
+        },
+        {
+          "path": "src/kit/CollectionFocus.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CollectionFocus.ts"
+        },
+        {
+          "path": "src/kit/Filter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Filter.ts"
+        },
+        {
+          "path": "src/kit/KeepFocus.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/KeepFocus.ts"
+        },
+        {
+          "path": "src/kit/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Members.ts"
+        },
+        {
+          "path": "src/kit/Peek.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Peek.ts"
+        },
+        {
+          "path": "src/kit/Property.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Property.ts"
+        },
+        {
+          "path": "src/kit/RecordKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RecordKeys.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/kit/Session.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Session.ts"
+        },
+        {
+          "path": "src/kit/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Settings.ts"
+        },
+        {
+          "path": "src/kit/States.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/States.ts"
+        },
+        {
+          "path": "src/kit/TabStrip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/TabStrip.ts"
+        },
+        {
+          "path": "src/kit/Table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Table.ts"
+        },
+        {
+          "path": "src/kit/Tabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Tabs.ts"
+        },
+        {
+          "path": "src/kit/Usage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Usage.ts"
+        },
+        {
+          "path": "src/kit/WorkspaceRail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/WorkspaceRail.ts"
+        },
+        {
+          "path": "src/kit/appShell.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
+        },
+        {
+          "path": "src/kit/collection.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/collection.stylex.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/App.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/App.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/agent.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/components/CustomerCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/components/CustomerCard.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/components/format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/components/format.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/domain/Dashboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/domain/Dashboard.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/main.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/main.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/pages/OverviewPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/pages/OverviewPage.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/pages/billing/BillingPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/pages/billing/BillingPage.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/pages/customers/CustomerPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/pages/customers/CustomerPage.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/pages/customers/CustomersPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/pages/customers/CustomersPage.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/pages/docs/DocsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/pages/docs/DocsPage.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/pages/notifications/NotificationsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/pages/notifications/NotificationsPage.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/pages/search/SearchPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/pages/search/SearchPage.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/pages/settings/SettingsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/pages/settings/SettingsPage.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/queries/GetCustomer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/queries/GetCustomer.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/queries/GetOverview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/queries/GetOverview.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/queries/GetSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/queries/GetSettings.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/queries/ListCustomers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/queries/ListCustomers.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/queries/ListNotices.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/queries/ListNotices.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/routes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/routes.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/services/Dashboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/services/Dashboard.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/services/seed.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/services/seed.ts"
+        },
+        {
+          "path": "src/templates/shared/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Frame.ts"
+        },
+        {
+          "path": "src/templates/shared/clock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/links.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/links.ts"
+        },
+        {
+          "path": "src/templates/shared/sample.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/themes.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/themes.stylex.ts"
+        },
+        {
+          "path": "src/tokenValues.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokenValues.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
