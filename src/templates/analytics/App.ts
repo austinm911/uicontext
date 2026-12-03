@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Option, Schema } from "effect"
+import { Layer, Option, Schema } from "effect"
 import * as Agent from "../../agent/Agent.ts"
 import { addDays, DateRange, formatRange } from "../../dates/DateMath.ts"
 import { DateRangePicker } from "../../DateRangePicker.ts"
@@ -22,7 +22,7 @@ import { OverviewPage } from "./pages/OverviewPage.ts"
 import { SettingsPage } from "./pages/settings/SettingsPage.ts"
 import { UsersPage } from "./pages/users/UsersPage.ts"
 import { AnalyticsRoute } from "./routes.ts"
-import { AnalyticsLive } from "./services/Analytics.ts"
+import { AnalyticsFixture, AnalyticsLive } from "./services/Analytics.ts"
 
 // The analytics app's root: it holds the route, the clock, and what every report is narrowed to
 // (the period, whether to compare it with the one before, and the segment), so moving between
@@ -95,7 +95,7 @@ const withValue = (segment: Segment, dimension: Dimension, value: string, on: bo
 }
 
 const styles = stylex.create({
-	segment: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, paddingBlock: space.sm,
+	segment: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: space.lg, rowGap: space.sm, paddingBlock: space.sm,
 		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
 	// a long period clips instead of running past a phone's edge; the padding keeps the focus ring
 	period: { minWidth: 0, maxWidth: "100%", overflow: "hidden", flexShrink: 1, padding: 3, margin: -3 },
@@ -107,6 +107,8 @@ export const AnalyticsNoDeps = Html.component({
 	props: Schema.Struct({
 		route: Schema.optional(AnalyticsRoute),
 		account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
+		/** the sample to start from, for a preview: the stress case or an empty workspace; read where the service is built */
+		fixture: Schema.optional(Schema.Literals(["sample", "worst", "empty"])),
 	}),
 	model: AnalyticsModel,
 	message: AnalyticsMessage,
@@ -203,6 +205,8 @@ export const AnalyticsNoDeps = Html.component({
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const AnalyticsApp = AnalyticsNoDeps.pipe(Component.provide(AnalyticsLive))
 
-/** The whole app on its own in-memory Router, starting at `route` (the overview by default). */
-export const AnalyticsTemplate = AnalyticsApp.pipe(Component.provide((props: { readonly route?: AnalyticsRoute | undefined }) =>
-	Router.memory({ routes: AnalyticsRoute, url: AnalyticsRoute.print(props.route ?? AnalyticsRoute.Overview()) })))
+/** The whole app on its own in-memory Router, starting at `route` (the overview by default), from the `fixture` sample. */
+export const AnalyticsTemplate = AnalyticsApp.pipe(Component.provide((props: { readonly route?: AnalyticsRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | undefined }) =>
+	props.fixture === undefined
+		? Router.memory({ routes: AnalyticsRoute, url: AnalyticsRoute.print(props.route ?? AnalyticsRoute.Overview()) })
+		: Layer.mergeAll(Router.memory({ routes: AnalyticsRoute, url: AnalyticsRoute.print(props.route ?? AnalyticsRoute.Overview()) }), Layer.succeed(AnalyticsFixture, props.fixture))))

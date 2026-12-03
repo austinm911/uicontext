@@ -6,7 +6,7 @@ import { type CommandItem, CommandMenu } from "../../src/kit/CommandMenu.ts"
 import { blocks } from "../../scripts/blocks.ts"
 import { starters } from "../../scripts/starters.ts"
 import { AiInterfaces, aiInterfaceLinks } from "./AiInterfaces.ts"
-import { BlocksCatalog, blockHref, blockOf, blocksHref, starterOf } from "./BlockCatalog.ts"
+import { BlocksCatalog, blockHref, blockOf, blocksHref, Fixture, starterOf } from "./BlockCatalog.ts"
 import { Catalog } from "./Catalog.ts"
 import { categories, componentHref, componentIndex, componentOf } from "./components.ts"
 import {
@@ -34,7 +34,8 @@ export const SiteRoute = Route.union({
 	Component: Route.make("/docs/components/:slug", { params: { slug: Schema.String } }),
 	Blocks: Route.make("/blocks"),
 	Block: Route.make("/blocks/:slug", { params: { slug: Schema.String } }),
-	BlockPreview: Route.make("/blocks/:slug/preview", { params: { slug: Schema.String } }),
+	/** `?fixture=worst` or `?fixture=empty` starts a template from its stress case or an empty workspace, in development */
+	BlockPreview: Route.make("/blocks/:slug/preview", { params: { slug: Schema.String }, search: { fixture: Schema.optional(Fixture) } }),
 	Themes: Route.make("/themes"),
 	NotFound: Route.make("/*"),
 })
@@ -242,7 +243,10 @@ export const Site = Html.component({
 					if (block !== undefined) return Blocks(h, { key: block.slug, props: { slug: block.slug }, fallback })
 					break
 				case "BlockPreview":
-					if (starter !== undefined) return StandaloneStarter(h, { key: starter.slug, props: { slug: starter.slug }, fallback })
+					if (starter !== undefined) {
+						const fixture = import.meta.env.DEV ? route.search.fixture : undefined
+						return StandaloneStarter(h, { key: starter.slug, props: fixture === undefined ? { slug: starter.slug } : { slug: starter.slug, fixture }, fallback })
+					}
 					if (block !== undefined) return StandaloneBlock(h, { key: block.slug, props: { slug: block.slug }, fallback })
 					break
 			}

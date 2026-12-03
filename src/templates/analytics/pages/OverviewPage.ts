@@ -147,7 +147,7 @@ export const OverviewPageNoDeps = Html.component({
 				: undefined
 			return Stat(h, {
 				label, value, loading, locale: "en-US", good, ...(format === undefined ? {} : { format }), ...(change === undefined ? {} : { change }),
-				...(data === undefined || key === "conversion" ? {} : { trend: data.days.map((d) => d[key as "visitors" | "active" | "signups" | "revenue"]) }),
+				...(data === undefined ? {} : { trend: data.days.map((d) => (key === "conversion" ? (d.visitors === 0 ? null : d.signups / d.visitors) : d[key])) }),
 			})
 		}
 		const usd: ChartFormat = { style: "currency", currency: "USD", digits: 0 }

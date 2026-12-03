@@ -42,6 +42,9 @@ export interface StatOptions {
 	readonly style?: Style
 }
 
+// a card too narrow for the trend beside the value
+const narrow = "@container (max-width: 260px)"
+
 const styles = stylex.create({
 	root: {
 		containerType: "inline-size",
@@ -69,7 +72,8 @@ const styles = stylex.create({
 		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: radius.lg },
 		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: 2 },
 	},
-	row: { display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: space.lg, minWidth: 0 },
+	// the trend sits beside the value; in a narrow card it moves under it, full width, rather than hiding
+	row: { display: "flex", flexWrap: { default: "nowrap", [narrow]: "wrap" }, alignItems: "flex-end", justifyContent: "space-between", columnGap: space.lg, rowGap: space.sm, minWidth: 0 },
 	value: {
 		margin: 0,
 		fontSize: { default: font.xxl, "@container (max-width: 180px)": font.xl },
@@ -81,8 +85,9 @@ const styles = stylex.create({
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 	},
-	spark: { display: { default: "block", "@container (max-width: 200px)": "none" }, flexShrink: 0, marginBottom: space.xxs },
-	foot: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: space.xxs, margin: 0, fontSize: font.sm, minWidth: 0 },
+	spark: { display: "block", flexShrink: 0, inlineSize: { default: 80, [narrow]: "100%" }, marginBottom: space.xxs },
+	// the change and its period on one line; in a narrow card, always on two, so a row of cards reads alike
+	foot: { display: "flex", flexDirection: { default: "row", [narrow]: "column" }, flexWrap: "wrap", alignItems: { default: "center", [narrow]: "flex-start" }, columnGap: space.sm, rowGap: space.xxs, margin: 0, fontSize: font.sm, minWidth: 0 },
 	change: { display: "inline-flex", alignItems: "center", gap: 2, fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	good: { color: color.success },
 	bad: { color: color.danger },
@@ -127,7 +132,7 @@ export const Stat = <M>(h: Html.H<M>, options: StatOptions) => {
 				? h.span.attrs({ role: "status", "aria-label": `Loading ${options.label}`, ...sx(styles.placeholder) })
 				: h.p.attrs({ title: formatValue(options.value, options.format, locale), ...sx(styles.value) }).children(formatShort(options.value, options.format, locale)),
 			options.trend !== undefined && options.trend.length > 1 && options.loading !== true &&
-				Sparkline(h, { values: options.trend, label: `${options.label} trend`, format: options.format, width: 80, height: 28, area: true, locale, style: styles.spark }),
+				h.span.attrs(sx(styles.spark)).children(Sparkline(h, { values: options.trend, label: `${options.label} trend`, format: options.format, width: "fill", height: 28, area: true, locale })),
 		),
 		change !== undefined && options.loading !== true && h.p.attrs(sx(styles.foot)).children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.change, tone) }).children(
