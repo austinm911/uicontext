@@ -73,6 +73,9 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"date-time-picker": ["Date and Time Picker", "A day, a time and a time zone together, with daylight-saving changes handled and the time in the reader's own zone.", "src/DateTimePicker.ts"],
 		"time-zone-picker": ["Time Zone Picker", "Find a time zone by city, name, abbreviation or offset, with the reader's own zone first.", "src/TimeZonePicker.ts"],
 	},
+	Scheduling: {
+		"time-grid": ["Time Grid", "A day, three days or a week of hours: overlapping events side by side, drag to add, move and resize, the keyboard, time zones and working hours.", "src/schedule/TimeGrid.ts", "src/schedule/Events.ts", "src/schedule/Layout.ts", "src/schedule/Availability.ts"],
+	},
 	Overlays: {
 		dialog: ["Dialog", "A modal window with a title, a description and actions.", "src/Dialog.ts"],
 		menu: ["Menu", "A dropdown menu of actions, checkbox and radio items, shortcuts and submenus.", "src/Menu.ts"],

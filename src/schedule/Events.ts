@@ -346,3 +346,37 @@ export const parseRRule = (text: string): Recurrence | null => {
 
 /** Minutes an occurrence lasts. */
 export const durationMinutes = (o: { readonly start: string; readonly end: string }) => Math.round((millis(o.end) - millis(o.start)) / MINUTE)
+
+// ── Changing events ─────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The events with one occurrence given new times. A one-off event moves; one occurrence of a repeat
+ * moves on its own, and moving it back to where the repeat puts it forgets the move.
+ */
+export const moveOccurrence = (events: ReadonlyArray<ScheduleEvent>, occurrence: string, start: string, end: string): ReadonlyArray<ScheduleEvent> => {
+	const { event: id, date } = parseOccurrenceId(occurrence)
+	return events.map((event) => {
+		if (event.id !== (event.repeat === undefined ? occurrence : id)) return event
+		if (event.repeat === undefined || date === null) return { ...event, start, end }
+		const others = (event.moved ?? []).filter((m) => m.date !== date)
+		const wall = wallTime(millis(event.start), event.timeZone)
+		const natural = zonedInstant(date, wall.time, event.timeZone).epochMillis
+		const home = millis(start) === natural && millis(end) - millis(start) === millis(event.end) - millis(event.start)
+		return { ...event, moved: home ? others : [...others, { date, start, end }] }
+	})
+}
+
+/** The events without one occurrence: a one-off event goes; a repeat skips that day. */
+export const removeOccurrence = (events: ReadonlyArray<ScheduleEvent>, occurrence: string): ReadonlyArray<ScheduleEvent> => {
+	const { event: id, date } = parseOccurrenceId(occurrence)
+	return events.flatMap((event) => {
+		if (event.repeat !== undefined && event.id === id && date !== null) return [{ ...event, skipped: [...(event.skipped ?? []), date] }]
+		return event.id === occurrence ? [] : [event]
+	})
+}
+
+/** The event an occurrence belongs to. */
+export const eventOf = (events: ReadonlyArray<ScheduleEvent>, occurrence: string) => {
+	const { event: id } = parseOccurrenceId(occurrence)
+	return events.find((e) => e.id === occurrence) ?? events.find((e) => e.id === id)
+}
