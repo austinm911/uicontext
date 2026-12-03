@@ -231,7 +231,7 @@ export const CollectionPageNoDeps = Html.component({
 		const loading = !AsyncResult.isSuccess(h.queries.catalog) || !AsyncResult.isSuccess(h.queries.collections)
 		if (!loading && collection === undefined) {
 			return h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.head)).children(Empty(h, {
-				heading: "h1", title: "Collection not found", hint: "It may have ended, or the link is mistyped.",
+				heading: "h2", title: "Collection not found", hint: "It may have ended, or the link is mistyped.",
 				actions: [h.a.attrs({ href: collectionHref("all") }).children("Shop all")],
 			})))
 		}

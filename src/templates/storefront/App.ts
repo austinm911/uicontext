@@ -101,7 +101,6 @@ const styles = stylex.create({
 	sheetBody: { display: "grid", gap: space.xl, alignContent: "start" },
 	sheetFoot: { display: "grid", gap: space.md, inlineSize: "100%" },
 	wide: { inlineSize: "100%", boxSizing: "border-box", justifyContent: "center" },
-	quiet: { margin: 0, color: color.muted, fontSize: font.xs, textAlign: "center" },
 	notFound: { paddingBlock: 64, paddingInline: { default: space.xxl, [narrow]: space.lg } },
 })
 
@@ -190,7 +189,7 @@ export const StoreShell = Html.component({
 			Returns: () => ReturnsPage(h, { key: "returns", props: { now } }),
 			Dashboard: () => null, Orders: () => null, AdminOrder: () => null, Products: () => null, NewProduct: () => null, ProductEditor: () => null, Customers: () => null, Discounts: () => null,
 			NotFound: () => h.div.attrs(sx(styles.notFound)).children(Empty(h, {
-				heading: "h1", title: "Page not found", hint: "This link doesn’t match a product or a page in the shop.",
+				heading: "h2", title: "Page not found", hint: "This link doesn’t match a product or a page in the shop.",
 				actions: [h.a.attrs({ href: collectionHref("all"), ...linkButton({ tone: "primary" }) }).children("Shop all")],
 			})),
 		})

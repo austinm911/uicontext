@@ -49,9 +49,9 @@ const styles = stylex.create({
 	ctas: { display: "flex", flexWrap: "wrap", gap: space.md },
 	heroArt: { display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gridTemplateRows: "repeat(6, minmax(0, 1fr))", aspectRatio: "6 / 5", gap: space.md },
 	tile: { overflow: "hidden", borderRadius: radius.xl, backgroundColor: color.raised, minBlockSize: 0 },
-	tileA: { gridColumn: "1 / 4", gridRow: "1 / 7" },
-	tileB: { gridColumn: "4 / 7", gridRow: "1 / 4" },
-	tileC: { gridColumn: "4 / 7", gridRow: "4 / 7" },
+	tileA: { gridColumnStart: "1", gridColumnEnd: "4", gridRowStart: "1", gridRowEnd: "7" },
+	tileB: { gridColumnStart: "4", gridColumnEnd: "7", gridRowStart: "1", gridRowEnd: "4" },
+	tileC: { gridColumnStart: "4", gridColumnEnd: "7", gridRowStart: "4", gridRowEnd: "7" },
 	collections: { display: "grid", gridTemplateColumns: { default: "repeat(4, minmax(0, 1fr))", [narrow]: "repeat(2, minmax(0, 1fr))" }, gap: { default: space.xl, [narrow]: space.md } },
 	collection: {
 		position: "relative", display: "grid", gap: space.md, color: color.fg, textDecoration: "none", borderRadius: radius.lg,

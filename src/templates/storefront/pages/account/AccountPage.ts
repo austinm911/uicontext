@@ -48,13 +48,13 @@ export const AccountPageNoDeps = Html.component({
 }).make({
 	init: () => ({}),
 	update: ({ model }) => model,
-	view: (h) => AccountFrame(h, "orders", AsyncResult.match(h.queries.orders, {
+	view: (h) => AccountFrame(h, "orders", [AsyncResult.match(h.queries.orders, {
 		onInitial: () => SkeletonGroup(h, { label: "Loading your orders" }).children(h.div.attrs(sx(styles.loading)).children([0, 1, 2].map((i) => Skeleton(h, { style: styles.box }).key(String(i))))),
 		onFailure: () => Empty(h, { heading: "h2", title: "Couldn’t load your orders", hint: "Reload the page to try again." }),
 		onSuccess: ({ value }) => value.length === 0
 			? Empty(h, { heading: "h2", title: "No orders yet", hint: "When you buy something, it shows here with its tracking.", actions: [h.a.attrs({ href: collectionHref("new"), ...linkButton({ tone: "primary" }) }).children("Shop new arrivals")] })
 			: h.ul.attrs({ "aria-label": "Your orders", ...sx(styles.list) }).children(value.map((o) => h.li.key(o.id).children(OrderRow(h, o)))),
-	})),
+	})]),
 })
 
 const OrderRow = <M>(h: Html.H<M>, order: Order) => {

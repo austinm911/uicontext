@@ -46,7 +46,7 @@ export const GridSkeleton = <M>(h: Html.H<M>, count: number, label = "Loading pr
 			)))),
 	)
 
-export const Section = <M, C extends View.Children<M>>(h: Html.H<M>, options: { readonly id: string; readonly title: string; readonly link?: { readonly href: string; readonly label: string }; readonly children: C; readonly style?: Style }) =>
+export const Section = <M, const C extends View.Input<M, unknown>>(h: Html.H<M>, options: { readonly id: string; readonly title: string; readonly link?: { readonly href: string; readonly label: string }; readonly children: C; readonly style?: Style }) =>
 	h.section.attrs({ "aria-labelledby": options.id, ...sx(styles.section, options.style) }).children(
 		h.div.attrs(sx(styles.sectionHead)).children(
 			h.h2.attrs({ id: options.id, ...sx(styles.sectionTitle) }).children(options.title),

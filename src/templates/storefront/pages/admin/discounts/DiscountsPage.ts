@@ -18,7 +18,7 @@ import { frame, PageBar } from "../../../../shared/Frame.ts"
 import { day, Pill, type Tone } from "../../../components/Account.ts"
 import { admin } from "../../../components/admin.ts"
 import { discountLabel, money, parseMoney } from "../../../domain/Shop.ts"
-import { type Discount, DiscountsTag, CartTag } from "../../../domain/Store.ts"
+import { CartTag, type Discount, DiscountsTag, type StoreNotFound, type StoreRefused } from "../../../domain/Store.ts"
 import { ListDiscounts } from "../../../queries/ListDiscounts.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
 
@@ -54,11 +54,11 @@ export class ChangeDiscount extends Command.Service<ChangeDiscount>()("store/Cha
 	invalidates: () => [DiscountsTag, CartTag],
 }) {
 	static readonly layer = this.toLayer(Store.useSync((store) => ({ change }) => {
-		const run: Effect.Effect<string, { readonly reason?: string }> = change._tag === "Create"
+		const run: Effect.Effect<string, StoreRefused | StoreNotFound> = change._tag === "Create"
 			? Effect.map(store.createDiscount({ code: change.code, kind: change.kind, value: change.value, minSubtotal: change.minSubtotal, endsAt: change.endsAt, usageLimit: change.usageLimit }), (d) => `${d.code} created`)
 			: change._tag === "Active" ? Effect.as(store.setDiscountActive(change.id, change.active), change.active ? "Code switched on" : "Code switched off")
 			: Effect.as(store.deleteDiscount(change.id), `${change.code} deleted`)
-		return run.pipe(Effect.match({ onSuccess: (message) => DiscountsPageMessage.SucceededDiscount({ message }), onFailure: (e) => DiscountsPageMessage.FailedDiscount({ reason: e.reason ?? "That code no longer exists." }) }))
+		return run.pipe(Effect.match({ onSuccess: (message) => DiscountsPageMessage.SucceededDiscount({ message }), onFailure: (e) => DiscountsPageMessage.FailedDiscount({ reason: e._tag === "StoreRefused" ? e.reason : "That code no longer exists." }) }))
 	}))
 }
 
@@ -108,7 +108,7 @@ const DiscountsAgent = Agent.contract({
 })
 
 const styles = stylex.create({
-	code: { fontFamily: font.mono, fontWeight: 600, letterSpacing: "0.02em" },
+	code: { fontFamily: font.mono, fontWeight: 600, letterSpacing: "0.02em", textAlign: "start" },
 	usage: { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	body: { display: "grid", gap: space.lg, paddingInline: space.xxl, paddingBlock: space.lg },
 	codeRow: { display: "flex", gap: space.sm, alignItems: "start" },

@@ -47,7 +47,7 @@ export const ConfirmationPageNoDeps = Html.component({
 	update: ({ model }) => model,
 	view: (h) => h.div.attrs(sx(styles.page)).children(AsyncResult.match(h.queries.order, {
 		onInitial: () => SkeletonGroup(h, { label: "Loading your order" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { text: "xxl", lines: 2 }), Skeleton(h, { style: styles.box }), Skeleton(h, { style: styles.box }))),
-		onFailure: () => Empty(h, { heading: "h1", title: "We can’t find that order", hint: "Your orders are in your account.", actions: [h.a.attrs({ href: collectionHref("all") }).children("Keep shopping")] }),
+		onFailure: () => Empty(h, { heading: "h2", title: "We can’t find that order", hint: "Your orders are in your account.", actions: [h.a.attrs({ href: collectionHref("all") }).children("Keep shopping")] }),
 		onSuccess: ({ value }) => Confirmed(h, value, h.props.now),
 	})),
 })

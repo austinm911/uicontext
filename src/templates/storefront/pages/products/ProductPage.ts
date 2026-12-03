@@ -114,7 +114,7 @@ const styles = stylex.create({
 	thumbOn: { opacity: 1, boxShadow: `0 0 0 2px ${color.fg}` },
 	main: {
 		position: "relative", display: "block", inlineSize: "100%", aspectRatio: "4 / 5", padding: 0, borderWidth: 0, borderRadius: radius.xl, overflow: "hidden",
-		backgroundColor: color.raised, cursor: { default: "zoom-in" },
+		backgroundColor: color.raised, cursor: "zoom-in",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},
 	zoom: {
@@ -264,7 +264,7 @@ export const ProductPageNoDeps = Html.component({
 			h.div.attrs(sx(styles.loadingInfo)).children(Skeleton(h, { text: "xxl", style: styles.w60 }), Skeleton(h, { text: "xl", style: styles.w30 }), Skeleton(h, { lines: 4 }), Skeleton(h, { style: styles.add })),
 		))),
 		onFailure: () => h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.loading)).children(Empty(h, {
-			heading: "h1", title: "This product isn’t available", hint: "It may have sold out for good, or the link is mistyped.",
+			heading: "h2", title: "This product isn’t available", hint: "It may have sold out for good, or the link is mistyped.",
 			actions: [h.a.attrs({ href: collectionHref("all"), ...linkButton({ tone: "primary" }) }).children("Shop all")],
 		}))),
 		onSuccess: ({ value }) => ProductView(h, value, model, h.props),

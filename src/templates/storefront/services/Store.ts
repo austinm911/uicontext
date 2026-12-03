@@ -1,6 +1,6 @@
 import { Clock, Context, Effect, Layer, Ref } from "effect"
 import { roundTrip, sampleTime } from "../../shared/sample.ts"
-import { deliveryOptions, discountLabel, discountProblem, refundAmount, shippingRefunded, subtotalOf, totalsOf } from "../domain/Shop.ts"
+import { deliveryOptions, discountLabel, discountProblem, refundAmount, returnable, shippingRefunded, subtotalOf, totalsOf } from "../domain/Shop.ts"
 import {
 	type Address,
 	type Cart,
@@ -259,8 +259,15 @@ export class Store extends Context.Service<Store, {
 				if (order.fulfillment !== "delivered") return yield* new StoreRefused({ reason: "Items can be returned once they’re delivered." })
 				const chosen = lines.filter((l) => l.quantity > 0)
 				if (chosen.length === 0) return yield* new StoreRefused({ reason: "Choose what you’re sending back." })
+				const earlier = (yield* get).returns.filter((r) => r.order === order.id)
+				for (const l of chosen) {
+					const line = order.lines.find((x) => x.variant === l.variant)
+					const left = line === undefined ? 0 : returnable(line, earlier)
+					if (l.quantity > left) return yield* new StoreRefused({ reason: left === 0 ? `${line?.title ?? "That item"} is already on its way back.` : `Only ${left} of ${line!.title} can still go back.` })
+				}
+				// the sample emails the label at once; a real backend sets this when the carrier answers
 				const request: ReturnRequest = {
-					id: yield* freshId("rt"), order: order.id, number: order.number, createdAt: yield* now, reason, status: "requested",
+					id: yield* freshId("rt"), order: order.id, number: order.number, createdAt: yield* now, reason, status: "label_sent",
 					lines: chosen.map((l) => ({ variant: l.variant, quantity: l.quantity, title: order.lines.find((x) => x.variant === l.variant)?.title ?? "Item" })),
 				}
 				const note = yield* event("return", `Return requested: ${request.lines.map((l) => `${l.quantity} × ${l.title}`).join(", ")}`, "Customer")

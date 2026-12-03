@@ -258,7 +258,7 @@ const Editor = (h: H, d: ProductDraft, saved: ProductDraft, model: EditorModel, 
 	return h.form.attrs({ novalidate: "", "aria-label": isNew ? "New product" : `Edit ${saved.title}` }).on("submit", ProductEditorPageMessage.SubmittedProduct(), { preventDefault: true }).children(
 		h.div.attrs(sx(styles.layout)).children(
 			FormBody(h, [
-				FormSection(h, { title: "Product", children: FieldGrid(h, [
+				FormSection(h, { title: "Product", children: [FieldGrid(h, [
 					FormField(h, { id: "product-title", label: "Title", required: true, style: fullRow }, (attrs) =>
 						Input(h).attrs({ ...attrs, autocomplete: "off", placeholder: "Everyday Crew Tee" }).value(d.title).on("input", ({ value }) => field("title")(value))),
 					FormField(h, { id: "product-description", label: "Description", style: fullRow }, (attrs) =>
@@ -266,7 +266,7 @@ const Editor = (h: H, d: ProductDraft, saved: ProductDraft, model: EditorModel, 
 					FormField(h, { id: "product-kind", label: "Type" }, (attrs) => Select(h).attrs(attrs).value(d.kind).on("change", ({ value }) => ProductEditorPageMessage.PickedKind({ kind: value }))
 						.children(Kind.literals.map((k) => h.option.key(k).attrs({ value: k }).children(k[0]!.toUpperCase() + k.slice(1))))),
 					h.div.attrs(sx(fullRow)).children(TagInput(h, { key: "tags", props: { label: "Tags", tags: d.tags, suggestions: ["bestseller", "gift", "new", "limited"], placeholder: "Add a tag" }, onEmit: { RequestedTags: ({ tags }) => ProductEditorPageMessage.RequestedTags({ tags }) } })),
-				]) }),
+				])] }),
 				FormSection(h, { title: "Pictures", description: "The first is the cover. Without any, the shop draws the product.", children: [
 					Dropzone(h, {
 						key: "media",
@@ -327,7 +327,7 @@ const Editor = (h: H, d: ProductDraft, saved: ProductDraft, model: EditorModel, 
 					)),
 					h.p.attrs(sx(styles.totals)).children(`${count(offered.length, "variant")} for sale · ${count(stock, "unit")} in stock`),
 				] }),
-				FormSection(h, { title: "Search listing", description: "How the product shows in search engines and when its link is shared.", children: FieldGrid(h, [
+				FormSection(h, { title: "Search listing", description: "How the product shows in search engines and when its link is shared.", children: [FieldGrid(h, [
 					h.div.attrs({ "aria-hidden": "true", ...sx(styles.snippet, fullRow) }).children(
 						h.span.attrs(sx(styles.snippetUrl)).children(`fernwood.example/products/${d.handle || "…"}`),
 						h.span.attrs(sx(styles.snippetTitle)).children(seoTitle.length > 70 ? `${seoTitle.slice(0, 69)}…` : seoTitle || "Product title"),
@@ -339,7 +339,7 @@ const Editor = (h: H, d: ProductDraft, saved: ProductDraft, model: EditorModel, 
 						Input(h).attrs({ ...attrs, placeholder: d.title }).value(d.seo.title).on("input", ({ value }) => field("seoTitle")(value))),
 					FormField(h, { id: "product-seo-description", label: "Meta description", style: fullRow, hint: `${(d.seo.description || d.description).length}/160`, hintOver: (d.seo.description || d.description).length > 160 }, (attrs) =>
 						Textarea(h).attrs({ ...attrs, rows: "3", placeholder: d.description }).value(d.seo.description).on("input", ({ value }) => field("seoDescription")(value))),
-				]) }),
+				])] }),
 			]),
 			h.aside.attrs(sx(styles.side)).children(
 				h.section.attrs({ "aria-labelledby": "status-title", ...sx(admin.card) }).children(

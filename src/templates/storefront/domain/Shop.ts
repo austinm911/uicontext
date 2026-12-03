@@ -1,4 +1,4 @@
-import type { Address, Cart, CartEdit, CartLine, Cents, Order, DeliveryOption, Discount, Product, Variant } from "./Store.ts"
+import type { Address, Cart, CartEdit, CartLine, Cents, DeliveryOption, Discount, Order, OrderLine, Product, ReturnRequest, Variant } from "./Store.ts"
 
 // Pure rules over the shop's nouns, shared by the pages and the sample service: the palette the
 // swatches and the art draw from, prices and totals, delivery by country, and what each country's
@@ -257,6 +257,10 @@ export const refundAmount = (order: Order, lines: ReadonlyArray<{ readonly varia
 	const tax = countryOf(order.address.country).taxIncluded ? 0 : order.tax * share
 	return Math.round(goods - order.discount * share + tax) + (shipping && !shippingRefunded(order) ? order.shipping : 0)
 }
+
+/** Units of a line that can still go back: neither refunded nor already on a return. */
+export const returnable = (line: Pick<OrderLine, "variant" | "quantity" | "refunded">, returns: ReadonlyArray<Pick<ReturnRequest, "lines">>) =>
+	Math.max(0, line.quantity - line.refunded - returns.flatMap((r) => r.lines).filter((l) => l.variant === line.variant).reduce((n, l) => n + l.quantity, 0))
 
 // ——— the bag, before the server answers ———
 

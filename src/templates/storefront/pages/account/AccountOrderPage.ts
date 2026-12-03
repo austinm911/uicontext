@@ -12,9 +12,10 @@ import { sx } from "../../../../Sx.ts"
 import { color, font, radius, space } from "../../../../tokens.stylex.ts"
 import { AccountFrame, day, moment, Pill, shopperStatus } from "../../components/Account.ts"
 import { BagLines, Summary } from "../../components/Bag.ts"
-import { addressLines, arrival, countryOf, variantLabel } from "../../domain/Shop.ts"
-import { AccountTag, type Order, OrdersTag, ReturnReason, returnReasons } from "../../domain/Store.ts"
+import { addressLines, arrival, countryOf, returnable, variantLabel } from "../../domain/Shop.ts"
+import { AccountTag, type Order, OrdersTag, ReturnReason, type ReturnRequest, returnReasons } from "../../domain/Store.ts"
 import { GetMyOrder } from "../../queries/GetMyOrder.ts"
+import { ListReturns } from "../../queries/ListReturns.ts"
 import { href, StoreRoute } from "../../routes.ts"
 import { Store, StoreLive } from "../../services/Store.ts"
 
@@ -42,6 +43,7 @@ export class RequestReturn extends Command.Service<RequestReturn>()("store/Reque
 }
 
 const styles = stylex.create({
+	stack: { display: "grid", gap: space.xxl },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	title: { margin: 0, fontSize: font.xl, fontWeight: 650, letterSpacing: "-0.02em", display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	meta: { margin: 0, color: color.muted, fontSize: font.sm },
@@ -73,7 +75,7 @@ export const AccountOrderPageNoDeps = Html.component({
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
 	model: AccountOrderModel,
 	message: AccountOrderPageMessage,
-	queries: { order: { query: GetMyOrder, args: ({ props }) => ({ id: props.id }) } },
+	queries: { order: { query: GetMyOrder, args: ({ props }) => ({ id: props.id }) }, returns: { query: ListReturns, args: () => ({}) } },
 	restore: (model) => ({ ...model, returning: model.returning === null ? null : { ...model.returning, busy: false } }),
 }).make({
 	init: () => ({ returning: null, returned: false }),
@@ -93,16 +95,16 @@ export const AccountOrderPageNoDeps = Html.component({
 		SucceededReturn: ($) => $.evolve({ returning: null, returned: true }),
 		FailedReturn: ($, { reason }) => $.evolve({ returning: (r) => (r === null ? r : { ...r, busy: false, error: reason }) }),
 	},
-	view: (h, model) => AccountFrame(h, "orders", AsyncResult.match(h.queries.order, {
+	view: (h, model) => AccountFrame(h, "orders", [AsyncResult.match(h.queries.order, {
 		onInitial: () => SkeletonGroup(h, { label: "Loading the order" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { text: "xl" }), Skeleton(h, { style: styles.box }))),
 		onFailure: () => Empty(h, { heading: "h2", title: "We can’t find that order", hint: "It may belong to another account.", actions: [h.a.attrs({ href: href(StoreRoute.Account()) }).children("Your orders")] }),
-		onSuccess: ({ value }) => OrderView(h, value, model, h.props.now),
-	})),
+		onSuccess: ({ value }) => h.div.attrs(sx(styles.stack)).children(OrderView(h, value, AsyncResult.getOrElse(h.queries.returns, () => []).filter((r) => r.order === value.id), model, h.props.now)),
+	})]),
 })
 
 type H = Html.H<typeof AccountOrderPageMessage.Type>
 
-const OrderView = (h: H, order: Order, model: AccountOrderModel, now: string) => {
+const OrderView = (h: H, order: Order, returns: ReadonlyArray<ReturnRequest>, model: AccountOrderModel, now: string) => {
 	const status = shopperStatus(order.fulfillment)
 	const at = (kind: string) => order.events.find((e) => e.kind === kind)?.at
 	const stages = [
@@ -114,7 +116,7 @@ const OrderView = (h: H, order: Order, model: AccountOrderModel, now: string) =>
 	const current = order.fulfillment === "unfulfilled" ? "fulfilled" : order.fulfillment === "fulfilled" ? "in_transit" : order.fulfillment === "in_transit" ? "delivered" : "delivered"
 	const deliveredAt = at("delivered")
 	const daysSince = deliveredAt === undefined ? 0 : (Date.parse(now) - Date.parse(deliveredAt)) / 86_400_000
-	const canReturn = order.fulfillment === "delivered" && daysSince <= RETURN_DAYS && order.lines.some((l) => l.quantity > l.refunded)
+	const canReturn = order.fulfillment === "delivered" && daysSince <= RETURN_DAYS && order.lines.some((l) => returnable(l, returns) > 0)
 	const expected = arrival(order.placedAt.slice(0, 10), order.delivery.days)
 	const rules = countryOf(order.address.country)
 	return [
@@ -162,16 +164,17 @@ const OrderView = (h: H, order: Order, model: AccountOrderModel, now: string) =>
 			Button(h, {}).on("click", AccountOrderPageMessage.ClickedStartReturn()).children("Start a return"),
 			h.p.attrs(sx(styles.text)).children(`Free returns until ${day(new Date(Date.parse(deliveredAt!) + RETURN_DAYS * 86_400_000).toISOString())}.`),
 		),
-		model.returning !== null && ReturnForm(h, order, model.returning),
+		returns.length > 0 && !model.returned && h.p.key("on-return").attrs(sx(styles.text)).children(`${returns.flatMap((r) => r.lines).reduce((n, l) => n + l.quantity, 0)} on a return. `, h.a.attrs({ href: href(StoreRoute.Returns()) }).children("See your returns")),
+		model.returning !== null && ReturnForm(h, order, returns, model.returning),
 	]
 }
 
-const ReturnForm = (h: H, order: Order, draft: typeof ReturnDraft.Type) =>
+const ReturnForm = (h: H, order: Order, returns: ReadonlyArray<ReturnRequest>, draft: typeof ReturnDraft.Type) =>
 	h.form.key("return").attrs({ novalidate: "", "aria-labelledby": "return-title", "aria-busy": draft.busy ? "true" : undefined, ...sx(styles.card) })
 		.on("submit", AccountOrderPageMessage.SubmittedReturn(), { preventDefault: true }).children(
 			h.h3.attrs({ id: "return-title", ...sx(styles.cardTitle) }).children("What’s going back?"),
-			order.lines.filter((l) => l.quantity > l.refunded).map((l) => {
-				const left = l.quantity - l.refunded
+			order.lines.filter((l) => returnable(l, returns) > 0).map((l) => {
+				const left = returnable(l, returns)
 				const label = [l.title, variantLabel(l)].filter(Boolean).join(", ")
 				return h.div.key(l.variant).attrs(sx(styles.returnRow)).children(
 					h.label.attrs({ for: `return-${l.variant}`, ...sx(styles.returnLabel) }).children(label),
@@ -190,5 +193,5 @@ const ReturnForm = (h: H, order: Order, draft: typeof ReturnDraft.Type) =>
 			),
 		)
 
-export const AccountOrderPage = AccountOrderPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetMyOrder.layer, RequestReturn.layer).pipe(Layer.provide(StoreLive))))
+export const AccountOrderPage = AccountOrderPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetMyOrder.layer, ListReturns.layer, RequestReturn.layer).pipe(Layer.provide(StoreLive))))
 

@@ -121,7 +121,6 @@ const styles = stylex.create({
 	foldBody: { display: "grid", gap: space.lg, paddingInline: space.lg, paddingBlockEnd: space.lg },
 	sideTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	stack: { display: "grid", gap: space.xl },
-	saved: { display: "grid", gap: space.sm },
 	slot: {
 		display: "grid", placeItems: "center", minBlockSize: 160, padding: space.xl, borderRadius: radius.lg, textAlign: "center",
 		borderWidth: 1, borderStyle: "dashed", borderColor: color.lineStrong, backgroundColor: color.raised, color: color.muted, fontSize: font.sm, lineHeight: 1.5,
@@ -263,7 +262,7 @@ export const CheckoutPageNoDeps = Html.component({
 						id: "checkout", steps, at: model.wizard, busy: model.placing,
 						nextLabel: model.wizard.step === "review" ? (model.placing ? "Placing order…" : `Place order · ${moneyExact(totals.total)}`) : model.wizard.step === "payment" ? "Review order" : "Continue",
 						onStep: (step) => CheckoutPageMessage.PickedStep({ step }), onSubmit: CheckoutPageMessage.SubmittedStep(), onBack: CheckoutPageMessage.ClickedBack(),
-						children: body,
+						children: [body],
 					}),
 				),
 				h.aside.attrs({ "aria-label": "Order summary", ...sx(styles.side) }).children(h.h2.attrs(sx(styles.sideTitle)).children("Order summary"), summary()),

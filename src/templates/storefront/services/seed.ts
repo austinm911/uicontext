@@ -445,7 +445,12 @@ export const seedState = (time: SampleTime): StoreState => {
 		const at = new Date(Date.parse(sampleNow) - m.days * DAY).toISOString()
 		orders.push(buildOrder({ n: orders.length + 1, customer: shopper.id, name: shopper.name, email: shopper.email, place: places[0]!, at, lines, stage: m.stage }))
 	}
-	const sorted = orders.sort((a, b) => b.placedAt.localeCompare(a.placedAt))
+	// numbered in the order they came in, so the newest has the highest number
+	const sorted = orders.sort((a, b) => b.placedAt.localeCompare(a.placedAt)).map((o, i, all) => {
+		const n = 1001 + all.length - 1 - i
+		const id = `o${n}`
+		return { ...o, id, number: `#${n}`, events: o.events.map((e, k) => ({ ...e, id: `${id}-e${k + 1}` })) }
+	})
 	const delivered = sorted.find((o) => o.customer === shopper.id && o.fulfillment === "delivered")!
 	return {
 		products: products.map((p) => ({ ...p, createdAt: time.instant(p.createdAt) })),
