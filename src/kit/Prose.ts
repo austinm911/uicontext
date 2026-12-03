@@ -124,7 +124,8 @@ export const proseViews = <M>(): Partial<Markdown.Views<M>> => ({
 	InlineCode: (h, code) => h.code.attrs(sx(styles.code)).children(code.value),
 	CodeBlock: (h, block) =>
 		h.pre
-			.attrs({ dir: "ltr", ...sx(styles.pre) })
+			// it scrolls sideways, so it takes focus for the arrow keys, named for what it holds
+			.attrs({ dir: "ltr", tabindex: "0", role: "region", "aria-label": Option.match(block.language, { onNone: () => "Code", onSome: (language) => `${language} code` }), ...sx(styles.pre) })
 			.children(h.code.attrs({ "data-language": Option.getOrUndefined(block.language) }).children(block.value)),
 	Link: (h, link, content) =>
 		h.a

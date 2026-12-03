@@ -241,7 +241,7 @@ const styles = stylex.create({
 		WebkitTapHighlightColor: "transparent",
 	},
 	rowUnread: { color: color.fg, fontWeight: 650 },
-	rowMuted: { color: color.faint, opacity: 0.72 },
+	rowMuted: { color: color.faint },
 	rowCurrent: {
 		color: color.fg,
 		backgroundColor: { default: color.selected, "@media (hover: hover)": { default: color.selected, ":hover": color.selected } },

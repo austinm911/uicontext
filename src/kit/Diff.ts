@@ -426,7 +426,8 @@ const styles = stylex.create({
 	decided: { fontFamily: font.sans, fontWeight: 500 },
 	accepted: { color: color.success },
 	rejected: { color: color.muted },
-	dim: { opacity: 0.45 },
+	// quieter ink, not opacity, so dimmed lines still read at 4.5:1
+	dim: { color: color.faint },
 	gap: {
 		paddingBlock: 0,
 		paddingInline: { default: space.lg, [tiny]: space.md },

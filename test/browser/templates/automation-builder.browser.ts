@@ -66,7 +66,7 @@ describe("workflow builder template", () => {
 		await until(() => text(root).includes("Reconnect Mail"), "the failed run's fix shows")
 		await userEvent.click(page.getByRole("button", { name: "Reconnect Mail" }))
 		await until(() => text(root).includes("Reconnected. Replay the run"), "the account reconnects")
-		await userEvent.click(page.getByRole("button", { name: "Replay from 3B.1. Send email" }))
+		await userEvent.click(page.getByRole("button", { name: "Replay from here: 3B.1. Send email" }))
 		await until(() => text(root).includes("Replay from step 3B.1"), "the replay ran")
 	})
 

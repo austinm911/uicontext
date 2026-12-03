@@ -2488,7 +2488,7 @@ export const Table = Html.component({
 							h.span.attrs(sx(styles.thLabel, numeric(column.property) && styles.thLabelEnd)).children(column.property.label),
 							locked !== undefined &&
 								h.span
-									.attrs({ "aria-label": "read-only", title: locked, ...sx(styles.locked) })
+									.attrs({ role: "img", "aria-label": "read-only", title: locked, ...sx(styles.locked) })
 									.children(isComputedKind(column.property.kind) ? "" : "🔒︎"),
 							isField &&
 								isComputedKind(column.property.kind) &&

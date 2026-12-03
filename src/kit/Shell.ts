@@ -187,7 +187,7 @@ const ansiStyles = stylex.create({
 	cyan: { color: `color-mix(in oklab, ${choice.blue}, ${choice.green})` },
 	white: { color: color.fg },
 	bold: { fontWeight: 700 },
-	dim: { opacity: 0.7 },
+	dim: { opacity: 0.8 },
 	italic: { fontStyle: "italic" },
 	underline: { textDecorationLine: "underline", textUnderlineOffset: 2 },
 	bgblack: { backgroundColor: color.raised },
@@ -923,7 +923,7 @@ export const FileEditor = Html.component({
 						)
 				: h.pre
 						.key("text")
-						.attrs({ "aria-label": `Contents of ${p.path}`, tabindex: "0", ...sx(editorStyles.pre, mono.block) })
+						.attrs({ dir: "ltr", role: "region", "aria-label": `Contents of ${p.path}`, tabindex: "0", ...sx(editorStyles.pre, mono.block) })
 						.children(...value.split("\n").map((l, i) => h.span.key(`${i}`).attrs(sx(editorStyles.line)).children(l))),
 			h.footer
 				.key("foot")

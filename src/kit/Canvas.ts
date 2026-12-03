@@ -515,7 +515,7 @@ const styles = stylex.create({
 	cardAttention: { borderInlineStartWidth: 3, borderInlineStartColor: { default: color.warning, ":hover": color.warning } },
 	cardError: { borderInlineStartWidth: 3, borderInlineStartColor: { default: color.danger, ":hover": color.danger } },
 	cardOff: { borderStyle: "dashed", backgroundColor: color.panel, boxShadow: "none" },
-	dim: { opacity: 0.55 },
+	dim: { color: color.faint },
 	// the step's button covers the card, so the whole card selects it; the handle and menu sit above
 	select: {
 		display: "flex",

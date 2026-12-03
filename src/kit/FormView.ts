@@ -1237,6 +1237,8 @@ const Control = (
 						autocomplete: "off",
 						placeholder: `Search ${(field.relation?.target ?? asked.label).toLocaleLowerCase()}…`,
 						"aria-controls": listId,
+						// named by the question it answers, not only its placeholder
+						"aria-labelledby": ids.labelId,
 						"aria-describedby": ids.describedBy,
 						"aria-invalid": invalid ? "true" : undefined,
 						...sx(styles.search),
@@ -1260,7 +1262,8 @@ const Control = (
 										tabindex: tabbable ? "0" : "-1",
 										...sx(styles.option),
 									})
-								return h.li.key(option.value).children(
+								// the list is a radio group or a group of checkboxes, so its items are only boxes
+								return h.li.key(option.value).attrs({ role: "none" }).children(
 									(single ? button.on("keydown", arrows(option.value), { preventDefault: true }) : button)
 										.on("click", FormViewMessage.ToggledChoice({ field: asked.key, choice: option.value }))
 										.children(

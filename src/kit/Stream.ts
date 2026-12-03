@@ -249,7 +249,7 @@ export const CodeBlockView = Html.component({
 					CopyButton(h, { props: { value: code, label: "Copy", accessibleName: language === undefined ? "Copy code" : `Copy ${language} code` } }),
 				),
 			),
-			h.pre.attrs({ dir: "ltr", tabindex: "0", "aria-label": `${name} code`, ...sx(styles.codePre, model.wrap && styles.codeWrap, folded && styles.codeFolded) })
+			h.pre.attrs({ dir: "ltr", tabindex: "0", role: "region", "aria-label": `${name} code`, ...sx(styles.codePre, model.wrap && styles.codeWrap, folded && styles.codeFolded) })
 				.children(h.code.attrs({ "data-language": language }).children(shown)),
 			foldable &&
 				h.button

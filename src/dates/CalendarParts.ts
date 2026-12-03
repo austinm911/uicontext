@@ -41,7 +41,7 @@ export const pickerStyles = stylex.create({
 		boxShadow: shadow.lg,
 		fontSize: font.base,
 		// a dropdown grows from the field; a sheet rises from the bottom edge
-		transformOrigin: "top left",
+		transformOrigin: { default: "top left", ":dir(rtl)": "top right" },
 		opacity: { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } },
 		transform: {
 			default: `scale(${motion.pop})`,

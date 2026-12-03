@@ -590,7 +590,8 @@ const styles = stylex.create({
 		outlineOffset: -2,
 	},
 	current: { color: color.fg, fontWeight: 500, backgroundColor: { default: color.selected, ":hover": color.selected } },
-	muted: { opacity: 0.6 },
+	// dimmed by a quieter ink, not opacity, so the name still reads at 4.5:1
+	muted: { color: color.faint },
 	dropping: { backgroundColor: color.selected, outline: `1px dashed ${color.accent}` },
 	// where a drop lands: a line above or below the row, or the row itself for inside
 	dropBefore: { boxShadow: `inset 0 2px 0 0 ${color.accent}` },
@@ -1081,6 +1082,9 @@ export const Nav = Html.component({
 									.trigger({ element: h.button.attr("id", moreId(item.id)) })
 									.attrs({
 										tabindex: "-1",
+										// a tree holds only its items: the row's Shift+F10 opens this same menu for the
+										// keyboard and screen readers, so the button is for the pointer alone
+										"aria-hidden": "true",
 										"aria-label": `Actions for ${item.label}`,
 										...sx(styles.icon, styles.more, menuOpen && model.menu === item.id && styles.moreOpen),
 									})
@@ -1130,7 +1134,7 @@ export const Nav = Html.component({
 											type: "button",
 											id: titleId,
 											"aria-expanded": String(!closed),
-											"aria-controls": treeId,
+											"aria-controls": closed || section.items.length === 0 ? undefined : treeId,
 											...sx(styles.title),
 										})
 										.on("click", NavMessage.ClickedSection({ section: section.id }))

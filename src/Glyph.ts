@@ -25,6 +25,7 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 1px ${color.lineStrong}, 0 1px 1px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.3))`,
 	},
 	agentMark: { display: "block", flexShrink: 0 },
+	initials: { "::before": { content: "attr(data-initials)" } },
 	image: { display: "block", width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" },
 	face: { position: "relative", display: "inline-grid", flexShrink: 0 },
 	presence: { position: "absolute", insetInlineEnd: -2, insetBlockEnd: -2, width: 8, height: 8, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.overlay}` },
@@ -216,14 +217,24 @@ export const Avatar = <M>(
 	if (!agent && who.image === undefined) {
 		rules.push(`background:light-dark(hsl(${hue} 70% 93%), hsl(${hue} 30% 22%));color:light-dark(hsl(${hue} 45% 30%), hsl(${hue} 70% 82%))`)
 	}
+	// the initials are drawn, not text: the avatar is a picture named by the whole name, so a control
+	// it sits in reads "Assignee: Grace Hopper", not "GH"
+	const drawn = who.image === undefined && !agent
 	return h.span
-		.attrs({ role: "img", "aria-label": who.name, title: who.name, class: sx(styles.avatar, agent && styles.agentTile).class, style: rules.join(";") })
+		.attrs({
+			role: "img",
+			"aria-label": who.name,
+			title: who.name,
+			"data-initials": drawn ? letters : undefined,
+			class: sx(styles.avatar, agent && styles.agentTile, drawn && styles.initials).class,
+			style: rules.join(";"),
+		})
 		.children(
 			who.image !== undefined
 				? h.img.attrs({ src: who.image, alt: "", width: String(size), height: String(size), ...sx(styles.image) })
 				: agent
 					? AgentMark(h, Math.max(10, Math.round(size * 0.66)))
-					: letters,
+					: null,
 		)
 }
 

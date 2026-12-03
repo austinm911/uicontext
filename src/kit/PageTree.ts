@@ -984,7 +984,7 @@ export const PageTree = Html.component({
 				}
 				const tops = byParent.get(null) ?? []
 				const title = h.button
-					.attrs({ type: "button", id: titleId, "aria-expanded": String(!closed), "aria-controls": treeId, ...sx(styles.title) })
+					.attrs({ type: "button", id: titleId, "aria-expanded": String(!closed), "aria-controls": closed || rows.length === 0 ? undefined : treeId, ...sx(styles.title) })
 					.on("click", PageTreeMessage.ClickedSection({ section }))
 					.children(
 						h.span.children(sectionTitles[section]),

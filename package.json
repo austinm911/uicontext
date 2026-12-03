@@ -37,6 +37,7 @@
     "@types/node": "26.6.6",
     "@vitest/browser-playwright": "5.1.1",
     "@w3c/webmcp-polyfill": "0.2.0",
+    "axe-core": "^4.14.1",
     "eslint": "9",
     "playwright": "1.65.1",
     "shadcn": "4.23.1",

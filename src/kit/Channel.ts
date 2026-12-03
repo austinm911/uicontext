@@ -343,7 +343,8 @@ const styles = stylex.create({
 		backgroundColor: `color-mix(in srgb, ${color.caution} 9%, transparent)`,
 		boxShadow: `inset 3px 0 0 ${color.caution}`,
 	},
-	pending: { opacity: 0.55 },
+	// quieter while it sends, but still readable
+	pending: { color: color.muted },
 	failedRow: { backgroundColor: `color-mix(in srgb, ${color.danger} 5%, transparent)` },
 	deleted: { margin: 0, fontSize: font.sm, fontStyle: "italic", color: color.faint },
 	marker: { display: "flex", alignItems: "center", gap: space.xs, fontSize: font.xs, fontWeight: 500, color: color.muted },
@@ -1308,7 +1309,7 @@ const pickerStyles = stylex.create({
 	// a person's card opens below their name
 	profile: { bottom: { default: "auto", "@media (pointer: coarse)": 0 }, top: { default: "anchor(bottom)", "@media (pointer: coarse)": "auto" },
 		insetInlineStart: { default: "anchor(self-start)", "@media (pointer: coarse)": 0 }, insetInlineEnd: { default: "auto", "@media (pointer: coarse)": 0 },
-		marginTop: space.xs, transformOrigin: "top left" },
+		marginTop: space.xs, transformOrigin: { default: "top left", ":dir(rtl)": "top right" } },
 })
 
 const menuStyles = stylex.create({
@@ -1426,7 +1427,10 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 			g.message.id !== unreadId
 				? [messageRow(ctx, g, false)]
 				: [
-					h.li.key(`new:${g.message.id}`).attrs({ id: unreadLine, role: "separator", "aria-label": formatCount(unreadCount, "new message", "new messages", props.locale), ...sx(styles.unread) }).children("New"),
+					// a list holds list items, so the separator sits inside one
+					h.li.key(`new:${g.message.id}`).attrs({ id: unreadLine, ...sx(styles.unread) }).children(
+						h.span.attrs({ role: "separator", "aria-label": formatCount(unreadCount, "new message", "new messages", props.locale) }).children("New"),
+					),
 					messageRow(ctx, g, true),
 				])
 	return ChannelActions(h, {

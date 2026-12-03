@@ -275,7 +275,7 @@ export const AvatarGroup = Html.component({
 								type: "button",
 								popovertarget: popover,
 								"aria-expanded": open ? "true" : "false",
-								"aria-label": `Show all ${formatCount(people.length, "person", "people")}`,
+								"aria-label": `${moreText(hidden)}, show all ${formatCount(people.length, "person", "people")}`,
 								...sx(groupStyles.more, box[size], overlap[size]),
 							})
 							.children(moreText(hidden))

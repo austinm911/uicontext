@@ -1535,9 +1535,10 @@ export const Board = Html.component({
 								role: "article",
 								"aria-roledescription": "card",
 								"aria-label": name,
-								"aria-description": described,
+								// an article can't carry aria-selected, so the description says it
+								"aria-description": selectable && isSelected ? `Selected. ${described}` : described,
 								"aria-describedby": lockHint === undefined ? hintId : `${lockHint} ${hintId}`,
-								"aria-selected": selectable ? String(isSelected) : undefined,
+								"data-selected": selectable ? String(isSelected) : undefined,
 								"aria-busy": pendingAny ? "true" : undefined,
 								"aria-disabled": locked === undefined ? undefined : "true",
 								"data-card": "",

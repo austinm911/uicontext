@@ -236,7 +236,8 @@ export const Slider = <M, V extends number | Range>(h: Html.H<M>, options: Slide
 					options.bubble === "never" ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.bubble, styles.bubbleShown) }).children(format(value)),
 				)
 			}
-			return slider.root(h.div).attrs(sx(styles.root, slider.disabled && styles.disabled, options.style)).children(
+			// a disabled slider says so to assistive technology, and is exempt from contrast as an inactive control
+			return slider.root(h.div).attrs({ "aria-disabled": slider.disabled ? "true" : undefined, ...sx(styles.root, slider.disabled && styles.disabled, options.style) }).children(
 				h.div.attrs(sx(options.hideLabel === true && options.showValue === false ? styles.hidden : styles.head)).children(
 					h.span.attrs({ id: labelId, ...sx(options.hideLabel === true ? styles.hidden : styles.label) }).children(options.label),
 					options.showValue === false ? null : slider.value(h.output).attrs(sx(styles.value)).children(shown),

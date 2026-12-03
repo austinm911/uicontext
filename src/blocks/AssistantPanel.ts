@@ -268,7 +268,7 @@ const styles = stylex.create({
 	del: { textDecorationLine: "line-through", textDecorationColor: `color-mix(in srgb, ${color.danger} 70%, transparent)` },
 	ins: { textDecorationLine: "none" },
 	delWord: { borderRadius: 3, backgroundColor: `color-mix(in srgb, ${color.danger} 18%, transparent)`, color: color.danger },
-	insWord: { borderRadius: 3, backgroundColor: `color-mix(in srgb, ${color.success} 20%, transparent)`, color: color.success },
+	insWord: { borderRadius: 3, backgroundColor: `color-mix(in srgb, ${color.success} 20%, transparent)`, color: `color-mix(in srgb, ${color.success} 70%, ${color.fg})` },
 	valueRow: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.sm, fontSize: font.sm },
 	field: { color: color.faint },
 	value: { fontWeight: 500, color: color.fg },
