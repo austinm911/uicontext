@@ -11018,6 +11018,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
         },
         {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
+        },
+        {
           "path": "src/canvas/Snap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
@@ -11181,6 +11186,11 @@
           "path": "src/canvas/Scene.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
         },
         {
           "path": "src/canvas/Snap.ts",
@@ -11524,6 +11534,11 @@
           "path": "src/canvas/Scene.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
         },
         {
           "path": "src/canvas/Snap.ts",
@@ -14201,6 +14216,11 @@
           "path": "src/canvas/Scene.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
         },
         {
           "path": "src/canvas/Snap.ts",
@@ -30206,6 +30226,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
         },
         {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
+        },
+        {
           "path": "src/canvas/Snap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
@@ -30401,7 +30426,7 @@
       "name": "whiteboard",
       "type": "registry:block",
       "title": "Whiteboard",
-      "description": "Run a team board: sticky notes, pens and shapes, connectors that follow what they join, frames per section, a minimap, and everyone's cursors.",
+      "description": "Think together on an infinite board: hand-drawn shapes and arrows that stay attached, sticky notes, frames that present as slides, live cursors to follow, and an assistant that drafts diagrams.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
         "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
@@ -30421,6 +30446,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
         },
         {
           "path": "src/Dialog.ts",
@@ -30466,6 +30496,16 @@
           "path": "src/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Slider.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Slider.ts"
+        },
+        {
+          "path": "src/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Switch.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -30533,19 +30573,14 @@
           "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
         },
         {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
+        },
+        {
           "path": "src/canvas/Snap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
-        },
-        {
-          "path": "src/canvas/StylePanel.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/StylePanel.ts"
-        },
-        {
-          "path": "src/canvas/ToolPalette.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/ToolPalette.ts"
         },
         {
           "path": "src/canvas/Viewport.ts",
@@ -30663,6 +30698,66 @@
           "target": "~/src/ui/uicontext/components/templates/whiteboard/agent.ts"
         },
         {
+          "path": "src/templates/whiteboard/components/Dialogs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/components/Dialogs.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/components/Panels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/components/Panels.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/components/StylePanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/components/StylePanel.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/components/Toolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/components/Toolbar.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/components/chrome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/components/chrome.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/components/diagram.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/components/diagram.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/components/exportSvg.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/components/exportSvg.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/components/icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/components/icons.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/components/library.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/components/library.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/components/presence.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/components/presence.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/components/real.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/components/real.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/components/style.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/components/style.ts"
+        },
+        {
           "path": "src/templates/whiteboard/domain/Board.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/whiteboard/domain/Board.ts"
@@ -30681,6 +30776,11 @@
           "path": "src/templates/whiteboard/queries/GetBoard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/whiteboard/queries/GetBoard.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/queries/ListBoards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/queries/ListBoards.ts"
         },
         {
           "path": "src/templates/whiteboard/routes.ts",

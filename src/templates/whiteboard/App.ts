@@ -1,6 +1,6 @@
 import { Command, Component, Router, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Layer, Option, Schema } from "effect"
+import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Empty, Skeleton } from "../../kit/States.ts"
@@ -8,28 +8,46 @@ import { sx } from "../../Sx.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
+import { BoardsTag } from "./domain/Board.ts"
 import { BoardPage } from "./pages/BoardPage.ts"
 import { GetBoard } from "./queries/GetBoard.ts"
+import { ListBoards } from "./queries/ListBoards.ts"
 import { BoardRoute } from "./routes.ts"
-import { BoardsLive } from "./services/Boards.ts"
+import { Boards, BoardsLive } from "./services/Boards.ts"
+import { firstBoard } from "./services/seed.ts"
 
-// The whiteboard's root: it holds the route and the clock, loads the board and shows it, opened on a
-// section when the link names one. `WhiteboardApp` reads the route from the Router you provide;
-// `Whiteboard` brings its own in-memory Router, for mounting inside another app or a docs page.
+// The whiteboard's root: it holds the route and the clock, loads the board the route names and shows
+// it, opened on a frame when the link names one. `WhiteboardApp` reads the route from the Router you
+// provide; `Whiteboard` brings its own in-memory Router, for mounting inside another app or a docs page.
 
 const WhiteboardMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: BoardRoute },
 	FollowedLink: { href: Schema.String },
 	Ticked: { now: Schema.String },
 	RequestedOpenSection: { section: Schema.String },
+	RequestedBoard: { id: Schema.String },
+	RequestedNewBoard: {},
+	SucceededCreateBoard: { id: Schema.String },
+	FailedCreateBoard: {},
 })
 
-const WhiteboardModel = Schema.Struct({ route: BoardRoute, now: Schema.String })
+const WhiteboardModel = Schema.Struct({ route: BoardRoute, now: Schema.String, created: Schema.Number })
 type WhiteboardModel = typeof WhiteboardModel.Type
 
-const BOARD = "retro"
 const FollowLinks = followLinks("Whiteboard/FollowLinks", BoardRoute, (href) => WhiteboardMessage.FollowedLink({ href }))
 const push = (route: BoardRoute) => Router.push(BoardRoute, route).pipe(Command.asNoop)
+const boardOf = (route: BoardRoute) => (route._tag === "Board" ? route.params.id : firstBoard)
+const sectionOf = (route: BoardRoute) => (route._tag === "NotFound" ? undefined : route.search.section)
+
+/** Starts a blank board and opens it. */
+export class CreateBoard extends Command.Service<CreateBoard>()("whiteboard/CreateBoard", {
+	args: { id: Schema.String, name: Schema.String },
+	success: WhiteboardMessage,
+	invalidates: () => [BoardsTag],
+}) {
+	static readonly layer = this.toLayer(Boards.useSync((boards) => ({ id, name }) =>
+		boards.create(id, name).pipe(Effect.match({ onSuccess: (b) => WhiteboardMessage.SucceededCreateBoard({ id: b.id }), onFailure: () => WhiteboardMessage.FailedCreateBoard() }))))
+}
 
 const WhiteboardAgent = Agent.contract({
 	component: "Whiteboard",
@@ -37,7 +55,10 @@ const WhiteboardAgent = Agent.contract({
 	id: () => "whiteboard",
 	label: () => "Whiteboard",
 	snapshot: { schema: Schema.Struct({ path: Schema.String }), from: (model: WhiteboardModel) => ({ path: BoardRoute.print(model.route) }) },
-	actions: { RequestedOpenSection: { description: "Bring a section of the board into view by its frame id: well, improve, actions or flow" } },
+	actions: {
+		RequestedOpenSection: { description: "Bring a frame into view by its id. On the retro board: well, improve, actions or flow. On the checkout board: cart, ship, pay or done." },
+		RequestedBoard: { description: "Open a board by id: retro or checkout" },
+	},
 })
 
 export const WhiteboardNoDeps = Html.component({
@@ -45,9 +66,12 @@ export const WhiteboardNoDeps = Html.component({
 	props: Schema.Struct({ route: Schema.optional(BoardRoute) }),
 	model: WhiteboardModel,
 	message: WhiteboardMessage,
-	queries: { board: { query: GetBoard, args: () => ({ id: BOARD }) } },
+	queries: {
+		board: { query: GetBoard, args: ({ model }) => ({ id: boardOf(model.route) }) },
+		boards: { query: ListBoards, args: () => ({}) },
+	},
 }).make({
-	init: ($) => ({ route: $.props.route ?? BoardRoute.Board({ search: {} }), now: sampleNow }),
+	init: ($) => ({ route: $.props.route ?? BoardRoute.Home({ search: {} }), now: sampleNow, created: 0 }),
 	subscriptions: ($) => [
 		Router.subscription(BoardRoute, $.model.route, (route) => WhiteboardMessage.ChangedRoute({ route })),
 		clock((now) => WhiteboardMessage.Ticked({ now })),
@@ -57,22 +81,36 @@ export const WhiteboardNoDeps = Html.component({
 		ChangedRoute: ($, { route }) => $.evolve({ route }),
 		FollowedLink: ($, { href }) => Option.match(BoardRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		Ticked: ($, { now }) => $.evolve({ now }),
-		RequestedOpenSection: ($, { section }) => $.run(push(BoardRoute.Board({ search: { section } }))),
+		RequestedOpenSection: ($, { section }) => $.run(push(BoardRoute.Board({ params: { id: boardOf($.model.route) }, search: { section } }))),
+		RequestedBoard: ($, { id }) => $.run(push(BoardRoute.Board({ params: { id }, search: {} }))),
+		RequestedNewBoard: ($) => {
+			const n = $.model.created + 1
+			return $.set({ ...$.model, created: n }).run(CreateBoard.make({ id: `board-${n}`, name: n === 1 ? "Untitled board" : `Untitled board ${n}` }))
+		},
+		SucceededCreateBoard: ($, { id }) => $.run(push(BoardRoute.Board({ params: { id }, search: {} }))),
+		FailedCreateBoard: ($) => $.model,
 	},
 	view: (h, { route, now }) => {
 		const result = h.queries.board
+		const boards = AsyncResult.isSuccess(h.queries.boards) ? h.queries.boards.value : []
+		const section = sectionOf(route)
+		const home = BoardRoute.print(BoardRoute.Home({ search: {} }))
 		const body = route._tag === "NotFound"
-			? h.div.attrs(sx(frame.page)).children(Empty(h, { heading: "h2", title: "Page not found", hint: "This link doesn't match the board.", actions: [h.a.attrs({ href: BoardRoute.print(BoardRoute.Board({ search: {} })) }).children("Open the board")] }))
+			? h.div.attrs(sx(frame.page)).children(Empty(h, { heading: "h2", title: "Page not found", hint: "This link doesn't match a board.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
 			: AsyncResult.isSuccess(result)
-				? BoardPage(h, { key: result.value.id, props: { initialBoard: result.value, now, ...(route.search.section !== undefined && { section: route.search.section }) } })
+				? BoardPage(h, {
+					key: result.value.id,
+					props: { initialBoard: result.value, boards, now, ...(section !== undefined && { section }) },
+					onEmit: (event) => (event._tag === "RequestedBoard" ? WhiteboardMessage.RequestedBoard({ id: event.id }) : WhiteboardMessage.RequestedNewBoard()),
+				})
 				: AsyncResult.isFailure(result)
-					? h.div.attrs(sx(frame.page)).children(Empty(h, { heading: "h2", title: "This board didn't open", hint: "Check your connection and reload the page." }))
+					? h.div.attrs(sx(frame.page)).children(Empty(h, { heading: "h2", title: "This board didn't open", hint: "It may have been deleted, or the link is wrong.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
 					: h.div.attrs(sx(frame.page)).children(Skeleton(h, { label: "Opening the board", shape: "block" }))
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(body)
 	},
 })
 
-export const WhiteboardApp = WhiteboardNoDeps.pipe(Component.provide(GetBoard.layer.pipe(Layer.provideMerge(BoardsLive))))
+export const WhiteboardApp = WhiteboardNoDeps.pipe(Component.provide(Layer.mergeAll(GetBoard.layer, ListBoards.layer, CreateBoard.layer).pipe(Layer.provideMerge(BoardsLive))))
 
 export const Whiteboard = WhiteboardApp.pipe(Component.provide((props: { readonly route?: BoardRoute | undefined }) =>
-	Router.memory({ routes: BoardRoute, url: BoardRoute.print(props.route ?? BoardRoute.Board({ search: {} })) })))
+	Router.memory({ routes: BoardRoute, url: BoardRoute.print(props.route ?? BoardRoute.Home({ search: {} })) })))
