@@ -5,11 +5,11 @@ import { applyFilters, filtersOf, inCollection } from "../../src/templates/store
 import { rebuildVariants } from "../../src/templates/storefront/pages/admin/products/ProductEditorPage.ts"
 import { draftProblems } from "../../src/templates/storefront/pages/admin/discounts/DiscountsPage.ts"
 import {
-	addressProblems, bySize, deliveryOptions, emptyAddress, normalizePostal, offered, parseMoney, refundAmount, totalsOf, variantFor, withEdits,
+	addressProblems, bySize, deliveryOptions, emptyAddress, localDay, normalizePostal, offered, parseMoney, refundAmount, salesByDay, totalsOf, variantFor, withEdits,
 } from "../../src/templates/storefront/domain/Shop.ts"
 import type { Cart, Product } from "../../src/templates/storefront/domain/Store.ts"
 import { StoreRoute } from "../../src/templates/storefront/routes.ts"
-import { Store, type StoreFixture, StoreFixtureRef } from "../../src/templates/storefront/services/Store.ts"
+import { Store, type StoreFixture, StoreFixtureRef, StoreTimeZone } from "../../src/templates/storefront/services/Store.ts"
 
 // The shop's sample service, checked as a backend would be: the catalog, a bag that can't hold more
 // than there is, codes with their rules, an order that takes the stock, and the merchant's fulfill,
@@ -207,6 +207,24 @@ describe("storefront: pure pieces", () => {
 		expect(rows[1]).toMatchObject({ id: "M-Ink", price: 3600, stock: 4 })
 		expect(rows[2]).toMatchObject({ id: "", price: 3400, stock: 0 })
 	})
+
+	it("counts a late-evening order on the merchant's day, not UTC's", () => {
+		// 9:30 PM in Los Angeles on Dec 1 is 05:30 UTC on Dec 2
+		const order = { placedAt: "2026-12-02T05:30:00.000Z", total: 4800, refunded: 0, fulfillment: "unfulfilled" as const }
+		expect(localDay(order.placedAt, "America/Los_Angeles")).toBe("2026-12-01")
+		const days = salesByDay([order], "2026-12-01", "America/Los_Angeles", 7)
+		expect(days.at(-1)).toEqual({ date: "2026-12-01", sales: 4800, orders: 1 })
+		expect(days.map((d) => d.date)).not.toContain("2026-12-02")
+		expect(salesByDay([order], "2026-12-02", "UTC", 7).at(-1)).toMatchObject({ date: "2026-12-02", orders: 1 })
+	})
+
+	it("ends the dashboard on the reader's today", () =>
+		Effect.runPromise(Effect.gen(function* () {
+			const store = yield* Store
+			const zone = "Pacific/Kiritimati"
+			const days = (yield* store.dashboard).days
+			expect(days.at(-1)!.date).toBe(localDay(new Date().toISOString(), zone))
+		}).pipe(Effect.provide(Store.sample.pipe(Layer.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(StoreTimeZone, "Pacific/Kiritimati"))))))))
 
 	it("checks a new discount code before it's sent", () => {
 		const draft = { code: "W", kind: "percent", value: "120", min: "abc", limit: "1.5", ends: "", tried: true }

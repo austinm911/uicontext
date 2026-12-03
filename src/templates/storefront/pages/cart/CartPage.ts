@@ -11,11 +11,12 @@ import { sx } from "../../../../Sx.ts"
 import { color, font, radius, space } from "../../../../tokens.stylex.ts"
 import { BagLines, FreeShipping, Summary } from "../../components/Bag.ts"
 import { linkButton } from "../../components/Bits.ts"
-import { arrival, countries, deliveryOptions, itemCount, money, subtotalOf, totalsOf } from "../../domain/Shop.ts"
+import { arrival, countries, deliveryOptions, itemCount, money, subtotalOf, totalsOf, localDay } from "../../domain/Shop.ts"
 import { Cart, CartTag } from "../../domain/Store.ts"
 import { collectionHref, href, StoreRoute } from "../../routes.ts"
 import { Store, StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
+import { timeZone } from "../../../shared/clock.ts"
 
 // `/cart`: the bag at full size. Quantities edit in place and a removal offers Undo; a code applies
 // or says why it can't; shipping is estimated from a country before checkout asks for an address.
@@ -122,7 +123,7 @@ export const CartPageNoDeps = Html.component({
 		const promo = cart.promo
 		const totals = totalsOf(lines, promo !== null && promo.problem === null ? promo : null, delivery, model.country)
 		const blocked = lines.some((l) => l.quantity > l.stock)
-		const today = h.props.now.slice(0, 10)
+		const today = localDay(h.props.now, timeZone)
 		return h.div.attrs(sx(styles.page)).children(
 			h.h1.attrs(sx(styles.title)).children(`Your bag (${itemCount(cart)})`),
 			h.div.attrs(sx(styles.layout)).children(

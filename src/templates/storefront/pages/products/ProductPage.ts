@@ -18,12 +18,13 @@ import { type ArtView, artViews, ProductImage } from "../../components/ProductAr
 import { ProductCard } from "../../components/ProductCard.ts"
 import { galleryMarker } from "../../components/shop.stylex.ts"
 import { VariantPicker } from "../../components/VariantPicker.ts"
-import { arrival, FREE_SHIPPING, firstInStock, money, variantFor, variantLabel } from "../../domain/Shop.ts"
+import { arrival, FREE_SHIPPING, firstInStock, money, variantFor, variantLabel, localDay } from "../../domain/Shop.ts"
 import type { Product, ProductDetail, Review } from "../../domain/Store.ts"
 import { GetProduct } from "../../queries/GetProduct.ts"
 import { collectionHref, href, StoreRoute } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
+import { timeZone } from "../../../shared/clock.ts"
 
 // `/products/:handle`: one product. The gallery swipes on a phone and zooms under a mouse; any
 // picture opens full screen. Color and size show what's sold out; the chosen variant goes into the
@@ -288,7 +289,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 	const alt = (v: ArtView | number, i: number) => `${product.title}${shade === null ? "" : ` in ${shade}`}, ${viewName(v, i).toLowerCase()}`
 	const addLabel = out ? "Sold out" : needsSize ? "Choose a size" : "Add to bag"
 	const saving = shown !== undefined && shown.compareAt !== null && shown.compareAt > shown.price ? shown.compareAt - shown.price : 0
-	const today = props.now.slice(0, 10)
+	const today = localDay(props.now, timeZone)
 	const collection = product.kind === "tote" || product.kind === "backpack" ? "bags" : product.kind === "mug" || product.kind === "bottle" ? "kitchen" : product.kind === "candle" || product.kind === "vase" ? "home" : "apparel"
 	const filtered = model.stars === null ? detail.reviews : detail.reviews.filter((r) => r.rating === model.stars)
 	const total = detail.reviews.length

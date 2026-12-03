@@ -17,10 +17,11 @@ import { color, font, space } from "../../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../shared/Frame.ts"
 import { day, Pill, type Tone } from "../../../components/Account.ts"
 import { admin } from "../../../components/admin.ts"
-import { discountLabel, money, parseMoney } from "../../../domain/Shop.ts"
+import { discountLabel, money, parseMoney, localDay } from "../../../domain/Shop.ts"
 import { CartTag, type Discount, DiscountsTag, type StoreNotFound, type StoreRefused } from "../../../domain/Store.ts"
 import { ListDiscounts } from "../../../queries/ListDiscounts.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
+import { timeZone } from "../../../../shared/clock.ts"
 
 // `/admin/discounts`: the codes shoppers type at the bag. Each one is a percentage, an amount or
 // free shipping, with an optional minimum, a limit on uses and an end date; the shop checks all of
@@ -158,7 +159,7 @@ export const DiscountsPageNoDeps = Html.component({
 		FailedDiscount: ($, { reason }) => ($.model.draft !== null ? $.evolve({ busy: false, error: reason }) : $.send(ToastProvider, showToast({ id: "discount-failed", title: "Couldn’t change the code", description: reason, variant: "danger" }))),
 	},
 	view: (h, model) => {
-		const today = h.props.now.slice(0, 10)
+		const today = localDay(h.props.now, timeZone)
 		const all = AsyncResult.getOrElse(h.queries.discounts, () => [] as ReadonlyArray<Discount>)
 		const deleting = all.find((d) => d.id === model.deleting)
 		return h.div.attrs(sx(frame.page)).children(

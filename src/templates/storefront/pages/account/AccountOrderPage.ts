@@ -12,12 +12,13 @@ import { sx } from "../../../../Sx.ts"
 import { color, font, radius, space } from "../../../../tokens.stylex.ts"
 import { AccountFrame, day, moment, Pill, shopperStatus } from "../../components/Account.ts"
 import { BagLines, Summary } from "../../components/Bag.ts"
-import { addressLines, arrival, countryOf, returnable, variantLabel } from "../../domain/Shop.ts"
+import { addressLines, arrival, countryOf, returnable, variantLabel, localDay } from "../../domain/Shop.ts"
 import { AccountTag, type Order, OrdersTag, ReturnReason, type ReturnRequest, returnReasons } from "../../domain/Store.ts"
 import { GetMyOrder } from "../../queries/GetMyOrder.ts"
 import { ListReturns } from "../../queries/ListReturns.ts"
 import { href, StoreRoute } from "../../routes.ts"
 import { Store, StoreLive } from "../../services/Store.ts"
+import { timeZone } from "../../../shared/clock.ts"
 
 // `/account/orders/:id`: one order. Tracking reads as steps with the time each happened and what's
 // next; the carrier and number sit under it. A delivered order can start a return here: pick what
@@ -117,7 +118,7 @@ const OrderView = (h: H, order: Order, returns: ReadonlyArray<ReturnRequest>, mo
 	const deliveredAt = at("delivered")
 	const daysSince = deliveredAt === undefined ? 0 : (Date.parse(now) - Date.parse(deliveredAt)) / 86_400_000
 	const canReturn = order.fulfillment === "delivered" && daysSince <= RETURN_DAYS && order.lines.some((l) => returnable(l, returns) > 0)
-	const expected = arrival(order.placedAt.slice(0, 10), order.delivery.days)
+	const expected = arrival(localDay(order.placedAt, timeZone), order.delivery.days)
 	const rules = countryOf(order.address.country)
 	return [
 		h.div.key("head").attrs(sx(styles.head)).children(

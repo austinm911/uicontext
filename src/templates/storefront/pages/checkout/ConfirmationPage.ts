@@ -9,11 +9,12 @@ import { sx } from "../../../../Sx.ts"
 import { color, font, radius, space } from "../../../../tokens.stylex.ts"
 import { BagLines, Summary } from "../../components/Bag.ts"
 import { linkButton } from "../../components/Bits.ts"
-import { addressLines, arrival, countryOf } from "../../domain/Shop.ts"
+import { addressLines, arrival, countryOf, localDay } from "../../domain/Shop.ts"
 import type { Order } from "../../domain/Store.ts"
 import { GetMyOrder } from "../../queries/GetMyOrder.ts"
 import { accountOrderHref, collectionHref } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
+import { timeZone } from "../../../shared/clock.ts"
 
 // `/checkout/thank-you/:id`: the order is in. It says what was ordered, where it's going and when it
 // should arrive, and where to follow it. It doesn't say the card was charged: the provider confirms
@@ -66,7 +67,7 @@ const Confirmed = <M>(h: Html.H<M>, order: Order, now: string) => {
 			h.div.attrs(sx(styles.card)).children(h.p.attrs(sx(styles.cardTitle)).children("Shipping to"), ...addressLines(order.address).map((line) => h.p.key(line).attrs(sx(styles.cardText)).children(line))),
 			h.div.attrs(sx(styles.card)).children(
 				h.p.attrs(sx(styles.cardTitle)).children(order.delivery.label),
-				h.p.attrs(sx(styles.cardText)).children(`Arrives ${arrival(order.placedAt.slice(0, 10) || now.slice(0, 10), order.delivery.days)}`),
+				h.p.attrs(sx(styles.cardText)).children(`Arrives ${arrival(localDay(order.placedAt || now, timeZone), order.delivery.days)}`),
 				h.p.attrs(sx(styles.cardTitle)).children("Payment"),
 				h.p.attrs(sx(styles.cardText)).children(order.payment === "authorized" ? "Being confirmed by your payment provider. Nothing ships until it’s approved." : "Approved"),
 			),

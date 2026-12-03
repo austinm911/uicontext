@@ -242,6 +242,27 @@ export const addressLines = (a: Address): ReadonlyArray<string> => {
 
 export const emptyAddress = (country = "US"): Address => ({ name: "", line1: "", line2: "", city: "", region: "", postal: "", country, phone: "" })
 
+// ——— days ———
+
+/** The calendar day an instant falls on in a time zone: "2026-12-01" for 9:30 PM Pacific on Dec 1. */
+export const localDay = (iso: string, zone: string) =>
+	new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso))
+
+/** `days` calendar days ending on `today`'s, oldest first, with each day's sales and orders as the zone reads them. */
+export const salesByDay = (orders: ReadonlyArray<Pick<Order, "placedAt" | "total" | "refunded" | "fulfillment">>, today: string, zone: string, days = 30) => {
+	const end = Date.parse(`${today}T12:00:00Z`)
+	const dates = Array.from({ length: days }, (_, i) => new Date(end - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10))
+	const byDay = new Map(dates.map((d) => [d, { sales: 0, orders: 0 }]))
+	for (const o of orders) {
+		if (o.fulfillment === "canceled") continue
+		const day = byDay.get(localDay(o.placedAt, zone))
+		if (day === undefined) continue
+		day.sales += o.total - o.refunded
+		day.orders += 1
+	}
+	return dates.map((date) => ({ date, ...byDay.get(date)! }))
+}
+
 // ——— refunds ———
 
 /** Whether the order's shipping has been refunded already. */

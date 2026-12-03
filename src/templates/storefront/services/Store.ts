@@ -1,6 +1,7 @@
 import { Clock, Context, Effect, Layer, Ref } from "effect"
+import { timeZone } from "../../shared/clock.ts"
 import { roundTrip, sampleTime } from "../../shared/sample.ts"
-import { deliveryOptions, discountLabel, discountProblem, refundAmount, returnable, shippingRefunded, subtotalOf, totalsOf } from "../domain/Shop.ts"
+import { deliveryOptions, discountLabel, discountProblem, localDay, refundAmount, returnable, salesByDay, shippingRefunded, subtotalOf, totalsOf } from "../domain/Shop.ts"
 import {
 	type Address,
 	type Cart,
@@ -39,6 +40,9 @@ export type StoreFixture = "sample" | "worst" | "empty"
 
 /** Which sample the in-memory service starts from; tests provide `Layer.succeed(StoreFixtureRef, "worst")`. */
 export const StoreFixtureRef: Context.Reference<StoreFixture> = Context.Reference<StoreFixture>("store/StoreFixture", { defaultValue: () => "sample" })
+
+/** The time zone days are counted in; the reader's by default. Tests pin it. */
+export const StoreTimeZone: Context.Reference<string> = Context.Reference<string>("store/StoreTimeZone", { defaultValue: () => timeZone })
 
 export interface Fulfill { readonly carrier: string; readonly number: string; readonly notify: boolean }
 
@@ -118,7 +122,9 @@ export class Store extends Context.Service<Store, {
 			const discount = s.discounts.find((d) => d.code === promo.code)
 			return { lines, promo: { ...promo, problem: discountProblem(discount, subtotalOf(lines), today) } }
 		}
-		const today = Effect.map(now, (iso) => iso.slice(0, 10))
+		const zone = yield* Effect.service(StoreTimeZone)
+		// "today" is the reader's calendar day: codes end and the dashboard's days turn over at their midnight
+		const today = Effect.map(now, (iso) => localDay(iso, zone))
 		const cartNow = Effect.gen(function* () { return readCart(yield* get, yield* today) })
 
 		const findOrder = (id: string) => Effect.flatMap(get, (s) => {
@@ -276,12 +282,8 @@ export class Store extends Context.Service<Store, {
 			})),
 			dashboard: roundTrip(Effect.gen(function* () {
 				const s = yield* get
-				const end = Date.parse(`${(yield* today)}T00:00:00Z`)
-				const days = Array.from({ length: 30 }, (_, i) => {
-					const date = new Date(end - (29 - i) * 86_400_000).toISOString().slice(0, 10)
-					const placed = s.orders.filter((o) => o.placedAt.slice(0, 10) === date && o.fulfillment !== "canceled")
-					return { date, sales: placed.reduce((n, o) => n + o.total - o.refunded, 0), orders: placed.length, sessions: s.sessions[i] ?? 0 }
-				})
+				// days are the merchant's calendar days, not UTC's: an order at 9 PM lands on today
+				const days = salesByDay(s.orders, yield* today, zone).map((d, i) => ({ ...d, sessions: s.sessions[i] ?? 0 }))
 				const units = new Map<string, { product: string; title: string; kind: Product["kind"]; color: string | null; units: number; sales: number }>()
 				for (const o of s.orders) for (const l of o.lines) {
 					const row = units.get(l.product) ?? { product: l.product, title: l.title, kind: l.kind, color: l.color, units: 0, sales: 0 }

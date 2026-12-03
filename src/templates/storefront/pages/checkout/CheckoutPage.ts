@@ -17,8 +17,9 @@ import { AddressFields } from "../../components/AddressFields.ts"
 import { BagLines, Summary } from "../../components/Bag.ts"
 import { linkButton } from "../../components/Bits.ts"
 import { FocusById } from "../../components/mounts.ts"
+import { timeZone } from "../../../shared/clock.ts"
 import {
-	addressLines, addressProblems, arrival, countryOf, deliveryOptions, emailProblem, emptyAddress, itemCount, money, moneyExact, normalizePostal, subtotalOf, totalsOf,
+	addressLines, addressProblems, arrival, countryOf, deliveryOptions, emailProblem, emptyAddress, itemCount, localDay, money, moneyExact, normalizePostal, subtotalOf, totalsOf,
 } from "../../domain/Shop.ts"
 import { AccountTag, Address, Cart, CartTag, CatalogTag, OrdersTag } from "../../domain/Store.ts"
 import { ListAddresses } from "../../queries/ListAddresses.ts"
@@ -196,7 +197,7 @@ export const CheckoutPageNoDeps = Html.component({
 		const promo = cart.promo !== null && cart.promo.problem === null ? cart.promo : null
 		const totals = totalsOf(cart.lines, promo, reached ? delivery : null, reached ? model.address.country : null)
 		const problems = problemsOf(model)
-		const today = h.props.now.slice(0, 10)
+		const today = localDay(h.props.now, timeZone)
 		const errorOf = (field: string) => (shows(model, field) ? problems[field as keyof typeof problems] : undefined)
 		const addresses = AsyncResult.getOrElse(h.queries.addresses, () => [])
 		const body = (() => {
