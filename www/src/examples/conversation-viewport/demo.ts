@@ -5,7 +5,7 @@ import { Schedule, Schema, Stream as EffectStream } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { ConversationViewport } from "../../../../src/kit/ConversationViewport.ts"
 import { Stream } from "../../../../src/kit/Stream.ts"
-import { Thread, ThreadMessage } from "../../../../src/kit/Thread.ts"
+import { Conversation, ConversationMessage } from "../../../../src/kit/Conversation.ts"
 import { Button } from "../../../../src/Button.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
@@ -35,7 +35,7 @@ const answers = [
 	"1,284 EU invoices since the deploy. 212 of them were paid by card.",
 ]
 
-const history: ReadonlyArray<ThreadMessage> = answers.flatMap((answer, i) => [
+const history: ReadonlyArray<ConversationMessage> = answers.flatMap((answer, i) => [
 	{ id: `q${i}`, actor: ada, at: `2026-12-01T09:${String(10 + i * 4).padStart(2, "0")}:00Z`, body: questions[i]! },
 	{ id: `a${i}`, actor: scout, at: `2026-12-01T09:${String(11 + i * 4).padStart(2, "0")}:00Z`, body: answer },
 ])
@@ -74,7 +74,7 @@ const styles = stylex.create({
 export const FollowingReply = Html.component({
 	name: "FollowingReply",
 	model: Schema.Struct({
-		messages: Schema.Array(ThreadMessage),
+		messages: Schema.Array(ConversationMessage),
 		received: Schema.Number,
 		streaming: Schema.Boolean,
 		run: Schema.Number,
@@ -114,7 +114,7 @@ export const FollowingReply = Html.component({
 			ConversationViewport(h, {
 				props: { label: "Conversation with Scout", maxHeight: 380, ...(mine === undefined ? {} : { latest: mine }) },
 				slots: {
-					content: Thread(h, {
+					content: Conversation(h, {
 						messages: model.messages,
 						me: ada.id,
 						timeZone: "UTC",

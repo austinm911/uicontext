@@ -86,7 +86,36 @@ describe("ai chat template", () => {
 		await userEvent.click([...document.querySelectorAll("button")].find((b) => b.textContent === "Undo")!)
 		await until(() => row() !== undefined, "Undo brings it back")
 	})
+
+	it("runs a suggestion that makes a page, opens it beside the chat, and shows its code and versions", async () => {
+		const root = start()
+		await userEvent.click(await find(root, 'button[title="Make a landing page for a coffee subscription called Morning Ritual"]'))
+		await until(() => root.querySelector('aside iframe[sandbox="allow-scripts"]') !== null, "the page previews beside the chat")
+		await idle(root)
+		await userEvent.click([...root.querySelectorAll('[role="radio"]')].find((r) => r.textContent === "Code") as HTMLElement)
+		await until(() => root.querySelector("aside pre")?.textContent?.includes("<!doctype html>") === true, "Code shows the source")
+		await userEvent.click(await find(root, 'textarea[aria-label="Message the assistant"]'))
+		await userEvent.keyboard("make it dark{Enter}")
+		await idle(root)
+		await until(() => text(root).includes("Web page · Version 2"), "the follow-up is version 2")
+		await userEvent.click(byLabelSync(root, "Previous version"))
+		await until(() => root.querySelector('aside [aria-label="Version 1 of 2"]') !== null, "back to version 1")
+		await userEvent.click(root.querySelector<HTMLButtonElement>('aside button[aria-label="Close Morning Ritual landing page"]')!)
+		await until(() => root.querySelector("aside iframe, aside pre") === null, "the panel closes")
+	})
+
+	it("researches with tool calls that fold, cites sources, and lists them in a panel", async () => {
+		const root = start()
+		await userEvent.click(await find(root, 'button[title="Research how passkey adoption changed this year"]'))
+		await idle(root)
+		await until(() => text(root).includes("3 tool calls · 6 sources"), "the calls fold under one line")
+		await until(() => root.querySelector('[aria-label^="Source 1: "]') !== null, "markers are source chips")
+		await userEvent.click([...root.querySelectorAll("button")].find((b) => b.textContent?.endsWith("6 sources") === true)!)
+		await until(() => root.querySelector('aside[aria-label="Sources"] ol') !== null, "the sources open beside the chat")
+	})
 })
+
+const byLabelSync = (root: HTMLElement, label: string) => root.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!
 
 const ListMessage = UiSchema.TaggedEnum({ Deleted: { id: Schema.String } })
 const ListHost = Html.component({ name: "ListHost", model: Schema.Struct({ chats: Schema.Array(ConversationSummary) }), message: ListMessage }).make({

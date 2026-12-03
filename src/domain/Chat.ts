@@ -86,6 +86,17 @@ export const ChatProject = Schema.Struct({
 })
 export type ChatProject = typeof ChatProject.Type
 
+/** A file a project's assistant reads in every chat: its name, size in bytes and when it was added (ISO). */
+export const KnowledgeFile = Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+	size: Schema.Number,
+	/** the media type: "application/pdf" */
+	type: Schema.optional(Schema.String),
+	addedAt: Schema.String,
+})
+export type KnowledgeFile = typeof KnowledgeFile.Type
+
 /** A conversation as the sidebar lists it. */
 export const ConversationSummary = Schema.Struct({
 	id: Schema.String,
