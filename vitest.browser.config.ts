@@ -65,6 +65,9 @@ export default defineConfig({
 		include: ["test/browser/**/*.browser.ts"],
 		// browser tests share a CI runner's CPU; give each room before it counts as hung
 		testTimeout: 30_000,
+		// On CI, one file at a time: two cores running several app pages at once starve each other far
+		// past anything a person's browser sees, and the timings tests check stop meaning anything
+		fileParallelism: process.env["CI"] === undefined,
 		browser: {
 			enabled: true,
 			headless: true,
