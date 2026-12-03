@@ -56,8 +56,9 @@ export const ComposeWindowMessage = UiSchema.TaggedEnum({
 	PickedSignature: { signature: Schema.String },
 	ReachedSaveTime: { revision: Schema.Number },
 	SucceededSaveDraft: { revision: Schema.Number, at: Schema.String },
-	ClickedSend: {},
-	PressedSendKey: {},
+	/** `blocks`: what the editor holds that the window hasn't heard yet, so the last words typed go too */
+	ClickedSend: { blocks: Schema.NullOr(Schema.Array(Block)) },
+	PressedSendKey: { blocks: Schema.NullOr(Schema.Array(Block)) },
 	PressedEscape: {},
 	PickedLater: { value: Schema.String },
 	PickedScheduleTime: { value: Schema.NullOr(Schema.String), instant: Schema.NullOr(Schema.String) },
@@ -107,16 +108,24 @@ const FocusCompose = Command.make("email/FocusCompose", { args: { id: Schema.Str
 		requestAnimationFrame(attempt)
 	}), Component.noop))
 
-/** Mod+Enter sends and Escape minimizes, from anywhere in the window: native listeners, so a field's own keys don't hide them. */
+/**
+ * Mod+Enter and the Send button send, and Escape minimizes, from anywhere in the window: native
+ * listeners, so a field's own keys don't hide them. A send carries the editor's latest text: on a
+ * slow device the last keys can still be on their way to the window as Send is pressed.
+ */
 const ComposeKeys = Mount.makeStream("email/ComposeKeys", {}, (node: HTMLElement) =>
 	Stream.callback<ComposeWindowMessage>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
+				const latest = () => {
+					const editor = node.querySelector("[data-editor]")
+					return editor === null ? null : unsentBlocks(editor)
+				}
 				const keydown = (event: KeyboardEvent) => {
 					if (event.isComposing) return
 					if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
 						event.preventDefault()
-						Queue.offerUnsafe(queue, ComposeWindowMessage.PressedSendKey())
+						Queue.offerUnsafe(queue, ComposeWindowMessage.PressedSendKey({ blocks: latest() }))
 						return
 					}
 					if (event.key !== "Escape" || event.defaultPrevented) return
@@ -126,8 +135,16 @@ const ComposeKeys = Mount.makeStream("email/ComposeKeys", {}, (node: HTMLElement
 					if (target instanceof HTMLInputElement && target.getAttribute("aria-expanded") === "true") return
 					Queue.offerUnsafe(queue, ComposeWindowMessage.PressedEscape())
 				}
+				const click = (event: MouseEvent) => {
+					if ((event.target as Element | null)?.closest("[data-send]") == null) return
+					Queue.offerUnsafe(queue, ComposeWindowMessage.ClickedSend({ blocks: latest() }))
+				}
 				node.addEventListener("keydown", keydown)
-				return () => node.removeEventListener("keydown", keydown)
+				node.addEventListener("click", click)
+				return () => {
+					node.removeEventListener("keydown", keydown)
+					node.removeEventListener("click", click)
+				}
 			}),
 			(cleanup) => Effect.sync(cleanup),
 		),
@@ -256,14 +273,24 @@ const sendProblem = (model: ComposeWindowModel): string | null => {
 
 const edited = (model: ComposeWindowModel) => ({ revision: model.revision + 1 })
 
-export const ComposeWindowNoDeps = Html.component({
+const ComposeWindowDef = Html.component({
 	name: "ComposeWindow",
 	props: ComposeWindowProps,
 	model: ComposeWindowModel,
 	message: ComposeWindowMessage,
 	events: ComposeWindowEvents,
 	restore: (model) => ({ ...model, over: "none" as const, scheduling: false, tip: null }),
-}).make({
+})
+
+/** Sends now, with `blocks` in place of the body when the editor had text the window hadn't heard. */
+const send = (blocks: ReadonlyArray<Block> | null) => ComposeWindowDef.update(($) => {
+	const model = blocks === null ? $.model : { ...$.model, body: blocks }
+	const problem = sendProblem(model)
+	const step = blocks === null ? $.evolve({}) : $.evolve({ body: blocks })
+	return problem !== null ? step.evolve({ problem }) : step.emit(ComposeWindowEvents.RequestedSend({ draft: draftOf(model, $.props), at: null }))
+})
+
+export const ComposeWindowNoDeps = ComposeWindowDef.make({
 	init: ($) => {
 		const d = $.props.initial
 		return $.set({
@@ -293,14 +320,8 @@ export const ComposeWindowNoDeps = Html.component({
 			? $.model
 			: $.run(SaveDraft.make({ draft: draftOf($.model, $.props), revision }))),
 		SucceededSaveDraft: ($, { revision, at }) => $.evolve({ savedRevision: (r) => Math.max(r, revision), savedAt: at }),
-		ClickedSend: ($) => {
-			const problem = sendProblem($.model)
-			return problem !== null ? $.evolve({ problem }) : $.emit(ComposeWindowEvents.RequestedSend({ draft: draftOf($.model, $.props), at: null }))
-		},
-		PressedSendKey: ($) => {
-			const problem = sendProblem($.model)
-			return problem !== null ? $.evolve({ problem }) : $.emit(ComposeWindowEvents.RequestedSend({ draft: draftOf($.model, $.props), at: null }))
-		},
+		ClickedSend: ($, { blocks }) => $.combine(send(blocks)),
+		PressedSendKey: ($, { blocks }) => $.combine(send(blocks)),
 		PressedEscape: ($) => ($.props.mode === "expanded" ? $.emit(ComposeWindowEvents.RequestedMode({ mode: "open" })) : $.emit(ComposeWindowEvents.RequestedMode({ mode: "minimized" }))),
 		PickedLater: ($, { value }) => {
 			if (value === "custom") return $.evolve({ scheduling: true })
@@ -392,8 +413,9 @@ export const ComposeWindowNoDeps = Html.component({
 			),
 			h.div.attrs({ "data-toast-avoid": "", ...sx(styles.footer) }).children(
 				h.div.attrs({ role: "group", "aria-label": "Send", ...sx(styles.sendGroup) }).children(
-					Button(h, { tone: "primary", size: "md", style: styles.sendMain }).attrs({ "aria-keyshortcuts": "Meta+Enter Control+Enter", title: `Send (${formatKeys(["mod", "enter"])})` })
-						.on("click", ComposeWindowMessage.ClickedSend()).children("Send"),
+					// ComposeKeys hears the press, with the editor's latest text
+					Button(h, { tone: "primary", size: "md", style: styles.sendMain }).attrs({ "data-send": "", "aria-keyshortcuts": "Meta+Enter Control+Enter", title: `Send (${formatKeys(["mod", "enter"])})` })
+						.children("Send"),
 					Menu(h, {
 						key: "later",
 						props: {
