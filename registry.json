@@ -18452,6 +18452,11 @@
           "target": "~/src/ui/uicontext/components/Dialog.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
@@ -19027,6 +19032,11 @@
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/FormControls.ts",
