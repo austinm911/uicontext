@@ -23,7 +23,7 @@ import { View as RecordView, viewOf } from "../../../src/domain/Record.ts"
 import type { Actor } from "../../../src/domain/Actor.ts"
 import { Item, Value } from "../../../src/kit/Property.ts"
 import { Table } from "../../../src/kit/Table.ts"
-import { ThreadView } from "../../../src/kit/Thread.ts"
+import { ConversationView } from "../../../src/kit/Conversation.ts"
 import { applyEdit, issueFields, issues, issueShortcuts } from "../examples/_shared/issues.ts"
 
 // The screens a theme is judged on, each a working component with its sample data. The gallery has
@@ -209,7 +209,7 @@ export const ThemeGallery = Html.component({
 				)),
 				Card(h, "Sign in", h.div.attrs(sx(styles.signIn)).children(SignInPreview(h, {}))),
 				Card(h, "Form", CreateWorkspaceForm(h, {})),
-				Card(h, "Thread", ThreadView(h, { props: { label: "Sign-in links", agentId: `theme-${h.props.scheme}-thread`, me: ada.id, timeZone: "UTC", messages: thread }, onEmit: { RequestedAction: () => undefined } })),
+				Card(h, "Thread", ConversationView(h, { props: { label: "Sign-in links", agentId: `theme-${h.props.scheme}-thread`, me: ada.id, timeZone: "UTC", messages: thread }, onEmit: { RequestedAction: () => undefined } })),
 			),
 			Card(h, "Data grid", GalleryGrid(h, { props: { agentId: `theme-${h.props.scheme}-issues` } })),
 			Card(h, "Table", InvoiceTable(h)),

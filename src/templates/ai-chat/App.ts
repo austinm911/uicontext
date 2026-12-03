@@ -23,7 +23,7 @@ import { AiChatRoute, homeHref } from "./routes.ts"
 import { Chats, ChatsLive } from "./services/Chats.ts"
 import { me } from "./services/seed.ts"
 
-// The chat app's root: the sidebar of chats beside the open chat, the settings sheet, and the toasts
+// The chat app's root: the sidebar of chats and projects beside the open chat, the settings sheet, and the toasts
 // that offer Undo. It holds the route, the clock and which dialogs are open, and it owns the `Chats`
 // service's lifetime. On a phone the sidebar is a drawer over a full-screen chat.
 //
@@ -117,7 +117,7 @@ export const AiChatNoDeps = Html.component({
 		ChangedRoute: ($, { route }) => $.evolve({
 			route,
 			// each visit to a new chat starts a new one
-			fresh: (n) => (route._tag === "Home" && $.model.route._tag !== "Home" ? n + 1 : n),
+			fresh: (n) => ((route._tag === "Home" || route._tag === "Project") && AiChatRoute.print(route) !== AiChatRoute.print($.model.route) ? n + 1 : n),
 			sharing: (id) => (route._tag === "Chat" && route.params.id === id ? id : null),
 		}),
 		FollowedLink: ($, { href }) => Option.match(AiChatRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
@@ -139,7 +139,7 @@ export const AiChatNoDeps = Html.component({
 		const theme = AsyncResult.getOrElse(h.queries.settings, () => undefined)?.settings.theme ?? "system"
 		const account = h.props.account ?? { name: me.name, meta: "Plus plan" }
 		const newId = freshId(model.fresh)
-		const chat = route._tag === "Chat" ? route.params.id : route._tag === "Home" ? newId : undefined
+		const chat = route._tag === "Chat" ? route.params.id : route._tag === "Home" || route._tag === "Project" ? newId : undefined
 		return h.div.attrs(sx(frame.root, scheme[theme], styles.frame)).onMount(FollowLinks()).children(
 			Toaster(h, {
 				style: frame.root,
@@ -157,7 +157,12 @@ export const AiChatNoDeps = Html.component({
 									"Parley",
 								),
 								sidebar: Sidebar(h, {
-									props: { ...(route._tag === "Chat" ? { current: route.params.id } : {}), now, account },
+									props: {
+										...(route._tag === "Chat" ? { current: route.params.id } : {}),
+										...(route._tag === "Project" ? { currentProject: route.params.id } : {}),
+										now,
+										account,
+									},
 									onEmit: {
 										RequestedSettings: () => AiChatMessage.RequestedSettingsSidebar(),
 										RequestedShare: ({ id }) => AiChatMessage.RequestedShareSidebar({ id }),
@@ -167,7 +172,17 @@ export const AiChatNoDeps = Html.component({
 									? h.div.attrs(sx(frame.page)).children(h.p.children("This page doesn't exist."), h.a.attrs({ href: homeHref }).children("Start a new chat"))
 									: ChatPage(h, {
 										key: chat,
-										props: { id: chat, fresh: route._tag === "Home", now, sidebarId: SIDEBAR, nextId: `${freshId(model.fresh + 1)}-summary`, sharing: model.sharing === chat },
+										props: {
+											id: chat,
+											fresh: route._tag !== "Chat",
+											...(route._tag === "Project" ? { project: route.params.id } : {}),
+											now,
+											sidebarId: SIDEBAR,
+											nextId: `${freshId(model.fresh + 1)}-summary`,
+											sharing: model.sharing === chat,
+											person: account.name.split(/\s+/u)[0] ?? account.name,
+											phone: model.phone,
+										},
 										onEmit: {
 											RequestedShare: () => AiChatMessage.RequestedShareChat(),
 											RequestedCloseShare: () => AiChatMessage.RequestedCloseShareChat(),

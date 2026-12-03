@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { sx } from "../Sx.ts"
 import { Approval } from "../kit/Approval.ts"
 import { Composer } from "../kit/Composer.ts"
-import { ThreadMessage, ThreadView } from "../kit/Thread.ts"
+import { ConversationMessage, ConversationView } from "../kit/Conversation.ts"
 import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
 
 export const AgentWorkspaceEvents = UiSchema.TaggedEnum({
@@ -19,7 +19,7 @@ export const AgentWorkspace = Html.component({
 	props: Schema.Struct({
 		workspace: Schema.String,
 		title: Schema.String,
-		messages: Schema.Array(ThreadMessage),
+		messages: Schema.Array(ConversationMessage),
 		me: Schema.String,
 		busy: Schema.optional(Schema.Boolean),
 		approval: Schema.optional(Approval.props),
@@ -38,7 +38,7 @@ export const AgentWorkspace = Html.component({
 		return WorkspaceFrame(h, name, title, h.div.attrs(approval === undefined ? {} : sx(workspace.columns, workspace.mainWide)).children(
 			h.div.attrs(sx(workspace.pane)).children(
 				messages.length === 0 ? h.p.attrs(sx(workspace.muted)).children("Start a conversation with your assistant.") :
-					ThreadView(h, {
+					ConversationView(h, {
 						props: { messages, me, label: "Conversation", locale, timeZone },
 						onEmit: { RequestedAction: ({ message, action }) => AgentWorkspaceEvents.RequestedMessageAction({ message, action }) },
 					}),

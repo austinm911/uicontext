@@ -8,7 +8,7 @@ import { Composer } from "../../../src/kit/Composer.ts"
 import { ConversationViewport } from "../../../src/kit/ConversationViewport.ts"
 import { Checklist, Steps } from "../../../src/kit/Steps.ts"
 import { Stream } from "../../../src/kit/Stream.ts"
-import { type MessageAction, ThreadMessage, ThreadView } from "../../../src/kit/Thread.ts"
+import { type MessageAction, ConversationMessage, ConversationView } from "../../../src/kit/Conversation.ts"
 import type { Actor } from "../../../src/domain/Actor.ts"
 import { Outcome } from "../../../src/domain/Outcome.ts"
 import { sx } from "../../../src/Sx.ts"
@@ -39,7 +39,7 @@ const agent: Actor = { id: "a1", name: "Scout", kind: "agent" }
 const at = (minute: number) => `2026-03-12T09:${String(minute).padStart(2, "0")}:00`
 
 // what the reader may do: copy anything, react, retry the agent's answers, edit and delete their own
-const actionsFor = (m: ThreadMessage): ReadonlyArray<MessageAction> => [
+const actionsFor = (m: ConversationMessage): ReadonlyArray<MessageAction> => [
 	{ id: "copy", label: "Copy", consequential: false },
 	{ id: "react", label: "Add a reaction", consequential: false },
 	...(m.actor.kind === "agent" ? [{ id: "retry", label: "Retry" }] : []),
@@ -47,12 +47,12 @@ const actionsFor = (m: ThreadMessage): ReadonlyArray<MessageAction> => [
 ]
 
 const titles: Readonly<Record<string, string>> = {
-	thread: "Conversation",
+	conversation: "Conversation",
 	"conversation-viewport": "Follow a conversation",
 	composer: "Compose a message",
 	stream: "Streaming reply",
 	steps: "Progress",
-	ask: "Choose an answer",
+	question: "Choose an answer",
 	approval: "Review an action",
 }
 
@@ -68,7 +68,7 @@ export const ConversationSection = Html.component({
 	name: "ConversationSection",
 	props: Schema.Struct({ example: Schema.String }),
 	model: Schema.Struct({
-		messages: Schema.Array(ThreadMessage),
+		messages: Schema.Array(ConversationMessage),
 		streaming: Schema.Literals(["streaming", "stopped", "succeeded"]),
 		approval: Schema.NullOr(Schema.String),
 		answer: Schema.NullOr(Schema.String),
@@ -135,7 +135,7 @@ export const ConversationSection = Html.component({
 			})
 		const viewportExample = example === "conversation-viewport"
 		const composerExample = example === "composer"
-		const thread = (withPending: boolean) => ThreadView(h, {
+		const thread = (withPending: boolean) => ConversationView(h, {
 			key: "thread",
 			props: {
 				messages: model.messages.map((m) => ({ ...m, actions: actionsFor(m) })),
@@ -151,7 +151,7 @@ export const ConversationSection = Html.component({
 			title,
 			children: [
 				h.div.attrs(sx(gallery.column, stage.centered)).children(
-					example === "thread" && thread(true),
+					example === "conversation" && thread(true),
 					viewportExample && ConversationViewport(h, {
 						key: "viewport", props: { label: "Conversation history", maxHeight: 300 },
 						slots: { content: thread(false) },
@@ -181,7 +181,7 @@ export const ConversationSection = Html.component({
 								{ id: "c4", label: "Post a summary in #triage", status: "not-started" },
 							],
 						}),
-					example === "ask" &&
+					example === "question" &&
 						Ask(h, {
 							key: "ask",
 							props: {

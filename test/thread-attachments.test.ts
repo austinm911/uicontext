@@ -1,14 +1,14 @@
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Thread, type ThreadMessage } from "../src/kit/Thread.ts"
+import { Conversation, type ConversationMessage } from "../src/kit/Conversation.ts"
 import { ssr, textOf } from "./kit-harness.ts"
 
 // A sent message keeps its line breaks and shows its files; files alone never leave an empty bubble.
 
 const ada = { id: "ada", name: "Ada Lovelace", kind: "person" } as const
 
-const messages: ReadonlyArray<ThreadMessage> = [
+const messages: ReadonlyArray<ConversationMessage> = [
 	{
 		id: "m1",
 		actor: ada,
@@ -28,7 +28,7 @@ const messages: ReadonlyArray<ThreadMessage> = [
 const Page = Html.component({ name: "Page", model: Schema.Struct({}), message: Schema.Never }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => h.div.children(Thread(h, { messages, me: ada.id, timeZone: "UTC" })),
+	view: (h) => h.div.children(Conversation(h, { messages, me: ada.id, timeZone: "UTC" })),
 })
 
 describe("Thread attachments", () => {
