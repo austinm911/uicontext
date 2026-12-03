@@ -119,7 +119,6 @@ const styles = stylex.create({
 	companyLink: { color: { default: color.fg, ":hover": color.accent }, fontWeight: 500, textDecoration: "none" },
 	addTask: { display: "flex", gap: space.sm, flexWrap: "wrap", alignItems: "center" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
-	lost: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 
 const DealPageModel = Schema.Struct({

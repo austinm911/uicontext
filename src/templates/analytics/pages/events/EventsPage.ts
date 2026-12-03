@@ -48,7 +48,7 @@ const styles = stylex.create({
 	current: { backgroundColor: { default: color.selected, ":hover": color.selected } },
 	name: { fontFamily: font.mono, fontSize: font.xs, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { display: "flex", gap: space.sm, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	spark: { gridRow: "1 / 3", gridColumn: "2", alignSelf: "center" },
+	spark: { gridRowStart: 1, gridRowEnd: 3, gridColumnStart: 2, alignSelf: "center" },
 	up: { color: color.success },
 	down: { color: color.danger },
 	detail: { display: "grid", gap: space.lg, minWidth: 0 },

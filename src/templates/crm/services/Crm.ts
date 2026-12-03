@@ -1,5 +1,7 @@
 import { Clock, Context, Effect, Layer, Ref } from "effect"
 import type { SavedView, Value } from "../../../domain/Record.ts"
+import { addDays, epochDay } from "../../../dates/DateMath.ts"
+import { sampleNow, timeZone } from "../../shared/clock.ts"
 import { roundTrip, sampleTime } from "../../shared/sample.ts"
 import {
 	type Company,
@@ -65,11 +67,15 @@ export class Crm extends Context.Service<Crm, {
 	 * from the stress case or an empty workspace instead.
 	 */
 	static readonly sample = Layer.effect(Crm, Effect.gen(function* () {
-		const time = yield* sampleTime
+		const sample = yield* sampleTime
+		// dates move to the reader's today, not UTC's, so "due today" is today where they are
+		const localToday = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(yield* Clock.currentTimeMillis))
+		const time = { instant: sample.instant, day: (date: string) => addDays(localToday, epochDay(date.slice(0, 10)) - epochDay(sampleNow.slice(0, 10))) + date.slice(10) }
 		const fixture = wantsFixture() ?? (yield* Effect.service(CrmFixture))
 		const state = yield* Ref.make<CrmState>(fixture === "worst" ? worstState(time) : fixture === "empty" ? emptyState() : seedState(time))
 		const ids = yield* Ref.make(0)
 		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
+		const today = Effect.map(Clock.currentTimeMillis, (ms) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms)))
 		const freshId = (prefix: string) => Effect.map(Ref.updateAndGet(ids, (n) => n + 1), (n) => `${prefix}-${n}`)
 		const get = Ref.get(state)
 		const findDeal = (id: string) => Effect.flatMap(get, (s) => {
@@ -98,7 +104,7 @@ export class Crm extends Context.Service<Crm, {
 					const to = stage as Stage
 					if (to === deal.stage) return
 					const closing = !isOpen(to)
-					changed = { ...deal, stage: to, closedAt: closing ? yield* now : null, closeDate: closing ? (yield* now).slice(0, 10) : deal.closeDate,
+					changed = { ...deal, stage: to, closedAt: closing ? yield* now : null, closeDate: closing ? yield* today : deal.closeDate,
 						lostReason: to === "lost" ? deal.lostReason : null, nextStep: closing ? null : deal.nextStep }
 					yield* record({ kind: "stage", deal: deal.id, company: deal.company, people: deal.contacts, subject: "Stage changed", body: "", from: deal.stage, to })
 					break

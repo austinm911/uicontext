@@ -80,7 +80,6 @@ const styles = stylex.create({
 		paddingInline: { default: space.lg, [narrow]: space.sm } },
 	owner: { width: "11rem", maxWidth: "40vw" },
 	newLabel: { display: { default: "inline", "@container (max-width: 480px)": "none" } },
-	error: { margin: 0, color: color.danger, fontSize: font.sm },
 })
 
 const PipelinePageModel = Schema.Struct({

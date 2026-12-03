@@ -52,7 +52,6 @@ const styles = stylex.create({
 	body: { display: "grid", gap: space.lg, alignContent: "start", width: "100%", maxWidth: 1280, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
 		paddingInline: { default: space.xl, [narrow]: space.lg } },
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
-	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
 	sub: { margin: 0, color: color.muted, fontSize: font.sm },
 	stats: { display: "grid", gap: space.md,
 		gridTemplateColumns: { default: "repeat(5, minmax(0, 1fr))", "@container (min-width: 641px) and (max-width: 1100px)": "repeat(3, minmax(0, 1fr))", "@container (max-width: 640px)": "repeat(2, minmax(0, 1fr))" } },
@@ -157,7 +156,7 @@ export const OverviewPageNoDeps = Html.component({
 		const seriesOf = (key: "revenue" | "visitors" | "signups" | "active", label: string): ReadonlyArray<ChartSeries> => data === undefined ? [] : [
 			{ id: key, label: `${label}, ${formatRange(range, "en-US")}`, points: data.days.map((d) => ({ x: d.date, y: d[key] })) },
 			...(compare ? [{ id: `${key}-before`, label: "Period before", color: "quiet" as const, line: "dashed" as const,
-				points: data.previous.map((d, i) => ({ x: data.days[i]?.date ?? d.date, y: d[key] })) }] : []),
+				points: data.previous.slice(0, data.days.length).map((d, i) => ({ x: data.days[i]!.date, y: d[key] })) }] : []),
 		]
 		const metricLabel = { revenue: "Revenue", visitors: "Visitors", signups: "Signups" }[model.metric]
 		const onChart = { Highlighted: () => undefined, Selected: ({ x }: { readonly x: string | number }) => OverviewPageMessage.SelectedDay({ x }), Toggled: () => undefined, RequestedRetry: () => undefined }

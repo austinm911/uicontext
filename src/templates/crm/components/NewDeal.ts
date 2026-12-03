@@ -8,7 +8,7 @@ import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../Dialog.
 import { FormField, Input, InputGroup, inGroup, Select } from "../../../FormControls.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { sx } from "../../../Sx.ts"
-import { space } from "../../../tokens.stylex.ts"
+import { color, font, space } from "../../../tokens.stylex.ts"
 import { NewDeal, Stage, stages, team } from "../domain/Crm.ts"
 
 // The quick-add form for a deal: a name, its company (an existing one, or a new one made by name),
@@ -19,6 +19,7 @@ const styles = stylex.create({
 	form: { display: "grid" },
 	body: { display: "grid", gap: space.lg },
 	pair: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(10rem, 1fr))", gap: space.lg },
+	error: { margin: 0, color: color.danger, fontSize: font.sm },
 })
 
 const NewDealMessage = UiSchema.TaggedEnum({
@@ -151,7 +152,7 @@ export const NewDealDialog = Html.component({
 								Select(h).attrs(attrs).value(model.owner).on("change", ({ value }) => NewDealMessage.PickedOwner({ value }))
 									.children(team.map((t) => h.option.key(t.id).attr("value", t.id).children(t.name)))),
 						),
-						h.props.error !== null && h.p.attrs({ role: "alert" }).children(h.props.error),
+						h.props.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(h.props.error),
 					)]),
 					DialogFooter(h, [
 						Button(h).on("click", NewDealMessage.ClosedDialog()).children("Cancel"),

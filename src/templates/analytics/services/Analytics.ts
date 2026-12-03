@@ -1,5 +1,6 @@
 import { Clock, Context, Effect, Layer, Ref } from "effect"
 import type { ApiAccess } from "../../../blocks/saas/ApiKeys.ts"
+import { sampleNow, timeZone } from "../../shared/clock.ts"
 import { roundTrip, sampleTime } from "../../shared/sample.ts"
 import {
 	AnalyticsNotFound,
@@ -55,12 +56,12 @@ export class Analytics extends Context.Service<Analytics, {
 	static readonly sample = Layer.effect(Analytics, Effect.gen(function* () {
 		const time = yield* sampleTime
 		const fixture = wantsFixture() ?? (yield* Effect.service(AnalyticsFixture))
-		const today = time.day("2026-11-30")
+		// the reader's today, not UTC's, so a report ending today ends where they are
+		const today = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(yield* Clock.currentTimeMillis))
 		const live = fixture !== "empty"
 		const scale = fixture === "worst" ? 1800 : 1
-		const startedAt = new Date(yield* Clock.currentTimeMillis).toISOString()
-		// the generator writes times on the real today already; none may be later than now
-		const base = live ? usersOf(today, (iso) => (iso > startedAt ? startedAt : iso), 1284) : []
+		// users are written against the sample's today and moved like every sample time; none is later than now
+		const base = live ? usersOf("2026-11-30", (iso) => time.instant(iso > sampleNow ? sampleNow : iso), 1284) : []
 		const users: ReadonlyArray<User> = fixture === "worst"
 			? [{ ...base[0]!, id: "u-long", name: "Maximiliana Oyelaran-Featherstonehaugh", email: "maximiliana.oyelaran-featherstonehaugh@consolidated-intercontinental-logistics.example", revenue: 1_284_000 },
 				{ ...base[1]!, id: "u-cjk", name: "王秀英", email: "wang@example.cn" }, { ...base[2]!, id: "u-q", name: "Q", email: "q@q.example" }, ...base]

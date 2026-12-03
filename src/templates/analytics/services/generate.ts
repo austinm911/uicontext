@@ -180,7 +180,7 @@ export const usersOf = (today: string, instant: (iso: string) => string, count: 
 			source: weighted(shares.source, unit(i + 30)),
 			plan,
 			signedUp: instant(`${addDays(today, -signedUpAgo)}T${String(8 + (i % 10)).padStart(2, "0")}:${String((i * 7) % 60).padStart(2, "0")}:00.000Z`),
-			lastSeen: instant(`${addDays(today, -lastSeenAgo)}T${String(9 + (i % 9)).padStart(2, "0")}:${String((i * 13) % 60).padStart(2, "0")}:00.000Z`),
+			lastSeen: instant(`${addDays(today, -lastSeenAgo)}T${String(lastSeenAgo === 0 ? 6 + (i % 7) : 9 + (i % 9)).padStart(2, "0")}:${String((i * 13) % 60).padStart(2, "0")}:00.000Z`),
 			sessions,
 			events: sessions * (6 + (i % 9)),
 			revenue: plan === "Free" ? 0 : (plan === "Pro" ? 12 : 40) * months * (plan === "Team" ? 1 + (i % 6) : 1),

@@ -97,6 +97,8 @@ const withValue = (segment: Segment, dimension: Dimension, value: string, on: bo
 const styles = stylex.create({
 	segment: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, paddingBlock: space.sm,
 		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	// a long period clips instead of running past a phone's edge; the padding keeps the focus ring
+	period: { minWidth: 0, maxWidth: "100%", overflow: "hidden", flexShrink: 1, padding: 3, margin: -3 },
 	drill: { display: "flex", alignItems: "center", gap: space.sm, marginInlineStart: "auto", color: color.muted },
 })
 
@@ -139,16 +141,14 @@ export const AnalyticsNoDeps = Html.component({
 			DrilledToValue: ({ dimension, value }: { readonly dimension: Dimension; readonly value: string }) => AnalyticsMessage.DrilledToValue({ dimension, value }),
 		}
 		const reportPage = <C>(title: string, content: C) => h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
-				trail: [{ label: project.name, href: home }, { label: title }],
-				actions: [DateRangePicker(h, {
+			PageBar(h, { trail: [{ label: project.name, href: home }, { label: title }] }),
+			h.div.attrs(sx(styles.segment)).children(
+				h.div.attrs(sx(styles.period)).children(DateRangePicker(h, {
 					key: "period",
 					props: { label: "Period", hideLabel: true, value: range, today, max: today, locale: "en-US", offerCompare: true, compare: model.compare,
 						presets: ["today", "last-7", "last-30", "this-month", "last-month", "this-quarter", "last-quarter"] },
 					onEmit: { Picked: ({ value, compare }) => AnalyticsMessage.PickedRange({ range: value, compare: compare !== null }) },
-				})],
-			}),
-			h.div.attrs(sx(styles.segment)).children(
+				})),
 				SegmentBar(h, {
 					segment: model.segment,
 					toggle: (dimension, value, on) => AnalyticsMessage.ToggledSegmentValue({ dimension, value, on }),
