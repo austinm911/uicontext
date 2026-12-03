@@ -4,9 +4,10 @@ import { sampleNow } from "../../shared/clock.ts"
 import type { Collaborator, ColorToken, DesignFile, DesignPage, NumberToken, PinnedThread, TextToken } from "../domain/Design.ts"
 
 // The sample file: "Habit app — v2", a habit tracker's screens on three pages. Cover holds the
-// title card; Flows the onboarding and home screens with a prototype between them; Components the
-// Button with its variant × size grid, the habit card and the avatar. Colors come from tokens with
-// light and dark values. Three collaborators are in the file and have left comments.
+// title card; Flows the onboarding and home screens with a prototype between them; Style guide the
+// colors, the type scale, the Button with its variant × size grid, the habit card and the avatar.
+// Colors come from tokens with light and dark values. Three collaborators are in the file and have
+// left comments; one screen is ready for dev and one is built.
 
 const fill = (id: string, color: string, token?: string): ReadonlyArray<Paint> => [{ id: `${id}-fill`, color, ...(token !== undefined && { token }) }]
 const font = (size: number, weight = 400, align: "left" | "center" | "right" = "left", lineHeight = 1.35) =>
@@ -63,14 +64,14 @@ const buttonComponent = (variant: typeof variants[number], size: typeof sizes[nu
 	])
 }
 
-const setX = 0, setY = 0
+const setX = 0, setY = 640
 const buttonSet: ReadonlyArray<Shape> = [
 	{ id: "button-set", kind: "frame", name: "Button", x: setX, y: setY, w: 600, h: 260, componentSet: true, fills: fill("button-set", "#FFFFFF") },
 	...variants.flatMap((variant, row) => sizes.flatMap((size, col) => buttonComponent(variant, size, setX + 32 + col * 190, setY + 40 + row * 72))),
 ]
 
 const habitCardMain: ReadonlyArray<Shape> = inFrame(
-	{ id: "habit-card", kind: "component", name: "Habit card", x: 680, y: 0, w: 342, h: 88, radius: 16, fills: tok("habit-card", "color/bg"),
+	{ id: "habit-card", kind: "component", name: "Habit card", x: 680, y: 640, w: 342, h: 88, radius: 16, fills: tok("habit-card", "color/bg"),
 		effects: [{ id: "habit-card-shadow", kind: "drop-shadow", x: 0, y: 2, blur: 12, spread: 0, color: "#16181D14" }] },
 	[
 		{ id: "habit-card-check", kind: "ellipse", name: "Check", x: 20, y: 28, w: 32, h: 32, strokes: tok("habit-card-check-s", "color/accent"), strokeWidth: 2, fills: [] },
@@ -81,12 +82,49 @@ const habitCardMain: ReadonlyArray<Shape> = inFrame(
 )
 
 const avatarMain: ReadonlyArray<Shape> = inFrame(
-	{ id: "avatar", kind: "component", name: "Avatar", x: 680, y: 140, w: 40, h: 40, radius: 20, fills: tok("avatar", "color/accent") },
+	{ id: "avatar", kind: "component", name: "Avatar", x: 680, y: 780, w: 40, h: 40, radius: 20, fills: tok("avatar", "color/accent") },
 	[{ id: "avatar-initials", kind: "text", name: "Initials", x: 0, y: 10, w: 40, h: 20, text: "AK", fills: tok("avatar-initials", "color/on-accent"), font: font(14, 600, "center", 1.4) }],
 )
 
-const componentsPage: ReadonlyArray<Shape> = [...buttonSet, ...habitCardMain, ...avatarMain]
-export const allComponents = componentsPage
+export const allComponents: ReadonlyArray<Shape> = [...buttonSet, ...habitCardMain, ...avatarMain]
+
+// --- style guide ------------------------------------------------------------------------------------
+
+const label = (id: string, text: string, x: number, y: number, w: number, size = 12, weight = 500, token = "color/muted"): Shape =>
+	({ id, kind: "text", name: text, x, y, w, h: Math.ceil(size * 1.35), text, fills: tok(id, token), font: font(size, weight) })
+
+const colorsFrame: ReadonlyArray<Shape> = inFrame(
+	{ id: "colors", kind: "frame", name: "Colors", x: 0, y: 0, w: 1022, h: 248, fills: tok("colors", "color/bg"), radius: 16, clip: true },
+	[
+		label("colors-title", "Colors", 32, 28, 300, 20, 600, "color/ink"),
+		...colorTokens.flatMap((t, i): ReadonlyArray<Shape> => {
+			const x = 32 + i * 138
+			return [
+				{ id: `swatch-${i}`, kind: "rect", name: t.name, x, y: 72, w: 122, h: 88, radius: 10, fills: tok(`swatch-${i}`, t.name), strokes: [{ id: `swatch-${i}-s`, color: "#16181D", opacity: 0.08 }], strokeWidth: 1 },
+				label(`swatch-${i}-name`, t.name.replace("color/", ""), x, 172, 122, 13, 600, "color/ink"),
+				label(`swatch-${i}-hex`, t.light, x, 192, 122, 12, 400),
+			]
+		}),
+	],
+)
+
+const typeSamples = ["Small steps, every day", "Your streaks this week", "Pick three habits. We'll keep count while your streaks grow.", "Every day · 20 min"]
+
+const typeFrame: ReadonlyArray<Shape> = inFrame(
+	{ id: "type", kind: "frame", name: "Type", x: 0, y: 296, w: 1022, h: 292, fills: tok("type", "color/bg"), radius: 16, clip: true },
+	[
+		label("type-title", "Type", 32, 28, 300, 20, 600, "color/ink"),
+		...textTokens.flatMap((t, i): ReadonlyArray<Shape> => {
+			const y = 72 + [0, 56, 100, 140][i]!
+			return [
+				label(`type-${i}-name`, `${t.name} · ${t.weight}`, 32, y + Math.round((t.size * t.lineHeight - 16) / 2), 200, 12, 500),
+				{ id: `type-${i}`, kind: "text", name: t.name, x: 248, y, w: 740, h: Math.ceil(t.size * t.lineHeight), text: typeSamples[i]!, fills: tok(`type-${i}`, "color/ink"), font: font(t.size, t.weight, "left", t.lineHeight) },
+			]
+		}),
+	],
+)
+
+const componentsPage: ReadonlyArray<Shape> = [...colorsFrame, ...typeFrame, ...allComponents]
 
 /** An instance of a main component at (x, y), its layers copied with fresh ids and text overrides. */
 export const instanceOf = (mainId: string, id: string, x: number, y: number, parent: string | null, overrides: Readonly<Record<string, string>> = {}, w?: number): ReadonlyArray<Shape> => {
@@ -166,7 +204,7 @@ const flows: ReadonlyArray<Shape> = [...welcome, ...homeScreen("home", 470, "Hom
 const pages: ReadonlyArray<DesignPage> = [
 	{ id: "cover", name: "Cover", shapes: cover },
 	{ id: "flows", name: "Flows", shapes: flows },
-	{ id: "components", name: "Components", shapes: componentsPage },
+	{ id: "components", name: "Style guide", shapes: componentsPage },
 ]
 
 // --- people, comments, versions ---------------------------------------------------------------------
@@ -218,9 +256,10 @@ export const seedFile: DesignFile = {
 	numbers: numberTokens,
 	text: textTokens,
 	wires: [
-		{ id: "w1", from: "welcome-cta", to: "home", label: "On tap → Smart animate" },
-		{ id: "w2", from: "empty-cta", to: "welcome", label: "On tap → Instant" },
+		{ id: "w1", from: "welcome-cta", to: "home", label: "On tap → Smart animate", trigger: "tap", delay: 800, animation: "smart" },
+		{ id: "w2", from: "empty-cta", to: "welcome", label: "On tap → Instant", trigger: "tap", delay: 800, animation: "instant" },
 	],
+	dev: { home: "ready", welcome: "completed" },
 	threads,
 	versions,
 	snapshots: { "v-handoff": pages, "v-crit": beforeCrit },

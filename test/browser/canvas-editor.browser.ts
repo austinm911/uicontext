@@ -69,6 +69,38 @@ describe("design tool", () => {
 		await expect.element(page.getByRole("button", { name: /^Fill color/ })).toHaveAttribute("aria-label", "Fill color 3D5AFE")
 		await until(() => (root.textContent ?? "").includes("Saved"), "the edit saves")
 	})
+
+	it("runs the agent prompt, keeps its frames, and undoes the whole run in one step", async () => {
+		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		await find(root, '[data-shape="welcome"]')
+		const prompt = page.getByRole("textbox", { name: "Ask the agent to design" })
+		await userEvent.fill(prompt, "Design a settings screen")
+		await userEvent.keyboard("{Enter}")
+		await expect.element(page.getByRole("button", { name: "Keep" })).toBeVisible()
+		expect(root.querySelectorAll("[data-label][data-shape]").length).toBe(7)
+		expect(root.textContent).toContain("Settings / Warm")
+		await userEvent.click(page.getByRole("button", { name: "Keep" }))
+		await userEvent.click(page.getByRole("button", { name: "Undo" }))
+		await until(() => !(root.textContent ?? "").includes("Settings / Light"), "undo removes the run")
+	})
+
+	it("links a button to a frame and plays the prototype", async () => {
+		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		await userEvent.click(page.getByRole("radio", { name: "Prototype" }))
+		await userEvent.click(await find(root, '[data-shape="welcome-cta"]'))
+		await expect.element(page.getByRole("combobox", { name: "Animation" })).toBeVisible()
+		await userEvent.click(page.getByRole("button", { name: "Preview" }))
+		const player = page.getByRole("dialog")
+		await expect.element(player.getByRole("status").first()).toHaveTextContent("Onboarding / 1 Welcome")
+		await userEvent.click(await find(document.body, '[role=dialog] [data-shape="welcome-cta"]'))
+		await expect.element(player.getByRole("status").first()).toHaveTextContent("Home — light")
+		await userEvent.click(player.getByRole("button", { name: "Back" }))
+		await expect.element(player.getByRole("status").first()).toHaveTextContent("Onboarding / 1 Welcome")
+	})
 })
 
 describe("whiteboard", () => {

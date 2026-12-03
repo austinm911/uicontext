@@ -69,6 +69,15 @@ export const Layout = Schema.Struct({
 })
 export type Layout = typeof Layout.Type
 
+/**
+ * How a layer follows its frame when the frame resizes, on one axis: keep its distance to the start
+ * (left or top, the default), to the end, to both (it stretches), to the centre, or scale with it.
+ */
+export const Constraint = Schema.Literals(["start", "end", "both", "center", "scale"])
+export type Constraint = typeof Constraint.Type
+export const Constraints = Schema.Struct({ x: Constraint, y: Constraint })
+export type Constraints = typeof Constraints.Type
+
 export const Dash = Schema.Literals(["solid", "dashed", "dotted"])
 export type Dash = typeof Dash.Type
 
@@ -99,6 +108,8 @@ const shapeFields = {
 	/** how this shape sizes inside an auto-layout frame, or around its children */
 	sizingW: Schema.optional(Sizing),
 	sizingH: Schema.optional(Sizing),
+	/** how it follows its frame when the frame resizes; left and top when absent */
+	constraints: Schema.optional(Constraints),
 	text: Schema.optional(Schema.String),
 	font: Schema.optional(TextStyle),
 	/** a freehand stroke's points, relative to x and y */
@@ -420,7 +431,28 @@ export const moveChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<str
 	}))
 }
 
-/** Maps every listed shape and its contents from one box to another: resizing a selection. */
+/** Where a layer lands on one axis when its frame goes from `p0` to `p1`. */
+const constrain = (c: Constraint, start: number, size: number, p0: number, s0: number, p1: number, s1: number): readonly [number, number] => {
+	const before = start - p0
+	const after = p0 + s0 - (start + size)
+	switch (c) {
+		case "start": return [p1 + before, size]
+		case "end": return [p1 + s1 - after - size, size]
+		case "both": return [p1 + before, Math.max(1, s1 - before - after)]
+		case "center": return [p1 + s1 / 2 + (start + size / 2 - (p0 + s0 / 2)) - size / 2, size]
+		case "scale": {
+			const k = s0 === 0 ? 1 : s1 / s0
+			return [p1 + before * k, Math.max(1, size * k)]
+		}
+	}
+}
+
+/**
+ * Maps every listed shape and its contents from one box to another: resizing a selection. The
+ * listed shapes scale with the selection's box. Inside a frame, each layer follows its constraints
+ * (left and top by default), so resizing a screen doesn't stretch its contents; inside a group,
+ * layers scale with it.
+ */
 export const resizeChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<string>, from: Box, to: Box): CanvasChange => {
 	const index = indexScene(shapes)
 	const sx = from.w === 0 ? 1 : to.w / from.w
@@ -430,15 +462,35 @@ export const resizeChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<s
 	const mapY = (y: number) => Math.round(to.y + (y - from.y) * sy)
 	const roots = topmost(index, ids)
 	const all = new Set(roots.flatMap((id) => [id, ...descendantsOf(index, id).map((d) => d.id)]))
+	const boxes = new Map<string, Box>()
+	for (const id of roots) {
+		const s = index.byId.get(id)!
+		const x = Math.min(mapX(s.x), mapX(s.x + s.w)), y = Math.min(mapY(s.y), mapY(s.y + s.h))
+		boxes.set(id, { x, y, w: Math.max(1, Math.abs(mapX(s.x + s.w) - mapX(s.x))), h: Math.max(1, Math.abs(mapY(s.y + s.h) - mapY(s.y))) })
+	}
+	const place = (parent: Shape) => {
+		const p1 = boxes.get(parent.id)!
+		const framed = parent.kind === "frame" || parent.kind === "component" || parent.kind === "instance"
+		for (const c of index.children.get(parent.id) ?? []) {
+			const k = framed ? c.constraints ?? { x: "start", y: "start" } : { x: "scale", y: "scale" } as const
+			const [x, w] = constrain(k.x, c.x, c.w, parent.x, parent.w, p1.x, p1.w)
+			const [y, h] = constrain(k.y, c.y, c.h, parent.y, parent.h, p1.y, p1.h)
+			boxes.set(c.id, { x: Math.round(x), y: Math.round(y), w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(h)) })
+			place(c)
+		}
+	}
+	for (const id of roots) place(index.byId.get(id)!)
 	return patch([...all].map((id) => {
 		const s = index.byId.get(id)!
-		const end = (p: Shape["from"]) => p === undefined ? undefined : p.shape !== undefined && !all.has(p.shape) ? p : { ...p, x: mapX(p.x), y: mapY(p.y) }
+		const b = boxes.get(id)!
+		const kx = s.w === 0 ? 1 : b.w / s.w, ky = s.h === 0 ? 1 : b.h / s.h
+		const end = (p: Shape["from"]) => p === undefined ? undefined : p.shape !== undefined && !all.has(p.shape) ? p
+			: { ...p, x: Math.round(b.x + (p.x - s.x) * kx), y: Math.round(b.y + (p.y - s.y) * ky) }
 		return {
 			id,
 			patch: {
-				x: Math.min(mapX(s.x), mapX(s.x + s.w)), y: Math.min(mapY(s.y), mapY(s.y + s.h)),
-				w: Math.max(1, Math.abs(mapX(s.x + s.w) - mapX(s.x))), h: Math.max(1, Math.abs(mapY(s.y + s.h) - mapY(s.y))),
-				...(s.points && { points: s.points.map(([px, py]) => [px * Math.abs(sx), py * Math.abs(sy)] as const) }),
+				...b,
+				...(s.points && { points: s.points.map(([px, py]) => [px * kx, py * ky] as const) }),
 				...(s.from && { from: end(s.from)! }),
 				...(s.to && { to: end(s.to)! }),
 			},

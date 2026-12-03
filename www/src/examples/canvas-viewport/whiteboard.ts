@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { answerCanvas, CanvasState, canvasState } from "../../../../src/canvas/Editor.ts"
 import { defaultDrawStyle } from "../../../../src/canvas/StylePanel.ts"
-import { boardTools, ToolPalette } from "../../../../src/canvas/ToolPalette.ts"
+import { boardTools, Toolbar } from "../../../../src/canvas/Toolbar.ts"
 import { CanvasTool, CanvasViewport, CanvasViewportEvents } from "../../../../src/canvas/Viewport.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { retroBoard } from "../_shared/canvas.ts"
@@ -35,7 +35,7 @@ export const RetroBoard = Html.component({
 				props: { label: "Retro board", shapes: canvas.shapes, selection: canvas.selection, tool: toolOf(canvas.tool), drawStyle: defaultDrawStyle, minimap: true, agentId: "canvas-board" },
 				onEmit: (event) => Message.RequestedCanvas({ event }),
 			}),
-			h.div.attrs(sx(styles.dock)).children(ToolPalette(h, { tool: toolOf(canvas.tool), groups: boardTools, onPick: (tool) => Message.PickedTool({ tool }) })),
+			h.div.attrs(sx(styles.dock)).children(Toolbar(h, { tool: toolOf(canvas.tool), groups: boardTools, onPick: (tool) => Message.PickedTool({ tool }) })),
 		),
 })
 

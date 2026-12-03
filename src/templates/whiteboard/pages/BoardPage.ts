@@ -8,7 +8,7 @@ import { answerCanvas, CanvasState, canvasState, changeCanvas } from "../../../c
 import { canRedo, canUndo } from "../../../canvas/History.ts"
 import { indexScene, isConnector, Shape } from "../../../canvas/Scene.ts"
 import { defaultDrawStyle, styleChanges, StylePanel, type StylePick, withStyle } from "../../../canvas/StylePanel.ts"
-import { boardTools, ToolPalette } from "../../../canvas/ToolPalette.ts"
+import { boardTools, Toolbar } from "../../../canvas/Toolbar.ts"
 import { CanvasTool, CanvasViewport, CanvasViewportEvents, DrawStyle } from "../../../canvas/Viewport.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { Comments, CommentsEvents } from "../../../kit/Comments.ts"
@@ -335,7 +335,7 @@ export const BoardPageNoDeps = Html.component({
 						},
 						onEmit: (event) => BoardPageMessage.RequestedCanvas({ event }),
 					}),
-					h.div.attrs(sx(styles.dock)).children(ToolPalette(h, {
+					h.div.attrs(sx(styles.dock)).children(Toolbar(h, {
 						tool,
 						groups: m.phone ? boardTools.filter((g) => g.id === "pointer" || g.id === "laser").concat([{ id: "comment", tools: [{ tool: "comment", label: "Comment", shortcut: "c" }] }]) : [...boardTools, { id: "comment", tools: [{ tool: "comment", label: "Comment", shortcut: "c" }] }],
 						shown: m.shown as Readonly<Record<string, CanvasTool>>,

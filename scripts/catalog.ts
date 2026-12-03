@@ -1,8 +1,13 @@
 // Every registry item, grouped as the docs list them. The key is the install name (`npx shadcn add
-// checkfu/uicontext/<slug>`) and never changes; the title is the public name people search for, and
+// checkfu/uicontext/<slug>`) and rarely changes (a moved name stays in `renamed`, so old installs keep working); the title is the public name people search for, and
 // the description says in one plain sentence what the item is for.
 
 type CatalogEntry = readonly [title: string, description: string, ...sources: string[]]
+
+/** Install names that moved: the old name keeps installing the same files. */
+export const renamed: Readonly<Record<string, string>> = {
+	"tool-palette": "toolbar",
+}
 
 export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEntry>>>> = {
 	App: {
@@ -217,7 +222,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	Canvas: {
 		"canvas-viewport": ["Canvas", "An infinite canvas: pan and zoom, shapes, selection with resize and rotate handles, smart guides, drawing tools, cursors and comment pins.", "src/canvas/Viewport.ts", "src/canvas/Editor.ts"],
 		"canvas-model": ["Canvas Model", "The scene, camera, snapping and undo behind every canvas, as pure functions you test and run on a server.", "src/canvas/Scene.ts", "src/canvas/Camera.ts", "src/canvas/Snap.ts", "src/canvas/History.ts", "src/canvas/Editor.ts"],
-		"tool-palette": ["Tool Palette", "The floating toolbar of a canvas, with tool flyouts and a design, prototype and inspect switch.", "src/canvas/ToolPalette.ts"],
+		toolbar: ["Toolbar", "The floating toolbar of a canvas, with tool flyouts and a design, prototype and inspect switch.", "src/canvas/Toolbar.ts", "src/canvas/ToolPalette.ts"],
 		"layer-tree": ["Layer Tree", "A canvas's layers by stacking order: type icons, hide and lock, rename, and drag to reorder or nest.", "src/canvas/LayerTree.ts"],
 		"number-scrubber": ["Number Scrubber", "A number field you drag by its label, step with the arrow keys, or type maths into, with a Mixed state.", "src/canvas/NumberScrubber.ts"],
 		"color-picker": ["Color Picker", "Pick a color from a square and sliders, as hex, RGB or HSL, with the eyedropper, swatches and tokens.", "src/canvas/ColorPicker.ts"],
