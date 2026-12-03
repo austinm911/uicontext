@@ -9,7 +9,6 @@ import { sx } from "../../Sx.ts"
 import { color, font, radius, space } from "../../tokens.stylex.ts"
 import { emailProblem, errorOf, isPending, outcomeOf, requiredProblem } from "../saas/form.ts"
 import { Icon, isIconName } from "../saas/Icons.ts"
-import { at } from "./marketing.stylex.ts"
 import { Section, SectionHeader } from "./Section.ts"
 
 // "Talk to us": a short form beside the other ways to reach the team and how soon they answer.
@@ -80,8 +79,8 @@ export const contactProblems = (model: Pick<ContactFormModel, "name" | "email" |
 const styles = stylex.create({
 	layout: {
 		display: "grid",
-		gap: { default: 40, [at.lg]: 64 },
-		gridTemplateColumns: { default: "minmax(0, 1fr)", [at.lg]: "minmax(0, 5fr) minmax(0, 7fr)" },
+		gap: { default: 40, "@container (min-width: 1024px)": 64 },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 1024px)": "minmax(0, 5fr) minmax(0, 7fr)" },
 		alignItems: "start",
 	},
 	side: { display: "grid", gap: 32, alignContent: "start" },
@@ -105,19 +104,19 @@ const styles = stylex.create({
 	card: {
 		display: "grid",
 		gap: space.xl,
-		padding: { default: space.xxl, [at.md]: 32 },
+		padding: { default: space.xxl, "@container (min-width: 768px)": 32 },
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: radius.xl,
 		backgroundColor: color.panel,
 	},
-	pair: { display: "grid", gap: space.xl, gridTemplateColumns: { default: "minmax(0, 1fr)", [at.md]: "repeat(2, minmax(0, 1fr))" } },
+	pair: { display: "grid", gap: space.xl, gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 768px)": "repeat(2, minmax(0, 1fr))" } },
 	textarea: { minBlockSize: 140, resize: "vertical" },
 	big: { blockSize: 40, fontSize: { default: 16, "@media (pointer: fine)": font.base } },
 	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.lg },
 	fine: { margin: 0, fontSize: font.sm, color: color.muted, maxInlineSize: "36ch" },
-	submit: { flexGrow: { default: 1, [at.md]: 0 } },
+	submit: { flexGrow: { default: 1, "@container (min-width: 768px)": 0 } },
 	alert: { margin: 0, display: "flex", gap: space.sm, padding: space.lg, borderRadius: radius.md, fontSize: font.sm, color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})` },
 	done: { display: "grid", gap: space.lg, justifyItems: "start", textAlign: "start" },
 	doneIcon: { display: "grid", placeItems: "center", inlineSize: 40, blockSize: 40, borderRadius: radius.full, backgroundColor: `color-mix(in srgb, ${color.success} 14%, ${color.panel})`, color: color.success },
@@ -145,8 +144,10 @@ export const ContactForm = Html.component({
 		SubmittedForm: ($) => {
 			if (isPending(outcomeOf($.props.outcome, `contact:${$.model.attempt}`))) return $.model
 			const problems = contactProblems($.model)
-			const first = problems.name !== undefined ? Name : problems.email !== undefined ? Email : problems.message !== undefined ? Message : null
-			if (first !== null) return $.evolve({ tried: true }).run(HtmlCommand.focus(first, silent))
+			// focus the first field to fix, in the form's order
+			if (problems.name !== undefined) return $.evolve({ tried: true }).run(HtmlCommand.focus(Name, silent))
+			if (problems.email !== undefined) return $.evolve({ tried: true }).run(HtmlCommand.focus(Email, silent))
+			if (problems.message !== undefined) return $.evolve({ tried: true }).run(HtmlCommand.focus(Message, silent))
 			const attempt = $.model.attempt + 1
 			const m = $.model
 			return $.evolve({ tried: true, attempt })

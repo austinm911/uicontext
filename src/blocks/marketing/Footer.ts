@@ -3,7 +3,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { color, font, radius, space } from "../../tokens.stylex.ts"
-import { at, rhythm } from "./marketing.stylex.ts"
+import { rhythm } from "./marketing.stylex.ts"
 import { type Action, BrandLink, type SiteBrand } from "./Section.ts"
 
 // The page's foot. `FooterSimple` is one row: the mark, a few links and the small print, wrapping
@@ -49,12 +49,12 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	columnLink: { paddingInline: 0, marginInline: 0 },
-	fine: { margin: 0, fontSize: font.sm, color: color.muted, marginInlineStart: { default: 0, [at.md]: "auto" } },
+	fine: { margin: 0, fontSize: font.sm, color: color.muted, marginInlineStart: { default: 0, "@container (min-width: 768px)": "auto" } },
 	large: {
 		display: "grid",
-		gap: { default: 40, [at.lg]: 48 },
-		gridTemplateColumns: { default: "minmax(0, 1fr)", [at.lg]: "minmax(0, 4fr) minmax(0, 8fr)" },
-		paddingBlock: { default: 48, [at.md]: 64 },
+		gap: { default: 40, "@container (min-width: 1024px)": 48 },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 1024px)": "minmax(0, 4fr) minmax(0, 8fr)" },
+		paddingBlock: { default: 48, "@container (min-width: 768px)": 64 },
 	},
 	about: { display: "grid", gap: space.lg, alignContent: "start", justifyItems: "start", maxInlineSize: "24rem" },
 	blurb: { margin: 0, fontSize: font.base, lineHeight: 1.6, color: color.muted },
@@ -62,7 +62,7 @@ const styles = stylex.create({
 		display: "grid",
 		columnGap: space.xxl,
 		rowGap: 32,
-		gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", [at.md]: "repeat(4, minmax(0, 1fr))" },
+		gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (min-width: 768px)": "repeat(4, minmax(0, 1fr))" },
 	},
 	column: { display: "grid", gap: space.sm, alignContent: "start", minInlineSize: 0 },
 	columnTitle: { margin: 0, marginBlockEnd: space.xs, fontSize: font.sm, fontWeight: 600 },
@@ -78,7 +78,7 @@ const styles = stylex.create({
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.line,
 	},
-	legal: { marginInlineStart: { default: `calc(-1 * ${space.sm})`, [at.md]: "auto" } },
+	legal: { marginInlineStart: { default: `calc(-1 * ${space.sm})`, "@container (min-width: 768px)": "auto" } },
 	fineStart: { marginInlineStart: 0 },
 	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })

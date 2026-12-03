@@ -2,14 +2,8 @@ import * as stylex from "@stylexjs/stylex"
 
 // The marketing sections' own scale, on top of the app tokens: display type that grows with the
 // section's width (`cqi` resolves against the section, each of which is a container), the space
-// between and inside sections, and the widths their layouts change at.
-
-/** Container widths the sections change layout at. Every section root is an inline-size container. */
-export const at = stylex.defineConsts({
-	sm: "@container (min-width: 560px)",
-	md: "@container (min-width: 768px)",
-	lg: "@container (min-width: 1024px)",
-})
+// between and inside sections. Layouts change at 560, 768 and 1024px of a section's own width,
+// written out in each container query.
 
 export const type = stylex.defineVars({
 	/** a hero's headline */

@@ -15877,6 +15877,2379 @@
       ]
     },
     {
+      "name": "nav-bar",
+      "type": "registry:block",
+      "title": "Header",
+      "description": "The mark, the main links with the current page marked, Sign in and the main action, folding into a menu on a phone.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Nav.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Nav.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "nav-mega-menu",
+      "type": "registry:block",
+      "title": "Header with panels",
+      "description": "Links that open panels of links with a line about each and a card at the end, by hover, click or arrow keys.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Nav.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Nav.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "nav-mobile",
+      "type": "registry:block",
+      "title": "Phone menu",
+      "description": "The header on a phone: a Menu button opening a sheet with every link, grouped, and the actions in thumb reach.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Nav.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Nav.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "hero-centered",
+      "type": "registry:block",
+      "title": "Hero, centered",
+      "description": "The headline, a line on who it’s for, two actions and the product underneath, scaled from the real screen.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Hero.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Hero.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Proof.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Proof.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "hero-split",
+      "type": "registry:block",
+      "title": "Hero with screenshot",
+      "description": "The words beside the product from 1024px, the product under them below, running past the column on wide screens.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Hero.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Hero.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Proof.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Proof.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "hero-email",
+      "type": "registry:block",
+      "title": "Hero with email",
+      "description": "An email field in place of the buttons, checked as you fix it, with what happens next once it’s sent.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Hero.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Hero.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Proof.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Proof.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "hero-logos",
+      "type": "registry:block",
+      "title": "Hero with logos",
+      "description": "The headline and actions over a row of customers’ logos, sized so nothing moves as they load.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Hero.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Hero.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Proof.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Proof.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "feature-grid",
+      "type": "registry:block",
+      "title": "Feature grid",
+      "description": "Six short claims with an icon each, three to a row on a wide screen, one on a phone.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Features.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Features.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "feature-rows",
+      "type": "registry:block",
+      "title": "Features beside screens",
+      "description": "One feature a row, its words and checks beside a real screen, the sides alternating on a wide screen.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Features.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Features.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "feature-bento",
+      "type": "registry:block",
+      "title": "Feature cards",
+      "description": "Cards of different sizes, the large ones holding a screen cropped at the card’s edge.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Features.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Features.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "feature-tabs",
+      "type": "registry:block",
+      "title": "Feature tour",
+      "description": "A row of tabs over one screen at a time, by click or arrow keys, with the feature’s words beside it.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Features.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Features.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "logo-cloud",
+      "type": "registry:block",
+      "title": "Logo cloud",
+      "description": "Customers’ logos in a ruled grid, two to a row on a phone and six on a wide screen.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Proof.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Proof.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "testimonial-grid",
+      "type": "registry:block",
+      "title": "Testimonials",
+      "description": "Customers’ words in cards that pack into one, two or three columns, with name, role and company.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Proof.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Proof.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "testimonial-quote",
+      "type": "registry:block",
+      "title": "Quote",
+      "description": "One customer’s words, large, with who said it.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Proof.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Proof.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "stats",
+      "type": "registry:block",
+      "title": "Stats",
+      "description": "Four numbers that back the claims, each with what it counts and where it comes from.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Proof.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Proof.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "pricing-section",
+      "type": "registry:block",
+      "title": "Pricing section",
+      "description": "The pricing block as one section of a page: plans side by side, monthly or yearly, the usual pick marked.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Badge.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/blocks/saas/Pricing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Pricing.ts"
+        },
+        {
+          "path": "src/blocks/saas/form.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "faq",
+      "type": "registry:block",
+      "title": "Questions",
+      "description": "The questions people ask before they buy, beside the header on a wide screen, with a way to ask more.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Accordion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Accordion.ts"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Sections.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Sections.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "cta-banner",
+      "type": "registry:block",
+      "title": "Call to action",
+      "description": "The page’s last push: a headline, a line and two actions, in ink or on the panel.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Accordion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Accordion.ts"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Sections.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Sections.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "newsletter",
+      "type": "registry:block",
+      "title": "Newsletter",
+      "description": "What arrives and how often, beside an email field that says when it worked.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Accordion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Accordion.ts"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Sections.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Sections.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "comparison-table",
+      "type": "registry:block",
+      "title": "Comparison",
+      "description": "Your product against the other ways to do the job, your column tinted, scrolling sideways on a phone.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Accordion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Accordion.ts"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Sections.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Sections.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "integrations",
+      "type": "registry:block",
+      "title": "Integrations",
+      "description": "What it connects to, each card a link to its setup, and a card to ask for one.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Accordion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Accordion.ts"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Sections.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Sections.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "changelog",
+      "type": "registry:block",
+      "title": "Changelog",
+      "description": "What shipped, newest first: the day and version beside a headline, a screen, and each change by kind.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Content.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Content.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "blog-index",
+      "type": "registry:block",
+      "title": "Blog index",
+      "description": "The newest post across the top, the rest in a grid, each card one link with author, date and reading time.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Content.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Content.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "blog-post",
+      "type": "registry:block",
+      "title": "Blog post",
+      "description": "An article at reading width with its sections listed beside it, marking the one you’re reading.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Article.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Article.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Content.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Content.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "team-grid",
+      "type": "registry:block",
+      "title": "Team",
+      "description": "The people, two to a row on a phone and four on a wide screen, with a link to open roles.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Accordion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Accordion.ts"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Sections.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Sections.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "contact-form",
+      "type": "registry:block",
+      "title": "Contact form",
+      "description": "A short form beside the other ways to reach you, checked on send, with a thank-you that says when to expect a reply.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Contact.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Contact.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/blocks/saas/form.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "footer-simple",
+      "type": "registry:block",
+      "title": "Footer",
+      "description": "One row: the mark, a few links and the small print, wrapping on a phone.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Footer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Footer.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "footer-large",
+      "type": "registry:block",
+      "title": "Footer with columns",
+      "description": "A line on the product, a newsletter field, four columns of links and the legal links.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Footer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Footer.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "landing-page",
+      "type": "registry:block",
+      "title": "Landing page",
+      "description": "A whole page from the sections: header, hero, a tour of the real screens, features, numbers, customers, pricing, questions and footer.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Accordion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Accordion.ts"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Features.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Features.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Footer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Footer.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Hero.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Hero.ts"
+        },
+        {
+          "path": "src/blocks/marketing/LandingPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/LandingPage.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Nav.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Nav.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Proof.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Proof.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Sections.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Sections.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "ai-chat",
       "type": "registry:block",
       "title": "AI chat",

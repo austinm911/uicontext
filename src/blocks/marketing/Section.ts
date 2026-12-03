@@ -6,7 +6,7 @@ import { buttonStyle } from "../../Button.ts"
 import { type Style, sx } from "../../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
 import { Icon } from "../saas/Icons.ts"
-import { at, rhythm, type } from "./marketing.stylex.ts"
+import { rhythm, type } from "./marketing.stylex.ts"
 
 // What the marketing sections share: the section frame (a container, so every section lays itself
 // out by its own width), a header with an optional eyebrow, links drawn as buttons, the product's
@@ -76,7 +76,7 @@ export const sectionStyles = stylex.create({
 		paddingInline: 20,
 		fontSize: 15,
 		textDecoration: "none",
-		flexGrow: { default: 1, [at.sm]: 0 },
+		flexGrow: { default: 1, "@container (min-width: 560px)": 0 },
 	},
 	list: { margin: 0, padding: 0, listStyle: "none" },
 	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
@@ -140,7 +140,7 @@ const shotStyles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
-		borderRadius: { default: radius.lg, [at.md]: radius.xl },
+		borderRadius: { default: radius.lg, "@container (min-width: 768px)": radius.xl },
 		backgroundColor: color.app,
 		boxShadow: shadow.lg,
 		// the screen's own type, whatever the section sets
@@ -167,7 +167,7 @@ export type ShotSize = "desktop" | "laptop" | "tablet"
 const screenSize = { desktop: shotStyles.screenDesktop, laptop: shotStyles.screenLaptop, tablet: shotStyles.screenTablet }
 const clipSize = { desktop: shotStyles.clipDesktop, laptop: shotStyles.clipLaptop, tablet: shotStyles.clipTablet }
 
-export interface ProductShotOptions<M, C extends View.Children<M>> {
+export interface ProductShotOptions<M, C extends View.Input<M>> {
 	/** What the picture shows, read in place of the screen: "The issue list, with a filter applied". */
 	readonly label: string
 	/**
@@ -188,7 +188,7 @@ export interface ProductShotOptions<M, C extends View.Children<M>> {
  * hero or a feature shows the real thing at any width. The screen can't be focused or clicked, and
  * is read as one picture by its label.
  */
-export const ProductShot = <M, C extends View.Children<M>>(h: Html.H<M>, options: ProductShotOptions<M, C>) => {
+export const ProductShot = <M, C extends View.Input<M>>(h: Html.H<M>, options: ProductShotOptions<M, C>) => {
 	const size = options.size ?? "desktop"
 	return h.div.attrs({ role: "img", "aria-label": options.label, ...sx(shotStyles.frame, options.bare === true && shotStyles.bare, options.style) }).children(
 		h.div.attrs(sx(shotStyles.clip, clipSize[size])).children(
@@ -197,7 +197,7 @@ export const ProductShot = <M, C extends View.Children<M>>(h: Html.H<M>, options
 	)
 }
 
-export interface SectionOptions<M, C extends View.Children<M>> {
+export interface SectionOptions<M, C extends View.Input<M>> {
 	/** The id of the heading that names the section. */
 	readonly labelledBy?: string
 	/** The section's name, when it has no heading of its own. */
@@ -213,7 +213,7 @@ export interface SectionOptions<M, C extends View.Children<M>> {
 }
 
 /** A page section: a container with the page's gutters and the space above and below. */
-export const Section = <M, C extends View.Children<M>>(h: Html.H<M>, options: SectionOptions<M, C>) =>
+export const Section = <M, C extends View.Input<M>>(h: Html.H<M>, options: SectionOptions<M, C>) =>
 	h.section
 		.attrs({
 			id: options.id,

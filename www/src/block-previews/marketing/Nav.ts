@@ -1,3 +1,4 @@
+import type { View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
@@ -20,7 +21,7 @@ const styles = stylex.create({
 	below: { blockSize: 356, backgroundColor: color.app },
 })
 
-const Page = (name: string, phone: boolean, make: (h: Html.H<never>) => ReturnType<typeof SiteNav>) =>
+const Page = (name: string, phone: boolean, make: (h: Html.H<never>) => View.Content<never>) =>
 	Html.component({ name, model: Schema.Struct({}), message: Schema.Never }).make({
 		init: () => ({}),
 		update: ({ model }) => model,

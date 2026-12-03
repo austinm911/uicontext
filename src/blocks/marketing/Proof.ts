@@ -4,7 +4,6 @@ import { Schema } from "effect"
 import { Avatar } from "../../Avatar.ts"
 import { type Style, sx } from "../../Sx.ts"
 import { color, font, radius, space } from "../../tokens.stylex.ts"
-import { at } from "./marketing.stylex.ts"
 import { Section, SectionHeader } from "./Section.ts"
 
 // What others say and how much: customers' logos, their words, and the numbers that back them.
@@ -44,7 +43,7 @@ const styles = stylex.create({
 		flexWrap: "wrap",
 		alignItems: "center",
 		justifyContent: "center",
-		columnGap: { default: space.xxl, [at.md]: 48 },
+		columnGap: { default: space.xxl, "@container (min-width: 768px)": 48 },
 		rowGap: space.xl,
 		margin: 0,
 		padding: 0,
@@ -60,7 +59,7 @@ const styles = stylex.create({
 	mark: { flexShrink: 0, fill: "currentColor" },
 	logoGrid: {
 		display: "grid",
-		gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", [at.sm]: "repeat(3, minmax(0, 1fr))", [at.lg]: "repeat(6, minmax(0, 1fr))" },
+		gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (min-width: 560px)": "repeat(3, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(6, minmax(0, 1fr))" },
 		gap: 1,
 		margin: 0,
 		padding: 0,
@@ -72,9 +71,9 @@ const styles = stylex.create({
 		borderRadius: radius.xl,
 		backgroundColor: color.line,
 	},
-	logoCell: { display: "grid", placeItems: "center", blockSize: { default: 88, [at.md]: 112 }, backgroundColor: color.panel, paddingInline: space.lg },
+	logoCell: { display: "grid", placeItems: "center", blockSize: { default: 88, "@container (min-width: 768px)": 112 }, backgroundColor: color.panel, paddingInline: space.lg },
 	// quotes flow in columns, so short and long ones pack without gaps
-	quotes: { columnCount: { default: 1, [at.md]: 2, [at.lg]: 3 }, columnGap: space.xl, margin: 0, padding: 0, listStyle: "none" },
+	quotes: { columnCount: { default: 1, "@container (min-width: 768px)": 2, "@container (min-width: 1024px)": 3 }, columnGap: space.xl, margin: 0, padding: 0, listStyle: "none" },
 	quoteItem: { breakInside: "avoid", marginBlockEnd: space.xl },
 	quoteCard: {
 		display: "grid",
@@ -105,9 +104,9 @@ const styles = stylex.create({
 	bigPersonText: { justifyItems: "center" },
 	stats: {
 		display: "grid",
-		gridTemplateColumns: { default: "minmax(0, 1fr)", [at.sm]: "repeat(2, minmax(0, 1fr))", [at.lg]: "repeat(4, minmax(0, 1fr))" },
-		columnGap: { default: space.xl, [at.md]: space.xxl },
-		rowGap: { default: space.xxl, [at.md]: 40 },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 560px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(4, minmax(0, 1fr))" },
+		columnGap: { default: space.xl, "@container (min-width: 768px)": space.xxl },
+		rowGap: { default: space.xxl, "@container (min-width: 768px)": 40 },
 		margin: 0,
 	},
 	stat: {

@@ -3,7 +3,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { color, font, space } from "../../tokens.stylex.ts"
-import { at, rhythm } from "./marketing.stylex.ts"
+import { rhythm } from "./marketing.stylex.ts"
 import { type Logo, LogoRow } from "./Proof.ts"
 import { type Action, Actions, sectionStyles } from "./Section.ts"
 
@@ -39,14 +39,14 @@ const styles = stylex.create({
 	split: {
 		display: "grid",
 		alignItems: "center",
-		gap: { default: 40, [at.lg]: 56 },
-		gridTemplateColumns: { default: "minmax(0, 1fr)", [at.lg]: "minmax(0, 5fr) minmax(0, 7fr)" },
+		gap: { default: 40, "@container (min-width: 1024px)": 56 },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 1024px)": "minmax(0, 5fr) minmax(0, 7fr)" },
 	},
 	copy: { display: "grid", gap: space.xxl, justifyItems: "start" },
 	// beside the product the headline has half the room, so it steps down
 	splitTitle: { fontSize: "clamp(2.125rem, 1.5rem + 2.6cqi, 3.5rem)" },
 	copyCenter: { justifyItems: "center", textAlign: "center", marginInline: "auto", maxInlineSize: "52rem" },
-	words: { display: "grid", gap: { default: space.xl, [at.md]: 20 }, justifyItems: "inherit" },
+	words: { display: "grid", gap: { default: space.xl, "@container (min-width: 768px)": 20 }, justifyItems: "inherit" },
 	eyebrow: {
 		margin: 0,
 		display: "inline-flex",
@@ -64,10 +64,10 @@ const styles = stylex.create({
 	note: { margin: 0, fontSize: font.sm, color: color.muted },
 	// the product sits on the page's tint from its middle down, so it reads as set on a stage
 	stage: { position: "relative" },
-	stageCenter: { marginBlockStart: { default: 8, [at.md]: 16 } },
+	stageCenter: { marginBlockStart: { default: 8, "@container (min-width: 768px)": 16 } },
 	// in a split hero the shot runs past the column on wide screens, as if the app goes on
-	bleed: { marginInlineEnd: { default: 0, [at.lg]: -96 } },
-	logos: { marginBlockStart: { default: 8, [at.md]: 24 } },
+	bleed: { marginInlineEnd: { default: 0, "@container (min-width: 1024px)": -96 } },
+	logos: { marginBlockStart: { default: 8, "@container (min-width: 768px)": 24 } },
 })
 
 export const Hero = <M>(h: Html.H<M>, options: HeroOptions<M>) => {

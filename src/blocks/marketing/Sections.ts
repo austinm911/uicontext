@@ -6,7 +6,6 @@ import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
 import { color, font, motion, radius, space } from "../../tokens.stylex.ts"
 import { Icon, isIconName } from "../saas/Icons.ts"
-import { at } from "./marketing.stylex.ts"
 import { type Action, ActionLink, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
 // The sections between the features and the footer:
@@ -43,20 +42,20 @@ const headerOf = <M>(h: Html.H<M>, id: string, options: Header, center = false, 
 const styles = stylex.create({
 	faq: {
 		display: "grid",
-		gap: { default: space.xxl, [at.lg]: 64 },
-		gridTemplateColumns: { default: "minmax(0, 1fr)", [at.lg]: "minmax(0, 4fr) minmax(0, 7fr)" },
+		gap: { default: space.xxl, "@container (min-width: 1024px)": 64 },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 1024px)": "minmax(0, 4fr) minmax(0, 7fr)" },
 		alignItems: "start",
 	},
-	faqHeader: { position: { default: "static", [at.lg]: "sticky" }, insetBlockStart: space.xxl },
+	faqHeader: { position: { default: "static", "@container (min-width: 1024px)": "sticky" }, insetBlockStart: space.xxl },
 	faqAnswer: { margin: 0, maxInlineSize: "65ch", fontSize: font.base, lineHeight: 1.65, color: color.muted, textWrap: "pretty" },
 	faqItems: { fontSize: font.lg },
 	cta: {
 		display: "grid",
 		gap: space.xxl,
 		alignItems: "center",
-		gridTemplateColumns: { default: "minmax(0, 1fr)", [at.lg]: "minmax(0, 1fr) auto" },
-		padding: { default: space.xxl, [at.sm]: 40, [at.lg]: 56 },
-		borderRadius: { default: radius.xl, [at.md]: 24 },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 1024px)": "minmax(0, 1fr) auto" },
+		padding: { default: space.xxl, "@container (min-width: 560px)": 40, "@container (min-width: 1024px)": 56 },
+		borderRadius: { default: radius.xl, "@container (min-width: 768px)": 24 },
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
@@ -84,7 +83,7 @@ const styles = stylex.create({
 		display: "grid",
 		gap: space.xxl,
 		alignItems: "center",
-		gridTemplateColumns: { default: "minmax(0, 1fr)", [at.lg]: "minmax(0, 1fr) minmax(0, 1fr)" },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 1024px)": "minmax(0, 1fr) minmax(0, 1fr)" },
 	},
 	tableWrap: {
 		overflowX: "auto",
@@ -116,8 +115,8 @@ const styles = stylex.create({
 		fontWeight: 450,
 		paddingBlock: space.lg,
 		paddingInline: space.xl,
-		minInlineSize: { default: 128, [at.md]: 200 },
-		maxInlineSize: { default: 160, [at.md]: "none" },
+		minInlineSize: { default: 128, "@container (min-width: 768px)": 200 },
+		maxInlineSize: { default: 160, "@container (min-width: 768px)": "none" },
 		borderBlockStartWidth: 1,
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.line,
@@ -132,7 +131,6 @@ const styles = stylex.create({
 		borderBlockStartColor: color.line,
 	},
 	ours: { backgroundColor: `color-mix(in srgb, ${color.fg} 4%, ${color.panel})`, color: color.fg },
-	oursHead: { color: color.fg },
 	yes: { display: "inline-flex", color: color.success },
 	no: { color: color.faint },
 	group: {
@@ -151,7 +149,7 @@ const styles = stylex.create({
 	cards: {
 		display: "grid",
 		gap: space.lg,
-		gridTemplateColumns: { default: "minmax(0, 1fr)", [at.sm]: "repeat(2, minmax(0, 1fr))", [at.lg]: "repeat(4, minmax(0, 1fr))" },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 560px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(4, minmax(0, 1fr))" },
 	},
 	card: {
 		position: "relative",
@@ -195,8 +193,8 @@ const styles = stylex.create({
 	people: {
 		display: "grid",
 		columnGap: space.xl,
-		rowGap: { default: space.xxl, [at.md]: 40 },
-		gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", [at.md]: "repeat(3, minmax(0, 1fr))", [at.lg]: "repeat(4, minmax(0, 1fr))" },
+		rowGap: { default: space.xxl, "@container (min-width: 768px)": 40 },
+		gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (min-width: 768px)": "repeat(3, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(4, minmax(0, 1fr))" },
 	},
 	person: { display: "grid", gap: space.xs, justifyItems: "start", alignContent: "start", minInlineSize: 0 },
 	personAvatar: { marginBlockEnd: space.md },

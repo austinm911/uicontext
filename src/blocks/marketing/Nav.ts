@@ -9,7 +9,7 @@ import { Sheet } from "../../Sheet.ts"
 import { sx } from "../../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
 import { Icon, isIconName } from "../saas/Icons.ts"
-import { at, rhythm } from "./marketing.stylex.ts"
+import { rhythm } from "./marketing.stylex.ts"
 import { Action, BrandLink, SiteBrand, sectionStyles } from "./Section.ts"
 
 // The site's header: the product's mark, its main links, and Sign in beside the main action. A
@@ -100,10 +100,10 @@ const styles = stylex.create({
 		marginInline: "auto",
 		paddingInline: rhythm.gutter,
 	},
-	brand: { marginInlineEnd: { default: "auto", [at.md]: space.lg } },
+	brand: { marginInlineEnd: { default: "auto", "@container (min-width: 768px)": space.lg } },
 	// the bar's links and actions show from 768px; below, the Menu button stands for them
-	wide: { display: { default: "none", [at.md]: "flex" } },
-	narrow: { display: { default: "inline-flex", [at.md]: "none" } },
+	wide: { display: { default: "none", "@container (min-width: 768px)": "flex" } },
+	narrow: { display: { default: "inline-flex", "@container (min-width: 768px)": "none" } },
 	compactHide: { display: "none" },
 	compactShow: { display: "inline-flex" },
 	compactBrand: { marginInlineEnd: "auto" },
@@ -142,8 +142,8 @@ const styles = stylex.create({
 	actions: { alignItems: "center", gap: space.md, flexShrink: 0 },
 	signIn: { textDecoration: "none" },
 	// the main action stays on the bar from 560px, beside the Menu button
-	primaryNarrow: { textDecoration: "none", display: { default: "none", [at.sm]: "inline-flex", [at.md]: "none" } },
-	primaryCompact: { textDecoration: "none", display: { default: "none", [at.sm]: "inline-flex" } },
+	primaryNarrow: { textDecoration: "none", display: { default: "none", "@container (min-width: 560px)": "inline-flex", "@container (min-width: 768px)": "none" } },
+	primaryCompact: { textDecoration: "none", display: { default: "none", "@container (min-width: 560px)": "inline-flex" } },
 	menuButton: { flexShrink: 0 },
 	positioner: { zIndex: 20, outline: "none" },
 	panel: {
@@ -332,7 +332,7 @@ export const SiteNav = Html.component({
 							"aria-label": "Menu",
 							...sx(...buttonStyle({ emphasis: "ghost", iconOnly: true }), styles.menuButton, compact ? styles.compactShow : styles.narrow),
 						}).children(Icon(h, "menu", 20)),
-					children: h.div.attrs(sx(styles.sheetGroups)).children(
+					children: [h.div.attrs(sx(styles.sheetGroups)).children(
 						links.length > 0 && h.nav.attrs({ "aria-label": "Main", ...sx(styles.sheetGroup) }).children(
 							h.ul.attrs(sx(styles.sheetLinks)).children(links.map((link) => h.li.key(link.href).children(SheetLink(h, link, props.current)))),
 						),
@@ -342,11 +342,11 @@ export const SiteNav = Html.component({
 								h.ul.attrs(sx(styles.sheetLinks)).children(group.links.map((link) => h.li.key(link.href).children(SheetLink(h, link, props.current)))),
 							),
 						),
-					),
-					footer: h.div.attrs(sx(styles.sheetFooter)).children(
+					)],
+					footer: [h.div.attrs(sx(styles.sheetFooter)).children(
 						props.primary !== undefined && h.a.attrs({ href: props.primary.href, ...sx(...buttonStyle({ tone: "primary", size: "lg" }), styles.sheetAction) }).on("click", SiteNavMessage.ClosedSheet()).children(props.primary.label),
 						props.signIn !== undefined && h.a.attrs({ href: props.signIn.href, ...sx(...buttonStyle({ size: "lg" }), styles.sheetAction) }).on("click", SiteNavMessage.ClosedSheet()).children(props.signIn.label),
-					),
+					)],
 				}),
 			),
 		)

@@ -4,7 +4,6 @@ import * as stylex from "@stylexjs/stylex"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
 import { color, font, motion, radius, space } from "../../tokens.stylex.ts"
-import { at } from "./marketing.stylex.ts"
 import { type Action, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
 // The pages that change every week: the changelog and the blog's index. (The article itself is
@@ -56,20 +55,20 @@ const styles = stylex.create({
 	entries: { display: "grid", margin: 0, padding: 0, listStyle: "none" },
 	entry: {
 		display: "grid",
-		gap: { default: space.lg, [at.md]: 40 },
-		gridTemplateColumns: { default: "minmax(0, 1fr)", [at.md]: "11rem minmax(0, 1fr)" },
-		paddingBlock: { default: space.xxl, [at.md]: 40 },
+		gap: { default: space.lg, "@container (min-width: 768px)": 40 },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 768px)": "11rem minmax(0, 1fr)" },
+		paddingBlock: { default: space.xxl, "@container (min-width: 768px)": 40 },
 		borderBlockStartWidth: 1,
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.line,
 	},
 	when: {
 		display: "flex",
-		flexDirection: { default: "row", [at.md]: "column" },
-		alignItems: { default: "center", [at.md]: "flex-start" },
+		flexDirection: { default: "row", "@container (min-width: 768px)": "column" },
+		alignItems: { default: "center", "@container (min-width: 768px)": "flex-start" },
 		gap: space.md,
 		alignSelf: "start",
-		position: { default: "static", [at.md]: "sticky" },
+		position: { default: "static", "@container (min-width: 768px)": "sticky" },
 		insetBlockStart: space.xxl,
 		fontSize: font.sm,
 		color: color.muted,
@@ -108,8 +107,8 @@ const styles = stylex.create({
 	// the blog index: the newest post large, then the rest in a grid
 	posts: {
 		display: "grid",
-		gap: { default: space.xl, [at.md]: space.xxl },
-		gridTemplateColumns: { default: "minmax(0, 1fr)", [at.md]: "repeat(2, minmax(0, 1fr))", [at.lg]: "repeat(3, minmax(0, 1fr))" },
+		gap: { default: space.xl, "@container (min-width: 768px)": space.xxl },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 768px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(3, minmax(0, 1fr))" },
 	},
 	post: {
 		position: "relative",
@@ -129,8 +128,8 @@ const styles = stylex.create({
 		outlineOffset: 2,
 	},
 	lead: {
-		gridColumn: { default: "auto", [at.md]: "1 / -1" },
-		padding: { default: space.xxl, [at.lg]: 40 },
+		gridColumn: { default: "auto", "@container (min-width: 768px)": "1 / -1" },
+		padding: { default: space.xxl, "@container (min-width: 1024px)": 40 },
 		backgroundColor: { default: color.app, ":has(a:hover)": color.raised },
 	},
 	category: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.muted },

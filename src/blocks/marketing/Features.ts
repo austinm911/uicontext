@@ -5,7 +5,6 @@ import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { color, font, motion, radius, space } from "../../tokens.stylex.ts"
 import { Icon, isIconName } from "../saas/Icons.ts"
-import { at } from "./marketing.stylex.ts"
 import { type Action, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
 // What the product does, four ways:
@@ -56,9 +55,9 @@ interface Header {
 const styles = stylex.create({
 	grid: {
 		display: "grid",
-		gridTemplateColumns: { default: "minmax(0, 1fr)", [at.sm]: "repeat(2, minmax(0, 1fr))", [at.lg]: "repeat(3, minmax(0, 1fr))" },
-		columnGap: { default: space.xxl, [at.lg]: 40 },
-		rowGap: { default: space.xxl, [at.md]: 40 },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 560px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(3, minmax(0, 1fr))" },
+		columnGap: { default: space.xxl, "@container (min-width: 1024px)": 40 },
+		rowGap: { default: space.xxl, "@container (min-width: 768px)": 40 },
 	},
 	item: { display: "grid", gap: space.md, alignContent: "start", justifyItems: "start" },
 	icon: {
@@ -75,17 +74,17 @@ const styles = stylex.create({
 		color: color.fg,
 	},
 	text: { maxInlineSize: "40ch" },
-	rows: { display: "grid", gap: { default: 56, [at.lg]: 96 } },
+	rows: { display: "grid", gap: { default: 56, "@container (min-width: 1024px)": 96 } },
 	row: {
 		display: "grid",
 		alignItems: "center",
-		gap: { default: space.xxl, [at.lg]: 64 },
-		gridTemplateColumns: { default: "minmax(0, 1fr)", [at.lg]: "minmax(0, 5fr) minmax(0, 7fr)" },
+		gap: { default: space.xxl, "@container (min-width: 1024px)": 64 },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 1024px)": "minmax(0, 5fr) minmax(0, 7fr)" },
 	},
-	rowFlip: { gridTemplateColumns: { default: "minmax(0, 1fr)", [at.lg]: "minmax(0, 7fr) minmax(0, 5fr)" } },
+	rowFlip: { gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 1024px)": "minmax(0, 7fr) minmax(0, 5fr)" } },
 	rowCopy: { display: "grid", gap: space.lg, justifyItems: "start" },
 	// on a wide screen every other row puts its screen first; on a phone the words always lead
-	rowMediaFirst: { order: { default: 0, [at.lg]: -1 } },
+	rowMediaFirst: { order: { default: 0, "@container (min-width: 1024px)": -1 } },
 	eyebrow: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.muted },
 	rowTitle: { margin: 0, fontSize: "clamp(1.375rem, 1.1rem + 1.2cqi, 2rem)", lineHeight: 1.18, fontWeight: 650, letterSpacing: "-0.025em", textWrap: "balance" },
 	rowBody: { fontSize: font.lg, maxInlineSize: "44ch" },
@@ -95,7 +94,7 @@ const styles = stylex.create({
 	bento: {
 		display: "grid",
 		gap: space.xl,
-		gridTemplateColumns: { default: "minmax(0, 1fr)", [at.md]: "repeat(2, minmax(0, 1fr))", [at.lg]: "repeat(6, minmax(0, 1fr))" },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 768px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(6, minmax(0, 1fr))" },
 	},
 	cell: {
 		display: "grid",
@@ -103,7 +102,7 @@ const styles = stylex.create({
 		gap: space.xl,
 		minInlineSize: 0,
 		overflow: "hidden",
-		padding: { default: space.xxl, [at.lg]: 28 },
+		padding: { default: space.xxl, "@container (min-width: 1024px)": 28 },
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
@@ -115,18 +114,18 @@ const styles = stylex.create({
 	// the screen runs off the card's bottom and end edges, cropped as if the app goes on
 	cellMedia: {
 		alignSelf: "end",
-		marginInlineEnd: { default: `calc(-1 * ${space.xxl})`, [at.lg]: -28 },
-		marginBlockEnd: { default: `calc(-1 * ${space.xxl})`, [at.lg]: -28 },
+		marginInlineEnd: { default: `calc(-1 * ${space.xxl})`, "@container (min-width: 1024px)": -28 },
+		marginBlockEnd: { default: `calc(-1 * ${space.xxl})`, "@container (min-width: 1024px)": -28 },
 	},
-	span0: { gridColumn: { default: "auto", [at.md]: "span 2", [at.lg]: "span 4" }, gridRow: { default: "auto", [at.lg]: "span 2" } },
-	span12: { gridColumn: { default: "auto", [at.lg]: "span 2" } },
-	span34: { gridColumn: { default: "auto", [at.lg]: "span 3" } },
-	tabsRoot: { display: "grid", gap: { default: space.xxl, [at.md]: 40 } },
+	span0: { gridColumn: { default: "auto", "@container (min-width: 768px)": "span 2", "@container (min-width: 1024px)": "span 4" }, gridRow: { default: "auto", "@container (min-width: 1024px)": "span 2" } },
+	span12: { gridColumn: { default: "auto", "@container (min-width: 1024px)": "span 2" } },
+	span34: { gridColumn: { default: "auto", "@container (min-width: 1024px)": "span 3" } },
+	tabsRoot: { display: "grid", gap: { default: space.xxl, "@container (min-width: 768px)": 40 } },
 	tabList: {
 		position: "relative",
 		display: "flex",
 		gap: space.xs,
-		justifySelf: { default: "stretch", [at.md]: "center" },
+		justifySelf: { default: "stretch", "@container (min-width: 768px)": "center" },
 		maxInlineSize: "100%",
 		overflowX: "auto",
 		scrollbarWidth: "none",
@@ -142,7 +141,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,
-		flexGrow: { default: 1, [at.md]: 0 },
+		flexGrow: { default: 1, "@container (min-width: 768px)": 0 },
 		gap: space.sm,
 		blockSize: { default: 36, "@media (pointer: coarse)": 40 },
 		paddingInline: space.xl,
@@ -166,8 +165,8 @@ const styles = stylex.create({
 	panel: {
 		display: "grid",
 		alignItems: "center",
-		gap: { default: space.xxl, [at.lg]: 56 },
-		gridTemplateColumns: { default: "minmax(0, 1fr)", [at.lg]: "minmax(0, 4fr) minmax(0, 8fr)" },
+		gap: { default: space.xxl, "@container (min-width: 1024px)": 56 },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 1024px)": "minmax(0, 4fr) minmax(0, 8fr)" },
 		outline: "none",
 		// a new tab's screen fades in; with reduced motion it only fades
 		opacity: { default: 1, "@starting-style": 0 },
