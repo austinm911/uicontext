@@ -274,6 +274,8 @@ export const View = Schema.Struct({
 	sort: Schema.Array(Sort),
 	/** a field key to group by: a list's sections, a board's columns, a grid's group rows */
 	groupBy: Schema.NullOr(Schema.String),
+	/** a second field to group by inside each group: a list's nested sections */
+	subGroupBy: Schema.optional(Schema.NullOr(Schema.String)),
 	/** field keys this view doesn't show */
 	hidden: Schema.Array(Schema.String),
 	/** field keys in the order this view shows them; the fields' own order for any not listed */
@@ -307,6 +309,7 @@ export const defaultView = (layout: ViewLayout = "table", parts: ViewInput = {})
 		groupBy: parts.groupBy ?? null,
 		hidden: parts.hidden ?? [],
 	}
+	if (parts.subGroupBy !== undefined) view.subGroupBy = parts.subGroupBy
 	if (parts.order !== undefined) view.order = parts.order
 	if (parts.widths !== undefined) view.widths = parts.widths
 	if (parts.frozen !== undefined) view.frozen = parts.frozen
@@ -327,6 +330,7 @@ export const ViewInput = Schema.Struct({
 	filter: Schema.optional(Filter),
 	sort: Schema.optional(Schema.Array(Sort)),
 	groupBy: Schema.optional(Schema.NullOr(Schema.String)),
+	subGroupBy: Schema.optional(Schema.NullOr(Schema.String)),
 	hidden: Schema.optional(Schema.Array(Schema.String)),
 	order: Schema.optional(Schema.Array(Schema.String)),
 	widths: Schema.optional(Schema.Record(Schema.String, Schema.Number)),

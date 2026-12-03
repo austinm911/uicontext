@@ -1,101 +1,223 @@
 import type { Item } from "../../../domain/Record.ts"
-import { type Block, type Inline, makeBlock, mentionRef } from "../../../kit/Blocks.ts"
+import { type Block, fromMarkdown, type Inline, makeBlock, mentionRef } from "../../../kit/Blocks.ts"
 import type { CommentThread } from "../../../kit/Comments.ts"
 import type { EditorComment } from "../../../kit/Editor.ts"
-import { type Collection, me, type Page, people, type Sharing } from "../domain/Doc.ts"
 import type { SampleTime } from "../../shared/sample.ts"
+import { type Collection, me, nameOf, type Page, type PageAnalytics, type PageVersion, people, type Sharing, type Teamspace } from "../domain/Doc.ts"
 import { pageHref } from "../routes.ts"
+import { type SeedPage, seedPages } from "./seedPages.ts"
 
-// The sample workspace the in-memory service starts from: a product team's pages, a spec with a
-// database of launch tasks, comments on its text, sharing and a trash. Times are written as of
-// `sampleNow` and moved to when the service starts, so the demo reads fresh. Delete this file once
-// your backend serves real pages.
+// The sample workspace the in-memory service starts from: Oakline, an 80-person company, with five
+// teamspaces, a wiki and a handbook, two databases, a spec with comments, and a trash. The pages
+// are Markdown in `seedPages.ts`. Times are written as of `sampleNow` and moved to when the service
+// starts, so the demo reads fresh. Delete these files once your backend serves real pages.
 
 const text = (value: string, marks?: Inline["marks"]): Inline => (marks === undefined ? { text: value } : { text: value, marks })
-const person = (id: string, name: string): Inline => ({ text: name, mention: mentionRef("person", id, name) })
+const person = (id: string): Inline => ({ text: nameOf(id), mention: mentionRef("person", id, nameOf(id)) })
 const page = (id: string, title: string, icon: string): Inline => ({ text: title, mention: mentionRef("page", id, title, pageHref(id), icon) })
 const p = (id: string, ...content: ReadonlyArray<Inline>) => makeBlock(id, "paragraph", content)
 
 const specBlocks: ReadonlyArray<Block> = [
-	makeBlock("s1", "callout", [text("This spec covers the first release of shared docs. Comments are open until "), text("Friday", ["bold"]), text(".")], { color: "yellow" }),
+	makeBlock("s1", "callout", [text("This spec covers the first release of shared calendars. Comments are open until "), text("Friday", ["bold"]), text(".")], { color: "yellow" }),
 	makeBlock("s2", "heading1", [text("Problem")]),
-	p("s3", text("Teams write a spec in one place and track the work in another, so the two drift apart within a week. People stop trusting the spec, and decisions get made in threads nobody can find.")),
+	p("s3", text("Clinics keep one calendar per room and another per clinician, so the two drift apart within a week. Front desks stop trusting the schedule, and double bookings follow.")),
 	makeBlock("s4", "heading1", [text("Goals")]),
-	makeBlock("s5", "bulleted", [text("One page holds the "), text("why", ["italic"]), text(", the plan and the live task list.")]),
-	makeBlock("s6", "bulleted", [text("Comments sit on the sentence they're about, and resolve when the text changes.")]),
-	makeBlock("s7", "bulleted", [text("Everything works from the keyboard: "), text("/", ["code"]), text(" to insert, "), text("Esc", ["code"]), text(" to select blocks.")]),
+	makeBlock("s5", "bulleted", [text("One calendar shows the "), text("rooms", ["italic"]), text(", the people and the bookings together.")]),
+	makeBlock("s6", "bulleted", [text("A booking moves with its room, and conflicts resolve when the schedule changes.")]),
+	makeBlock("s7", "bulleted", [text("Everything works from the keyboard: "), text("N", ["code"]), text(" for a new booking, "), text("Esc", ["code"]), text(" to close.")]),
 	makeBlock("s9", "database", [], { embed: { kind: "database", id: "tasks", title: "Launch tasks" } }),
 	makeBlock("s10", "heading1", [text("Open questions")]),
-	makeBlock("s11", "todo", [text("Do private pages show up in search for admins? "), person("ana", "Ana Ruiz"), text(" to confirm.")], { checked: false }),
-	makeBlock("s12", "todo", [text("Pick the default cover set, see "), page("p-type", "Type scale", "🎨"), text(".")], { checked: true }),
+	makeBlock("s11", "todo", [text("Do private calendars show up for admins? "), person("ana"), text(" to confirm.")], { checked: false }),
+	makeBlock("s12", "todo", [text("Pick the default colors, see "), page("p-design-system", "Design system", "🎨"), text(".")], { checked: true }),
 	makeBlock("s13", "toggle", [text("Out of scope for this release")]),
-	makeBlock("s14", "bulleted", [text("Offline editing")], { indent: 1 }),
-	makeBlock("s15", "bulleted", [text("Page history older than 30 days")], { indent: 1 }),
-	makeBlock("s16", "quote", [text("Write it down once, and keep it true.")]),
-	p("s17", text("Research lives in "), page("p-research", "Research notes", "🧪"), text(". Questions go to "), person("theo", "Theo Robinson"), text(".")),
+	makeBlock("s14", "bulleted", [text("Offline booking")], { indent: 1 }),
+	makeBlock("s15", "bulleted", [text("Recurring bookings longer than a year")], { indent: 1 }),
+	makeBlock("s16", "quote", [text("One schedule, and it’s always right.")]),
+	p("s17", text("Research lives in "), page("p-research", "Customer research", "🧪"), text(". Questions go to "), person("theo"), text(".")),
 ]
 
-const notes = (id: string, line: string): ReadonlyArray<Block> => [p(`${id}-1`, text(line))]
+/** The spec isn't in `seedPages`: its comments sit on exact offsets of its text. */
+const specSeed: SeedPage = {
+	id: "p-spec", title: "Shared calendars spec", icon: "📝", parent: "p-product", author: "maya", created: "2026-11-10T09:00:00.000Z",
+	edited: "2026-11-30T13:20:00.000Z", cover: "gradient:dusk", body: "",
+	questions: ["What problem do shared calendars solve?", "What's out of scope for shared calendars?"],
+}
 
-export const pagesSeed = (time: SampleTime): ReadonlyArray<Page> => [
-	{ id: "p-product", title: "Product", icon: "📘", section: "workspace", blocks: notes("product", "Everything the product team is working on.") },
-	{ id: "p-spec", title: "Shared docs spec", icon: "📝", parent: "p-product", cover: "gradient:dusk", blocks: specBlocks,
-		record: { id: "p-spec", title: "Shared docs spec", values: { status: "review", owner: "maya", target: time.day("2027-01-14"), team: ["editor", "platform"] } } },
-	{ id: "p-roadmap", title: "Roadmap 2027", icon: "🧭", parent: "p-product", blocks: notes("roadmap", "Themes for the year, by quarter.") },
-	{ id: "p-research", title: "Research notes", icon: "🧪", parent: "p-product", blocks: notes("research", "Interviews and what we learned.") },
-	{ id: "p-fieldwork", title: "Interview: Fieldwork", icon: "🎙️", parent: "p-research", blocks: notes("fieldwork", "Specs go stale within a week of kickoff.") },
-	{ id: "p-pollen", title: "Interview: Pollen", icon: "🎙️", parent: "p-research", blocks: notes("pollen", "They keep decisions in a pinned thread.") },
-	{ id: "p-eng", title: "Engineering", icon: "🛠️", section: "workspace", blocks: notes("eng", "How we build and ship.") },
-	{ id: "p-oncall", title: "On-call handbook", icon: "🚨", parent: "p-eng", blocks: notes("oncall", "What to do when the pager goes off.") },
-	{ id: "p-release", title: "Release checklist", icon: "✅", parent: "p-eng", blocks: notes("release", "Steps before every release.") },
-	{ id: "p-design", title: "Design", icon: "🎨", section: "workspace", blocks: notes("design", "The system and the work in progress.") },
-	{ id: "p-type", title: "Type scale", icon: "🔤", parent: "p-design", blocks: notes("type", "Sizes, weights and line heights.") },
-	{ id: "p-weekly", title: "Weekly notes", icon: "🌱", section: "private", blocks: notes("weekly", "What I did, what's next.") },
-	{ id: "p-reading", title: "Reading list", icon: "📌", section: "private", blocks: notes("reading", "Things to read this month.") },
+const all: ReadonlyArray<SeedPage> = [...seedPages.slice(0, seedPages.findIndex((s) => s.id === "p-product") + 1), specSeed, ...seedPages.slice(seedPages.findIndex((s) => s.id === "p-product") + 1)]
+const byId = new Map(all.map((s) => [s.id, s]))
+
+const MENTION = /@\[(page|person):([\w-]+)\]/gu
+
+/** A run of text with its `@[page:…]` and `@[person:…]` written out as mentions. */
+const withMentions = (inline: Inline): ReadonlyArray<Inline> => {
+	if (inline.mention !== undefined || !inline.text.includes("@[")) return [inline]
+	const out: Array<Inline> = []
+	let last = 0
+	for (const match of inline.text.matchAll(MENTION)) {
+		if (match.index > last) out.push({ ...inline, text: inline.text.slice(last, match.index) })
+		const [, kind, id] = match
+		const target = byId.get(id!)
+		out.push(kind === "person" ? person(id!) : page(id!, target?.title ?? id!, target?.icon ?? "📄"))
+		last = match.index + match[0].length
+	}
+	if (last < inline.text.length) out.push({ ...inline, text: inline.text.slice(last) })
+	return out
+}
+
+const blocksOf = (seed: SeedPage): ReadonlyArray<Block> => {
+	if (seed.id === "p-spec") return specBlocks
+	let n = 0
+	return fromMarkdown(seed.body.trim(), () => `${seed.id}-${++n}`).map((block): Block => {
+		if (seed.database !== undefined && block.content.length === 1 && block.content[0]!.text.trim() === "@[database]") {
+			return { id: block.id, type: "database", content: [], embed: { kind: "database", id: seed.database.id, title: seed.database.title } }
+		}
+		return { ...block, content: block.content.flatMap(withMentions) }
+	})
+}
+
+export const pagesSeed = (time: SampleTime): ReadonlyArray<Page> => all.map((seed): Page => ({
+	id: seed.id, title: seed.title, icon: seed.icon, blocks: blocksOf(seed),
+	...(seed.parent === undefined ? { section: seed.section ?? "workspace" } : { parent: seed.parent }),
+	...(seed.cover === undefined ? {} : { cover: seed.cover }),
+	...(seed.kind === undefined ? {} : { kind: seed.kind }),
+	...(seed.owner === undefined ? {} : { owner: seed.owner }),
+	...(seed.verified === undefined ? {} : { verification: { by: seed.verified.by, at: time.instant(seed.verified.at), until: seed.verified.until === null ? null : time.instant(seed.verified.until) } }),
+	author: seed.author,
+	createdAt: time.instant(seed.created),
+	...(seed.id === "p-spec" ? { record: { id: "p-spec", title: seed.title, values: { status: "review", owner: "maya", target: time.day("2027-01-14"), team: ["editor", "platform"] } } } : {}),
+}))
+
+/** When each sample page was last edited. */
+export const editedSeed = (time: SampleTime): Readonly<Record<string, string>> => Object.fromEntries(all.map((s) => [s.id, time.instant(s.edited)]))
+
+/** Questions people ask of each page, for Ask's follow-ups. */
+export const questionsSeed: Readonly<Record<string, ReadonlyArray<string>>> = Object.fromEntries(all.flatMap((s) => (s.questions === undefined ? [] : [[s.id, s.questions]])))
+
+const members = (owners: ReadonlyArray<string>, rest: ReadonlyArray<string>): Teamspace["members"] => [
+	...owners.map((person) => ({ person, role: "owner" as const })), ...rest.map((person) => ({ person, role: "member" as const })),
+]
+
+export const teamspacesSeed: ReadonlyArray<Teamspace> = [
+	{ id: "t-company", name: "Company", icon: "🏠", page: "p-company", access: "open", pageAccess: "comment",
+		description: "The wiki, the handbook and how the company runs.", members: members(["ana", "maya"], people.filter((a) => a.kind === "person" && a.id !== "ana" && a.id !== "maya").map((a) => a.id)) },
+	{ id: "t-eng", name: "Engineering", icon: "⚙️", page: "p-eng", access: "open", pageAccess: "edit",
+		description: "How we build, ship and keep it running.", members: members(["theo"], ["priya", "kofi", "maya", "iris"]) },
+	{ id: "t-product", name: "Product", icon: "💡", page: "p-product", access: "open", pageAccess: "edit",
+		description: "Specs, research and the roadmap.", members: members(["maya"], ["iris", "theo", "sam"]) },
+	{ id: "t-people", name: "People", icon: "🌱", page: "p-people", access: "closed", pageAccess: "comment",
+		description: "Hiring, onboarding, pay and growth.", members: members(["ana"], ["grace", "jonas", "maya"]) },
+	{ id: "t-sales", name: "Sales", icon: "📈", page: "p-sales", access: "closed", pageAccess: "edit",
+		description: "Accounts, the playbook and pricing approvals.", members: members(["sam"], ["lena", "jonas", "maya"]) },
 ]
 
 export const trashSeed = (time: SampleTime): ReadonlyArray<{ readonly page: Page; readonly children: ReadonlyArray<Page>; readonly deletedAt: string }> => [
-	{ page: { id: "p-pricing-old", title: "Pricing draft (old)", icon: "🏷️", section: "workspace", blocks: notes("pricing", "Superseded by the 2027 plan.") }, children: [], deletedAt: time.instant("2026-11-27T16:20:00.000Z") },
+	{ page: { id: "p-pricing-old", title: "Pricing draft (old)", icon: "🏷️", section: "workspace", author: "sam", blocks: [p("pricing-1", text("Superseded by the 2027 plans."))] },
+		children: [], deletedAt: time.instant("2026-11-27T16:20:00.000Z") },
 ]
 
-export const favoritesSeed: ReadonlyArray<string> = ["p-spec", "p-roadmap"]
+export const favoritesSeed: ReadonlyArray<string> = ["p-roadmap", "p-spec", "p-handbook"]
+
+/** The pages Maya opened lately, newest first. */
+export const recentSeed: ReadonlyArray<string> = ["p-spec", "p-roadmap", "p-oncall", "p-expenses", "p-accounts", "p-pto"]
 
 const tasksSeed = (time: SampleTime): ReadonlyArray<Item> => [
-	["Block handles and drag to reorder", "done", "theo", "2026-12-04"],
-	["Page tree with favorites and private pages", "doing", "maya", "2026-12-09"],
-	["Comments anchored to text", "doing", "ana", "2026-12-11"],
-	["Inline databases in pages", "todo", "iris", "2026-12-16"],
-	["Sharing and the trash", "todo", "maya", "2026-12-18"],
+	["Room and clinician views", "done", "theo", "2026-12-04"],
+	["Conflict detection on drag", "doing", "kofi", "2026-12-09"],
+	["Front desk permissions", "doing", "ana", "2026-12-11"],
+	["Shared calendar onboarding", "todo", "iris", "2026-12-16"],
+	["Pilot with two clinics", "todo", "maya", "2026-12-18"],
 ].map(([title, status, owner, due], i) => ({ id: `task-${i + 1}`, title: title!, values: { status: status!, owner: owner!, due: time.day(due!) } }))
 
-export const collectionsSeed = (time: SampleTime): Readonly<Record<string, Collection>> => ({ tasks: { title: "Launch tasks", items: tasksSeed(time), view: "all" } })
+const roadmapSeed = (time: SampleTime): ReadonlyArray<Item> => [
+	["Shared calendars", "building", "maya", "q1", "2027-02-15"],
+	["Waitlist and auto-fill", "planned", "iris", "q1", "2027-03-20"],
+	["Patient reminders by text", "beta", "kofi", "q4", "2026-12-15"],
+	["Insurance checks at booking", "planned", "theo", "q2", "2027-05-30"],
+	["Multi-location reporting", "building", "priya", "q1", "2027-01-31"],
+	["Online payments", "shipped", "theo", "q4", "2026-11-12"],
+	["Front desk mobile app", "planned", "iris", "q2", "2027-06-15"],
+].map(([title, status, owner, quarter, due], i) => ({ id: `road-${i + 1}`, title: title!, values: { status: status!, owner: owner!, quarter: quarter!, due: time.day(due!) } }))
+
+const accountsSeed = (time: SampleTime): ReadonlyArray<Item> => [
+	["Harbor Family Clinic", "won", "lena", 42, 25_200, "2027-03-01"],
+	["Northgate Physio", "renewal", "sam", 18, 10_800, "2026-12-15"],
+	["Cedar Dental Group", "proposal", "lena", 120, 64_800, "2027-01-20"],
+	["Riverside Pediatrics", "trial", "sam", 25, 0, "2026-12-22"],
+	["Summit Eye Care", "won", "lena", 60, 36_000, "2027-07-10"],
+	["Brookline Therapy", "proposal", "sam", 14, 8_400, "2027-01-08"],
+	["Westfield Orthopedics", "renewal", "lena", 80, 48_000, "2026-12-31"],
+].map(([title, stage, owner, seats, arr, renews], i) => ({
+	id: `acct-${i + 1}`, title: String(title), values: { stage: String(stage), owner: String(owner), seats: Number(seats), arr: Number(arr), renews: time.day(String(renews)) },
+}))
+
+export const collectionsSeed = (time: SampleTime): Readonly<Record<string, Collection>> => ({
+	tasks: { title: "Launch tasks", schema: "tasks", items: tasksSeed(time), view: "all" },
+	roadmap: { title: "Roadmap 2027", schema: "roadmap", items: roadmapSeed(time), view: "all" },
+	accounts: { title: "Accounts", schema: "accounts", items: accountsSeed(time), view: "all" },
+})
 
 /** The page the sample comments sit on. */
 export const commentedPage = "p-spec"
 
 export const threadsSeed = (time: SampleTime): ReadonlyArray<CommentThread> => [
 	{ id: "c-drift", quote: "drift apart within a week", comments: [
-		{ id: "c1", actor: people[1]!, at: time.instant("2026-11-30T10:12:00.000Z"), body: "Do we have a number for this? The Fieldwork interview said a week, Pollen said two." },
+		{ id: "c1", actor: people[1]!, at: time.instant("2026-11-30T10:12:00.000Z"), body: "Do we have a number for this? Harbor said a week, Northgate said two." },
 		{ id: "c2", actor: me, at: time.instant("2026-11-30T11:40:00.000Z"), body: "Fair. I'll soften it to \"within weeks\" unless we find data.", mine: true },
 	] },
-	{ id: "c-resolve", quote: "resolve when the text changes", comments: [
-		{ id: "c3", actor: people[2]!, at: time.instant("2026-11-30T12:05:00.000Z"), body: "Resolve automatically, or mark them outdated and let the author decide?" },
+	{ id: "c-resolve", quote: "resolve when the schedule changes", comments: [
+		{ id: "c3", actor: people[2]!, at: time.instant("2026-11-30T12:05:00.000Z"), body: "Resolve automatically, or flag them and let the front desk decide?" },
 	] },
 ]
 
 export const anchorsSeed: ReadonlyArray<EditorComment> = [
-	{ id: "c-drift", range: { anchor: { block: "s3", offset: 74 }, focus: { block: "s3", offset: 99 } }, count: 2 },
-	{ id: "c-resolve", range: { anchor: { block: "s6", offset: 48 }, focus: { block: "s6", offset: 77 } }, count: 1 },
+	{ id: "c-drift", range: { anchor: { block: "s3", offset: 73 }, focus: { block: "s3", offset: 98 } }, count: 2 },
+	{ id: "c-resolve", range: { anchor: { block: "s6", offset: 45 }, focus: { block: "s6", offset: 78 } }, count: 1 },
 ]
 
 export const sharingSeed: Sharing = {
 	entries: [
-		{ id: "maya", name: "Maya Chen", detail: "maya@fieldnotes.example", kind: "person", role: "full", you: true, lockedReason: "Owner" },
-		{ id: "ana", name: "Ana Ruiz", detail: "ana@fieldnotes.example", kind: "person", role: "edit" },
-		{ id: "product", name: "Product team", detail: "8 members", kind: "group", role: "comment", source: "From Product" },
+		{ id: "maya", name: "Maya Chen", detail: "maya@oakline.example", kind: "person", role: "full", you: true, lockedReason: "Owner" },
+		{ id: "ana", name: "Ana Ruiz", detail: "ana@oakline.example", kind: "person", role: "edit" },
+		{ id: "product", name: "Product teamspace", detail: "4 members", kind: "group", role: "edit", source: "From Product" },
 	],
 	general: "workspace",
 }
 
-/** When the sample pages were last edited. */
-export const editedSeed = (time: SampleTime) => time.instant("2026-11-30T13:20:00.000Z")
+/** A number from 0 to 1 that a string always gives, for sample counts that look random but don't change. */
+const hash = (seed: string) => {
+	let n = 2166136261
+	for (const c of seed) n = Math.imul(n ^ c.charCodeAt(0), 16777619)
+	return ((n >>> 0) % 10_000) / 10_000
+}
+
+/** Sample views for a page over 28 days: busier for wiki and handbook pages, quieter on weekends. */
+export const analyticsSeed = (page: Page, now: string): PageAnalytics => {
+	const busy = page.kind === "wiki" ? 9 : page.section === "private" ? 0.4 : 3
+	const today = Date.parse(now)
+	const days = Array.from({ length: 28 }, (_, i) => {
+		const day = new Date(today - (27 - i) * 86_400_000).getUTCDay()
+		const weekend = day === 0 || day === 6 ? 0.25 : 1
+		return Math.round(busy * weekend * (0.4 + hash(`${page.id}:${i}`) * 1.4))
+	})
+	const readers = page.section === "private" ? [me.id] : people.filter((a) => a.kind === "person").map((a) => a.id).filter((id) => hash(`${page.id}:${id}`) < 0.75)
+	return {
+		days,
+		viewers: readers.map((person, i) => ({
+			person, views: 1 + Math.round(hash(`${page.id}:${person}:n`) * 12),
+			last: new Date(today - 40 * 60_000 - Math.round(hash(`${page.id}:${person}:t`) * 20 * 86_400_000) - i * 3_600_000).toISOString(),
+		})).sort((a, b) => b.last.localeCompare(a.last)),
+	}
+}
+
+/** Earlier states of a page, so history has something to show: the page as it was, a few blocks shorter. */
+export const versionsSeed = (page: Page, edited: string): ReadonlyArray<PageVersion> => {
+	if (page.blocks.length < 4 || page.section === "private") return []
+	const author = page.author ?? me.id
+	const at = Date.parse(edited)
+	const created = page.createdAt !== undefined && Date.parse(page.createdAt) < at - 3 * 86_400_000 ? page.createdAt : new Date(at - 6 * 86_400_000).toISOString()
+	return [
+		{ id: `${page.id}:v3`, at: edited, author: page.owner ?? author, title: page.title, blocks: page.blocks },
+		{ id: `${page.id}:v2`, at: new Date(at - 2 * 86_400_000 - 3 * 3_600_000).toISOString(), author: author === "theo" ? "ana" : "theo", title: page.title, blocks: page.blocks.slice(0, -1) },
+		{ id: `${page.id}:v1`, at: created, author, title: page.title, blocks: page.blocks.slice(0, Math.max(2, Math.ceil(page.blocks.length / 2))), note: "Created" },
+	]
+}

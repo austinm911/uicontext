@@ -1,4 +1,4 @@
-import type { MapperData, MapperOperator } from "../../../../src/kit/Mapper.ts"
+import { conditionOperators, type MapperData, type MapperOperator } from "../../../../src/kit/StepPanel.ts"
 import type { StepPickerApp } from "../../../../src/kit/StepPicker.ts"
 
 // A small automation catalog and the data a lead-intake workflow's first step returns, shared by
@@ -63,10 +63,5 @@ export const formData: ReadonlyArray<MapperData> = [
 	},
 ]
 
-export const operators: ReadonlyArray<MapperOperator> = [
-	{ value: "equals", label: "is" },
-	{ value: "contains", label: "contains" },
-	{ value: "gt", label: "is more than" },
-	{ value: "lt", label: "is less than" },
-	{ value: "exists", label: "exists", unary: true },
-]
+// the kit's comparisons, so a filter checks its rules against the sample data
+export const operators: ReadonlyArray<MapperOperator> = conditionOperators
