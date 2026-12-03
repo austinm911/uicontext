@@ -180,6 +180,8 @@ const styles = stylex.create({
 	measure: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0 },
 	header: {
 		display: "flex",
+		flexWrap: { default: "nowrap", "@container (max-width: 480px)": "wrap" },
+		rowGap: space.xs,
 		alignItems: "center",
 		gap: space.md,
 		flexShrink: 0,
@@ -201,14 +203,14 @@ const styles = stylex.create({
 		color: color.muted,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	titleBox: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
+	titleBox: { display: "flex", flexDirection: "column", flexGrow: 1, flexBasis: 0, minWidth: 0 },
 	title: { margin: 0, fontSize: font.base, fontWeight: 600, lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
 	metaBranch: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontFamily: font.mono },
 	hideSmall: { display: { default: "inline", "@container (max-width: 560px)": "none" } },
 	status: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, fontSize: font.xs, fontWeight: 500, color: color.muted },
 	actions: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0 },
-	paneLinks: { display: { default: "none", [narrowQuery]: "flex" }, gap: space.xs, flexShrink: 0 },
+	paneLinks: { display: { default: "none", [narrowQuery]: "flex" }, gap: space.xs, flexShrink: 0, overflowX: "auto", order: { default: 0, "@container (max-width: 480px)": 3 }, inlineSize: { default: "auto", "@container (max-width: 480px)": "100%" }, marginInlineStart: { default: 0, "@container (max-width: 480px)": `calc(-1 * ${space.md})` } },
 	paneLink: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -224,7 +226,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	paneLinkLabel: { display: { default: "inline", "@container (max-width: 480px)": "none" } },
+	paneLinkLabel: { display: "inline" },
 	error: {
 		display: "flex",
 		alignItems: "center",
@@ -499,7 +501,7 @@ export const WorkspacePageNoDeps = Html.component({
 					})
 				case "checks": return pr === null
 					? Empty(h, { title: "No pull request yet", hint: changed.length > 0 ? "Create a pull request and its checks show here." : "Once the agent changes something, open a pull request to run the checks.",
-						actions: changed.length > 0 ? [h.button.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary", size: "sm" })) }).on("click", act({ _tag: "CreatePullRequest" })).children("Create PR")] : [] })
+						actions: changed.length > 0 && !busy && w.gate === null ? [h.button.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary", size: "sm" })) }).on("click", act({ _tag: "CreatePullRequest" })).children("Create PR")] : [] })
 					: [
 						h.div.attrs(sx(styles.pr)).children(
 							h.h2.attrs(sx(styles.prTitle)).children(pr.title, " ", h.span.attrs(sx(styles.prNumber)).children(`#${pr.number}`)),
@@ -567,16 +569,16 @@ export const WorkspacePageNoDeps = Html.component({
 				),
 				statusWords[status] !== "" && h.span.attrs({ role: "status", ...sx(styles.status) }).children(WorkspaceGlyph(h, status), h.span.attrs(sx(styles.hideSmall)).children(statusWords[status])),
 				h.div.attrs(sx(styles.actions)).children(
-					!model.wide && pane === null && h.nav.attrs({ "aria-label": "Panes", ...sx(styles.paneLinks) }).children(
-						paneTabs.slice(0, 3).map((tab) => h.a.key(tab.id).attrs({ href: workspaceHref(w.id, tab.id), title: tab.label, "aria-label": tab.badge === undefined ? tab.label : `${tab.label}, ${tab.badge}`, ...sx(styles.paneLink) }).children(
-							TemplateIcon(h, tab.icon, 15), h.span.attrs(sx(styles.paneLinkLabel)).children(tab.label),
-							tab.badge !== undefined && h.span.attrs(sx(styles.badge, tab.bad === true && styles.badgeBad)).children(tab.badge),
-						)),
-					),
 					busy && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", act({ _tag: "Stop" })).children(pendingOn("Stop") ? "Stopping…" : "Stop"),
 					w.archived && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", act({ _tag: "Archive", archived: false })).children("Restore"),
 					model.wide && pane === null && h.button.attrs({ type: "button", title: "Show changes", "aria-label": "Show the changes pane", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", WorkspacePageMessage.RequestedPane({ pane: "changes" })).children(TemplateIcon(h, "panel", 15)),
+				),
+				!model.wide && pane === null && h.nav.attrs({ "aria-label": "Panes", ...sx(styles.paneLinks) }).children(
+					paneTabs.slice(0, 3).map((tab) => h.a.key(tab.id).attrs({ href: workspaceHref(w.id, tab.id), title: tab.label, "aria-label": tab.badge === undefined ? tab.label : `${tab.label}, ${tab.badge}`, ...sx(styles.paneLink) }).children(
+						TemplateIcon(h, tab.icon, 15), h.span.attrs(sx(styles.paneLinkLabel)).children(tab.label),
+						tab.badge !== undefined && h.span.attrs(sx(styles.badge, tab.bad === true && styles.badgeBad)).children(tab.badge),
+					)),
 				),
 			),
 			model.error !== null && h.div.attrs({ role: "alert", ...sx(styles.error) }).children(
