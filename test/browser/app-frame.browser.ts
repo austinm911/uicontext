@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { commands, userEvent } from "vitest/browser"
-import { AppShell, StatusBar, StatusItem } from "../../src/kit/AppShell.ts"
+import { AppShell, applyKeptLayout, StatusBar, StatusItem } from "../../src/kit/AppShell.ts"
 import { moveTab, type StripTab, TabStrip } from "../../src/kit/TabStrip.ts"
 import { WorkspaceRail } from "../../src/kit/WorkspaceRail.ts"
 import { find, mount, until } from "./harness.ts"
@@ -80,7 +80,10 @@ const Host = Html.component({
 
 let dispose = async () => {}
 afterEach(() => dispose())
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+	localStorage.clear()
+	document.documentElement.removeAttribute("style")
+})
 
 const heard = (root: HTMLElement) => root.querySelector("output")?.textContent ?? ""
 const regionOf = () => document.activeElement?.closest("[data-shell-region]")?.getAttribute("data-shell-region")
@@ -90,7 +93,7 @@ describe("the app frame in the browser", () => {
 		const mounted = mount(Host, {}, { width: 1200, height: 600 })
 		dispose = mounted.dispose
 		await find(mounted.root, '[data-shell-region="status"]')
-		const seen: Array<string | undefined> = []
+		const seen: Array<string | null | undefined> = []
 		for (let i = 0; i < 6; i++) {
 			await userEvent.keyboard("{F6}")
 			seen.push(regionOf())
@@ -101,7 +104,8 @@ describe("the app frame in the browser", () => {
 		expect(document.activeElement?.getAttribute("aria-current")).toBe("page")
 		await userEvent.keyboard("{Shift>}{F6}{/Shift}")
 		expect(regionOf()).toBe("status")
-		await userEvent.keyboard("{Shift>}{F6}{/Shift}{Shift>}{F6}{/Shift}{Shift>}{F6}{/Shift}")
+		// pressed in quick succession, each moves one region
+		await userEvent.keyboard("{Shift>}{F6}{F6}{F6}{/Shift}")
 		expect(document.activeElement?.getAttribute("role")).toBe("tab")
 		expect(document.activeElement?.getAttribute("aria-selected")).toBe("true")
 	})
@@ -141,10 +145,13 @@ describe("the app frame in the browser", () => {
 		await until(() => heard(first.root).includes("collapsed:true"), "the sidebar collapses")
 		await first.dispose()
 
+		// put back before the app mounts, the frame's first render is already collapsed
+		applyKeptLayout("frame-test")
 		const second = mount(Host, { storageKey: "frame-test" }, { width: 1200, height: 600 })
 		dispose = second.dispose
 		const sidebar = await find(second.root, 'aside[aria-label="Workspace"]')
-		await until(() => !sidebar.checkVisibility(), "the sidebar comes back collapsed")
+		expect(sidebar.checkVisibility()).toBe(false)
+		expect(second.root.querySelector<HTMLElement>('[data-shell-region="rail"] button[aria-controls]')!.checkVisibility()).toBe(true)
 		await userEvent.keyboard("{Control>}b{/Control}")
 		await until(() => sidebar.checkVisibility(), "and opens")
 		await until(() => Math.abs(sidebar.getBoundingClientRect().width - width) < 2, "at the kept width")

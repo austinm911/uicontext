@@ -174,13 +174,36 @@ const keyOf = (storageKey: string) => `uicontext:shell:${storageKey}`
 const decodeKept = Schema.decodeUnknownOption(Schema.fromJsonString(Kept))
 
 /**
- * A script for the page's <head>: it puts the kept widths on the page before the first paint, so a
- * server-rendered frame never jumps from the default widths. Inline it: `<script>${layoutScript("acme")}</script>`.
+ * A script for the page's <head>: it puts the kept widths, and a collapsed sidebar, on the page before
+ * the first paint, so a server-rendered frame never jumps from the defaults. Inline it: `<script>${layoutScript("acme")}</script>`.
  */
 export const layoutScript = (storageKey: string) =>
 	`try{var k=JSON.parse(localStorage.getItem(${JSON.stringify(keyOf(storageKey))}));var s=document.documentElement.style;` +
 	`if(k&&k.sidebar>0)s.setProperty(${JSON.stringify(propertyOf(shellVars.sidebar))},k.sidebar+"px");` +
-	`if(k&&k.panel>0)s.setProperty(${JSON.stringify(propertyOf(shellVars.panel))},k.panel+"px")}catch(e){}`
+	`if(k&&k.panel>0)s.setProperty(${JSON.stringify(propertyOf(shellVars.panel))},k.panel+"px");` +
+	`if(k&&k.collapsed){s.setProperty(${JSON.stringify(propertyOf(shellVars.sidebarDisplay))},"none");s.setProperty(${JSON.stringify(propertyOf(shellVars.toggleDisplay))},"flex")}}catch(e){}`
+
+/**
+ * What `layoutScript` does, for an app that renders in the browser: call it before the app mounts
+ * (`applyKeptLayout("acme"); app.run()`), and the frame's first paint is at the kept widths, with the
+ * sidebar collapsed if it was left that way.
+ */
+export const applyKeptLayout = (storageKey: string): void => {
+	try {
+		const stored = localStorage.getItem(keyOf(storageKey))
+		const kept = stored === null ? undefined : Option.getOrUndefined(decodeKept(stored))
+		if (kept === undefined) return
+		const style = document.documentElement.style
+		style.setProperty(propertyOf(shellVars.sidebar), `${clamp("sidebar", kept.sidebar)}px`)
+		style.setProperty(propertyOf(shellVars.panel), `${clamp("panel", kept.panel)}px`)
+		if (kept.collapsed) {
+			style.setProperty(propertyOf(shellVars.sidebarDisplay), "none")
+			style.setProperty(propertyOf(shellVars.toggleDisplay), "flex")
+		}
+	} catch {
+		// no storage: the defaults show
+	}
+}
 
 // stores the layout; a browser that refuses storage (private mode, quota) just doesn't remember
 const SaveLayout = Command.make("AppShell.SaveLayout", { args: { key: Schema.String, kept: Kept } }, ({ key, kept }) =>
@@ -207,27 +230,49 @@ const tabbable =
  * region, focus lands on what's current there (the page's link, the open tab), or its first control,
  * or the region itself.
  */
-const FocusRegion = Command.make("AppShell.FocusRegion", { args: { frame: Schema.String, back: Schema.Boolean } }, ({ frame, back }) =>
-	Effect.sync(() => {
-		const root = document.getElementById(frame)
-		if (root === null) return
-		const regions = REGIONS.flatMap((name) => {
-			const node = root.querySelector(`[data-shell-region="${name}"]`)
-			return node !== null && visible(node) ? [node as HTMLElement] : []
-		})
-		if (regions.length === 0) return
-		const active = document.activeElement
-		// every frame on the page hears F6: only the one focus is in moves it, or the first one
-		const owner = active?.closest("[data-shell-frame]") ?? document.querySelector("[data-shell-frame]")
-		if (owner !== root) return
-		const at = regions.findIndex((region) => active !== null && region.contains(active))
-		const next = regions[at === -1 ? (back ? regions.length - 1 : 0) : (at + (back ? -1 : 1) + regions.length) % regions.length]!
-		const current = [...next.querySelectorAll<HTMLElement>('[aria-current]:not([aria-current="false"]), [role="tab"][aria-selected="true"]')].find(visible)
-		const first = [...next.querySelectorAll<HTMLElement>(tabbable)].find(visible)
-		const target = current ?? first ?? next
-		if (target === next && !next.hasAttribute("tabindex")) next.setAttribute("tabindex", "-1")
-		target.focus()
-	}).pipe(Effect.as(Component.noop)))
+const focusRegion = (root: HTMLElement, back: boolean) => {
+	const regions = REGIONS.flatMap((name) => {
+		const node = root.querySelector(`[data-shell-region="${name}"]`)
+		return node !== null && visible(node) ? [node as HTMLElement] : []
+	})
+	if (regions.length === 0) return
+	const active = document.activeElement
+	const at = regions.findIndex((region) => active !== null && region.contains(active))
+	const next = regions[at === -1 ? (back ? regions.length - 1 : 0) : (at + (back ? -1 : 1) + regions.length) % regions.length]!
+	const focusable = (node: HTMLElement) => visible(node) && node.matches(`${tabbable}, [tabindex="-1"][role="tab"]`)
+	const current = [...next.querySelectorAll<HTMLElement>('[aria-current]:not([aria-current="false"]), [role="tab"][aria-selected="true"]')].find(focusable)
+	const first = [...next.querySelectorAll<HTMLElement>(tabbable)].find(visible)
+	const target = current ?? first ?? next
+	if (target === next && !next.hasAttribute("tabindex")) next.setAttribute("tabindex", "-1")
+	target.focus()
+}
+
+/**
+ * F6 and Shift+F6, heard on the document and answered at once, so presses in quick succession each
+ * move one region: focus moves before the next key arrives.
+ */
+const RegionKeys = Mount.makeStream("AppShell.RegionKeys", {}, (node: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const keydown = (event: KeyboardEvent) => {
+					if (event.key !== "F6" || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return
+					const root = node.closest<HTMLElement>("[data-shell-frame]")
+					if (root === null) return
+					// every frame on the page hears F6: only the one focus is in moves it, or the first one
+					const active = document.activeElement
+					const owner = active?.closest("[data-shell-frame]") ?? document.querySelector("[data-shell-frame]")
+					if (owner !== root) return
+					event.preventDefault()
+					focusRegion(root, event.shiftKey)
+				}
+				node.ownerDocument.addEventListener("keydown", keydown)
+				return () => node.ownerDocument.removeEventListener("keydown", keydown)
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	),
+)
 
 /**
  * Writes the widths on the frame through the CSSOM, restores what this browser kept, and reports
@@ -235,11 +280,13 @@ const FocusRegion = Command.make("AppShell.FocusRegion", { args: { frame: Schema
  */
 const Frame = Mount.makeStream(
 	"AppShell.Frame",
-	{ args: { sidebar: Schema.Number, panel: Schema.Number, storageKey: Schema.optional(Schema.String) } },
+	{ args: { sidebar: Schema.Number, panel: Schema.Number, collapsed: Schema.Boolean, storageKey: Schema.optional(Schema.String) } },
 	(node: HTMLElement, args, changes) => {
-		const write = (sidebar: number, panel: number) => {
+		const write = (sidebar: number, panel: number, collapsed: boolean) => {
 			node.style.setProperty(propertyOf(shellVars.sidebar), `${sidebar}px`)
 			node.style.setProperty(propertyOf(shellVars.panel), `${panel}px`)
+			node.style.setProperty(propertyOf(shellVars.sidebarDisplay), collapsed ? "none" : "flex")
+			node.style.setProperty(propertyOf(shellVars.toggleDisplay), collapsed ? "flex" : "none")
 		}
 		// read before the first write, so the frame never shows the default widths in between
 		let kept: Kept | undefined
@@ -251,19 +298,19 @@ const Frame = Mount.makeStream(
 				kept = undefined
 			}
 		}
-		if (kept !== undefined) write(clamp("sidebar", kept.sidebar), clamp("panel", kept.panel))
+		if (kept !== undefined) write(clamp("sidebar", kept.sidebar), clamp("panel", kept.panel), kept.collapsed)
 		let first = kept !== undefined
 		return Stream.merge(
 			Stream.merge(
 				changes.pipe(
-					Stream.tap(({ sidebar, panel }) =>
+					Stream.tap(({ sidebar, panel, collapsed }) =>
 						Effect.sync(() => {
 							// the first args are the defaults the restore below replaces
 							if (first) {
 								first = false
 								return
 							}
-							write(sidebar, panel)
+							write(sidebar, panel, collapsed)
 						}),
 					),
 					Stream.drain,
@@ -365,12 +412,33 @@ const CloseOnLink = Mount.makeStream("AppShell.CloseOnLink", {}, (node: HTMLElem
 	).pipe(Stream.map(() => ShellMessage.ClickedSidebarLink())),
 )
 
-/** A panel that opens over the page (a sheet, an overlay) takes focus, so the keyboard is where the eyes are. */
+/**
+ * A panel that opens over the page (a sheet, an overlay) takes focus, so the keyboard is where the
+ * eyes are; and on a phone it closes the sidebar's drawer, which would cover it.
+ */
 const FocusOverlay = Mount.make("AppShell.FocusOverlay", {}, (node: HTMLElement) =>
 	Effect.sync(() => {
 		if (getComputedStyle(node).position === "relative") return
+		const drawer = node.closest("[data-shell-frame]")?.querySelector<HTMLElement>("[data-shell-region=sidebar][popover]")
+		if (drawer?.matches(":popover-open") === true) drawer.hidePopover()
 		node.focus({ preventScroll: true })
 	}).pipe(Effect.as(Component.noop)))
+
+/** A press on a `HelpButton` anywhere in the frame opens the shortcuts list. */
+const HearHelpButtons = Mount.makeStream("AppShell.HearHelpButtons", {}, (node: HTMLElement) =>
+	Stream.callback<null>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const click = (event: MouseEvent) => {
+					if (event.target instanceof Element && event.target.closest("[data-shell-help]") !== null) Queue.offerUnsafe(queue, null)
+				}
+				node.addEventListener("click", click)
+				return () => node.removeEventListener("click", click)
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	).pipe(Stream.map(() => ShellMessage.RequestedOpenHelp())),
+)
 
 const ShellAgent = Agent.contract({
 	component: "AppShell",
@@ -442,7 +510,8 @@ const styles = stylex.create({
 	// the toggle column: a slim column while the sidebar is collapsed; on narrow frames, a bar on top
 	toggleBar: {
 		gridArea: "toggle",
-		display: { default: "none", [narrowQuery]: "flex" },
+		// shown while collapsed: by the Model, or before it hears what this browser kept
+		display: { default: shellVars.toggleDisplay as "none", [narrowQuery]: "flex" },
 		flexShrink: 0,
 		flexDirection: { default: "column", [narrowQuery]: "row" },
 		alignItems: "center",
@@ -454,8 +523,10 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 	},
 	toggleBarShown: { display: "flex" },
+	// with a rail, the bar on top is only the phone's
+	toggleBarRail: { display: { default: "none", [narrowQuery]: "flex" } },
 	// the page's header, or the tab strip, holds the narrow button: no bar on top
-	toggleBarNoBar: { display: "none" },
+	toggleBarNoBar: { display: { default: shellVars.toggleDisplay as "none", [narrowQuery]: "none" } },
 	toggleBarCollapsedNoBar: { display: { default: "flex", [narrowQuery]: "none" } },
 	// a page header's sidebar button: shown only while the sidebar is a drawer
 	headerToggle: { display: { default: "none", [narrowQuery]: "inline-flex" }, flexShrink: 0 },
@@ -473,7 +544,7 @@ const styles = stylex.create({
 		outline: "none",
 	},
 	railToggle: {
-		display: { default: "flex", [narrowQuery]: "none" },
+		display: { default: shellVars.toggleDisplay as "none", [narrowQuery]: "none" },
 		justifyContent: "center",
 		paddingBlockStart: space.md,
 		borderInlineEndWidth: 1,
@@ -481,11 +552,12 @@ const styles = stylex.create({
 		borderInlineEndColor: color.line,
 		backgroundColor: color.raised,
 	},
+	railToggleShown: { display: { default: "flex", [narrowQuery]: "none" } },
 	railBody: { display: "flex", flexGrow: 1, minHeight: 0, minWidth: 0 },
 	sidebar: {
 		gridArea: { default: "sidebar", [narrowQuery]: "auto" },
 		boxSizing: "border-box",
-		display: { default: "flex", [narrowQuery]: { default: "none", ":popover-open": "flex" } },
+		display: { default: shellVars.sidebarDisplay as "flex", [narrowQuery]: { default: "none", ":popover-open": "flex" } },
 		flexDirection: "column",
 		flexShrink: 0,
 		position: { default: "relative", [narrowQuery]: "fixed" },
@@ -692,6 +764,8 @@ const styles = stylex.create({
 	helpList: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", columnGap: space.xl, rowGap: space.md, margin: 0 },
 	helpTerm: { margin: 0, color: color.fg, fontSize: font.sm },
 	helpKeys: { margin: 0, justifySelf: "end" },
+	sequence: { display: "inline-flex", alignItems: "center", gap: space.xs },
+	then: { color: color.faint, fontSize: font.xs },
 	helpGroup: { margin: 0, color: color.faint, fontSize: font.xs, fontWeight: 500 },
 })
 
@@ -714,6 +788,19 @@ export const SidebarButton = <M>(h: Html.H<M>, options: { readonly sidebarId: st
 	h.button
 		.attrs({ type: "button", popovertarget: options.sidebarId, "aria-label": options.label, title: options.label, ...sx(styles.toggle, styles.headerToggle) })
 		.children(SidebarIcon(h))
+
+/** Keys pressed together ("mod+k"), or one after another ("g b"): "G then B". */
+const KeySequence = <M>(h: Html.H<M>, keys: string) => {
+	const steps = keys.trim().split(/\s+/u)
+	return steps.length === 1
+		? Kbd(h, keys, { size: "sm" })
+		: h.span.attrs(sx(styles.sequence)).children(
+			...steps.flatMap((step, index) => [
+				index > 0 && h.span.key(`then${index}`).attrs(sx(styles.then)).children("then"),
+				h.span.key(`step${index}`).children(Kbd(h, step, { size: "sm" })),
+			]),
+		)
+}
 
 const CloseIcon = <M>(h: Html.H<M>) =>
 	h.svg
@@ -786,7 +873,7 @@ export const AppShellComponent = Html.component({
 			(press) => {
 				if (press.defaultPrevented) return undefined
 				const shortcut = shortcutOf(press)
-				return shortcut === undefined ? undefined : ShellMessage.PressedShortcut({ shortcut })
+				return shortcut === undefined || shortcut === "next-region" || shortcut === "previous-region" ? undefined : ShellMessage.PressedShortcut({ shortcut })
 			},
 			{ preventDefault: true },
 		),
@@ -851,7 +938,6 @@ export const AppShellComponent = Html.component({
 		ClickedPanelBackdrop: ($) => $.emit(AppShellEvents.RequestedClosePanel()),
 		PressedPanelEscape: ($) => ($.model.overlay && $.props.panelOpen === true ? $.emit(AppShellEvents.RequestedClosePanel()) : $.model),
 		PressedShortcut: ($, { shortcut }) => {
-			const frame = frameId($.props)
 			switch (shortcut) {
 				case "sidebar": {
 					if ($.model.narrow) return $.evolve({ drawer: !$.model.drawer })
@@ -864,7 +950,8 @@ export const AppShellComponent = Html.component({
 					return $.evolve({ help: !$.model.help })
 				case "next-region":
 				case "previous-region":
-					return $.run(FocusRegion.make({ frame, back: shortcut === "previous-region" }))
+					// RegionKeys answers F6 itself, as the key goes down
+					return $.model
 			}
 		},
 		RequestedTogglePanel: ($) => $.emit(AppShellEvents.RequestedTogglePanel()),
@@ -927,9 +1014,7 @@ export const AppShellComponent = Html.component({
 		const panelOpen = props.panelOpen === true
 		// the collapsed sidebar's button goes on the rail when there is one; a phone's goes in the tab strip
 		const ownBar = props.headerToggle === true || filled.tabs
-		const toggleBarStyle = filled.rail
-			? ownBar && styles.toggleBarNoBar
-			: ownBar
+		const toggleBarStyle = ownBar
 				? model.collapsed
 					? styles.toggleBarCollapsedNoBar
 					: styles.toggleBarNoBar
@@ -947,7 +1032,7 @@ export const AppShellComponent = Html.component({
 					h.dl.attrs(sx(styles.helpList)).children(
 						...shortcuts.flatMap((shortcut, index) => [
 							h.dt.key(`t${index}`).attrs(sx(styles.helpTerm)).children(shortcut.label),
-							h.dd.key(`k${index}`).attrs(sx(styles.helpKeys)).children(Kbd(h, shortcut.keys, { size: "sm" })),
+							h.dd.key(`k${index}`).attrs(sx(styles.helpKeys)).children(KeySequence(h, shortcut.keys)),
 						]),
 					),
 				)]),
@@ -955,13 +1040,15 @@ export const AppShellComponent = Html.component({
 		})
 		return h.div
 			.attrs({ id: frameId(props), "data-shell-frame": "true", ...sx(styles.frame) })
-			.onMount(Frame({ sidebar: model.sidebar, panel: model.panel, storageKey: props.storageKey }))
+			.onMount(Frame({ sidebar: model.sidebar, panel: model.panel, collapsed: model.collapsed, storageKey: props.storageKey }))
 			.children(
-				h.div.attrs(sx(styles.inner)).children(
-					h.div.attrs(sx(styles.toggleBar, toggleBarStyle)).children(toggle("rail")),
+				h.div.attrs(sx(styles.inner)).onMount(HearHelpButtons({})).children(
+					filled.rail
+						? !ownBar && h.div.attrs(sx(styles.toggleBar, styles.toggleBarRail)).children(tabsToggle)
+						: h.div.attrs(sx(styles.toggleBar, toggleBarStyle)).children(toggle("rail")),
 					filled.rail &&
 						h.div.attrs({ "data-shell-region": "rail", ...sx(styles.rail) }).children(
-							model.collapsed && h.div.attrs(sx(styles.railToggle)).children(toggle("rail")),
+							h.div.attrs(sx(styles.railToggle, model.collapsed && styles.railToggleShown)).children(toggle("rail")),
 							h.div.attrs(sx(styles.railBody)).children(h.slots.rail),
 						),
 					h.aside
@@ -982,7 +1069,7 @@ export const AppShellComponent = Html.component({
 							h.div.attrs(sx(styles.sidebarBody)).children(h.slots.sidebar),
 							!model.collapsed && resizer("sidebar", model.sidebar, label.toLowerCase(), sidebarId),
 						),
-					h.div.attrs(sx(styles.center, filled.status && styles.centerAboveStatus)).children(
+					h.div.attrs(sx(styles.center, filled.status && styles.centerAboveStatus)).onMount(RegionKeys({}).pipe(Mount.map(() => Component.noop))).children(
 						filled.tabs &&
 							h.section
 								.attrs({ "aria-label": props.tabsLabel ?? "Tabs", "data-shell-region": "tabs", ...sx(styles.tabs) })
@@ -1146,6 +1233,12 @@ export const StatusItem = <M>(h: Html.H<M>, options: { readonly label: string; r
 		options.tone !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(statusStyles.dot, statusStyles[options.tone]) }),
 		options.label,
 	)
+
+/** A button that opens the frame's list of shortcuts, as ⌘/ does: for the status bar or a help menu. */
+export const HelpButton = <M>(h: Html.H<M>, options: { readonly label: string; readonly title?: string }) =>
+	h.button
+		.attrs({ type: "button", "data-shell-help": "", "aria-haspopup": "dialog", title: options.title ?? "Keyboard shortcuts (⌘/)", ...sx(statusStyles.item, statusStyles.action) })
+		.children(options.label)
 
 /** A quick action in the status bar: a small text button. */
 export const StatusAction = <M>(h: Html.H<M>, options: { readonly label: string; readonly title?: string }) =>

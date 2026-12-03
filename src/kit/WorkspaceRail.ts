@@ -14,7 +14,7 @@ import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 //     footer: Avatar(h, { id: me.id, name: me.name }, 28) })
 //   TabBar(h, { label: "Northwind Labs", places, current: "home" })
 
-export type RailIcon = "home" | "dms" | "activity" | "files" | "saved" | "more" | "you" | "search" | "plus"
+export type RailIcon = "home" | "dms" | "activity" | "files" | "saved" | "more" | "you" | "search" | "plus" | "docs" | "settings"
 
 const icons: Record<RailIcon, string> = {
 	home: "M3.5 10.5 12 4l8.5 6.5M5.5 9v10.5h5v-5h3v5h5V9",
@@ -26,6 +26,8 @@ const icons: Record<RailIcon, string> = {
 	you: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7.5 8.5a7.5 7.5 0 0 1 15 0",
 	search: "m20 20-4.2-4.2M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z",
 	plus: "M12 5v14M5 12h14",
+	docs: "M4.5 5.5c2.5-1 5-1 7.5.5 2.5-1.5 5-1.5 7.5-.5v13c-2.5-1-5-1-7.5.5-2.5-1.5-5-1.5-7.5-.5zM12 6v13",
+	settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2-1.2L14.5 3h-5l-.4 2.6a7.6 7.6 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7.6 7.6 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z",
 }
 
 export const RailIconView = <M>(h: Html.H<M>, name: RailIcon, size = 20) =>
@@ -108,7 +110,7 @@ const styles = stylex.create({
 		justifyContent: "center",
 		gap: space.sm,
 		marginBlockStart: { default: "auto", [phone]: 0 },
-		minInlineSize: { default: 0, [phone]: 52 },
+		minInlineSize: { default: 0, [phone]: 44 },
 		minBlockSize: { default: 0, [phone]: 48 },
 	},
 	place: {
@@ -118,7 +120,9 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		gap: 2,
-		inlineSize: 52,
+		// a phone shares the bar's width among the places, down to 320px with six of them
+		inlineSize: { default: 52, [phone]: "100%" },
+		minInlineSize: { default: 0, [phone]: 44 },
 		minBlockSize: { default: 0, [phone]: 48 },
 		paddingBlock: { default: space.xs, [phone]: 0 },
 		borderRadius: radius.md,
