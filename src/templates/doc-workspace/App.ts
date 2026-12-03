@@ -1,40 +1,53 @@
 import { Command, Component, Router, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Html, HtmlSubscription } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { CommandMenu } from "../../kit/CommandMenu.ts"
-import { trailOf } from "../../kit/PageTree.ts"
+import { Kbd } from "../../Kbd.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
+import { color, font, motion, radius, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateFrame } from "../shared/Frame.ts"
+import { frame, TemplateFrame, TemplateIcon } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
+import { AskPanel } from "./components/AskPanel.ts"
 import { PagesSidebar } from "./components/PagesSidebar.ts"
-import { homePage, me } from "./domain/Doc.ts"
+import { SearchModal } from "./components/SearchModal.ts"
+import { company, homePage, me } from "./domain/Doc.ts"
+import { InboxPage } from "./pages/inbox/InboxPage.ts"
 import { PagePage } from "./pages/pages/PagePage.ts"
+import { TeamspacePage } from "./pages/teamspaces/TeamspacePage.ts"
 import { TodayPage } from "./pages/today/TodayPage.ts"
 import { TrashPage } from "./pages/trash/TrashPage.ts"
+import { GetInbox } from "./queries/GetInbox.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
-import { DocWorkspaceRoute, homeHref, todayHref, trashHref } from "./routes.ts"
+import { DocWorkspaceRoute, homeHref, inboxHref, todayHref, trashHref } from "./routes.ts"
 import { DocsLive } from "./services/Docs.ts"
 
-// The doc workspace's root: it holds the route and the clock, draws the app frame (the page tree in
-// the sidebar, then the trash) and picks the page. It owns the `Docs` service's lifetime, so every
-// screen shares one workspace. Mod+K is the quick switcher: any page by its title, or today's note. `DocWorkspaceApp` reads the route from the Router you provide
-// (main.ts provides the browser's); `DocWorkspace` brings its own in-memory Router, for mounting
-// inside another app or a docs page, and takes the route to start on.
+// The company brain's root: it holds the route and the clock, draws the app frame (Search, Ask AI,
+// Home and Inbox, then the teamspaces' page tree, then Today and the trash) and picks the page. It
+// owns the `Docs` service's lifetime, so every screen shares one workspace. Mod+K opens search and
+// Mod+J opens Ask AI beside any page; search's "Ask AI" carries its query over. `DocWorkspaceApp`
+// reads the route from the Router you provide (main.ts provides the browser's); `DocWorkspace`
+// brings its own in-memory Router, for mounting inside another app or a docs page.
 
 export const DocWorkspaceMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: DocWorkspaceRoute },
 	FollowedLink: { href: Schema.String },
 	Ticked: { now: Schema.String },
-	/** an agent opens a page by its id ("p-spec") */
+	/** an agent opens a page by its id ("p-pto") */
 	RequestedOpenPage: { id: Schema.String },
 	/** an agent opens the trash */
 	RequestedOpenTrash: {},
-	/** a page or today's note, from the quick switcher */
-	RequestedCommand: { id: Schema.String },
+	PressedShortcut: { key: Schema.Literals(["k", "j"]) },
+	ClickedSearch: {},
+	ClickedAsk: {},
+	RequestedCloseSearch: {},
+	RequestedAskSearch: { question: Schema.String },
+	RequestedCloseAsk: {},
+	/** an agent asks a question in the Ask panel */
+	RequestedAskQuestion: { question: Schema.String },
 })
 
 const DocWorkspaceProps = Schema.Struct({
@@ -42,7 +55,14 @@ const DocWorkspaceProps = Schema.Struct({
 	/** who is signed in, for the sidebar; the sample person when left out */
 	account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
 })
-const DocWorkspaceModel = Schema.Struct({ route: DocWorkspaceRoute, now: Schema.String })
+const DocWorkspaceModel = Schema.Struct({
+	route: DocWorkspaceRoute,
+	now: Schema.String,
+	searchOpen: Schema.Boolean,
+	askOpen: Schema.Boolean,
+	/** a question handed to Ask, and how many so far: each starts the panel over with it */
+	ask: Schema.Struct({ question: Schema.NullOr(Schema.String), n: Schema.Number }),
+})
 type DocWorkspaceModel = typeof DocWorkspaceModel.Type
 
 const FollowLinks = followLinks("DocWorkspace/FollowLinks", DocWorkspaceRoute, (href) => DocWorkspaceMessage.FollowedLink({ href }))
@@ -51,96 +71,147 @@ const DocWorkspaceAgent = Agent.contract({
 	component: "DocWorkspace",
 	message: DocWorkspaceMessage,
 	id: () => "doc-workspace",
-	label: () => "Doc workspace",
+	label: () => "Company brain",
 	snapshot: {
-		schema: Schema.Struct({ page: Schema.String, path: Schema.String }),
-		from: (model: DocWorkspaceModel) => ({ page: model.route._tag, path: DocWorkspaceRoute.print(model.route) }),
+		schema: Schema.Struct({ page: Schema.String, path: Schema.String, searchOpen: Schema.Boolean, askOpen: Schema.Boolean }),
+		from: (model: DocWorkspaceModel) => ({ page: model.route._tag, path: DocWorkspaceRoute.print(model.route), searchOpen: model.searchOpen, askOpen: model.askOpen }),
 	},
 	actions: {
-		RequestedOpenPage: { description: "Open a page by its id, such as p-spec" },
+		RequestedOpenPage: { description: "Open a page by its id, such as p-pto" },
 		RequestedOpenTrash: { description: "Show the pages in the trash" },
+		ClickedSearch: { description: "Open search" },
+		RequestedAskQuestion: { description: "Ask a question of the workspace in the Ask panel; the answer cites its pages" },
 	},
 })
 
 const push = (route: DocWorkspaceRoute) => Router.push(DocWorkspaceRoute, route).pipe(Command.asNoop)
+
+const styles = stylex.create({
+	nav: { display: "grid", gap: space.xxs, marginBottom: space.md },
+	item: {
+		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, minHeight: { default: 32, "@media (pointer: coarse)": 40 },
+		paddingInline: space.md, borderWidth: 0, borderRadius: radius.md, boxSizing: "border-box",
+		color: { default: color.muted, ":hover": color.fg },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, textAlign: "start", textDecoration: "none", cursor: "pointer",
+		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+	},
+	current: { color: color.fg, backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } } },
+	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	kbd: { flexShrink: 0, display: { default: "inline-flex", "@media (pointer: coarse)": "none" } },
+	count: { flexShrink: 0, minWidth: 18, paddingInline: space.xs, borderRadius: radius.full, textAlign: "center",
+		color: color.accentFg, backgroundColor: color.danger, fontSize: font.xs, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
+	ask: { color: { default: color.agent, ":hover": color.agent } },
+})
 
 export const DocWorkspaceNoDeps = Html.component({
 	name: "DocWorkspace",
 	props: DocWorkspaceProps,
 	model: DocWorkspaceModel,
 	message: DocWorkspaceMessage,
-	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
+	queries: {
+		workspace: { query: GetWorkspace, args: () => ({}) },
+		inbox: { query: GetInbox, args: () => ({}) },
+	},
+	restore: (model) => ({ ...model, searchOpen: false }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? DocWorkspaceRoute.Home(), now: clockStart }),
+	init: ($) => ({ route: $.props.route ?? DocWorkspaceRoute.Home(), now: clockStart, searchOpen: false, askOpen: false, ask: { question: null, n: 0 } }),
 	subscriptions: ($) => [
 		Router.subscription(DocWorkspaceRoute, $.model.route, (route) => DocWorkspaceMessage.ChangedRoute({ route })),
 		clock((now) => DocWorkspaceMessage.Ticked({ now })),
 		DocWorkspaceAgent($),
+		HtmlSubscription.onDocument(
+			"keydown",
+			({ key, ctrl, meta, alt, shift, composing, defaultPrevented }) => {
+				const k = key.toLowerCase()
+				// a focused control that claimed the keys (an editor linking text) keeps them
+				return !composing && !defaultPrevented && (ctrl || meta) && !alt && !shift && (k === "k" || k === "j") ? DocWorkspaceMessage.PressedShortcut({ key: k }) : undefined
+			},
+			{ preventDefault: true },
+		),
 	],
 	update: {
-		ChangedRoute: ($, { route }) => $.evolve({ route }),
+		ChangedRoute: ($, { route }) => $.evolve({ route, searchOpen: false }),
 		Ticked: ($, { now }) => $.evolve({ now }),
 		FollowedLink: ($, { href }) => Option.match(DocWorkspaceRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		RequestedOpenPage: ($, { id }) => $.run(push(DocWorkspaceRoute.Page({ params: { id } }))),
 		RequestedOpenTrash: ($) => $.run(push(DocWorkspaceRoute.Trash())),
-		RequestedCommand: ($, { id }) => $.run(push(id === "today"
-			? DocWorkspaceRoute.Today()
-			: id === "trash" ? DocWorkspaceRoute.Trash() : DocWorkspaceRoute.Page({ params: { id: id.replace(/^page:/u, "") } }))),
+		PressedShortcut: ($, { key }) => (key === "k" ? $.evolve({ searchOpen: !$.model.searchOpen }) : $.evolve({ askOpen: !$.model.askOpen, searchOpen: false })),
+		ClickedSearch: ($) => $.evolve({ searchOpen: true }),
+		ClickedAsk: ($) => ($.model.route._tag === "Ask" ? $.model : $.evolve({ askOpen: !$.model.askOpen })),
+		RequestedCloseSearch: ($) => $.evolve({ searchOpen: false }),
+		RequestedAskSearch: ($, { question }) => $.evolve({ searchOpen: false, askOpen: $.model.route._tag !== "Ask", ask: { question, n: $.model.ask.n + 1 } }),
+		RequestedAskQuestion: ($, { question }) => $.evolve({ askOpen: $.model.route._tag !== "Ask", ask: { question, n: $.model.ask.n + 1 } }),
+		RequestedCloseAsk: ($) => $.evolve({ askOpen: false }),
 	},
-	view: (h, { route, now }) => {
-		const trashed = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.trashed : undefined
-		const pages = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.pages : []
-		const switcher = CommandMenu(h, {
-			key: "switcher",
-			props: {
-				label: "Go to a page",
-				agentId: "doc-workspace-switcher",
-				placeholder: "Go to a page…",
-				commands: [
-					{ id: "today", label: "Today’s note", group: "Go to", keywords: ["daily", "journal", "date"] },
-					{ id: "trash", label: "Trash", group: "Go to" },
-					...pages.map((page) => {
-						const trail = trailOf(pages, page.id).slice(0, -1).map((c) => c.label).join(" / ")
-						return {
-							id: `page:${page.id}`, label: page.title || "Untitled", group: "Pages",
-							...(trail === "" ? {} : { hint: trail }),
-							...(page.icon === undefined ? {} : { glyph: { _tag: "Text" as const, text: page.icon } }),
-						}
-					}),
-				],
-			},
-			onEmit: { RequestedCommand: ({ id }) => DocWorkspaceMessage.RequestedCommand({ id }), Searched: () => undefined, Opened: () => undefined, Closed: () => undefined },
-		})
+	view: (h, { route, now, searchOpen, askOpen, ask }) => {
+		const inbox = AsyncResult.isSuccess(h.queries.inbox) ? h.queries.inbox.value.length : 0
 		const current = route._tag === "Page" ? route.params.id : route._tag === "Home" ? homePage : null
-		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(switcher, TemplateFrame(h, {
-			app: { name: "Fieldnotes", mark: "F", href: homeHref() },
-			agentId: "doc-workspace-shell",
-			account: h.props.account ?? { name: me.name, meta: "Product" },
-			current: route._tag === "Trash" ? "trash" : route._tag === "Today" || (route._tag === "Page" && route.params.id.startsWith("daily-")) ? "today" : undefined,
-			sidebarTop: PagesSidebar(h, { props: { current } }),
-			sections: [{ items: [
-				{ id: "today", label: "Today", href: todayHref(), icon: "calendar" },
-				{ id: "trash", label: "Trash", href: trashHref(), icon: "trash", count: trashed === 0 ? undefined : trashed },
-			] }],
-			main: DocWorkspaceRoute.match(route, {
-				Home: () => PagePage(h, { key: `page:${homePage}`, props: { id: homePage, now } }),
-				Page: (route) => PagePage(h, { key: `page:${route.params.id}`, props: { id: route.params.id, now } }),
-				Trash: () => TrashPage(h, { key: "trash" }),
-				Today: () => TodayPage(h, { key: "today" }),
-				NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
-					heading: "h2", title: "Page not found", hint: "This link doesn’t match any page in the workspace.",
-					actions: [h.a.attrs({ href: homeHref() }).children("Go to the start page")],
-				})),
+		const pageId = route._tag === "Page" ? route.params.id : route._tag === "Home" ? homePage : null
+		const askHere = route._tag === "Ask"
+		const askPanel = (layout: "panel" | "page") => AskPanel(h, {
+			key: `ask:${ask.n}`,
+			props: { layout, page: pageId, initialQuestion: ask.question },
+			onEmit: { RequestedClose: () => DocWorkspaceMessage.RequestedCloseAsk() },
+		})
+		const label = (text: string) => h.span.attrs(sx(styles.label)).children(text)
+		const keys = (k: string) => h.span.attrs({ "aria-hidden": "true", ...sx(styles.kbd) }).children(Kbd(h, k))
+		const link = (id: string, href: string, on: boolean) =>
+			h.a.key(id).attrs({ href, "aria-current": on ? "page" : undefined, ...sx(styles.item, on && styles.current) })
+		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(
+			SearchModal(h, {
+				props: { open: searchOpen, now },
+				onEmit: {
+					RequestedClose: () => DocWorkspaceMessage.RequestedCloseSearch(),
+					RequestedAsk: ({ question }) => DocWorkspaceMessage.RequestedAskSearch({ question }),
+				},
 			}),
-		}))
+			TemplateFrame(h, {
+				app: { name: company, mark: "O", href: homeHref() },
+				agentId: "doc-workspace-shell",
+				account: h.props.account ?? { name: me.name, meta: "Head of Product" },
+				current: route._tag === "Trash" ? "trash" : route._tag === "Today" || (route._tag === "Page" && route.params.id.startsWith("daily-")) ? "today" : undefined,
+				sidebarTop: [
+					h.nav.key("top").attrs({ "aria-label": "Workspace", ...sx(styles.nav) }).children(
+						h.button.key("search").attrs({ type: "button", "aria-keyshortcuts": "Control+K Meta+K", ...sx(styles.item) }).on("click", DocWorkspaceMessage.ClickedSearch())
+							.children(TemplateIcon(h, "search", 16), label("Search"), keys("mod+k")),
+						h.button.key("ask").attrs({ type: "button", "aria-keyshortcuts": "Control+J Meta+J", "aria-pressed": String(askOpen || askHere), ...sx(styles.item, styles.ask, (askOpen || askHere) && styles.current) })
+							.on("click", DocWorkspaceMessage.ClickedAsk()).children(TemplateIcon(h, "spark", 16), label("Ask AI"), keys("mod+j")),
+						link("home", homeHref(), route._tag === "Home").children(TemplateIcon(h, "doc", 16), label("Home")),
+						link("inbox", inboxHref(), route._tag === "Inbox").children(TemplateIcon(h, "inbox", 16), label("Inbox"),
+							inbox > 0 && h.span.attrs({ "aria-label": `${inbox} waiting`, ...sx(styles.count) }).children(String(inbox))),
+					),
+					PagesSidebar(h, { key: "tree", props: { current } }),
+				],
+				sections: [{ items: [
+					{ id: "today", label: "Today", href: todayHref(), icon: "calendar" },
+					{ id: "trash", label: "Trash", href: trashHref(), icon: "trash", count: (AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.trashed : 0) || undefined },
+				] }],
+				main: DocWorkspaceRoute.match(route, {
+					Home: () => PagePage(h, { key: `page:${homePage}`, props: { id: homePage, now, block: null } }),
+					Page: (route) => PagePage(h, { key: `page:${route.params.id}`, props: { id: route.params.id, now, block: route.search.block ?? null } }),
+					Ask: () => h.div.attrs(sx(frame.page)).children(askPanel("page")),
+					Inbox: () => InboxPage(h, { key: "inbox", props: { now } }),
+					Teamspace: (route) => TeamspacePage(h, { key: `teamspace:${route.params.id}`, props: { id: route.params.id } }),
+					Trash: () => TrashPage(h, { key: "trash" }),
+					Today: () => TodayPage(h, { key: "today" }),
+					NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
+						heading: "h2", title: "Page not found", hint: "This link doesn’t match any page in the workspace.",
+						actions: [h.a.attrs({ href: homeHref() }).children("Go to the wiki")],
+					})),
+				}),
+				panel: { open: askOpen && !askHere, label: "Ask AI", header: false, closed: DocWorkspaceMessage.RequestedCloseAsk(), content: askPanel("panel") },
+			}),
+		)
 	},
 })
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const DocWorkspaceApp = DocWorkspaceNoDeps.pipe(
-	Component.provide(GetWorkspace.layer.pipe(Layer.provideMerge(DocsLive))),
+	Component.provide(Layer.mergeAll(GetWorkspace.layer, GetInbox.layer).pipe(Layer.provideMerge(DocsLive))),
 )
 
-/** The whole app on its own in-memory Router, starting at `route` (the start page by default). */
+/** The whole app on its own in-memory Router, starting at `route` (the wiki by default). */
 export const DocWorkspace = DocWorkspaceApp.pipe(Component.provide((props: { readonly route?: DocWorkspaceRoute | undefined }) =>
 	Router.memory({ routes: DocWorkspaceRoute, url: DocWorkspaceRoute.print(props.route ?? DocWorkspaceRoute.Home()) })))

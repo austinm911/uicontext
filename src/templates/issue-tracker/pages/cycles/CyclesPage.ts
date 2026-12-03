@@ -1,0 +1,122 @@
+import { Command, Component, Router, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { GlyphView } from "../../../../Glyph.ts"
+import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { sx } from "../../../../Sx.ts"
+import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { frame, PageBar } from "../../../shared/Frame.ts"
+import { commandOf, navigationCommands } from "../../commands.ts"
+import { CapacityMeter, cycleDates, cycleWhen, CycleProgress } from "../../components/CycleProgress.ts"
+import { PageEvents } from "../../components/scope.ts"
+import { TrackerCommands } from "../../components/TrackerCommands.ts"
+import { cycleName, cycleState, cycleTotals, type Workspace } from "../../domain/Workspace.ts"
+import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { ListIssues } from "../../queries/ListIssues.ts"
+import { ListViews } from "../../queries/ListViews.ts"
+import { IssueTrackerRoute } from "../../routes.ts"
+import { IssuesLive } from "../../services/Issues.ts"
+
+// `/cycles`: the cycles on a line, the next one on top. Each shows how full it is against the
+// team's capacity and its scope; the current one opens out into its burn-up. A cycle's name opens
+// its page, where its issues are and its unfinished work moves to the next.
+
+export const CyclesPageMessage = UiSchema.TaggedEnum({
+	RequestedCommand: { id: Schema.String },
+})
+
+const styles = stylex.create({
+	body: { width: "100%", maxWidth: 1080, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, boxSizing: "border-box" },
+	list: { display: "grid", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
+	card: { display: "grid", gap: space.lg, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	cardCurrent: { borderColor: color.controlLine },
+	head: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, rowGap: space.sm },
+	name: {
+		display: "inline-flex", alignItems: "center", gap: space.sm, color: color.fg, fontSize: font.base, fontWeight: 600, textDecoration: "none", borderRadius: radius.sm,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		textDecorationLine: { default: "none", ":hover": "underline" }, textUnderlineOffset: 3,
+		transitionProperty: "color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
+	},
+	dates: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	tag: { display: "inline-flex", alignItems: "center", height: 22, paddingInline: space.sm, borderRadius: radius.sm, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: 500 },
+	end: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.lg, marginInlineStart: "auto", color: color.muted, fontSize: font.sm },
+	figure: { color: color.fg, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
+	loading: { padding: space.xl },
+})
+
+const emptyWorkspace: Workspace = { cycles: [], projects: [] }
+const order: Record<string, number> = { upcoming: 0, current: 1, completed: 2 }
+const tagOf = { current: "Current", upcoming: "Upcoming", completed: "Completed" } as const
+
+export const CyclesPageNoDeps = Html.component({
+	name: "CyclesPage",
+	props: Schema.Struct({ now: Schema.String }),
+	model: Schema.Struct({}),
+	message: CyclesPageMessage,
+	events: PageEvents,
+	queries: {
+		issues: { query: ListIssues, args: () => ({}) },
+		views: { query: ListViews, args: () => ({}) },
+		workspace: { query: GetWorkspace, args: () => ({}) },
+	},
+}).make({
+	init: () => ({}),
+	update: {
+		RequestedCommand: ($, { id }) => {
+			const command = commandOf(id)
+			switch (command?._tag) {
+				case "go": return $.run(Router.push(IssueTrackerRoute, command.route).pipe(Command.asNoop))
+				case "create": return $.emit(PageEvents.RequestedCreate({ values: {} }))
+				case "shortcuts": return $.emit(PageEvents.RequestedShortcuts())
+				default: return $.model
+			}
+		},
+	},
+	view: (h) => {
+		const { now } = h.props
+		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const loaded = AsyncResult.isSuccess(h.queries.issues) && AsyncResult.isSuccess(h.queries.workspace)
+		const cycles = [...workspace.cycles].sort((a, b) => order[cycleState(a, now)]! - order[cycleState(b, now)]! || b.number - a.number)
+		return h.div.attrs(sx(frame.page)).children(
+			PageBar(h, { trail: [{ label: "Cycles" }] }),
+			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
+				!loaded
+					? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading cycles", shape: "rows", count: 3 }))
+					: cycles.length === 0
+						? Empty(h, { heading: "h2", title: "No cycles yet", hint: "Cycles are two-week stretches of planned work. Your backend creates them." })
+						: h.ol.attrs({ "aria-label": "Cycles", ...sx(styles.list) }).children(...cycles.map((cycle) => {
+							const state = cycleState(cycle, now)
+							const totals = cycleTotals(cycle, issues)
+							const progress = totals.scope === 0 ? 0 : totals.completed / totals.scope
+							return h.li.key(cycle.id).attrs({ "aria-labelledby": `cycle-${cycle.id}`, ...sx(styles.card, state === "current" && styles.cardCurrent) }).children(
+								h.div.attrs(sx(styles.head)).children(
+									h.a.attrs({ id: `cycle-${cycle.id}`, href: IssueTrackerRoute.print(IssueTrackerRoute.Cycle({ params: { id: cycle.id } })), ...sx(styles.name) }).children(
+										GlyphView(h, { _tag: "Ring", color: "#6366f1", progress, dashed: state === "upcoming", label: `${Math.round(progress * 100)}% complete` }),
+										cycleName(cycle),
+									),
+									h.span.attrs(sx(styles.tag)).children(tagOf[state]),
+									h.span.attrs(sx(styles.dates)).children(cycleDates(cycle)),
+									h.span.attrs(sx(styles.end)).children(
+										CapacityMeter(h, cycle, issues),
+										h.span.children(h.span.attrs(sx(styles.figure)).children(String(totals.scope)), " points in scope"),
+										state === "current" && h.span.children(cycleWhen(cycle, now)),
+									),
+								),
+								state === "current" && CycleProgress(h, { cycle, issues, now, height: 200 }),
+							)
+						})),
+			)),
+			TrackerCommands(h, {
+				commands: navigationCommands(issues, AsyncResult.getOrElse(h.queries.views, () => []), workspace, now),
+				onCommand: (id) => CyclesPageMessage.RequestedCommand({ id }),
+			}),
+		)
+	},
+})
+
+export const CyclesPage = CyclesPageNoDeps.pipe(Component.provide(
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer).pipe(Layer.provide(IssuesLive)),
+))

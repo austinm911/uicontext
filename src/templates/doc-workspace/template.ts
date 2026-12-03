@@ -3,16 +3,23 @@ import type { TemplateManifest } from "../../../scripts/starters.ts"
 export const template = {
 	slug: "doc-workspace",
 	order: 30,
-	title: "Doc workspace",
-	description: "Write pages in a nested tree, move blocks by their handles, keep a database inside a page, and discuss the text in comments.",
+	title: "Company brain",
+	description: "A team’s pages in teamspaces, with blocks, databases and a wiki whose pages are verified by their owners, and AI that answers from it all with links to the sources.",
 	dir: "doc-workspace",
 	entry: "DocWorkspace",
 	screens: [
-		{ path: "/", title: "Start page", description: "The workspace’s start page, the first thing people open." },
-		{ path: "/pages/:id", title: "Page", description: "Blocks with handles and `/`, an inline database, comments on a phrase, sharing, and the pages that link here." },
+		{ path: "/", title: "Wiki", description: "The company wiki: link lists, then every wiki page with its owner and verification." },
+		{ path: "/pages/:id", title: "Page", description: "Blocks with handles, `/` and `@`, databases, comments on a phrase, verification, history, analytics, a table of contents and backlinks. `?block=` opens it at a block." },
+		{ path: "/ask", title: "Ask", description: "Questions answered from the workspace, each part citing the page and block it came from, with follow-ups." },
+		{ path: "/inbox", title: "Inbox", description: "Your pages whose verification runs out, and mentions of you." },
+		{ path: "/teamspaces/:id", title: "Teamspace", description: "Who can find the teamspace, what members may do with its pages, and its members." },
 		{ path: "/trash", title: "Trash", description: "Trashed pages with their subpages, to restore or delete for good." },
 		{ path: "/today", title: "Today", description: "Today’s note, made the first time you open it." },
 	],
 	backend: { file: "services/Docs.ts", service: "Docs", sample: "services/seed.ts" },
-	remove: ["services/seed.ts, and Docs.sample in services/Docs.ts", "The trash, if pages delete at once: pages/trash/TrashPage.ts and the Trash route"],
+	remove: [
+		"services/seed.ts, services/seedPages.ts, and Docs.sample in services/Docs.ts",
+		"Ask, if you have no model: components/AskPanel.ts, the Ask route, and the Ask row in components/SearchModal.ts",
+		"The trash, if pages delete at once: pages/trash/TrashPage.ts and the Trash route",
+	],
 } as const satisfies TemplateManifest

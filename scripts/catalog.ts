@@ -7,6 +7,8 @@ type CatalogEntry = readonly [title: string, description: string, ...sources: st
 /** Install names that moved: the old name keeps installing the same files. */
 export const renamed: Readonly<Record<string, string>> = {
 	"tool-palette": "toolbar",
+	canvas: "flow-diagram",
+	mapper: "step-panel",
 }
 
 export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEntry>>>> = {
@@ -213,8 +215,8 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"mode-picker": ["Mode Picker", "How an agent takes what you write: each mode with a line on what it's for, the current one ticked.", "src/kit/ModePicker.ts"],
 	},
 	Automation: {
-		canvas: ["Workflow Canvas", "Lay out an automation's trigger and steps, and connect them.", "src/kit/Canvas.ts"],
-		mapper: ["Step Configurator", "Set up a workflow step: its app, account and fields mapped from earlier steps, then test it.", "src/kit/Mapper.ts"],
+		"flow-diagram": ["Flow Diagram", "A workflow's trigger and steps as a column, with paths that branch and loops, to add, move and select steps.", "src/kit/FlowDiagram.ts"],
+		"step-panel": ["Step Panel", "Set up a workflow step in three stages, Setup › Configure › Test: its app and account, fields mapped from earlier steps, filter rules, and a test whose output later steps map from.", "src/kit/StepPanel.ts"],
 		"step-picker": ["Step Picker", "Choose what a workflow step does from a searchable catalog of apps and events.", "src/kit/StepPicker.ts"],
 		runs: ["Run History", "Every run of an automation, its status, and each step's result.", "src/kit/Runs.ts"],
 		routine: ["Routines", "Schedules and triggers that start an agent or an automation, and one routine's detail.", "src/kit/Routine.ts", "src/kit/RoutineEditor.ts"],

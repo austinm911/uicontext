@@ -4,20 +4,39 @@ import type { ActivityEntry, ActivityValue } from "../../../kit/Activity.ts"
 import { type Block, fromMarkdown } from "../../../kit/Blocks.ts"
 import type { Comment, CommentThread } from "../../../kit/Comments.ts"
 import { roundTrip, sampleTime } from "../../shared/sample.ts"
+import type { Notification } from "../domain/Inbox.ts"
 import {
+	inverseRelation,
 	type IssueDetail,
 	type IssueEdit,
-	issueFields,
 	IssueNotFound,
 	IssueRefused,
+	labelOptions,
 	meActor,
 	type NewComment,
 	type NewIssue,
+	personOptions,
+	priorityOptions,
+	type RelationKey,
+	relationKeys,
+	statusOptions,
+	type TriageDecision,
 	type ViewDraft,
 } from "../domain/Issue.ts"
-import { seedActivity, seedDescriptions, seedIssues, seedThreads, seedViews } from "./seed.ts"
+import { cycleName, type NewUpdate, type ProjectUpdate, teamOf, type Workspace } from "../domain/Workspace.ts"
+import {
+	seedActivity,
+	seedCounters,
+	seedCycles,
+	seedDescriptions,
+	seedIssues,
+	seedNotifications,
+	seedProjects,
+	seedThreads,
+	seedViews,
+} from "./seed.ts"
 
-// Every read and write the issue tracker makes goes through this service. Queries and Commands
+// Every read and write the task manager makes goes through this service. Queries and Commands
 // capture it; no page or component names it. To use your backend, implement `Issues` (over HTTP, a
 // sync engine, a database client) and point `IssuesLive` at your Layer. The backend knows who is
 // signed in, so writes don't say who made them; the sample service writes as `meActor`.
@@ -27,6 +46,10 @@ export class Issues extends Context.Service<Issues, {
 	readonly get: (id: string) => Effect.Effect<IssueDetail, IssueNotFound>
 	readonly create: (issue: NewIssue) => Effect.Effect<Item, IssueRefused>
 	readonly update: (edit: IssueEdit) => Effect.Effect<Item, IssueRefused | IssueNotFound>
+	/** accept, decline or merge an issue waiting in triage */
+	readonly triage: (id: string, decision: TriageDecision) => Effect.Effect<Item, IssueRefused | IssueNotFound>
+	/** moves every unfinished issue of cycle `from` to cycle `to`; answers how many moved */
+	readonly rollover: (from: string, to: string) => Effect.Effect<number, IssueRefused>
 	/** replaces the issue's description */
 	readonly describe: (id: string, blocks: ReadonlyArray<Block>) => Effect.Effect<void, IssueNotFound>
 	/** saves the description as the person leaves: it can't wait for an answer, so a real service sends it with `keepalive` */
@@ -37,10 +60,21 @@ export class Issues extends Context.Service<Issues, {
 	readonly views: Effect.Effect<ReadonlyArray<SavedView>>
 	readonly saveView: (draft: ViewDraft) => Effect.Effect<SavedView>
 	readonly deleteView: (id: string) => Effect.Effect<void>
+	/** the cycles and projects */
+	readonly workspace: Effect.Effect<Workspace>
+	readonly postUpdate: (update: NewUpdate) => Effect.Effect<ProjectUpdate, IssueRefused>
+	/** the signed-in person's notifications, newest first */
+	readonly notifications: Effect.Effect<ReadonlyArray<Notification>>
+	readonly markRead: (ids: ReadonlyArray<string>, read: boolean) => Effect.Effect<void>
+	/** until an ISO time, or null to wake it now */
+	readonly snooze: (id: string, until: string | null) => Effect.Effect<void>
+	/** clears it from the inbox */
+	readonly archive: (id: string) => Effect.Effect<void>
 }>()("issue-tracker/Issues") {
 	/**
-	 * An in-memory workspace with sample issues and a short delay on every call. It enforces one
-	 * rule, as a backend would: an issue can't be Done without an estimate.
+	 * An in-memory workspace with sample issues and a short delay on every call. It enforces the
+	 * rules a backend would: an issue can't be Done without an estimate, a triaged issue can't be
+	 * triaged twice, and an issue can't be its own parent or block itself.
 	 */
 	static readonly sample = Layer.effect(Issues, Effect.gen(function* () {
 		const time = yield* sampleTime
@@ -49,12 +83,14 @@ export class Issues extends Context.Service<Issues, {
 		const threads = yield* Ref.make(seedThreads(time))
 		const activity = yield* Ref.make(seedActivity(time))
 		const views = yield* Ref.make(seedViews)
-		const next = yield* Ref.make(43)
+		const workspace = yield* Ref.make<Workspace>({ cycles: seedCycles(time), projects: seedProjects(time) })
+		const inbox = yield* Ref.make(seedNotifications(time))
+		const counters = yield* Ref.make(seedCounters)
 		const ids = yield* Ref.make(0)
 		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
 		const freshId = (prefix: string) => Effect.map(Ref.updateAndGet(ids, (n) => n + 1), (n) => `${prefix}-${n}`)
 		const find = (id: string) => Effect.flatMap(Ref.get(issues), (all) => {
-			const issue = all.find((i) => i.id === id)
+			const issue = all.find((i) => i.id.toUpperCase() === id.toUpperCase())
 			return issue === undefined ? Effect.fail(new IssueNotFound({ id })) : Effect.succeed(issue)
 		})
 		const record = (issue: string, entry: Omit<ActivityEntry, "id" | "actor" | "at">) => Effect.gen(function* () {
@@ -64,74 +100,153 @@ export class Issues extends Context.Service<Issues, {
 		})
 		const changeThreads = (issue: string, change: (threads: ReadonlyArray<CommentThread>) => ReadonlyArray<CommentThread>) =>
 			Ref.update(threads, (all) => ({ ...all, [issue]: change(all[issue] ?? []) }))
+		const setValues = (id: string, values: Readonly<Record<string, Value>>) =>
+			Ref.update(issues, (all) => all.map((i) => (i.id === id ? { ...i, values: { ...i.values, ...values } } : i)))
+
+		/** Everything a status change sets beside the status: when work started and finished. */
+		const statusSideEffects = (issue: Item, status: Value, at: string): Record<string, Value> => {
+			const out: Record<string, Value> = {}
+			if (["started", "review", "done"].includes(String(status)) && issue.values["startedAt"] == null) out["startedAt"] = at
+			out["completedAt"] = status === "done" ? (issue.values["completedAt"] ?? at) : null
+			return out
+		}
+
+		/** A relation's other side follows it: blocking WEB-3 makes WEB-3 blocked by this issue. */
+		const relate = (id: string, key: RelationKey, before: Value, after: Value) => Effect.gen(function* () {
+			const inverse = inverseRelation[key]
+			if (inverse === null) return
+			const list = (v: Value) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : [])
+			const added = list(after).filter((t) => !list(before).includes(t))
+			const removed = list(before).filter((t) => !list(after).includes(t))
+			yield* Ref.update(issues, (all) => all.map((i) => {
+				const current = list(i.values[inverse] ?? null)
+				if (added.includes(i.id)) return { ...i, values: { ...i.values, [inverse]: [...current.filter((x) => x !== id), id] } }
+				if (removed.includes(i.id)) return { ...i, values: { ...i.values, [inverse]: current.filter((x) => x !== id) } }
+				return i
+			}))
+		})
+
 		return Issues.of({
 			list: roundTrip(Ref.get(issues)),
 			get: (id) => roundTrip(Effect.gen(function* () {
 				const issue = yield* find(id)
 				return {
 					issue,
-					description: (yield* Ref.get(descriptions))[id] ?? [],
-					threads: (yield* Ref.get(threads))[id] ?? [],
-					activity: (yield* Ref.get(activity))[id] ?? [],
+					description: (yield* Ref.get(descriptions))[issue.id] ?? [],
+					threads: (yield* Ref.get(threads))[issue.id] ?? [],
+					activity: (yield* Ref.get(activity))[issue.id] ?? [],
 				}
 			})),
 			create: ({ title, values, description }) => roundTrip(Effect.gen(function* () {
 				const trimmed = title.trim()
 				if (trimmed === "") return yield* new IssueRefused({ reason: "An issue needs a title." })
-				const id = String(yield* Ref.getAndUpdate(next, (n) => n + 1))
-				const issue: Item = { id, prefix: `ENG-${id}`, title: trimmed, values: { status: "planned", priority: "normal", assignee: null, ...values } }
+				const team = teamOf(String(values["team"] ?? "web")) ?? teamOf("web")!
+				const number = (yield* Ref.get(counters))[team.key] ?? 1
+				yield* Ref.update(counters, (all) => ({ ...all, [team.key]: number + 1 }))
+				const at = yield* now
+				const id = `${team.key}-${number}`
+				const base: Record<string, Value> = {
+					status: "todo", priority: null, assignee: null, estimate: null, labels: [], cycle: null, project: null, milestone: null,
+					due: null, start: null, creator: meActor.id, subscribers: [meActor.id], startedAt: null, completedAt: null, added: null,
+					parent: null, blocks: [], blockedBy: [], duplicateOf: null, related: [],
+				}
+				const merged: Record<string, Value> = { ...base, ...values, team: team.id, created: at }
+				const issue: Item = { id, prefix: id, title: trimmed, values: { ...merged, ...statusSideEffects({ id, title: trimmed, values: merged }, merged["status"] ?? null, at), added: merged["cycle"] == null ? null : at } }
 				yield* Ref.update(issues, (all) => [issue, ...all])
 				if (description !== undefined && description.trim() !== "") {
 					let n = 0
-					const blocks = fromMarkdown(description.trim(), () => `eng-${id}-b${n++}`)
+					const blocks = fromMarkdown(description.trim(), () => `${id.toLowerCase()}-b${n++}`)
 					yield* Ref.update(descriptions, (all) => ({ ...all, [id]: blocks }))
 				}
 				yield* record(id, { action: "created the issue" })
+				for (const key of relationKeys) if (issue.values[key] != null) yield* relate(id, key, null, issue.values[key]!)
 				return issue
 			})),
 			update: ({ id, key, value }) => roundTrip(Effect.gen(function* () {
 				const issue = yield* find(id)
-				if (key === "status" && value === "done" && typeof issue.values["estimate"] !== "number") {
-					return yield* new IssueRefused({ reason: `Estimate ${issue.prefix ?? issue.title} before marking it Done.` })
+				if (key === "status" && value === "done" && issue.values["estimate"] == null) {
+					return yield* new IssueRefused({ reason: `Estimate ${issue.id} before marking it Done.` })
 				}
 				if (key === "title" && String(value ?? "").trim() === "") return yield* new IssueRefused({ reason: "An issue needs a title." })
+				const targets = Array.isArray(value) ? value : typeof value === "string" ? [value] : []
+				if ((relationKeys as ReadonlyArray<string>).includes(key) && targets.includes(issue.id)) {
+					return yield* new IssueRefused({ reason: `${issue.id} can’t be related to itself.` })
+				}
+				const at = yield* now
+				const extra = key === "status" ? statusSideEffects(issue, value, at) : key === "cycle" ? { added: value === null ? null : at } : {}
 				const changed: Item = key === "title"
 					? { ...issue, title: String(value ?? "").trim() }
-					: { ...issue, values: { ...issue.values, [key]: value } }
-				yield* Ref.update(issues, (all) => all.map((i) => (i.id === id ? changed : i)))
+					: { ...issue, values: { ...issue.values, [key]: value, ...extra } }
+				yield* Ref.update(issues, (all) => all.map((i) => (i.id === issue.id ? changed : i)))
+				if ((relationKeys as ReadonlyArray<string>).includes(key)) yield* relate(issue.id, key as RelationKey, issue.values[key] ?? null, value)
 				const before = key === "title" ? issue.title : (issue.values[key] ?? null)
-				yield* record(id, changeEntry(key, before, value))
+				yield* record(issue.id, changeEntry(key, before, value, yield* Ref.get(workspace)))
 				return changed
 			})),
+			triage: (id, decision) => roundTrip(Effect.gen(function* () {
+				const issue = yield* find(id)
+				if (issue.values["status"] !== "triage") return yield* new IssueRefused({ reason: `${issue.id} was already triaged.` })
+				const at = yield* now
+				switch (decision._tag) {
+					case "Accept":
+						yield* setValues(issue.id, { status: "todo" })
+						yield* record(issue.id, { action: "accepted the issue", from: shown("status", "triage"), to: shown("status", "todo") })
+						break
+					case "Decline":
+						yield* setValues(issue.id, { status: "canceled", completedAt: at })
+						yield* record(issue.id, { action: "declined the issue" })
+						break
+					case "Merge": {
+						const into = yield* find(decision.into).pipe(Effect.mapError(() => new IssueRefused({ reason: `There’s no issue ${decision.into} to merge into.` })))
+						if (into.id === issue.id) return yield* new IssueRefused({ reason: "An issue can’t be a duplicate of itself." })
+						yield* setValues(issue.id, { status: "canceled", duplicateOf: into.id, completedAt: at })
+						yield* record(issue.id, { action: `marked it a duplicate of ${into.id}` })
+						yield* record(into.id, { action: `merged ${issue.id} into this issue` })
+						break
+					}
+				}
+				return yield* find(issue.id)
+			})),
+			rollover: (from, to) => roundTrip(Effect.gen(function* () {
+				const { cycles } = yield* Ref.get(workspace)
+				const source = cycles.find((c) => c.id === from)
+				const target = cycles.find((c) => c.id === to)
+				if (source === undefined || target === undefined) return yield* new IssueRefused({ reason: "That cycle no longer exists." })
+				const at = yield* now
+				const moving = (yield* Ref.get(issues)).filter((i) => i.values["cycle"] === from && !["done", "canceled"].includes(String(i.values["status"])))
+				yield* Ref.update(issues, (all) => all.map((i) => (moving.some((m) => m.id === i.id) ? { ...i, values: { ...i.values, cycle: to, added: at } } : i)))
+				for (const issue of moving) yield* record(issue.id, { action: "moved it to the next cycle", from: { label: cycleName(source) }, to: { label: cycleName(target) } })
+				return moving.length
+			})),
 			describe: (id, blocks) => roundTrip(Effect.gen(function* () {
-				yield* find(id)
-				yield* Ref.update(descriptions, (all) => ({ ...all, [id]: blocks }))
+				const issue = yield* find(id)
+				yield* Ref.update(descriptions, (all) => ({ ...all, [issue.id]: blocks }))
 			})),
 			// no round trip: the page that sends it may be gone before an answer would come
 			keepDescription: (id, blocks) => Effect.ignore(Effect.gen(function* () {
-				yield* find(id)
-				yield* Ref.update(descriptions, (all) => ({ ...all, [id]: blocks }))
+				const issue = yield* find(id)
+				yield* Ref.update(descriptions, (all) => ({ ...all, [issue.id]: blocks }))
 			})),
 			comment: ({ issue, thread, body }) => roundTrip(Effect.gen(function* () {
-				yield* find(issue)
+				const found = yield* find(issue)
 				if (body.trim() === "") return yield* new IssueRefused({ reason: "Write something before you post." })
 				const comment: Comment = { id: yield* freshId("comment"), actor: meActor, at: yield* now, body: body.trim(), mine: true }
 				const threadId = thread ?? (yield* freshId("thread"))
-				yield* changeThreads(issue, (all) => thread === null
+				yield* changeThreads(found.id, (all) => thread === null
 					? [...all, { id: threadId, comments: [comment] }]
 					: all.map((t) => (t.id === thread ? { ...t, comments: [...t.comments, comment] } : t)))
 				return comment
 			})),
 			editComment: (issue, comment, body) => roundTrip(Effect.gen(function* () {
-				yield* find(issue)
+				const found = yield* find(issue)
 				if (body.trim() === "") return yield* new IssueRefused({ reason: "A comment can’t be empty. Delete it instead." })
-				yield* changeThreads(issue, (all) => all.map((t) => ({
+				yield* changeThreads(found.id, (all) => all.map((t) => ({
 					...t, comments: t.comments.map((c) => (c.id === comment ? { ...c, body: body.trim(), edited: true } : c)),
 				})))
 			})),
 			deleteComment: (issue, comment) => roundTrip(Effect.gen(function* () {
-				yield* find(issue)
-				yield* changeThreads(issue, (all) => all
+				const found = yield* find(issue)
+				yield* changeThreads(found.id, (all) => all
 					.map((t) => ({ ...t, comments: t.comments.filter((c) => c.id !== comment) }))
 					.filter((t) => t.comments.length > 0))
 			})),
@@ -150,23 +265,53 @@ export class Issues extends Context.Service<Issues, {
 				return fresh
 			})),
 			deleteView: (id) => roundTrip(Ref.update(views, (all) => all.filter((v) => v.id !== id))),
+			workspace: roundTrip(Ref.get(workspace)),
+			postUpdate: ({ project, health, body }) => roundTrip(Effect.gen(function* () {
+				if (body.trim() === "") return yield* new IssueRefused({ reason: "Say how the project is going before you post." })
+				const { projects } = yield* Ref.get(workspace)
+				if (!projects.some((p) => p.id === project)) return yield* new IssueRefused({ reason: "This project no longer exists." })
+				const update: ProjectUpdate = { id: yield* freshId("update"), health, body: body.trim(), author: meActor.id, at: yield* now }
+				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id === project ? { ...p, updates: [...p.updates, update] } : p)) }))
+				return update
+			})),
+			notifications: roundTrip(Effect.map(Ref.get(inbox), (all) => [...all].sort((a, b) => b.at.localeCompare(a.at)))),
+			markRead: (ids, read) => roundTrip(Ref.update(inbox, (all) => all.map((n) => (ids.includes(n.id) ? { ...n, read } : n)))),
+			snooze: (id, until) => roundTrip(Ref.update(inbox, (all) => all.map((n) => {
+				if (n.id !== id) return n
+				const { snoozedUntil: _, ...rest } = n
+				return until === null ? rest : { ...rest, snoozedUntil: until }
+			}))),
+			archive: (id) => roundTrip(Ref.update(inbox, (all) => all.filter((n) => n.id !== id))),
 		})
 	}))
 }
 
-/** One field's value as the activity feed shows it: the choice's label and glyph, or the value. */
-const shown = (key: string, value: Value): ActivityValue | null => {
-	if (value === null || value === "") return null
-	const field = issueFields.find((f) => f.key === key)
-	const option = field?.options?.find((o) => o.value === value)
-	if (option !== undefined) return option.glyph === undefined ? { label: option.label } : { label: option.label, glyph: option.glyph }
-	return { label: Array.isArray(value) ? value.join(", ") : String(value) }
+const choices: Readonly<Record<string, ReadonlyArray<{ readonly value: string; readonly label: string; readonly glyph?: ActivityValue["glyph"] }>>> = {
+	status: statusOptions, priority: priorityOptions, labels: labelOptions, assignee: personOptions,
 }
 
-const changeEntry = (key: string, before: Value, after: Value): Omit<ActivityEntry, "id" | "actor" | "at"> => {
-	const label = key === "title" ? "title" : (issueFields.find((f) => f.key === key)?.label ?? key).toLowerCase()
+/** One field's value as the activity feed shows it: the choice's label and glyph, or the value. */
+const shown = (key: string, value: Value, workspace?: Workspace): ActivityValue | null => {
+	if (value === null || value === "" || (Array.isArray(value) && value.length === 0)) return null
+	if (key === "cycle") return { label: cycleName(workspace?.cycles.find((c) => c.id === value) ?? { number: 0 }) }
+	if (key === "project") return { label: workspace?.projects.find((p) => p.id === value)?.name ?? String(value) }
+	if (key === "estimate") return { label: value === "1" ? "1 point" : `${String(value)} points` }
+	const options = choices[key] ?? []
+	const labels = (Array.isArray(value) ? value : [String(value)]).map((v) => options.find((o) => o.value === v))
+	const option = labels[0]
+	if (!Array.isArray(value) && option !== undefined) return option.glyph === undefined ? { label: option.label } : { label: option.label, glyph: option.glyph }
+	return { label: (Array.isArray(value) ? value : [String(value)]).map((v, i) => labels[i]?.label ?? v).join(", ") }
+}
+
+const keyLabels: Readonly<Record<string, string>> = {
+	title: "title", status: "status", priority: "priority", estimate: "estimate", labels: "labels", cycle: "cycle", project: "project",
+	milestone: "milestone", due: "due date", start: "start date", parent: "parent issue", blocks: "blocking issues", blockedBy: "blockers",
+	duplicateOf: "duplicate", related: "related issues", team: "team", subscribers: "subscribers",
+}
+
+const changeEntry = (key: string, before: Value, after: Value, workspace: Workspace): Omit<ActivityEntry, "id" | "actor" | "at"> => {
 	if (key === "assignee") return after === null ? { action: "removed the assignee", from: shown(key, before) } : { action: "assigned", to: shown(key, after) }
-	return { action: `changed the ${label}`, from: shown(key, before), to: shown(key, after) }
+	return { action: `changed the ${keyLabels[key] ?? key}`, from: shown(key, before, workspace), to: shown(key, after, workspace) }
 }
 
 /** The implementation the app runs. Swap in your backend's Layer here. */
