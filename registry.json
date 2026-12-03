@@ -11117,9 +11117,9 @@
       ]
     },
     {
-      "name": "tool-palette",
+      "name": "toolbar",
       "type": "registry:item",
-      "title": "Tool Palette",
+      "title": "Toolbar",
       "description": "The floating toolbar of a canvas, with tool flyouts and a design, prototype and inspect switch.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
@@ -11212,6 +11212,11 @@
           "path": "src/canvas/ToolPalette.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/ToolPalette.ts"
+        },
+        {
+          "path": "src/canvas/Toolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Toolbar.ts"
         },
         {
           "path": "src/canvas/Viewport.ts",
@@ -13553,6 +13558,140 @@
       ]
     },
     {
+      "name": "tool-palette",
+      "type": "registry:item",
+      "title": "Toolbar",
+      "description": "The floating toolbar of a canvas, with tool flyouts and a design, prototype and inspect switch. Renamed to toolbar.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/canvas/Camera.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Scene.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
+        },
+        {
+          "path": "src/canvas/Snap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
+        },
+        {
+          "path": "src/canvas/ToolPalette.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/ToolPalette.ts"
+        },
+        {
+          "path": "src/canvas/Toolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Toolbar.ts"
+        },
+        {
+          "path": "src/canvas/Viewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Viewport.ts"
+        },
+        {
+          "path": "src/canvas/canvas.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/canvas.stylex.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "canvas",
       "type": "registry:item",
       "title": "Flow Diagram",
@@ -14247,6 +14386,11 @@
           "path": "src/canvas/ToolPalette.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/ToolPalette.ts"
+        },
+        {
+          "path": "src/canvas/Toolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Toolbar.ts"
         },
         {
           "path": "src/canvas/VersionHistory.ts",
@@ -30209,8 +30353,8 @@
     {
       "name": "design-tool",
       "type": "registry:block",
-      "title": "Design tool",
-      "description": "Lay out screens in frames on an infinite canvas, edit layers in the inspector, reuse components and variants, prototype, comment with your team, and hand off in inspect mode.",
+      "title": "Design",
+      "description": "Design screens with people and agents on an infinite canvas: edit layers in the inspector, reuse components and variants, ask an agent for a screen and watch it draw, prototype, comment, and hand off in inspect mode.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
         "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
@@ -30225,6 +30369,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Badge.ts"
         },
         {
           "path": "src/Button.ts",
@@ -30387,9 +30536,9 @@
           "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
         },
         {
-          "path": "src/canvas/ToolPalette.ts",
+          "path": "src/canvas/Toolbar.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/ToolPalette.ts"
+          "target": "~/src/ui/uicontext/components/canvas/Toolbar.ts"
         },
         {
           "path": "src/canvas/VersionHistory.ts",
@@ -30530,6 +30679,11 @@
           "path": "src/templates/design-tool/services/Design.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/services/Design.ts"
+        },
+        {
+          "path": "src/templates/design-tool/services/DesignAgent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/services/DesignAgent.ts"
         },
         {
           "path": "src/templates/design-tool/services/seed.ts",
