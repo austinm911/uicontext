@@ -39,7 +39,11 @@ it("adds tags with Enter and a comma, refuses a duplicate, and removes the last 
 	await until(() => tagsOf(m.root).includes("docs"), "a comma adds the tag")
 	expect(input.value).toBe("")
 	await userEvent.keyboard("BUG{Enter}")
-	await until(() => m.root.querySelector("[role=alert]")?.textContent === "“BUG” is already added.", "a duplicate is refused")
+	// on failure, say what the field held, so a failure on a busy machine explains itself
+	await until(() => m.root.querySelector("[role=alert]")?.textContent === "“BUG” is already added.", "a duplicate is refused").catch((error: unknown) => {
+		const alert = m.root.querySelector("[role=alert]")?.textContent ?? "(none)"
+		throw new Error(`${String(error)}; alert: ${alert}; tags: ${tagsOf(m.root).join(", ")}; text: "${input.value}"; options: ${[...document.querySelectorAll("[role=option]")].map((o) => o.textContent).join(" | ")}`)
+	})
 	await userEvent.clear(input)
 	await userEvent.keyboard("{Backspace}")
 	await until(() => !tagsOf(m.root).includes("docs"), "Backspace removes the last tag")
