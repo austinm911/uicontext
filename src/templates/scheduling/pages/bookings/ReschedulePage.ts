@@ -60,8 +60,8 @@ export const ReschedulePageNoDeps = Html.component({
 		FailedReschedule: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
 	},
 	view: (h, model) => {
-		const all = [h.queries.bookings, h.queries.types, h.queries.people, h.queries.availability, h.queries.events]
-		const loaded = all.every((r) => AsyncResult.isSuccess(r))
+		const q = h.queries
+		const loaded = AsyncResult.isSuccess(q.bookings) && AsyncResult.isSuccess(q.types) && AsyncResult.isSuccess(q.people) && AsyncResult.isSuccess(q.availability) && AsyncResult.isSuccess(q.events)
 		const booking = AsyncResult.getOrElse(h.queries.bookings, () => []).find((b) => b.id === h.props.id)
 		const type = AsyncResult.getOrElse(h.queries.types, () => []).find((t) => t.id === booking?.type)
 		const host = AsyncResult.getOrElse(h.queries.people, () => []).find((p) => p.id === booking?.host)
