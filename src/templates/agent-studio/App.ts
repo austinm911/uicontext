@@ -1,0 +1,374 @@
+import { Command, Component, Router, UiSchema } from "@effect/ui"
+import { Html, HtmlSubscription } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Layer, Option, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import * as Agent from "../../agent/Agent.ts"
+import { buttonStyle } from "../../Button.ts"
+import { Dialog } from "../../Dialog.ts"
+import { Empty, Skeleton } from "../../kit/States.ts"
+import { formatCost } from "../../kit/TurnFooter.ts"
+import { type WorkspaceGroup, WorkspaceList, type WorkspaceRow } from "../../kit/WorkspaceList.ts"
+import { sx } from "../../Sx.ts"
+import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { clock, clockStart, timeZone } from "../shared/clock.ts"
+import { TemplateIcon } from "../shared/Frame.ts"
+import { followLinks } from "../shared/links.ts"
+import { NewWorkspace } from "./components/NewWorkspace.ts"
+import { currentCall, diffSize, me, statusOf, usageOf, type Workspace, WorkspaceNotFound, WorkspaceRefused } from "./domain/Workspace.ts"
+import { HomePage } from "./pages/HomePage.ts"
+import { UsagePage } from "./pages/usage/UsagePage.ts"
+import { WorkspacePage } from "./pages/workspaces/WorkspacePage.ts"
+import { ListRepos } from "./queries/ListRepos.ts"
+import { ListWorkspaces } from "./queries/ListWorkspaces.ts"
+import { homeHref, StudioRoute, usageHref, workspaceHref, workspaceRoute } from "./routes.ts"
+import { Workspaces, WorkspacesLive } from "./services/Workspaces.ts"
+
+// The agent studio's root: every workspace in the sidebar, grouped by repository, with what each
+// agent is doing; the open workspace beside it; and the New workspace dialog (N, or a repository's
+// New row). Alt+Up and Alt+Down move between workspaces. On a phone it's one screen at a time: the
+// list, then a workspace, then one of its panes. It owns the `Workspaces` service's lifetime, so
+// every page sees the same agents. `AgentStudioApp` reads the route from the Router you provide
+// (main.ts provides the browser's); `AgentStudio` brings its own in-memory Router.
+
+export const AgentStudioMessage = UiSchema.TaggedEnum({
+	ChangedRoute: { route: StudioRoute },
+	FollowedLink: { href: Schema.String },
+	Ticked: { now: Schema.String },
+	PressedNewKey: {},
+	ClickedNew: {},
+	RequestedNewList: { group: Schema.String },
+	RequestedOpenList: { workspace: Schema.String, href: Schema.String },
+	RequestedArchiveList: { workspace: Schema.String },
+	RequestedToggleGroupList: { group: Schema.String, collapsed: Schema.Boolean },
+	CreatedNewWorkspace: { id: Schema.String },
+	RequestedCancelNewWorkspace: {},
+	ClosedDialog: {},
+	SucceededArchiveWorkspace: { id: Schema.String },
+	FailedArchiveWorkspace: { reason: Schema.String },
+	DismissedNotice: {},
+	ClickedUndoArchive: { id: Schema.String },
+	/** an agent opens a workspace by its id */
+	RequestedOpenWorkspace: { id: Schema.String },
+	/** an agent starts a workspace: the repository and the task */
+	RequestedStartWorkspace: { repo: Schema.String, task: Schema.String },
+	/** an agent answers the approval a workspace waits on: a person confirms */
+	RequestedAnswerGate: { workspace: Schema.String, approve: Schema.Boolean },
+	SucceededAgentRequest: { id: Schema.String },
+	FailedAgentRequest: { reason: Schema.String },
+})
+type AgentStudioMessage = typeof AgentStudioMessage.Type
+
+export class ArchiveWorkspace extends Command.Service<ArchiveWorkspace>()("agent-studio/ArchiveWorkspace", {
+	args: { id: Schema.String, archived: Schema.Boolean },
+	success: AgentStudioMessage,
+}) {
+	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id, archived }) =>
+		ws.archive({ id, archived }).pipe(Effect.match({
+			onSuccess: () => AgentStudioMessage.SucceededArchiveWorkspace({ id }),
+			onFailure: () => AgentStudioMessage.FailedArchiveWorkspace({ reason: "This workspace no longer exists." }),
+		}))))
+}
+
+/** What an agent asks the root for: start a workspace, or answer an approval. */
+export class AgentRequest extends Command.Service<AgentRequest>()("agent-studio/AgentRequest", {
+	args: { request: Schema.Union([
+		Schema.TaggedStruct("Start", { repo: Schema.String, task: Schema.String }),
+		Schema.TaggedStruct("Answer", { workspace: Schema.String, approve: Schema.Boolean }),
+	]) },
+	success: AgentStudioMessage,
+}) {
+	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ request }) => {
+		const run: Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound> = request._tag === "Start"
+			? ws.create({ repo: request.repo, base: "main", task: request.task, model: "quill-4", effort: "medium", mode: "code" })
+			: ws.answerGate({ id: request.workspace, approve: request.approve })
+		return run.pipe(Effect.match({
+			onSuccess: ({ id }) => AgentStudioMessage.SucceededAgentRequest({ id }),
+			onFailure: (error) => AgentStudioMessage.FailedAgentRequest({ reason: error._tag === "WorkspaceRefused" ? error.reason : "That workspace no longer exists." }),
+		}))
+	}))
+}
+
+const AgentStudioProps = Schema.Struct({
+	route: Schema.optional(StudioRoute),
+	account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
+})
+const AgentStudioModel = Schema.Struct({
+	route: StudioRoute,
+	now: Schema.String,
+	newOpen: Schema.Boolean,
+	/** the repository the dialog starts in */
+	newRepo: Schema.NullOr(Schema.String),
+	/** how many times the dialog opened: a fresh form each time */
+	newCount: Schema.Number,
+	collapsed: Schema.Record(Schema.String, Schema.Boolean),
+	/** the workspace just archived, for Undo */
+	archived: Schema.NullOr(Schema.String),
+	notice: Schema.NullOr(Schema.String),
+})
+type AgentStudioModel = typeof AgentStudioModel.Type
+
+const FollowLinks = followLinks("AgentStudio/FollowLinks", StudioRoute, (href) => AgentStudioMessage.FollowedLink({ href }))
+
+const AgentStudioAgent = Agent.contract({
+	component: "AgentStudio",
+	message: AgentStudioMessage,
+	id: () => "agent-studio",
+	label: () => "Agent studio",
+	snapshot: {
+		schema: Schema.Struct({ page: Schema.String, path: Schema.String }),
+		from: (model: AgentStudioModel) => ({ page: model.route._tag, path: StudioRoute.print(model.route) }),
+	},
+	actions: {
+		RequestedOpenWorkspace: { description: "Open a workspace by its id, such as dark-mode or invoices-paging" },
+		RequestedStartWorkspace: { description: "Start a workspace: the repository (fieldwork/web or fieldwork/api) and the task for its agent" },
+		RequestedAnswerGate: {
+			description: "Approve or deny the command a workspace's agent is waiting to run",
+			consequential: true,
+			targetOf: (_model, _props, m: { readonly workspace: string }) => ({ workspace: m.workspace }),
+		},
+		ClickedNew: { description: "Open the New workspace dialog" },
+	},
+})
+
+const push = (route: StudioRoute) => Router.push(StudioRoute, route).pipe(Command.asNoop)
+
+const phone = "@container (max-width: 700px)"
+
+const styles = stylex.create({
+	frame: { containerType: "inline-size", blockSize: "100%", minBlockSize: 0 },
+	root: {
+		display: "grid",
+		gridTemplateColumns: { default: "288px minmax(0, 1fr)", "@container (max-width: 1000px)": "248px minmax(0, 1fr)", [phone]: "minmax(0, 1fr)" },
+		gridTemplateRows: "minmax(0, 1fr)",
+		blockSize: "100%",
+		minBlockSize: 0,
+		color: color.fg,
+		backgroundColor: color.app,
+		isolation: "isolate",
+		overflow: "hidden",
+		position: "relative",
+	},
+	side: {
+		display: "flex",
+		flexDirection: "column",
+		minWidth: 0,
+		minBlockSize: 0,
+		backgroundColor: color.raised,
+		borderInlineEndWidth: 1,
+		borderInlineEndStyle: "solid",
+		borderInlineEndColor: color.line,
+	},
+	sideHidden: { display: { default: "flex", [phone]: "none" } },
+	brand: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minBlockSize: 52, paddingInline: space.lg, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	brandLink: { display: "flex", alignItems: "center", gap: space.md, flexGrow: 1, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.base, fontWeight: 600, borderRadius: radius.sm, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 24, blockSize: 24, borderRadius: radius.sm, backgroundColor: color.fg, color: color.panel },
+	list: { flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", paddingInline: space.sm, paddingBlock: space.md },
+	footer: { display: "flex", flexDirection: "column", gap: space.xxs, flexShrink: 0, padding: space.sm, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	footLink: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.md,
+		minBlockSize: { default: 32, "@media (pointer: coarse)": 44 },
+		paddingInline: space.md,
+		borderRadius: radius.md,
+		color: { default: color.muted, ":hover": color.fg },
+		backgroundColor: { default: "transparent", "@media (hover: hover)": { default: "transparent", ":hover": color.hover } },
+		fontSize: font.sm,
+		fontWeight: 500,
+		textDecoration: "none",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
+	footCurrent: { color: color.fg, backgroundColor: color.selected },
+	footValue: { marginInlineStart: "auto", fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
+	who: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.md, paddingBlock: space.xs, fontSize: font.sm },
+	avatar: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 24, blockSize: 24, borderRadius: radius.full, backgroundColor: color.selected, fontSize: font.xs, fontWeight: 600 },
+	whoName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg, fontWeight: 500 },
+	main: { display: "flex", flexDirection: "column", minWidth: 0, minBlockSize: 0, backgroundColor: color.panel },
+	mainHidden: { display: { default: "flex", [phone]: "none" } },
+	notice: {
+		position: "absolute",
+		insetBlockEnd: space.lg,
+		insetInlineStart: "50%",
+		transform: "translateX(-50%)",
+		display: "flex",
+		alignItems: "center",
+		gap: space.md,
+		paddingInlineStart: space.lg,
+		paddingInlineEnd: space.xs,
+		paddingBlock: space.xs,
+		borderRadius: radius.lg,
+		backgroundColor: color.fg,
+		color: color.panel,
+		fontSize: font.sm,
+		boxShadow: "0 8px 24px rgb(0 0 0 / 0.2)",
+		zIndex: 10,
+		maxInlineSize: "calc(100% - 32px)",
+	},
+	noticeButton: { color: color.panel },
+	dialog: { padding: 0, overflow: "visible", backgroundColor: "transparent", boxShadow: "none" },
+})
+
+/** "3m", "2h", "4d": how long ago, for a row. */
+const ago = (iso: string, now: string) => {
+	const ms = Math.max(0, Date.parse(now) - Date.parse(iso))
+	if (ms < 60_000) return "now"
+	if (ms < 3_600_000) return `${Math.floor(ms / 60_000)}m`
+	if (ms < 86_400_000) return `${Math.floor(ms / 3_600_000)}h`
+	return `${Math.floor(ms / 86_400_000)}d`
+}
+
+/** A workspace as its sidebar row. */
+export const rowOf = (w: Workspace, now: string): WorkspaceRow => {
+	const status = statusOf(w)
+	const call = currentCall(w)
+	const failed = w.pullRequest?.checks.find((c) => c.status === "failed")
+	const size = diffSize(w)
+	const activity = status === "running" && call !== undefined ? `${call.label ?? ({ read: "Reading", search: "Searching", list: "Listing", edit: "Editing", create: "Creating", delete: "Deleting", run: "Running", fetch: "Fetching", browse: "Opening", think: "Thinking", other: "Calling" } as const)[call.kind]} ${call.target.split("/").at(-1) ?? call.target}`
+		: status === "waiting" && w.gate !== null ? `Needs you · ${w.gate.title}`
+			: status === "failed" && failed !== undefined ? `${failed.name} failed`
+				: status === "conflicts" ? `Conflicts with ${w.base}`
+					: status === "ready" ? `Ready to merge #${w.pullRequest?.number ?? ""}`
+						: status === "merged" ? `Merged #${w.pullRequest?.number ?? ""}`
+							: undefined
+	return {
+		id: w.id, title: w.title, branch: w.branch, href: workspaceHref(w.id), status,
+		...(activity === undefined ? {} : { activity }),
+		unread: w.unread,
+		...(size.additions + size.deletions > 0 ? size : {}),
+		age: ago(w.updatedAt, now),
+	}
+}
+
+const currentOf = (route: StudioRoute) => (route._tag === "Workspace" ? route.params.id : undefined)
+
+export const AgentStudioNoDeps = Html.component({
+	name: "AgentStudio",
+	props: AgentStudioProps,
+	model: AgentStudioModel,
+	message: AgentStudioMessage,
+	queries: { workspaces: { query: ListWorkspaces, args: () => ({}) }, repos: { query: ListRepos, args: () => ({}) } },
+	restore: (model) => ({ ...model, newOpen: false, notice: null, archived: null }),
+}).make({
+	init: ($) => ({ route: $.props.route ?? StudioRoute.Home(), now: clockStart, newOpen: false, newRepo: null, newCount: 0, collapsed: {}, archived: null, notice: null }),
+	subscriptions: ($) => [
+		Router.subscription(StudioRoute, $.model.route, (route) => AgentStudioMessage.ChangedRoute({ route })),
+		clock((now) => AgentStudioMessage.Ticked({ now })),
+		AgentStudioAgent($),
+		!$.model.newOpen && HtmlSubscription.shortcuts([{ key: "n", message: AgentStudioMessage.PressedNewKey() }]),
+	],
+	update: {
+		ChangedRoute: ($, { route }) => $.evolve({ route }),
+		FollowedLink: ($, { href }) => Option.match(StudioRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
+		Ticked: ($, { now }) => $.evolve({ now }),
+		PressedNewKey: ($) => $.evolve({ newOpen: true, newRepo: null, newCount: (n) => n + 1 }),
+		ClickedNew: ($) => $.evolve({ newOpen: true, newRepo: null, newCount: (n) => n + 1 }),
+		RequestedNewList: ($, { group }) => $.evolve({ newOpen: true, newRepo: group, newCount: (n) => n + 1 }),
+		RequestedOpenList: ($, { workspace }) => $.run(push(workspaceRoute(workspace))),
+		RequestedOpenWorkspace: ($, { id }) => $.run(push(workspaceRoute(id))),
+		RequestedArchiveList: ($, { workspace }) => {
+			const leaving = currentOf($.model.route) === workspace
+			const step = $.evolve({ archived: workspace, notice: null }).run(ArchiveWorkspace.make({ id: workspace, archived: true }))
+			return leaving ? step.run(push(StudioRoute.Home())) : step
+		},
+		ClickedUndoArchive: ($, { id }) => $.evolve({ archived: null }).run(ArchiveWorkspace.make({ id, archived: false })),
+		SucceededArchiveWorkspace: ($) => $.model,
+		FailedArchiveWorkspace: ($, { reason }) => $.evolve({ notice: reason, archived: null }),
+		DismissedNotice: ($) => $.evolve({ notice: null, archived: null }),
+		RequestedToggleGroupList: ($, { group, collapsed }) => $.evolve({ collapsed: (c) => ({ ...c, [group]: collapsed }) }),
+		CreatedNewWorkspace: ($, { id }) => $.evolve({ newOpen: false }).run(push(workspaceRoute(id))),
+		RequestedCancelNewWorkspace: ($) => $.evolve({ newOpen: false }),
+		ClosedDialog: ($) => $.evolve({ newOpen: false }),
+		RequestedStartWorkspace: ($, { repo, task }) => $.run(AgentRequest.make({ request: { _tag: "Start", repo, task } })),
+		RequestedAnswerGate: ($, { workspace, approve }) => $.run(AgentRequest.make({ request: { _tag: "Answer", workspace, approve } })),
+		SucceededAgentRequest: ($, { id }) => $.run(push(workspaceRoute(id))),
+		FailedAgentRequest: ($, { reason }) => $.evolve({ notice: reason }),
+	},
+	view: (h, model) => {
+		const workspaces = AsyncResult.getOrElse(h.queries.workspaces, () => [])
+		const repos = AsyncResult.getOrElse(h.queries.repos, () => [])
+		const loaded = AsyncResult.isSuccess(h.queries.workspaces)
+		const route = model.route
+		const current = currentOf(route)
+		const active = workspaces.filter((w) => !w.archived)
+		const archived = workspaces.filter((w) => w.archived)
+		const groups: ReadonlyArray<WorkspaceGroup> = [
+			...repos.map((repo) => ({
+				id: repo.id, name: repo.name, collapsed: model.collapsed[repo.id] === true,
+				workspaces: active.filter((w) => w.repo === repo.id).map((w) => rowOf(w, model.now)),
+			})),
+			...(archived.length > 0 ? [{ id: "archived", name: "Archived", readOnly: true, collapsed: model.collapsed.archived ?? true, workspaces: archived.map((w) => rowOf(w, model.now)) }] : []),
+		]
+		const spend = workspaces.reduce((sum, w) => sum + usageOf(w).cost, 0)
+		const account = h.props.account ?? { name: me.name, meta: me.meta }
+		const archivedTitle = model.archived === null ? null : workspaces.find((w) => w.id === model.archived)?.title ?? null
+		const main = StudioRoute.match(route, {
+			Home: () => HomePage(h, { key: "home", props: { now: model.now, workspaces } }),
+			Workspace: (r) => WorkspacePage(h, { key: `workspace:${r.params.id}`, props: { id: r.params.id, now: model.now, timeZone, ...(r.search.pane === undefined ? {} : { pane: r.search.pane }) } }),
+			Usage: () => UsagePage(h, { key: "usage", props: { workspaces } }),
+			NotFound: () => Empty(h, { heading: "h2", title: "Page not found", hint: "This link doesn’t match any workspace.", actions: [h.a.attrs({ href: homeHref() }).children("Back to your workspaces")] }),
+		})
+		return h.div.attrs(sx(styles.frame)).onMount(FollowLinks()).children(h.div.attrs(sx(styles.root)).children(
+			h.aside.attrs({ "aria-label": "Workspaces", ...sx(styles.side, route._tag !== "Home" && styles.sideHidden) }).children(
+				h.div.attrs(sx(styles.brand)).children(
+					h.a.attrs({ href: homeHref(), ...sx(styles.brandLink) }).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(TemplateIcon(h, "terminal", 14)), "Agent studio"),
+					h.button.attrs({ type: "button", "aria-label": "New workspace", title: "New workspace (N)", "aria-keyshortcuts": "N", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
+						.on("click", AgentStudioMessage.ClickedNew()).children(TemplateIcon(h, "plus", 16)),
+				),
+				h.div.attrs(sx(styles.list)).children(
+					!loaded
+						? Skeleton(h, { label: "Loading workspaces", shape: "rows", count: 6 })
+						: WorkspaceList(h, {
+							props: { label: "Workspaces", groups, archivable: true, newShortcut: "n", agentId: "agent-studio-workspaces", ...(current === undefined ? {} : { current }) },
+							onEmit: {
+								RequestedOpen: ({ workspace, href }) => AgentStudioMessage.RequestedOpenList({ workspace, href }),
+								RequestedArchive: ({ workspace }) => AgentStudioMessage.RequestedArchiveList({ workspace }),
+								RequestedNew: ({ group }) => AgentStudioMessage.RequestedNewList({ group }),
+								RequestedToggleGroup: ({ group, collapsed }) => AgentStudioMessage.RequestedToggleGroupList({ group, collapsed }),
+							},
+						}),
+				),
+				h.div.attrs(sx(styles.footer)).children(
+					h.a.attrs({ href: usageHref(), "aria-current": route._tag === "Usage" ? "page" : undefined, ...sx(styles.footLink, route._tag === "Usage" && styles.footCurrent) })
+						.children(TemplateIcon(h, "chart", 15), "Usage", h.span.attrs(sx(styles.footValue)).children(formatCost(spend))),
+					h.div.attrs(sx(styles.who)).children(
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.avatar) }).children(account.name.split(/\s+/u).map((p) => p[0] ?? "").join("").slice(0, 2)),
+						h.span.attrs(sx(styles.whoName)).children(account.name),
+					),
+				),
+			),
+			h.main.attrs({ "aria-label": "Workspace", ...sx(styles.main, route._tag === "Home" && styles.mainHidden) }).children(main),
+			Dialog(h, {
+				key: "new-workspace",
+				open: model.newOpen,
+				onClose: AgentStudioMessage.ClosedDialog(),
+				label: "New workspace",
+				size: "lg",
+				style: styles.dialog,
+				children: [model.newOpen && NewWorkspace(h, {
+					key: `new:${model.newCount}`,
+					props: { autoFocus: true, cancellable: true, agentId: "agent-studio-new-workspace-dialog", ...(model.newRepo === null ? {} : { initialRepo: model.newRepo }) },
+					onEmit: { Created: ({ id }) => AgentStudioMessage.CreatedNewWorkspace({ id }), RequestedCancel: () => AgentStudioMessage.RequestedCancelNewWorkspace() },
+				})],
+			}),
+			(model.notice !== null || archivedTitle !== null) && h.div.attrs({ role: "status", ...sx(styles.notice) }).children(
+				h.span.children(model.notice ?? `Archived “${archivedTitle}”`),
+				model.archived !== null && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.noticeButton })) })
+					.on("click", AgentStudioMessage.ClickedUndoArchive({ id: model.archived })).children("Undo"),
+				h.button.attrs({ type: "button", "aria-label": "Dismiss", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.noticeButton })) })
+					.on("click", AgentStudioMessage.DismissedNotice()).children(TemplateIcon(h, "close", 14)),
+			),
+		))
+	},
+})
+
+/** The root for a browser entry: the route comes from the Router the entry provides. */
+export const AgentStudioApp = AgentStudioNoDeps.pipe(
+	Component.provide(Layer.mergeAll(ListWorkspaces.layer, ListRepos.layer, ArchiveWorkspace.layer, AgentRequest.layer).pipe(Layer.provideMerge(WorkspacesLive))),
+)
+
+/** The whole app on its own in-memory Router, starting at `route` (Home by default). */
+export const AgentStudio = AgentStudioApp.pipe(Component.provide((props: { readonly route?: StudioRoute | undefined }) =>
+	Router.memory({ routes: StudioRoute, url: StudioRoute.print(props.route ?? StudioRoute.Home()) })))
+

@@ -1,0 +1,24 @@
+import { Route } from "@effect/ui"
+import { Schema } from "effect"
+
+// Every screen of the agent studio has a URL. Build links with `StudioRoute.print`, never by hand:
+// under a base path the printed URL carries it.
+
+export const Pane = Schema.Literals(["changes", "checks", "terminal", "browser", "files"])
+export type Pane = typeof Pane.Type
+
+export const StudioRoute = Route.union({
+	/** start a workspace; on a phone, the list of workspaces */
+	Home: Route.make("/"),
+	/** one workspace: the conversation, and `pane` beside it (on a phone, instead of it) */
+	Workspace: Route.make("/w/:id", { params: { id: Schema.String }, search: { pane: Schema.optional(Pane) } }),
+	/** tokens and cost by model and by workspace */
+	Usage: Route.make("/usage"),
+	NotFound: Route.make("/*"),
+})
+export type StudioRoute = typeof StudioRoute.Type
+
+export const homeHref = () => StudioRoute.print(StudioRoute.Home())
+export const usageHref = () => StudioRoute.print(StudioRoute.Usage())
+export const workspaceRoute = (id: string, pane?: Pane) => StudioRoute.Workspace({ params: { id }, search: pane === undefined ? {} : { pane } })
+export const workspaceHref = (id: string, pane?: Pane) => StudioRoute.print(workspaceRoute(id, pane))

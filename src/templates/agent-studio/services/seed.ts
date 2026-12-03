@@ -1,0 +1,490 @@
+import type { CheckRun } from "../../../kit/Checks.ts"
+import { changeCount } from "../../../kit/DiffStat.ts"
+import type { ReviewComment } from "../../../kit/DiffReview.ts"
+import type { TerminalEntry } from "../../../kit/Shell.ts"
+import type { ToolCall } from "../../../kit/ToolCallGroup.ts"
+import type { SampleTime } from "../../shared/sample.ts"
+import { me, type Preview, type Repo, type Turn, type Workspace, type WorkspaceFile } from "../domain/Workspace.ts"
+
+// The sample repositories and workspaces the in-memory runner starts with, and the code its pretend
+// agent writes. Delete this file once your runner reports real workspaces.
+
+export const repos: ReadonlyArray<Repo> = [
+	{ id: "fieldwork/web", name: "fieldwork/web", base: "main", branches: ["main", "release/2026-12", "maya/onboarding-copy"], setup: ["git worktree add", "bun install", "cp .env.example .env.local", "bun run dev --port 5173"] },
+	{ id: "fieldwork/api", name: "fieldwork/api", base: "main", branches: ["main", "staging"], setup: ["git worktree add", "bun install", "docker compose up -d db", "bun run db:migrate"] },
+]
+
+// ---------------------------------------------------------------------------
+// Files
+// ---------------------------------------------------------------------------
+
+const tokensBefore = `:root {
+  --bg: #ffffff;
+  --fg: #18181b;
+  --muted: #71717a;
+  --line: #e4e4e7;
+}
+`
+const tokensAfter = `:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0b0b0d);
+  --fg: light-dark(#18181b, #fafafa);
+  --muted: light-dark(#71717a, #a1a1aa);
+  --line: light-dark(#e4e4e7, #27272a);
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+`
+export const settingsBefore = `import { Section, Toggle } from "../ui"
+import { usePreferences } from "./preferences"
+
+export function SettingsPage() {
+  const prefs = usePreferences()
+  return (
+    <main className="settings">
+      <h1>Settings</h1>
+      <Section title="Notifications">
+        <Toggle label="Email me a weekly digest" checked={prefs.digest} onChange={prefs.setDigest} />
+      </Section>
+    </main>
+  )
+}
+`
+export const settingsAfter = `import { Section, Segmented, Toggle } from "../ui"
+import { usePreferences } from "./preferences"
+
+const themes = [
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+] as const
+
+export function SettingsPage() {
+  const prefs = usePreferences()
+  return (
+    <main className="settings">
+      <h1>Settings</h1>
+      <Section title="Appearance">
+        <Segmented label="Theme" options={themes} value={prefs.theme} onChange={prefs.setTheme} />
+      </Section>
+      <Section title="Notifications">
+        <Toggle label="Email me a weekly digest" checked={prefs.digest} onChange={prefs.setDigest} />
+      </Section>
+    </main>
+  )
+}
+`
+export const prefsText = `export function usePreferences() {
+  const [digest, setDigest] = useStored("digest", true)
+  return { digest, setDigest }
+}
+`
+export const prefsAfter = `export type Theme = "system" | "light" | "dark"
+
+export function usePreferences() {
+  const [digest, setDigest] = useStored("digest", true)
+  const [theme, setTheme] = useStored<Theme>("theme", "system")
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
+  return { digest, setDigest, theme, setTheme }
+}
+`
+export const segmentedText = `export function Segmented<T extends string>({ label, options, value, onChange }: SegmentedProps<T>) {
+  return (
+    <div role="group" aria-label={label} className="segmented">
+      {options.map((option) => (
+        <button key={option.value} type="button" aria-pressed={option.value === value} onClick={() => onChange(option.value)}>
+          {option.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+`
+
+const configBefore = `export const config = {
+  port: Number(process.env.PORT ?? 3000),
+  databaseUrl: process.env.DATABASE_URL ?? "postgres://localhost/fieldwork",
+}
+`
+const configWithExport = `export const config = {
+  port: Number(process.env.PORT ?? 3000),
+  databaseUrl: process.env.DATABASE_URL ?? "postgres://localhost/fieldwork",
+  auditExportLimit: Number(process.env.AUDIT_EXPORT_LIMIT ?? 50_000),
+}
+`
+const configWithRetry = `export const config = {
+  port: Number(process.env.PORT ?? 3000),
+  databaseUrl: process.env.DATABASE_URL ?? "postgres://localhost/fieldwork",
+  webhookAttempts: Number(process.env.WEBHOOK_ATTEMPTS ?? 5),
+}
+`
+/** The base's config once the webhook branch merges: what a branch that changed it conflicts with. */
+export const configMerged = configWithRetry
+/** The audit branch's config, rebased on the merged base. */
+export const configResolved = `export const config = {
+  port: Number(process.env.PORT ?? 3000),
+  databaseUrl: process.env.DATABASE_URL ?? "postgres://localhost/fieldwork",
+  webhookAttempts: Number(process.env.WEBHOOK_ATTEMPTS ?? 5),
+  auditExportLimit: Number(process.env.AUDIT_EXPORT_LIMIT ?? 50_000),
+}
+`
+const adminBefore = `router.get("/admin/audit", requireAdmin, listAudit)
+router.get("/admin/members", requireAdmin, listMembers)
+`
+const adminAfter = `router.get("/admin/audit", requireAdmin, listAudit)
+router.get("/admin/audit.csv", requireAdmin, downloadAudit)
+router.get("/admin/members", requireAdmin, listMembers)
+`
+const exportAfter = `import { config } from "../config"
+import { toCsv } from "../csv"
+import { auditEvents } from "./query"
+
+/** GET /admin/audit.csv?from&to: the audit log for a date range, as a CSV file. */
+export async function downloadAudit(request: Request) {
+  const url = new URL(request.url)
+  const from = new Date(url.searchParams.get("from") ?? 0)
+  const to = new Date(url.searchParams.get("to") ?? Date.now())
+  const rows = await auditEvents({ from, to, limit: config.auditExportLimit })
+  const csv = toCsv(["time", "actor", "action", "target"], rows.map((e) => [e.at, e.actor, e.verb, e.target]))
+  return new Response(csv, { headers: { "content-type": "text/csv", "content-disposition": "attachment; filename=audit.csv" } })
+}
+`
+const migration = `create index concurrently audit_events_workspace_at
+  on audit_events (workspace_id, at desc);
+`
+
+const tableBefore = `export function InvoicesTable({ invoices }: Props) {
+  const [sort, setSort] = useState<Sort>({ key: "due", dir: "asc" })
+  const rows = sortBy(invoices, sort)
+  return <Table rows={rows} sort={sort} onSort={setSort} />
+}
+`
+const tableAfter = `const PAGE = 25
+
+export function InvoicesTable({ invoices }: Props) {
+  const [sort, setSort] = useState<Sort>({ key: "due", dir: "asc" })
+  const [page, setPage] = useState(1)
+  const rows = sortBy(invoices, sort)
+  const shown = rows.slice((page - 1) * PAGE, page * PAGE)
+  const changeSort = (next: Sort) => {
+    setSort(next)
+    setPage(1)
+  }
+  return (
+    <>
+      <Table rows={shown} sort={sort} onSort={changeSort} />
+      <Pagination page={page} pages={Math.ceil(rows.length / PAGE)} onPage={setPage} />
+    </>
+  )
+}
+`
+/** The fix for the failing check: sorting keeps the page the person is on. */
+export const tableFixed = tableAfter.replace(`  const changeSort = (next: Sort) => {
+    setSort(next)
+    setPage(1)
+  }
+`, `  const changeSort = (next: Sort) => setSort(next)
+`)
+const tableTestBefore = `it("sorts by due date", () => {
+  render(<InvoicesTable invoices={sample(3)} />)
+  expect(rows()[0]).toHaveTextContent("INV-001")
+})
+`
+const tableTestAfter = `${tableTestBefore}
+it("pages 25 invoices at a time", () => {
+  render(<InvoicesTable invoices={sample(60)} />)
+  expect(rows()).toHaveLength(25)
+  click(button("Next page"))
+  expect(rows()[0]).toHaveTextContent("INV-026")
+})
+
+it("keeps the page after sorting", () => {
+  render(<InvoicesTable invoices={sample(60)} />)
+  click(button("Next page"))
+  click(header("Amount"))
+  expect(currentPage()).toBe(2)
+})
+`
+
+const sendBefore = `export async function deliver(hook: Webhook, event: Event) {
+  const response = await fetch(hook.url, { method: "POST", body: JSON.stringify(event) })
+  if (!response.ok) throw new DeliveryFailed(hook.id, response.status)
+}
+`
+const sendAfter = `import { config } from "../config"
+import { sleep } from "../time"
+
+/** Tries again on a 5xx or a network error, waiting 1s, 2s, 4s… between attempts. */
+export async function deliver(hook: Webhook, event: Event) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(hook.url, { method: "POST", body: JSON.stringify(event) })
+      if (response.ok) return
+      if (response.status < 500 || attempt >= config.webhookAttempts) throw new DeliveryFailed(hook.id, response.status)
+    } catch (error) {
+      if (error instanceof DeliveryFailed || attempt >= config.webhookAttempts) throw error
+    }
+    await sleep(1000 * 2 ** (attempt - 1))
+  }
+}
+`
+const sendTest = `it("retries a 503, then delivers", async () => {
+  const hook = flaky([503, 503, 200])
+  await deliver(hook, event)
+  expect(hook.calls).toBe(3)
+})
+
+it("gives up on a 404 at once", async () => {
+  const hook = flaky([404])
+  await expect(deliver(hook, event)).rejects.toThrow(DeliveryFailed)
+  expect(hook.calls).toBe(1)
+})
+`
+
+const pickerBefore = `export const toDay = (iso: string) => new Date(iso).toISOString().slice(0, 10)
+`
+const pickerAfter = `/** The calendar day an instant falls on, in the reader's time zone. */
+export const toDay = (iso: string, timeZone: string) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso))
+`
+
+// ---------------------------------------------------------------------------
+// Pages the dev server shows, for the browser pane
+// ---------------------------------------------------------------------------
+
+const page = (title: string, accent: string, dark: boolean, rows: ReadonlyArray<string>) => {
+	const bg = dark ? "#0b0b0d" : "#fafafa"
+	const side = dark ? "#151518" : "#f4f4f5"
+	const card = dark ? "#18181b" : "#ffffff"
+	const line = dark ? "#27272a" : "#e4e4e7"
+	const fg = dark ? "#fafafa" : "#18181b"
+	const muted = dark ? "#a1a1aa" : "#71717a"
+	const items = rows.map((row, i) => `<rect x="232" y="${150 + i * 58}" width="520" height="44" rx="8" fill="${card}" stroke="${line}"/><text x="252" y="${177 + i * 58}" font-size="14" fill="${fg}">${row}</text><rect x="660" y="${162 + i * 58}" width="72" height="20" rx="10" fill="${accent}" opacity=".2"/>`).join("")
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" font-family="Inter, system-ui, sans-serif"><rect width="800" height="500" fill="${bg}"/><rect width="200" height="500" fill="${side}"/><rect x="24" y="28" width="24" height="24" rx="6" fill="${accent}"/><text x="58" y="45" font-size="14" font-weight="600" fill="${fg}">fieldwork</text>${["Inbox", "Invoices", "Reports", "Settings"].map((label, i) => `<text x="28" y="${102 + i * 34}" font-size="13" fill="${label === title ? fg : muted}">${label}</text>`).join("")}<text x="232" y="74" font-size="22" font-weight="600" fill="${fg}">${title}</text><text x="232" y="104" font-size="13" fill="${muted}">localhost:5173</text>${items}</svg>`
+	return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
+}
+
+export const previewOf = (title: string, dark = false): Preview => ({
+	url: `http://localhost:5173/${title.toLowerCase()}`,
+	title,
+	image: page(title, "#6366f1", dark, title === "Settings"
+		? ["Theme · System, Light, Dark", "Weekly digest · On", "Language · English", "Time zone · Automatic"]
+		: ["INV-026 · Northwind · $1,240.00", "INV-027 · Acme Co · $380.50", "INV-028 · Globex · $12,900.00", "INV-029 · Initech · $75.00"]),
+})
+
+// ---------------------------------------------------------------------------
+// Workspaces
+// ---------------------------------------------------------------------------
+
+const call = (id: string, kind: ToolCall["kind"], target: string, duration: number, extra: Partial<ToolCall> = {}): ToolCall =>
+	({ id, kind, target, status: "succeeded", duration, ...extra })
+
+const term = (id: string, cwd: string, command: string, text: string, exitCode = 0): TerminalEntry =>
+	({ id, cwd, command, exitCode, output: [{ text, ...(exitCode === 0 ? {} : { error: true }) }] })
+
+const checks = (failing: boolean, web: boolean): ReadonlyArray<CheckRun> => [
+	{ name: "Typecheck", status: "passed", required: true, duration: 41_000 },
+	{ name: "Lint", status: "passed", required: true, duration: 18_000 },
+	failing
+		? { name: "Unit tests", status: "failed", required: true, duration: 96_000, description: "InvoicesTable › keeps the page after sorting: expected 2, received 1", href: "#ci-unit-tests" }
+		: { name: "Unit tests", status: "passed", required: true, duration: 88_000 },
+	web ? { name: "Preview deploy", status: "passed", duration: 63_000 } : { name: "Migrations", status: "passed", required: true, duration: 22_000 },
+	{ name: "End-to-end", status: "skipped", description: "Runs on release branches only" },
+]
+
+const turn = (t: SampleTime, id: string, prompt: string, at: string, minutes: number, items: Turn["items"], usage: { readonly tokens: number; readonly cost: number }, extra: Partial<Turn> = {}): Turn => ({
+	id, prompt, mode: "code", items, state: "done", model: "quill-4", startedAt: t.instant(at),
+	endedAt: t.instant(new Date(Date.parse(at) + minutes * 60_000).toISOString()), ...usage, ...extra,
+})
+
+const file = (path: string, before: string | null, after: string): WorkspaceFile => ({ path, before, after })
+
+export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
+	{
+		id: "dark-mode", repo: "fieldwork/web", title: "Dark mode for settings", branch: "maya/settings-dark-mode", base: "main",
+		createdAt: t.instant("2026-11-30T13:38:00.000Z"), updatedAt: t.instant("2026-11-30T13:44:30.000Z"), model: "quill-4", effort: "medium",
+		setup: [], gate: null, comments: [], pullRequest: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false,
+		turns: [turn(t, "t1", "Add a theme switch to Settings: System, Light and Dark. The colors should come from the tokens, not the components.", "2026-11-30T13:38:00.000Z", 0, [
+			{ _tag: "Text", id: "a1", body: "I’ll make the tokens follow `color-scheme`, then add a Theme control to the Settings page that sets it." },
+			{ _tag: "Tools", id: "c1", calls: [
+				call("s1", "search", "prefers-color-scheme", 900),
+				call("r1", "read", "src/theme/tokens.css", 300),
+				call("r2", "read", "src/settings/SettingsPage.tsx", 300),
+				call("r3", "read", "src/settings/preferences.ts", 200),
+				call("e1", "edit", "src/theme/tokens.css", 2100, changeCount(tokensBefore, tokensAfter)),
+				{ id: "e2", kind: "edit", target: "src/settings/SettingsPage.tsx", status: "running" },
+			] },
+		], { tokens: 21_400, cost: 0.19 }, { state: "running", endedAt: null })],
+		files: [file("src/theme/tokens.css", tokensBefore, tokensAfter), file("src/settings/SettingsPage.tsx", settingsBefore, settingsBefore), file("src/settings/preferences.ts", prefsText, prefsText)],
+		terminal: [term("dev", "~/fieldwork/web", "bun run dev --port 5173", "VITE v7.1  ready in 412 ms\n➜  Local:   http://localhost:5173/")],
+		preview: previewOf("Settings"),
+	},
+	{
+		id: "audit-export", repo: "fieldwork/api", title: "Export the audit log as CSV", branch: "maya/audit-export", base: "main",
+		createdAt: t.instant("2026-11-30T13:20:00.000Z"), updatedAt: t.instant("2026-11-30T13:31:00.000Z"), model: "quill-4", effort: "high",
+		setup: [], comments: [], pullRequest: null, behind: 0, conflicts: [], queued: [], unread: true, archived: false, preview: null,
+		gate: { id: "migrate", title: "Run a database migration", command: "bun run db:migrate --to 0042_audit_export_index", reason: "Adds an index on audit_events in this worktree’s database, so a year of events exports in seconds." },
+		turns: [turn(t, "t1", "Let admins download the audit log for a date range as a CSV file.", "2026-11-30T13:20:00.000Z", 0, [
+			{ _tag: "Text", id: "a1", body: "I’ll add a CSV route next to the audit list, cap it with a config limit, and index the table so large ranges stay fast." },
+			{ _tag: "Tools", id: "c1", calls: [
+				call("s1", "search", "auditEvents(", 700),
+				call("r1", "read", "src/audit/query.ts", 300),
+				call("r2", "read", "src/routes/admin.ts", 200),
+				call("w1", "create", "src/audit/export.ts", 2600, changeCount("", exportAfter)),
+				call("e1", "edit", "src/routes/admin.ts", 900, changeCount(adminBefore, adminAfter)),
+				call("e2", "edit", "src/config.ts", 700, changeCount(configBefore, configWithExport)),
+				call("w2", "create", "migrations/0042_audit_export_index.sql", 600, changeCount("", migration)),
+				{ id: "m1", kind: "run", target: "bun run db:migrate --to 0042_audit_export_index", status: "waiting" },
+			] },
+			{ _tag: "Text", id: "a2", body: "The route and the index are written. Running the migration changes this worktree’s database, so I need your OK first." },
+		], { tokens: 38_900, cost: 0.41 }, { state: "running", endedAt: null, model: "quill-4" })],
+		files: [
+			file("src/audit/export.ts", null, exportAfter), file("src/routes/admin.ts", adminBefore, adminAfter), file("src/config.ts", configBefore, configWithExport),
+			file("migrations/0042_audit_export_index.sql", null, migration),
+		],
+		terminal: [term("setup", "~/fieldwork/api", "bun run db:migrate", "Already up to date: 0041_members_role")],
+	},
+	{
+		id: "invoices-paging", repo: "fieldwork/web", title: "Paginate the invoices table", branch: "maya/invoices-paging", base: "main",
+		createdAt: t.instant("2026-11-30T11:02:00.000Z"), updatedAt: t.instant("2026-11-30T12:54:00.000Z"), model: "quill-4", effort: "medium",
+		setup: [], gate: null, behind: 2, conflicts: [], queued: [], unread: false, archived: false,
+		turns: [turn(t, "t1", "The invoices table gets slow past a few hundred rows. Page it, 25 at a time, and keep sorting working.", "2026-11-30T11:02:00.000Z", 6, [
+			{ _tag: "Text", id: "a1", body: "I’ll slice the sorted rows into pages of 25 and add the Pagination control under the table." },
+			{ _tag: "Tools", id: "c1", calls: [
+				call("r1", "read", "src/invoices/InvoicesTable.tsx", 300), call("r2", "read", "src/ui/Pagination.tsx", 200),
+				call("e1", "edit", "src/invoices/InvoicesTable.tsx", 3200, changeCount(tableBefore, tableAfter)),
+				call("e2", "edit", "src/invoices/InvoicesTable.test.tsx", 1800, changeCount(tableTestBefore, tableTestAfter)),
+				call("x1", "run", "bun test src/invoices", 4100),
+				call("p1", "run", "git push -u origin maya/invoices-paging", 1300),
+			] },
+			{ _tag: "Text", id: "a2", body: "Pages hold 25 invoices and sorting resets to page 1. The tests pass locally; I opened #512." },
+		], { tokens: 52_300, cost: 0.58 })],
+		files: [file("src/invoices/InvoicesTable.tsx", tableBefore, tableAfter), file("src/invoices/InvoicesTable.test.tsx", tableTestBefore, tableTestAfter)],
+		comments: [],
+		terminal: [term("t1", "~/fieldwork/web", "bun test src/invoices", "✓ sorts by due date\n✓ pages 25 invoices at a time\n✓ keeps the page after sorting\n\n3 passed · 0 failed")],
+		preview: previewOf("Invoices"),
+		pullRequest: { number: 512, title: "Paginate the invoices table", state: "open", checks: checks(true, true), autoFix: false, autoMerge: false },
+	},
+	{
+		id: "webhook-retries", repo: "fieldwork/api", title: "Retry webhook deliveries", branch: "maya/webhook-retries", base: "main",
+		createdAt: t.instant("2026-11-30T09:40:00.000Z"), updatedAt: t.instant("2026-11-30T12:12:00.000Z"), model: "quill-4-deep", effort: "high",
+		setup: [], gate: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false, preview: null,
+		turns: [
+			turn(t, "t1", "Retry webhook deliveries that fail with a 5xx, with exponential backoff. Give up on 4xx at once.", "2026-11-30T09:40:00.000Z", 4, [
+				{ _tag: "Tools", id: "c1", calls: [
+					call("r1", "read", "src/webhooks/send.ts", 300), call("r2", "read", "src/config.ts", 200),
+					call("e1", "edit", "src/webhooks/send.ts", 2900, changeCount(sendBefore, sendAfter)),
+					call("e2", "edit", "src/config.ts", 600, changeCount(configBefore, configWithRetry)),
+					call("w1", "create", "src/webhooks/send.test.ts", 1500, changeCount("", sendTest)),
+					call("x1", "run", "bun test src/webhooks", 2300),
+				] },
+				{ _tag: "Text", id: "a1", body: "A 5xx or a network error now retries up to `webhookAttempts` times, waiting 1s, 2s, 4s between tries. A 4xx fails at once. Both cases have tests." },
+			], { tokens: 31_700, cost: 1.12 }, { model: "quill-4-deep" }),
+			turn(t, "t2", "Open a pull request.", "2026-11-30T11:58:00.000Z", 1, [
+				{ _tag: "Tools", id: "c1", calls: [call("p1", "run", "git push -u origin maya/webhook-retries", 1400), call("p2", "fetch", "Open pull request #509", 900)] },
+				{ _tag: "Text", id: "a1", body: "Opened #509. Every check passed; it’s ready to merge." },
+			], { tokens: 4_100, cost: 0.14 }, { model: "quill-4-deep" }),
+		],
+		files: [file("src/webhooks/send.ts", sendBefore, sendAfter), file("src/config.ts", configBefore, configWithRetry), file("src/webhooks/send.test.ts", null, sendTest)],
+		comments: [],
+		terminal: [term("t1", "~/fieldwork/api", "bun test src/webhooks", "✓ retries a 503, then delivers\n✓ gives up on a 404 at once\n\n2 passed · 0 failed")],
+		pullRequest: { number: 509, title: "Retry webhook deliveries with backoff", state: "open", checks: checks(false, false), autoFix: true, autoMerge: false },
+	},
+	{
+		id: "date-picker-zone", repo: "fieldwork/web", title: "Fix the date picker’s time zone", branch: "maya/date-picker-zone", base: "main",
+		createdAt: t.instant("2026-11-29T15:10:00.000Z"), updatedAt: t.instant("2026-11-29T16:40:00.000Z"), model: "quill-4", effort: "low",
+		setup: [], gate: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false, preview: null,
+		turns: [turn(t, "t1", "In Tokyo the date picker shows yesterday. Fix it.", "2026-11-29T15:10:00.000Z", 3, [
+			{ _tag: "Tools", id: "c1", calls: [call("r1", "read", "src/dates/day.ts", 200), call("e1", "edit", "src/dates/day.ts", 1200, changeCount(pickerBefore, pickerAfter)), call("x1", "run", "TZ=Asia/Tokyo bun test src/dates", 1900)] },
+			{ _tag: "Text", id: "a1", body: "`toDay` read the date in UTC. It now takes the reader’s time zone, so 9:00 in Tokyo stays on the same day." },
+		], { tokens: 9_800, cost: 0.08 })],
+		files: [file("src/dates/day.ts", pickerBefore, pickerAfter)],
+		comments: [],
+		terminal: [],
+		pullRequest: { number: 505, title: "Read the picked day in the reader’s time zone", state: "merged", checks: checks(false, true), autoFix: false, autoMerge: true, mergedAt: t.instant("2026-11-29T16:40:00.000Z") },
+	},
+	{
+		id: "reminders-twice", repo: "fieldwork/api", title: "Why do reminders send twice?", branch: "maya/reminders-question", base: "main",
+		createdAt: t.instant("2026-11-30T13:05:00.000Z"), updatedAt: t.instant("2026-11-30T13:07:00.000Z"), model: "quill-4", effort: "medium",
+		setup: [], gate: null, behind: 0, conflicts: [], queued: [], unread: true, archived: false, preview: null, files: [], comments: [], terminal: [], pullRequest: null,
+		turns: [turn(t, "t1", "Why do some customers get the same reminder twice?", "2026-11-30T13:05:00.000Z", 2, [
+			{ _tag: "Tools", id: "c1", calls: [call("s1", "search", "deliveryKey", 600), call("r1", "read", "src/reminders/deliver.ts", 300), call("r2", "read", "src/jobs/retry.ts", 300)] },
+			{ _tag: "Text", id: "a1", body: "A retry gets a new job id, and `deliver` builds its receipt key from the job id, so the second attempt doesn’t see the first one’s receipt and sends again.\n\nKeying the receipt on the reminder id instead (`deliveryKey(job.reminderId)`) makes a retry find the receipt and stop. Switch to Code and I’ll make that change with a test." },
+		], { tokens: 12_200, cost: 0.11 }, { mode: "ask" })],
+	},
+]
+
+// ---------------------------------------------------------------------------
+// What the sample agent does with a new task
+// ---------------------------------------------------------------------------
+
+/** Where a task's words point in each repository: the file the agent opens, and the change it makes. */
+const areas: ReadonlyArray<{ readonly words: RegExp; readonly repo: string; readonly path: string; readonly before: string; readonly after: (task: string) => string }> = [
+	{ words: /paginat|pages?\b/iu, repo: "fieldwork/web", path: "src/invoices/InvoicesTable.tsx", before: tableBefore, after: () => tableAfter },
+	{ words: /setting|theme|dark/iu, repo: "fieldwork/web", path: "src/settings/SettingsPage.tsx", before: settingsBefore, after: () => settingsAfter },
+	{ words: /webhook|retr/iu, repo: "fieldwork/api", path: "src/webhooks/send.ts", before: sendBefore, after: () => sendAfter },
+	{ words: /audit/iu, repo: "fieldwork/api", path: "src/audit/export.ts", before: "", after: () => exportAfter },
+]
+
+const filler = new Set(["a", "an", "the", "to", "of", "for", "in", "on", "and", "with", "from", "into", "it", "so", "that", "this", "please", "can", "you", "make"])
+const slug = (text: string) => text.toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-").split("-").filter((w) => w !== "" && !filler.has(w)).slice(0, 4).join("-") || "task"
+
+/** The branch a new workspace gets: the person's name and a few words of the task. */
+export const branchFor = (task: string, taken: ReadonlyArray<string>) => {
+	const base = `${me.id}/${slug(task)}`
+	let name = base
+	for (let n = 2; taken.includes(name); n++) name = `${base}-${n}`
+	return name
+}
+
+/** "Add a CSV export": the task's first line as a title, at most 60 characters. */
+export const titleFor = (task: string) => {
+	const line = (task.trim().split("\n")[0] ?? "").replace(/[.?!]+$/u, "")
+	return line.length > 60 ? `${line.slice(0, 59).trimEnd()}…` : line
+}
+
+/** The edit and the test a task asks for in a repository. */
+export const taskEdit = (repo: string, task: string) => {
+	const area = areas.find((a) => a.repo === repo && a.words.test(task))
+	const web = repo === "fieldwork/web"
+	if (area !== undefined) {
+		const test = area.path.replace(/\.tsx?$/u, (ext) => `.test${ext}`)
+		return {
+			file: { path: area.path, before: area.before === "" ? null : area.before, after: area.after(task) },
+			test: { path: test, before: null, after: `it(${JSON.stringify(titleFor(task))}, async () => {\n  expect(await run()).toMatchSnapshot()\n})\n` },
+			read: [area.path],
+			web,
+		}
+	}
+	const path = web ? "src/app/routes.tsx" : "src/routes/index.ts"
+	const before = web ? `export const routes = [\n  { path: "/", page: Home },\n  { path: "/invoices", page: Invoices },\n]\n` : `router.get("/health", health)\nrouter.use("/admin", admin)\n`
+	const note = titleFor(task)
+	const after = web
+		? `export const routes = [\n  { path: "/", page: Home },\n  { path: "/invoices", page: Invoices },\n  // ${note}\n  { path: "/${slug(task)}", page: lazy(() => import("./${slug(task)}")) },\n]\n`
+		: `router.get("/health", health)\nrouter.use("/admin", admin)\n// ${note}\nrouter.use("/${slug(task)}", ${slug(task).replaceAll("-", "_")})\n`
+	return {
+		file: { path, before, after },
+		test: { path: web ? `src/${slug(task)}/index.test.tsx` : `test/${slug(task)}.test.ts`, before: null, after: `it(${JSON.stringify(note)}, async () => {\n  expect(await run()).toBeDefined()\n})\n` },
+		read: [path, web ? "src/app/App.tsx" : "src/server.ts"],
+		web,
+	}
+}
+
+/** What the agent says about a question in Ask mode, in two short paragraphs. */
+export const answerFor = (repo: string, question: string, files: ReadonlyArray<string>) =>
+	`In ${repo}, ${titleFor(question).replace(/^(why|how|where|what)\s+/iu, "").toLowerCase() || "this"} comes down to ${files.length === 1 ? `\`${files[0]}\`` : `${files.slice(0, -1).map((f) => `\`${f}\``).join(", ")} and \`${files.at(-1)}\``}: the code there is the only path that does it, and nothing else calls it.\n\nI haven’t changed anything. Switch to Code and send it again if you want me to make a change.`
+
+/** The checks a new pull request runs. */
+export const newChecks = (web: boolean): ReadonlyArray<CheckRun> => [
+	{ name: "Typecheck", status: "pending", required: true },
+	{ name: "Lint", status: "pending", required: true },
+	{ name: "Unit tests", status: "pending", required: true },
+	web ? { name: "Preview deploy", status: "pending" } : { name: "Migrations", status: "pending", required: true },
+	{ name: "End-to-end", status: "skipped", description: "Runs on release branches only" },
+]
+
+/** A comment the person left, and the agent's answer once it acted on it. */
+export const replyTo = (comment: ReviewComment) => `Done: changed line ${comment.line} of ${comment.path.split("/").at(-1)} as you asked.`
