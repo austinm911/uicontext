@@ -64,12 +64,15 @@ const styles = stylex.create({
 		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover", rowMarker)]: 1, [touch]: 1 },
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "opacity, transform, color", transitionDuration: motion.fast },
 	starOn: { opacity: 1, color: { default: color.caution, ":hover": color.caution } },
-	actions: { position: "absolute", zIndex: 1, insetInlineEnd: 40, top: space.sm, display: { default: "flex", [touch]: "none" }, gap: space.xxs, padding: space.xxs, borderRadius: radius.md,
+	// over the first line only, so a press on the subject or the snippet still opens the row; a
+	// narrow list keeps the row's text instead
+	actions: { position: "absolute", zIndex: 1, insetInlineEnd: 40, top: space.xs, display: { default: "flex", [touch]: "none", "@container mail-list (max-width: 380px)": "none" }, gap: space.xxs, padding: space.xxs, borderRadius: radius.md,
 		backgroundColor: color.panel, boxShadow: `0 0 0 1px ${color.line}`,
 		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover", rowMarker)]: 1 },
-		pointerEvents: { default: "none", ":focus-within": "auto", [stylex.when.ancestor(":hover", rowMarker)]: "auto" },
+		// only the buttons take presses: a press between them opens the row, as anywhere else on it
+		pointerEvents: "none",
 		transitionProperty: "opacity", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
-	action: { display: "grid", placeItems: "center", width: 28, height: 28, padding: 0, borderWidth: 0, borderRadius: radius.sm, color: { default: color.muted, ":hover": color.fg },
+	action: { pointerEvents: { default: "none", [stylex.when.ancestor(":hover", rowMarker)]: "auto" }, display: "grid", placeItems: "center", width: 26, height: 22, padding: 0, borderWidth: 0, borderRadius: radius.sm, color: { default: color.muted, ":hover": color.fg },
 		backgroundColor: { default: "transparent", ":hover": color.hover }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast },
 	mark: { backgroundColor: `color-mix(in srgb, ${color.caution} 28%, transparent)`, color: "inherit", borderRadius: 2 },

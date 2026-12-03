@@ -260,7 +260,24 @@ const threads = (): ReadonlyArray<Thread> => [
 		{ from: me, to: [tobi], at: days(9, 2), body: "A short novel about a lighthouse keeper. 180 pages, I promise." },
 		{ from: tobi, to: [me], at: days(8, 9), body: "Deal. Ordering it now." },
 	] }),
+	thread({ id: "t28", subject: "Feedback on my portfolio site", messages: [
+		{ from: mateo, to: [me], at: days(4, 4), body: "Would you have 20 minutes this week to look at my portfolio site? I rewrote the case studies to lead with the problem." },
+		{ from: me, to: [mateo], at: days(4, 2), body: "Of course. Thursday after lunch?" },
+		{ from: mateo, to: [me], at: days(4, 1), body: "Perfect. Here’s the link to the staging version, it’s not public yet." },
+		{ from: me, to: [mateo], at: days(1, 6), body: "Loved it. Two notes: cut the intro paragraph on each case study in half, and show the final screens earlier. The writing is clear and sounds like you." },
+	] }),
+	thread({ id: "t29", subject: "Is the bike still for sale?", messages: [
+		{ from: person("Sam Okoro", "sam.okoro@kitemail.net"), at: days(6, 2), body: "Hi! Saw your note on the building board. Is the blue bike still for sale? I could come by on Saturday." },
+		{ from: me, to: [person("Sam Okoro", "sam.okoro@kitemail.net")], at: days(6, 1), body: "It is! Saturday morning works. It’s in the basement storage, I’ll meet you at the front door at 10." },
+		{ from: person("Sam Okoro", "sam.okoro@kitemail.net"), at: days(5, 8), body: "See you then. Cash okay?" },
+	] }),
 	// --- archived: in All mail and search, not the inbox ---
+	thread({ id: "t48", subject: "Talk proposal: the type of street signs", inbox: false, messages: [
+		{ from: me, to: [kerning], at: days(42, 3), body: "Hello, I’d like to propose a short talk for a future meetup: what hand-painted shop signs teach about legibility. About 20 minutes with photos." },
+		{ from: kerning, at: days(41, 5), body: "That sounds wonderful. Would December work? We’d need a title and two sentences for the announcement." },
+		{ from: me, to: [kerning], at: days(41, 2), body: "December works. Title: “Legible from across the street”. Two sentences to follow tomorrow." },
+		{ from: kerning, at: days(40, 6), body: "Booked for Dec 10. Thank you!" },
+	] }),
 	thread({ id: "t42", subject: "Retainer: January planning", inbox: false, labels: ["clients"], messages: [
 		{ from: kenji, at: days(35, 5), body: "Let’s plan January’s work at the start of the month. I’ll bring the roadmap." },
 		{ from: me, to: [kenji], at: days(35, 3), body: "Sounds good. I’ll send an agenda the week before." },

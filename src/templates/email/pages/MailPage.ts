@@ -675,7 +675,7 @@ function suggestionsOf(text: string, $: Pick<State, "queries">): ReadonlyArray<S
 const narrow = "@container mailbox (max-width: 680px)"
 const styles = stylex.create({
 	split: { display: "flex", flexGrow: 1, minHeight: 0, minWidth: 0, containerName: "mailbox", containerType: "inline-size" },
-	listPane: { display: "flex", flexDirection: "column", width: { default: "clamp(300px, 38%, 460px)", [narrow]: "100%" }, flexShrink: 0, minHeight: 0,
+	listPane: { containerName: "mail-list", containerType: "inline-size", display: "flex", flexDirection: "column", width: { default: "clamp(300px, 38%, 460px)", [narrow]: "100%" }, flexShrink: 0, minHeight: 0,
 		backgroundColor: color.panel, borderInlineEndWidth: { default: 1, [narrow]: 0 }, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
 	hideNarrow: { display: { default: "flex", [narrow]: "none" } },
 	readPane: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, backgroundColor: color.app },
