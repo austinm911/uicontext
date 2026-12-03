@@ -559,10 +559,11 @@ const styles = stylex.create({
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		rotate: "90deg",
+		// "›" mirrors itself in right-to-left text, so it turns the other way to point down
+		rotate: { default: "90deg", ":dir(rtl)": "-90deg" },
 		opacity: { default: 0, [stylex.when.ancestor(":hover")]: 1, [stylex.when.ancestor(":focus-within")]: 1 },
 	},
-	caretClosed: { rotate: { default: "0deg", ":dir(rtl)": "180deg" }, opacity: 1 },
+	caretClosed: { rotate: "0deg", opacity: 1 },
 	tree: { display: "flex", flexDirection: "column", gap: space.px, margin: 0, padding: 0, listStyle: "none" },
 	group: { display: "flex", flexDirection: "column", gap: space.px, margin: 0, padding: 0, listStyle: "none" },
 	li: { position: "relative", display: "flex", flexDirection: "column" },

@@ -471,14 +471,15 @@ const styles = stylex.create({
 	caret: {
 		display: "inline-block",
 		lineHeight: 1,
-		rotate: "90deg",
+		// "›" mirrors itself in right-to-left text, so it turns the other way to point down
+		rotate: { default: "90deg", ":dir(rtl)": "-90deg" },
 		opacity: { default: 0, [stylex.when.ancestor(":hover")]: 1, [stylex.when.ancestor(":focus-within")]: 1 },
 		// turns at once: trees open and close from the keyboard many times a day
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
-	caretClosed: { rotate: { default: "0deg", ":dir(rtl)": "180deg" }, opacity: 1 },
+	caretClosed: { rotate: "0deg", opacity: 1 },
 	list: { display: "flex", flexDirection: "column", gap: space.px, margin: 0, padding: 0, listStyle: "none" },
 	li: { position: "relative", display: "flex", flexDirection: "column", minWidth: 0 },
 	row: {
