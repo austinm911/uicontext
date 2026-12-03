@@ -249,6 +249,8 @@ const styles = stylex.create({
 		outline: "none",
 		boxShadow: { default: "none", ":focus-visible": `inset 0 0 0 2px ${color.focusRing}` },
 	},
+	// a tab with no × keeps the same room at its end
+	tabFixed: { paddingInlineEnd: space.lg },
 	label: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	sr: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	close: {
@@ -390,7 +392,7 @@ export const TabStrip = Html.component({
 								"aria-selected": String(shown),
 								"aria-keyshortcuts": closable ? "Delete" : undefined,
 								title: tab.title ?? tab.label,
-								...sx(styles.tab),
+								...sx(styles.tab, !closable && styles.tabFixed),
 							})
 							.on("click", TabStripMessage.ClickedTab({ id: tab.id }))
 							.on("mouseup", ({ button }) => (button === 1 && closable ? TabStripMessage.ReleasedMiddleButton({ id: tab.id }) : undefined))

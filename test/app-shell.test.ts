@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html"
 import { Locator, TestHost } from "@effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { AppShell } from "../src/kit/AppShell.ts"
+import { AppShell, layoutScript, shortcutOf, StatusBar, StatusItem } from "../src/kit/AppShell.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
 // K-SHELL: the frame. Its landmarks and slots on the server, the sidebar's collapse and keyboard
@@ -120,11 +120,104 @@ describe("K-SHELL", () => {
 		run(
 			Effect.gen(function* () {
 				const { snapshot, act } = yield* withAgent(Host, { panel: true }, { allow: ["AppShell.*"] })
-				expect((yield* snapshot("shell")).state).toEqual({ sidebar: "shown", sidebarWidth: 244, panel: true })
+				expect((yield* snapshot("shell")).state).toEqual({ sidebar: "shown", sidebarWidth: 244, panel: true, panelWidth: 380, help: false })
 				const toggled = yield* act([{ id: "shell", action: "RequestedToggleSidebar" }])
 				expect(toggled.results[0].after.sidebar).toBe("collapsed")
 				const closed = yield* act([{ id: "shell", action: "ClickedClosePanel" }])
 				expect(closed.results[0].error).toBeUndefined()
 			}),
 		))
+
+	it("draws every region as a named landmark, in reading order, when the app fills them", async () => {
+		const html = await ssr(Full, { panel: true })
+		const order = ["rail", "sidebar", "tabs", "main", "panel", "status"].map((name) => html.indexOf(`data-shell-region="${name}"`))
+		expect(order.every((at) => at !== -1)).toBe(true)
+		expect([...order].sort((a, b) => a - b)).toEqual(order)
+		expect(html).toMatch(/<nav[^>]*aria-label="Places"/u)
+		expect(html).toMatch(/<section[^>]*aria-label="Open tabs"/u)
+		expect(html).toMatch(/<main[^>]*aria-label="Overview"/u)
+		expect(html).toMatch(/<aside[^>]*aria-label="Details"/u)
+		expect(html).toMatch(/<section[^>]*aria-label="Status"[^>]*>.*Production.*Synced/su)
+	})
+
+	it("leaves out the regions the app doesn't fill", async () => {
+		const html = await ssr(Host, { panel: false })
+		for (const name of ["rail", "tabs", "panel", "status"]) expect(html).not.toContain(`data-shell-region="${name}"`)
+		expect(html).toContain('data-shell-region="main"')
+	})
+
+	it("reads the frame's shortcuts from a key press", () => {
+		const press = (key: string, mods: Partial<{ ctrl: boolean; meta: boolean; alt: boolean; shift: boolean }> = {}) =>
+			shortcutOf({ key, ctrl: false, meta: false, alt: false, shift: false, ...mods })
+		expect(press("b", { meta: true })).toBe("sidebar")
+		expect(press("B", { ctrl: true })).toBe("sidebar")
+		expect(press("\\", { ctrl: true })).toBe("sidebar")
+		expect(press(".", { meta: true })).toBe("panel")
+		expect(press("/", { meta: true })).toBe("help")
+		expect(press("?", { meta: true, shift: true })).toBe("help")
+		expect(press("F6")).toBe("next-region")
+		expect(press("F6", { shift: true })).toBe("previous-region")
+		// plain keys, Alt combinations and Shift+⌘B belong to the page
+		expect(press("b")).toBeUndefined()
+		expect(press("b", { meta: true, alt: true })).toBeUndefined()
+		expect(press("b", { meta: true, shift: true })).toBeUndefined()
+		expect(press("F6", { ctrl: true })).toBeUndefined()
+	})
+
+	it("asks the app to toggle the panel on ⌘., and lists the shortcuts on ⌘/", () =>
+		run(
+			Effect.gen(function* () {
+				const { act, snapshot, root } = yield* withAgent(Full, { panel: false }, { allow: ["AppShell.*"] })
+				yield* act([{ id: "full", action: "RequestedTogglePanel" }])
+				expect(heard(root)).toBe("toggle-panel")
+				expect((yield* snapshot("full")).state.help).toBe(false)
+				yield* act([{ id: "full", action: "RequestedOpenHelp" }])
+				expect((yield* snapshot("full")).state.help).toBe(true)
+				expect(root.query(Locator.text("Move to the next region"))).toBeDefined()
+				// the app's own shortcuts follow the frame's
+				expect(root.query(Locator.text("Open the command menu"))).toBeDefined()
+			}),
+		))
+
+	it("writes a head script that applies the kept widths before the first paint", () => {
+		const script = layoutScript("acme")
+		expect(script).toContain('"uicontext:shell:acme"')
+		expect(script).toMatch(/setProperty\("--[^"]+",k\.sidebar\+"px"\)/u)
+		// a broken or missing entry is skipped, never thrown
+		expect(script.startsWith("try{")).toBe(true)
+	})
+})
+
+const Full = Html.component({
+	name: "Full",
+	props: Schema.Struct({ panel: Schema.Boolean }),
+	model: Schema.Struct({ heard: Schema.Array(Schema.String) }),
+	message: HostMessage,
+}).make({
+	init: () => ({ heard: [] }),
+	update: { Heard: ($, { event }) => $.evolve({ heard: (h) => [...h, event] }) },
+	view: (h, model) =>
+		h.div.children(
+			AppShell(h, {
+				props: {
+					label: "Workspace",
+					agentId: "full",
+					panelOpen: h.props.panel,
+					panelLabel: "Details",
+					mainLabel: "Overview",
+					tabsLabel: "Open tabs",
+					shortcuts: [{ keys: "mod+k", label: "Open the command menu" }],
+				},
+				onEmit: { RequestedTogglePanel: () => HostMessage.Heard({ event: "toggle-panel" }) },
+				slots: {
+					rail: h.nav.attrs({ "aria-label": "Places" }).children(h.a.attrs({ href: "#home" }).children("Home")),
+					sidebar: h.p.children("the nav"),
+					tabs: h.div.attrs({ role: "tablist", "aria-label": "Open tabs" }).children("tabs"),
+					main: h.p.children("the page"),
+					panel: h.p.children("the details"),
+					status: StatusBar(h, { start: [StatusItem(h, { label: "Production", tone: "good" })], end: [StatusItem(h, { label: "Synced just now" })] }),
+				},
+			}),
+			h.output.children(model.heard.join(" ")),
+		),
 })

@@ -418,6 +418,9 @@ const styles = stylex.create({
 	frame: {
 		containerType: "size",
 		containerName: "shell",
+		// the frame holds its fixed layers (the phone's sheet and its backdrop), so they cover the
+		// frame, not the window, inside a docs page or a dashboard tile
+		contain: "layout",
 		height: "100%",
 		minHeight: 0,
 		backgroundColor: color.app,
@@ -1064,14 +1067,18 @@ const isFilled = (slot: unknown) => slot !== undefined && slot !== null && slot 
 export const AppShell = <M, const S extends AppShellSlots<M>>(
 	h: Html.H<M>,
 	options: AppShellOptions<M, S>,
-): View.Child<M, View.Requirements<S[keyof S]>> =>
-	mountShell(h, {
+): View.Child<M, View.Requirements<S[keyof S]>> => {
+	const onEmit = options.onEmit
+	return mountShell(h, {
 		...options,
+		// a handler for each event the parent named; the rest go unheard
+		onEmit: typeof onEmit === "function" ? onEmit : (event: AppShellEvent) => (onEmit[event._tag] as ((event: AppShellEvent) => M | undefined) | undefined)?.(event),
 		props: {
 			...options.props,
 			filled: { rail: isFilled(options.slots.rail), tabs: isFilled(options.slots.tabs), status: isFilled(options.slots.status) },
 		},
 	})
+}
 
 // The one place the slots' types are let go: the component checks them as one inferred object, the
 // signature above checks each on its own, so the runtime value is the same.
