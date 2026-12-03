@@ -4,29 +4,40 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
-import { Button } from "../../../../Button.ts"
+import { Avatar } from "../../../../Avatar.ts"
+import { Button, buttonStyle } from "../../../../Button.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
 import { Value } from "../../../../domain/Record.ts"
-import { Block, Embed, insertDatabase, Range } from "../../../../kit/Blocks.ts"
+import { Block, Embed, insertDatabase, plainText, Range } from "../../../../kit/Blocks.ts"
+import { Board } from "../../../../kit/Board.ts"
 import { Breadcrumbs } from "../../../../kit/Breadcrumbs.ts"
 import { Comments, type CommentThread } from "../../../../kit/Comments.ts"
 import { Editor, type MentionOption } from "../../../../kit/Editor.ts"
 import { unsentBlocks } from "../../../../kit/EditorMount.ts"
-import { Board } from "../../../../kit/Board.ts"
 import { InlineDatabase } from "../../../../kit/InlineDatabase.ts"
 import { PageTitle } from "../../../../kit/PageTitle.ts"
 import { trailOf, type TreePage } from "../../../../kit/PageTree.ts"
 import { Share } from "../../../../kit/Share.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { Table } from "../../../../kit/Table.ts"
+import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
-import { frame } from "../../../shared/Frame.ts"
+import { color, font, motion, radius, shadow, space } from "../../../../tokens.stylex.ts"
+import { since } from "../../../shared/clock.ts"
+import { frame, TemplateIcon } from "../../../shared/Frame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
 import { LinkedFrom } from "../../components/LinkedFrom.ts"
+import { PageAnalyticsPanel, PageHistory } from "../../components/PagePanels.ts"
+import { VerifiedBadge } from "../../components/VerifiedBadge.ts"
+import { WikiIndex } from "../../components/WikiIndex.ts"
+import { pathOf, teamspaceOf } from "../../domain/Brain.ts"
 import {
+	accessOptions,
 	type Collection,
+	company,
+	homePage,
 	me,
+	nameOf,
 	NewComment,
 	type PageDetail,
 	pageFields,
@@ -35,22 +46,28 @@ import {
 	PagesTag,
 	people,
 	roles,
-	taskFields,
-	taskView,
-	taskViews,
+	schemaOf,
+	TreeTag,
 } from "../../domain/Doc.ts"
+import { pageTemplates, templateBlocks } from "../../domain/Templates.ts"
 import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { DocWorkspaceRoute, homeHref, pageHref } from "../../routes.ts"
+import { DocWorkspaceRoute, homeHref, pageHref, pageRoute, teamspaceHref } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 
-// `/pages/:id` (and `/`, the start page): one page. A cover, an icon, a big title and, for a page
-// that is a record, its properties; then blocks you move with their handles, `/` to insert anything,
-// an inline database of tasks, mentions, and comments on a range of the text. Share the page from
-// the header. The title and the body are what the person is writing, kept in the Model and saved
-// half a second after typing stops (and when focus leaves the body), so a fast typist never waits on
-// a queue of saves. Every other change is a Command below with an optimistic patch of the page, so
-// editing a cell or resolving a thread shows at once and settles when the page refetches.
+// `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
+// that is a record, its properties; a wiki page's owner and verification; then blocks you move with
+// their handles, `/` to insert anything, `@` to mention a person or a page, databases, and comments
+// on a range of the text. An empty page offers templates. Long pages get a table of contents, wiki
+// pages list their pages, and every page lists the pages that link to it. The top bar holds the
+// breadcrumb, Share, comments, history, analytics and the star. `?block=` opens the page scrolled
+// to that block, as a citation or a backlink does.
+//
+// The title and the body are what the person is writing, kept in the Model and saved half a second
+// after typing stops (and when focus leaves the body), so a fast typist never waits on a queue of
+// saves. Every other change is a Command below with an optimistic patch of the page.
+
+const PanelKind = Schema.Literals(["comments", "history", "analytics"])
 
 export const PagePageMessage = UiSchema.TaggedEnum({
 	// the page
@@ -65,10 +82,21 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	CreatedCollection: { block: Schema.String, embed: Embed },
 	OpenedMention: { page: Schema.String },
 	BreadcrumbOpened: { page: Schema.String },
+	PickedTemplate: { template: Schema.String },
+	ClickedFavorite: {},
+	PickedPageMenu: { value: Schema.String },
+	OpenedWikiPage: { page: Schema.String },
+	// panels
+	ToggledPanel: { panel: PanelKind },
+	ClickedClosePanel: {},
+	RequestedRestoreVersion: { version: Schema.String },
+	// trust
+	RequestedVerify: { until: Schema.NullOr(Schema.String) },
+	RequestedUnverify: {},
+	RequestedOwner: { person: Schema.String },
 	// comments
 	AskedToComment: { range: Range, text: Schema.String },
 	OpenedComment: { comment: Schema.String },
-	ToggledComments: {},
 	ShowedAllComments: {},
 	PostedComment: { request: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String },
 	EditedComment: { comment: Schema.String, body: Schema.String },
@@ -113,7 +141,7 @@ const patchThreads = (change: (thread: CommentThread) => CommentThread) => (deta
 export class EditPage extends Command.Service<EditPage>()("doc-workspace/EditPage", {
 	args: { id: Schema.String, patch: PagePatch },
 	mode: "queue",
-	// other pages' "Linked from" read this page's links
+	// other pages' "Linked from" read this page's links, and search reads its words
 	invalidates: () => [PagesTag],
 	optimistic: ({ id, patch }) => [
 		GetPage.patch({ id }, (detail) => patchDetail(detail, patch)),
@@ -130,6 +158,14 @@ export class EditPage extends Command.Service<EditPage>()("doc-workspace/EditPag
 }) {
 	// a save outlives the page: leaving right after typing (the blur saves) mustn't cancel it
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id, patch }) => Effect.uninterruptible(Effect.ignore(docs.editPage(id, patch)))))
+}
+
+/** Counts the view and puts the page first among recent pages. */
+export class ViewPage extends Command.Service<ViewPage>()("doc-workspace/ViewPage", {
+	args: { id: Schema.String },
+	invalidates: () => [TreeTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id }) => docs.viewPage(id)))
 }
 
 /** Saves the title and body still waiting on the autosave when the person leaves the page. */
@@ -187,6 +223,31 @@ const StartWriting = Mount.make("DocPage/StartWriting", { args: { empty: Schema.
 				yield* Effect.sleep("100 millis")
 				if (document.activeElement === body) return Component.noop
 				continue
+			}
+			yield* Effect.sleep("50 millis")
+		}
+		return Component.noop
+	}))
+
+/**
+ * Scrolls the page to a block and marks it for a moment, as a citation or a backlink asks. The
+ * mark is a fade of the block's background: it stays a plain fade when motion is reduced.
+ */
+const RevealBlock = Mount.make("DocPage/RevealBlock", { args: { block: Schema.String } }, (node: HTMLElement, { block }) =>
+	Effect.gen(function* () {
+		if (block === "") return Component.noop
+		for (let tries = 0; tries < 80; tries++) {
+			// once the editor has taken over its element, so the mark lands on the block it keeps
+			const live = node.closest("article")?.querySelector<HTMLElement>("[data-editor]")?.isContentEditable === true
+			const target = live ? node.closest("article")?.querySelector<HTMLElement>(`[data-block="${CSS.escape(block)}"]`) : null
+			if (target !== null && target !== undefined) {
+				node.closest("article")?.setAttribute("data-revealed", block)
+				target.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
+				target.animate(
+					[{ backgroundColor: `color-mix(in srgb, ${color.caution} 24%, transparent)` }, { backgroundColor: `color-mix(in srgb, ${color.caution} 24%, transparent)`, offset: 0.6 }, { backgroundColor: "transparent" }],
+					{ duration: 2400, easing: "ease-out" },
+				)
+				return Component.noop
 			}
 			yield* Effect.sleep("50 millis")
 		}
@@ -296,117 +357,158 @@ export class ChangeSharing extends Command.Service<ChangeSharing>()("doc-workspa
 	})))
 }
 
-const editorId = (page: string) => `page-body-${page}`
-const push = (route: DocWorkspaceRoute) => Router.push(DocWorkspaceRoute, route).pipe(Command.asNoop)
-
-/** "just now", "5 min ago", "3 hr ago", or the day. */
-const edited = (at: string, now: string) => {
-	const minutes = Math.round((Date.parse(now) - Date.parse(at)) / 60_000)
-	if (minutes < 1) return "Edited just now"
-	if (minutes < 60) return `Edited ${minutes} min ago`
-	if (minutes < 24 * 60) return `Edited ${Math.round(minutes / 60)} hr ago`
-	return `Edited ${new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(Date.parse(at))}`
+/** Verifies the page until a time, with no end (null), or removes its verification (`remove`). */
+export class VerifyPage extends Command.Service<VerifyPage>()("doc-workspace/VerifyPage", {
+	args: { page: Schema.String, until: Schema.NullOr(Schema.String), remove: Schema.Boolean, at: Schema.String },
+	mode: "queue",
+	invalidates: () => [PagesTag, TreeTag],
+	optimistic: ({ page, until, remove, at }) => [
+		GetPage.patch({ id: page }, (detail) => {
+			const { verification: _, ...rest } = detail.page
+			return { ...detail, page: remove ? rest : { ...rest, owner: detail.page.owner ?? me.id, verification: { by: me.id, at, until } } }
+		}),
+		GetWorkspace.patchAll((w) => {
+			const info = w.info[page]
+			if (info === undefined) return w
+			const { verification: _, ...rest } = info
+			return { ...w, info: { ...w.info, [page]: remove ? rest : { ...rest, owner: info.owner ?? me.id, verification: { by: me.id, at, until } } } }
+		}),
+	],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, until, remove }) => Effect.ignore(docs.verifyPage(page, remove ? undefined : until))))
 }
+
+export class SetOwner extends Command.Service<SetOwner>()("doc-workspace/SetOwner", {
+	args: { page: Schema.String, owner: Schema.String },
+	mode: "queue",
+	invalidates: () => [PagesTag, TreeTag],
+	optimistic: ({ page, owner }) => [GetPage.patch({ id: page }, (detail) => ({ ...detail, page: { ...detail.page, owner } }))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, owner }) => Effect.ignore(docs.setOwner(page, owner))))
+}
+
+export class SetWiki extends Command.Service<SetWiki>()("doc-workspace/SetWiki", {
+	args: { page: Schema.String, wiki: Schema.Boolean },
+	mode: "queue",
+	invalidates: () => [PagesTag, TreeTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, wiki }) => Effect.ignore(docs.setWiki(page, wiki))))
+}
+
+export class RestoreVersion extends Command.Service<RestoreVersion>()("doc-workspace/RestoreVersion", {
+	args: { page: Schema.String, version: Schema.String },
+	mode: "queue",
+	invalidates: () => [PagesTag, TreeTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, version }) => Effect.ignore(docs.restoreVersion(page, version))))
+}
+
+export class FavoriteThisPage extends Command.Service<FavoriteThisPage>()("doc-workspace/FavoriteThisPage", {
+	args: { page: Schema.String, favorite: Schema.Boolean },
+	mode: "queue",
+	optimistic: ({ page, favorite }) => [GetWorkspace.patchAll((w) => ({
+		...w, favorites: favorite ? [...w.favorites.filter((f) => f !== page), page] : w.favorites.filter((f) => f !== page),
+	}))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, favorite }) => docs.favoritePage(page, favorite)))
+}
+
+/** Copies a page's link. Nothing to report. */
+const CopyLink = Command.make("doc-workspace/CopyLink", { args: { text: Schema.String } }, ({ text }) =>
+	Effect.tryPromise(() => navigator.clipboard.writeText(text)).pipe(Effect.ignore, Effect.as(Component.noop)))
+
+const editorId = (page: string) => `page-body-${page}`
+const push = (id: string, block?: string | null) => Router.push(DocWorkspaceRoute, pageRoute(id, block)).pipe(Command.asNoop)
 
 const mentionOptions = (pages: ReadonlyArray<TreePage>): ReadonlyArray<MentionOption> => [
 	...people.map((a) => ({ kind: a.kind === "agent" ? "agent" : "person", id: a.id, label: a.name })),
-	...pages.map((pg) => ({ kind: "page", id: pg.id, label: pg.title || "Untitled", href: pageHref(pg.id), ...(pg.icon === undefined ? {} : { icon: pg.icon }), detail: "Page" })),
+	...pages.map((pg) => ({ kind: "page", id: pg.id, label: pg.title || "Untitled", href: pageHref(pg.id), ...(pg.icon === undefined ? {} : { icon: pg.icon }), detail: pathOf(pages, pg.id) || "Page" })),
 ]
+
+const wide = "@container (min-width: 1180px)"
+const narrow = "@container (max-width: 560px)"
 
 const styles = stylex.create({
 	bar: {
-		position: "relative",
-		zIndex: 4,
-		display: "flex",
-		flexShrink: 0,
-		alignItems: "center",
-		justifyContent: "space-between",
-		gap: space.md,
-		minHeight: 52,
-		paddingInline: space.md,
-		borderBottomWidth: 1,
-		borderBottomStyle: "solid",
-		borderBottomColor: color.line,
+		position: "relative", display: "flex", flexShrink: 0, alignItems: "center", justifyContent: "space-between", gap: space.md,
+		minHeight: 48, paddingInline: space.md, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	barLeft: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, overflow: "hidden" },
-	barRight: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0 },
-	edited: { color: color.faint, fontSize: font.sm, marginInlineEnd: space.sm, whiteSpace: "nowrap", display: { default: "inline", "@container (max-width: 760px)": "none" } },
+	barRight: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0 },
+	edited: { color: color.faint, fontSize: font.sm, marginInlineEnd: space.sm, whiteSpace: "nowrap", display: { default: "inline", "@container (max-width: 860px)": "none" } },
 	iconButton: {
-		display: "inline-flex",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: space.xs,
-		height: 30,
-		minWidth: 30,
-		paddingInline: space.sm,
-		borderWidth: 0,
-		borderRadius: radius.md,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
-		color: { default: color.muted, ":hover": color.fg },
-		fontFamily: "inherit",
-		fontSize: font.sm,
-		fontWeight: 500,
-		cursor: "pointer",
+		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, height: 30, minWidth: 30, paddingInline: space.sm,
+		borderWidth: 0, borderRadius: radius.md,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		color: { default: color.muted, ":hover": color.fg }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, fontVariantNumeric: "tabular-nums", cursor: "pointer",
+		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
+	hideNarrow: { display: { default: "inline-flex", [narrow]: "none" } },
 	iconButtonOn: { backgroundColor: color.selected, color: color.fg },
+	starOn: { color: color.caution },
 	body: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", alignItems: "start", minWidth: 0, minHeight: "100%" },
-	bodyWithPanel: { gridTemplateColumns: { default: "minmax(0, 1fr) 320px", "@container (max-width: 1100px)": "minmax(0, 1fr)" } },
+	split: { position: "relative", display: "flex", flexGrow: 1, minHeight: 0, minWidth: 0 },
 	doc: { minWidth: 0, paddingBottom: 120 },
+	row: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "minmax(0, 1fr) minmax(0, 832px) minmax(0, 1fr)" }, alignItems: "start" },
 	column: {
-		boxSizing: "border-box",
-		width: "100%",
-		maxWidth: 832,
-		marginInline: "auto",
-		paddingInline: { default: 56, "@container (max-width: 760px)": space.xl },
-		paddingTop: space.lg,
+		gridColumn: { default: "1", [wide]: "2" }, boxSizing: "border-box", width: "100%", maxWidth: 832, marginInline: "auto",
+		paddingInline: { default: 56, "@container (max-width: 760px)": space.xl }, paddingTop: space.md,
 	},
+	toc: {
+		display: { default: "none", [wide]: "block" }, gridColumn: "3", position: "sticky", top: space.xxl, alignSelf: "start",
+		maxWidth: 220, paddingTop: space.xxl, paddingInlineEnd: space.xl,
+	},
+	tocTitle: { margin: 0, marginBottom: space.sm, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	tocList: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
+	tocLink: {
+		display: "block", paddingBlock: space.xxs, borderRadius: radius.sm, color: { default: color.muted, ":hover": color.fg }, fontSize: font.sm, lineHeight: 1.4,
+		textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	toc2: { paddingInlineStart: space.md },
+	toc3: { paddingInlineStart: space.xl },
 	panel: {
-		position: { default: "sticky", "@container (max-width: 1100px)": "relative" },
-		top: 0,
-		order: { default: 0, "@container (max-width: 1100px)": -1 },
-		display: "flex",
-		flexDirection: "column",
-		gap: space.md,
-		minWidth: 0,
-		maxHeight: { default: "100%", "@container (max-width: 1100px)": "none" },
-		overflowY: "auto",
-		margin: { default: 0, "@container (max-width: 1100px)": space.md },
-		padding: space.lg,
-		borderInlineStartWidth: { default: 1, "@container (max-width: 1100px)": 0 },
-		borderInlineStartStyle: "solid",
-		borderInlineStartColor: color.line,
-		borderRadius: { default: 0, "@container (max-width: 1100px)": radius.lg },
-		boxShadow: { default: "none", "@container (max-width: 1100px)": `inset 0 0 0 1px ${color.line}` },
-		backgroundColor: { default: color.panel, "@container (max-width: 1100px)": color.raised },
+		display: "flex", flexDirection: "column", gap: space.md, flexShrink: 0, boxSizing: "border-box", width: 340, minWidth: 0, overflowY: "auto", overscrollBehavior: "contain",
+		padding: space.lg, borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.panel,
+		// a narrow page keeps its width: the panel floats over its end instead
+		position: { default: "relative", "@container (max-width: 760px)": "absolute" },
+		insetBlock: 0, insetInlineEnd: 0, zIndex: 5,
+		maxWidth: "100%",
+		boxShadow: { default: "none", "@container (max-width: 760px)": shadow.lg },
 	},
 	panelHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	panelTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	quote: {
-		margin: 0,
-		paddingInlineStart: space.md,
-		borderInlineStartWidth: 2,
-		borderInlineStartStyle: "solid",
-		borderInlineStartColor: color.caution,
-		color: color.muted,
-		fontSize: font.sm,
-		lineHeight: 1.5,
+		margin: 0, paddingInlineStart: space.md, borderInlineStartWidth: 2, borderInlineStartStyle: "solid", borderInlineStartColor: color.caution,
+		color: color.muted, fontSize: font.sm, lineHeight: 1.5,
 	},
 	link: {
-		alignSelf: "flex-start",
-		padding: 0,
-		borderWidth: 0,
-		backgroundColor: "transparent",
-		color: color.muted,
-		fontFamily: "inherit",
-		fontSize: font.sm,
-		textDecorationLine: "underline",
-		textUnderlineOffset: "0.2em",
-		cursor: "pointer",
+		alignSelf: "flex-start", padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", fontSize: font.sm,
+		textDecorationLine: "underline", textUnderlineOffset: "0.2em", cursor: "pointer",
 	},
 	stage: { height: "var(--table-height)", minWidth: 0 },
 	empty: { margin: 0, color: color.faint, fontSize: font.sm },
 	loading: { width: "100%", maxWidth: 720, marginInline: "auto", padding: space.xl },
+	templates: { display: "grid", gap: space.xs, marginTop: space.md },
+	templatesHint: { margin: 0, color: color.faint, fontSize: font.sm },
+	templateList: { display: "flex", flexWrap: "wrap", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
+	template: {
+		display: "inline-flex", alignItems: "center", gap: space.sm, minHeight: { default: 32, "@media (pointer: coarse)": 44 }, paddingInline: space.md,
+		borderWidth: 0, borderRadius: radius.md, boxShadow: `inset 0 0 0 1px ${color.line}`,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		color: color.fg, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
+		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	teamspace: {
+		display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, marginBlock: space.md,
+		paddingBlock: space.md, paddingInline: space.lg, borderRadius: radius.lg, backgroundColor: color.raised, fontSize: font.sm,
+	},
+	teamspaceText: { display: "grid", gap: space.xxs, minWidth: 0, flexBasis: 240, flexGrow: 1 },
+	teamspaceMeta: { color: color.muted, fontSize: font.xs },
+	faces: { display: "flex", alignItems: "center", flexShrink: 0 },
+	face: { marginInlineStart: -6, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.raised}` },
 })
 
 const Glyph = <M>(h: Html.H<M>, d: string) =>
@@ -416,7 +518,7 @@ const Glyph = <M>(h: Html.H<M>, d: string) =>
 const commentIcon = "M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"
 
 const PagePageModel = Schema.Struct({
-	commentsOpen: Schema.Boolean,
+	panel: Schema.NullOr(PanelKind),
 	/** the thread shown alone in the panel */
 	active: Schema.NullOr(Schema.String),
 	/** a new thread being written on this range */
@@ -430,11 +532,13 @@ const PagePageModel = Schema.Struct({
 	unsaved: Schema.Boolean,
 	/** changes so far: each restarts the autosave's wait */
 	edits: Schema.Number,
+	/** a restored version, while its page refetches: the editor starts over with it */
+	restored: Schema.Number,
 })
 type PagePageModel = typeof PagePageModel.Type
 /** what the autosave would send: the title and body as written */
 const unsavedPatch = ({ title, body }: PagePageModel): PagePatch => ({ ...(title === null ? {} : { title }), ...(body === null ? {} : { blocks: body }) })
-const PagePageProps = Schema.Struct({ id: Schema.String, now: Schema.String })
+const PagePageProps = Schema.Struct({ id: Schema.String, now: Schema.String, block: Schema.NullOr(Schema.String) })
 type PagePageProps = typeof PagePageProps.Type
 
 const PageAgent = Agent.contract({
@@ -443,17 +547,22 @@ const PageAgent = Agent.contract({
 	id: (props: PagePageProps) => `doc-workspace-page:${props.id}`,
 	label: (_model: PagePageModel, props) => `Page ${props.id}`,
 	snapshot: {
-		schema: Schema.Struct({ page: Schema.String, commentsOpen: Schema.Boolean, sharing: Schema.Boolean }),
-		from: (model, props) => ({ page: props.id, commentsOpen: model.commentsOpen, sharing: model.sharing }),
+		schema: Schema.Struct({ page: Schema.String, panel: Schema.NullOr(Schema.String), sharing: Schema.Boolean }),
+		from: (model, props) => ({ page: props.id, panel: model.panel, sharing: model.sharing }),
 	},
 	actions: {
 		EditedTitle: { description: "Rename the page" },
-		ToggledComments: { description: "Show or hide the comments panel" },
+		ToggledPanel: { description: "Show or hide a side panel: comments, history or analytics" },
 		PostedComment: { description: "Reply on a comment thread by its id; request is any unique string" },
 		ResolvedThread: { description: "Resolve or reopen a comment thread by its id" },
 		ToggledShare: { description: "Open or close the share dialog" },
+		RequestedVerify: { description: "Verify the page until an ISO time, or with no end (null)" },
+		RequestedRestoreVersion: { description: "Restore the page to a saved version by its id", consequential: true, reversible: true },
+		PickedTemplate: { description: "Fill an empty page from a template: meeting, spec, postmortem, how-to or decision" },
 	},
 })
+
+const closedPanel = { panel: null, active: null, draft: null } as const
 
 export const PagePageNoDeps = Html.component({
 	name: "DocPage",
@@ -466,7 +575,8 @@ export const PagePageNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, draft: null, outcomes: [], sharing: false }),
 }).make({
-	init: () => ({ commentsOpen: false, active: null, draft: null, outcomes: [], sharing: false, title: null, body: null, unsaved: false, edits: 0 }),
+	init: ($) => $.set({ panel: null, active: null, draft: null, outcomes: [], sharing: false, title: null, body: null, unsaved: false, edits: 0, restored: 0 })
+		.run(ViewPage.make({ id: $.props.id })),
 	subscriptions: ($) => [
 		PageAgent($),
 		// autosave while something is unsaved; `edits` in the key makes it a debounce
@@ -488,11 +598,38 @@ export const PagePageNoDeps = Html.component({
 			const { blocks } = insertDatabase(shown, block, embed, () => `${embed.id}-b${n++}`)
 			return $.evolve({ body: blocks, unsaved: true, edits: (e) => e + 1 })
 		},
-		OpenedMention: ($, { page }) => $.run(push(DocWorkspaceRoute.Page({ params: { id: page } }))),
-		BreadcrumbOpened: ($, { page }) => $.run(push(DocWorkspaceRoute.Page({ params: { id: page } }))),
-		AskedToComment: ($, { range, text }) => $.evolve({ draft: { range, quote: text }, commentsOpen: true, active: null }).run(FocusCommentBox.make()),
-		OpenedComment: ($, { comment }) => $.evolve({ active: comment, commentsOpen: true, draft: null }),
-		ToggledComments: ($) => $.evolve({ commentsOpen: !$.model.commentsOpen, active: null, draft: null }),
+		OpenedMention: ($, { page }) => $.run(push(page)),
+		BreadcrumbOpened: ($, { page }) => $.run(push(page)),
+		OpenedWikiPage: ($, { page }) => $.run(push(page)),
+		PickedTemplate: ($, { template }) => {
+			const found = pageTemplates.find((t) => t.id === template)
+			const detail = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value : null
+			if (found === undefined || detail === null) return $.model
+			const title = ($.model.title ?? detail.page.title) === "" ? found.label : null
+			return $.evolve({ body: templateBlocks(found, $.props.id), ...(title === null ? {} : { title }), unsaved: true, edits: (n) => n + 1, restored: (n) => n + 1 })
+				.run(EditPage.make({ id: $.props.id, patch: { blocks: templateBlocks(found, $.props.id), ...(title === null ? {} : { title }), ...(detail.page.icon === undefined ? { icon: found.icon } : {}) } }))
+		},
+		ClickedFavorite: ($) => {
+			const favorites = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value.favorites : []
+			return $.run(FavoriteThisPage.make({ page: $.props.id, favorite: !favorites.includes($.props.id) }))
+		},
+		PickedPageMenu: ($, { value }) => {
+			if (value === "copy-link") return $.run(CopyLink.make({ text: pageLink($.props.id) }))
+			if (value === "wiki" || value === "unwiki") return $.run(SetWiki.make({ page: $.props.id, wiki: value === "wiki" }))
+			if (value === "history" || value === "analytics" || value === "comments") return $.evolve({ ...closedPanel, panel: value })
+			return $.model
+		},
+		ToggledPanel: ($, { panel }) => $.evolve({ ...closedPanel, panel: $.model.panel === panel ? null : panel }),
+		ClickedClosePanel: ($) => $.evolve(closedPanel),
+		RequestedRestoreVersion: ($, { version }) =>
+			// what's typed but unsaved is in the version history too once the restore lands
+			$.evolve({ title: null, body: null, unsaved: false, restored: (n) => n + 1 })
+				.run(RestoreVersion.make({ page: $.props.id, version })),
+		RequestedVerify: ($, { until }) => $.run(VerifyPage.make({ page: $.props.id, until, remove: false, at: $.props.now })),
+		RequestedUnverify: ($) => $.run(VerifyPage.make({ page: $.props.id, until: null, remove: true, at: $.props.now })),
+		RequestedOwner: ($, { person }) => $.run(SetOwner.make({ page: $.props.id, owner: person })),
+		AskedToComment: ($, { range, text }) => $.evolve({ draft: { range, quote: text }, panel: "comments", active: null }).run(FocusCommentBox.make()),
+		OpenedComment: ($, { comment }) => $.evolve({ active: comment, panel: "comments", draft: null }),
 		ShowedAllComments: ($) => $.evolve({ active: null, draft: null }),
 		PostedComment: ($, { request, thread, body }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-20), pending(request)] }).run(PostComment.make({
@@ -518,11 +655,19 @@ export const PagePageNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const { id, now } = h.props
-		const tree = AsyncResult.getOrElse(h.queries.workspace, () => ({ pages: [], favorites: [], trashed: 0 })).pages
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => null)
+		const tree = workspace?.pages ?? []
+		const favorite = workspace?.favorites.includes(id) === true
 		const detail = h.queries.detail
 		const loaded = AsyncResult.isSuccess(detail) ? detail.value : null
 		const threads = loaded?.threads ?? []
 		const open = threads.filter((t) => t.resolved !== true)
+		const wiki = loaded?.page.kind === "wiki"
+		const panelButton = (panel: "comments" | "history" | "analytics", label: string, icon: "comment" | "clock" | "chart", extra: string | false = false, hideNarrow = false) =>
+			h.button.attrs({
+				type: "button", "aria-pressed": String(model.panel === panel), "aria-label": label, title: label,
+				...sx(styles.iconButton, model.panel === panel && styles.iconButtonOn, hideNarrow && styles.hideNarrow),
+			}).on("click", PagePageMessage.ToggledPanel({ panel })).children(icon === "comment" ? Glyph(h, commentIcon) : TemplateIcon(h, icon, 16), extra)
 		const bar = h.header.attrs(sx(styles.bar)).children(
 			h.div.attrs(sx(styles.barLeft)).children(
 				tree.some((p) => p.id === id) && Breadcrumbs(h, {
@@ -531,24 +676,36 @@ export const PagePageNoDeps = Html.component({
 				}),
 			),
 			loaded !== null && h.div.attrs(sx(styles.barRight)).children(
-				h.span.attrs(sx(styles.edited)).children(edited(loaded.editedAt, now)),
-				h.button
-					.attrs({
-						type: "button",
-						"aria-pressed": String(model.commentsOpen),
-						"aria-label": `Comments, ${open.length} open`,
-						title: "Comments",
-						...sx(styles.iconButton, model.commentsOpen && styles.iconButtonOn),
-					})
-					.on("click", PagePageMessage.ToggledComments())
-					.children(Glyph(h, commentIcon), open.length > 0 && String(open.length)),
-				Button(h, { size: "sm", tone: "primary" }).on("click", PagePageMessage.ToggledShare({ open: true })).children("Share"),
+				h.span.attrs(sx(styles.edited)).children(`Edited ${since(loaded.editedAt, now)}`),
+				Button(h, { size: "sm", emphasis: "ghost" }).on("click", PagePageMessage.ToggledShare({ open: true })).children("Share"),
+				panelButton("comments", `Comments, ${open.length} open`, "comment", open.length > 0 && String(open.length)),
+				panelButton("history", "Page history", "clock", false, true),
+				panelButton("analytics", "Page analytics", "chart", false, true),
+				h.button.attrs({ type: "button", "aria-pressed": String(favorite), "aria-label": favorite ? "Remove from favorites" : "Add to favorites", title: favorite ? "Remove from favorites" : "Add to favorites",
+					...sx(styles.iconButton, favorite && styles.starOn) })
+					.on("click", PagePageMessage.ClickedFavorite())
+					.children(h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: favorite ? "currentColor" : "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linejoin": "round", "aria-hidden": "true" })
+						.children(h.path.attr("d", "m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"))),
+				Menu(h, {
+					key: "page-menu",
+					props: {
+						label: "More actions", iconOnly: true, emphasis: "ghost", size: "sm", align: "end",
+						entries: [
+							{ _tag: "Item", value: "copy-link", label: "Copy link" },
+							{ _tag: "Item", value: wiki ? "unwiki" : "wiki", label: wiki ? "Turn into a regular page" : "Turn into wiki" },
+							{ _tag: "Separator" },
+							{ _tag: "Item", value: "history", label: "Page history" },
+							{ _tag: "Item", value: "analytics", label: "Page analytics" },
+						],
+					},
+					onEmit: { Picked: ({ value }) => PagePageMessage.PickedPageMenu({ value }), Toggled: () => undefined, PickedRadio: () => undefined },
+				}),
 			),
 		)
 		if (loaded === null) {
 			return h.div.attrs(sx(frame.page)).children(bar, h.div.attrs(sx(frame.scroll)).children(AsyncResult.isFailure(detail)
 				? Empty(h, { heading: "h2", title: "This page doesn’t exist", hint: "It may have moved to the trash, or the link is mistyped.",
-					actions: [h.a.attrs({ href: homeHref() }).children("Go to the start page")] })
+					actions: [h.a.attrs({ href: homeHref() }).children("Go to the wiki")] })
 				: h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading page", shape: "text", count: 8 }))))
 		}
 		const { collections, anchors, sharing } = loaded
@@ -561,9 +718,15 @@ export const PagePageNoDeps = Html.component({
 		const shown = model.active === null ? threads : threads.filter((t) => t.id === model.active)
 		const databases = page.blocks.filter((b) => b.type === "database" && b.embed !== undefined)
 		const commentsKey = model.draft !== null ? "draft" : (model.active ?? "all")
+		const headings = page.blocks.filter((b) => (b.type === "heading1" || b.type === "heading2" || b.type === "heading3") && plainText(b.content).trim() !== "")
+		const teamspace = workspace?.teamspaces.find((t) => t.page === page.id)
+		const inTeamspace = workspace === null ? undefined : teamspaceOf({ tree: workspace.pages, teamspaces: workspace.teamspaces }, page.id)
+		const empty = page.blocks.length === 0 || (page.blocks.length === 1 && plainText(page.blocks[0]!.content).trim() === "" && page.blocks[0]!.type === "paragraph")
+		const panelTitle = model.panel === "history" ? "Page history" : model.panel === "analytics" ? "Page analytics"
+			: model.draft !== null ? "New comment" : model.active !== null ? "Discussion" : "Comments"
 		return h.div.attrs(sx(frame.page)).children(
 			bar,
-			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body, model.commentsOpen && styles.bodyWithPanel)).onMount(SavePageOnLeave({ id: page.id, title: page.title, patch: model.unsaved ? unsavedPatch(model) : null })).children(
+			h.div.attrs(sx(styles.split)).children(h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).onMount(SavePageOnLeave({ id: page.id, title: page.title, patch: model.unsaved ? unsavedPatch(model) : null })).children(
 				h.article.key(page.id).attrs(sx(styles.doc)).onMount(StartWriting({ empty: loaded.page.title !== "" && loaded.page.blocks.length === 0 })).children(
 					PageTitle(h, {
 						key: page.id,
@@ -581,149 +744,200 @@ export const PagePageNoDeps = Html.component({
 							RequestedCover: ({ cover }) => PagePageMessage.ChoseCover({ cover }),
 						},
 					}),
-					h.div.attrs(sx(styles.column)).children(
-						Editor(h, {
-							key: page.id,
-							props: {
-								id: editorId(page.id),
-								pageTitle: page.id,
-								label: `${page.title || "Untitled"} content`,
-								blocks: page.blocks,
-								mentions: true,
-								mentionOptions: mentionOptions(tree),
-								commands: [{ id: "database", label: "Database", description: "A table of records inside the page.", group: "Databases", glyph: "▦", keywords: ["table", "records", "inline"] }],
-								actions: [{ id: "comment", label: "Comment" }],
-								comments: shownAnchors,
-								activeComment: model.active,
-								held: model.draft?.range ?? null,
-								blockLink: pageLink(page.id),
-								emptyPlaceholder: "Write something, or press '/' for commands…",
-							},
-							onEmit: {
-								Changed: ({ blocks }) => PagePageMessage.EditedBody({ blocks }),
-								ChoseCommand: ({ command, block }) => PagePageMessage.ChoseEditorCommand({ command, block }),
-								QueriedMention: () => undefined,
-								RequestedAction: ({ action, range, text }) => (action === "comment" ? PagePageMessage.AskedToComment({ range, text }) : undefined),
-								OpenedLink: () => undefined,
-								OpenedMention: ({ mention }) => (mention.kind === "page" ? PagePageMessage.OpenedMention({ page: mention.id }) : undefined),
-								OpenedComment: ({ comment }) => PagePageMessage.OpenedComment({ comment }),
-								Blurred: () => PagePageMessage.RequestedSave(),
-								RequestedUpload: () => undefined,
-							},
-							slots: {
-								databases: databases.map((block) => {
-									const collection = block.embed!.id
-									const found = collections[collection] ?? { title: block.embed!.title, items: [], view: "all" }
-									const items = found.view === "mine" ? found.items.filter((i) => i.values["owner"] === me.id) : found.items
-									return InlineDatabase(h, {
-										key: block.id,
-										props: { block: block.id, title: found.title, views: taskViews, view: found.view, count: items.length, create: "New task" },
-										onEmit: {
-											RequestedView: ({ view }) => PagePageMessage.PickedDatabaseView({ collection, view }),
-											RequestedTitle: ({ title }) => PagePageMessage.RenamedDatabase({ collection, title }),
-											RequestedOpen: () => undefined,
-											RequestedCreate: () => PagePageMessage.AddedRecord({ collection }),
-										},
-										slots: {
-											view: found.view === "board"
-												? Board(h, {
-													key: `${block.id}:board`,
-													props: {
-														label: found.title,
-														agentId: `doc-workspace-board:${block.id}`,
-														records: items,
-														fields: taskFields,
-														view: { layout: "board", groupBy: "status" },
-														card: [{ key: "owner" }, { key: "due" }],
-														create: "New task",
-													},
-													onEmit: {
-														RequestedEdit: ({ item, key, value }) => PagePageMessage.EditedRecord({ collection, item, key, value }),
-														RequestedOpen: () => undefined,
-														RequestedCreate: () => PagePageMessage.AddedRecord({ collection }),
-														RequestedAction: () => undefined,
-														RequestedReorder: () => undefined,
-														RequestedView: () => undefined,
-														Selected: () => undefined,
-													},
-												})
-												: h.div
-												.attrs(sx(styles.stage))
-												.style({ "--table-height": `${Math.max(3, items.length + 1) * 37 + 46}px` })
-												.children(
-													Table(h, {
-														key: `${block.id}:${found.view}`,
+					h.div.attrs(sx(styles.row)).children(
+						h.div.attrs(sx(styles.column)).children(
+							h.span.key(`reveal:${h.props.block ?? ""}:${model.restored}`).onMount(RevealBlock({ block: h.props.block ?? "" })),
+							(wiki || page.verification !== undefined) && VerifiedBadge(h, {
+								key: page.id,
+								props: { page: page.id, owner: page.owner ?? page.author ?? me.id, now, ...(page.verification === undefined ? {} : { verification: page.verification }) },
+								onEmit: {
+									RequestedVerify: ({ until }) => PagePageMessage.RequestedVerify({ until }),
+									RequestedUnverify: () => PagePageMessage.RequestedUnverify(),
+									RequestedOwner: ({ person }) => PagePageMessage.RequestedOwner({ person }),
+								},
+							}),
+							teamspace !== undefined && h.div.attrs({ role: "group", "aria-label": `${teamspace.name} teamspace`, ...sx(styles.teamspace) }).children(
+								h.div.attrs(sx(styles.teamspaceText)).children(
+									h.span.children(teamspace.description),
+									h.span.attrs(sx(styles.teamspaceMeta)).children(
+										`${teamspace.members.length} ${teamspace.members.length === 1 ? "member" : "members"} · ${accessOptions.find((a) => a.value === teamspace.access)?.label ?? ""} teamspace`),
+								),
+								h.span.attrs({ "aria-hidden": "true", ...sx(styles.faces) }).children(teamspace.members.slice(0, 5).map((m) =>
+									h.span.key(m.person).attrs(sx(styles.face)).children(Avatar(h, { id: m.person, name: nameOf(m.person), size: "xs", decorative: true })))),
+								h.a.attrs({ href: teamspaceHref(teamspace.id), ...sx(...buttonStyle({ size: "sm" })) }).children("Members and permissions"),
+							),
+							Editor(h, {
+								key: `${page.id}:${model.restored}`,
+								props: {
+									id: editorId(page.id),
+									pageTitle: page.id,
+									label: `${page.title || "Untitled"} content`,
+									blocks: page.blocks,
+									mentions: true,
+									mentionOptions: mentionOptions(tree),
+									commands: [{ id: "database", label: "Database", description: "A table of records inside the page.", group: "Databases", glyph: "▦", keywords: ["table", "records", "inline"] }],
+									actions: [{ id: "comment", label: "Comment" }],
+									comments: shownAnchors,
+									activeComment: model.active,
+									held: model.draft?.range ?? null,
+									blockLink: pageLink(page.id),
+									emptyPlaceholder: "Write something, press ‘/’ for blocks, or ‘@’ to mention…",
+								},
+								onEmit: {
+									Changed: ({ blocks }) => PagePageMessage.EditedBody({ blocks }),
+									ChoseCommand: ({ command, block }) => PagePageMessage.ChoseEditorCommand({ command, block }),
+									QueriedMention: () => undefined,
+									RequestedAction: ({ action, range, text }) => (action === "comment" ? PagePageMessage.AskedToComment({ range, text }) : undefined),
+									OpenedLink: () => undefined,
+									OpenedMention: ({ mention }) => (mention.kind === "page" ? PagePageMessage.OpenedMention({ page: mention.id }) : undefined),
+									OpenedComment: ({ comment }) => PagePageMessage.OpenedComment({ comment }),
+									Blurred: () => PagePageMessage.RequestedSave(),
+									RequestedUpload: () => undefined,
+								},
+								slots: {
+									databases: databases.map((block) => {
+										const collection = block.embed!.id
+										const found = collections[collection] ?? { title: block.embed!.title, items: [], view: "all" }
+										const schema = schemaOf(found)
+										const view = schema.views.find((v) => v.id === found.view) ?? schema.views[0]!
+										const items = view.id === "mine" ? found.items.filter((i) => i.values["owner"] === me.id) : found.items
+										return InlineDatabase(h, {
+											key: block.id,
+											props: { block: block.id, title: found.title, views: schema.views, view: view.id, count: items.length, create: schema.create },
+											onEmit: {
+												RequestedView: ({ view }) => PagePageMessage.PickedDatabaseView({ collection, view }),
+												RequestedTitle: ({ title }) => PagePageMessage.RenamedDatabase({ collection, title }),
+												RequestedOpen: () => undefined,
+												RequestedCreate: () => PagePageMessage.AddedRecord({ collection }),
+											},
+											slots: {
+												view: view.layout === "board"
+													? Board(h, {
+														key: `${block.id}:board`,
 														props: {
 															label: found.title,
-															agentId: `doc-workspace-table:${block.id}:${found.view}`,
+															agentId: `doc-workspace-board:${block.id}`,
 															records: items,
-															fields: taskFields,
-															view: taskView,
-															title: { label: "Task", width: 300 },
-															selectable: false,
-															resizable: true,
-															rowHeight: 37,
+															fields: schema.fields,
+															view: { layout: "board", groupBy: schema.groupBy },
+															card: schema.card.map((key) => ({ key })),
+															create: schema.create,
 														},
 														onEmit: {
 															RequestedEdit: ({ item, key, value }) => PagePageMessage.EditedRecord({ collection, item, key, value }),
 															RequestedOpen: () => undefined,
 															RequestedCreate: () => PagePageMessage.AddedRecord({ collection }),
 															RequestedAction: () => undefined,
-															RequestedAddColumn: () => undefined,
-															RequestedCellAction: () => undefined,
-															RequestedColumnAction: () => undefined,
-															RequestedView: () => undefined,
 															RequestedReorder: () => undefined,
+															RequestedView: () => undefined,
 															Selected: () => undefined,
 														},
-													}),
-												),
-										},
-									})
-								}),
-							},
-						}),
-						LinkedFrom(h, page.id, loaded.linkedFrom),
+													})
+													: h.div
+														.attrs(sx(styles.stage))
+														.style({ "--table-height": `${Math.max(3, items.length + 1) * 37 + 46}px` })
+														.children(
+															Table(h, {
+																key: `${block.id}:${view.id}`,
+																props: {
+																	label: found.title,
+																	agentId: `doc-workspace-table:${block.id}:${view.id}`,
+																	records: items,
+																	fields: schema.fields,
+																	view: schema.view,
+																	title: { label: schema.title, width: 260 },
+																	selectable: false,
+																	resizable: true,
+																	rowHeight: 37,
+																},
+																onEmit: {
+																	RequestedEdit: ({ item, key, value }) => PagePageMessage.EditedRecord({ collection, item, key, value }),
+																	RequestedOpen: () => undefined,
+																	RequestedCreate: () => PagePageMessage.AddedRecord({ collection }),
+																	RequestedAction: () => undefined,
+																	RequestedAddColumn: () => undefined,
+																	RequestedCellAction: () => undefined,
+																	RequestedColumnAction: () => undefined,
+																	RequestedView: () => undefined,
+																	RequestedReorder: () => undefined,
+																	Selected: () => undefined,
+																},
+															}),
+														),
+											},
+										})
+									}),
+								},
+							}),
+							empty && h.div.attrs(sx(styles.templates)).children(
+								h.p.attrs(sx(styles.templatesHint)).children("Start from a template"),
+								h.ul.attrs({ "aria-label": "Templates", ...sx(styles.templateList) }).children(pageTemplates.map((t) => h.li.key(t.id).children(
+									h.button.attrs({ type: "button", title: t.description, ...sx(styles.template) }).on("click", PagePageMessage.PickedTemplate({ template: t.id }))
+										.children(h.span.attrs({ "aria-hidden": "true" }).children(t.icon), t.label),
+								))),
+							),
+							wiki && workspace !== null && WikiIndex(h, {
+								wiki: page.id, workspace, everywhere: page.id === homePage, now,
+								onOpen: (target) => PagePageMessage.OpenedWikiPage({ page: target }),
+							}),
+							LinkedFrom(h, page.id, loaded.linkedFrom),
+						),
+						headings.length >= 3 && h.nav.attrs({ "aria-label": "On this page", ...sx(styles.toc) }).children(
+							h.h2.attrs(sx(styles.tocTitle)).children("On this page"),
+							h.ul.attrs(sx(styles.tocList)).children(headings.map((b) => h.li.key(b.id).children(
+								h.a.attrs({ href: pageHref(page.id, b.id), ...sx(styles.tocLink, b.type === "heading2" && styles.toc2, b.type === "heading3" && styles.toc3) })
+									.children(plainText(b.content)),
+							))),
+						),
 					),
 				),
-				model.commentsOpen &&
-					h.aside.attrs({ "aria-label": "Comments", "data-comments-panel": "", ...sx(styles.panel) }).children(
+				)),
+				model.panel !== null &&
+					h.aside.attrs({ "aria-label": panelTitle, "data-comments-panel": model.panel === "comments" ? "" : undefined, ...sx(styles.panel) }).children(
 						h.div.attrs(sx(styles.panelHead)).children(
-							h.h2.attrs(sx(styles.panelTitle)).children(model.draft !== null ? "New comment" : model.active !== null ? "Discussion" : "Comments"),
+							h.h2.attrs(sx(styles.panelTitle)).children(panelTitle),
 							h.button
-								.attrs({ type: "button", "aria-label": "Close comments", ...sx(styles.iconButton) })
-								.on("click", PagePageMessage.ToggledComments())
-								.children("✕"),
+								.attrs({ type: "button", "aria-label": `Close ${panelTitle.toLowerCase()}`, ...sx(styles.iconButton) })
+								.on("click", PagePageMessage.ClickedClosePanel())
+								.children(TemplateIcon(h, "close", 15)),
 						),
-						model.active !== null &&
-							h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", PagePageMessage.ShowedAllComments()).children(`All comments (${threads.length})`),
-						model.draft !== null && h.blockquote.attrs(sx(styles.quote)).children(model.draft.quote),
-						Comments(h, {
-							key: commentsKey,
-							props: {
-								label: "Comments on this page",
-								agentId: `doc-workspace-comments:${page.id}:${commentsKey}`,
-								threads: model.draft !== null ? [] : shown,
-								me,
-								mentionables: people,
-								newThread: model.draft !== null,
-								outcomes: model.outcomes,
-								now,
-								can: ["comment", "resolve"],
-								empty: "",
-							},
-							onEmit: {
-								RequestedPost: ({ request, thread, body }) => PagePageMessage.PostedComment({ request, thread, body }),
-								RequestedEdit: ({ comment, body }) => PagePageMessage.EditedComment({ comment, body }),
-								RequestedDelete: ({ comment }) => PagePageMessage.DeletedComment({ comment }),
-								RequestedResolve: ({ thread, resolved }) => PagePageMessage.ResolvedThread({ thread, resolved }),
-								RequestedStop: () => undefined,
-								RequestedReaction: () => undefined,
-							},
+						model.panel === "history" && PageHistory(h, {
+							key: page.id,
+							props: { page: page.id, now },
+							onEmit: { RequestedRestore: ({ version }) => PagePageMessage.RequestedRestoreVersion({ version }) },
 						}),
-						model.draft === null && threads.length === 0 && h.p.attrs(sx(styles.empty)).children("Select text and choose Comment to start a discussion."),
+						model.panel === "analytics" && PageAnalyticsPanel(h, { key: page.id, props: { page: page.id, now } }),
+						model.panel === "comments" && [
+							model.active !== null &&
+								h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", PagePageMessage.ShowedAllComments()).children(`All comments (${threads.length})`),
+							model.draft !== null && h.blockquote.attrs(sx(styles.quote)).children(model.draft.quote),
+							Comments(h, {
+								key: commentsKey,
+								props: {
+									label: "Comments on this page",
+									agentId: `doc-workspace-comments:${page.id}:${commentsKey}`,
+									threads: model.draft !== null ? [] : shown,
+									me,
+									mentionables: people,
+									newThread: model.draft !== null,
+									outcomes: model.outcomes,
+									now,
+									can: ["comment", "resolve"],
+									empty: "",
+								},
+								onEmit: {
+									RequestedPost: ({ request, thread, body }) => PagePageMessage.PostedComment({ request, thread, body }),
+									RequestedEdit: ({ comment, body }) => PagePageMessage.EditedComment({ comment, body }),
+									RequestedDelete: ({ comment }) => PagePageMessage.DeletedComment({ comment }),
+									RequestedResolve: ({ thread, resolved }) => PagePageMessage.ResolvedThread({ thread, resolved }),
+									RequestedStop: () => undefined,
+									RequestedReaction: () => undefined,
+								},
+							}),
+							model.draft === null && threads.length === 0 && h.p.attrs(sx(styles.empty)).children("Select text and choose Comment to start a discussion."),
+						],
 					),
-			)),
+			),
 			Share(h, {
 				props: {
 					objectName: page.title || "Untitled",
@@ -739,7 +953,7 @@ export const PagePageNoDeps = Html.component({
 						role: "comment",
 						options: [
 							{ value: "restricted", label: "Only people invited", description: "Only the people above can open it" },
-							{ value: "workspace", label: "Everyone at Fieldnotes", description: "Anyone in the workspace can comment" },
+							{ value: "workspace", label: `Everyone at ${company}`, description: inTeamspace === undefined ? "Anyone in the workspace can comment" : `Anyone in the workspace can comment; ${inTeamspace.name} members follow the teamspace’s role` },
 						],
 					},
 				},
@@ -760,8 +974,8 @@ export const PagePageNoDeps = Html.component({
 /** The page with its queries and Commands, over the root's `Docs`. */
 export const PagePage = PagePageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
-		GetPage.layer, GetWorkspace.layer, EditPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer,
+		GetPage.layer, GetWorkspace.layer, EditPage.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer,
 		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer,
+		VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer,
 	).pipe(Layer.provide(DocsLive)),
 ))
-

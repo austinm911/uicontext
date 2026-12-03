@@ -1,12 +1,19 @@
 import { Route } from "@effect/ui"
 import { Schema } from "effect"
 
-// Every screen of the doc workspace has a URL. Build links with `DocWorkspaceRoute.print`, never by
+// Every screen of the company brain has a URL. Build links with `DocWorkspaceRoute.print`, never by
 // hand: under a base path (an app mounted at `/docs`) the printed URL carries it.
 export const DocWorkspaceRoute = Route.union({
-	/** the workspace's start page */
+	/** the workspace's start page: the company wiki */
 	Home: Route.make("/"),
-	Page: Route.make("/pages/:id", { params: { id: Schema.String } }),
+	/** a page; `block` opens it scrolled to that block, as a citation or a backlink does */
+	Page: Route.make("/pages/:id", { params: { id: Schema.String }, search: { block: Schema.optional(Schema.String) } }),
+	/** Ask, full page: answers from the workspace with their sources */
+	Ask: Route.make("/ask"),
+	/** verification reminders and mentions */
+	Inbox: Route.make("/inbox"),
+	/** a teamspace's members and permissions */
+	Teamspace: Route.make("/teamspaces/:id", { params: { id: Schema.String } }),
 	Trash: Route.make("/trash"),
 	/** today's daily note: opens it, making it first if needed */
 	Today: Route.make("/today"),
@@ -14,7 +21,12 @@ export const DocWorkspaceRoute = Route.union({
 })
 export type DocWorkspaceRoute = typeof DocWorkspaceRoute.Type
 
-export const pageHref = (id: string) => DocWorkspaceRoute.print(DocWorkspaceRoute.Page({ params: { id } }))
+export const pageRoute = (id: string, block?: string | null) =>
+	DocWorkspaceRoute.Page({ params: { id }, search: block == null ? {} : { block } })
+export const pageHref = (id: string, block?: string | null) => DocWorkspaceRoute.print(pageRoute(id, block))
 export const homeHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Home())
 export const trashHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Trash())
 export const todayHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Today())
+export const askHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Ask())
+export const inboxHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Inbox())
+export const teamspaceHref = (id: string) => DocWorkspaceRoute.print(DocWorkspaceRoute.Teamspace({ params: { id } }))

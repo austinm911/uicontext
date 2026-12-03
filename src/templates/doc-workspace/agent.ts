@@ -2,7 +2,7 @@ import { Schema } from "effect"
 import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
 import { PageSection } from "../../kit/PageTree.ts"
 
-// What a browser agent may do in the doc workspace. The page's three fixed tools (snapshot, query,
+// What a browser agent may do in the company brain. The page's three fixed tools (snapshot, query,
 // act) reach every component listed in `allow`; the task tools below are named shortcuts for the
 // things people ask an agent most. Every action runs through the same `update` a click does, and
 // moving a page to the trash asks a person first.
@@ -11,7 +11,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	{
 		name: "doc_workspace_open_page",
 		title: "Open a page",
-		description: "Open a page by its id, such as p-spec or p-roadmap. page_snapshot lists the pages in the tree.",
+		description: "Open a page by its id, such as p-pto or p-roadmap. page_snapshot lists the pages in the tree.",
 		target: { id: "doc-workspace", action: "RequestedOpenPage" },
 		input: Schema.Struct({ id: Schema.String }),
 	},
@@ -30,6 +30,13 @@ export const tasks: ReadonlyArray<TaskTool> = [
 		input: Schema.Struct({ page: Schema.String, title: Schema.String }),
 	},
 	{
+		name: "doc_workspace_ask",
+		title: "Ask the workspace",
+		description: "Ask a question; the Ask panel answers from the workspace's pages and cites the blocks it used. Read the answer with page_snapshot.",
+		target: { id: "doc-workspace", action: "RequestedAskQuestion" },
+		input: Schema.Struct({ question: Schema.String }),
+	},
+	{
 		name: "doc_workspace_trash_page",
 		title: "Move a page to the trash",
 		description: "Move a page and its subpages to the trash, by its id. A person confirms; it can be restored from the trash.",
@@ -45,6 +52,12 @@ export const allow: AllowList = {
 		"DocPages.*",
 		"DocPage.*",
 		"DocTrash.*",
+		"AskPanel.*",
+		"SearchModal.*",
+		"VerifiedBadge.*",
+		"PageHistory.*",
+		"TeamspacePage.*",
+		"Members.*",
 		"AppShell.*",
 		"PageTree.*",
 		"Editor.*",
