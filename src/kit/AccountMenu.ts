@@ -139,8 +139,7 @@ const AccountMenuAgent = Agent.contract({
 
 
 const styles = stylex.create({
-	// drawn, so the button is named by the workspace alone
-	chevronGlyph: { "::before": { content: "'⌄'" } },
+	// the mark is drawn, so the button is named by the workspace alone
 	markGlyph: { "::before": { content: "attr(data-mark)" } },
 	root: { minInlineSize: 0 },
 	trigger: {
@@ -318,7 +317,7 @@ export const AccountMenu = Html.component({
 								? Avatar(h, { id: props.person.id, name: props.person.name }, 20)
 								: h.span.attrs({ "aria-hidden": "true", "data-mark": markOf(props.workspace), ...sx(styles.mark, styles.markGlyph) }),
 							h.span.attrs(sx(styles.name)).children(props.workspace?.name ?? props.person.name),
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron, styles.chevronGlyph) }),
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron) }).children("⌄"),
 						),
 					menu
 						.positioner(h.div)
