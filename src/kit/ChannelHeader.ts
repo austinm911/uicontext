@@ -131,7 +131,7 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 		whiteSpace: "nowrap",
 		cursor: "pointer",
-		transform: { default: "none", ":active": "scale(0.97)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

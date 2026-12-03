@@ -40,7 +40,7 @@ const styles = stylex.create({
 	back: {
 		display: { default: "none", "@container (max-width: 639px)": "grid" }, placeItems: "center", width: 40, height: 40, borderRadius: radius.md,
 		color: color.muted, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		transitionProperty: "transform", transitionDuration: motion.fast, transform: { default: "none", ":active": "scale(0.94)" },
+		transitionProperty: "transform", transitionDuration: motion.fast, transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
 	body: { flexGrow: 1, minHeight: 0, overflowY: "auto", paddingInline: space.xl },
 })

@@ -117,7 +117,6 @@ const applySgr = (style: AnsiStyle, codes: ReadonlyArray<number>): AnsiStyle => 
 }
 
 // SGR, any other CSI sequence, OSC (ended by BEL or ST), or a lone two-character escape
-// eslint-disable-next-line no-control-regex
 const escapes = /\x1b\[([0-9;?]*)([@-~])|\x1b\][\s\S]*?(?:\x07|\x1b\\)|\x1b[@-Z\\-_]|\x1b\[[0-9;?]*$|\x1b\][^\x07]*$/g
 
 /** Keeps what follows the last carriage return on each line, as a terminal would show it. */

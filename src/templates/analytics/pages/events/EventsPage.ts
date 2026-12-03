@@ -65,7 +65,7 @@ const styles = stylex.create({
 	breakdownTitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
 	bar: { position: "relative", display: "flex", justifyContent: "space-between", gap: space.sm, width: "100%", minHeight: 32, paddingInline: space.sm, alignItems: "center", borderWidth: 0,
 		borderRadius: radius.sm, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", isolation: "isolate",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transform: { default: "none", ":active": "scale(0.99)" },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
 	fill: { position: "absolute", insetBlock: 3, insetInlineStart: 0, zIndex: -1, borderRadius: radius.sm, backgroundColor: { default: `color-mix(in srgb, ${color.accent} 12%, transparent)`, ":is(button:hover *)": `color-mix(in srgb, ${color.accent} 20%, transparent)` } },
 	share: (size: string) => ({ inlineSize: size }),

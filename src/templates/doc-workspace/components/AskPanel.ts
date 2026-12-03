@@ -141,7 +141,7 @@ const styles = stylex.create({
 	thinking: { display: "flex", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.sm },
 	dot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: color.agent,
 		animationName: stylex.keyframes({ "0%": { opacity: 0.3 }, "50%": { opacity: 1 }, "100%": { opacity: 0.3 } }),
-		animationDuration: "1.2s", animationIterationCount: "infinite", animationTimingFunction: "ease-in-out" },
+		animationDuration: "1.2s", animationIterationCount: "infinite", animationTimingFunction: motion.easeInOut },
 	sourcesHead: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
 	sources: { display: "grid", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	source: {

@@ -4,6 +4,7 @@ import { Combobox } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
+import { motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
 import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 import { describeZone, describeZones, instantMillis, isTimeZone, searchZones, TimeZoneId, type ZoneOption } from "./dates/DateMath.ts"
@@ -68,12 +69,6 @@ const styles = stylex.create({
 		color: color.fg,
 		boxShadow: shadow.lg,
 		overflow: "hidden",
-		transformOrigin: "var(--transform-origin, top left)",
-		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
-		transform: { default: "none", ":is([data-starting-style], [data-ending-style])": `scale(${motion.pop})` },
-		transitionProperty: "opacity, transform",
-		transitionDuration: { default: motion.enter, ":is([data-ending-style])": motion.exit },
-		transitionTimingFunction: motion.easeOut,
 	},
 	search: {
 		boxSizing: "border-box",
@@ -258,7 +253,7 @@ export const TimeZonePicker = Html.component({
 					),
 					p.description === undefined ? null : h.p.attrs(sx(styles.description)).children(p.description),
 					combobox.positioner(h.div.attrs(sx(styles.positioner))).children(
-						combobox.popup(h.div.attrs({ "aria-label": p.label, ...sx(styles.popup) })).children(
+						combobox.popup(h.div.attrs({ "aria-label": p.label, ...sx(motionStyles.popup, styles.popup) })).children(
 							combobox.input(h.input.attrs({ placeholder: "City, zone or offset", "aria-label": `Find a ${p.label.toLowerCase()}`, autocomplete: "off", spellcheck: "false", ...sx(styles.search) })),
 							combobox.empty(h.div.attrs(sx(styles.empty))).children(`No time zone matches “${model.query.trim()}”. Try a city or an offset like +5:30.`),
 							combobox.list(h.div.attrs(sx(styles.list))).children(

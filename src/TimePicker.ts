@@ -4,6 +4,7 @@ import { Combobox, ComboboxChangeReason } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
+import { motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
 import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 import { formatTimeOfDay, IsoTime, minutesOf, parseTime, timeSlots, uses12Hour } from "./dates/DateMath.ts"
@@ -102,12 +103,6 @@ const styles = stylex.create({
 		backgroundColor: color.overlay,
 		color: color.fg,
 		boxShadow: shadow.lg,
-		transformOrigin: "var(--transform-origin, top left)",
-		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
-		transform: { default: "none", ":is([data-starting-style], [data-ending-style])": `scale(${motion.pop})` },
-		transitionProperty: "opacity, transform",
-		transitionDuration: { default: motion.enter, ":is([data-ending-style])": motion.exit },
-		transitionTimingFunction: motion.easeOut,
 	},
 	item: {
 		display: "flex",
@@ -335,7 +330,7 @@ export const TimePicker = Html.component({
 					p.description === undefined ? null : h.p.attrs({ id: `${id}-description`, ...sx(styles.description) }).children(p.description),
 					h.p.attrs({ id: `${id}-message`, "aria-live": "polite", ...sx(problem != null ? styles.message : styles.hidden) }).children(problem ?? ""),
 					combobox.positioner(h.div.attrs(sx(styles.positioner))).children(
-						combobox.popup(h.div.attrs(sx(styles.popup))).children(
+						combobox.popup(h.div.attrs(sx(motionStyles.popup, styles.popup))).children(
 							combobox.empty(h.div.attrs(sx(styles.empty))).children(`Type a time like ${hour12 ? "9:30 PM, 930p" : "21:30"}`),
 							combobox.list(h.div).children(
 								combobox.items.map((item) =>

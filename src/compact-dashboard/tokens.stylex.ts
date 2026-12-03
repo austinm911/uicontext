@@ -64,8 +64,10 @@ export const shadow = stylex.defineVars({
 })
 
 export const motion = stylex.defineVars({
-	fast: { default: "120ms", "@media (prefers-reduced-motion: reduce)": "0ms" },
-	ease: "cubic-bezier(0.25, 0.6, 0.3, 1)",
+	// the kit's timing and curves (src/tokens.stylex.ts); color fades keep their timing for reduced motion
+	fast: "100ms",
+	ease: "cubic-bezier(0.2, 0, 0, 1)",
+	easeInOut: "cubic-bezier(0.77, 0, 0.175, 1)",
 })
 
 export const screen = stylex.defineConsts({

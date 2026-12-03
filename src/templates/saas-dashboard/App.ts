@@ -145,7 +145,7 @@ const styles = stylex.create({
 		borderWidth: 0, borderRadius: radius.md, backgroundColor: { default: "transparent", [hover]: { default: "transparent", ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
-		transform: { default: "none", ":active": "scale(0.99)" },
+		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
 	rowCurrent: { backgroundColor: { default: color.selected, [hover]: { default: color.selected, ":hover": color.selected } } },
 	rowText: { display: "grid", minWidth: 0, flexGrow: 1, lineHeight: 1.3 },
@@ -153,7 +153,7 @@ const styles = stylex.create({
 	rowMeta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	risk: { flexShrink: 0, width: 8, height: 8, borderRadius: radius.full, backgroundColor: color.danger },
 	account: { display: "grid", placeItems: "center", borderRadius: radius.full, textDecoration: "none", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
-		transform: { default: "none", ":active": "scale(0.97)" }, transitionProperty: "transform", transitionDuration: motion.fast },
+		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast },
 	statusBits: { display: "flex", alignItems: "center", gap: space.md },
 })
 

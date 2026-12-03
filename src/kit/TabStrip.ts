@@ -270,7 +270,7 @@ const styles = stylex.create({
 		// shown on the open tab, on a hovered one, and always for a finger
 		opacity: { default: 0, "@media (pointer: coarse)": 1, [stylex.when.ancestor(":hover")]: 1, ":focus-visible": 1 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		transform: { default: "none", ":active": "scale(0.97)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "opacity, background-color, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
@@ -301,7 +301,7 @@ const styles = stylex.create({
 		color: color.muted,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		transform: { default: "none", ":active": "scale(0.97)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform, background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,

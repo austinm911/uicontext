@@ -30,7 +30,7 @@ const styles = stylex.create({
 		borderRadius: radius.md, color: { default: color.muted, ":hover": color.fg }, backgroundColor: { default: "transparent", ":hover": color.hover },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		transform: { default: "none", ":active": "scale(0.94)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
 	iconDesk: { display: { default: "grid", [phone]: "none" } },
 	pinned: { display: { default: "none", [phone]: "block" }, paddingInline: space.md },

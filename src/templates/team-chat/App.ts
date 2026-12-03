@@ -159,7 +159,7 @@ const styles = stylex.create({
 	mainHidden: { display: { default: "flex", [phone]: "none" } },
 	tabs: { display: { default: "none", [phone]: "block" } },
 	me: { position: "relative", display: "grid", padding: 0, borderWidth: 0, borderRadius: radius.full, backgroundColor: "transparent", cursor: "pointer",
-		transform: { default: "none", ":active": "scale(0.96)" }, transitionProperty: "transform", transitionDuration: motion.fast,
+		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
 	meDot: { insetInlineEnd: -1, insetBlockEnd: -1, inlineSize: 11, blockSize: 11 },
 	statusPopover: { padding: space.lg, insetInlineStart: "anchor(right)", insetBlockEnd: "anchor(bottom)", insetBlockStart: "auto", marginInlineStart: space.sm },

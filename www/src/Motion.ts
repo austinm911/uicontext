@@ -17,11 +17,22 @@ const listen = (setup: () => () => void) =>
 export const TrackIndicator = Mount.makeStream("Site.TrackIndicator", {}, (node: HTMLElement) =>
 	listen(() => {
 		let frame = 0
+		// arrow keys move the selection many times in a row; the indicator keeps up instead of sliding
+		let keyed = false
+		const onKey = () => (keyed = true)
+		const onPointer = () => (keyed = false)
+		node.addEventListener("keydown", onKey)
+		node.addEventListener("pointerdown", onPointer)
 		const place = () => {
 			const active = node.querySelector<HTMLElement>(':scope > [aria-selected="true"], :scope > [aria-pressed="true"]')
 			if (active === null) {
 				node.removeAttribute("data-indicator")
 				return
+			}
+			if (keyed && node.getAttribute("data-indicator") === "ready") {
+				node.setAttribute("data-indicator", "placed")
+				cancelAnimationFrame(frame)
+				frame = requestAnimationFrame(() => node.setAttribute("data-indicator", "ready"))
 			}
 			node.style.setProperty("--indicator-x", `${active.offsetLeft}px`)
 			node.style.setProperty("--indicator-width", `${active.offsetWidth}px`)
@@ -38,6 +49,8 @@ export const TrackIndicator = Mount.makeStream("Site.TrackIndicator", {}, (node:
 		document.fonts?.ready.then(place, () => undefined)
 		return () => {
 			cancelAnimationFrame(frame)
+			node.removeEventListener("keydown", onKey)
+			node.removeEventListener("pointerdown", onPointer)
 			mutations.disconnect()
 			resize.disconnect()
 		}
@@ -46,8 +59,8 @@ export const TrackIndicator = Mount.makeStream("Site.TrackIndicator", {}, (node:
 
 /**
  * Marks the table of contents link for the section the reader is in (`data-active`) and moves the
- * rail beside it (`--rail-y`, `--rail-height`). The section is the last one whose heading has passed
- * the top of the window; at the bottom of the page it's the last one.
+ * rail beside it (`--rail-y`, and `--rail-scale`: its height in pixels). The section is the last one
+ * whose heading has passed the top of the window; at the bottom of the page it's the last one.
  */
 export const Scrollspy = Mount.makeStream("Site.Scrollspy", {}, (node: HTMLElement) =>
 	listen(() => {
@@ -66,7 +79,7 @@ export const Scrollspy = Mount.makeStream("Site.Scrollspy", {}, (node: HTMLEleme
 			const active = links[index]
 			if (active !== undefined) {
 				node.style.setProperty("--rail-y", `${active.offsetTop}px`)
-				node.style.setProperty("--rail-height", `${active.offsetHeight}px`)
+				node.style.setProperty("--rail-scale", String(active.offsetHeight))
 				node.setAttribute("data-rail", "")
 			}
 		}

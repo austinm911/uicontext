@@ -154,7 +154,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": color.fg }, cursor: "pointer", textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "background-color, color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		transform: { default: "none", ":active": "scale(0.94)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
 	lit: { color: { default: color.info, ":hover": color.info } },
 	pressed: { backgroundColor: { default: color.selected, ":hover": color.selected }, color: color.fg },

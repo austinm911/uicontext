@@ -1221,7 +1221,7 @@ const styles = stylex.create({
 			to: { backgroundColor: "transparent" },
 		}), "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1.6s",
-		animationTimingFunction: "ease-out",
+		animationTimingFunction: motion.easeOut,
 	},
 	tdLocked: { color: color.muted },
 	/** the focused cell, which its lock reason sits under */

@@ -179,7 +179,7 @@ export const frameStyles = stylex.create({
 	/** a line or area revealing left to right; reduced motion fades it in instead */
 	enterDraw: {
 		animationName: { default: draw, "@media (prefers-reduced-motion: reduce)": fade },
-		animationDuration: { default: "600ms", "@media (prefers-reduced-motion: reduce)": motion.slow },
+		animationDuration: { default: motion.slow, "@media (prefers-reduced-motion: reduce)": motion.slow },
 		animationTimingFunction: motion.easeOut,
 		animationFillMode: "both",
 	},
@@ -324,7 +324,7 @@ export const frameStyles = stylex.create({
 		animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1.6s",
 		animationIterationCount: "infinite",
-		animationTimingFunction: "ease-in-out",
+		animationTimingFunction: motion.easeInOut,
 	},
 	stateButton: {
 		minBlockSize: { default: 30, "@media (pointer: coarse)": 40 },

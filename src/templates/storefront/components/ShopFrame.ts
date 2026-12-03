@@ -59,7 +59,7 @@ const styles = stylex.create({
 		inlineSize: "13rem", blockSize: 36, boxSizing: "border-box", paddingInlineStart: 34, paddingInlineEnd: space.md, borderRadius: radius.full,
 		borderWidth: 1, borderStyle: "solid", borderColor: { default: color.line, ":focus": color.fg }, backgroundColor: color.panel, color: color.fg,
 		fontFamily: "inherit", fontSize: font.sm, outline: "none",
-		transitionProperty: "border-color, inline-size", transitionDuration: motion.base, transitionTimingFunction: motion.easeOut,
+		transitionProperty: "border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		"::placeholder": { color: color.faint },
 	},
 	searchIcon: { position: "absolute", insetInlineStart: 11, color: color.faint, pointerEvents: "none" },

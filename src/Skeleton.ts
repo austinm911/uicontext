@@ -38,7 +38,7 @@ const styles = stylex.create({
 		backgroundAttachment: "fixed",
 		animationName: { default: sweep, "@media (prefers-reduced-motion: reduce)": breathe },
 		animationDuration: { default: "1.6s", "@media (prefers-reduced-motion: reduce)": "2s" },
-		animationTimingFunction: "ease-in-out",
+		animationTimingFunction: motion.easeInOut,
 		animationIterationCount: "infinite",
 		userSelect: "none",
 	},

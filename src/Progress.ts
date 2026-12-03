@@ -45,8 +45,14 @@ const styles = stylex.create({
 		insetBlock: 0,
 		borderRadius: "inherit",
 		backgroundColor: color.accent,
-		// the fill eases to each new value; it's a change of state, not motion to follow
-		transitionProperty: "width",
+	},
+	// a known amount: a full-width fill slid back by what's left, so each new value eases on the GPU
+	// instead of laying out a new width; it's a change of state, not motion to follow
+	fill: {
+		insetInlineStart: 0,
+		inlineSize: "100%",
+		transform: { default: "translateX(calc(var(--progress-rest) * -1))", ":dir(rtl)": "translateX(var(--progress-rest))" },
+		transitionProperty: "transform",
 		transitionDuration: motion.slow,
 		transitionTimingFunction: motion.easeOut,
 	},
@@ -57,7 +63,7 @@ const styles = stylex.create({
 		inlineSize: { default: "40%", "@media (prefers-reduced-motion: reduce)": "100%" },
 		animationName: { default: slide, ":dir(rtl)": slideRtl, "@media (prefers-reduced-motion: reduce)": breathe },
 		animationDuration: { default: "1.2s", "@media (prefers-reduced-motion: reduce)": "2s" },
-		animationTimingFunction: { default: motion.easeInOut, "@media (prefers-reduced-motion: reduce)": "ease-in-out" },
+		animationTimingFunction: motion.easeInOut,
 		animationIterationCount: "infinite",
 	},
 	accent: { backgroundColor: color.accent },
@@ -148,7 +154,9 @@ export const Progress = <M>(h: Html.H<M>, options: ProgressOptions) =>
 					? label
 					: h.div.attrs(sx(styles.head)).children(label, showValue ? progress.value(h.span).attrs(sx(styles.value)) : null),
 				progress.track(h.div).attrs(sx(styles.track, options.size !== undefined && options.size !== "md" && styles[options.size])).children(
-					progress.indicator(h.div).attrs(sx(styles.indicator, styles[options.tone ?? "accent"], progress.status === "indeterminate" && styles.indeterminate)),
+					progress.percentage === null
+						? progress.indicator(h.div).attrs(sx(styles.indicator, styles[options.tone ?? "accent"], styles.indeterminate))
+						: h.div.attrs({ ...sx(styles.indicator, styles.fill, styles[options.tone ?? "accent"]), style: `--progress-rest:${100 - progress.percentage}%` }),
 				),
 			)
 		},
