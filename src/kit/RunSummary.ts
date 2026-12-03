@@ -23,11 +23,11 @@ export interface RunReceipt {
 	/** what it did, in the past tense: "Opened the data room" */
 	readonly text: string
 	/** a quieter second part: the file, the site, "3 files" */
-	readonly detail?: string
+	readonly detail?: string | undefined
 	/** what it did inside a page, in order: "Click", "Navigate to URL", "Take screenshot" */
-	readonly actions?: ReadonlyArray<string>
+	readonly actions?: ReadonlyArray<string> | undefined
 	/** skipped for want of access, or failed: said in place of the detail */
-	readonly problem?: string
+	readonly problem?: string | undefined
 }
 
 const fine = "@media (hover: hover) and (pointer: fine)"

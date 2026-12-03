@@ -115,6 +115,7 @@ const styles = stylex.create({
 	folder: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 28, color: color.fg, fontSize: font.sm },
 	folderIcon: { display: "grid", flexShrink: 0, color: color.faint },
 	file: { fontSize: font.sm, fontWeight: 400, color: color.muted },
+	contents: { display: "contents" },
 	empty: { margin: 0, color: color.faint, fontSize: font.sm, lineHeight: 1.5 },
 })
 
@@ -152,13 +153,13 @@ export const ProgressList = <M>(h: Html.H<M>, items: ReadonlyArray<ChecklistItem
 		h.span.attrs(sx(item.status === "done" ? styles.stepDone : item.status === "in-progress" ? styles.stepNow : styles.stepLater)).children(item.label),
 	)))
 
-const Card = <M, C extends View.Children<M>>(h: Html.H<M>, options: {
+const Card = <M>(h: Html.H<M>, options: {
 	readonly id: WorkRailCard
 	readonly title: string
 	readonly count?: string
 	readonly open: boolean
 	readonly onToggle: (card: WorkRailCard, open: boolean) => M
-	readonly children: C
+	readonly children: View.Content<M>
 }) =>
 	h.details.key(options.id).attrs(sx(styles.card)).open(options.open)
 		.on("toggle", ({ open }) => (open === options.open ? undefined : options.onToggle(options.id, open)))
@@ -210,7 +211,7 @@ export const WorkRail = <M>(h: Html.H<M>, options: WorkRailOptions<M>) => {
 			id: "context", title: "Context", open: open.has("context"), onToggle: options.onToggle,
 			children: !hasContext
 				? h.p.attrs(sx(styles.empty)).children("The apps and files the task uses show here.")
-				: [
+				: h.div.attrs(sx(styles.contents)).children(
 					context.connectors.length > 0 && h.p.key("apps-label").attrs(sx(styles.label)).children("Connectors"),
 					context.connectors.length > 0 && h.ul.key("apps").attrs({ "aria-label": "Connectors", ...sx(styles.list) }).children(context.connectors.map((c) => h.li.key(c.id).attrs(sx(styles.row)).children(
 						AppMark(h, c.mark),
@@ -227,7 +228,7 @@ export const WorkRail = <M>(h: Html.H<M>, options: WorkRailOptions<M>) => {
 						h.span.attrs(sx(styles.folderIcon)).children(Svg(h, "M14 3H6v18h12V7l-4-4Zm0 0v4h4", 16)),
 						FileName(h, f.name, styles.file),
 					))),
-				],
+				),
 		}),
 	)
 }

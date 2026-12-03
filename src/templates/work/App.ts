@@ -37,6 +37,7 @@ export const WorkAppMessage = UiSchema.TaggedEnum({
 	ClickedPermissions: {},
 	RequestedClosePermissions: {},
 	ChangedAccess: { app: Schema.String, access: AccessSchema },
+	SucceededSetAccess: { app: Schema.String },
 	FailedSetAccess: { reason: Schema.String },
 	/** an agent opens a task, the scheduled tasks, or a new task */
 	RequestedOpen: { task: Schema.optional(Schema.String), page: Schema.optional(Schema.Literals(["home", "scheduled"])) },
@@ -47,7 +48,7 @@ export class SetAccess extends Command.Service<SetAccess>()("work/SetAccess", {
 	success: WorkAppMessage,
 }) {
 	static readonly layer = this.toLayer(Work.useSync((work) => ({ app, access }) =>
-		work.setAccess(app, access).pipe(Effect.match({ onSuccess: () => Component.noop, onFailure: ({ reason }) => WorkAppMessage.FailedSetAccess({ reason }) }))))
+		work.setAccess(app, access).pipe(Effect.match({ onSuccess: () => WorkAppMessage.SucceededSetAccess({ app }), onFailure: ({ reason }) => WorkAppMessage.FailedSetAccess({ reason }) }))))
 }
 
 const WorkAppProps = Schema.Struct({
@@ -122,6 +123,8 @@ export const WorkAppNoDeps = Html.component({
 		ClickedPermissions: ($) => $.evolve({ permissions: true, notice: null }),
 		RequestedClosePermissions: ($) => $.evolve({ permissions: false }),
 		ChangedAccess: ($, { app, access }) => $.evolve({ access: (all) => ({ ...all, [app]: access }), notice: null }).run(SetAccess.make({ app, access })),
+		// the overview has the new access now; the one shown at once can go
+		SucceededSetAccess: ($, { app }) => $.evolve({ access: (all) => Object.fromEntries(Object.entries(all).filter(([id]) => id !== app)) }),
 		FailedSetAccess: ($, { reason }) => $.evolve({ access: {}, notice: reason }),
 		RequestedOpen: ($, { task, page }) => $.run(push(task !== undefined ? WorkRoute.Task({ params: { task } }) : page === "scheduled" ? WorkRoute.Scheduled() : WorkRoute.Home())),
 	},

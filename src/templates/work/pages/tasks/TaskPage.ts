@@ -47,6 +47,7 @@ export const TaskPageMessage = UiSchema.TaggedEnum({
 	ToggledRun: { entry: Schema.String, open: Schema.Boolean },
 	ClickedOpenFile: { deliverable: Schema.String },
 	ClickedDownload: { deliverable: Schema.String },
+	SucceededDownloadFile: {},
 	FailedDownloadFile: { reason: Schema.String },
 	ToggledRailCard: { card: Schema.Literals(["progress", "outputs", "context"]), open: Schema.Boolean },
 	ClickedPane: { pane: Schema.Literals(["rail", "browser"]) },
@@ -118,7 +119,7 @@ export class DownloadFile extends Command.Service<DownloadFile>()("work/Download
 	static readonly layer = this.toLayer(Work.useSync((work) => ({ deliverable }) =>
 		work.download(deliverable).pipe(
 			Effect.flatMap((file) => HtmlFiles.download(new File([file.text], file.name, { type: file.type }))),
-			Effect.match({ onSuccess: () => Component.noop, onFailure: ({ reason }) => TaskPageMessage.FailedDownloadFile({ reason }) }),
+			Effect.match({ onSuccess: () => TaskPageMessage.SucceededDownloadFile(), onFailure: ({ reason }) => TaskPageMessage.FailedDownloadFile({ reason }) }),
 		)))
 }
 
@@ -167,7 +168,6 @@ const styles = stylex.create({
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 	},
 	stopMark: { width: 8, height: 8, borderRadius: 2, backgroundColor: "currentColor" },
-	hideNarrow: { display: { default: "inline-flex", [narrow]: "none" } },
 	thread: { display: "grid", flexGrow: 1, minHeight: 0 },
 	composer: { flexShrink: 0, width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box",
 		paddingInline: { default: space.xxl, [narrow]: space.md }, paddingBottom: space.lg, paddingTop: space.xs },
@@ -284,6 +284,7 @@ export const TaskPageNoDeps = Html.component({
 			? $.model
 			: $.evolve({ viewing: deliverable, pane: "viewer", paneOpen: true, sheetOpen: false })),
 		ClickedDownload: ($, { deliverable }) => $.evolve({ notice: null }).run(DownloadFile.make({ deliverable })),
+		SucceededDownloadFile: ($) => $.evolve({ notice: null }),
 		FailedDownloadFile: ($, { reason }) => $.evolve({ notice: reason }),
 		ToggledRailCard: ($, { card, open }) => $.evolve({ rail: (all) => (open ? [...all.filter((c) => c !== card), card] : all.filter((c) => c !== card)) }),
 		ClickedPane: ($, { pane }) => {

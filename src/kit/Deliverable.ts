@@ -173,7 +173,6 @@ const paper = stylex.create({
 	callout: { margin: 0, paddingBlock: "1.8cqw", paddingInline: "2.4cqw", borderRadius: "0.8cqw", borderInlineStartWidth: "0.6cqw", borderInlineStartStyle: "solid",
 		borderInlineStartColor: choice.indigo, backgroundColor: color.raised },
 	table: { width: "100%", borderCollapse: "collapse", fontSize: "1.65cqw", fontVariantNumeric: "tabular-nums" },
-	slideTable: { fontSize: "1.35cqw" },
 	th: { paddingBlock: "0.9cqw", paddingInline: "1cqw", textAlign: "start", fontWeight: 600, borderBottomWidth: "0.2cqw", borderBottomStyle: "solid", borderBottomColor: color.lineStrong },
 	td: { paddingBlock: "0.9cqw", paddingInline: "1cqw", borderBottomWidth: "0.1cqw", borderBottomStyle: "solid", borderBottomColor: color.line },
 })
@@ -544,7 +543,6 @@ const viewer = stylex.create({
 	},
 	tabOn: { backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.panel } }, color: color.fg, boxShadow: `0 0 0 1px ${color.line}` },
 	empty: { margin: "auto", color: color.muted, fontSize: font.sm },
-	live: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 /** How wide the shown page draws: to fit the stage, or at a zoom of its natural size. */
