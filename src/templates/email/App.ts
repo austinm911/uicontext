@@ -10,7 +10,7 @@ import { fromMarkdown } from "../../kit/Blocks.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
-import { color, space } from "../../tokens.stylex.ts"
+import { color, radius, shadow, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -177,6 +177,8 @@ const styles = stylex.create({
 		maxWidth: `calc(100% - ${space.xl} * 2)`, pointerEvents: "none" },
 	dockNarrow: { insetInline: 0, flexDirection: "column-reverse", alignItems: "stretch", gap: 0, maxWidth: "100%" },
 	compose: { width: "100%", justifyContent: "start", gap: space.sm },
+	// on a phone the sidebar is a drawer, so Compose floats over the list
+	fab: { position: "absolute", insetInlineEnd: space.xl, bottom: space.xl, zIndex: 10, height: 48, paddingInline: space.xl, borderRadius: radius.full, boxShadow: shadow.lg },
 	kbd: { marginInlineStart: "auto" },
 	count: { color: color.faint },
 })
@@ -361,6 +363,8 @@ export const EmailNoDeps = EmailDef.make({
 					],
 					main,
 				})),
+				model.narrow && place !== null && place.open === null && !windows.some((w) => w.mode !== "minimized")
+					&& Button(h, { tone: "primary", style: styles.fab }).attrs({ "aria-label": "Compose" }).on("click", EmailMessage.ClickedCompose()).children(TemplateIconPencil(h), "Compose"),
 				windows.length > 0 && h.div.attrs({ "aria-label": "Drafts being written", role: "region", ...sx(styles.dock, model.narrow && styles.dockNarrow) }).children(windows.map((w, index) =>
 					ComposeWindow(h, {
 						key: w.draft.id,

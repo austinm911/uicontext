@@ -56,7 +56,9 @@ export const MailIcon = <M>(h: Html.H<M>, name: MailIconName, size = 16, filled 
 
 export const styles = stylex.create({
 	icon: { flexShrink: 0, display: "block" },
-	iconButton: { flexShrink: 0, color: { default: color.muted, ":hover": color.fg } },
+	// 40px on touch screens, where a fingertip needs the room
+	iconButton: { flexShrink: 0, color: { default: color.muted, ":hover": color.fg },
+		minWidth: { default: null, "@media (pointer: coarse)": 40 }, minHeight: { default: null, "@media (pointer: coarse)": 40 } },
 	on: { color: color.caution },
 	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 1, minWidth: 0, height: 18, maxWidth: "10rem", paddingInline: space.sm, borderRadius: radius.sm,
 		fontSize: font.xs, fontWeight: 500, lineHeight: 1, color: color.fg, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",

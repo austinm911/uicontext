@@ -193,6 +193,19 @@ const FocusSearch = Command.make("email/FocusSearch", {}, () => Effect.as(Effect
 	field?.select()
 }), Component.noop))
 
+/** Keeps typing in the field after a suggestion: the caret goes to the end, nothing selected. */
+const ContinueSearch = Command.make("email/ContinueSearch", {}, () => Effect.as(Effect.sync(() => requestAnimationFrame(() => {
+	const field = document.querySelector<HTMLInputElement>("#mail-search")
+	if (field === null) return
+	field.focus()
+	field.setSelectionRange(field.value.length, field.value.length)
+})), Component.noop))
+
+const LeaveSearch = Command.make("email/LeaveSearch", {}, () => Effect.as(Effect.sync(() => {
+	const field = document.querySelector<HTMLInputElement>("#mail-search")
+	if (field !== null && document.activeElement === field) field.blur()
+}), Component.noop))
+
 const FocusLabelFilter = Command.make("email/FocusLabelFilter", {}, () => Effect.as(Effect.sync(() => requestAnimationFrame(() => document.querySelector<HTMLInputElement>("#label-filter")?.focus())), Component.noop))
 
 const push = (route: MailRoute) => Router.push(MailRoute, route).pipe(Command.asNoop)
@@ -435,7 +448,7 @@ const search = (query: string) => MailPageDef.update(($) => {
 
 const pickSuggestion = (token: string) => MailPageDef.update(($) => {
 	const text = $.model.search.replace(/\S*$/u, "")
-	return $.evolve({ search: `${text}${token}${token.endsWith(":") ? "" : " "}`, suggestion: -1, suggesting: true }).run(FocusSearch.make())
+	return $.evolve({ search: `${text}${token}${token.endsWith(":") ? "" : " "}`, suggestion: -1, suggesting: true }).run(ContinueSearch.make())
 })
 
 const undoLast = MailPageDef.update(($) => ($.model.receipt === null
@@ -537,7 +550,8 @@ export const MailPageNoDeps = MailPageDef.make({
 		PressedSearchKey: ($, { key }) => {
 			const options = suggestionsOf($.model.search, $)
 			const n = options.length
-			if (key === "Escape") return $.model.suggesting && n > 0 ? $.evolve({ suggesting: false }) : $.evolve({ search: $.props.query ?? "", suggesting: false })
+			// Escape closes the suggestions, then leaves the field for the list, keeping what was typed
+			if (key === "Escape") return $.model.suggesting && n > 0 ? $.evolve({ suggesting: false }) : $.evolve({ suggesting: false }).run(LeaveSearch.make())
 			if (n === 0) return $.model
 			if (key === "Tab") return $.model.suggestion < 0 ? $.model : $.combine(pickSuggestion(options[$.model.suggestion]!.token))
 			const at = $.model.suggestion
@@ -657,10 +671,11 @@ function suggestionsOf(text: string, $: Pick<State, "queries">): ReadonlyArray<S
 
 // --- view -------------------------------------------------------------------------------------------
 
-const narrow = "@container (max-width: 760px)"
+// the mailbox is one pane below this width: the list, or the conversation
+const narrow = "@container mailbox (max-width: 680px)"
 const styles = stylex.create({
-	split: { display: "flex", flexGrow: 1, minHeight: 0, minWidth: 0 },
-	listPane: { display: "flex", flexDirection: "column", width: { default: "clamp(320px, 38%, 460px)", [narrow]: "100%" }, flexShrink: 0, minHeight: 0,
+	split: { display: "flex", flexGrow: 1, minHeight: 0, minWidth: 0, containerName: "mailbox", containerType: "inline-size" },
+	listPane: { display: "flex", flexDirection: "column", width: { default: "clamp(300px, 38%, 460px)", [narrow]: "100%" }, flexShrink: 0, minHeight: 0,
 		backgroundColor: color.panel, borderInlineEndWidth: { default: 1, [narrow]: 0 }, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
 	hideNarrow: { display: { default: "flex", [narrow]: "none" } },
 	readPane: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, backgroundColor: color.app },
