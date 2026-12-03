@@ -107,6 +107,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	disabled: { opacity: 0.5, cursor: "not-allowed" },
+	// in a crowded toolbar the name gives way with an ellipsis, rather than running over its neighbours
+	wrap: { display: "flex", minWidth: 0 },
 	triggerName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	chevron: { flexShrink: 0, width: 12, height: 12, color: color.muted },
 	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none" },
@@ -277,7 +279,7 @@ export const ModelPicker = Html.component({
 				Settled: () => undefined,
 			},
 			view: (menu) =>
-				h.div.children(
+				h.div.attrs(sx(styles.wrap)).children(
 					menu
 						.trigger({ element: h.button })
 						.attrs({

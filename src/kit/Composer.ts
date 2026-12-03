@@ -5,12 +5,14 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Actor } from "../domain/Actor.ts"
 import { Outcome, refusalOf } from "../domain/Outcome.ts"
+import { formatBytes } from "../domain/Upload.ts"
 import { buttonStyle } from "../Button.ts"
 import { Avatar } from "../Glyph.ts"
 import { Kbd } from "../Kbd.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { emojiMatches, emojiQuery, insertEmoji } from "./Emoji.ts"
+import { FileName } from "./FileList.ts"
 import { insertMention, mentionMatches, mentionQuery, mentionSegments, mentionsIn } from "./Mention.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { type Received, ReceiveFiles } from "../upload/Receive.ts"
@@ -569,8 +571,7 @@ const commandIn = (text: string, commands: ReadonlyArray<ComposerCommand>) => {
 	return name === undefined ? undefined : commands.find((c) => c.name === name)?.name
 }
 
-const fileSize = (bytes: number) =>
-	bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+const fileSize = (bytes: number) => formatBytes(bytes)
 const extensionOf = (name: string) => {
 	const dot = name.lastIndexOf(".")
 	return dot <= 0 ? "FILE" : name.slice(dot + 1, dot + 5).toUpperCase()
@@ -932,7 +933,7 @@ export const Composer = Html.component({
 										.onMount(ReleasePreview({ url: file.preview }))
 									: h.span.attrs({ "aria-hidden": "true", ...sx(styles.fileTile) }).children(extensionOf(file.name)),
 								h.span.attrs(sx(styles.fileText)).children(
-									h.span.attrs(sx(styles.fileName)).children(file.name),
+									FileName(h, file.name, styles.fileName),
 									h.span.attrs(sx(styles.fileMeta)).children(fileSize(file.size)),
 								),
 								!sending && h.button

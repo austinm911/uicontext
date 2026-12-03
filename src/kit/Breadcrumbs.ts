@@ -55,7 +55,7 @@ const styles = stylex.create({
 	// the page itself keeps the room: the steps above shrink four times as fast. Shrink factors stay
 	// whole (a factor under 1 left alone shrinks only part of the way), and the cap sits on the step
 	// inside, since a max-width on the item would hold it at the cap in a narrow row
-	itemLast: { flexShrink: 1, minWidth: 0 },
+	itemLast: { flexShrink: 1, minWidth: "min(8rem, 50%)" },
 	// the folded steps are one fixed button: as wide as it is, with no room to spare after it
 	itemFolded: { flexShrink: 0, minWidth: "auto" },
 	step: {
