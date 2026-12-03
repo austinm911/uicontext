@@ -12,11 +12,12 @@ const placeholder: Readonly<Record<string, readonly [string, string]>> = {
 
 const Combo = <M>(h: Html.H<M>, combo: string) => {
 	const special = placeholder[combo]
-	if (special !== undefined) return h.kbd.attrs({ "aria-label": special[1] }).children(special[0])
+	if (special !== undefined) return h.kbd.children(h.span.attrs({ "aria-hidden": "true" }).children(special[0]), h.span.attrs({ class: "visually-hidden" }).children(special[1]))
 	// written as on Windows and Linux; the note under the table gives the Mac's keys
 	const caps = keysOf(combo, { mac: false })
-	return h.kbd.attrs({ dir: "ltr", "aria-label": spokenKeys(combo, { mac: false }) }).children(
-		...caps.flatMap((key, i) => (i === 0 ? [h.kbd.attrs({ "aria-hidden": "true" }).children(key.cap)] : ["+", h.kbd.attrs({ "aria-hidden": "true" }).children(key.cap)])),
+	return h.kbd.attrs({ dir: "ltr" }).children(
+		...caps.flatMap((key, i) => (i === 0 ? [h.kbd.attrs({ "aria-hidden": "true" }).children(key.cap)] : [h.span.attrs({ "aria-hidden": "true" }).children("+"), h.kbd.attrs({ "aria-hidden": "true" }).children(key.cap)])),
+		h.span.attrs({ class: "visually-hidden" }).children(spokenKeys(combo, { mac: false })),
 	)
 }
 

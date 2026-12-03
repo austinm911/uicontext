@@ -259,6 +259,7 @@ const styles = stylex.create({
 			backgroundColor: color.info,
 		},
 	},
+	hash: { "::before": { content: "'#'" } },
 	icon: { position: "relative", display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 20, blockSize: 20, color: "inherit", fontSize: 15, lineHeight: 1 },
 	// two faces offset on the diagonal, the front one ringed in the sidebar's background; one initial each, so both read
 	faces: { position: "relative", flexShrink: 0, inlineSize: 24, blockSize: 24 },
@@ -319,7 +320,8 @@ export const PresenceDot = <M>(h: Html.H<M>, presence: Presence, style?: stylex.
 export const ConversationIcon = <M>(h: Html.H<M>, row: Pick<SidebarRow, "id" | "name" | "kind" | "presence" | "people">) => {
 	switch (row.kind) {
 		case "public":
-			return h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children("#")
+			// drawn, not text: the row's name is the channel's, without the mark
+			return h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon, styles.hash) })
 		case "private":
 			return h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(Glyph16(h, glyphs.lock))
 		case "dm":
@@ -340,10 +342,12 @@ export const ConversationIcon = <M>(h: Html.H<M>, row: Pick<SidebarRow, "id" | "
 }
 
 /** "Design crit, 2 mentions, muted": what a row says to a screen reader. */
+// in the order the row shows: the name, then its count, then the rest
 const spoken = (row: SidebarRow) => [
-	row.kind === "public" || row.kind === "private" ? `${row.kind === "private" ? "private channel" : "channel"} ${row.name}` : row.name,
-	row.kind === "dm" && row.presence !== undefined ? presenceWords[row.presence] : null,
+	row.name,
 	(row.mentions ?? 0) > 0 ? `${row.mentions} ${row.kind === "dm" || row.kind === "group" ? "new" : row.mentions === 1 ? "mention" : "mentions"}` : row.unread === true ? "unread" : null,
+	row.kind === "public" ? "channel" : row.kind === "private" ? "private channel" : null,
+	row.kind === "dm" && row.presence !== undefined ? presenceWords[row.presence] : null,
 	row.muted === true ? "muted" : null,
 	row.draft === true ? "draft" : null,
 ].filter((p) => p !== null).join(", ")

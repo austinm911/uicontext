@@ -63,6 +63,8 @@ const spoken = (label: string, place: { readonly count?: number | undefined; rea
 	(place.count ?? 0) > 0 ? `${label}, ${place.count} new` : place.unread === true ? `${label}, unread` : label
 
 const styles = stylex.create({
+	// marks and counts are drawn, not text: each link's name already says them, in words
+	drawn: { "::before": { content: "attr(data-mark)" } },
 	rail: {
 		boxSizing: "border-box",
 		display: "flex",
@@ -201,7 +203,7 @@ const styles = stylex.create({
 
 const Marker = <M>(h: Html.H<M>, place: { readonly count?: number | undefined; readonly unread?: boolean | undefined }) =>
 	(place.count ?? 0) > 0
-		? h.span.attrs({ "aria-hidden": "true", ...sx(styles.badge) }).children(countText(place.count!))
+		? h.span.attrs({ "aria-hidden": "true", "data-mark": countText(place.count!), ...sx(styles.badge, styles.drawn) })
 		: place.unread === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) })
 
 export interface WorkspaceRailOptions<M> {
@@ -229,7 +231,7 @@ export const WorkspaceRail = <M>(h: Html.H<M>, options: WorkspaceRailOptions<M>)
 						"aria-current": w.id === options.workspace ? "true" : undefined,
 						title: w.name,
 						...sx(styles.workspace, w.id === options.workspace && styles.workspaceCurrent),
-					}).children(w.mark.slice(0, 2), w.id === options.workspace ? null : Marker(h, w)),
+					}).children(h.span.attrs({ "aria-hidden": "true", "data-mark": w.mark.slice(0, 2), ...sx(styles.drawn) }), w.id === options.workspace ? null : Marker(h, w)),
 				)),
 			),
 			h.span.key("divider").attrs({ "aria-hidden": "true", ...sx(styles.divider) }),

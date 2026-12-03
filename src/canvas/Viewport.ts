@@ -1191,6 +1191,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		color: "#fff",
 	},
+	pinInitials: { "::before": { content: "attr(data-initials)" } },
 	pin: {
 		position: "absolute",
 		// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
@@ -1824,8 +1825,10 @@ export const CanvasViewport = Html.component({
 						"data-canvas-ui": "",
 						"aria-label": `${pin.author}: ${pin.preview ?? "comment"}. ${count}${pin.resolved === true ? ", resolved" : ""}`,
 						"aria-pressed": props.activePin === pin.id ? "true" : "false",
-						...sx(styles.pin, dyn.tint(deepen(pin.color ?? "#3d7eff")), props.activePin === pin.id && styles.pinActive, pin.resolved === true && styles.pinResolved, dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y, 1)}px)`)),
-					}).on("click", CanvasViewportMessage.ClickedPin({ id: pin.id })).children(initials)
+						// the initials are drawn: the pin is named by its comment
+						"data-initials": initials,
+						...sx(styles.pin, styles.pinInitials, dyn.tint(deepen(pin.color ?? "#3d7eff")), props.activePin === pin.id && styles.pinActive, pin.resolved === true && styles.pinResolved, dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y, 1)}px)`)),
+					}).on("click", CanvasViewportMessage.ClickedPin({ id: pin.id }))
 				}),
 				editingShape !== undefined && (() => {
 					const s = editingShape

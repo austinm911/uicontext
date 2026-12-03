@@ -139,6 +139,8 @@ const AccountMenuAgent = Agent.contract({
 
 
 const styles = stylex.create({
+	// drawn, so the button is named by the workspace alone
+	chevronGlyph: { "::before": { content: "'⌄'" } },
 	root: { minInlineSize: 0 },
 	trigger: {
 		display: "flex",
@@ -315,7 +317,7 @@ export const AccountMenu = Html.component({
 								? Avatar(h, { id: props.person.id, name: props.person.name }, 20)
 								: h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(markOf(props.workspace)),
 							h.span.attrs(sx(styles.name)).children(props.workspace?.name ?? props.person.name),
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron) }).children("⌄"),
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron, styles.chevronGlyph) }),
 						),
 					menu
 						.positioner(h.div)

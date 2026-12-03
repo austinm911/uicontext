@@ -165,7 +165,8 @@ export const Stepper = <M, S extends Step>(h: Html.H<M>, options: StepperOptions
 				const status = statuses[index]!
 				const reachable = options.onSelect !== undefined && (status === "complete" || status === "error")
 				const isLast = index === total - 1
-				const words = `Step ${index + 1} of ${total}: ${step.title}${step.optional === true ? " (optional)" : ""}, ${statusWords[status]}`
+				// what the step shows, in order, then where it stands
+				const words = `Step ${index + 1} of ${total}: ${step.title}${step.optional === true ? " · Optional" : ""}${step.description === undefined ? "" : `, ${step.description}`}, ${statusWords[status]}`
 				const marker = h.span.attrs({ "aria-hidden": "true", ...sx(styles.marker, reachable && styles.markerPress, styles[status]) }).children(
 					status === "complete" ? Check(h) : status === "error" ? Alert(h) : String(index + 1),
 				)

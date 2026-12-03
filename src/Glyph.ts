@@ -255,8 +255,11 @@ export const GlyphView = <M>(h: Html.H<M>, glyph: Glyph, size = 16) =>
 							.children(h.path.attrs({ d: "M5 7V5a3 3 0 0 1 6 0v2M4 7h8v6H4z", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round" }))
 						: h.span.attrs(sx(styles.text)).children(glyph.text)
 
-/** An app's mark: one letter on the accent. */
+/** An app's mark: one letter on the accent, drawn rather than text, so it never joins a name. */
 export const Mark = <M>(h: Html.H<M>, letter: string, size = 18) =>
-	h.span
-		.attrs({ class: sx(styles.mark).class, style: `width:${size}px;height:${size}px;font-size:${size * 0.62}px` })
-		.children(letter)
+	h.span.attrs({
+		"aria-hidden": "true",
+		"data-initials": letter,
+		class: sx(styles.mark, styles.initials).class,
+		style: `width:${size}px;height:${size}px;font-size:${size * 0.62}px`,
+	})

@@ -33,7 +33,7 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["enter", "space"], does: "Pick the item, or check it" },
 		{ keys: ["arrowright"], does: "Open a submenu" },
 		{ keys: ["arrowleft"], does: "Close a submenu" },
-		{ keys: ["letters"], does: "Jump to the next item that starts with what's typed" },
+		{ keys: ["letters"], does: "Jump to the next item that starts with what’s typed" },
 		{ keys: ["escape"], does: "Close the menu and return focus to its button" },
 		{ keys: ["tab"], does: "Close the menu and move on" },
 	],
@@ -66,7 +66,7 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 	"tag-input": [
 		{ keys: ["letters"], does: "Filter the suggestions" },
 		{ keys: ["arrowdown", "arrowup"], does: "Move through the suggestions" },
-		{ keys: ["enter"], does: "Add the highlighted suggestion, or what's typed" },
+		{ keys: ["enter"], does: "Add the highlighted suggestion, or what’s typed" },
 		{ keys: ["backspace"], does: "In an empty field, go to the last tag; on a tag, remove it" },
 		{ keys: ["arrowleft", "arrowright"], does: "Move between tags and back to the field" },
 		{ keys: ["escape"], does: "Close the suggestions" },
@@ -82,7 +82,7 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 	tabs: [
 		{ keys: ["arrowleft", "arrowright"], does: "Move between tabs" },
 		{ keys: ["home", "end"], does: "Go to the first or the last tab" },
-		{ keys: ["enter", "space"], does: "Show the focused tab's panel" },
+		{ keys: ["enter", "space"], does: "Show the focused tab’s panel" },
 		{ keys: ["tab"], does: "Move into the panel" },
 	],
 	"segmented-control": [
@@ -127,7 +127,7 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 	],
 	toast: [
 		{ keys: ["f6"], does: "Move focus to the toasts, and back to the page" },
-		{ keys: ["tab"], does: "Reach a toast's action and close button" },
+		{ keys: ["tab"], does: "Reach a toast’s action and close button" },
 		{ keys: ["escape"], does: "Close the focused toast" },
 	],
 	"date-field": [
@@ -156,13 +156,13 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 	],
 	"page-tree": [
 		{ keys: ["arrowdown", "arrowup"], does: "Move between pages" },
-		{ keys: ["arrowright"], does: "Open a page's children, or move into them" },
+		{ keys: ["arrowright"], does: "Open a page’s children, or move into them" },
 		{ keys: ["arrowleft"], does: "Close them, or move to the parent" },
 		{ keys: ["home", "end"], does: "Go to the first or the last page" },
 		{ keys: ["letters"], does: "Jump to a title" },
 		{ keys: ["enter"], does: "Open the page" },
 		{ keys: ["f2"], does: "Rename it; Enter keeps the name and Escape cancels" },
-		{ keys: ["shift+f10"], does: "Open the page's menu" },
+		{ keys: ["shift+f10"], does: "Open the page’s menu" },
 		{ keys: ["alt+arrowup", "alt+arrowdown"], does: "Move the page among its siblings" },
 	],
 	nav: [
@@ -180,8 +180,8 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["f2", "enter"], does: "Rename the layer" },
 	],
 	list: recordView([
-		{ keys: ["arrowleft", "arrowright"], does: "Move between a row's cells; on a group, close or open it" },
-		{ keys: ["home", "end"], does: "Go to the row's first or last cell" },
+		{ keys: ["arrowleft", "arrowright"], does: "Move between a row’s cells; on a group, close or open it" },
+		{ keys: ["home", "end"], does: "Go to the row’s first or last cell" },
 		{ keys: ["pageup", "pagedown"], does: "Move ten rows" },
 		{ keys: ["alt+arrowup", "alt+arrowdown"], does: "Move the row in a list you can reorder" },
 	]),
@@ -231,7 +231,7 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["enter"], does: "Send" },
 		{ keys: ["shift+enter"], does: "Start a new line" },
 		{ keys: ["@"], does: "Mention someone; the arrows and Enter pick" },
-		{ keys: ["escape"], does: "In an empty field, stop the agent's reply" },
+		{ keys: ["escape"], does: "In an empty field, stop the agent’s reply" },
 	],
 	comments: [
 		{ keys: ["mod+enter"], does: "Post the comment" },

@@ -894,7 +894,10 @@ export const WorkflowCanvas = Html.component({
 		}
 
 		const card = (s: CanvasStep, handle: Content | false, place: { readonly index: number; readonly length: number; readonly first: number }) => {
-			const label = `${kindWords[s.kind]} ${name(s)}${s.disabled === true ? ", turned off" : `${s.status === undefined ? "" : `, ${statusWords[s.status]}`}${s.statusText === undefined ? "" : `: ${s.statusText}`}`}`
+			// the card's words in the order it shows them, so voice control can say what's on screen
+			const kindLine = `${s.number === undefined ? "" : `${s.number}. `}${kindWords[s.kind]}${s.app === undefined || s.app === kindWords[s.kind] ? "" : ` · ${s.app}`}`
+			const shownStatus = s.disabled === true ? ", Off" : `${s.status === undefined || s.status === "ready" ? "" : `, ${statusWords[s.status]}`}${s.statusText === undefined ? "" : `: ${s.statusText}`}`
+			const label = `${kindLine}, ${s.title}${shownStatus}${s.disabled !== true && s.status === "ready" ? ", ready" : ""}`
 			// Descendants such as images can start a native drag even on a non-draggable row.
 			const surface = !stepAllows(s, "move") ? h.div.on("dragstart", () => undefined, blockedDrag) : h.div
 			const entries = p.readOnly === undefined ? menuOf(s, place) : []
@@ -932,7 +935,7 @@ export const WorkflowCanvas = Html.component({
 						.children(
 							h.span
 								.attrs(sx(styles.kind, s.disabled === true && styles.dim))
-								.children(`${s.number === undefined ? "" : `${s.number}. `}${kindWords[s.kind]}${s.app === undefined || s.app === kindWords[s.kind] ? "" : ` · ${s.app}`}`),
+								.children(kindLine),
 							h.span.attrs(sx(styles.title, s.disabled === true && styles.dim)).children(s.title),
 							(s.status !== undefined || s.badge !== undefined || s.disabled === true) &&
 								h.span

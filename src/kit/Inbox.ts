@@ -616,7 +616,8 @@ export const Inbox = Html.component({
 							href: item.href,
 							tabindex: item.id === focusId ? "0" : "-1",
 							"aria-current": props.current === item.id ? "page" : undefined,
-							"aria-label": `${item.read ? "" : "Unread. "}${item.needsYou === true && item.closed === undefined ? "Needs you. " : ""}${itemText(item)}${item.closed === undefined ? "" : `. ${item.closed}`}`,
+							// in the order it shows: the record, whether it needs you, then why it's here
+							"aria-label": `${item.prefix === undefined ? "" : `${item.prefix} `}${item.title}${item.needsYou === true && item.closed === undefined ? ". Needs you" : ""}. ${item.closed ?? item.summary}${item.read ? "" : ". Unread"}`,
 							...sx(styles.link),
 						})
 						.on("focusin", InboxMessage.FocusedItem({ item: item.id }))

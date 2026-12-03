@@ -373,7 +373,7 @@ const styles = stylex.create({
 		position: "relative",
 		paddingInline: { default: space.sm, [tiny]: space.xs },
 		textAlign: "end",
-		color: `color-mix(in srgb, ${color.faint} 70%, transparent)`,
+		color: color.faint,
 		userSelect: "none",
 		verticalAlign: "top",
 		fontFamily: font.mono,

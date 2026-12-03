@@ -1158,6 +1158,7 @@ const styles = stylex.create({
 		fontWeight: 500,
 	},
 	chevron: { width: 12, color: color.faint, fontSize: font.xs },
+	chevronGlyph: { "::before": { content: "'▾'" } },
 	chevronClosed: { rotate: { default: "-90deg", ":dir(rtl)": "90deg" } },
 	groupCount: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
 	groupAdd: {
@@ -2826,9 +2827,9 @@ export const Table = Html.component({
 											h.span
 												.attrs({
 													"aria-hidden": "true",
-													...sx(styles.chevron, entry.collapsed && styles.chevronClosed),
-												})
-												.children("▾"),
+													// drawn, so the row is named by its group alone
+													...sx(styles.chevron, styles.chevronGlyph, entry.collapsed && styles.chevronClosed),
+												}),
 											option?.tone !== undefined
 												? Pill(h, option)
 												: [group.glyph !== undefined && GlyphView(h, group.glyph), h.span.children(group.label)],
