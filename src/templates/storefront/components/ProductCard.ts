@@ -32,7 +32,8 @@ const styles = stylex.create({
 		position: "absolute", insetBlockStart: space.md, insetInlineStart: space.md, paddingInline: space.md, blockSize: 22, display: "inline-flex", alignItems: "center",
 		borderRadius: radius.full, fontSize: font.xs, fontWeight: 600, letterSpacing: "0.01em", backgroundColor: color.panel, color: color.fg, boxShadow: shadow.sm,
 	},
-	badgeSale: { backgroundColor: color.danger, color: "white" },
+	// deepened so white text reads at 4.5:1 in both schemes (the dark danger tone is light)
+	badgeSale: { backgroundColor: `color-mix(in srgb, ${color.danger} 65%, black)`, color: "white" },
 	quick: {
 		position: "absolute", insetBlockEnd: space.md, insetInlineEnd: space.md, insetInlineStart: { default: null, [fine]: space.md },
 		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.sm, blockSize: { default: 40, [fine]: 36 }, minInlineSize: 40,
@@ -96,7 +97,7 @@ export const ProductCard = <M>(h: Html.H<M>, options: CardOptions<M>) => {
 				product.reviews > 0 && Stars(h, product.rating, { count: product.reviews, id: `card-${product.id}` }),
 			),
 			h.div.attrs(sx(styles.row)).children(
-				product.colors.length > 1 && h.span.attrs({ "aria-label": `${product.colors.length} colors`, ...sx(styles.dots) }).children(
+				product.colors.length > 1 && h.span.attrs({ role: "img", "aria-label": `${product.colors.length} colors`, ...sx(styles.dots) }).children(
 					product.colors.slice(0, 5).map((c) => h.span.key(c).children(Dot(h, c))),
 					product.colors.length > 5 && h.span.attrs({ "aria-hidden": "true" }).children(`+${product.colors.length - 5}`),
 				),

@@ -189,7 +189,7 @@ const styles = stylex.create({
 			content: '""',
 			position: "absolute",
 			top: 2,
-			left: 2,
+			insetInlineStart: 2,
 			width: 14,
 			height: 14,
 			borderRadius: radius.full,

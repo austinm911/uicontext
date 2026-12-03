@@ -647,7 +647,7 @@ export const AuditLog = Html.component({
 					h.p.attrs({ role: "status", ...sx(styles.count, styles.grow) }).children(props.entries.length === 0 ? "" : shownText),
 					...formats.map((format) =>
 						Button(h, { size: "sm" })
-							.attrs({ "aria-label": `Export ${filtering ? "matching entries" : "the log"} as ${format.toUpperCase()}` })
+							.attrs({ "aria-label": `Export ${format.toUpperCase()}: ${filtering ? "the matching entries" : "the whole log"}` })
 							.disabled(props.exporting === true)
 							.on("click", AuditLogMessage.ClickedExport({ format }))
 							.children(props.exporting === true ? "Exporting…" : `Export ${format.toUpperCase()}`),

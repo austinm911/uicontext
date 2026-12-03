@@ -41,7 +41,7 @@ export const pickerStyles = stylex.create({
 		boxShadow: shadow.lg,
 		fontSize: font.base,
 		// a dropdown grows from the field; a sheet rises from the bottom edge
-		transformOrigin: "top left",
+		transformOrigin: { default: "top left", ":dir(rtl)": "top right" },
 		opacity: { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } },
 		transform: {
 			default: `scale(${motion.pop})`,
@@ -94,7 +94,7 @@ export const pickerStyles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": color.hover },
 		backgroundImage: `linear-gradient(45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px)), linear-gradient(-45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px))`,
 		backgroundRepeat: "no-repeat",
-		backgroundPosition: "right 12px center, right 8px center",
+		backgroundPosition: { default: "right 12px center, right 8px center", ":dir(rtl)": "left 8px center, left 12px center" },
 		backgroundSize: "4px 4px",
 		color: color.fg,
 		fontFamily: "inherit",

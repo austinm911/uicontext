@@ -822,7 +822,7 @@ const styles = stylex.create({
 	gutter: {
 		position: "absolute",
 		top: 0,
-		left: 0,
+		insetInlineStart: 0,
 		zIndex: 2,
 		display: "flex",
 		alignItems: "center",

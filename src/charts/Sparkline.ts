@@ -46,14 +46,17 @@ const styles = stylex.create({
 		position: "absolute",
 		inlineSize: 6,
 		blockSize: 6,
-		marginInlineStart: -3,
+		// eslint-disable-next-line no-restricted-syntax -- a point on the chart's x axis, which runs left to right
+		marginLeft: -3,
 		marginBlockStart: -3,
 		borderRadius: "50%",
 		backgroundColor: series.color,
 		boxShadow: `0 0 0 1.5px ${color.panel}`,
 	},
-	extreme: { inlineSize: 4, blockSize: 4, marginInlineStart: -2, marginBlockStart: -2, backgroundColor: color.muted },
-	at: (left: string, top: string) => ({ insetInlineStart: left, insetBlockStart: top }),
+	// eslint-disable-next-line no-restricted-syntax -- a point on the chart's x axis, which runs left to right
+	extreme: { inlineSize: 4, blockSize: 4, marginLeft: -2, marginBlockStart: -2, backgroundColor: color.muted },
+	// eslint-disable-next-line no-restricted-syntax -- a point on the chart's x axis, which runs left to right
+	at: (left: string, top: string) => ({ left, insetBlockStart: top }),
 })
 
 const pct = (n: number) => `${round(n * 100)}%`

@@ -6,10 +6,12 @@ import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	list: { display: "grid", gap: space.md, inlineSize: "min(100%, 30rem)", margin: 0 },
-	row: { display: "grid", gridTemplateColumns: "6rem minmax(0, 1fr) auto", alignItems: "center", gap: space.md },
+	row: { display: "grid", gridTemplateColumns: "6rem minmax(0, 1fr)", alignItems: "center", gap: space.md },
+	// the button belongs to the value it copies, so it sits in the same <dd>
+	detail: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, margin: 0 },
 	term: { color: color.muted, fontSize: font.sm },
 	value: {
-		margin: 0,
+		flexGrow: 1,
 		minWidth: 0,
 		paddingBlock: space.xs,
 		paddingInline: space.sm,
@@ -31,9 +33,11 @@ export const CopyValues = <M>(h: Html.H<M>) =>
 	h.dl.attrs(sx(styles.list)).children(values.map((item) =>
 		h.div.key(item.key).attrs(sx(styles.row)).children(
 			h.dt.attrs(sx(styles.term)).children(item.label),
-			h.dd.attrs(sx(styles.value)).children(h.code.children(item.value)),
-			// the visible label is short; the accessible name says what it copies
-			CopyButton(h, { key: item.key, props: { value: item.value, label: "Copy", accessibleName: `Copy the ${item.label}` } }),
+			h.dd.attrs(sx(styles.detail)).children(
+				h.code.attrs(sx(styles.value)).children(item.value),
+				// the visible label is short; the accessible name says what it copies
+				CopyButton(h, { key: item.key, props: { value: item.value, label: "Copy", accessibleName: `Copy the ${item.label}` } }),
+			),
 		)))
 
 export const example = { title: "Copy values" }

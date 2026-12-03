@@ -129,7 +129,7 @@ describe("Inbox", () => {
 	it("renders rows as links with their state in words, and one Tab stop", async () => {
 		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Inbox, props()))
 		expect(html).toContain('href="/t/1"')
-		expect(html).toContain('aria-label="Unread. Needs you. Change 1: Task 1"')
+		expect(html).toContain('aria-label="Task 1. Needs you. Change 1. Unread"')
 		expect(html).toContain("Answered since")
 		expect(html).not.toContain("Change 3")
 		expect(html.match(/tabindex="0"/gu)?.length).toBe(1)

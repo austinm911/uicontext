@@ -168,8 +168,9 @@ export interface KbdOptions {
 export const Kbd = <M>(h: Html.H<M>, keys: string | ReadonlyArray<string>, options: KbdOptions = {}) => {
 	const caps = keysOf(keys, options)
 	const size = options.size ?? "md"
+	// a key combination reads left to right in every language
 	return h.kbd
-		.attrs(sx(styles.combo, options.style))
+		.attrs({ dir: "ltr", ...sx(styles.combo, options.style) })
 		.children(
 			h.span.attrs(sx(styles.sr)).children(caps.map((key) => key.spoken).join(" ")),
 			...caps.map((key, index) =>

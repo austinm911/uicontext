@@ -418,6 +418,7 @@ const styles = stylex.create({
 	},
 	corner: {
 		position: "sticky",
+		// eslint-disable-next-line no-restricted-syntax -- the time axis runs left to right, as on a chart
 		left: 0,
 		zIndex: 4,
 		flexShrink: 0,
@@ -459,6 +460,7 @@ const styles = stylex.create({
 	rowFocus: { backgroundColor: color.hover },
 	title: {
 		position: "sticky",
+		// eslint-disable-next-line no-restricted-syntax -- the time axis runs left to right, as on a chart
 		left: 0,
 		zIndex: 2,
 		flexShrink: 0,
@@ -539,7 +541,9 @@ const styles = stylex.create({
 		touchAction: "none",
 		backgroundColor: { default: "transparent", ":hover": color.selected },
 	},
+	// eslint-disable-next-line no-restricted-syntax -- the time axis runs left to right, as on a chart
 	edgeStart: { left: 0 },
+	// eslint-disable-next-line no-restricted-syntax -- the time axis runs left to right, as on a chart
 	edgeEnd: { right: 0 },
 	undatedOpen: { cursor: "pointer", color: { default: color.faint, ":hover": color.fg } },
 	schedule: { textDecorationLine: "underline", textUnderlineOffset: 2 },
@@ -610,6 +614,7 @@ const styles = stylex.create({
 	milestoneLabel: {
 		position: "absolute",
 		bottom: 4,
+		// eslint-disable-next-line no-restricted-syntax -- the time axis runs left to right, as on a chart
 		left: 4,
 		display: "inline-flex",
 		alignItems: "center",
@@ -646,8 +651,10 @@ const styles = stylex.create({
 	live: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	// the rows and what's drawn over them (today, dependency lines) share this box
 	body: { position: "relative" },
+	// eslint-disable-next-line no-restricted-syntax -- the time axis runs left to right, as on a chart
 	lines: { position: "absolute", top: 0, left: 0, overflow: "visible", pointerEvents: "none" },
 	// what's drawn over the tracks (today, dependency lines) starts where the titles end
+	// eslint-disable-next-line no-restricted-syntax -- the time axis runs left to right, as on a chart
 	over: { position: "absolute", top: 0, bottom: 0, left: titlesWidth, right: 0, pointerEvents: "none" },
 	line: { fill: "none", stroke: color.faint, strokeWidth: 1.5 },
 	lineViolated: { stroke: color.danger },
@@ -923,8 +930,8 @@ export const Timeline = Html.component({
 							option?.glyph !== undefined && GlyphView(h, option.glyph, 14),
 							item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
 							item.href === undefined
-								? h.span.attrs(sx(styles.titleText)).children(item.title)
-								: h.a.attrs({ href: item.href, tabindex: "-1", ...sx(styles.titleText, styles.titleLink) }).children(item.title),
+								? h.span.attrs({ dir: "auto", ...sx(styles.titleText) }).children(item.title)
+								: h.a.attrs({ href: item.href, tabindex: "-1", dir: "auto", ...sx(styles.titleText, styles.titleLink) }).children(item.title),
 							item.busy !== undefined && BusyMark(h, item.busy),
 						),
 					h.div
@@ -1091,6 +1098,8 @@ export const Timeline = Html.component({
 						.viewport(h.div)
 						.attrs({
 							role: "grid",
+							// time runs left to right in every direction, as on a chart's axis; titles keep their own
+							dir: "ltr",
 							"aria-label": props.label,
 							"aria-rowcount": String(rows.length + 1),
 							"aria-readonly": props.readOnly === undefined ? undefined : "true",

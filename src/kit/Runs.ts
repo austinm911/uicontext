@@ -649,12 +649,12 @@ export const RunHistory = Html.component({
 						h.div.attrs(sx(styles.actions, styles.actionsStart)).children(
 							canStop(run) &&
 								Button(h, { size: "sm" })
-									.attrs({ "aria-label": `Stop ${name}` })
+									.attrs({ "aria-label": `Stop: ${name}` })
 									.on("click", RunHistoryMessage.ClickedStop({ id: run.id }))
 									.children("Stop"),
 							canReplay(run, "failed") &&
 								Button(h, { size: "sm" })
-									.attrs({ "aria-label": `Replay ${name}` })
+									.attrs({ "aria-label": `Replay: ${name}` })
 									.on("click", RunHistoryMessage.ClickedReplay({ id: run.id, from: "failed" }))
 									.children("Replay"),
 							canDelete(run) &&
@@ -1035,7 +1035,7 @@ export const RunDetail = Html.component({
 										Button(h, { size: "sm", tone: "primary" }).on("click", RunDetailMessage.ClickedFix({ step: s.id })).children(s.fix.label),
 									canReplayFromStep(run, steps, s.id) &&
 										Button(h, { size: "sm" })
-											.attrs({ "aria-label": `Replay from ${s.title}` })
+											.attrs({ "aria-label": `Replay from here: ${s.title}` })
 											.on("click", RunDetailMessage.PickedReplayFrom({ step: s.id }))
 											.children("Replay from here"),
 								),

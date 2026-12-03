@@ -56,7 +56,8 @@ const styles = stylex.create({
 			default: `color-mix(in srgb, ${buttonTone.tone} 14%, ${color.panel})`,
 			":hover:not(:disabled)": `color-mix(in srgb, ${buttonTone.tone} 22%, ${color.panel})`,
 		},
-		color: buttonTone.toneText,
+		// on its own tint the tone needs a step toward the ink to stay readable (4.5:1)
+		color: `color-mix(in srgb, ${buttonTone.toneText} 80%, ${color.fg})`,
 	},
 	outline: {
 		backgroundColor: { default: "transparent", ":hover:not(:disabled)": color.hover },
