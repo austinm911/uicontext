@@ -22,7 +22,7 @@ const styles = stylex.create({
 		overflow: "hidden", backgroundColor: color.panel },
 	row: { borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
 	link: { display: "flex", alignItems: "center", gap: space.md, minHeight: 44, paddingInline: space.md, paddingBlock: space.sm, minWidth: 0,
-		color: color.fg, textDecoration: "none", backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: color.fg, textDecoration: "none", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	main: { display: "grid", flexGrow: 1, minWidth: 0, lineHeight: 1.35 },

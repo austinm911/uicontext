@@ -17,7 +17,7 @@ const UsagePageProps = Schema.Struct({ workspaces: Schema.Array(Workspace) })
 const UsagePageMessage = UiSchema.TaggedEnum({ ClickedSort: { by: Schema.Literals(["cost", "tokens"]) } })
 
 const styles = stylex.create({
-	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto" },
+	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.xxl, inlineSize: "100%", maxInlineSize: 960, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 640px)": space.lg } },
 	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em" },
 	tiles: { display: "grid", gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", "@container (max-width: 560px)": "minmax(0, 1fr)" }, gap: space.md, margin: 0 },
@@ -41,7 +41,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 	},
 	first: { borderTopWidth: 0 },
-	name: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg, textDecoration: { default: "none", ":hover": "underline" } },
+	name: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	archived: { color: color.faint },
 	muted: { color: color.muted, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: { default: "block", "@container (max-width: 640px)": "none" } },
 	num: { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },

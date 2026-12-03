@@ -42,7 +42,7 @@ const styles = stylex.create({
 		borderRadius: radius.lg, overflow: "hidden", backgroundColor: color.panel },
 	row: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) 7rem 9rem 10rem", [narrow]: "minmax(0, 1fr) auto" }, alignItems: "center",
 		gap: space.lg, paddingBlock: space.lg, paddingInline: space.lg, textDecoration: "none", color: color.fg,
-		backgroundColor: { default: "transparent", ":hover": color.hover }, transitionProperty: "background-color", transitionDuration: motion.fast,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, transitionProperty: "background-color", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	item: { borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
 	name: { display: "grid", gap: space.xxs, minWidth: 0 },

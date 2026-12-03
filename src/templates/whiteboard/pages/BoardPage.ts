@@ -115,7 +115,7 @@ const styles = stylex.create({
 	body: { position: "relative", display: "grid", gridTemplateColumns: "200px minmax(0, 1fr)", minHeight: 0 },
 	bodyComments: { gridTemplateColumns: "200px minmax(0, 1fr) 300px" },
 	bodyPhone: { gridTemplateColumns: "minmax(0, 1fr)" },
-	sections: { display: "grid", alignContent: "start", gap: space.xxs, padding: space.sm, borderInlineEndWidth: 1, borderInlineEndStyle: "solid", borderInlineEndColor: color.line, overflowY: "auto" },
+	sections: { display: "grid", alignContent: "start", gap: space.xxs, padding: space.sm, borderInlineEndWidth: 1, borderInlineEndStyle: "solid", borderInlineEndColor: color.line, overflowY: "auto", overscrollBehavior: "contain" },
 	label: { margin: 0, paddingInline: space.sm, paddingBlock: space.xs, fontSize: font.xs, fontWeight: 600, color: color.faint },
 	section: {
 		display: "flex",
@@ -137,10 +137,10 @@ const styles = stylex.create({
 	stage: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0, minHeight: 0 },
 	stageStyled: { gridTemplateColumns: "minmax(0, 1fr) 232px" },
 	canvasCell: { position: "relative", minWidth: 0, minHeight: 0 },
-	styleDock: { minHeight: 0, overflowY: "auto", padding: space.md, borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.panel },
+	styleDock: { minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.md, borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.panel },
 	styleFlat: { width: "100%", padding: 0, boxShadow: "none", backgroundColor: "transparent" },
 	dock: { position: "absolute", insetInline: 0, bottom: space.lg, display: "flex", justifyContent: "center", paddingInline: space.lg, pointerEvents: "none", zIndex: 2 },
-	comments: { display: "flex", flexDirection: "column", minHeight: 0, overflowY: "auto", borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
+	comments: { display: "flex", flexDirection: "column", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
 	commentsSheet: { position: "absolute", insetInline: 0, bottom: 0, maxHeight: "60%", zIndex: 3, backgroundColor: color.panel, borderStartStartRadius: radius.xl, borderStartEndRadius: radius.xl, boxShadow: shadow.lg },
 	commentsHead: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingInline: space.md, paddingBlock: space.sm, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, fontSize: font.xs, fontWeight: 600 },
 	undo: {

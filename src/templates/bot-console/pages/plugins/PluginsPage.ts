@@ -39,7 +39,7 @@ const styles = stylex.create({
 	back: { display: { default: "none", "@container (max-width: 639px)": "grid" }, placeItems: "center", width: 40, height: 40, borderRadius: radius.md, color: color.muted },
 	title: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	body: { display: "flex", flexDirection: "column", gap: space.md, width: "100%", maxWidth: 640, marginInline: "auto", boxSizing: "border-box",
-		padding: space.xl, overflowY: "auto" },
+		padding: space.xl, overflowY: "auto", overscrollBehavior: "contain" },
 	lead: { margin: 0, marginBottom: space.sm, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 })
 

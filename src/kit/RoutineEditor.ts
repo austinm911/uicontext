@@ -137,13 +137,13 @@ const styles = stylex.create({
 	iconButton: {
 		display: "grid", placeItems: "center", flexShrink: 0,
 		width: { default: 28, "@media (pointer: coarse)": 40 }, height: { default: 28, "@media (pointer: coarse)": 40 },
-		padding: 0, borderWidth: 0, borderRadius: radius.sm, backgroundColor: { default: "transparent", ":hover": color.selected },
-		color: { default: color.faint, ":hover": color.fg }, cursor: "pointer",
+		padding: 0, borderWidth: 0, borderRadius: radius.sm, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
+		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	add: {
 		display: "flex", alignItems: "center", gap: space.sm, minHeight: 36, paddingInline: space.md, borderWidth: 0, borderRadius: radius.md,
-		backgroundColor: { default: "transparent", ":hover": color.hover }, color: { default: color.muted, ":hover": color.fg },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", textAlign: "start",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,

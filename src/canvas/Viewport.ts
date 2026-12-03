@@ -1149,12 +1149,12 @@ const styles = stylex.create({
 		textOverflow: "ellipsis",
 		fontSize: font.xs,
 		lineHeight: "16px",
-		color: { default: canvasColor.frameLabel, ":hover": color.fg },
+		color: { default: canvasColor.frameLabel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		pointerEvents: "auto",
 		cursor: "default",
 	},
-	labelSelected: { color: { default: canvasColor.selection, ":hover": canvasColor.selection } },
-	labelComponent: { color: { default: canvasColor.component, ":hover": canvasColor.component } },
+	labelSelected: { color: { default: canvasColor.selection, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": canvasColor.selection } } },
+	labelComponent: { color: { default: canvasColor.component, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": canvasColor.component } } },
 	pill: {
 		position: "absolute",
 		// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction

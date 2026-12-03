@@ -214,7 +214,7 @@ const styles = stylex.create({
 		textDecoration: "none",
 	},
 	attachmentLink: {
-		backgroundColor: { default: color.panel, ":hover": color.hover },
+		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	attachmentKind: { flexShrink: 0, color: color.muted, fontWeight: 600, letterSpacing: "0.02em" },
@@ -290,10 +290,10 @@ const styles = stylex.create({
 		opacity: {
 			default: 0,
 			":focus-within": 1,
-			[stylex.when.ancestor(":hover")]: 1,
+			[stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 },
 			"@media (hover: none)": 1,
 		},
-		pointerEvents: { default: "none", ":focus-within": "auto", [stylex.when.ancestor(":hover")]: "auto", "@media (hover: none)": "auto" },
+		pointerEvents: { default: "none", ":focus-within": "auto", [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": "auto" }, "@media (hover: none)": "auto" },
 		// the pointer sweeps across many messages: a quick fade, no travel
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
@@ -329,8 +329,8 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
-		color: { default: color.muted, ":hover": color.fg },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.xs,
 		fontWeight: 500,
@@ -356,7 +356,7 @@ const styles = stylex.create({
 			maskPosition: "center",
 		},
 	},
-	danger: { color: { default: color.muted, ":hover": color.danger, ":focus-visible": color.danger } },
+	danger: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.danger }, ":focus-visible": color.danger } },
 	pendingBody: { minHeight: 24 },
 	// editing one's own message in place: the bubble becomes a field with Cancel and Save
 	editor: {
@@ -408,7 +408,7 @@ const styles = stylex.create({
 		backgroundColor: "transparent",
 	},
 	toolsPinned: { opacity: 1, pointerEvents: "auto" },
-	pressed: { color: color.fg, backgroundColor: { default: color.selected, ":hover": color.selected } },
+	pressed: { color: color.fg, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	choiceMenu: { display: "inline-flex" },
 	menuPositioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none" },
 	menuPopup: {
@@ -416,6 +416,7 @@ const styles = stylex.create({
 		minWidth: 200,
 		maxHeight: "min(60dvh, 24rem)",
 		overflowY: "auto",
+		overscrollBehavior: "contain",
 		padding: space.xs,
 		borderRadius: radius.lg,
 		borderWidth: 1,
@@ -509,7 +510,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
 		borderRadius: radius.full,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
@@ -520,7 +521,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	reasonOn: { borderColor: color.fg, backgroundColor: { default: color.selected, ":hover": color.selected } },
+	reasonOn: { borderColor: color.fg, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	feedbackField: {
 		boxSizing: "border-box",
 		width: "100%",

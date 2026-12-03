@@ -22,6 +22,7 @@ import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetThread } from "../../queries/GetThread.ts"
 import { conversationHref, dmsHref, homeHref, TeamChatRoute } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
+import { safeArea } from "../../../../safeArea.stylex.ts"
 
 // `/c/:id` and `/c/:id/t/:thread`: one conversation. It opens at the "New" line when there's
 // something unread (and marks it read), loads older messages as the reader scrolls up, and keeps
@@ -231,11 +232,11 @@ const styles = stylex.create({
 	hiddenNarrow: { display: { default: "grid", "@container (max-width: 640px)": "none" } },
 	header: { display: "block", flexShrink: 0 },
 	headerHiddenNarrow: { display: { default: "block", "@container (max-width: 640px)": "none" } },
-	composer: { paddingTop: space.xs, paddingBottom: { default: space.lg, "@container (max-width: 640px)": `max(${space.md}, env(safe-area-inset-bottom))` }, paddingInline: { default: space.lg, "@container (max-width: 640px)": space.sm } },
+	composer: { paddingTop: space.xs, paddingBottom: { default: space.lg, "@container (max-width: 640px)": `max(${space.md}, ${safeArea.bottom})` }, paddingInline: { default: space.lg, "@container (max-width: 640px)": space.sm } },
 	readOnly: { margin: 0, paddingBlock: space.lg, paddingInline: space.xl, textAlign: "center", fontSize: font.sm, color: color.muted, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
 	error: { margin: 0, paddingInline: space.lg, paddingBlockEnd: space.xs, color: color.danger, fontSize: font.sm },
 	loading: { padding: space.xl },
-	panel: { overflowY: "auto", minHeight: 0, flexGrow: 1, padding: space.xl },
+	panel: { overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, flexGrow: 1, padding: space.xl },
 	panelEmpty: { margin: 0, color: color.muted, fontSize: font.sm },
 	files: { display: "grid", gap: space.lg },
 	fileGroup: { display: "grid", gap: space.sm },

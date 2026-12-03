@@ -63,7 +63,7 @@ const styles = stylex.create({
 		// both; read-only and disabled fields drop to a quiet hairline
 		borderColor: {
 			default: color.controlLine,
-			':hover:not(:focus-visible, :disabled, [readonly], [aria-invalid="true"])': controlHover,
+			':hover:not(:focus-visible, :disabled, [readonly], [aria-invalid="true"])': { default: null, "@media (hover: hover) and (pointer: fine)": controlHover },
 			":focus-visible": color.fg,
 			":is(:disabled, [readonly]):not(:focus-visible)": color.lineStrong,
 			':is([aria-invalid="true"])': color.danger,

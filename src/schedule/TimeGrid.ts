@@ -512,6 +512,8 @@ const TrackGestures = Mount.makeStream("TimeGrid.TrackGestures", {}, (node: HTML
 				node.addEventListener("pointermove", move)
 				node.addEventListener("pointerup", up)
 				node.addEventListener("pointercancel", cancel)
+				// touch-action can't change once a finger is down, and the hold decides mid-gesture
+				// eslint-disable-next-line no-restricted-syntax
 				node.addEventListener("touchmove", touchmove, { passive: false })
 				node.addEventListener("click", click, { capture: true })
 				node.addEventListener("contextmenu", contextmenu)
@@ -675,7 +677,7 @@ const styles = stylex.create({
 	barCutEnd: { borderStartEndRadius: 0, borderEndEndRadius: 0, marginInlineEnd: 0 },
 	more: {
 		position: "relative", zIndex: 1, blockSize: 20, marginInline: 2, paddingInline: space.sm, borderWidth: 0, borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", ":hover": color.hover }, color: color.muted, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500, textAlign: "start", cursor: "pointer",
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500, textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	moreToggle: {

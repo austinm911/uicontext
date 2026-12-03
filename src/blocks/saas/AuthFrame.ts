@@ -140,7 +140,7 @@ export const authStyles = stylex.create({
 		fontSize: "inherit",
 		fontWeight: 500,
 		textDecoration: "underline",
-		textDecorationColor: { default: color.lineStrong, ":hover": color.fg },
+		textDecorationColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		textUnderlineOffset: 3,
 		cursor: "pointer",
 		borderRadius: 2,

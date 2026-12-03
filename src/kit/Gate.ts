@@ -196,7 +196,7 @@ const styles = stylex.create({
 	link: { textDecoration: "none" },
 	textLink: {
 		color: color.accent,
-		textDecoration: { default: "none", ":hover": "underline" },
+		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		borderRadius: radius.sm,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
@@ -209,7 +209,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: "inherit",
 		cursor: "pointer",
-		textDecoration: { default: "none", ":hover": "underline" },
+		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		borderRadius: radius.sm,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,

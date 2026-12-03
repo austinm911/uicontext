@@ -50,20 +50,20 @@ const styles = stylex.create({
 
 const variants = stylex.create({
   default: {
-    backgroundColor: { default: color.primary, ":hover:not(:disabled)": color.primaryHover },
+    backgroundColor: { default: color.primary, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.primaryHover } },
     color: color.onPrimary,
   },
   outline: {
-    backgroundColor: { default: color.surface, ":hover:not(:disabled)": color.surfaceHover },
+    backgroundColor: { default: color.surface, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.surfaceHover } },
     borderColor: color.border,
     color: color.foreground,
   },
   ghost: {
-    backgroundColor: { default: "transparent", ":hover:not(:disabled)": color.surfaceHover },
+    backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.surfaceHover } },
     color: color.foreground,
   },
   destructive: {
-    backgroundColor: { default: color.dangerSurface, ":hover:not(:disabled)": color.dangerHover },
+    backgroundColor: { default: color.dangerSurface, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.dangerHover } },
     color: color.danger,
   },
 })

@@ -87,9 +87,9 @@ const HomeAgent = Agent.contract({
 const styles = stylex.create({
 	root: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", minHeight: 52, paddingInline: space.sm, flexShrink: 0 },
-	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto" },
+	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	center: { display: "flex", flexDirection: "column", gap: space.xxl, boxSizing: "border-box", width: "100%", maxWidth: 760, marginInline: "auto",
-		paddingInline: { default: space.xxl, "@container (max-width: 640px)": space.lg }, paddingTop: { default: "12vh", "@container (max-width: 640px)": space.xl }, paddingBottom: space.xxl },
+		paddingInline: { default: space.xxl, "@container (max-width: 640px)": space.lg }, paddingTop: { default: "12svh", "@container (max-width: 640px)": space.xl }, paddingBottom: space.xxl },
 	mark: { display: "grid", width: 36, height: 36, color: color.agent },
 	heading: { display: "flex", flexDirection: "column", gap: space.md },
 	greeting: { margin: 0, color: color.muted, fontSize: font.base },

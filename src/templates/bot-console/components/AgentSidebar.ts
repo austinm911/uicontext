@@ -27,7 +27,7 @@ const styles = stylex.create({
 		backgroundColor: { default: color.selected, ":focus-visible": color.panel } },
 	icon: {
 		display: "grid", placeItems: "center", flexShrink: 0, width: { default: 32, "@media (pointer: coarse)": 40 }, height: { default: 32, "@media (pointer: coarse)": 40 },
-		borderRadius: radius.md, color: { default: color.muted, ":hover": color.fg }, backgroundColor: { default: "transparent", ":hover": color.hover },
+		borderRadius: radius.md, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		transform: { default: "none", ":active": "scale(0.94)" },
@@ -38,7 +38,7 @@ const styles = stylex.create({
 	empty: { margin: 0, paddingBlock: 32, paddingInline: space.xl, color: color.muted, fontSize: font.sm, textAlign: "center", lineHeight: 1.5, overflowWrap: "anywhere" },
 	foot: { display: { default: "flex", [phone]: "none" }, flexDirection: "column", gap: 1, padding: space.sm, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
 	footLink: { display: "flex", alignItems: "center", gap: space.md, minHeight: 36, paddingInline: space.md, borderRadius: radius.md,
-		color: { default: color.fg, ":hover": color.fg }, backgroundColor: { default: "transparent", ":hover": color.hover }, fontSize: font.sm, textDecoration: "none",
+		color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, fontSize: font.sm, textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	footCurrent: { backgroundColor: color.selected },
 	footIcon: { display: "grid", placeItems: "center", width: 24, color: color.muted },

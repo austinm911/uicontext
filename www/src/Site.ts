@@ -84,6 +84,8 @@ const ToggleAppearance = Command.make("uicontext/ToggleAppearance", {}, () =>
 		const root = document.documentElement
 		const value: Appearance = root.dataset["appearance"] === "dark" ? "light" : "dark"
 		root.dataset["appearance"] = value
+		// the phone's status bar follows the page (index.html sets it on load)
+		for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) meta.content = value === "dark" ? "#0a0a0a" : "#ffffff"
 		try { localStorage.setItem(appearanceKey, value) } catch { /* Appearance still applies to this tab. */ }
 	}),
 )

@@ -81,8 +81,8 @@ const styles = stylex.create({
 	download: {
 		display: "grid", placeItems: "center", flexShrink: 0,
 		width: { default: 32, "@media (pointer: coarse)": 40 }, height: { default: 32, "@media (pointer: coarse)": 40 },
-		borderRadius: radius.md, color: { default: color.muted, ":hover": color.fg },
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		borderRadius: radius.md, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		transform: { default: "none", ":active": "scale(0.94)" },

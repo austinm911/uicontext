@@ -204,8 +204,8 @@ const iconButton = {
 const styles = stylex.create({
 	mic: {
 		...iconButton,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
-		color: { default: color.muted, ":hover": color.fg },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		// a press-and-hold on a phone shouldn't select text or open the callout
 		userSelect: "none",
 		WebkitTouchCallout: "none",
@@ -230,7 +230,7 @@ const styles = stylex.create({
 		animationTimingFunction: motion.easeOut,
 		outline: "none",
 	},
-	cancel: { ...iconButton, backgroundColor: { default: color.selected, ":hover": color.hover }, color: color.fg },
+	cancel: { ...iconButton, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.fg },
 	send: { ...iconButton, backgroundColor: color.accent, color: color.accentFg, ":disabled": { opacity: 0.5, cursor: "not-allowed" } },
 	meter: { display: "flex", alignItems: "center", gap: 2, flexShrink: 0, height: 28 },
 	bar: {

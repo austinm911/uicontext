@@ -77,7 +77,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		color: color.fg,
 		fontFamily: "inherit",
-		fontSize: font.xs,
+		fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	actions: { display: "flex", flexWrap: "wrap", gap: space.xs },

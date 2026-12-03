@@ -268,7 +268,7 @@ const styles = stylex.create({
 		color: "inherit",
 		cursor: "pointer",
 		// shown on the open tab, on a hovered one, and always for a finger
-		opacity: { default: 0, "@media (pointer: coarse)": 1, [stylex.when.ancestor(":hover")]: 1, ":focus-visible": 1 },
+		opacity: { default: 0, "@media (pointer: coarse)": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, ":focus-visible": 1 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: "none", ":active": "scale(0.97)" },
 		transitionProperty: "opacity, background-color, transform",
@@ -284,10 +284,10 @@ const styles = stylex.create({
 		height: 8,
 		borderRadius: radius.full,
 		backgroundColor: color.fg,
-		opacity: { default: 1, [stylex.when.ancestor(":hover")]: 0 },
+		opacity: { default: 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 0 } },
 	},
 	icon: { width: 12, height: 12, fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" },
-	iconHidden: { opacity: { default: 0, [stylex.when.ancestor(":hover")]: 1 } },
+	iconHidden: { opacity: { default: 0, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } } },
 	end: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0, paddingInline: space.xs },
 	add: {
 		display: "grid",

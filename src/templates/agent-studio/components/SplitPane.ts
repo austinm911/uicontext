@@ -69,7 +69,7 @@ const styles = stylex.create({
 		position: "relative", display: { default: "block", [stacked]: "none" }, width: 1, backgroundColor: color.line, cursor: "col-resize", touchAction: "none",
 		outline: "none",
 		"::after": { content: '""', position: "absolute", insetBlock: 0, insetInline: -5, zIndex: 1 },
-		backgroundImage: { default: "none", ":hover": `linear-gradient(${color.lineStrong}, ${color.lineStrong})`, ":focus-visible": `linear-gradient(${color.focusRing}, ${color.focusRing})` },
+		backgroundImage: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `linear-gradient(${color.lineStrong}, ${color.lineStrong})` }, ":focus-visible": `linear-gradient(${color.focusRing}, ${color.focusRing})` },
 		boxShadow: { default: "none", ":focus-visible": `0 0 0 2px ${color.focusRing}` },
 	},
 	end: { backgroundColor: color.app },

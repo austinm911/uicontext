@@ -20,7 +20,7 @@ const SearchPageMessage = UiSchema.TaggedEnum({
 })
 
 const styles = stylex.create({
-	page: { display: "flex", flexDirection: "column", gap: space.md, flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", padding: space.lg, backgroundColor: color.panel },
+	page: { display: "flex", flexDirection: "column", gap: space.md, flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg, backgroundColor: color.panel },
 	head: { margin: 0, fontSize: font.lg, fontWeight: 650, letterSpacing: "-0.01em" },
 })
 

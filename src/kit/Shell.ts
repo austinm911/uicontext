@@ -23,7 +23,7 @@ import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 //   a <pre> with line numbers from CSS counters.
 
 const mono = stylex.create({
-	block: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.sm, lineHeight: 1.55, tabSize: 4 },
+	block: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.55, tabSize: 4 },
 })
 
 // ---------------------------------------------------------------------------
@@ -117,7 +117,6 @@ const applySgr = (style: AnsiStyle, codes: ReadonlyArray<number>): AnsiStyle => 
 }
 
 // SGR, any other CSI sequence, OSC (ended by BEL or ST), or a lone two-character escape
-// eslint-disable-next-line no-control-regex
 const escapes = /\x1b\[([0-9;?]*)([@-~])|\x1b\][\s\S]*?(?:\x07|\x1b\\)|\x1b[@-Z\\-_]|\x1b\[[0-9;?]*$|\x1b\][^\x07]*$/g
 
 /** Keeps what follows the last carriage return on each line, as a terminal would show it. */
@@ -210,6 +209,7 @@ const termStyles = stylex.create({
 		display: "flex",
 		flexDirection: "column-reverse",
 		overflowY: "auto",
+		overscrollBehavior: "contain",
 		minHeight: 0,
 		maxHeight: "100%",
 		paddingBlock: space.md,
@@ -245,7 +245,7 @@ const termStyles = stylex.create({
 		display: "flex",
 		justifyContent: "flex-end",
 		marginBlock: -2,
-		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: 1, "@media (hover: none)": 1 },
+		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, "@media (hover: none)": 1 },
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
@@ -255,7 +255,7 @@ const termStyles = stylex.create({
 		cursor: "pointer",
 		width: "fit-content",
 		borderRadius: radius.sm,
-		color: { default: color.faint, ":hover": color.fg },
+		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	earlierText: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: color.muted },
@@ -528,7 +528,7 @@ const treeStyles = stylex.create({
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
@@ -799,6 +799,7 @@ const editorStyles = stylex.create({
 		margin: 0,
 		paddingBlock: space.md,
 		overflow: "auto",
+		overscrollBehavior: "contain",
 		counterReset: "line",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
@@ -960,7 +961,7 @@ const switchStyles = stylex.create({
 		borderWidth: 0,
 		borderRadius: radius.sm,
 		backgroundColor: "transparent",
-		color: { default: color.muted, ":hover": color.fg },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		font: "inherit",
 		fontSize: font.sm,
 		fontWeight: 500,

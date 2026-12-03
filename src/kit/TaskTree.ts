@@ -75,14 +75,14 @@ const styles = stylex.create({
 	// the star sits in the row's end padding, before the age; off stars wait for hover or focus
 	star: {
 		display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, padding: 0, marginInlineEnd: space.xs,
-		borderWidth: 0, borderRadius: radius.sm, backgroundColor: { default: "transparent", ":hover": color.hover },
-		color: { default: color.faint, ":hover": color.fg }, cursor: "pointer",
-		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover")]: 1, "@media (hover: none)": 0 },
+		borderWidth: 0, borderRadius: radius.sm, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, cursor: "pointer",
+		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, "@media (hover: none)": 0 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "opacity", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
 	ageEnd: { paddingInlineEnd: space.sm },
-	starOn: { opacity: 1, color: { default: color.caution, ":hover": color.caution } },
+	starOn: { opacity: 1, color: { default: color.caution, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.caution } } },
 	tasks: { display: "flex", flexDirection: "column", gap: 1, margin: 0, paddingInlineStart: 0, listStyle: "none" },
 	task: { position: "relative" },
 	// the connector: a hairline down from the assistant's face that turns toward each task

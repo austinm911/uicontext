@@ -27,6 +27,16 @@ body,
 	margin: 0;
 }
 
+/* On a phone: no gray flash over what a finger taps (each control shows its own press), no text
+   inflation in landscape, and no pull-to-refresh or bounce of the whole page behind the app's own
+   scrolling panes. */
+html {
+	-webkit-tap-highlight-color: transparent;
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	overscroll-behavior: none;
+}
+
 /* The tokens' type: Inter when the app loads it (for example `@fontsource-variable/inter`), the
    system's sans otherwise. System colors keep the first paint in the right scheme. */
 body {
@@ -58,6 +68,43 @@ body {
 	select,
 	textarea {
 		font: inherit;
+	}
+	/* a phone zooms into a field whose text is under 16px, and stays zoomed */
+	@media (pointer: coarse) {
+		input,
+		select,
+		textarea {
+			font-size: max(16px, 1em);
+		}
+	}
+	/* a tap is a click at once, with no wait to see whether it's a double tap */
+	a,
+	button,
+	input,
+	select,
+	textarea,
+	label,
+	summary,
+	[role="button"],
+	[role="tab"],
+	[role^="menuitem"],
+	[role="option"],
+	[role="switch"],
+	[role="checkbox"],
+	[role="radio"] {
+		touch-action: manipulation;
+	}
+	/* holding a finger on a control doesn't select its label or open a callout */
+	button,
+	summary,
+	[role="button"],
+	[role="tab"],
+	[role^="menuitem"],
+	[role="option"],
+	[role="switch"] {
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
 	}
 	h1,
 	h2,

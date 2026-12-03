@@ -25,6 +25,7 @@ import { collectionHref, href, StoreRoute } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
 import { timeZone } from "../../../shared/clock.ts"
+import { safeArea } from "../../../../safeArea.stylex.ts"
 
 // `/products/:handle`: one product. The gallery swipes on a phone and zooms under a mouse; any
 // picture opens full screen. Color and size show what's sold out; the chosen variant goes into the
@@ -102,14 +103,14 @@ const wide = "@container (min-width: 700px)"
 const styles = stylex.create({
 	page: { containerType: "inline-size", inlineSize: "100%", maxInlineSize: 1360, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.lg, "@container (min-width: 600px)": 40 }, display: "grid", gap: 72 },
 	crumbs: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, paddingBlock: space.xl, fontSize: font.sm, color: color.muted, listStyle: "none", margin: 0, paddingInline: 0 },
-	crumbLink: { color: { default: color.muted, ":hover": color.fg }, textDecoration: "none", borderRadius: radius.sm, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	crumbLink: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", borderRadius: radius.sm, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	crumbCurrent: { color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxInlineSize: "40ch" },
 	top: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "minmax(0, 1.2fr) minmax(0, 1fr)" }, gap: { default: space.xxl, [wide]: 56 }, alignItems: "start" },
 	gallery: { display: { default: "none", [wide]: "grid" }, gridTemplateColumns: "72px minmax(0, 1fr)", gap: space.lg, alignItems: "start", position: "sticky", insetBlockStart: 84 },
 	thumbs: { display: "grid", gap: space.md, alignContent: "start" },
 	thumb: {
 		display: "block", aspectRatio: "4 / 5", padding: 0, borderWidth: 0, borderRadius: radius.md, overflow: "hidden", cursor: "pointer", backgroundColor: color.raised,
-		opacity: { default: 0.7, ":hover": 1 }, transitionProperty: "opacity, box-shadow", transitionDuration: motion.fast,
+		opacity: { default: 0.7, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": 1 } }, transitionProperty: "opacity, box-shadow", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},
 	thumbOn: { opacity: 1, boxShadow: `0 0 0 2px ${color.fg}` },
@@ -126,7 +127,7 @@ const styles = stylex.create({
 	zoomHint: {
 		position: "absolute", insetBlockEnd: space.lg, insetInlineEnd: space.lg, display: "inline-flex", alignItems: "center", gap: space.xs, paddingInline: space.md, blockSize: 28,
 		borderRadius: radius.full, backgroundColor: color.overlay, color: color.fg, fontSize: font.xs, fontWeight: 500, boxShadow: shadow.sm, pointerEvents: "none",
-		opacity: { default: 1, [stylex.when.ancestor(":hover", galleryMarker)]: 0 }, transitionProperty: "opacity", transitionDuration: motion.base,
+		opacity: { default: 1, [stylex.when.ancestor(":hover", galleryMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": 0 } }, transitionProperty: "opacity", transitionDuration: motion.base,
 	},
 	swipe: { display: { default: "block", [wide]: "none" } },
 	slide: { display: "block", inlineSize: "100%", aspectRatio: "4 / 5", padding: 0, borderWidth: 0, borderRadius: radius.lg, overflow: "hidden", backgroundColor: color.raised, cursor: "zoom-in" },
@@ -162,11 +163,11 @@ const styles = stylex.create({
 	bars: { display: "grid", gap: space.xs },
 	bar: {
 		display: "grid", gridTemplateColumns: "3.5rem minmax(0, 1fr) 2.5rem", alignItems: "center", gap: space.md, inlineSize: "100%", minBlockSize: 28, paddingInline: space.xs,
-		borderWidth: 0, borderRadius: radius.sm, backgroundColor: { default: "transparent", ":hover:not(:disabled)": color.hover }, color: color.muted, fontFamily: "inherit", fontSize: font.sm,
+		borderWidth: 0, borderRadius: radius.sm, backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.sm,
 		cursor: { default: "pointer", ":disabled": "default" }, textAlign: "start", fontVariantNumeric: "tabular-nums",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	barOn: { backgroundColor: { default: color.selected, ":hover:not(:disabled)": color.selected }, color: color.fg, fontWeight: 600 },
+	barOn: { backgroundColor: { default: color.selected, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } }, color: color.fg, fontWeight: 600 },
 	track: { display: "block", inlineSize: "100%", blockSize: 8, borderRadius: radius.full, backgroundColor: color.selected, overflow: "hidden" },
 	fill: { fill: color.fg },
 	count: { textAlign: "end" },
@@ -181,7 +182,7 @@ const styles = stylex.create({
 	bar2: {
 		position: "sticky", insetBlockEnd: 0, zIndex: 15, display: { default: "flex", [wide]: "none" }, alignItems: "center", gap: space.md,
 		marginInline: { default: `calc(-1 * ${space.lg})`, "@container (min-width: 600px)": -40 }, paddingInline: space.lg, paddingBlock: space.md,
-		paddingBlockEnd: `max(${space.md}, env(safe-area-inset-bottom))`, backgroundColor: color.overlay, boxShadow: shadow.lg,
+		paddingBlockEnd: `max(${space.md}, ${safeArea.bottom})`, backgroundColor: color.overlay, boxShadow: shadow.lg,
 		transitionProperty: "transform, opacity", transitionDuration: motion.slow, transitionTimingFunction: motion.easeOut,
 	},
 	bar2Hidden: { transform: "translateY(110%)", opacity: 0, pointerEvents: "none", visibility: "hidden" },
@@ -190,7 +191,7 @@ const styles = stylex.create({
 	bar2Meta: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	bar2Add: { flexShrink: 0, blockSize: 44 },
 	lightbox: { display: "grid", gap: space.lg, justifyItems: "center" },
-	lightboxImage: { inlineSize: "min(100%, 70vh * 0.8)", aspectRatio: "4 / 5", borderRadius: radius.lg, overflow: "hidden", backgroundColor: color.raised },
+	lightboxImage: { inlineSize: "min(100%, 70dvh * 0.8)", aspectRatio: "4 / 5", borderRadius: radius.lg, overflow: "hidden", backgroundColor: color.raised },
 	lightboxBar: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, inlineSize: "100%" },
 	lightboxEnd: { display: "flex", gap: space.md },
 	lightboxCount: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },

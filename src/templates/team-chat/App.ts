@@ -146,7 +146,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: radius.md,
-		backgroundColor: { default: color.panel, ":hover": color.hover },
+		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontSize: font.sm,
 		textDecoration: "none",
@@ -163,7 +163,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
 	meDot: { insetInlineEnd: -1, insetBlockEnd: -1, inlineSize: 11, blockSize: 11 },
 	statusPopover: { padding: space.lg, insetInlineStart: "anchor(right)", insetBlockEnd: "anchor(bottom)", insetBlockStart: "auto", marginInlineStart: space.sm },
-	page: { display: "flex", flexDirection: "column", flexGrow: 1, minBlockSize: 0, overflowY: "auto", padding: space.lg, backgroundColor: color.panel },
+	page: { display: "flex", flexDirection: "column", flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg, backgroundColor: color.panel },
 	pageTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.lg, fontWeight: 650, letterSpacing: "-0.01em" },
 	stage: { flexGrow: 1, minBlockSize: 0 },
 })

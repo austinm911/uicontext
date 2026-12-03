@@ -32,7 +32,7 @@ const styles = stylex.create({
 		borderRadius: radius.full,
 		backgroundColor: {
 			default: "transparent",
-			"@media (hover: hover)": { default: "transparent", ":hover": color.hover },
+			"@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover },
 			":is([aria-pressed=true])": `color-mix(in srgb, ${color.info} 10%, transparent)`,
 		},
 		color: { default: color.muted, ":is([aria-pressed=true])": color.info, ":disabled": color.faint },
@@ -57,7 +57,7 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.md,
-		backgroundColor: { default: "transparent", ":hover": color.hover, ":is([aria-expanded=true])": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":is([aria-expanded=true])": color.hover },
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.sm,

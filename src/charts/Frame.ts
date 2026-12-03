@@ -282,7 +282,7 @@ export const frameStyles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
-	tableWrap: { overflow: "auto", maxBlockSize: 360, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.md },
+	tableWrap: { overflow: "auto", overscrollBehavior: "contain", maxBlockSize: 360, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.md },
 	table: { inlineSize: "100%", borderCollapse: "collapse", fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	caption: { textAlign: "start", paddingBlock: space.sm, paddingInline: space.md, color: color.muted, fontSize: font.xs },
 	th: {

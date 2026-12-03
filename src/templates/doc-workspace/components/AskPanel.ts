@@ -173,7 +173,7 @@ const styles = stylex.create({
 	composer: { display: "grid", gap: space.sm, padding: space.md, borderRadius: radius.lg, backgroundColor: color.panel,
 		boxShadow: { default: `inset 0 0 0 1px ${color.lineStrong}, ${shadow.sm}`, ":focus-within": `inset 0 0 0 1px ${color.focusRing}, ${shadow.sm}` } },
 	input: { width: "100%", boxSizing: "border-box", minHeight: 44, maxHeight: 180, resize: "none", padding: space.xs, borderWidth: 0,
-		backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.base, lineHeight: 1.5, outline: "none", fieldSizing: "content" },
+		backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.5, outline: "none", fieldSizing: "content" },
 	composerRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minWidth: 0 },
 	send: { width: 30, height: 30, borderWidth: 0, borderRadius: radius.full, display: "grid", placeItems: "center", flexShrink: 0,
 		backgroundColor: { default: color.accent, ":disabled": color.selected }, color: { default: color.accentFg, ":disabled": color.faint },

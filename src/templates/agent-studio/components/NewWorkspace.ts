@@ -105,7 +105,7 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		inlineSize: "100%",
 		minBlockSize: 112,
-		maxBlockSize: "40vh",
+		maxBlockSize: "40dvh",
 		paddingInline: space.lg,
 		paddingBlock: space.md,
 		borderWidth: 0,

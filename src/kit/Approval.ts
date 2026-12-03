@@ -134,6 +134,7 @@ const styles = stylex.create({
 		whiteSpace: "pre-wrap",
 		maxHeight: 200,
 		overflow: "auto",
+		overscrollBehavior: "contain",
 	},
 	long: { whiteSpace: "pre-wrap" },
 	footer: {

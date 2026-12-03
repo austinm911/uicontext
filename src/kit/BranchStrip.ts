@@ -88,7 +88,7 @@ const styles = stylex.create({
 	conflicts: { color: color.warning, backgroundColor: `color-mix(in srgb, ${color.warning} 12%, transparent)` },
 	chipButton: { marginInlineStart: space.xs },
 	checks: { gap: space.xs },
-	popover: { inlineSize: "min(26rem, calc(100vw - 24px))", maxWidth: "min(26rem, calc(100vw - 24px))", maxHeight: "min(70vh, 560px)", padding: space.lg },
+	popover: { inlineSize: "min(26rem, calc(100vw - 24px))", maxWidth: "min(26rem, calc(100vw - 24px))", maxHeight: "min(70dvh, 560px)", padding: space.lg },
 })
 
 const Branch = <M>(h: Html.H<M>, d: string) =>

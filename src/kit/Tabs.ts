@@ -66,7 +66,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		fontWeight: 500,
 		whiteSpace: "nowrap",
-		color: { default: color.muted, ":hover": color.fg },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: "transparent",
 		cursor: { default: "pointer", ':is([aria-disabled="true"])': "not-allowed" },
 		opacity: { default: 1, ':is([aria-disabled="true"])': 0.5 },

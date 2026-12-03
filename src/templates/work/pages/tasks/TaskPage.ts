@@ -182,7 +182,7 @@ const styles = stylex.create({
 	drivingText: { flexGrow: 1, minWidth: 0 },
 	full: { flexGrow: 1, width: "auto", borderInlineStartWidth: 0 },
 	sheetBody: { display: "flex", flexDirection: "column", height: "72dvh", minHeight: 0 },
-	sheetRail: { overflowY: "auto", paddingBottom: space.xl },
+	sheetRail: { overflowY: "auto", overscrollBehavior: "contain", paddingBottom: space.xl },
 	loading: { padding: space.xl },
 })
 

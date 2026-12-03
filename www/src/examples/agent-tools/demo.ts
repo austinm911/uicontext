@@ -45,6 +45,7 @@ const styles = stylex.create({
 		margin: 0,
 		maxBlockSize: "16rem",
 		overflow: "auto",
+		overscrollBehavior: "contain",
 		padding: space.md,
 		borderRadius: radius.md,
 		backgroundColor: color.raised,

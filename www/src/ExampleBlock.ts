@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { sx } from "../../src/Sx.ts"
 import { examplesOf, previewOf, tabName } from "./examples/index.ts"
 import { fileSource } from "./ExampleSource.ts"
+import { insetFreeClass } from "./PreviewAttrs.ts"
 import { TrackIndicator } from "./Motion.ts"
 import { Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, themeLabels } from "./Themes.ts"
 
@@ -87,7 +88,8 @@ export const ExampleBlock = Html.component({
 			h.div.attrs({ id: panelId("preview"), role: "tabpanel", "aria-labelledby": tabId("preview"), class: "example-panel", hidden: tab === "preview" ? undefined : "" }).children(
 				h.div.attrs({
 					...themed,
-					class: `example-stage ${themed.class ?? ""}`,
+					// an app frame drawn in the page, away from the screen's edges, leaves no room for a notch
+					class: slug === "app-shell" ? insetFreeClass(`example-stage ${themed.class ?? ""}`) : `example-stage ${themed.class ?? ""}`,
 					"data-copy-skip": "",
 					"data-example": slug,
 					"data-stage": example.stage ?? "center",

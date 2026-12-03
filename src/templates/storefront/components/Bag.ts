@@ -37,7 +37,7 @@ const styles = stylex.create({
 	controls: { gridColumn: "2", display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	remove: {
 		borderWidth: 0, backgroundColor: "transparent", padding: 0, minBlockSize: { default: 28, "@media (pointer: coarse)": 40 }, paddingInline: space.xs,
-		color: { default: color.muted, ":hover": color.fg }, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
 		textDecorationLine: "underline", textUnderlineOffset: 3, textDecorationColor: color.lineStrong,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm,
 		transitionProperty: "color", transitionDuration: motion.fast,

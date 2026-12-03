@@ -42,7 +42,7 @@ const styles = stylex.create({
 		color: color.muted, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "transform", transitionDuration: motion.fast, transform: { default: "none", ":active": "scale(0.94)" },
 	},
-	body: { flexGrow: 1, minHeight: 0, overflowY: "auto", paddingInline: space.xl },
+	body: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", paddingInline: space.xl },
 })
 
 export const NewAgentPageNoDeps = Html.component({

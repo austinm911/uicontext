@@ -53,7 +53,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontWeight: 500,
 		textDecoration: "underline",
-		textDecorationColor: { default: color.lineStrong, ":hover": color.fg },
+		textDecorationColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		textDecorationThickness: 1,
 		textUnderlineOffset: 3,
 		transitionProperty: "text-decoration-color",

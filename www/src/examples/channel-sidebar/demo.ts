@@ -12,6 +12,7 @@ const styles = stylex.create({
 		inlineSize: "min(100%, 17rem)",
 		blockSize: 520,
 		overflowY: "auto",
+		overscrollBehavior: "contain",
 		padding: space.sm,
 		borderWidth: 1,
 		borderStyle: "solid",

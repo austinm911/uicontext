@@ -85,7 +85,7 @@ const FindTimeAgent = Agent.contract({
 
 const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
-	body: { display: "grid", gap: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, paddingBlock: space.xl, overflowY: "auto", minBlockSize: 0, flexGrow: 1, alignContent: "start" },
+	body: { display: "grid", gap: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, paddingBlock: space.xl, overflowY: "auto", overscrollBehavior: "contain", minBlockSize: 0, flexGrow: 1, alignContent: "start" },
 	controls: { display: "flex", flexWrap: "wrap", gap: space.lg, alignItems: "end" },
 	group: { display: "grid", gap: space.xs, minWidth: 0 },
 	groupLabel: { fontSize: font.xs, fontWeight: 600, color: color.muted },

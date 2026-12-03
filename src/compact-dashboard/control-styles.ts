@@ -31,22 +31,22 @@ export const controlStyles = stylex.create({
 	primary: {
 		backgroundColor: {
 			default: color.primary,
-			":hover": `color-mix(in oklab, ${color.primary} 80%, transparent)`,
+			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in oklab, ${color.primary} 80%, transparent)` },
 		},
 		color: color.onPrimary,
 	},
 	outline: {
 		borderColor: { default: color.outlineBorder, ":focus-visible": color.focus },
-		backgroundColor: { default: color.outlineBackground, ":hover": color.muted },
+		backgroundColor: { default: color.outlineBackground, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.muted } },
 	},
 	ghost: {
-		backgroundColor: { default: "transparent", ":hover": color.muted },
-		color: { default: null, ":hover": color.foreground },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.muted } },
+		color: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.foreground } },
 	},
 	danger: {
 		backgroundColor: {
 			default: `color-mix(in oklab, ${color.danger} 10%, transparent)`,
-			":hover": `color-mix(in oklab, ${color.danger} 20%, transparent)`,
+			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in oklab, ${color.danger} 20%, transparent)` },
 		},
 		color: color.danger,
 	},

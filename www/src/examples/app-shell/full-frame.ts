@@ -14,9 +14,9 @@ const styles = stylex.create({
 	list: { display: "grid", gap: space.xxs, margin: 0, paddingInline: space.md, listStyle: "none" },
 	row: {
 		display: "flex", alignItems: "center", gap: space.md, inlineSize: "100%", minBlockSize: 32, paddingInline: space.md, borderWidth: 0, borderRadius: radius.md,
-		backgroundColor: { default: "transparent", ":hover": color.hover }, color: color.fg, fontFamily: "inherit", fontSize: font.sm, textAlign: "start", cursor: "pointer",
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.fg, fontFamily: "inherit", fontSize: font.sm, textAlign: "start", cursor: "pointer",
 	},
-	rowCurrent: { backgroundColor: { default: color.selected, ":hover": color.selected } },
+	rowCurrent: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	page: { padding: space.xxl, color: color.muted, fontSize: font.sm, lineHeight: 1.6 },
 	title: { margin: 0, color: color.fg, fontSize: font.lg, fontWeight: 600 },
 	details: { display: "grid", gap: space.sm, paddingInline: space.xl, paddingBlockEnd: space.xl, fontSize: font.sm, color: color.muted },

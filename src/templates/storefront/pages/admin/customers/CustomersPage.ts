@@ -34,7 +34,7 @@ const sorts = [["spent", "Most spent"], ["orders", "Most orders"], ["recent", "O
 
 const styles = stylex.create({
 	tools: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center", justifyContent: "space-between" },
-	sort: { inlineSize: "auto", blockSize: 32, minBlockSize: 32, paddingBlock: 0, fontSize: font.sm },
+	sort: { inlineSize: "auto", blockSize: 32, minBlockSize: 32, paddingBlock: 0, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	nameButton: {
 		display: "grid", textAlign: "start", minInlineSize: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: "inherit", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm,

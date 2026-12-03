@@ -591,7 +591,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 	},
 	number: { fontVariantNumeric: "tabular-nums" },
-	link: { color: color.accent, textDecoration: { default: "none", ":hover": "underline" } },
+	link: { color: color.accent, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	label: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	agent: { color: color.agent, fontSize: font.xs, flexShrink: 0 },
 	spinner: {

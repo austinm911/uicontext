@@ -47,31 +47,31 @@ const styles = stylex.create({
 	solid: {
 		backgroundColor: {
 			default: buttonTone.tone,
-			":hover:not(:disabled)": `color-mix(in srgb, ${buttonTone.tone} 88%, black)`,
+			":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${buttonTone.tone} 88%, black)` },
 		},
 		color: buttonTone.onTone,
 	},
 	soft: {
 		backgroundColor: {
 			default: `color-mix(in srgb, ${buttonTone.tone} 14%, ${color.panel})`,
-			":hover:not(:disabled)": `color-mix(in srgb, ${buttonTone.tone} 22%, ${color.panel})`,
+			":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${buttonTone.tone} 22%, ${color.panel})` },
 		},
 		// on its own tint the tone needs a step toward the ink to stay readable (4.5:1)
 		color: `color-mix(in srgb, ${buttonTone.toneText} 80%, ${color.fg})`,
 	},
 	outline: {
-		backgroundColor: { default: "transparent", ":hover:not(:disabled)": color.hover },
+		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		borderColor: `color-mix(in srgb, ${buttonTone.tone} 55%, ${color.lineStrong})`,
 		color: buttonTone.toneText,
 	},
 	// a hairline and a soft drop on the panel, rather than a dark outline
 	neutralOutline: {
 		borderColor: color.lineStrong,
-		backgroundColor: { default: color.panel, ":hover:not(:disabled)": color.hover },
+		backgroundColor: { default: color.panel, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		boxShadow: shadow.sm,
 	},
 	ghost: {
-		backgroundColor: { default: "transparent", ":hover:not(:disabled)": color.hover },
+		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: buttonTone.toneText,
 	},
 	pressed: { backgroundColor: color.selected, color: color.fg },

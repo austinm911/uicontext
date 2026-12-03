@@ -23,7 +23,7 @@ import { SchedulingLive } from "../../services/Scheduling.ts"
 
 const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
-	body: { display: "grid", gap: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, paddingBlock: space.xl, overflowY: "auto", minBlockSize: 0, alignContent: "start" },
+	body: { display: "grid", gap: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, paddingBlock: space.xl, overflowY: "auto", overscrollBehavior: "contain", minBlockSize: 0, alignContent: "start" },
 	heading: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	list: { margin: 0, padding: 0, listStyle: "none", display: "grid", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, overflow: "hidden" },
 	row: {

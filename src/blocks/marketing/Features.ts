@@ -149,7 +149,7 @@ const styles = stylex.create({
 		borderRadius: radius.full,
 		backgroundColor: { default: "transparent", ":is([aria-selected=true])": color.panel },
 		boxShadow: { default: "none", ":is([aria-selected=true])": `0 0 0 1px ${color.line}, 0 1px 2px rgb(0 0 0 / 0.06)` },
-		color: { default: color.muted, ":hover": color.fg, ":is([aria-selected=true])": color.fg },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":is([aria-selected=true])": color.fg },
 		fontFamily: "inherit",
 		fontSize: font.base,
 		fontWeight: 550,

@@ -8,6 +8,7 @@ import { Kbd } from "../Kbd.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { shellVars } from "./appShell.stylex.ts"
+import { safeArea } from "../safeArea.stylex.ts"
 import { direction, inlineKey } from "../Direction.ts"
 
 // K-SHELL: the app frame, the anatomy most apps share. Six regions, each optional and each a named
@@ -45,6 +46,12 @@ export const NARROW = 640
 
 /** Below this frame width an open end panel floats over the page instead of squeezing it. */
 export const MEDIUM = 1024
+
+/**
+ * For the element around a shell that isn't at the screen's edges, such as a preview in a page or a
+ * dashboard tile: the shell and its sheets then leave no room for a phone's notch or home indicator.
+ */
+export const insetFree = stylex.createTheme(safeArea, { top: "0px", right: "0px", bottom: "0px", left: "0px" })
 
 /** The regions F6 moves between, in order. */
 export const REGIONS = ["rail", "sidebar", "tabs", "main", "panel", "status"] as const
@@ -507,6 +514,12 @@ const styles = stylex.create({
 			[narrowQuery]: '"toggle" "center" "rail"',
 		},
 		height: "100%",
+		// the frame paints to the screen's edges; its content stays clear of the notch (the bottom
+		// bar and sheets keep clear of the home indicator themselves)
+		boxSizing: "border-box",
+		paddingTop: safeArea.top,
+		paddingInlineStart: { default: safeArea.left, ":dir(rtl)": safeArea.right },
+		paddingInlineEnd: { default: safeArea.right, ":dir(rtl)": safeArea.left },
 	},
 	// the toggle column: a slim column while the sidebar is collapsed; on narrow frames, a bar on top
 	toggleBar: {
@@ -608,7 +621,7 @@ const styles = stylex.create({
 		paddingBlockEnd: space.xs,
 	},
 	sidebarHeaderContent: { flexGrow: 1, minWidth: 0 },
-	sidebarBody: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto" },
+	sidebarBody: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	toggle: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -641,7 +654,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		backgroundImage: {
 			default: "none",
-			":hover": `linear-gradient(${color.lineStrong}, ${color.lineStrong})`,
+			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `linear-gradient(${color.lineStrong}, ${color.lineStrong})` },
 			":focus-visible": `linear-gradient(${color.focusRing}, ${color.focusRing})`,
 		},
 		backgroundSize: "2px 100%",
@@ -747,7 +760,7 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		paddingTop: space.md,
 	},
-	panelBody: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto" },
+	panelBody: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	status: {
 		gridArea: "status",
 		display: { default: "flex", [narrowQuery]: "none" },

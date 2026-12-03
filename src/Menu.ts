@@ -200,6 +200,7 @@ const styles = stylex.create({
 		maxWidth: 320,
 		maxHeight: "var(--available-height, 480px)",
 		overflowY: "auto",
+		overscrollBehavior: "contain",
 		padding: space.xs,
 		borderWidth: 1,
 		borderStyle: "solid",

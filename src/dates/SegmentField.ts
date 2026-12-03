@@ -64,7 +64,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
-			":hover:not(:focus-within)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})`,
+			":hover:not(:focus-within)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})` },
 			":focus-within": color.fg,
 		},
 		borderRadius: radius.md,
@@ -77,12 +77,12 @@ const styles = stylex.create({
 		cursor: "text",
 	},
 	controlInvalid: {
-		borderColor: { default: color.danger, ":hover:not(:focus-within)": color.danger, ":focus-within": color.danger },
+		borderColor: { default: color.danger, ":hover:not(:focus-within)": { default: null, "@media (hover: hover) and (pointer: fine)": color.danger }, ":focus-within": color.danger },
 		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.danger} 20%, transparent)` },
 	},
 	controlQuiet: {
 		backgroundColor: color.raised,
-		borderColor: { default: color.lineStrong, ":hover:not(:focus-within)": color.lineStrong, ":focus-within": color.fg },
+		borderColor: { default: color.lineStrong, ":hover:not(:focus-within)": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong }, ":focus-within": color.fg },
 		cursor: "default",
 	},
 	controlDisabled: { color: color.muted, cursor: "not-allowed" },
@@ -130,7 +130,7 @@ const styles = stylex.create({
 		borderWidth: 0,
 		borderRadius: radius.sm,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
-		color: { default: color.faint, ":hover": color.fg },
+		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,

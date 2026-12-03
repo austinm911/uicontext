@@ -63,7 +63,7 @@ const styles = stylex.create({
 	label: { margin: 0, fontWeight: 600 },
 	lines: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.6, whiteSpace: "pre-line", overflowWrap: "anywhere" },
 	actions: { display: "flex", gap: space.xs, flexWrap: "wrap", marginInlineStart: -8 },
-	body: { display: "grid", gap: space.xl, paddingInline: space.xxl, paddingBlock: space.xl, maxBlockSize: "60vh", overflowY: "auto" },
+	body: { display: "grid", gap: space.xl, paddingInline: space.xxl, paddingBlock: space.xl, maxBlockSize: "60dvh", overflowY: "auto", overscrollBehavior: "contain" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	loading: { display: "grid", gap: space.lg, gridTemplateColumns: "repeat(2, minmax(0, 1fr))" },
 	box: { blockSize: 180, borderRadius: radius.xl },

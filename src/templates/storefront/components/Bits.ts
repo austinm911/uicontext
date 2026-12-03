@@ -30,7 +30,7 @@ const styles = stylex.create({
 	stepperSm: { blockSize: 32 },
 	step: {
 		display: "grid", placeItems: "center", inlineSize: { default: 34, "@media (pointer: coarse)": 40 }, blockSize: "100%", padding: 0, borderWidth: 0,
-		backgroundColor: { default: "transparent", ":hover:not(:disabled)": color.hover }, color: { default: color.fg, ":disabled": color.faint },
+		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: { default: color.fg, ":disabled": color.faint },
 		cursor: { default: "pointer", ":disabled": "not-allowed" }, fontFamily: "inherit", fontSize: font.lg,
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` },
@@ -38,7 +38,7 @@ const styles = stylex.create({
 	},
 	count: {
 		inlineSize: "2.75rem", blockSize: "100%", padding: 0, borderWidth: 0, textAlign: "center", backgroundColor: "transparent", color: color.fg,
-		fontFamily: "inherit", fontSize: font.base, fontVariantNumeric: "tabular-nums", MozAppearance: "textfield",
+		fontFamily: "inherit", fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" }, fontVariantNumeric: "tabular-nums", MozAppearance: "textfield",
 		"::-webkit-inner-spin-button": { appearance: "none", margin: 0 }, "::-webkit-outer-spin-button": { appearance: "none", margin: 0 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},

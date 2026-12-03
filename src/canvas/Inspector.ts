@@ -156,7 +156,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		color: color.fg,
 		fontFamily: "inherit",
-		fontSize: font.xs,
+		fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	effectRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", alignItems: "center", gap: space.xs },

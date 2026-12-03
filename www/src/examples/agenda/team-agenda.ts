@@ -14,7 +14,7 @@ import { now, teamEvents, today, zone } from "../_shared/schedule.ts"
 // is empty, and says so.
 
 const styles = stylex.create({
-	frame: { display: "grid", gap: space.md, inlineSize: "min(100%, 36rem)", maxBlockSize: 560, overflowY: "auto" },
+	frame: { display: "grid", gap: space.md, inlineSize: "min(100%, 36rem)", maxBlockSize: 560, overflowY: "auto", overscrollBehavior: "contain" },
 })
 
 const Message = UiSchema.TaggedEnum({ OpenedEvent: { occurrence: Schema.String }, PickedRange: { range: Schema.String } })

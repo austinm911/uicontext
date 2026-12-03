@@ -8,7 +8,7 @@ import { sx } from "../../../../src/Sx.ts"
 // Two thousand pages: 40 teams, each with meeting notes, specs and runbooks. Only open pages draw
 // their subpages, so the tree stays quick however large the workspace grows.
 
-const styles = stylex.create({ frame: { inlineSize: "min(18rem, 100%)", blockSize: 420, overflowY: "auto" } })
+const styles = stylex.create({ frame: { inlineSize: "min(18rem, 100%)", blockSize: 420, overflowY: "auto", overscrollBehavior: "contain" } })
 
 const teams = ["Billing", "Search", "Mobile", "Payments", "Growth", "Design systems", "Data platform", "Support tools"]
 const kinds = [

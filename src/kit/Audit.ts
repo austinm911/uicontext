@@ -440,7 +440,7 @@ const styles = stylex.create({
 	what: { minWidth: { default: 160, [narrow]: 0 }, overflowWrap: "anywhere" },
 	link: {
 		color: color.accent,
-		textDecoration: { default: "none", ":hover": "underline" },
+		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		borderRadius: radius.sm,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},

@@ -30,15 +30,15 @@ const styles = stylex.create({
 	slash: { position: "absolute", inlineSize: 34, blockSize: 2, backgroundColor: color.fg, transform: "rotate(-45deg)", borderRadius: 1, boxShadow: `0 0 0 1px ${color.app}` },
 	size: {
 		position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", minInlineSize: 52, blockSize: 44, paddingInline: space.lg,
-		boxSizing: "border-box", borderRadius: radius.md, borderWidth: 1, borderStyle: "solid", borderColor: { default: color.lineStrong, ":hover": color.fg },
+		boxSizing: "border-box", borderRadius: radius.md, borderWidth: 1, borderStyle: "solid", borderColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: color.panel, color: color.fg, fontSize: font.sm, fontWeight: 500, cursor: "pointer", fontVariantNumeric: "tabular-nums",
 		outlineWidth: 2, outlineStyle: "solid", outlineOffset: 2, outlineColor: { default: "transparent", ":has(input:focus-visible)": color.focusRing },
 		transitionProperty: "border-color, background-color, color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active": `scale(${motion.press})` },
 	},
-	sizeOn: { borderColor: { default: color.fg, ":hover": color.fg }, backgroundColor: color.fg, color: color.panel },
+	sizeOn: { borderColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: color.fg, color: color.panel },
 	sizeOut: { color: color.faint, textDecorationLine: "line-through", backgroundColor: color.raised, borderStyle: "dashed" },
-	sizeOutOn: { color: color.panel, backgroundColor: color.muted, borderStyle: "solid", borderColor: { default: color.muted, ":hover": color.muted } },
+	sizeOutOn: { color: color.panel, backgroundColor: color.muted, borderStyle: "solid", borderColor: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.muted } } },
 	note: { margin: 0, fontSize: font.sm, color: color.danger },
 })
 
