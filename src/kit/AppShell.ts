@@ -766,7 +766,6 @@ const styles = stylex.create({
 	helpKeys: { margin: 0, justifySelf: "end" },
 	sequence: { display: "inline-flex", alignItems: "center", gap: space.xs },
 	then: { color: color.faint, fontSize: font.xs },
-	helpGroup: { margin: 0, color: color.faint, fontSize: font.xs, fontWeight: 500 },
 })
 
 const SidebarIcon = <M>(h: Html.H<M>) =>
