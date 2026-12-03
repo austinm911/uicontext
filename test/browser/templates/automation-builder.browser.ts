@@ -73,10 +73,10 @@ describe("workflow builder template", () => {
 	it("shows the setup instead of the canvas on a phone, with a way back", async () => {
 		const root = start(lead, 390)
 		await until(() => text(root).includes("Split by company size"), "the editor loads")
-		await userEvent.click(await find(root, 'button[aria-label^="Action 3A.1."]'))
+		await userEvent.click(await find(root, 'button[aria-label^="3A.1. Action"]'))
 		await expect.element(page.getByRole("button", { name: "Back to steps" })).toBeVisible()
 		await userEvent.click(page.getByRole("button", { name: "Back to steps" }))
-		await expect.element(page.getByRole("button", { name: /^Trigger 1\./ })).toBeVisible()
+		await expect.element(page.getByRole("button", { name: /^1\. Trigger/ })).toBeVisible()
 	})
 
 	it("shows not-found pages for an unknown workflow and an unknown path", async () => {
