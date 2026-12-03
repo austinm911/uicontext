@@ -39,7 +39,7 @@ import {
 } from "../domain/Mail.ts"
 import { ReplyMode, ReplySource, replyDraft } from "../components/drafts.ts"
 import { laterPresets, laterTime, listTime, localDay } from "../components/format.ts"
-import { MessageRows, type RowGroup } from "../components/MessageList.ts"
+import { listStyle, MessageRows, type RowGroup } from "../components/MessageList.ts"
 import { IconButton, MailIcon } from "../components/parts.ts"
 import { SwipeRows } from "../components/SwipeRows.ts"
 import { ThreadView } from "../components/ThreadView.ts"
@@ -748,7 +748,7 @@ const styles = stylex.create({
 	create: { justifySelf: "start" },
 })
 
-function MailView(h: Html.H<MailPageMessage>, model: MailPageModel) {
+const MailView = MailPageDef.view((h, model) => {
 	const props = h.props
 	const { now, box, open, query } = props
 	const threads = h.queries.threads
@@ -842,7 +842,8 @@ function MailView(h: Html.H<MailPageMessage>, model: MailPageModel) {
 			const empty = empties[box] ?? { title: `Nothing labeled ${boxLabel(box, labels)}`, hint: "Press l on a conversation to label it." }
 			return Empty(h, { title: empty.title, hint: empty.hint })
 		}
-		return MessageRows(h, {
+		return h.ul.attrs({ "aria-label": query !== null ? "Search results" : `${boxLabel(box, labels)} conversations`, ...sx(listStyle.list) })
+			.onMount(SwipeRows().pipe(Mount.map(({ id, action }) => MailPageMessage.SwipedRow({ id, action })))).children(MessageRows(h, {
 			groups, label: query !== null ? "Search results" : `${boxLabel(box, labels)} conversations`, now, labels: labelMap, cursor: model.cursor, open, selected: model.selected, box,
 			marks: query === null ? [] : searchWords(query),
 			href: (id) => href(threadRoute(box, id, query)),
@@ -850,8 +851,7 @@ function MailView(h: Html.H<MailPageMessage>, model: MailPageModel) {
 			onSelect: (id, on, range) => MailPageMessage.ToggledSelect({ id, on, range }),
 			onStar: (id, on) => MailPageMessage.ClickedStar({ id, on }),
 			onAction: (id, action) => MailPageMessage.ClickedRowAction({ id, action }),
-			mount: (list) => list.onMount(SwipeRows().pipe(Mount.map(({ id, action }) => MailPageMessage.SwipedRow({ id, action })))),
-		})
+		}))
 	}
 	const listPane = h.section.attrs({ "aria-label": query !== null ? "Search results" : boxLabel(box, labels), ...sx(styles.listPane, open !== null && styles.hideNarrow) }).children(
 		h.div.attrs(sx(styles.head)).children(searchBox, heading, parsed !== null && parsed.unknown.length > 0 && h.p.attrs(sx(styles.notice)).children(`Couldn’t read ${parsed.unknown.join(", ")}. Write dates as 2026-11-30.`)),
@@ -919,7 +919,7 @@ function MailView(h: Html.H<MailPageMessage>, model: MailPageModel) {
 		Dialog(h, {
 			key: "labels", open: labeling !== null, label: "Label as", size: "sm", onClose: MailPageMessage.ClosedLabels(),
 			children: labeling === null ? [] : [h.form.attrs({ novalidate: "", ...sx(styles.form) }).on("submit", MailPageMessage.SubmittedLabels()).children(
-				DialogHeader(h, { title: "Label as…", description: labeling.ids.length === 1 ? undefined : count(labeling.ids.length, "conversation") }),
+				DialogHeader(h, labeling.ids.length === 1 ? { title: "Label as…" } : { title: "Label as…", description: count(labeling.ids.length, "conversation") }),
 				DialogBody(h, [
 					h.input.attrs({ id: "label-filter", type: "text", placeholder: "Find or create a label", autocomplete: "off", "aria-label": "Find or create a label", ...sx(styles.filter) })
 						.value(labeling.filter).on("input", ({ value }) => MailPageMessage.TypedLabelFilter({ text: value })),
@@ -963,9 +963,9 @@ function MailView(h: Html.H<MailPageMessage>, model: MailPageModel) {
 			],
 		}),
 	)
-}
+})
 
-const DraftRows = (h: Html.H<MailPageMessage>, props: MailPageProps) => {
+const DraftRows = MailPageDef.fragment((h, props: MailPageProps) => {
 	const drafts = AsyncResult.getOrElse(h.queries.drafts, () => [])
 	if (drafts.length === 0) return Empty(h, { title: "No drafts", hint: "What you start writing and don’t send waits here." })
 	return h.ul.attrs({ "aria-label": "Drafts", ...sx(styles.plainRows) }).children(drafts.map((d) => h.li.key(d.id).attrs(sx(styles.plainRow)).children(
@@ -975,9 +975,9 @@ const DraftRows = (h: Html.H<MailPageMessage>, props: MailPageProps) => {
 		),
 		h.time.attrs({ datetime: d.updatedAt, ...sx(styles.rowTime) }).children(listTime(d.updatedAt, props.now)),
 	)))
-}
+})
 
-const ScheduledRows = (h: Html.H<MailPageMessage>, props: MailPageProps) => {
+const ScheduledRows = MailPageDef.fragment((h, props: MailPageProps) => {
 	const outbox = AsyncResult.getOrElse(h.queries.outbox, () => []).filter((o) => o.at > props.now)
 	if (outbox.length === 0) return Empty(h, { title: "Nothing scheduled", hint: "Pick Send later beside Send to choose when a message goes." })
 	return h.ul.attrs({ "aria-label": "Scheduled", ...sx(styles.plainRows) }).children(outbox.map((o) => h.li.key(o.id).attrs(sx(styles.plainRow)).children(
@@ -987,7 +987,7 @@ const ScheduledRows = (h: Html.H<MailPageMessage>, props: MailPageProps) => {
 		),
 		Button(h, { size: "sm" }).on("click", MailPageMessage.ClickedCancelScheduled({ id: o.id })).children("Cancel send"),
 	)))
-}
+})
 
 /** The page with its queries and Commands, over the root's `Mail`. */
 export const MailPage = MailPageNoDeps.pipe(Component.provide(

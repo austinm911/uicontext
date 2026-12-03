@@ -190,7 +190,6 @@ const styles = stylex.create({
 	answer: { minWidth: 72 },
 	answerOn: { backgroundColor: color.fg, color: color.panel, boxShadow: "none" },
 	replies: { display: "flex", flexWrap: "wrap", gap: space.sm, paddingTop: space.sm },
-	notice: { display: "flex", alignItems: "center", gap: space.sm, margin: 0, fontSize: font.sm, color: color.muted },
 	preview: { display: "grid", gap: space.md, justifyItems: "center" },
 	previewImage: { maxWidth: "100%", maxHeight: "min(70vh, 640px)", borderRadius: radius.md, objectFit: "contain", backgroundColor: color.raised },
 	previewTile: { display: "grid", placeItems: "center", gap: space.md, width: "100%", minHeight: 220, borderRadius: radius.md, backgroundColor: color.raised,
@@ -377,23 +376,15 @@ const Conversation = (h: Html.H<ThreadViewMessage>, thread: Thread, model: Threa
 	if (n >= 5 && !model.earlier) for (let i = 1; i < n - 2; i++) if (!open(thread.messages[i]!, i)) hidden.add(i)
 	const folds = hidden.size >= 2
 	const last = thread.messages[n - 1]!
-	const items: Array<unknown> = []
-	thread.messages.forEach((m, i) => {
-		if (folds && hidden.has(i)) {
-			if (i === 1 || !hidden.has(i - 1)) {
-				let run = 0
-				while (hidden.has(i + run)) run++
-				items.push(h.button.key(`earlier-${i}`).attrs({ type: "button", "aria-label": `Show ${plural(hidden.size, "earlier message")}`, ...sx(styles.earlier) })
-					.on("click", ThreadViewMessage.ClickedEarlier()).children(
-						h.span.attrs(sx(styles.earlierLine)),
-						h.span.attrs(sx(styles.earlierCount)).children(String(hidden.size)),
-						h.span.attrs(sx(styles.earlierLine)),
-					))
-			}
-			return
-		}
-		items.push(open(m, i) ? OpenMessage(h, m, thread, model, props, i === n - 1) : FoldedMessage(h, m, props.now))
-	})
+	// one bar stands for the folded run, where it starts
+	const items = thread.messages.map((m, i) => folds && hidden.has(i)
+		? (hidden.has(i - 1) ? null : h.button.key(`earlier-${i}`).attrs({ type: "button", "aria-label": `Show ${plural(hidden.size, "earlier message")}`, ...sx(styles.earlier) })
+			.on("click", ThreadViewMessage.ClickedEarlier()).children(
+				h.span.attrs(sx(styles.earlierLine)),
+				h.span.attrs(sx(styles.earlierCount)).children(String(hidden.size)),
+				h.span.attrs(sx(styles.earlierLine)),
+			))
+		: open(m, i) ? OpenMessage(h, m, thread, model, props, i === n - 1) : FoldedMessage(h, m, props.now))
 	const list = thread.list
 	const preview = model.preview === null ? undefined : thread.messages.flatMap((m) => m.attachments).find((a) => a.id === model.preview)
 	const confirm = model.confirm
@@ -411,7 +402,7 @@ const Conversation = (h: Html.H<ThreadViewMessage>, thread: Thread, model: Threa
 					: [`You get this because you’re subscribed to ${list.name}.`, h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", ThreadViewMessage.ClickedUnsubscribe()).children("Unsubscribe")],
 			),
 		),
-		items as ReadonlyArray<never>,
+		items,
 		h.div.attrs(sx(styles.replies)).children(
 			Button(h, { size: "md" }).attrs({ "aria-keyshortcuts": "r" }).on("click", ThreadViewMessage.ClickedReply({ mode: "reply", message: last.id })).children(MailIcon(h, "reply"), "Reply"),
 			[...last.to, ...last.cc].filter((a) => !isMe(a)).length + (isMe(last.from) ? 0 : 1) > 1

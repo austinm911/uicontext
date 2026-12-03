@@ -192,7 +192,7 @@ export const RecipientField = Html.component({
 				open && options.map((c, i) => h.li.key(c.email).attrs({ id: optionId(i), role: "option", "aria-selected": String(i === active), ...sx(styles.option, i === active && styles.optionOn) })
 					// pressing keeps focus in the field, so leaving it doesn't commit the half-typed text first
 					.on("mousedown", RecipientFieldMessage.HoveredOption({ index: i }), { preventDefault: true })
-					.on("mousemove", () => (i === active ? undefined : RecipientFieldMessage.HoveredOption({ index: i })))
+					.on("pointermove", () => (i === active ? undefined : RecipientFieldMessage.HoveredOption({ index: i })))
 					.on("click", RecipientFieldMessage.PickedContact({ email: c.email }))
 					.children(
 						Avatar(h, { id: c.email, name: c.name || c.email, size: "sm", decorative: true }),

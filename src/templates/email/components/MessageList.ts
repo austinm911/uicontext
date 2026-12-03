@@ -1,4 +1,3 @@
-import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Avatar } from "../../../Avatar.ts"
@@ -16,7 +15,6 @@ import { LabelChip, MailIcon, type MailIconName } from "./parts.ts"
 
 const touch = "@media (hover: none) and (pointer: coarse)"
 const styles = stylex.create({
-	list: { margin: 0, padding: 0, listStyle: "none" },
 	group: { position: "sticky", top: 0, zIndex: 2, margin: 0, paddingBlock: space.xs, paddingInline: space.lg, fontSize: font.xs, fontWeight: 600, color: color.faint,
 		backgroundColor: color.panel, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
 	row: { position: "relative", overflow: "hidden", borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, contentVisibility: "auto", containIntrinsicBlockSize: "auto 88px" },
@@ -32,9 +30,9 @@ const styles = stylex.create({
 	current: { backgroundColor: { default: color.selected, ":hover": color.selected } },
 	picked: { backgroundColor: { default: `color-mix(in srgb, ${color.info} 9%, ${color.panel})`, ":hover": `color-mix(in srgb, ${color.info} 13%, ${color.panel})` } },
 	lead: { position: "relative", zIndex: 1, display: "grid", placeItems: "center", width: 36, height: 36 },
-	avatar: { gridArea: "1 / 1", opacity: { default: 1, [stylex.when.ancestor(":hover", rowMarker)]: 0 }, transitionProperty: "opacity", transitionDuration: motion.fast },
+	avatar: { gridRow: "1", gridColumn: "1", opacity: { default: 1, [stylex.when.ancestor(":hover", rowMarker)]: 0 }, transitionProperty: "opacity", transitionDuration: motion.fast },
 	avatarHidden: { opacity: 0 },
-	check: { gridArea: "1 / 1", display: "grid", placeItems: "center", width: 36, height: 36, padding: 0, borderWidth: 0, borderRadius: radius.md, backgroundColor: "transparent", cursor: "pointer",
+	check: { gridRow: "1", gridColumn: "1", display: "grid", placeItems: "center", width: 36, height: 36, padding: 0, borderWidth: 0, borderRadius: radius.md, backgroundColor: "transparent", cursor: "pointer",
 		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover", rowMarker)]: 1 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transitionProperty: "opacity", transitionDuration: motion.fast },
 	checkShown: { opacity: 1 },
@@ -101,8 +99,10 @@ export interface MessageRowsOptions<M> {
 	readonly onSelect: (id: string, on: boolean, range: boolean) => M
 	readonly onStar: (id: string, on: boolean) => M
 	readonly onAction: (id: string, action: "archive" | "delete" | "read" | "unread" | "snooze" | "inbox") => M
-	readonly mount?: (list: Html.H<M>["ul"]) => Html.H<M>["ul"]
 }
+
+/** The list the rows go in: put them in a `ul` with this style, and its accessible name. */
+export const listStyle = stylex.create({ list: { margin: 0, padding: 0, listStyle: "none" } })
 
 /** "Jonah, me, Elif": the senders, shortest first names when there are several. */
 export const sendersText = (t: ThreadSummary) => {
@@ -112,10 +112,11 @@ export const sendersText = (t: ThreadSummary) => {
 	return names.length > 3 ? `${names[0]} … ${names.slice(-2).join(", ")}` : names.join(", ")
 }
 
-const highlight = <M>(h: Html.H<M>, text: string, marks: ReadonlyArray<string>): View.Content<M> => {
+/** The text with the searched words marked. */
+const highlight = <M>(h: Html.H<M>, text: string, marks: ReadonlyArray<string>) => {
 	if (marks.length === 0) return text
 	const pattern = new RegExp(`(${marks.map((w) => w.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join("|")})`, "giu")
-	return text.split(pattern).map((part, i) => (i % 2 === 1 ? h.mark.key(`${i}`).attrs(sx(styles.mark)).children(part) : part)) as View.Content<M>
+	return h.span.children(text.split(pattern).map((part, i) => (i % 2 === 1 ? h.mark.key(`${i}`).attrs(sx(styles.mark)).children(part) : h.span.key(`${i}`).children(part))))
 }
 
 /** The row's sentence for screen readers. */
@@ -192,10 +193,9 @@ export const MessageRows = <M>(h: Html.H<M>, options: MessageRowsOptions<M>) => 
 			),
 		)
 	}
-	const list = h.ul.attrs({ "aria-label": options.label, ...sx(styles.list) })
 	// one flat list of keyed rows, each group's heading before its rows
-	return (options.mount === undefined ? list : options.mount(list)).children(options.groups.flatMap((g) => g.rows.length === 0 ? [] : [
+	return options.groups.flatMap((g) => g.rows.length === 0 ? [] : [
 		...(g.label === null ? [] : [h.li.key(`group-${g.key}`).attrs({ role: "presentation", ...sx(styles.group) }).children(g.label)]),
 		...g.rows.map(row),
-	]))
+	])
 }

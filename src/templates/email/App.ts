@@ -172,15 +172,17 @@ const placeOf = (route: MailRoute): { readonly box: string; readonly open: strin
 }
 
 const styles = stylex.create({
-	app: { position: "relative", height: "100%", minHeight: 0, containerName: "email-app", containerType: "size" },
+	// the app is the frame for its fixed layers (a full-screen draft, a phone's compose), so they stay inside it when it's embedded in a page
+	app: { position: "relative", height: "100%", minHeight: 0, containerName: "email-app", containerType: "size", contain: "layout" },
 	dock: { position: "absolute", insetInlineEnd: space.xl, bottom: 0, zIndex: 20, display: "flex", flexDirection: "row-reverse", alignItems: "end", gap: space.md,
 		maxWidth: `calc(100% - ${space.xl} * 2)`, pointerEvents: "none" },
 	dockNarrow: { insetInline: 0, flexDirection: "column-reverse", alignItems: "stretch", gap: 0, maxWidth: "100%" },
 	compose: { width: "100%", justifyContent: "start", gap: space.sm },
 	// on a phone the sidebar is a drawer, so Compose floats over the list
+	// above the minimized drafts' bars
+	fabRaised: { position: "absolute", insetInlineEnd: space.xl, bottom: `calc(${space.xl} + ${space.xxl} * 2)`, zIndex: 10, height: 48, paddingInline: space.xl, borderRadius: radius.full, boxShadow: shadow.lg },
 	fab: { position: "absolute", insetInlineEnd: space.xl, bottom: space.xl, zIndex: 10, height: 48, paddingInline: space.xl, borderRadius: radius.full, boxShadow: shadow.lg },
 	kbd: { marginInlineStart: "auto" },
-	count: { color: color.faint },
 })
 
 /** Opens a window for `draft`, or brings its window back if it's already open. */
@@ -364,7 +366,7 @@ export const EmailNoDeps = EmailDef.make({
 					main,
 				})),
 				model.narrow && place !== null && place.open === null && !windows.some((w) => w.mode !== "minimized")
-					&& Button(h, { tone: "primary", style: styles.fab }).attrs({ "aria-label": "Compose" }).on("click", EmailMessage.ClickedCompose()).children(TemplateIconPencil(h), "Compose"),
+					&& Button(h, { tone: "primary", style: windows.length > 0 ? styles.fabRaised : styles.fab }).attrs({ "aria-label": "Compose" }).on("click", EmailMessage.ClickedCompose()).children(TemplateIconPencil(h), "Compose"),
 				windows.length > 0 && h.div.attrs({ "aria-label": "Drafts being written", role: "region", ...sx(styles.dock, model.narrow && styles.dockNarrow) }).children(windows.map((w, index) =>
 					ComposeWindow(h, {
 						key: w.draft.id,

@@ -20,7 +20,7 @@ export const Notice = Schema.Struct({
 })
 export type Notice = typeof Notice.Type
 
-const NoticesMessage = UiSchema.TaggedEnum({ ReceivedNotices: { notices: Schema.Array(Notice) } })
+const NoticesMessage = UiSchema.TaggedEnum({ ReceivedNotice: { notice: Notice } })
 
 export const Notices = Html.component({
 	name: "Notices",
@@ -31,22 +31,19 @@ export const Notices = Html.component({
 }).make({
 	init: () => ({ posted: [] }),
 	subscriptions: ($) => $.props.notices.length === 0 ? [] : [
-		Subscription.make("notices", $.props.notices.map((n) => n.key).join("|"), () => Stream.make(NoticesMessage.ReceivedNotices({ notices: $.props.notices }))),
+		Subscription.make("notices", $.props.notices.map((n) => n.key).join("|"), () => Stream.fromIterable($.props.notices.map((notice) => NoticesMessage.ReceivedNotice({ notice })))),
 	],
 	update: {
-		ReceivedNotices: ($, { notices }) => {
-			const fresh = notices.filter((n) => !$.model.posted.includes(n.key))
-			let step = $.evolve({ posted: (p) => [...p, ...fresh.map((n) => n.key)].slice(-40) })
-			for (const n of fresh) {
-				if (n.close !== undefined) step = step.send(ToastProvider, closeToast(n.close))
-				step = step.send(ToastProvider, showToast({
-					id: n.id, title: n.title,
-					...(n.description === undefined ? {} : { description: n.description }),
-					...(n.variant === undefined ? {} : { variant: n.variant }),
-					...(n.timeout === undefined ? {} : { timeout: n.timeout }),
-				}))
-			}
-			return step
+		ReceivedNotice: ($, { notice: n }) => {
+			if ($.model.posted.includes(n.key)) return $.model
+			const toast = showToast({
+				id: n.id, title: n.title,
+				...(n.description === undefined ? {} : { description: n.description }),
+				...(n.variant === undefined ? {} : { variant: n.variant }),
+				...(n.timeout === undefined ? {} : { timeout: n.timeout }),
+			})
+			const posted = $.evolve({ posted: (p) => [...p, n.key].slice(-40) })
+			return n.close === undefined ? posted.send(ToastProvider, toast) : posted.send(ToastProvider, closeToast(n.close)).send(ToastProvider, toast)
 		},
 	},
 	view: (h) => h.span.attrs({ hidden: "" }),

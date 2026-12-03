@@ -153,7 +153,9 @@ const styles = stylex.create({
 		transitionProperty: "opacity, transform", transitionDuration: motion.enter, transitionTimingFunction: motion.easeOut,
 	},
 	phone: { position: { default: "relative", [narrow]: "fixed" }, inset: { default: "auto", [narrow]: 0 }, zIndex: { default: "auto", [narrow]: 30 } },
-	expanded: { position: "fixed", insetBlock: "6vh", insetInline: "max(4vw, calc((100vw - 960px) / 2))", width: "auto", height: "auto", zIndex: 30, borderRadius: radius.lg },
+	expanded: { position: "fixed", insetBlock: "5%", insetInline: "max(4%, calc((100% - 960px) / 2))", width: "auto", height: "auto", zIndex: 30, borderRadius: radius.lg },
+	contents: { display: "contents" },
+	gone: { display: "none" },
 	scrim: { position: "fixed", inset: 0, zIndex: 29, backgroundColor: "rgb(0 0 0 / 0.32)", pointerEvents: "auto", borderWidth: 0, padding: 0, cursor: "default",
 		opacity: { default: 1, "@starting-style": 0 }, transitionProperty: "opacity", transitionDuration: motion.enter, transitionTimingFunction: motion.easeOut },
 	bar: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, height: 40, paddingInlineStart: space.lg, paddingInlineEnd: space.xs,
@@ -188,7 +190,6 @@ const styles = stylex.create({
 	footer: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, paddingBlock: space.md, paddingInline: space.lg, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
 	sendGroup: { display: "inline-flex", alignItems: "stretch", flexShrink: 0 },
 	sendMain: { borderStartEndRadius: 0, borderEndEndRadius: 0 },
-	sendMore: { display: "inline-flex" },
 	status: { flexGrow: 1, minWidth: 0, textAlign: "end", fontSize: font.xs, color: color.faint, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", paddingInline: space.sm },
 	fileInput: { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" },
 	drop: { position: "absolute", inset: space.md, zIndex: 3, display: "grid", placeItems: "center", borderRadius: radius.md, pointerEvents: "none",
@@ -441,17 +442,20 @@ export const ComposeWindowNoDeps = Html.component({
 				)],
 			}),
 		)
-		return h.section.attrs({
+		// full screen dims the mailbox; a press on it comes back to the window's usual size
+		return h.div.attrs(sx(styles.contents)).children(props.mode === "expanded" && h.button.attrs({
+			type: "button", tabindex: "-1", "aria-label": "Exit full screen", ...sx(styles.scrim),
+		}).on("click", ComposeWindowMessage.ClickedExpand()), h.section.attrs({
 			"data-compose": id, role: "dialog", "aria-modal": "false", "aria-label": `${title}, draft ${props.index + 1}`,
-			...sx(styles.window, props.mode === "expanded" ? styles.expanded : styles.phone, minimized && styles.minimized),
+			...sx(styles.window, props.mode === "expanded" ? styles.expanded : minimized ? styles.minimized : styles.phone),
 		}).onMount(ReceiveFiles({ page: false, disabled: minimized }).pipe(Mount.map((received) =>
 			received._tag === "Over" ? ComposeWindowMessage.MovedFilesOver({ where: received.where }) : ComposeWindowMessage.AddedFiles({ files: attachmentsOf(received.files), via: received.via }),
 		))).children(
 			bar,
 			// a minimized window keeps its fields, hidden, so what was typed and where the caret was stay
-			h.div.attrs({ hidden: minimized ? "" : undefined, ...sx(styles.form) }).children(form),
+			h.div.attrs({ hidden: minimized ? "" : undefined, ...sx(styles.form, minimized && styles.gone) }).children(form),
 			model.over === "zone" && h.div.attrs({ "aria-hidden": "true", ...sx(styles.drop) }).children("Drop to attach"),
-		)
+		))
 	},
 })
 
