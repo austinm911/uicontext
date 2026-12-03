@@ -6,6 +6,7 @@
 //   A11Y_URL=http://localhost:5173 bun scripts/verify-a11y.ts   a running server instead
 //   bun scripts/verify-a11y.ts menu dialog     only the pages whose path contains one of these
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { fileURLToPath } from "node:url"
 import { chromium, type Page } from "playwright"
@@ -13,7 +14,7 @@ import { preview } from "vite"
 import { allPaths } from "../www/src/pages.ts"
 
 const require = createRequire(import.meta.url)
-const axeSource = await Bun.file(require.resolve("axe-core/axe.min.js")).text()
+const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8")
 
 const filters = process.argv.slice(2)
 const paths = allPaths
