@@ -245,6 +245,12 @@ const attachPoint = (shape: Shape, toward: Point, gap = 6): Point => {
 // --- bounds ---------------------------------------------------------------------------------------
 
 /** A connector's two ends, following the shapes it's attached to. */
+/** An elbow connector's waypoints in world units: its `points`, which are relative to its x and y. */
+export const connectorVia = (shape: Shape): ReadonlyArray<Point> | undefined =>
+	isConnector(shape) && shape.route === "elbow" && shape.points !== undefined && shape.points.length > 0
+		? shape.points.map(([px, py]) => ({ x: shape.x + px, y: shape.y + py }))
+		: undefined
+
 export const connectorEnds = (index: SceneIndex, shape: Shape): readonly [Point, Point] => {
 	const from = shape.from ?? { x: shape.x, y: shape.y }
 	const to = shape.to ?? { x: shape.x + shape.w, y: shape.y + shape.h }
@@ -256,16 +262,19 @@ export const connectorEnds = (index: SceneIndex, shape: Shape): readonly [Point,
 	const towardFrom = fromBox === undefined ? from : center(fromBox)
 	// an elbow leaves and enters at the middle of a side, so its corners land square
 	if (shape.route === "elbow") {
+		const via = connectorVia(shape)
 		const across = Math.abs(towardTo.x - towardFrom.x) >= Math.abs(towardTo.y - towardFrom.y)
-		const side = (b: Box, toward: Point): Point => {
+		const side = (b: Box, toward: Point, horizontal: boolean): Point => {
 			const c = center(b)
-			return across
+			return horizontal
 				? { x: toward.x >= c.x ? b.x + b.w + 6 : b.x - 6, y: c.y }
 				: { x: c.x, y: toward.y >= c.y ? b.y + b.h + 6 : b.y - 6 }
 		}
+		// with waypoints, each end faces its nearest waypoint
+		const facing = (b: Box, toward: Point) => side(b, toward, Math.abs(toward.x - center(b).x) >= Math.abs(toward.y - center(b).y))
 		return [
-			fromBox === undefined ? { x: from.x, y: from.y } : side(fromBox, towardTo),
-			toBox === undefined ? { x: to.x, y: to.y } : side(toBox, towardFrom),
+			fromBox === undefined ? { x: from.x, y: from.y } : via === undefined ? side(fromBox, towardTo, across) : facing(fromBox, via[0]!),
+			toBox === undefined ? { x: to.x, y: to.y } : via === undefined ? side(toBox, towardFrom, across) : facing(toBox, via[via.length - 1]!),
 		]
 	}
 	return [
@@ -278,7 +287,8 @@ export const connectorEnds = (index: SceneIndex, shape: Shape): readonly [Point,
 export const boundsOf = (index: SceneIndex, shape: Shape): Box => {
 	if (isConnector(shape)) {
 		const [a, b] = connectorEnds(index, shape)
-		return boxFromPoints(a, b)
+		const via = connectorVia(shape)
+		return via === undefined ? boxFromPoints(a, b) : union([a, ...via, b].map((p) => boxFromPoints(p, p))) ?? boxFromPoints(a, b)
 	}
 	return rotatedBounds(box(shape.x, shape.y, shape.w, shape.h), shape.rotation ?? 0)
 }

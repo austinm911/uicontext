@@ -1,6 +1,6 @@
 import { toCss } from "../../../canvas/Color.ts"
 import { type Box, union } from "../../../canvas/Geometry.ts"
-import { boundsOf, connectorEnds, indexScene, isConnector, isHidden, type SceneIndex, type Shape } from "../../../canvas/Scene.ts"
+import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, type SceneIndex, type Shape } from "../../../canvas/Scene.ts"
 import { headPath, inkOutline, routePath, shapePaths, sketchFonts, sketchRoute } from "../../../canvas/Sketch.ts"
 import { inkSize, labelBox, stickyHeight } from "../../../canvas/Viewport.ts"
 
@@ -73,7 +73,8 @@ const shapeSvg = (index: SceneIndex, s: Shape, o: SvgOptions, ctx: Context): str
 	const dash = s.dash === "dashed" ? ` stroke-dasharray="${n(width * 3)} ${n(width * 2.5)}"` : s.dash === "dotted" ? ` stroke-dasharray="0 ${n(width * 2.2)}"` : ""
 	if (isConnector(s)) {
 		const [a, b] = connectorEnds(index, s)
-		const path = routePath(a, b, s.route)
+		const via = connectorVia(s)
+		const path = routePath(a, b, s.route, via)
 		const color = ink ?? "#1E1E1E"
 		const heads = [headPath(s.startHead ?? "none", path.after, a, width), headPath(s.endHead ?? (s.kind === "arrow" ? "arrow" : "none"), path.before, b, width)]
 			.filter((h) => h.d !== "")
@@ -86,7 +87,7 @@ const shapeSvg = (index: SceneIndex, s: Shape, o: SvgOptions, ctx: Context): str
 			return `<rect x="${n(path.mid.x - box.w / 2)}" y="${n(path.mid.y - box.h / 2)}" width="${n(box.w)}" height="${n(box.h)}" rx="4" fill="${ground}"/>${
 				textBlock(box.lines, path.mid.x, path.mid.y - box.h / 2 + 3, size, size * 1.25, "middle", color, familyOf(s, o.sketch), 400)}`
 		})()
-		return `<g${opacity}><path d="${o.sketch ? sketchRoute(s.id, a, b, s.route) : path.d}" fill="none" stroke="${color}" stroke-width="${n(width)}" stroke-linecap="round" stroke-linejoin="round"${dash}/>${heads}${label}</g>`
+		return `<g${opacity}><path d="${o.sketch ? sketchRoute(s.id, a, b, s.route, 1, via) : path.d}" fill="none" stroke="${color}" stroke-width="${n(width)}" stroke-linecap="round" stroke-linejoin="round"${dash}/>${heads}${label}</g>`
 	}
 	switch (s.kind) {
 		case "group":

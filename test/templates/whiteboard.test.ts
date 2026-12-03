@@ -2,7 +2,7 @@ import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import { connectorEnds, indexScene, type Shape } from "../../src/canvas/Scene.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
-import { diagramShapes, diagramSummary, parseDiagram } from "../../src/templates/whiteboard/components/diagram.ts"
+import { arrowRuns, diagramExamples, diagramShapes, diagramSummary, parseDiagram, runCrossesBox } from "../../src/templates/whiteboard/components/diagram.ts"
 import { exportBounds, sceneToSvg, wrapText } from "../../src/templates/whiteboard/components/exportSvg.ts"
 import { itemFrom, librarySets, placeShapes } from "../../src/templates/whiteboard/components/library.ts"
 import { peersAt } from "../../src/templates/whiteboard/components/presence.ts"
@@ -43,6 +43,45 @@ describe("whiteboard: diagrams from text", () => {
 		expect(shapes.some((s) => s.kind === "diamond")).toBe(true)
 		// an empty description draws nothing
 		expect(parseDiagram("   ").steps).toEqual([])
+	})
+
+	it.each(diagramExamples.map((e) => [e.label, e.text] as const))("lays out %s with no overlaps and no arrow through a step", (_, text) => {
+		const shapes = diagramShapes(parseDiagram(text), { x: 100, y: 50 }, "d", { sketch: true, stroke: "#1E1E1E" })
+		const nodes = shapes.filter((s) => s.kind === "rect" || s.kind === "ellipse" || s.kind === "diamond")
+		for (const [i, a] of nodes.entries()) {
+			for (const b of nodes.slice(i + 1)) {
+				expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${a.name} overlaps ${b.name}`).toBe(true)
+			}
+		}
+		const runs = arrowRuns(shapes)
+		expect(runs.length).toBe(shapes.filter((s) => s.kind === "arrow").length)
+		for (const run of runs) {
+			for (const [k, q] of run.points.slice(1).entries()) {
+				const p = run.points[k]!
+				// every run is square: horizontal or vertical
+				expect(Math.abs(p.x - q.x) < 0.5 || Math.abs(p.y - q.y) < 0.5, `${run.id} has a slanted run`).toBe(true)
+				for (const node of nodes) {
+					if (node.id === run.from || node.id === run.to) continue
+					expect(runCrossesBox(p, q, node), `${run.id} crosses ${node.name}`).toBe(false)
+				}
+			}
+		}
+		// labels ride on their arrows rather than standing as shapes of their own
+		expect(shapes.filter((s) => s.kind === "text").every((t) => t.parent !== undefined)).toBe(true)
+		// the same words draw the same diagram
+		expect(diagramShapes(parseDiagram(text), { x: 100, y: 50 }, "d", { sketch: true, stroke: "#1E1E1E" })).toEqual(shapes)
+	})
+
+	it("sends a decision's yes to the right, its no down, and loops back under the row", () => {
+		const shapes = diagramShapes(parseDiagram(diagramExamples[0]!.text), { x: 0, y: 0 }, "d", { sketch: false, stroke: "#000" })
+		const named = (name: string) => shapes.find((s) => s.name === name && s.kind !== "text")!
+		const signed = named("Signed in?")
+		expect(named("Home feed").y + named("Home feed").h / 2).toBe(signed.y + signed.h / 2)
+		expect(named("Home feed").x).toBeGreaterThan(signed.x)
+		expect(named("Sign up").y).toBeGreaterThan(signed.y + signed.h)
+		const loop = arrowRuns(shapes).find((r) => r.from === named("Resend code").id)!
+		const lowest = Math.max(...shapes.filter((s) => s.kind !== "arrow").map((s) => s.y + s.h))
+		expect(Math.max(...loop.points.map((p) => p.y))).toBeGreaterThan(lowest)
 	})
 })
 

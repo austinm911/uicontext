@@ -168,8 +168,42 @@ export const shapePaths = (shape: Pick<Shape, "id" | "kind" | "w" | "h" | "radiu
 
 // --- connectors ---------------------------------------------------------------------------------
 
-/** A connector's path between its ends, by route, and the point its end arrives from. */
-export const routePath = (a: Point, b: Point, route: Shape["route"]): { readonly d: string; readonly before: Point; readonly after: Point; readonly mid: Point } => {
+/**
+ * An elbow through waypoints, square at every corner: when an end has moved off its waypoint's line,
+ * a corner is added so the run stays horizontal or vertical.
+ */
+export const elbowPoints = (a: Point, via: ReadonlyArray<Point>, b: Point): ReadonlyArray<Point> => {
+	const out: Array<Point> = [a]
+	const step = (p: Point) => {
+		const q = out[out.length - 1]!
+		if (Math.abs(q.x - p.x) > 0.5 && Math.abs(q.y - p.y) > 0.5) out.push(Math.abs(p.x - q.x) >= Math.abs(p.y - q.y) ? { x: p.x, y: q.y } : { x: q.x, y: p.y })
+		out.push(p)
+	}
+	for (const p of via) step(p)
+	step(b)
+	return out
+}
+
+/** The middle of a polyline's longest run: where its label sits. */
+const longestMid = (pts: ReadonlyArray<Point>): Point => {
+	let best = { x: (pts[0]!.x + pts[pts.length - 1]!.x) / 2, y: (pts[0]!.y + pts[pts.length - 1]!.y) / 2 }, length = -1
+	for (let i = 1; i < pts.length; i++) {
+		const p = pts[i - 1]!, q = pts[i]!
+		const l = Math.hypot(q.x - p.x, q.y - p.y)
+		if (l > length + 0.5) { length = l; best = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 } }
+	}
+	return best
+}
+
+/**
+ * A connector's path between its ends, by route, and the point its end arrives from. An elbow with
+ * waypoints runs through them, so it can go around shapes instead of through them.
+ */
+export const routePath = (a: Point, b: Point, route: Shape["route"], via?: ReadonlyArray<Point>): { readonly d: string; readonly before: Point; readonly after: Point; readonly mid: Point } => {
+	if (route === "elbow" && via !== undefined && via.length > 0) {
+		const pts = elbowPoints(a, via, b)
+		return { d: pts.map((p, i) => `${i === 0 ? "M" : "L"}${pt(p)}`).join(" "), before: pts[pts.length - 2]!, after: pts[1]!, mid: longestMid(pts) }
+	}
 	if (route === "elbow") {
 		if (Math.abs(b.x - a.x) >= Math.abs(b.y - a.y)) {
 			const mx = (a.x + b.x) / 2
@@ -190,8 +224,12 @@ export const routePath = (a: Point, b: Point, route: Shape["route"]): { readonly
 }
 
 /** The same route drawn by hand: each straight run wobbles, a curve gets a second, offset pass. */
-export const sketchRoute = (id: string, a: Point, b: Point, route: Shape["route"], roughness = 1) => {
+export const sketchRoute = (id: string, a: Point, b: Point, route: Shape["route"], roughness = 1, via?: ReadonlyArray<Point>) => {
 	const rand = sequence(seedOf(id))
+	if (route === "elbow" && via !== undefined && via.length > 0) {
+		const pts = elbowPoints(a, via, b)
+		return pts.slice(1).map((p, i) => sketchLine(pts[i]!, p, rand, roughness * 0.8)).join(" ")
+	}
 	if (route === "elbow") {
 		const across = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y)
 		const m = across ? (a.x + b.x) / 2 : (a.y + b.y) / 2

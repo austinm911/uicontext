@@ -16,7 +16,7 @@ import { canvasColor } from "./canvas.stylex.ts"
 import { isLight, toCss } from "./Color.ts"
 import { type Box, box, boxFromPoints, center, containsPoint, inkPath, intersects, type Point, rotatePoint, round, thinPoints, union } from "./Geometry.ts"
 import {
-	ancestorsOf, ArrowHead, boundsOf, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, connectorEnds, create, Dash, descendantsOf, FillStyle,
+	ancestorsOf, ArrowHead, boundsOf, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, connectorEnds, connectorVia, create, Dash, descendantsOf, FillStyle,
 	HandleName, handles, indexScene, isConnector, isContainer, isHidden, isInside, isLocked, moveChanges, nextName, patch, reparent,
 	resizeBox, resizeChanges, runCommand, type SceneIndex, selectionBounds, Shape, type ShapeKind, topmost,
 } from "./Scene.ts"
@@ -1496,7 +1496,8 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 		const stroke = visiblePaints(s.strokes)[0]
 		const width = s.strokeWidth ?? 2
 		const ink = stroke === undefined ? "#18181B" : toCss(stroke.color, stroke.opacity ?? 1)
-		const path = routePath(a, b, s.route)
+		const via = connectorVia(s)?.map((p) => ({ x: p.x - ox, y: p.y - oy }))
+		const path = routePath(a, b, s.route, via)
 		const dash = s.dash === "dashed" ? `${width * 3} ${width * 2}` : s.dash === "dotted" ? `0 ${width * 2}` : undefined
 		const heads = [
 			headPath(s.startHead ?? "none", path.after, a, width),
@@ -1507,7 +1508,7 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 		const label = text === "" ? null : labelBox(text, size)
 		return h.svg.key(s.id).attrs({ ...attrs, ...sx(styles.svg, dyn.place("0px", "0px", "1px", "1px")), width: "1", height: "1", ...(s.opacity !== undefined && s.opacity < 1 && { opacity: String(s.opacity) }) }).children(
 			h.path.attrs({ d: path.d, fill: "none", stroke: "transparent", "stroke-width": String(Math.max(12, width + 10)), ...sx(styles.hit) }),
-			h.path.attrs({ d: sketch === true ? sketchRoute(s.id, a, b, s.route) : path.d, fill: "none", stroke: ink, "stroke-width": String(width), "stroke-linecap": "round", "stroke-linejoin": "round", ...(dash !== undefined && { "stroke-dasharray": dash }) }),
+			h.path.attrs({ d: sketch === true ? sketchRoute(s.id, a, b, s.route, 1, via) : path.d, fill: "none", stroke: ink, "stroke-width": String(width), "stroke-linecap": "round", "stroke-linejoin": "round", ...(dash !== undefined && { "stroke-dasharray": dash }) }),
 			heads.map((head, i) => h.path.key(`head-${i}`).attrs({ d: head.d, fill: head.filled ? ink : "none", stroke: ink, "stroke-width": String(width), "stroke-linecap": "round", "stroke-linejoin": "round" })),
 			label !== null && h.g.key("label").children(
 				h.rect.attrs({ x: String(round(path.mid.x - label.w / 2)), y: String(round(path.mid.y - label.h / 2)), width: String(round(label.w)), height: String(round(label.h)), rx: "4", ...(ground === null ? sx(styles.labelHalo) : { fill: ground, ...sx(styles.labelHit) }) }),
@@ -1982,7 +1983,7 @@ export const CanvasViewport = Html.component({
 					const conn = isConnector(s)
 					const font = s.font ?? (conn ? { ...defaultFont, lineHeight: 1.25 } : defaultFont)
 					// a label types at its connector's middle, over the line
-					const mid = conn ? (() => { const [a, b] = connectorEnds(live, s); return routePath(a, b, s.route).mid })() : null
+					const mid = conn ? (() => { const [a, b] = connectorEnds(live, s); return routePath(a, b, s.route, connectorVia(s)).mid })() : null
 					const lines = Math.max(1, model.draft.split("\n").length)
 					const box0 = mid === null
 						? { x: s.x, y: s.y, w: Math.max(s.w, 40), h: Math.max(s.h, font.size * font.lineHeight) }
