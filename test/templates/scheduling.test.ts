@@ -61,7 +61,7 @@ describe("scheduling: sample service", () => {
 			expect((yield* s.events).find((e) => e.id === booking.event)?.title).toBe("Intro call with Lena Fischer")
 			expect(yield* Effect.flip(s.book({ type: type.id, start: slot.start, end: slot.end, timeZone: "Europe/Berlin", details }))).toMatchObject({ reason: "Someone just took that time. Pick another." })
 			// a length the page doesn't offer is refused too
-			expect((yield* Effect.flip(s.book({ type: type.id, start: slots[3]!.start, end: new Date(millis(slots[3]!.start) + 20 * 60_000).toISOString(), timeZone: NY, details }))).reason).toBe("Someone just took that time. Pick another.")
+			expect(yield* Effect.flip(s.book({ type: type.id, start: slots[3]!.start, end: new Date(millis(slots[3]!.start) + 20 * 60_000).toISOString(), timeZone: NY, details }))).toMatchObject({ reason: "Someone just took that time. Pick another." })
 			// moving it frees its own time; cancelling takes it off the calendar, once
 			const next = slots.find((x) => millis(x.start) > millis(slot.end) + 3_600_000)!
 			const moved = yield* s.reschedule(booking.id, next.start, next.end, "Conflict")
@@ -77,7 +77,7 @@ describe("scheduling: sample service", () => {
 			const s = yield* Scheduling
 			const paused = (yield* s.types).find((t) => !t.active)!
 			const at = new Date(Date.now() + 3 * 86_400_000).toISOString()
-			expect((yield* Effect.flip(s.book({ type: paused.id, start: at, end: at, timeZone: NY, details: { name: "A", email: "a@b.example", notes: "", guests: [] } }))).reason).toBe("This page isn't taking bookings right now.")
+			expect(yield* Effect.flip(s.book({ type: paused.id, start: at, end: at, timeZone: NY, details: { name: "A", email: "a@b.example", notes: "", guests: [] } }))).toMatchObject({ reason: "This page isn't taking bookings right now." })
 			const intro = (yield* s.types).find((t) => t.id === "intro")!
 			expect(yield* Effect.flip(s.saveType({ ...intro, id: "", slug: "demo" }))).toMatchObject({ reason: "You already have a page at /demo." })
 			expect(yield* Effect.flip(s.saveType({ ...intro, slug: "Intro Call!" }))).toMatchObject({ reason: "Use letters, numbers and dashes in the link." })
