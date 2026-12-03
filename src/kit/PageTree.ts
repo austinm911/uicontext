@@ -657,9 +657,8 @@ export const PageTree = Html.component({
 	props: PageTreeProps,
 	model: PageTreeModel,
 	message: PageTreeMessage,
-	reads: { direction },
 	events: PageTreeEvents,
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { toast: { owner: ToastProvider, optional: true }, direction },
 	restore: (model) => ({ ...model, drop: null, dragging: null, renaming: null }),
 }).make({
 	init: () => ({ expanded: [], shut: [], closed: [], focus: null, renaming: null, drop: null, typed: "", following: null, dragging: null }),
