@@ -739,10 +739,13 @@ export const shortcutOf = (press: {
 	readonly meta: boolean
 	readonly alt: boolean
 	readonly shift: boolean
+	/** the key went to a text field or an editor, where ⌘B is bold */
+	readonly editable?: boolean
 }): typeof Shortcut.Type | undefined => {
 	if (press.key === "F6" && !press.ctrl && !press.meta && !press.alt) return press.shift ? "previous-region" : "next-region"
 	if (!(press.ctrl || press.meta) || press.alt) return undefined
 	const key = press.key.toLowerCase()
+	if (!press.shift && key === "b" && press.editable === true) return undefined
 	if (!press.shift && (key === "b" || key === "\\")) return "sidebar"
 	if (!press.shift && key === ".") return "panel"
 	// ⌘/ is ⌘? on most layouts once Shift is down

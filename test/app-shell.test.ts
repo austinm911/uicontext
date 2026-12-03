@@ -162,6 +162,9 @@ describe("K-SHELL", () => {
 		expect(press("b", { meta: true, alt: true })).toBeUndefined()
 		expect(press("b", { meta: true, shift: true })).toBeUndefined()
 		expect(press("F6", { ctrl: true })).toBeUndefined()
+		// in a text field or an editor ⌘B is bold; ⌘\\ still works there
+		expect(shortcutOf({ key: "b", ctrl: false, meta: true, alt: false, shift: false, editable: true })).toBeUndefined()
+		expect(shortcutOf({ key: "\\", ctrl: false, meta: true, alt: false, shift: false, editable: true })).toBe("sidebar")
 	})
 
 	it("asks the app to toggle the panel on ⌘., and lists the shortcuts on ⌘/", () =>
