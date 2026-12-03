@@ -9,15 +9,17 @@ import { color, font, radius, space } from "../../../tokens.stylex.ts"
 // picture, a title line and a price), so the grid holds still when the products arrive.
 
 const styles = stylex.create({
+	// the grid answers its own width: the wrapper is the container its columns ask about
+	wrap: { containerType: "inline-size", minInlineSize: 0 },
 	grid: {
-		containerType: "inline-size", display: "grid", columnGap: space.xl, rowGap: 36, minInlineSize: 0,
+		display: "grid", columnGap: space.xl, rowGap: 36, minInlineSize: 0,
 		gridTemplateColumns: {
-			default: "repeat(4, minmax(0, 1fr))",
-			"@container (max-width: 1080px)": "repeat(3, minmax(0, 1fr))",
-			"@container (max-width: 700px)": "repeat(2, minmax(0, 1fr))",
+			default: "repeat(2, minmax(0, 1fr))",
+			"@container (min-width: 640px) and (max-width: 979px)": "repeat(3, minmax(0, 1fr))",
+			"@container (min-width: 980px)": "repeat(4, minmax(0, 1fr))",
 		},
 	},
-	gridTight: { columnGap: { default: space.xl, "@container (max-width: 700px)": space.md } },
+	gridTight: { columnGap: { default: space.md, "@container (min-width: 640px)": space.xl }, rowGap: { default: space.xxl, "@container (min-width: 640px)": 36 } },
 	card: { display: "grid", gap: space.md, alignContent: "start" },
 	picture: { aspectRatio: "4 / 5", inlineSize: "100%", borderRadius: radius.lg },
 	title: { inlineSize: "80%" },
@@ -29,18 +31,19 @@ const styles = stylex.create({
 })
 
 /** Wrap rows in a container that queries its own width: 4, 3 or 2 across. */
-export const ProductGrid = <M>(h: Html.H<M>, label: string) => h.div.attrs({ role: "list", "aria-label": label, ...sx(styles.grid, styles.gridTight) })
+export const ProductGrid = <M>(h: Html.H<M>, label: string) =>
+	h.div.attrs({ role: "list", "aria-label": label, ...sx(styles.grid, styles.gridTight) }).forward((grid) => h.div.attrs(sx(styles.wrap)).children(grid))
 
 export const GridItem = <M>(h: Html.H<M>, key: string) => h.div.key(key).attrs({ role: "listitem" })
 
 export const GridSkeleton = <M>(h: Html.H<M>, count: number, label = "Loading products") =>
 	SkeletonGroup(h, { label }).children(
-		h.div.attrs(sx(styles.grid, styles.gridTight)).children(Array.from({ length: count }, (_, i) =>
+		h.div.attrs(sx(styles.wrap)).children(h.div.attrs(sx(styles.grid, styles.gridTight)).children(Array.from({ length: count }, (_, i) =>
 			h.div.key(String(i)).attrs(sx(styles.card)).children(
 				Skeleton(h, { style: styles.picture }),
 				Skeleton(h, { text: "base", style: styles.title }),
 				Skeleton(h, { text: "sm", style: styles.price }),
-			))),
+			)))),
 	)
 
 export const Section = <M, C extends View.Children<M>>(h: Html.H<M>, options: { readonly id: string; readonly title: string; readonly link?: { readonly href: string; readonly label: string }; readonly children: C; readonly style?: Style }) =>

@@ -17,7 +17,7 @@ import { ScrollToTop } from "./mounts.ts"
 export const SHOP_NAME = "Fernwood Supply"
 
 const narrow = "@container shop (max-width: 859px)"
-const tiny = "@container shop (max-width: 379px)"
+const tiny = "@container shop (max-width: 329px)"
 
 const styles = stylex.create({
 	root: {

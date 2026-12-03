@@ -30,7 +30,8 @@ export const sizeOrder = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "One size"]
 export const bySize = (a: string, b: string) => {
 	const x = sizeOrder.indexOf(a)
 	const y = sizeOrder.indexOf(b)
-	return (x < 0 ? 99 : x) - (y < 0 ? 99 : y) || a.localeCompare(b)
+	// sizes the list doesn't know ("8 oz", "14 oz") follow it, smallest number first
+	return (x < 0 ? 99 : x) - (y < 0 ? 99 : y) || (Number.parseFloat(a) || 0) - (Number.parseFloat(b) || 0) || a.localeCompare(b)
 }
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })

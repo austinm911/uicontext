@@ -29,7 +29,6 @@ export const AddressesPageMessage = UiSchema.TaggedEnum({
 	UpdatedLabel: { label: Schema.String },
 	UpdatedField: { field: Schema.String, value: Schema.String },
 	PickedCountry: { country: Schema.String },
-	BlurredField: { field: Schema.String },
 	ToggledDefault: { checked: Schema.Boolean },
 	SubmittedAddress: {},
 	ClickedMakeDefault: { id: Schema.String },
@@ -72,7 +71,6 @@ const styles = stylex.create({
 
 const AddressesModel = Schema.Struct({
 	draft: Schema.NullOr(Draft),
-	touched: Schema.Array(Schema.String),
 	tried: Schema.Boolean,
 	busy: Schema.Boolean,
 	error: Schema.NullOr(Schema.String),
@@ -87,18 +85,17 @@ export const AddressesPageNoDeps = Html.component({
 	queries: { addresses: { query: ListAddresses, args: () => ({}) } },
 	restore: (model) => ({ ...model, busy: false, deleting: null }),
 }).make({
-	init: () => ({ draft: null, touched: [], tried: false, busy: false, error: null, deleting: null }),
+	init: () => ({ draft: null, tried: false, busy: false, error: null, deleting: null }),
 	update: {
-		ClickedAdd: ($) => $.evolve({ draft: { id: null, label: "", address: emptyAddress("US"), isDefault: false }, touched: [], tried: false, error: null }),
+		ClickedAdd: ($) => $.evolve({ draft: { id: null, label: "", address: emptyAddress("US"), isDefault: false }, tried: false, error: null }),
 		ClickedEdit: ($, { id }) => {
 			const saved = AsyncResult.getOrElse($.queries.addresses, () => []).find((a) => a.id === id)
-			return saved === undefined ? $.model : $.evolve({ draft: { id, label: saved.label, address: saved.address, isDefault: saved.isDefault }, touched: [], tried: false, error: null })
+			return saved === undefined ? $.model : $.evolve({ draft: { id, label: saved.label, address: saved.address, isDefault: saved.isDefault }, tried: false, error: null })
 		},
 		ClickedClose: ($) => ($.model.busy ? $.model : $.evolve({ draft: null })),
 		UpdatedLabel: ($, { label }) => $.evolve({ draft: (d) => (d === null ? d : { ...d, label }) }),
 		UpdatedField: ($, { field, value }) => $.evolve({ draft: (d) => (d === null ? d : { ...d, address: { ...d.address, [field]: value } }) }),
 		PickedCountry: ($, { country }) => $.evolve({ draft: (d) => (d === null ? d : { ...d, address: { ...d.address, country, region: "", postal: "" } }) }),
-		BlurredField: ($, { field }) => $.evolve({ touched: (t) => (t.includes(field) ? t : [...t, field]) }),
 		ToggledDefault: ($, { checked }) => $.evolve({ draft: (d) => (d === null ? d : { ...d, isDefault: checked }) }),
 		SubmittedAddress: ($) => {
 			const d = $.model.draft
@@ -122,7 +119,8 @@ export const AddressesPageNoDeps = Html.component({
 		const deleting = addresses.find((a) => a.id === model.deleting)
 		const draft = model.draft
 		const problems = draft === null ? {} : addressProblems(draft.address)
-		const errors = Object.fromEntries(Object.entries(problems).filter(([f]) => model.tried || model.touched.includes(f))) as Partial<Record<AddressField, string>>
+		// errors show after Save, then follow the typing
+		const errors: Partial<Record<AddressField, string>> = model.tried ? problems : {}
 		return AccountFrame(h, "addresses", [
 			h.div.key("top").attrs(sx(styles.top)).children(
 				h.h2.attrs(sx(styles.subtitle)).children("Addresses"),
@@ -155,7 +153,6 @@ export const AddressesPageNoDeps = Html.component({
 							id: "address", address: draft.address, errors,
 							onInput: (field, value) => AddressesPageMessage.UpdatedField({ field, value }),
 							onCountry: (country) => AddressesPageMessage.PickedCountry({ country }),
-							onBlur: (field) => AddressesPageMessage.BlurredField({ field }),
 						}),
 						Checkbox(h, { key: "default", checked: draft.isDefault, label: "Use as my default address", onToggle: (checked) => AddressesPageMessage.ToggledDefault({ checked }) }),
 						model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),

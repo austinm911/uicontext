@@ -54,14 +54,16 @@ const styles = stylex.create({
 	card: { display: "grid", gap: space.xl, padding: space.xl, borderRadius: radius.xl, backgroundColor: color.panel, borderWidth: 1, borderStyle: "solid", borderColor: color.line, position: { default: "static", [wide]: "sticky" }, insetBlockStart: 84 },
 	subhead: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	block: { display: "grid", gap: space.md, paddingBlockEnd: space.xl, borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
-	codeRow: { display: "flex", gap: space.sm, alignItems: "start" },
+	codeForm: { display: "grid", gap: space.xs },
+	codeRow: { display: "flex", gap: space.sm, alignItems: "center" },
+	codeError: { margin: 0, color: color.danger, fontSize: font.sm, minBlockSize: 0 },
 	grow: { flexGrow: 1, minInlineSize: 0 },
 	applied: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.md, paddingInline: space.lg, minBlockSize: 40, borderRadius: radius.md, backgroundColor: color.raised, fontSize: font.sm },
 	code: { fontFamily: font.mono, fontWeight: 600 },
 	problem: { margin: 0, color: color.warning, fontSize: font.sm },
-	checkout: { inlineSize: "100%", justifyContent: "center" },
+	checkout: { inlineSize: "100%", boxSizing: "border-box", justifyContent: "center" },
 	note: { margin: 0, color: color.faint, fontSize: font.xs, textAlign: "center" },
-	checkoutOff: { inlineSize: "100%", justifyContent: "center", opacity: 0.5, pointerEvents: "none" },
+	checkoutOff: { inlineSize: "100%", boxSizing: "border-box", justifyContent: "center", opacity: 0.5, pointerEvents: "none" },
 	loading: { display: "grid", gap: space.lg },
 	row: { blockSize: 96 },
 })
@@ -134,13 +136,17 @@ export const CartPageNoDeps = Html.component({
 				),
 				h.aside.attrs({ "aria-label": "Order summary", ...sx(styles.card) }).children(
 					h.div.attrs(sx(styles.block)).children(
-						h.h2.attrs(sx(styles.subhead)).children("Discount code"),
+						h.h2.attrs({ id: "promo-title", ...sx(styles.subhead) }).children("Discount code"),
 						promo === null
-							? h.form.attrs({ novalidate: "", "aria-label": "Discount code", ...sx(styles.codeRow) }).on("submit", CartPageMessage.SubmittedCode(), { preventDefault: true }).children(
-									h.div.attrs(sx(styles.grow)).children(FormField(h, { id: "promo-code", label: "Code", ...(model.promoError === null ? {} : { error: model.promoError }), labelStyle: styles.subhead }, (attrs) =>
-										Input(h, { invalid: model.promoError !== null }).attrs({ ...attrs, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "WELCOME10" })
-											.value(model.code).on("input", ({ value }) => CartPageMessage.UpdatedCode({ code: value })))),
-									Button(h, { type: "submit" }).attrs({ "aria-disabled": model.promoBusy ? "true" : undefined }).children(model.promoBusy ? "Applying…" : "Apply"),
+							? h.form.attrs({ novalidate: "", "aria-labelledby": "promo-title", ...sx(styles.codeForm) }).on("submit", CartPageMessage.SubmittedCode(), { preventDefault: true }).children(
+									h.div.attrs(sx(styles.codeRow)).children(
+										Input(h, { invalid: model.promoError !== null, style: styles.grow }).attrs({
+											id: "promo-code", "aria-labelledby": "promo-title", "aria-describedby": model.promoError === null ? undefined : "promo-code-error",
+											autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "WELCOME10",
+										}).value(model.code).on("input", ({ value }) => CartPageMessage.UpdatedCode({ code: value })),
+										Button(h, { type: "submit" }).attrs({ "aria-disabled": model.promoBusy ? "true" : undefined }).children(model.promoBusy ? "Applying…" : "Apply"),
+									),
+									h.p.attrs({ id: "promo-code-error", role: "status", ...sx(styles.codeError) }).children(model.promoError ?? ""),
 								)
 							: h.div.attrs({ role: "status" }).children(
 									h.div.attrs(sx(styles.applied)).children(

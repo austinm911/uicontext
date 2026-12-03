@@ -17,6 +17,7 @@ const fine = "@media (hover: hover) and (pointer: fine)"
 
 const styles = stylex.create({
 	card: { position: "relative", display: "grid", gap: space.md, alignContent: "start", minInlineSize: 0 },
+	frame: { position: "relative" },
 	media: {
 		position: "relative", display: "block", aspectRatio: "4 / 5", overflow: "hidden", borderRadius: radius.lg, backgroundColor: color.raised,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
@@ -73,7 +74,7 @@ export const ProductCard = <M>(h: Html.H<M>, options: CardOptions<M>) => {
 	const second = product.colors.length > 1 ? product.colors[1]! : first
 	const link = productHref(product.handle)
 	return h.article.attrs({ ...sx(styles.card, cardMarker), "aria-label": product.title, "data-card": "" }).children(
-		h.a.attrs({ href: link, tabindex: "-1", "aria-hidden": "true", ...sx(styles.media) }).children(
+		h.div.attrs(sx(styles.frame)).children(h.a.attrs({ href: link, tabindex: "-1", "aria-hidden": "true", ...sx(styles.media) }).children(
 			h.span.attrs(sx(styles.layer, !available && styles.out)).children(ProductImage(h, { kind: product.kind, color: first, media: product.media })),
 			product.media.length === 0 && h.span.attrs({ "data-alt": "", ...sx(styles.layer, styles.alt) }).children(ProductImage(h, { kind: product.kind, color: second, view: "angle" })),
 			!available
@@ -87,6 +88,7 @@ export const ProductCard = <M>(h: Html.H<M>, options: CardOptions<M>) => {
 				h.svg.attrs({ width: "18", height: "18", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "aria-hidden": "true", ...sx(styles.quickIcon) })
 					.children(h.path.attrs({ d: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" })),
 			),
+		),
 		h.div.attrs(sx(styles.meta)).children(
 			h.a.attrs({ href: link, ...sx(styles.title) }).children(product.title),
 			h.div.attrs(sx(styles.row)).children(

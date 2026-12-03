@@ -289,7 +289,7 @@ export const CollectionPageNoDeps = Html.component({
 				h.aside.attrs({ "aria-label": "Filters", ...sx(styles.side) }).children(filters("side")),
 				h.div.children(
 					h.div.attrs(sx(styles.toolbar)).children(
-						h.span.attrs({ role: "status", ...sx(styles.count) }).children(loading ? "Loading…" : count(results.length, "product")),
+						h.span.attrs({ role: "status", "data-count": loading ? undefined : String(results.length), ...sx(styles.count) }).children(loading ? "Loading…" : count(results.length, "product")),
 						h.div.attrs(sx(styles.tools)).children(
 							Button(h, { style: styles.filtersButton }).attrs({ "aria-haspopup": "dialog" }).on("click", CollectionPageMessage.ClickedFilters())
 								.children(active.length === 0 ? "Filters" : `Filters (${active.length})`),

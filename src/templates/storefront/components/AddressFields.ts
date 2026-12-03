@@ -18,7 +18,8 @@ export interface AddressFieldsOptions<M> {
 	readonly errors: Partial<Record<AddressField, string>>
 	readonly onInput: (field: AddressInput, value: string) => M
 	readonly onCountry: (country: string) => M
-	readonly onBlur: (field: AddressField) => M
+	/** a field was left: for a form that shows an error once its field is left */
+	readonly onBlur?: (field: AddressField) => M
 }
 
 export const AddressFields = <M>(h: Html.H<M>, options: AddressFieldsOptions<M>) => {
@@ -28,12 +29,12 @@ export const AddressFields = <M>(h: Html.H<M>, options: AddressFieldsOptions<M>)
 		const error = field === "line2" ? undefined : options.errors[field as AddressField]
 		return FormField(h, { id: `${id}-${field}`, label, ...(error === undefined ? {} : { error }), ...(extra.optional === true ? { optional: true } : { required: true }), ...(extra.full === true ? { style: fullRow } : {}) }, (attrs) =>
 			Input(h, { invalid: error !== undefined }).attrs({ ...attrs, name: field, autocomplete: extra.autocomplete, ...(extra.placeholder === undefined ? {} : { placeholder: extra.placeholder }), ...(extra.inputmode === undefined ? {} : { inputmode: extra.inputmode }) })
-				.value(address[field]).on("input", ({ value }) => options.onInput(field, value)).on("blur", options.onBlur(field as AddressField)))
+				.value(address[field]).on("input", ({ value }) => options.onInput(field, value)).on("blur", () => options.onBlur?.(field as AddressField)))
 	}
 	const regionError = options.errors.region
 	const region = rules.region === null ? null : FormField(h, { id: `${id}-region`, label: rules.region.label, required: true, ...(regionError === undefined ? {} : { error: regionError }) }, (attrs) =>
 		Select(h, { invalid: regionError !== undefined }).attrs({ ...attrs, autocomplete: "address-level1" }).value(address.region)
-			.on("change", ({ value }) => options.onInput("region", value)).on("blur", options.onBlur("region"))
+			.on("change", ({ value }) => options.onInput("region", value)).on("blur", () => options.onBlur?.("region"))
 			.children(h.option.attrs({ value: "", disabled: "" }).children(`Choose a ${rules.region!.label.toLowerCase()}`), rules.region!.options.map((o) => h.option.key(o.value).attrs({ value: o.value }).children(o.label))))
 	const numeric = address.country === "US" || address.country === "DE" || address.country === "AU"
 	const postal = rules.postal === null ? null : text("postal", rules.postal.label, { autocomplete: "postal-code", placeholder: rules.postal.example, ...(numeric ? { inputmode: "numeric" as const } : {}) })

@@ -296,6 +296,12 @@ const reviewText: Record<"wear" | "carry" | "home", ReadonlyArray<readonly [stri
 		["Gift that landed", "Bought it for my partner and they’ve worn it every weekend since."],
 		["Warm and light", "Wore it on a cold morning hike and didn’t need a jacket until the summit."],
 		["Color is richer in person", "Deeper and warmer than on my screen, which I prefer."],
+		["Washes well", "Cold wash, hang dry, and it looks the same as the day it came."],
+		["Fits my long arms", "Sleeves that actually reach my wrists. Hard to find."],
+		["Second one ordered", "Liked the first so much I bought it in another color the next week."],
+		["Itchy at first", "Softened up after two washes. Now I wear it all the time."],
+		["Great for layering", "Thin enough under a jacket, warm enough on its own in the fall."],
+		["Holds its shape", "No bagging at the elbows or the hem after a season of wear."],
 	],
 	carry: [
 		["Fits more than it looks", "Laptop, lunch, a sweater and a book, with room left over."],
@@ -304,6 +310,12 @@ const reviewText: Record<"wear" | "carry" | "home", ReadonlyArray<readonly [stri
 		["Wish it had one more pocket", "Love it overall, but a small zip pocket inside would help with keys."],
 		["Handles rain well", "Got caught in a downpour and everything inside stayed dry."],
 		["Looks better with age", "The canvas has softened and picked up a nice patina."],
+		["Carry-on approved", "Fits under the seat on a short flight with a day’s worth of clothes."],
+		["Straps could be wider", "Comfortable for an hour; on longer walks I’d like more padding."],
+		["Exactly the size I wanted", "Not too big to look sloppy, not too small to be useful."],
+		["Zips are solid", "Smooth, no snagging, and the pulls are easy to grab with gloves."],
+		["My daily bag now", "Retired my old one the day this arrived."],
+		["Bigger than it looks", "Swallowed a laptop, a jacket and groceries on the way home."],
 	],
 	home: [
 		["Beautiful glaze", "Each one is a little different, which I love. Sits perfectly on the shelf."],
@@ -312,8 +324,15 @@ const reviewText: Record<"wear" | "carry" | "home", ReadonlyArray<readonly [stri
 		["Smaller than expected", "Well made, but check the size before you order."],
 		["Fills the room", "The scent is clear without being heavy, and it burns evenly."],
 		["Simple and well made", "Does exactly what it should, and looks good doing it."],
+		["Heavier than expected", "In a good way: it feels solid and doesn’t tip over."],
+		["Bought three", "One for me and two as gifts. Everyone asked where they came from."],
+		["Color matches the photos", "The glaze is exactly the shade shown, maybe a touch warmer."],
+		["Keeps drinks hot", "Coffee stays warm through the whole morning meeting."],
+		["Arrived chipped", "Customer service sent a replacement the same day. Very happy now."],
+		["A small luxury", "Makes an ordinary morning feel a little more considered."],
 	],
 }
+const mixed = new Set(["Runs a touch big", "Good, not great", "Itchy at first", "Wish it had one more pocket", "Straps could be wider", "Smaller than expected", "Arrived chipped"])
 const groupOf = (kind: Kind): "wear" | "carry" | "home" =>
 	kind === "tee" || kind === "sweater" || kind === "beanie" || kind === "cap" ? "wear" : kind === "tote" || kind === "backpack" ? "carry" : "home"
 
@@ -327,7 +346,9 @@ const buildReviews = (products: ReadonlyArray<Product>, random: () => number) =>
 		for (let i = 0; i < n; i++) {
 			const roll = random()
 			const rating = roll < 0.58 ? 5 : roll < 0.83 ? 4 : roll < 0.93 ? 3 : roll < 0.97 ? 2 : 1
-			const [title, body] = pool[Math.floor(random() * pool.length)]!
+			// a three-star review reads like one: the mixed texts go with the lower ratings
+			const fits = pool.filter(([t]) => mixed.has(t) === rating <= 3)
+			const [title, body] = fits[Math.floor(random() * fits.length)]!
 			sum += rating
 			const first = firstNames[Math.floor(random() * firstNames.length)]!
 			const last = lastNames[Math.floor(random() * lastNames.length)]!

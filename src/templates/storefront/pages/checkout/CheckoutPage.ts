@@ -50,7 +50,6 @@ export const CheckoutPageMessage = UiSchema.TaggedEnum({
 	UpdatedAddress: { field: Schema.Literals(["name", "line1", "line2", "city", "region", "postal", "phone"]), value: Schema.String },
 	PickedCountry: { country: Schema.String },
 	PickedSavedAddress: { id: Schema.String },
-	BlurredField: { field: Schema.String },
 	PickedDelivery: { delivery: Schema.String },
 	SubmittedStep: {},
 	ClickedBack: {},
@@ -77,8 +76,6 @@ const CheckoutModel = Schema.Struct({
 	marketing: Schema.Boolean,
 	address: Address,
 	delivery: Schema.String,
-	/** fields left at least once: their errors show from then on */
-	touched: Schema.Array(Schema.String),
 	/** steps whose Continue was pressed: every error of the step shows */
 	tried: Schema.Array(Schema.String),
 	placing: Schema.Boolean,
@@ -89,7 +86,9 @@ type CheckoutModel = typeof CheckoutModel.Type
 const problemsOf = (model: CheckoutModel) => ({ email: emailProblem(model.email), ...addressProblems(model.address) })
 const stepFields: Record<string, ReadonlyArray<string>> = { contact: ["email"], shipping: ["name", "line1", "city", "region", "postal", "phone"], delivery: [], payment: [], review: [] }
 const stepOf = (field: string) => (field === "email" ? "contact" : "shipping")
-const shows = (model: CheckoutModel, field: string) => model.touched.includes(field) || model.tried.includes(stepOf(field))
+// errors show once Continue was pressed, then follow the typing; showing one as a field is left
+// would push the button down just as it is pressed
+const shows = (model: CheckoutModel, field: string) => model.tried.includes(stepOf(field))
 
 const CheckoutAgent = Agent.contract({
 	component: "CheckoutPage",
@@ -145,19 +144,18 @@ export const CheckoutPageNoDeps = Html.component({
 	queries: { addresses: { query: ListAddresses, args: () => ({}) } },
 	restore: (model) => ({ ...model, placing: false }),
 }).make({
-	init: () => ({ wizard: startWizard(steps), email: "", marketing: false, address: emptyAddress("US"), delivery: "standard", touched: [], tried: [], placing: false, placeError: null }),
+	init: () => ({ wizard: startWizard(steps), email: "", marketing: false, address: emptyAddress("US"), delivery: "standard", tried: [], placing: false, placeError: null }),
 	subscriptions: ($) => [CheckoutAgent($)],
 	update: {
 		UpdatedEmail: ($, { email }) => $.evolve({ email }),
 		ToggledMarketing: ($, { checked }) => $.evolve({ marketing: checked }),
 		UpdatedAddress: ($, { field, value }) => $.evolve({ address: (a) => ({ ...a, [field]: value }) }),
 		// a new country has its own regions and postal format: what was typed for the old one goes
-		PickedCountry: ($, { country }) => $.evolve({ address: (a) => ({ ...a, country, region: "", postal: "" }), delivery: "standard", touched: (t) => t.filter((f) => f !== "region" && f !== "postal") }),
+		PickedCountry: ($, { country }) => $.evolve({ address: (a) => ({ ...a, country, region: "", postal: "" }), delivery: "standard" }),
 		PickedSavedAddress: ($, { id }) => {
 			const saved = AsyncResult.getOrElse($.queries.addresses, () => []).find((a) => a.id === id)
 			return saved === undefined ? $.model : $.evolve({ address: saved.address, delivery: "standard" })
 		},
-		BlurredField: ($, { field }) => ($.model.touched.includes(field) ? $.model : $.evolve({ touched: (t) => [...t, field] })),
 		PickedDelivery: ($, { delivery }) => $.evolve({ delivery }),
 		SubmittedStep: ($) => {
 			const step = $.model.wizard.step
@@ -207,7 +205,7 @@ export const CheckoutPageNoDeps = Html.component({
 				case "contact": return h.div.attrs(sx(styles.stack)).children(
 					FormField(h, { id: "checkout-email", label: "Email", required: true, description: "For your receipt and tracking updates.", ...(errorOf("email") === undefined ? {} : { error: errorOf("email")! }) }, (attrs) =>
 						Input(h, { invalid: errorOf("email") !== undefined }).attrs({ ...attrs, type: "email", autocomplete: "email", inputmode: "email", spellcheck: "false", placeholder: "you@example.com" })
-							.value(model.email).on("input", ({ value }) => CheckoutPageMessage.UpdatedEmail({ email: value })).on("blur", CheckoutPageMessage.BlurredField({ field: "email" }))),
+							.value(model.email).on("input", ({ value }) => CheckoutPageMessage.UpdatedEmail({ email: value }))),
 					Checkbox(h, { key: "marketing", checked: model.marketing, label: "Email me about new arrivals and sales", onToggle: (checked) => CheckoutPageMessage.ToggledMarketing({ checked }) }),
 				)
 				case "shipping": return h.div.attrs(sx(styles.stack)).children(
@@ -219,7 +217,6 @@ export const CheckoutPageNoDeps = Html.component({
 						errors: Object.fromEntries((["name", "line1", "city", "region", "postal", "phone"] as const).flatMap((f) => (errorOf(f) === undefined ? [] : [[f, errorOf(f)!]]))),
 						onInput: (field, value) => CheckoutPageMessage.UpdatedAddress({ field: field as "name", value }),
 						onCountry: (country) => CheckoutPageMessage.PickedCountry({ country }),
-						onBlur: (field) => CheckoutPageMessage.BlurredField({ field }),
 					}),
 				)
 				case "delivery": return RadioGroup(h, {

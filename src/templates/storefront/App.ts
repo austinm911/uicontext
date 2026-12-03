@@ -100,7 +100,7 @@ const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
 	sheetBody: { display: "grid", gap: space.xl, alignContent: "start" },
 	sheetFoot: { display: "grid", gap: space.md, inlineSize: "100%" },
-	wide: { inlineSize: "100%", justifyContent: "center" },
+	wide: { inlineSize: "100%", boxSizing: "border-box", justifyContent: "center" },
 	quiet: { margin: 0, color: color.muted, fontSize: font.xs, textAlign: "center" },
 	notFound: { paddingBlock: 64, paddingInline: { default: space.xxl, [narrow]: space.lg } },
 })
