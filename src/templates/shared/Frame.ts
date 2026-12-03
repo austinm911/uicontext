@@ -137,6 +137,19 @@ const icons = {
 	close: "M6 6l12 12M18 6 6 18",
 	globe: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20Z",
 	files: "M14 3H6v18h12V7l-4-4Zm0 0v4h4",
+	mail: "M3 5h18v14H3zm0 0 9 7 9-7",
+	phone: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z",
+	note: "M5 3h10l4 4v14H5zm4 7h6m-6 4h6m-6 4h3",
+	stage: "M4 12h13m-5-6 6 6-6 6",
+	chart: "M4 20V10m6 10V4m6 16v-7m4 7H2",
+	upload: "M12 16V4m0 0-5 5m5-5 5 5M4 16v4h16v-4",
+	target: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-4 0a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-4 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z",
+	download: "M12 4v12m0 0-5-5m5 5 5-5M4 20h16",
+	key: "M15 7a4 4 0 1 1-3.9 4.9L3 20v-3l2-2v-2h2l2.1-2.1A4 4 0 0 1 15 7Zm1 0h.01",
+	filter: "M4 5h16l-6 7v6l-4 2v-8L4 5Z",
+	funnel: "M3 4h18l-7 9v6l-4 2v-8L3 4Z",
+	grid4: "M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z",
+	activity: "M3 12h4l3-7 4 14 3-7h4",
 } as const
 export type TemplateIconName = keyof typeof icons
 

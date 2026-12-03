@@ -108,6 +108,11 @@ export const BoardProps = Schema.Struct({
 	card: Schema.optional(Schema.Array(BoardCardProperty)),
 	/** cards can be put in order within a column (Alt+Arrow, or a drop between cards) */
 	reorderable: Schema.optional(Schema.Boolean),
+	/**
+	 * a number field summed on each column's header, in short form ("$1.2M"): a pipeline's amount per
+	 * stage. The sum follows a moved card at once, before the app answers
+	 */
+	total: Schema.optional(Schema.String),
 	/** show the column for records with no value ("No assignee") even when it has none; by default, when the field names its empty value */
 	showEmptyGroup: Schema.optional(Schema.Boolean),
 	/** columns to leave out, by value: "canceled" */
@@ -325,6 +330,20 @@ const lockedReason = (props: BoardProps, item: Item, key: string): string | unde
 	const property = props.fields.find((p) => p.key === key)
 	if (property === undefined) return `There's no field ${key}.`
 	return item.locked ?? property.readOnly ?? item.cells?.[key]?.locked
+}
+
+/** The sum of a number field over a column's cards; values that aren't numbers count as nothing. */
+const sumOf = (items: ReadonlyArray<Item>, key: string) =>
+	items.reduce((sum, item) => sum + (typeof item.values[key] === "number" ? (item.values[key] as number) : 0), 0)
+
+/** A column's total in short form, "$1.2M" or "48K", so it fits beside the column's name. */
+const shortTotal = (field: Property, value: number, locale: string | undefined) => {
+	const currency = field.format?.style === "currency" ? field.format.currency ?? "USD" : undefined
+	try {
+		return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1, ...(currency === undefined ? {} : { style: "currency", currency }) }).format(value)
+	} catch {
+		return formatValue(field, value, locale)
+	}
 }
 
 const visibleSelection = (model: BoardModel, layout: Layout) => model.selected.filter((id) => layout.byId.has(id))
@@ -632,6 +651,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 	},
 	count: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums", flexShrink: 0 },
+	total: { color: color.muted, fontWeight: 500, fontVariantNumeric: "tabular-nums", flexShrink: 0, whiteSpace: "nowrap" },
 	countOver: {
 		paddingInline: space.xs,
 		borderRadius: radius.sm,
@@ -1633,6 +1653,7 @@ export const Board = Html.component({
 							: card
 					}
 
+					const totalField = props.total === undefined ? undefined : props.fields.find((f) => f.key === props.total)
 					const columnView = (column: Column) => {
 						const { group, items } = column
 						const headingId = h.id("column", group.value)
@@ -1715,6 +1736,10 @@ export const Board = Html.component({
 									h.span
 										.attrs({ "aria-label": countLabel, ...sx(styles.count, overLimit && styles.countOver) })
 										.children(limit === undefined ? String(items.length) : `${items.length} / ${limit}`),
+									totalField !== undefined &&
+										h.span
+											.attrs({ "aria-label": `${totalField.label} ${formatValue(totalField, sumOf(items, totalField.key), props.locale)}`, ...sx(styles.total) })
+											.children(shortTotal(totalField, sumOf(items, totalField.key), props.locale)),
 									h.span.attrs(sx(styles.headerTools)).children(
 										h.button
 											.attrs({

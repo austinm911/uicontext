@@ -1,0 +1,215 @@
+import { Command, Component, Router, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import * as Agent from "../../../../agent/Agent.ts"
+import { Avatar } from "../../../../Avatar.ts"
+import { Badge } from "../../../../Badge.ts"
+import { Sparkline } from "../../../../charts/Sparkline.ts"
+import { DateRange } from "../../../../dates/DateMath.ts"
+import { Input, Select } from "../../../../FormControls.ts"
+import { Empty } from "../../../../kit/States.ts"
+import { Pagination } from "../../../../Pagination.ts"
+import { Sheet } from "../../../../Sheet.ts"
+import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
+import { sx } from "../../../../Sx.ts"
+import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { since } from "../../../shared/clock.ts"
+import { frame } from "../../../shared/Frame.ts"
+import { dateTime, money, number } from "../../components/format.ts"
+import { Segment, type User, type UserDetail } from "../../domain/Analytics.ts"
+import { GetUser } from "../../queries/GetUser.ts"
+import { ListUsers } from "../../queries/ListUsers.ts"
+import { AnalyticsRoute, eventHref, userHref } from "../../routes.ts"
+import { AnalyticsLive } from "../../services/Analytics.ts"
+
+// `/users` and `/users/:id`: everyone in the segment, searched and sorted, a page at a time; a
+// person opens in a drawer over the list, with what they did lately, and the list stays where it
+// was. The drawer has its own URL, so a person's details can be shared.
+
+const Sort = Schema.Literals(["lastSeen", "signedUp", "revenue", "events"])
+
+const UsersPageMessage = UiSchema.TaggedEnum({
+	SearchedUsers: { query: Schema.String },
+	PickedSort: { sort: Schema.String },
+	RequestedPage: { page: Schema.Number },
+	RequestedPageSize: { pageSize: Schema.Number, page: Schema.Number },
+	RequestedOpenUser: { id: Schema.String },
+	RequestedCloseUser: {},
+})
+
+const narrow = "@container (max-width: 640px)"
+const styles = stylex.create({
+	body: { display: "grid", gap: space.md, alignContent: "start", width: "100%", maxWidth: 1180, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
+		paddingInline: { default: space.xl, [narrow]: space.lg } },
+	tools: { display: "flex", gap: space.sm, flexWrap: "wrap", alignItems: "center" },
+	search: { flexGrow: 1, flexBasis: "14rem", maxWidth: "22rem", minWidth: 0 },
+	sort: { width: "11rem" },
+	total: { marginInlineStart: "auto", color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
+	list: { listStyle: "none", margin: 0, padding: 0, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel, overflow: "hidden" },
+	row: { borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
+	link: { display: "grid", gridTemplateColumns: { default: "minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) 6rem 7rem", [narrow]: "minmax(0, 1fr) auto" },
+		alignItems: "center", gap: space.md, minHeight: 52, paddingInline: space.lg, paddingBlock: space.sm, color: color.fg, textDecoration: "none",
+		backgroundColor: { default: "transparent", ":hover": color.hover }, transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
+	current: { backgroundColor: { default: color.selected, ":hover": color.selected } },
+	who: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
+	whoText: { display: "grid", minWidth: 0, lineHeight: 1.35 },
+	name: { fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	email: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	cell: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: { default: "block", [narrow]: "none" } },
+	num: { fontSize: font.sm, textAlign: "end", fontVariantNumeric: "tabular-nums", display: { default: "block", [narrow]: "none" } },
+	seen: { fontSize: font.xs, color: color.muted, textAlign: "end", whiteSpace: "nowrap" },
+	headRow: { display: { default: "grid", [narrow]: "none" }, gridTemplateColumns: "minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) 6rem 7rem", gap: space.md, paddingInline: space.lg, color: color.faint, fontSize: font.xs,
+		fontWeight: 500 },
+	headEnd: { textAlign: "end" },
+	skeletonRow: { display: "flex", alignItems: "center", gap: space.md, minHeight: 52, paddingInline: space.lg },
+	avatar: { inlineSize: 32, blockSize: 32 },
+	sheet: { display: "grid", gap: space.xl, alignContent: "start" },
+	profile: { display: "flex", alignItems: "center", gap: space.lg, minWidth: 0 },
+	profileText: { display: "grid", gap: space.xxs, minWidth: 0 },
+	profileName: { margin: 0, fontSize: font.lg, fontWeight: 600, overflowWrap: "anywhere" },
+	profileEmail: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
+	badges: { display: "flex", flexWrap: "wrap", gap: space.xs },
+	facts: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.md, margin: 0 },
+	fact: { display: "grid", gap: 2, padding: space.md, borderRadius: radius.md, backgroundColor: color.raised },
+	factLabel: { fontSize: font.xs, color: color.muted },
+	factValue: { margin: 0, fontSize: font.base, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
+	section: { display: "grid", gap: space.sm },
+	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
+	events: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
+	event: { display: "flex", alignItems: "baseline", gap: space.md, paddingBlock: space.sm, borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line, fontSize: font.sm },
+	eventName: { fontFamily: font.mono, fontSize: font.xs, color: { default: color.fg, ":hover": color.accent }, textDecoration: "none" },
+	eventDetail: { flexGrow: 1, minWidth: 0, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	eventTime: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
+})
+
+const UsersPageModel = Schema.Struct({ query: Schema.String, sort: Sort, page: Schema.Number, pageSize: Schema.Number })
+type UsersPageModel = typeof UsersPageModel.Type
+const UsersPageProps = Schema.Struct({ range: DateRange, compare: Schema.Boolean, segment: Segment, now: Schema.String, user: Schema.NullOr(Schema.String) })
+
+const push = (route: AnalyticsRoute) => Router.push(AnalyticsRoute, route).pipe(Command.asNoop)
+
+const UsersAgent = Agent.contract({
+	component: "UsersPage",
+	message: UsersPageMessage,
+	id: () => "analytics-users",
+	label: () => "Users",
+	snapshot: {
+		schema: Schema.Struct({ search: Schema.String, sort: Schema.String, page: Schema.Number, open: Schema.NullOr(Schema.String) }),
+		from: (model: UsersPageModel, props: typeof UsersPageProps.Type) => ({ search: model.query, sort: model.sort, page: model.page, open: props.user }),
+	},
+	actions: {
+		SearchedUsers: { description: "Search users by name or email" },
+		PickedSort: { description: "Sort by lastSeen, signedUp, revenue or events" },
+		RequestedPage: { description: "Show a page of users, from 1" },
+		RequestedOpenUser: { description: "Open a user's details by id, such as u12" },
+		RequestedCloseUser: { description: "Close the user's details" },
+	},
+})
+
+export const UsersPageNoDeps = Html.component({
+	name: "UsersPage",
+	props: UsersPageProps,
+	model: UsersPageModel,
+	message: UsersPageMessage,
+	queries: {
+		users: { query: ListUsers, debounce: "200 millis", args: ({ model, props }) => ({ query: model.query, page: model.page, pageSize: model.pageSize, segment: props.segment, sort: model.sort }) },
+		user: { query: GetUser, args: ({ props }) => (props.user === null ? undefined : { id: props.user }) },
+	},
+}).make({
+	init: () => ({ query: "", sort: "lastSeen", page: 1, pageSize: 25 }),
+	subscriptions: ($) => [UsersAgent($)],
+	update: {
+		SearchedUsers: ($, { query }) => $.evolve({ query, page: 1 }),
+		PickedSort: ($, { sort }) => $.evolve({ sort: Schema.is(Sort)(sort) ? sort : "lastSeen", page: 1 }),
+		RequestedPage: ($, { page }) => $.evolve({ page: Math.max(1, Math.floor(page)) }),
+		RequestedPageSize: ($, { pageSize, page }) => $.evolve({ pageSize, page }),
+		RequestedOpenUser: ($, { id }) => $.run(push(AnalyticsRoute.User({ params: { id } }))),
+		RequestedCloseUser: ($) => $.run(push(AnalyticsRoute.Users())),
+	},
+	view: (h, model) => {
+		const result = h.queries.users
+		const page = AsyncResult.isSuccess(result) ? result.value : undefined
+		const open = h.props.user
+		const headings = h.div.attrs({ "aria-hidden": "true", ...sx(styles.headRow) }).children(
+			h.span.children("User"), h.span.children("Country"), h.span.children("Plan"), h.span.attrs(sx(styles.headEnd)).children("Revenue"), h.span.attrs(sx(styles.headEnd)).children("Last seen"))
+		const row = (u: User) => h.li.key(u.id).attrs(sx(styles.row)).children(h.a.attrs({ href: userHref(u.id), "aria-current": u.id === open ? "page" : undefined, ...sx(styles.link, u.id === open && styles.current) }).children(
+			h.span.attrs(sx(styles.who)).children(
+				Avatar(h, { id: u.id, name: u.name, size: "md", decorative: true }),
+				h.span.attrs(sx(styles.whoText)).children(h.span.attrs(sx(styles.name)).children(u.name), h.span.attrs(sx(styles.email)).children(u.email)),
+			),
+			h.span.attrs(sx(styles.cell)).children(u.country),
+			h.span.attrs(sx(styles.cell)).children(u.plan),
+			h.span.attrs(sx(styles.num)).children(u.revenue === 0 ? "—" : money(u.revenue)),
+			h.span.attrs(sx(styles.seen)).children(since(u.lastSeen, h.props.now)),
+		))
+		return h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
+			h.div.attrs(sx(styles.tools)).children(
+				h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search users", placeholder: "Search by name or email…" })
+					.value(model.query).on("input", ({ value }) => UsersPageMessage.SearchedUsers({ query: value }))),
+				h.div.attrs(sx(styles.sort)).children(Select(h, { style: frame.control }).attrs({ "aria-label": "Sort by" }).value(model.sort)
+					.on("change", ({ value }) => UsersPageMessage.PickedSort({ sort: value }))
+					.children(h.option.attr("value", "lastSeen").children("Last seen"), h.option.attr("value", "signedUp").children("Newest"),
+						h.option.attr("value", "revenue").children("Revenue"), h.option.attr("value", "events").children("Most active"))),
+				page !== undefined && h.span.attrs({ "aria-live": "polite", ...sx(styles.total) }).children(`${number(page.total)} ${page.total === 1 ? "user" : "users"}`),
+			),
+			headings,
+			page === undefined
+				? SkeletonGroup(h, { label: "Loading users", delay: false, style: styles.list }).children(Array.from({ length: 8 }, (_, i) => h.div.key(String(i)).attrs(sx(styles.skeletonRow)).children(
+					Skeleton(h, { shape: "circle", style: styles.avatar }), Skeleton(h, { text: "sm", lines: 2 }))))
+				: page.rows.length === 0
+					? Empty(h, { title: model.query.trim() === "" ? "No users in this segment" : `No one matches “${model.query.trim()}”`, hint: model.query.trim() === "" ? "Clear a filter to see more people." : "Search by part of a name or an email address." })
+					: h.ul.attrs({ "aria-label": "Users", "aria-busy": result.waiting ? "true" : undefined, ...sx(styles.list) }).children(page.rows.map(row)),
+			page !== undefined && page.total > 0 && Pagination(h, {
+				page: model.page, pageSize: model.pageSize, total: page.total, noun: ["user", "users"], pageSizes: [25, 50, 100],
+				onPage: (p) => UsersPageMessage.RequestedPage({ page: p }),
+				onPageSize: (pageSize, p) => UsersPageMessage.RequestedPageSize({ pageSize, page: p }),
+			}),
+			Sheet(h, {
+				open: open !== null, title: "User", side: "right", size: "md",
+				onRequestedClose: UsersPageMessage.RequestedCloseUser(),
+				children: [open === null ? null : UserSheet(h, h.queries.user, h.props.now)],
+			}),
+		))
+	},
+})
+
+const UserSheet = <M>(h: Html.H<M>, result: AsyncResult.AsyncResult<UserDetail, unknown>, now: string) => {
+	if (AsyncResult.isFailure(result)) return Empty(h, { title: "This user isn’t here", hint: "They may have deleted their account." })
+	if (!AsyncResult.isSuccess(result)) return SkeletonGroup(h, { label: "Loading user" }).children(Skeleton(h, { shape: "circle", style: styles.avatar }), Skeleton(h, { text: "lg", lines: 3 }))
+	const { user, activity, recent } = result.value
+	const fact = (label: string, value: string) => h.div.attrs(sx(styles.fact)).children(h.dt.attrs(sx(styles.factLabel)).children(label), h.dd.attrs(sx(styles.factValue)).children(value))
+	return h.div.attrs(sx(styles.sheet)).children(
+		h.div.attrs(sx(styles.profile)).children(
+			Avatar(h, { id: user.id, name: user.name, size: "xl", decorative: true }),
+			h.div.attrs(sx(styles.profileText)).children(
+				h.p.attrs(sx(styles.profileName)).children(user.name),
+				h.p.attrs(sx(styles.profileEmail)).children(user.email),
+				h.div.attrs(sx(styles.badges)).children(
+					Badge(h, { tone: user.plan === "Free" ? "neutral" : "info", size: "sm" }).children(user.plan),
+					Badge(h, { size: "sm" }).children(user.country), Badge(h, { size: "sm" }).children(user.device), Badge(h, { size: "sm" }).children(`From ${user.source}`),
+				),
+			),
+		),
+		h.dl.attrs(sx(styles.facts)).children(
+			fact("Signed up", since(user.signedUp, now)), fact("Last seen", since(user.lastSeen, now)),
+			fact("Sessions", number(user.sessions)), fact("Revenue", user.revenue === 0 ? "—" : money(user.revenue)),
+		),
+		h.section.attrs(sx(styles.section)).children(
+			h.h3.attrs(sx(styles.sectionTitle)).children("Sessions, last 4 weeks"),
+			Sparkline(h, { values: activity, label: `${user.name}’s sessions a day over the last four weeks`, width: "fill", height: 48, area: true }),
+		),
+		h.section.attrs(sx(styles.section)).children(
+			h.h3.attrs(sx(styles.sectionTitle)).children("Recent events"),
+			h.ul.attrs(sx(styles.events)).children(recent.map((e) => h.li.key(e.id).attrs(sx(styles.event)).children(
+				h.a.attrs({ href: eventHref(e.event), ...sx(styles.eventName) }).children(e.event),
+				h.span.attrs(sx(styles.eventDetail)).children(e.detail),
+				h.time.attrs({ datetime: e.at, ...sx(styles.eventTime) }).children(dateTime(e.at)),
+			))),
+		),
+	)
+}
+
+export const UsersPage = UsersPageNoDeps.pipe(Component.provide(Layer.mergeAll(ListUsers.layer, GetUser.layer).pipe(Layer.provide(AnalyticsLive))))
