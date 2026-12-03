@@ -7,8 +7,9 @@ import { DocWorkspaceRoute } from "../../../src/templates/doc-workspace/routes.t
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
 import { caretAtEnd, find, mount, until } from "../harness.ts"
 
-// The doc workspace as a whole app on its in-memory Router: every route renders its screen, the
-// page tree's links move between pages, and the trash restores a page.
+// The company brain as a whole app on its in-memory Router: every route renders its screen, the
+// page tree's links move between pages, search and Ask find what's written, a citation opens its
+// page at the block, verification and history change a page, and the trash restores one.
 
 let dispose = async () => {}
 afterEach(() => dispose())
@@ -21,17 +22,65 @@ const start = (route?: DocWorkspaceRoute) => {
 const text = (root: HTMLElement) => root.textContent ?? ""
 const title = (root: HTMLElement) =>
 	root.querySelector<HTMLTextAreaElement>('textarea[aria-label="Page title"]')?.value ?? root.querySelector<HTMLElement>("h1")?.textContent ?? ""
+const button = (label: string | RegExp) => {
+	const found = [...document.querySelectorAll<HTMLElement>("button, [role=menuitemradio]")].find((b) =>
+		typeof label === "string" ? b.textContent?.trim() === label : label.test(b.textContent?.trim() ?? ""))
+	if (found === undefined) throw new Error(`No button ${String(label)}.`)
+	return found
+}
 
-describe("doc workspace template", () => {
-	it("opens on the start page with its database and comments, and follows the tree's links", async () => {
+describe("company brain template", () => {
+	it("opens on the wiki with its pages to verify, and a spec with its database and comments", async () => {
 		const root = start()
-		await until(() => title(root).includes("Shared docs spec"), "the start page loads")
-		await until(() => text(root).includes("Comments anchored to text"), "the inline database shows its tasks")
+		await until(() => title(root).includes("Oakline wiki"), "the wiki loads")
+		await until(() => text(root).includes("All wiki pages") && text(root).includes("need a look"), "the wiki lists its pages and what needs a look")
+		await userEvent.click(await find(root, '[role="tree"] a[href="/pages/p-spec"]'))
+		await until(() => title(root).includes("Shared calendars spec"), "the spec opens")
+		await until(() => text(root).includes("Conflict detection on drag"), "the inline database shows its tasks")
 		await userEvent.click(await find(root, 'button[aria-label^="Comments,"]'))
-		await until(() => text(root).includes("The Fieldwork interview said a week"), "the comments panel opens")
-		await userEvent.click(await find(root, 'a[href="/pages/p-roadmap"]'))
-		await until(() => title(root).includes("Roadmap 2027"), "the roadmap opens")
-		expect(text(root)).toContain("Themes for the year, by quarter.")
+		await until(() => text(root).includes("Harbor said a week"), "the comments panel opens")
+	})
+
+	it("searches with a filter, asks AI from search, and opens a citation at its block", async () => {
+		const root = start()
+		await until(() => title(root).includes("Oakline wiki"), "the wiki loads")
+		await userEvent.keyboard("{Control>}k{/Control}")
+		const field = await find<HTMLInputElement>(document.body, 'input[aria-label="Search pages"]')
+		await userEvent.type(field, "expense")
+		await until(() => document.querySelector("#search-rows a[href^='/pages/p-expenses']") !== null, "the expense policy matches")
+		await userEvent.click(button(/^Teamspace/u))
+		await until(() => document.querySelector("[role=menuitemradio]") !== null, "the teamspace menu opens")
+		await userEvent.click(button(/Sales$/u))
+		await until(() => document.querySelector("#search-rows a[href^='/pages/p-expenses']") === null, "the filter narrows the results")
+		// a filter menu stays open for another pick; Escape closes it and leaves search open
+		await userEvent.keyboard("{Escape}")
+		await userEvent.click(button("Clear"))
+		await userEvent.clear(field)
+		await userEvent.type(field, "how many days of paid time off do we get?")
+		await userEvent.keyboard("{Shift>}{Enter}{/Shift}")
+		await until(() => text(root).includes("Everyone gets 25 days of paid time off"), "Ask answers from the handbook")
+		const source = await find<HTMLAnchorElement>(root, 'section[aria-label="Sources"] a')
+		expect(source.getAttribute("href")).toMatch(/^\/pages\/p-pto\?block=/u)
+		const block = new URL(source.href).searchParams.get("block")
+		await userEvent.click(source)
+		await until(() => title(root).includes("Paid time off"), "the cited page opens")
+		await until(() => root.querySelector("article[data-revealed]")?.getAttribute("data-revealed") === block, "at the cited block")
+	})
+
+	it("verifies a page, and restores an earlier version", async () => {
+		const root = start(DocWorkspaceRoute.Page({ params: { id: "p-travel" } }))
+		await until(() => text(root).includes("Your verification of this page has run out"), "the owner is reminded")
+		await userEvent.click(await find(root, 'button[popovertarget^="verify-"]'))
+		await userEvent.click(button(/For 90 days/u))
+		await until(() => (root.querySelector('button[popovertarget^="verify-"]')?.textContent ?? "").startsWith("Verified until"), "the badge says verified")
+		await until(() => !text(root).includes("Your verification of this page has run out"), "and the reminder goes")
+		await userEvent.click(await find(root, 'button[aria-label="Page history"]'))
+		const versions = () => [...root.querySelectorAll<HTMLButtonElement>('ul[aria-label="Versions"] button')]
+		await until(() => versions().length >= 2, "the history lists versions")
+		const before = versions().length
+		await userEvent.click(versions().at(-1)!)
+		await userEvent.click(button("Restore this version"))
+		await until(() => versions().length === before + 1 && (versions()[0]?.textContent ?? "").includes("Restored from"), "the restore is a new version")
 	})
 
 	it("deep-links to a page, and shows a not-found page for an unknown one", async () => {
@@ -68,14 +117,14 @@ describe("doc workspace template", () => {
 
 	it("names a new page first, and keeps fast typing when the person leaves at once", async () => {
 		const root = start()
-		await until(() => title(root).includes("Shared docs spec"), "the start page loads")
+		await until(() => title(root).includes("Oakline wiki"), "the wiki loads")
 		;(await find<HTMLButtonElement>(root, 'button[aria-label="Add a page inside Product"]')).click()
 		await until(() => document.activeElement?.getAttribute("aria-label") === "Page title", "the new page's title has the caret")
 		await userEvent.keyboard("Launch plan{Enter}")
 		await userEvent.keyboard("Ship on Thursday")
 		// straight to another page, before any pause in the typing
 		await userEvent.click(await find<HTMLAnchorElement>(root, '[role="tree"] a[href="/pages/p-roadmap"]'))
-		await until(() => title(root).includes("Roadmap 2027"), "the other page opens")
+		await until(() => title(root) === "Roadmap", "the other page opens")
 		;(await find<HTMLAnchorElement>(root, '[role="tree"] a[href^="/pages/page-"]')).click()
 		await until(() => title(root) === "Launch plan", "the new page kept its title")
 		await until(() => text(root).includes("Ship on Thursday"), "and its body")
@@ -96,7 +145,7 @@ describe("doc workspace template", () => {
 			history.replaceState(null, "", was)
 		}
 		const root = mounted.root
-		await until(() => title(root).includes("Roadmap 2027"), "the roadmap loads")
+		await until(() => title(root) === "Roadmap", "the roadmap loads")
 		await userEvent.click(await find(root, '[role="tree"] a[href="/pages/p-weekly"]'))
 		await until(() => title(root).includes("Weekly notes"), "the weekly notes open")
 		const body = await find<HTMLElement>(root, "[data-editor]")
@@ -105,7 +154,7 @@ describe("doc workspace template", () => {
 		await commands.throttleCpu(6)
 		await userEvent.keyboard(" Shipped the beta")
 		history.back()
-		await until(() => title(root).includes("Roadmap 2027"), "Back opens the roadmap")
+		await until(() => title(root) === "Roadmap", "Back opens the roadmap")
 		await commands.throttleCpu(1)
 		// a fresh visit, not Forward, which would bring back the page's own copy from history
 		await userEvent.click(await find(root, '[role="tree"] a[href="/pages/p-weekly"]'))
@@ -113,13 +162,14 @@ describe("doc workspace template", () => {
 		await until(() => text(root).includes("Shipped the beta"), "with the typing kept")
 	})
 
-	it("shows who links here, jumps with the switcher, and opens today's note ready to write", async () => {
+	it("shows who links here, opens a page from search with the keyboard, and opens today's note ready to write", async () => {
 		const root = start(DocWorkspaceRoute.Page({ params: { id: "p-research" } }))
-		await until(() => text(root).includes("Linked from 1 page"), "the backlinks show")
-		await userEvent.keyboard("{Meta>}k{/Meta}")
-		await userEvent.type(await find<HTMLInputElement>(document.body, 'input[role="combobox"]'), "pollen")
-		await userEvent.keyboard("{Enter}")
-		await until(() => title(root) === "Interview: Pollen", "the switcher opens the page")
+		await until(() => /Linked from \d+ pages?/u.test(text(root)), "the backlinks show")
+		await userEvent.keyboard("{Control>}k{/Control}")
+		await userEvent.type(await find<HTMLInputElement>(document.body, 'input[aria-label="Search pages"]'), "harbor dental")
+		await until(() => document.querySelector("#search-rows a[href^='/pages/p-int-harbor']") !== null, "the interview matches")
+		await userEvent.keyboard("{ArrowDown}{Enter}")
+		await until(() => title(root) === "Interview: Harbor Family Dental", "search opens the page")
 		;(await find<HTMLAnchorElement>(root, 'a[href="/today"]')).click()
 		await until(() => (root.querySelector('[data-editor]') ?? null) === document.activeElement && title(root) !== "", "today's note opens with the caret in its body")
 		await userEvent.keyboard("Standup")

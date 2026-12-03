@@ -65,6 +65,8 @@ export const PageTreeProps = Schema.Struct({
 	 * the Toaster's `action`, and ask for the `reverseMove` you kept. Mod+Z on a row undoes too.
 	 */
 	undoToast: Schema.optional(Schema.Boolean),
+	/** the sections' headings, where the app names them otherwise: `{ workspace: "Teamspaces" }` */
+	sectionLabels: Schema.optional(Schema.Struct({ favorites: Schema.optional(Schema.String), workspace: Schema.optional(Schema.String), private: Schema.optional(Schema.String) })),
 })
 export type PageTreeProps = typeof PageTreeProps.Type
 
@@ -244,7 +246,9 @@ interface Row {
 	readonly parentKey: string | null
 }
 
-const sectionTitles: Record<SectionId, string> = { favorites: "Favorites", workspace: "Workspace", private: "Private" }
+const defaultTitles: Record<SectionId, string> = { favorites: "Favorites", workspace: "Workspace", private: "Private" }
+/** A section's heading: the app's name for it, or the default. */
+const sectionTitle = (props: PageTreeProps, section: SectionId) => props.sectionLabels?.[section] ?? defaultTitles[section]
 
 /** The rows of a section, in order: the open pages' subpages after them. */
 const rowsOf = (props: PageTreeProps, section: SectionId, open: ReadonlySet<string>): ReadonlyArray<Row> => {
@@ -636,8 +640,8 @@ export const pageMenuEntries = (
 	if (may(props, "rename")) out.push({ _tag: "Item", value: "rename", label: "Rename", shortcut: "f2" })
 	if (may(props, "move")) {
 		const entries: Array<Extract<MenuEntry, { readonly _tag: "Submenu" }>["entries"][number]> = [
-			{ _tag: "Item", value: "move:@workspace", label: "Workspace", disabled: top && section === "workspace" },
-			{ _tag: "Item", value: "move:@private", label: "Private", disabled: top && section === "private" },
+			{ _tag: "Item", value: "move:@workspace", label: sectionTitle(props, "workspace"), disabled: top && section === "workspace" },
+			{ _tag: "Item", value: "move:@private", label: sectionTitle(props, "private"), disabled: top && section === "private" },
 		]
 		if (tops.length > 0) entries.push({ _tag: "Separator" }, { _tag: "Label", label: "Inside a page" })
 		for (const p of tops.slice(0, 12)) {
@@ -678,7 +682,7 @@ export const PageTree = Html.component({
 			if (same) return $.evolve({ drop: null, dragging: null, ...(undoing ? { undo: ($.model.undo ?? []).slice(0, -1) } : {}) })
 			const into = move.parent === null ? null : `${move.section}:${[...ancestorsOf(props.pages, move.parent).toReversed(), move.parent].join("/")}`
 			const name = (id: string | null) => (id === null ? undefined : props.pages.find((p) => p.id === id)?.title || "Untitled")
-			const where = move.parent === null ? `${sectionTitles[move.section]}` : `“${name(move.parent)}”`
+			const where = move.parent === null ? `${sectionTitle(props, move.section)}` : `“${name(move.parent)}”`
 			const said = `${undoing ? "Moved back" : "Moved"} “${name(move.page)}” to ${where}.`
 			const undo = undoing ? ($.model.undo ?? []).slice(0, -1) : [...($.model.undo ?? []), reverseMove(props.pages, move.page)].slice(-30)
 			const step = $.evolve({
@@ -1026,7 +1030,7 @@ export const PageTree = Html.component({
 					.attrs({ type: "button", id: titleId, "aria-expanded": String(!closed), "aria-controls": treeId, ...sx(styles.title) })
 					.on("click", PageTreeMessage.ClickedSection({ section }))
 					.children(
-						h.span.children(sectionTitles[section]),
+						h.span.children(sectionTitle(props, section)),
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.caret, closed && styles.caretClosed) }).children("›"),
 					)
 				return h.div
@@ -1044,7 +1048,7 @@ export const PageTree = Html.component({
 							section !== "favorites" &&
 								may(props, "create") &&
 								h.button
-									.attrs({ type: "button", "aria-label": `New page in ${sectionTitles[section]}`, title: "New page", ...sx(styles.add, styles.sectionAdd) })
+									.attrs({ type: "button", "aria-label": `New page in ${sectionTitle(props, section)}`, title: "New page", ...sx(styles.add, styles.sectionAdd) })
 									.on("click", PageTreeMessage.ClickedSectionAdd({ section }))
 									.children(Plus(h)),
 						),

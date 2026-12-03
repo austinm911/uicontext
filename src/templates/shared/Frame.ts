@@ -188,7 +188,14 @@ export interface FrameOptions<M, Main, Panel, Top> {
 	readonly sidebarTop?: Top
 	readonly main: Main
 	/** an end panel: an assistant, a detail rail */
-	readonly panel?: { readonly open: boolean; readonly label: string; readonly content: Panel; readonly closed: M } | undefined
+	readonly panel?: {
+		readonly open: boolean
+		readonly label: string
+		readonly content: Panel
+		readonly closed: M
+		/** false: the panel draws its own header and close button */
+		readonly header?: boolean
+	} | undefined
 }
 
 const initials = (name: string) => name.split(/\s+/u).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()
@@ -213,7 +220,7 @@ export const TemplateFrame = <
 		item.count !== undefined && h.span.attrs({ "aria-label": `${item.count} ${item.count === 1 ? "item" : "items"}`, ...sx(side.count) }).children(String(item.count)),
 	)
 	return AppShell(h, {
-		props: { label: `${app.name} navigation`, agentId: options.agentId, panelOpen: panel?.open === true, panelLabel: panel?.label ?? "Panel" },
+		props: { label: `${app.name} navigation`, agentId: options.agentId, panelOpen: panel?.open === true, panelLabel: panel?.label ?? "Panel", ...(panel?.header === false ? { panelHeader: false } : {}) },
 		onEmit: (event) => (event._tag === "RequestedClosePanel" ? panel?.closed : undefined),
 		slots: {
 			sidebarHeader: h.a.attrs({ href: app.href, ...sx(side.brand) }).children(
