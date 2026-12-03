@@ -64,7 +64,7 @@ const styles = stylex.create({
 	tab: {
 		position: "relative", display: "flex", alignItems: "center", gap: space.sm, flexShrink: 1, minWidth: 72, maxWidth: 200, flexBasis: 200,
 		height: { default: 32, [coarse]: 40 }, paddingInlineStart: space.md, paddingInlineEnd: space.xs,
-		borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md,
+		borderStartStartRadius: radius.md, borderStartEndRadius: radius.md,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		color: color.muted, fontSize: font.xs,
 	},

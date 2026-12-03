@@ -89,7 +89,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		color: { default: color.muted, ":hover": color.fg },
 	},
-	disclosureChevron: { transform: { default: "rotate(-90deg)", ":is([data-panel-open] > *)": "rotate(0deg)" } },
+	disclosureChevron: { transform: { default: "rotate(-90deg)", ":dir(rtl):not([data-panel-open] > *)": "rotate(90deg)", ":is([data-panel-open] > *)": "rotate(0deg)" } },
 	disclosurePanelInner: { paddingBlock: space.sm },
 })
 

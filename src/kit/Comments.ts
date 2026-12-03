@@ -887,7 +887,7 @@ export const Comments = Html.component({
 									.children(
 										h.textarea
 											.ref(EditBox)
-											.attrs({ "aria-label": "Edit comment", rows: "2", ...sx(styles.textarea) })
+											.attrs({ "aria-label": "Edit comment", rows: "2", dir: "auto", ...sx(styles.textarea) })
 											.value(model.editing!.draft)
 											.on("input", ({ value }) => CommentsMessage.UpdatedEditDraft({ text: value }))
 											.on(
@@ -1003,6 +1003,7 @@ export const Comments = Html.component({
 					h.textarea
 						.ref(Box.at(box))
 						.attrs({
+							dir: "auto",
 							"aria-label": placeholder,
 							placeholder,
 							rows: "1",

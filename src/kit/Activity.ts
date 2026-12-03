@@ -10,6 +10,7 @@ import { formatCount } from "../domain/Format.ts"
 import { color, font, radius, space } from "../tokens.stylex.ts"
 import { Actor } from "../domain/Actor.ts"
 import { formatTime, relativeTime } from "../domain/Time.ts"
+import { mirrorInRtl } from "../Direction.ts"
 
 // The timeline shows an object's history oldest first by default, under a heading per day, and
 // groups nearby entries by actor; a long run of one actor's changes folds after three. A long
@@ -243,7 +244,7 @@ const styles = stylex.create({
 		position: "absolute",
 		top: 8,
 		bottom: 8,
-		left: 9,
+		insetInlineStart: 9,
 		width: 1,
 		backgroundColor: color.line,
 	},
@@ -281,7 +282,8 @@ const styles = stylex.create({
 	name: { color: color.fg, fontWeight: 500, textDecoration: { default: "none", ":hover": "underline" } },
 	agentName: { color: color.agent },
 	value: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.fg, fontWeight: 500 },
-	arrow: { color: color.faint },
+	// a box of its own, so it can turn around in right-to-left text
+	arrow: { display: "inline-block", color: color.faint },
 	time: { color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	dot: { color: color.faint },
 	detail: {
@@ -411,7 +413,7 @@ export const Activity = Html.component({
 						entry.from !== undefined &&
 							entry.from !== null &&
 							entry.to !== undefined &&
-							h.span.attrs({ role: "img", "aria-label": "to", ...sx(styles.arrow) }).children("→"),
+							h.span.attrs({ role: "img", "aria-label": "to", ...sx(styles.arrow, mirrorInRtl) }).children("→"),
 						entry.to !== undefined && entry.to !== null && valueView(entry.to),
 						dot(),
 						h.time

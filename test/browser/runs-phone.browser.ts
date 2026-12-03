@@ -20,7 +20,7 @@ it("fits every run's time and actions in a phone-width container", async () => {
 		],
 	}, { width: 360 })
 	dispose = mounted.dispose
-	const replay = await find<HTMLButtonElement>(mounted.root, 'button[aria-label^="Replay New lead"]')
+	const replay = await find<HTMLButtonElement>(mounted.root, 'button[aria-label^="Replay: New lead"]')
 	const table = mounted.root.querySelector("table")!
 	expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth + 1)
 	const right = mounted.root.getBoundingClientRect().right

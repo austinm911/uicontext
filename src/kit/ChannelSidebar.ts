@@ -221,7 +221,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
-	chevronClosed: { transform: "rotate(-90deg)" },
+	chevronClosed: { transform: { default: "rotate(-90deg)", ":dir(rtl)": "rotate(90deg)" } },
 	list: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
 	item: { position: "relative", minWidth: 0 },
 	row: {
@@ -241,7 +241,7 @@ const styles = stylex.create({
 		WebkitTapHighlightColor: "transparent",
 	},
 	rowUnread: { color: color.fg, fontWeight: 650 },
-	rowMuted: { color: color.faint, opacity: 0.72 },
+	rowMuted: { color: color.faint },
 	rowCurrent: {
 		color: color.fg,
 		backgroundColor: { default: color.selected, "@media (hover: hover)": { default: color.selected, ":hover": color.selected } },
@@ -259,6 +259,7 @@ const styles = stylex.create({
 			backgroundColor: color.info,
 		},
 	},
+	hash: { "::before": { content: "'#'" } },
 	icon: { position: "relative", display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 20, blockSize: 20, color: "inherit", fontSize: 15, lineHeight: 1 },
 	// two faces offset on the diagonal, the front one ringed in the sidebar's background; one initial each, so both read
 	faces: { position: "relative", flexShrink: 0, inlineSize: 24, blockSize: 24 },
@@ -319,7 +320,8 @@ export const PresenceDot = <M>(h: Html.H<M>, presence: Presence, style?: stylex.
 export const ConversationIcon = <M>(h: Html.H<M>, row: Pick<SidebarRow, "id" | "name" | "kind" | "presence" | "people">) => {
 	switch (row.kind) {
 		case "public":
-			return h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children("#")
+			// drawn, not text: the row's name is the channel's, without the mark
+			return h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon, styles.hash) })
 		case "private":
 			return h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(Glyph16(h, glyphs.lock))
 		case "dm":
@@ -340,10 +342,12 @@ export const ConversationIcon = <M>(h: Html.H<M>, row: Pick<SidebarRow, "id" | "
 }
 
 /** "Design crit, 2 mentions, muted": what a row says to a screen reader. */
+// in the order the row shows: the name, then its count, then the rest
 const spoken = (row: SidebarRow) => [
-	row.kind === "public" || row.kind === "private" ? `${row.kind === "private" ? "private channel" : "channel"} ${row.name}` : row.name,
-	row.kind === "dm" && row.presence !== undefined ? presenceWords[row.presence] : null,
+	row.name,
 	(row.mentions ?? 0) > 0 ? `${row.mentions} ${row.kind === "dm" || row.kind === "group" ? "new" : row.mentions === 1 ? "mention" : "mentions"}` : row.unread === true ? "unread" : null,
+	row.kind === "public" ? "channel" : row.kind === "private" ? "private channel" : null,
+	row.kind === "dm" && row.presence !== undefined ? presenceWords[row.presence] : null,
 	row.muted === true ? "muted" : null,
 	row.draft === true ? "draft" : null,
 ].filter((p) => p !== null).join(", ")
@@ -465,7 +469,9 @@ export const ChannelSidebar = Html.component({
 								return h.li.key(row.id).attrs(sx(styles.item, model.dragging !== null && model.dragging !== row.id && dropLine(section.id, index) && styles.dropLine)).children(
 									moving.children(
 										ConversationIcon(h, row),
-										h.span.attrs(sx(styles.name)).children(row.name),
+										h.span.attrs({ dir: "auto", ...sx(styles.name) }).children(row.name),
+										// keeps the name and the count apart as words; the flex row drops it
+										" ",
 										row.status !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.status) }).children(row.status),
 										h.span.attrs(sx(styles.trailing)).children(
 											row.draft === true && !current && Glyph16(h, glyphs.draft),

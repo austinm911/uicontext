@@ -616,7 +616,8 @@ export const Inbox = Html.component({
 							href: item.href,
 							tabindex: item.id === focusId ? "0" : "-1",
 							"aria-current": props.current === item.id ? "page" : undefined,
-							"aria-label": `${item.read ? "" : "Unread. "}${item.needsYou === true && item.closed === undefined ? "Needs you. " : ""}${itemText(item)}${item.closed === undefined ? "" : `. ${item.closed}`}`,
+							// in the order it shows: the record, whether it needs you, then why it's here
+							"aria-label": `${item.prefix === undefined ? "" : `${item.prefix} `}${item.title}${item.needsYou === true && item.closed === undefined ? ". Needs you" : ""}. ${item.closed ?? item.summary}${item.read ? "" : ". Unread"}`,
 							...sx(styles.link),
 						})
 						.on("focusin", InboxMessage.FocusedItem({ item: item.id }))
@@ -627,14 +628,18 @@ export const Inbox = Html.component({
 								.children(
 									item.actor !== undefined && item.glyph !== undefined && GlyphView(h, item.glyph, 14),
 									item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
-									h.span.attrs(sx(styles.title, !item.read && styles.titleUnread)).children(item.title),
+									// word breaks between the parts; the flex lines drop them
+									" ",
+									h.span.attrs({ dir: "auto", ...sx(styles.title, !item.read && styles.titleUnread) }).children(item.title),
 								),
+							" ",
 							h.span
 								.attrs(sx(styles.line))
 								.children(
 									item.needsYou === true &&
 										item.closed === undefined &&
 										h.span.attrs(sx(styles.needs)).children("Needs you"),
+									" ",
 									h.span.attrs(sx(styles.summary)).children(item.closed ?? item.summary),
 								),
 						),

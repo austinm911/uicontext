@@ -253,7 +253,7 @@ const styles = stylex.create({
 	},
 	// floated, a legend is laid out like any other flex item instead of sitting on the border
 	rowText: {
-		float: "left",
+		float: "inline-start",
 		display: "flex",
 		flexDirection: "column",
 		gap: space.xxs,

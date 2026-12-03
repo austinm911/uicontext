@@ -1,28 +1,43 @@
 import type { ProposedChange } from "../../../blocks/AssistantPanel.ts"
 import type { ConversationMessage } from "../../../kit/Conversation.ts"
-import type { Connection } from "../domain/Apps.ts"
-import { assistant, builder, type Step, type Version, type Workflow } from "../domain/Workflow.ts"
 import { fresh } from "../../shared/clock.ts"
+import type { Connection } from "../domain/Apps.ts"
+import { assistant, builder, type Folder, type RunSettings, type Step, type Version, type Workflow, type WorkflowTemplate } from "../domain/Workflow.ts"
 
-// The sample workspace the in-memory service starts from: three workflows with their versions,
-// the accounts they use, runs played from their steps, and what the assistant has proposed. Delete
-// this file once your backend serves real workflows.
+// The sample workspace the in-memory service starts from: ten workflows in four folders with their
+// versions, the accounts they use, a fortnight of runs played from their steps (failures included,
+// each with a cause a team would recognise), templates to start from, and what the assistant has
+// proposed. Delete this file once your backend serves real workflows.
 
 const step = (s: Partial<Step> & Pick<Step, "id" | "kind" | "app" | "event">): Step => ({
 	account: null, title: null, fields: {}, disabled: false, test: null, sample: null, paths: [], ...s,
 })
 const rule = (left: string, op: string, right = "") => JSON.stringify({ match: "all", rules: [{ left, op, right }] })
-const tested = (at: string) => ({ status: "succeeded" as const, at, input: {}, output: {}, stale: false })
+const tested = (at: string) => ({ status: "succeeded" as const, at: fresh(at), input: {}, output: {}, stale: false })
+
+export const seedFolders: ReadonlyArray<Folder> = [
+	{ id: "sales", name: "Sales" },
+	{ id: "success", name: "Customer success" },
+	{ id: "finance", name: "Finance" },
+	{ id: "ops", name: "Operations" },
+]
+
+export const seedSettings: RunSettings = { autoreplay: true, notify: "each", chatAlerts: false }
 
 export const seedConnections: ReadonlyArray<Connection> = [
-	{ id: "crm-sales", app: "crm", label: "Sales team · sales@northwind.example", status: "connected" },
+	{ id: "crm-sales", app: "crm", label: "sales@northwind.example", status: "connected" },
 	{ id: "chat-northwind", app: "chat", label: "Northwind workspace", status: "connected" },
 	{ id: "mail-maya", app: "mail", label: "maya@northwind.example", status: "expired", reason: "the sign-in expired on Nov 24." },
+	{ id: "mail-team", app: "mail", label: "team@northwind.example", status: "connected" },
 	{ id: "billing-main", app: "billing", label: "Northwind billing", status: "connected" },
+	{ id: "sheets-ops", app: "sheets", label: "ops@northwind.example", status: "connected" },
+	{ id: "tasks-ops", app: "tasks", label: "Northwind projects", status: "connected" },
+	{ id: "helpdesk-support", app: "helpdesk", label: "support@northwind.example", status: "connected" },
+	{ id: "calendar-maya", app: "calendar", label: "maya@northwind.example", status: "connected" },
 ]
 
 const leadIntake: ReadonlyArray<Step> = [
-	step({ id: "form", kind: "trigger", app: "forms", event: "new-response", fields: { form: "inquiries" }, sample: "resp-118", test: tested(fresh("2026-11-30T13:38:00Z")) }),
+	step({ id: "form", kind: "trigger", app: "forms", event: "new-response", fields: { form: "inquiries" }, sample: "resp-118", test: tested("2026-11-30T13:38:00Z") }),
 	step({ id: "has-email", kind: "filter", app: "filter", event: "only-if", fields: { conditions: rule("{{form.email}}", "exists") } }),
 	step({
 		id: "size", kind: "paths", app: "paths", event: "split", title: "Split by company size",
@@ -30,7 +45,7 @@ const leadIntake: ReadonlyArray<Step> = [
 			{
 				id: "big", label: "Large company", conditions: rule("{{form.company_size}}", "gt", "200"),
 				steps: [
-					step({ id: "contact", kind: "action", app: "crm", event: "create-contact", account: "crm-sales", test: tested(fresh("2026-11-30T13:39:00Z")),
+					step({ id: "contact", kind: "action", app: "crm", event: "create-contact", account: "crm-sales", test: tested("2026-11-30T13:39:00Z"),
 						fields: { email: "{{form.email}}", name: "{{form.name}}", company: "{{form.company}}", stage: "qualified", owner: "jonah" } }),
 					step({ id: "notify", kind: "action", app: "chat", event: "send-channel", account: "chat-northwind",
 						fields: { channel: "#sales", message: "New lead: {{form.name}} from {{form.company}} ({{form.company_size}} people). {{contact.url}}", notify: "true" } }),
@@ -49,23 +64,96 @@ const leadIntake: ReadonlyArray<Step> = [
 ]
 
 const digest: ReadonlyArray<Step> = [
-	step({ id: "weekly", kind: "trigger", app: "schedule", event: "weekly", fields: { day: "monday", time: "09:00" }, sample: "next", test: tested(fresh("2026-11-23T08:00:00Z")) }),
-	step({ id: "deal", kind: "search", app: "crm", event: "find-contact", account: "crm-sales", title: "Find the week’s top contact", fields: { email: "jonah@northwind.example" }, test: tested(fresh("2026-11-23T08:01:00Z")) }),
-	step({ id: "wait", kind: "delay", app: "delay", event: "for", fields: { amount: "5", unit: "minutes" } }),
-	step({ id: "post", kind: "action", app: "chat", event: "send-channel", account: "chat-northwind", test: tested(fresh("2026-11-23T08:02:00Z")),
+	step({ id: "weekly", kind: "trigger", app: "schedule", event: "weekly", fields: { day: "monday", time: "09:00" }, sample: "next", test: tested("2026-11-23T08:00:00Z") }),
+	step({ id: "deal", kind: "search", app: "crm", event: "find-contact", account: "crm-sales", title: "Find the week’s top contact", fields: { email: "jonah@northwind.example" }, test: tested("2026-11-23T08:01:00Z") }),
+	step({ id: "wait", kind: "delay", app: "delay", event: "for", fields: { amount: "5", unit: "minutes" }, test: tested("2026-11-23T08:01:30Z") }),
+	step({ id: "post", kind: "action", app: "chat", event: "send-channel", account: "chat-northwind", test: tested("2026-11-23T08:02:00Z"),
 		fields: { channel: "#sales", message: "Week {{weekly.week}}: {{deal.owner}} has the most new contacts. Nice work.", notify: "false" } }),
 ]
 
 const churn: ReadonlyArray<Step> = [
-	step({ id: "canceled", kind: "trigger", app: "billing", event: "subscription-canceled", account: "billing-main", sample: "sub-77", test: tested(fresh("2026-11-20T10:00:00Z")) }),
-	step({ id: "update", kind: "action", app: "crm", event: "update-contact", account: "crm-sales", fields: { email: "{{canceled.email}}", stage: "churned" }, test: tested(fresh("2026-11-20T10:01:00Z")) }),
+	step({ id: "canceled", kind: "trigger", app: "billing", event: "subscription-canceled", account: "billing-main", sample: "sub-77", test: tested("2026-11-20T10:00:00Z") }),
+	step({ id: "update", kind: "action", app: "crm", event: "update-contact", account: "crm-sales", fields: { email: "{{canceled.email}}", stage: "churned" }, test: tested("2026-11-20T10:01:00Z") }),
 	step({ id: "owner", kind: "action", app: "chat", event: "send-direct", account: "chat-northwind", fields: { person: "{{update.owner_email}}", message: "" } }),
 ]
 
+const dealInvoice: ReadonlyArray<Step> = [
+	step({ id: "won", kind: "trigger", app: "crm", event: "new-deal", account: "crm-sales", sample: "deal-91", test: tested("2026-11-12T10:00:00Z") }),
+	step({ id: "is-won", kind: "filter", app: "filter", event: "only-if", test: tested("2026-11-12T10:00:30Z"),
+		fields: { conditions: JSON.stringify({ match: "all", rules: [{ left: "{{won.stage}}", op: "equals", right: "Won" }, { left: "{{won.amount}}", op: "gt", right: "0" }] }) } }),
+	step({ id: "invoice", kind: "action", app: "billing", event: "create-invoice", account: "billing-main", test: tested("2026-11-12T10:01:00Z"),
+		fields: { customer: "{{won.billing_email}}", amount: "{{won.amount}}" } }),
+	step({ id: "tell", kind: "action", app: "chat", event: "send-channel", account: "chat-northwind", test: tested("2026-11-12T10:02:00Z"),
+		fields: { channel: "#finance", message: "Invoice {{invoice.invoice}} drafted for {{won.deal}}: ${{won.amount}}.", notify: "false" } }),
+]
+
+// "Urgent" tickets, or any whose subject says something is down: two "or" groups
+const urgentRule = JSON.stringify({
+	match: "all",
+	rules: [{ left: "{{ticket.priority}}", op: "equals", right: "Urgent" }],
+	or: [[{ left: "{{ticket.subject}}", op: "contains", right: "down" }, { left: "{{ticket.priority}}", op: "not-equals", right: "Low" }]],
+})
+const urgentTickets: ReadonlyArray<Step> = [
+	step({ id: "ticket", kind: "trigger", app: "helpdesk", event: "new-ticket", account: "helpdesk-support", sample: "t-40917", test: tested("2026-11-18T09:00:00Z") }),
+	step({ id: "urgent", kind: "filter", app: "filter", event: "only-if", fields: { conditions: urgentRule }, test: tested("2026-11-18T09:00:20Z") }),
+	step({ id: "escalate", kind: "action", app: "chat", event: "send-channel", account: "chat-northwind", test: tested("2026-11-18T09:01:00Z"),
+		fields: { channel: "#support-escalations", message: "Urgent ticket from {{ticket.customer}}: {{ticket.subject}}\n{{ticket.url}}", notify: "true" } }),
+	step({ id: "follow-up", kind: "action", app: "tasks", event: "create-task", account: "tasks-ops", test: tested("2026-11-18T09:02:00Z"),
+		fields: { title: "Follow up with {{ticket.customer}}: {{ticket.subject}}", assignee: "Dev Patel", due: "" } }),
+]
+
+const eventSignups: ReadonlyArray<Step> = [
+	step({ id: "signup", kind: "trigger", app: "forms", event: "new-response", fields: { form: "event" }, sample: "resp-116", test: tested("2026-11-10T12:00:00Z") }),
+	step({ id: "row", kind: "action", app: "sheets", event: "add-row", account: "sheets-ops", test: tested("2026-11-10T12:01:00Z"),
+		fields: { sheet: "events", values: "{{signup.name}}\n{{signup.email}}\n{{signup.company}}" } }),
+	step({ id: "confirm", kind: "action", app: "mail", event: "send-email", account: "mail-team", test: tested("2026-11-10T12:02:00Z"),
+		fields: { to: "{{signup.email}}", subject: "You’re on the list, {{signup.name}}", body: "Hi {{signup.name}},\n\nThanks for signing up. We’ll send the address and agenda a week before." } }),
+]
+
+const failedPayment: ReadonlyArray<Step> = [
+	step({ id: "declined", kind: "trigger", app: "billing", event: "payment-failed", account: "billing-main", sample: "pay-3310", test: tested("2026-11-05T15:00:00Z") }),
+	step({ id: "grace", kind: "delay", app: "delay", event: "for", fields: { amount: "2", unit: "hours" }, test: tested("2026-11-05T15:00:30Z") }),
+	step({ id: "email", kind: "action", app: "mail", event: "send-email", account: "mail-team", test: tested("2026-11-05T15:01:00Z"),
+		fields: { to: "{{declined.email}}", subject: "Your payment to Northwind didn’t go through", body: "Hi,\n\nYour payment of ${{declined.amount}} was declined ({{declined.decline}}). Update your card to keep your account active." } }),
+	step({ id: "flag", kind: "action", app: "crm", event: "update-contact", account: "crm-sales", fields: { email: "{{declined.email}}", stage: "at-risk" }, test: tested("2026-11-05T15:02:00Z") }),
+]
+
+const newHire: ReadonlyArray<Step> = [
+	step({ id: "hire", kind: "trigger", app: "forms", event: "new-response", fields: { form: "onboarding" }, sample: "resp-116", test: tested("2026-11-02T09:00:00Z") }),
+	step({ id: "laptop", kind: "action", app: "tasks", event: "create-task", account: "tasks-ops", test: tested("2026-11-02T09:01:00Z"),
+		fields: { title: "Set up a laptop for {{hire.name}}", assignee: "Dev Patel", due: "" } }),
+	step({ id: "welcome", kind: "action", app: "calendar", event: "create-event", account: "calendar-maya", test: tested("2026-11-02T09:02:00Z"),
+		fields: { title: "Welcome call with {{hire.name}}", start: "2026-12-07 10:00", guests: "{{hire.email}}" } }),
+	step({ id: "hello", kind: "action", app: "chat", event: "send-direct", account: "chat-northwind", test: tested("2026-11-02T09:03:00Z"),
+		fields: { person: "{{hire.email}}", message: "Welcome to Northwind, {{hire.name}}! Your welcome call is on your calendar." } }),
+]
+
+const meetingPrep: ReadonlyArray<Step> = [
+	step({ id: "soon", kind: "trigger", app: "calendar", event: "event-starting", account: "calendar-maya", sample: "ev-221", test: tested("2026-10-30T10:00:00Z") }),
+	step({ id: "who", kind: "search", app: "crm", event: "find-contact", account: "crm-sales", fields: { email: "{{soon.guest}}" }, test: tested("2026-10-30T10:01:00Z") }),
+	step({ id: "brief", kind: "action", app: "mail", event: "send-email", account: "mail-maya", test: tested("2026-10-30T10:02:00Z"),
+		fields: { to: "maya@northwind.example", subject: "Prep: {{soon.title}}", body: "Starts {{soon.start}}. Contact {{who.id}}, owned by {{who.owner}}." } }),
+]
+
+const supportSummary: ReadonlyArray<Step> = [
+	step({ id: "morning", kind: "trigger", app: "schedule", event: "daily", fields: { time: "08:30" }, sample: "next", test: tested("2026-11-14T08:30:00Z") }),
+	step({ id: "open", kind: "search", app: "helpdesk", event: "count-open", account: "helpdesk-support", fields: { view: "all" }, test: tested("2026-11-14T08:31:00Z") }),
+	step({ id: "post", kind: "action", app: "chat", event: "send-channel", account: "chat-northwind", test: tested("2026-11-14T08:32:00Z"),
+		fields: { channel: "#customer-success", message: "Good morning. {{open.count}} tickets are open; the oldest has waited {{open.oldest}}.", notify: "false" } }),
+]
+
+const base = { alerts: true, changed: false } as const
 export const seedWorkflows: ReadonlyArray<Workflow> = [
-	{ id: "lead-intake", title: "New lead intake", description: "Route website inquiries: big companies to sales, everyone else gets a reply.", status: "draft", live: null, changed: true, alerts: true, steps: leadIntake },
-	{ id: "pipeline-digest", title: "Weekly pipeline digest", description: "Post the week’s top contact owner to #sales every Monday.", status: "on", live: 3, changed: false, alerts: true, steps: digest },
-	{ id: "churn-alert", title: "Churn alert", description: "Tell the account owner when a customer cancels.", status: "off", live: 1, changed: true, alerts: false, steps: churn },
+	{ ...base, id: "lead-intake", title: "New lead intake", description: "Route website inquiries: big companies to sales, everyone else gets a reply.", status: "draft", live: null, changed: true, folder: "sales", owner: "Maya Chen", steps: leadIntake },
+	{ ...base, id: "pipeline-digest", title: "Weekly pipeline digest", description: "Post the week’s top contact owner to #sales every Monday.", status: "on", live: 3, folder: "sales", owner: "Jonah Okafor", steps: digest },
+	{ ...base, id: "meeting-prep", title: "Meeting prep email", description: "An hour before a call with a customer, email their CRM details.", status: "off", live: 2, folder: "sales", owner: "Maya Chen", steps: meetingPrep },
+	{ ...base, id: "deal-invoice", title: "Invoice won deals", description: "Draft an invoice when a deal is won, and tell #finance.", status: "on", live: 2, folder: "finance", owner: "Priya Raman", steps: dealInvoice },
+	{ ...base, id: "failed-payment", title: "Failed payment follow-up", description: "Two hours after a card is declined, email the customer and flag the account.", status: "on", live: 1, folder: "finance", owner: "Priya Raman", steps: failedPayment },
+	{ ...base, id: "urgent-tickets", title: "Escalate urgent tickets", description: "Post urgent tickets and outages in #support-escalations and open a follow-up task.", status: "on", live: 4, folder: "success", owner: "Dev Patel", steps: urgentTickets },
+	{ ...base, id: "support-summary", title: "Daily support summary", description: "Each morning, post how many tickets are open and the oldest wait.", status: "on", live: 1, folder: "success", owner: "Dev Patel", steps: supportSummary },
+	{ ...base, id: "churn-alert", title: "Churn alert", description: "Tell the account owner when a customer cancels.", status: "off", live: 1, changed: true, alerts: false, folder: "success", owner: "Priya Raman", steps: churn },
+	{ ...base, id: "event-signups", title: "Event sign-ups to a sheet", description: "Add each event sign-up to the guest sheet and send a confirmation.", status: "on", live: 2, folder: "ops", owner: "Dev Patel", steps: eventSignups },
+	{ ...base, id: "new-hire", title: "New hire onboarding", description: "Open the laptop task, book the welcome call and say hello.", status: "on", live: 1, folder: "ops", owner: "Maya Chen", steps: newHire },
 ]
 
 export const seedVersions: Readonly<Record<string, ReadonlyArray<Version>>> = {
@@ -75,15 +163,120 @@ export const seedVersions: Readonly<Record<string, ReadonlyArray<Version>>> = {
 		{ number: 1, at: fresh("2026-10-26T09:40:00Z"), by: "Maya Chen", note: "", steps: [digest[0]!, digest[3]!] },
 	],
 	"churn-alert": [{ number: 1, at: fresh("2026-11-20T10:30:00Z"), by: "Priya Raman", note: "First version.", steps: churn.slice(0, 2) }],
+	"meeting-prep": [
+		{ number: 2, at: fresh("2026-10-30T10:10:00Z"), by: "Maya Chen", note: "Add who owns the contact.", steps: meetingPrep },
+		{ number: 1, at: fresh("2026-10-21T16:00:00Z"), by: "Maya Chen", note: "", steps: meetingPrep },
+	],
+	"deal-invoice": [
+		{ number: 2, at: fresh("2026-11-12T10:05:00Z"), by: "Priya Raman", note: "Only won deals with an amount.", steps: dealInvoice },
+		{ number: 1, at: fresh("2026-11-03T14:00:00Z"), by: "Priya Raman", note: "", steps: dealInvoice.filter((s) => s.id !== "is-won") },
+	],
+	"failed-payment": [{ number: 1, at: fresh("2026-11-05T15:10:00Z"), by: "Priya Raman", note: "First version.", steps: failedPayment }],
+	"urgent-tickets": [
+		{ number: 4, at: fresh("2026-11-18T09:05:00Z"), by: "Dev Patel", note: "Also catch tickets that say something is down.", steps: urgentTickets },
+		{ number: 3, at: fresh("2026-11-11T13:00:00Z"), by: "Dev Patel", note: "Open a follow-up task.", steps: urgentTickets },
+		{ number: 2, at: fresh("2026-11-04T10:00:00Z"), by: "Dev Patel", note: "Post in #support-escalations, not #support.", steps: urgentTickets.slice(0, 3) },
+		{ number: 1, at: fresh("2026-10-28T09:00:00Z"), by: "Dev Patel", note: "", steps: urgentTickets.slice(0, 3) },
+	],
+	"support-summary": [{ number: 1, at: fresh("2026-11-14T08:40:00Z"), by: "Dev Patel", note: "First version.", steps: supportSummary }],
+	"event-signups": [
+		{ number: 2, at: fresh("2026-11-10T12:10:00Z"), by: "Dev Patel", note: "Send a confirmation email.", steps: eventSignups },
+		{ number: 1, at: fresh("2026-11-03T11:00:00Z"), by: "Dev Patel", note: "", steps: eventSignups.slice(0, 2) },
+	],
+	"new-hire": [{ number: 1, at: fresh("2026-11-02T09:10:00Z"), by: "Maya Chen", note: "First version.", steps: newHire }],
 }
 
-/** Runs the sample service plays from the steps above when it starts, oldest last. */
-export const seedRuns: ReadonlyArray<{ readonly workflow: string; readonly at: string; readonly trigger: string; readonly test: boolean; readonly sample?: string }> = [
+/** A failure a seed run meets at one step: what the app said, why, and whether it passes on its own. */
+export interface SeedFailure {
+	readonly step: string
+	readonly reason: string
+	readonly why: string
+	readonly fix?: string
+	/** a time-out or a rate limit: replaying later usually works, so autoreplay tries it */
+	readonly passing?: boolean
+	/** it keeps failing, replays and tests included, while the step's field still holds this value */
+	readonly while?: { readonly field: string; readonly value: string }
+}
+export interface SeedRun {
+	readonly workflow: string
+	readonly at: string
+	readonly trigger: string
+	readonly test: boolean
+	/** the trigger's record for this run */
+	readonly sample?: string
+	readonly fail?: SeedFailure
+	/** autoreplay ran it again 5 minutes later, and how that went */
+	readonly autoreplay?: "succeeded" | "failed"
+}
+
+const timeout: SeedFailure = {
+	step: "escalate", passing: true,
+	reason: "Team Chat didn’t answer within 30 seconds.",
+	why: "Team Chat was down from 02:10 to 02:40 UTC. Runs in that window time out; a replay after it works.",
+}
+const renamedSheet: SeedFailure = {
+	step: "row", fix: "Open the step",
+	while: { field: "sheet", value: "events" },
+	reason: "Sheets couldn’t find the sheet “Event sign-ups”.",
+	why: "Sheets finds a sheet by its name, and someone renamed it “Event sign-ups (archive)” on Nov 29. Choose the sheet again in this step, then replay the failed runs.",
+}
+const rateLimit: SeedFailure = {
+	step: "flag", passing: true,
+	reason: "Pipeline CRM answered 429: too many requests.",
+	why: "Pipeline CRM allows 100 requests a minute for the whole workspace, and its nightly contact import was using them all. Replay after 04:00, when the import ends.",
+}
+const noEmail: SeedFailure = {
+	step: "invoice",
+	reason: "Billing refused the invoice: the customer email is empty.",
+	why: "This deal came from the spreadsheet import, which leaves Billing email blank. Add the email to the deal in Pipeline CRM, then replay from this step.",
+}
+
+/** Runs the sample service plays from the steps above when it starts, newest first. */
+export const seedRuns: ReadonlyArray<SeedRun> = [
 	{ workflow: "lead-intake", at: fresh("2026-11-30T13:42:00Z"), trigger: "Test", test: true, sample: "resp-117" },
 	{ workflow: "lead-intake", at: fresh("2026-11-30T13:40:00Z"), trigger: "Test", test: true, sample: "resp-118" },
+	{ workflow: "urgent-tickets", at: fresh("2026-11-30T13:10:00Z"), trigger: "New ticket", test: false },
+	{ workflow: "event-signups", at: fresh("2026-11-30T12:55:00Z"), trigger: "New form response", test: false, fail: renamedSheet },
+	{ workflow: "deal-invoice", at: fresh("2026-11-30T11:20:00Z"), trigger: "New deal", test: false },
+	{ workflow: "event-signups", at: fresh("2026-11-30T10:12:00Z"), trigger: "New form response", test: false, fail: renamedSheet },
+	{ workflow: "new-hire", at: fresh("2026-11-30T09:30:00Z"), trigger: "New form response", test: false },
 	{ workflow: "pipeline-digest", at: fresh("2026-11-30T09:00:00Z"), trigger: "Schedule", test: false },
+	{ workflow: "support-summary", at: fresh("2026-11-30T08:30:00Z"), trigger: "Schedule", test: false },
+	{ workflow: "failed-payment", at: fresh("2026-11-30T03:05:00Z"), trigger: "Payment failed", test: false, fail: rateLimit, autoreplay: "failed" },
+	{ workflow: "urgent-tickets", at: fresh("2026-11-30T02:20:00Z"), trigger: "New ticket", test: false, fail: timeout, autoreplay: "succeeded" },
+	{ workflow: "urgent-tickets", at: fresh("2026-11-29T18:45:00Z"), trigger: "New ticket", test: false },
+	{ workflow: "deal-invoice", at: fresh("2026-11-29T16:02:00Z"), trigger: "New deal", test: false, sample: "deal-90" },
+	{ workflow: "event-signups", at: fresh("2026-11-29T15:40:00Z"), trigger: "New form response", test: false, fail: renamedSheet },
+	{ workflow: "urgent-tickets", at: fresh("2026-11-29T09:05:00Z"), trigger: "New ticket", test: false, sample: "t-40912" },
+	{ workflow: "support-summary", at: fresh("2026-11-29T08:30:00Z"), trigger: "Schedule", test: false },
+	{ workflow: "failed-payment", at: fresh("2026-11-28T14:22:00Z"), trigger: "Payment failed", test: false },
+	{ workflow: "urgent-tickets", at: fresh("2026-11-28T12:30:00Z"), trigger: "New ticket", test: false },
+	{ workflow: "deal-invoice", at: fresh("2026-11-28T10:40:00Z"), trigger: "New deal", test: false, fail: noEmail },
+	{ workflow: "support-summary", at: fresh("2026-11-28T08:30:00Z"), trigger: "Schedule", test: false },
+	{ workflow: "meeting-prep", at: fresh("2026-11-27T14:00:00Z"), trigger: "Event starting soon", test: false },
+	{ workflow: "deal-invoice", at: fresh("2026-11-27T14:15:00Z"), trigger: "New deal", test: false },
+	{ workflow: "event-signups", at: fresh("2026-11-27T11:00:00Z"), trigger: "New form response", test: false },
+	{ workflow: "support-summary", at: fresh("2026-11-27T08:30:00Z"), trigger: "Schedule", test: false },
+	{ workflow: "meeting-prep", at: fresh("2026-11-26T10:00:00Z"), trigger: "Event starting soon", test: false },
+	{ workflow: "event-signups", at: fresh("2026-11-26T16:20:00Z"), trigger: "New form response", test: false },
+	{ workflow: "deal-invoice", at: fresh("2026-11-25T09:30:00Z"), trigger: "New deal", test: false },
+	{ workflow: "new-hire", at: fresh("2026-11-24T09:12:00Z"), trigger: "New form response", test: false },
 	{ workflow: "pipeline-digest", at: fresh("2026-11-23T09:00:00Z"), trigger: "Schedule", test: false },
 	{ workflow: "pipeline-digest", at: fresh("2026-11-16T09:00:00Z"), trigger: "Schedule", test: false },
+	{ workflow: "pipeline-digest", at: fresh("2026-11-09T09:00:00Z"), trigger: "Schedule", test: false },
+]
+
+/** Workflows to start from. Each copies its steps from a sample workflow: the same ids, untested, with no account chosen. */
+export const seedTemplates: ReadonlyArray<{ readonly template: WorkflowTemplate; readonly steps: ReadonlyArray<Step> }> = [
+	{ template: { id: "route-leads", title: "Route new leads by company size", description: "Big companies go to sales with a CRM contact; everyone else gets a reply.", category: "Sales", apps: ["Forms", "Pipeline CRM", "Team Chat", "Mail"], steps: 6, uses: 18_400 }, steps: leadIntake.filter((s) => s.id !== "log") },
+	{ template: { id: "invoice-deals", title: "Invoice won deals", description: "Draft an invoice when a deal is won and post it for finance.", category: "Finance", apps: ["Pipeline CRM", "Billing", "Team Chat"], steps: 4, uses: 9_120 }, steps: dealInvoice },
+	{ template: { id: "dunning", title: "Follow up on failed payments", description: "Email the customer after a declined card and flag the account as at risk.", category: "Finance", apps: ["Billing", "Mail", "Pipeline CRM"], steps: 4, uses: 7_310 }, steps: failedPayment },
+	{ template: { id: "escalate", title: "Escalate urgent tickets", description: "Post urgent tickets where the team will see them, and open a follow-up task.", category: "Support", apps: ["Help Desk", "Team Chat", "Task Board"], steps: 4, uses: 12_650 }, steps: urgentTickets },
+	{ template: { id: "support-digest", title: "Daily support summary", description: "Each morning, post the open ticket count and the longest wait.", category: "Support", apps: ["Help Desk", "Team Chat"], steps: 3, uses: 5_480 }, steps: supportSummary },
+	{ template: { id: "event-sheet", title: "Event sign-ups to a sheet", description: "Add each sign-up to a sheet and send a confirmation email.", category: "Operations", apps: ["Forms", "Sheets", "Mail"], steps: 3, uses: 21_030 }, steps: eventSignups },
+	{ template: { id: "onboarding", title: "Welcome new hires", description: "Open the laptop task, book the welcome call and say hello in chat.", category: "Operations", apps: ["Forms", "Task Board", "Calendar", "Team Chat"], steps: 4, uses: 3_950 }, steps: newHire },
+	{ template: { id: "churn", title: "Tell the owner when a customer cancels", description: "Mark the contact churned and message the account owner.", category: "Customer success", apps: ["Billing", "Pipeline CRM", "Team Chat"], steps: 3, uses: 6_270 }, steps: churn },
+	{ template: { id: "digest", title: "Weekly pipeline digest", description: "Every Monday, post who added the most contacts last week.", category: "Sales", apps: ["Pipeline CRM", "Team Chat"], steps: 4, uses: 4_410 }, steps: digest },
 ]
 
 export const seedConversations: Readonly<Record<string, ReadonlyArray<ConversationMessage>>> = {

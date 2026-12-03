@@ -144,7 +144,7 @@ const styles = stylex.create({
 	chipFill: { display: "block", width: "100%", height: "100%" },
 	chipText: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	token: { color: color.muted },
-	picker: { padding: space.md, maxWidth: "min(92vw, 280px)", transformOrigin: "top left" },
+	picker: { padding: space.md, maxWidth: "min(92vw, 280px)", transformOrigin: { default: "top left", ":dir(rtl)": "top right" } },
 	empty: { margin: 0, color: color.faint, fontSize: font.xs },
 	select: {
 		width: "100%",

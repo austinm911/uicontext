@@ -29,6 +29,7 @@ import { changedFiles, diffSize, Effort, Mode, Model, running, statusOf, type Wo
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { homeHref, type Pane, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
+import { direction, inlineKey } from "../../../../Direction.ts"
 
 // `/w/:id`: one workspace. The conversation with its agent on the start side, and a pane beside it:
 // the changes to review and comment on, the CI checks, the terminal, the dev server's page and the
@@ -330,6 +331,7 @@ export const WorkspacePageNoDeps = Html.component({
 	props: WorkspacePageProps,
 	model: WorkspacePageModel,
 	message: WorkspacePageMessage,
+	reads: { direction },
 	queries: { workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) } },
 	restore: (model) => ({ ...model, outcomes: {}, error: null, checksOpen: false }),
 }).make({
@@ -365,7 +367,7 @@ export const WorkspacePageNoDeps = Html.component({
 		ClickedClosePane: ($) => $.evolve({ paneHidden: true }).run(push(workspaceRoute($.props.id))),
 		DraggedSplit: ($, { width }) => $.evolve({ split: clampSplit(width) }),
 		PressedSplitKey: ($, { key }) => {
-			const width = splitForKey($.model.split, key)
+			const width = splitForKey($.model.split, inlineKey(key, $.reads.direction))
 			return width === null ? $.model : $.evolve({ split: width })
 		},
 		RequestedLayoutReview: ($, { layout }) => $.evolve({ layout }),

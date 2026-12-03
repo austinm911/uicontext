@@ -8,6 +8,7 @@ import { Kbd } from "../Kbd.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { shellVars } from "./appShell.stylex.ts"
+import { direction, inlineKey } from "../Direction.ts"
 
 // K-SHELL: the app frame, the anatomy most apps share. Six regions, each optional and each a named
 // landmark, so a chat app fills rail, sidebar and main while an editor fills all six:
@@ -853,6 +854,7 @@ export const AppShellComponent = Html.component({
 	props: AppShellProps,
 	model: ShellModel,
 	message: ShellMessage,
+	reads: { direction },
 	events: AppShellEvents,
 	slots: ["rail", "sidebar", "sidebarHeader", "tabs", "main", "panel", "status", "banner"],
 }).make({
@@ -905,7 +907,8 @@ export const AppShellComponent = Html.component({
 				.emit(side === "sidebar" ? AppShellEvents.ResizedSidebar({ width: settled }) : AppShellEvents.ResizedPanel({ width: settled }))
 				.run(...saved($.props, { ...$.model, ...resize(side, width) }))
 		},
-		PressedResizerKey: ($, { side, key }) => {
+		PressedResizerKey: ($, { side, key: pressed }) => {
+			const key = inlineKey(pressed, $.reads.direction)
 			const current = side === "sidebar" ? $.model.sidebar : $.model.panel
 			// the panel sits on the end side: ArrowLeft widens it
 			const grow = side === "sidebar" ? key === "ArrowRight" : key === "ArrowLeft"

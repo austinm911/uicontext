@@ -30,7 +30,7 @@ Start a whole app from a template:
 npx shadcn@latest add checkfu/uicontext/issue-tracker
 ```
 
-Templates: `issue-tracker`, `doc-workspace`, `automation-builder`, `tables`, `agent-studio`, `team-assistant`, `bot-console` and `personal-assistant`.
+Every template is listed at [uicontext.com/blocks](https://uicontext.com/blocks).
 
 [Installation](https://uicontext.com/docs/installation) covers new apps, existing apps and monorepos. [Updating](https://uicontext.com/docs/updating) covers pinning and upgrades.
 
@@ -58,7 +58,5 @@ CI deploys `www/dist` from `main` to Cloudflare Pages. To deploy by hand:
 bun run verify
 npx wrangler@4.169.1 pages deploy www/dist --project-name uicontext --branch main
 ```
-
-The site prerenders each page in `www/src/pages.ts`; add new routes there. Style light and dark through `html[data-appearance]`, never in page markup.
 
 MIT licensed.

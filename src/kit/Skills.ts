@@ -385,7 +385,7 @@ const styles = stylex.create({
 			content: '""',
 			position: "absolute",
 			top: 2,
-			left: 2,
+			insetInlineStart: 2,
 			width: 14,
 			height: 14,
 			borderRadius: radius.full,
@@ -589,7 +589,7 @@ export const SkillLibrary = Html.component({
 						s.body !== "" &&
 						h.details
 							.attrs(sx(styles.body))
-							.children(h.summary.attrs(sx(styles.summary)).children("Instructions"), h.pre.attrs(sx(styles.pre)).children(s.body)),
+							.children(h.summary.attrs(sx(styles.summary)).children("Instructions"), h.pre.attrs({ dir: "auto", ...sx(styles.pre) }).children(s.body)),
 					s.readOnly !== undefined && NoticeView(h, s.readOnly),
 					s.error !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(s.error),
 					s.readOnly === undefined &&

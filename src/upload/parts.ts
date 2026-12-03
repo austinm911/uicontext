@@ -23,7 +23,7 @@ const styles = stylex.create({
 		width: "100%",
 		borderRadius: radius.full,
 		backgroundColor: color.fg,
-		transformOrigin: "left center",
+		transformOrigin: { default: "left center", ":dir(rtl)": "right center" },
 		// progress arrives in steps; the bar glides between them so it reads as one motion
 		transitionProperty: "transform, background-color",
 		transitionDuration: motion.slow,

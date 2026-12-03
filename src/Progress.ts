@@ -14,9 +14,14 @@ import { color, font, motion, radius, space } from "./tokens.stylex.ts"
 // The value always reads with the label, so a screen reader hears "Uploading 3 of 5 files, 62%".
 // Keep `valueText` for a value that isn't a percentage: "8 of 10 GB", "Step 2 of 4".
 
+// runs from the start to the end, so right to left in right-to-left text
 const slide = stylex.keyframes({
 	from: { transform: "translateX(-100%)" },
 	to: { transform: "translateX(250%)" },
+})
+const slideRtl = stylex.keyframes({
+	from: { transform: "translateX(100%)" },
+	to: { transform: "translateX(-250%)" },
 })
 const breathe = stylex.keyframes({ "0%": { opacity: 1 }, "50%": { opacity: 0.4 }, "100%": { opacity: 1 } })
 const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
@@ -50,7 +55,7 @@ const styles = stylex.create({
 	indeterminate: {
 		insetInlineStart: 0,
 		inlineSize: { default: "40%", "@media (prefers-reduced-motion: reduce)": "100%" },
-		animationName: { default: slide, "@media (prefers-reduced-motion: reduce)": breathe },
+		animationName: { default: slide, ":dir(rtl)": slideRtl, "@media (prefers-reduced-motion: reduce)": breathe },
 		animationDuration: { default: "1.2s", "@media (prefers-reduced-motion: reduce)": "2s" },
 		animationTimingFunction: { default: motion.easeInOut, "@media (prefers-reduced-motion: reduce)": "ease-in-out" },
 		animationIterationCount: "infinite",

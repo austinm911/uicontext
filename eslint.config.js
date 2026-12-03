@@ -7,6 +7,12 @@ import stylex from "@stylexjs/eslint-plugin"
 // `valid-styles` stays off: it lags the compiler on newer CSS this kit relies on (`@starting-style`,
 // `:popover-open`, `transitionBehavior`, `positionTryFallbacks`, vendor meter parts) and on
 // computed keys nested in conditions, so it reports many false positives.
+// Interface motion starts fast and settles: an ease-in start makes a response feel late.
+const EASE_IN = {
+	selector: "Property[key.name=/^(transition|transitionTimingFunction|animation|animationTimingFunction)$/] Literal[value=/(^|[^-])ease-in($|[^-])/]",
+	message: "Use an ease-out curve (or ease-in-out for movement on screen); ease-in makes the interface feel slow to respond.",
+}
+
 export default [
 	{ ignores: ["node_modules/**", "www/dist/**", "public/**", "registry/**", "verification/**", ".claude/**"] },
 	{
@@ -25,7 +31,25 @@ export default [
 			"no-restricted-syntax": ["error", {
 				selector: "Property[key.name=/^grid(Column|Row|Area)(Start|End)?$/] > :matches(Literal[raw=/^\\d/], UnaryExpression[operator='-'])",
 				message: "Write grid placement as a string, such as \"2\" or \"-1\".",
-			}],
+			}, EASE_IN],
+		},
+	},
+	{
+		// Components must lay out the same in right-to-left languages, so styles name sides by reading
+		// direction. Where a physical side is meant (a chart's x axis, canvas coordinates), disable the
+		// rule on that line and say why.
+		files: ["src/**/*.ts"],
+		rules: {
+			"no-restricted-syntax": ["error", {
+				selector: "Property[key.name=/^grid(Column|Row|Area)(Start|End)?$/] > :matches(Literal[raw=/^\\d/], UnaryExpression[operator='-'])",
+				message: "Write grid placement as a string, such as \"2\" or \"-1\".",
+			}, {
+				selector: "CallExpression[callee.object.name='stylex'][callee.property.name=/^(create|positionTry)$/] Property:not(CallExpression > ObjectExpression > Property)[key.name=/^(left|right|(margin|padding|scrollMargin|scrollPadding)(Left|Right)|border(Left|Right)(Width|Style|Color)?|border(Top|Bottom)(Left|Right)Radius)$/]",
+				message: "Name the side by reading direction so the style holds in right-to-left text: insetInlineStart/End, marginInlineStart/End, paddingInlineStart/End, borderInlineStart/End*, borderStartStartRadius and kin.",
+			}, {
+				selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name=/^(textAlign|float|clear)$/] :matches(Literal[value=/^(left|right)$/])",
+				message: "Use \"start\" or \"end\" (\"inline-start\"/\"inline-end\" for float), so the style holds in right-to-left text.",
+			}, EASE_IN],
 		},
 	},
 	{

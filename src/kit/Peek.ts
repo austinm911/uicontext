@@ -132,7 +132,7 @@ export const Peek = <M>(h: Html.H<M>, options: PeekOptions<M>) => {
 	return Sheet(h, {
 		key: "peek",
 		open: record !== undefined,
-		side: "right",
+		side: "end",
 		size: "md",
 		title,
 		...(record?.prefix === undefined ? {} : { description: record.prefix }),
