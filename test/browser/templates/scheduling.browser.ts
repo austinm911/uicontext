@@ -24,7 +24,7 @@ const start = (route?: SchedulingRoute, fixture: "sample" | "worst" | "empty" = 
 const text = (root: HTMLElement) => root.textContent ?? ""
 
 describe("scheduling template", () => {
-	it("opens an event's details beside it, edits it, and deletes one occurrence with Undo", async () => {
+	it("opens an event's details beside it, edits it, and deletes one occurrence of a repeat with Undo", async () => {
 		const root = start()
 		const focus = await find<HTMLButtonElement>(root, '[data-tg-occurrence="focus"]')
 		await userEvent.click(focus)
@@ -42,6 +42,11 @@ describe("scheduling template", () => {
 		const one = root.querySelector<HTMLButtonElement>('[data-tg-occurrence^="standup:"]')!
 		one.focus()
 		await userEvent.keyboard("{Delete}")
+		// a repeating event asks which ones
+		const choices = () => [...document.querySelectorAll<HTMLButtonElement>("button")].map((b) => b.textContent)
+		await until(() => choices().includes("This and following events"), "the choice opens")
+		expect(choices()).toEqual(expect.arrayContaining(["This event", "This and following events", "All events"]))
+		await userEvent.click([...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "This event")!)
 		await until(() => standups() === before - 1, "one stand-up goes")
 		const undo = await find<HTMLButtonElement>(document.body, '[aria-label="Notifications"] button:not([aria-label])')
 		expect(undo.textContent).toBe("Undo")

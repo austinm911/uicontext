@@ -1183,8 +1183,9 @@ export const TimeGrid = Html.component({
 								h.span.key("w").attrs(sx(styles.eventLine)).children(time),
 								height >= 75 && o.location !== undefined && h.span.key("l").attrs(sx(styles.eventLine)).children(o.location),
 							],
-						movable && editable && !p.continuesBefore && h.span.attrs({ "data-tg-handle": "start", "aria-hidden": "true", ...sx(styles.handle, styles.handleStart) }),
-						movable && editable && !p.continuesAfter && h.span.attrs({ "data-tg-handle": "end", "aria-hidden": "true", ...sx(styles.handle, styles.handleEnd) }),
+						// a short event is all grip, for moving; its length changes from the keys or the editor
+						movable && editable && !tiny && !p.continuesBefore && h.span.attrs({ "data-tg-handle": "start", "aria-hidden": "true", ...sx(styles.handle, styles.handleStart) }),
+						movable && editable && !tiny && !p.continuesAfter && h.span.attrs({ "data-tg-handle": "end", "aria-hidden": "true", ...sx(styles.handle, styles.handleEnd) }),
 					)
 			}
 
