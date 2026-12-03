@@ -977,8 +977,11 @@ export const FilterBar = Html.component({
 					PopoverTrigger(h, { target: id, style: styles.chipButton })
 						.attrs({ "aria-label": `${describeCondition(property, condition, props.locale)}: edit filter` })
 						.children(
+							// word breaks between key, operator and value; the inline flex drops them
 							h.span.attrs(sx(styles.chipKey)).children(property.label),
+							" ",
 							h.span.attrs(sx(styles.chipOp)).children(operatorLabel(property, condition.op)),
+							value !== "" && " ",
 							value !== "" && h.span.children(value),
 						),
 					h.button

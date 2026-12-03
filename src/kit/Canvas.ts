@@ -936,7 +936,10 @@ export const WorkflowCanvas = Html.component({
 							h.span
 								.attrs(sx(styles.kind, s.disabled === true && styles.dim))
 								.children(kindLine),
+							// word breaks between the card's lines; the flex column drops them
+							" ",
 							h.span.attrs(sx(styles.title, s.disabled === true && styles.dim)).children(s.title),
+							" ",
 							(s.status !== undefined || s.badge !== undefined || s.disabled === true) &&
 								h.span
 									.attrs(sx(styles.meta))

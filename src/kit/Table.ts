@@ -2833,6 +2833,8 @@ export const Table = Html.component({
 											option?.tone !== undefined
 												? Pill(h, option)
 												: [group.glyph !== undefined && GlyphView(h, group.glyph), h.span.children(group.label)],
+											// a word break before the count; the flex row drops it
+											" ",
 											h.span.attrs(sx(styles.groupCount)).children(String(group.items.length)),
 											props.create !== undefined &&
 												props.readOnly === undefined &&

@@ -470,6 +470,8 @@ export const ChannelSidebar = Html.component({
 									moving.children(
 										ConversationIcon(h, row),
 										h.span.attrs({ dir: "auto", ...sx(styles.name) }).children(row.name),
+										// keeps the name and the count apart as words; the flex row drops it
+										" ",
 										row.status !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.status) }).children(row.status),
 										h.span.attrs(sx(styles.trailing)).children(
 											row.draft === true && !current && Glyph16(h, glyphs.draft),

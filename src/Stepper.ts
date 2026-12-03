@@ -175,6 +175,8 @@ export const Stepper = <M, S extends Step>(h: Html.H<M>, options: StepperOptions
 						step.title,
 						step.optional === true ? h.span.attrs(sx(styles.optional)).children(" · Optional") : null,
 					),
+					// a word break between title and description; the grid drops it
+					step.description === undefined ? null : " ",
 					step.description === undefined ? null : h.span.attrs(sx(styles.description, status === "error" && styles.descriptionError)).children(step.description),
 				)
 				const headStyle = [styles.head, !vertical && styles.headH, reachable && styles.headButton]
