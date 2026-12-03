@@ -78,7 +78,7 @@ const styles = stylex.create({
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.line,
 	},
-	legal: { marginInlineStart: { default: 0, [at.md]: "auto" } },
+	legal: { marginInlineStart: { default: `calc(-1 * ${space.sm})`, [at.md]: "auto" } },
 	fineStart: { marginInlineStart: 0 },
 	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })

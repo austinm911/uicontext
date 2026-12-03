@@ -187,7 +187,7 @@ export const ContactForm = Html.component({
 							Input(h, { style: styles.big }).attrs({ ...attrs, name: "organization", autocomplete: "organization" }).value(field("company").value).on("input", field("company").input)),
 						FormField(h, { id: "contact-topic", label: "What it’s about" }, (attrs) =>
 							Select(h, { style: styles.big }).attrs({ ...attrs, name: "topic" }).on("change", ({ value }) => ContactFormMessage.PickedTopic({ topic: value })).children(
-								props.topics.map((topic) => h.option.key(topic).attrs({ value: topic, selected: (model.topic ?? props.topics[0]) === topic }).children(topic)),
+								props.topics.map((topic) => h.option.key(topic).attrs({ value: topic, selected: (model.topic ?? props.topics[0]) === topic ? "" : undefined }).children(topic)),
 							)),
 					),
 					FormField(h, { id: "contact-message", label: "Message", required: true, ...errorOf(problems.message), ...(model.message.length > 3600 ? { hint: `${model.message.length.toLocaleString("en-US")}/4,000`, hintOver: model.message.length > 4000 } : {}) }, (attrs) =>

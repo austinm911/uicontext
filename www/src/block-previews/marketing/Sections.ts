@@ -179,7 +179,7 @@ export const FooterLargePreview = Html.component({ name: "FooterLargePreview", m
 			legal,
 			fine: "© 2026 Tidewater, Inc.",
 			form: EmailCapture(h, {
-				props: { id: "footer-email", label: "Email for the monthly changelog", button: "Subscribe", placeholder: "Email for the monthly changelog", done: "Subscribed as {email}.", outcome },
+				props: { id: "footer-email", label: "Email for the monthly changelog", button: "Subscribe", note: "The changelog, once a month.", done: "Subscribed as {email}.", outcome },
 				onEmit: { RequestedSubscribe: ({ request }) => FooterMessage.RequestedSubscribe({ request }) },
 			}),
 		}),

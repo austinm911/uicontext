@@ -172,25 +172,36 @@ const TrackSection = Mount.makeStream("BlogPost.TrackSection", { args: { ids: Sc
 				const headings = args.ids.map((id) => article.querySelector<HTMLElement>(`#${CSS.escape(id)}`)).filter((el): el is HTMLElement => el !== null)
 				const visible = new Set<HTMLElement>()
 				let last = ""
+				const pick = () => {
+					// the first heading in the top of the view, or the last one scrolled past; at the end of
+					// the page, the last one on screen, since it may never reach the top
+					const page = document.scrollingElement
+					const atEnd = page !== null && page.scrollTop + window.innerHeight >= page.scrollHeight - 2
+					const inView = headings.find((el) => visible.has(el))
+					const passed = [...headings].reverse().find((el) => el.getBoundingClientRect().top < (atEnd ? window.innerHeight : 120))
+					const id = ((atEnd ? passed : inView ?? passed) ?? headings[0])?.id ?? ""
+					if (id !== "" && id !== last) {
+						last = id
+						Queue.offerUnsafe(queue, BlogPostMessage.ScrolledTo({ id }))
+					}
+				}
 				const observer = new IntersectionObserver(
 					(entries) => {
 						for (const entry of entries) {
 							if (entry.isIntersecting) visible.add(entry.target as HTMLElement)
 							else visible.delete(entry.target as HTMLElement)
 						}
-						// the first heading in view, or above the view, the last one passed
-						const inView = headings.find((el) => visible.has(el))
-						const passed = [...headings].reverse().find((el) => el.getBoundingClientRect().top < 120)
-						const id = (inView ?? passed ?? headings[0])?.id ?? ""
-						if (id !== "" && id !== last) {
-							last = id
-							Queue.offerUnsafe(queue, BlogPostMessage.ScrolledTo({ id }))
-						}
+						pick()
 					},
 					{ rootMargin: "0px 0px -60% 0px" },
 				)
+				let frame = 0
+				const onScroll = () => {
+					if (frame === 0) frame = requestAnimationFrame(() => ((frame = 0), pick()))
+				}
 				headings.forEach((el) => observer.observe(el))
-				return () => observer.disconnect()
+				window.addEventListener("scroll", onScroll, { passive: true })
+				return () => (observer.disconnect(), window.removeEventListener("scroll", onScroll), cancelAnimationFrame(frame))
 			}),
 			(stop) => Effect.sync(stop),
 		),
@@ -235,7 +246,8 @@ export const BlogPost = Html.component({
 					h.div.attrs(sx(styles.byline)).children(
 						Avatar(h, { key: "author", id: props.author.name, name: props.author.name, size: "lg", decorative: true, ...(props.author.avatar === undefined ? {} : { image: props.author.avatar }) }),
 						h.p.attrs(sx(styles.bylineText, sectionStyles.list)).children(
-							h.span.attrs(sx(styles.bylineName)).children(props.author.name, props.author.role !== undefined && h.span.attrs(sx(styles.bylineMeta)).children(`, ${props.author.role}`)),
+							h.span.attrs(sx(styles.bylineName)).children(props.author.name),
+							props.author.role !== undefined && h.span.attrs(sx(styles.bylineMeta)).children(props.author.role),
 							h.span.attrs(sx(styles.bylineMeta)).children(h.time.attrs({ datetime: props.date }).children(longDate(props.date, props.locale)), " · ", readingTime(props.minutes)),
 						),
 					),

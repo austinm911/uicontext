@@ -96,7 +96,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
-	table: { inlineSize: "100%", minInlineSize: 600, borderCollapse: "collapse", fontSize: font.base },
+	table: { inlineSize: "100%", minInlineSize: 520, borderCollapse: "collapse", fontSize: font.base },
 	th: {
 		paddingBlock: space.xl,
 		paddingInline: space.lg,
@@ -116,7 +116,8 @@ const styles = stylex.create({
 		fontWeight: 450,
 		paddingBlock: space.lg,
 		paddingInline: space.xl,
-		minInlineSize: 180,
+		minInlineSize: { default: 128, [at.md]: 200 },
+		maxInlineSize: { default: 160, [at.md]: "none" },
 		borderBlockStartWidth: 1,
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.line,

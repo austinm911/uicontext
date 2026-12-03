@@ -293,7 +293,7 @@ export const FeatureTabs = <M>(
 			header(h, id, options),
 			Tabs(h, {
 				key: id,
-				props: { value: options.value, tabs: options.tabs.map((tab) => ({ value: tab.value })) },
+				props: { value: options.value, tabs: options.tabs.map((tab) => ({ value: tab.value })), activateOnFocus: true },
 				onEmit: { Selected: ({ value }) => options.onSelect(value) },
 				view: (tabs) =>
 					tabs.root(h.div.attrs(sx(styles.tabsRoot))).children(

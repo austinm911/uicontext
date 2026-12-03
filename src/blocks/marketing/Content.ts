@@ -146,7 +146,8 @@ const styles = stylex.create({
 	excerpt: { margin: 0, flexGrow: 1, fontSize: font.base, lineHeight: 1.6, color: color.muted, textWrap: "pretty" },
 	leadExcerpt: { fontSize: font.lg, maxInlineSize: "60ch" },
 	byline: { display: "flex", alignItems: "center", gap: space.md, marginBlockStart: space.md, fontSize: font.sm, color: color.muted, minInlineSize: 0 },
-	bylineName: { color: color.fg, fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+	bylineText: { display: "grid", minInlineSize: 0, lineHeight: 1.4 },
+	bylineName: { color: color.fg, fontWeight: 500, overflowWrap: "anywhere" },
 	sep: { color: color.faint },
 	nowrap: { whiteSpace: "nowrap" },
 })
@@ -231,11 +232,14 @@ export const BlogIndex = <M>(
 						h.p.attrs(sx(styles.excerpt, lead && styles.leadExcerpt)).children(post.excerpt),
 						h.p.attrs(sx(styles.byline)).children(
 							Avatar(h, { key: `${post.href}:${post.author.name}`, id: post.author.name, name: post.author.name, size: "sm", decorative: true, ...(post.author.avatar === undefined ? {} : { image: post.author.avatar }) }),
-							h.span.attrs(sx(styles.bylineName)).children(post.author.name),
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }).children("·"),
-							h.time.attrs({ datetime: post.date, ...sx(styles.nowrap) }).children(longDate(post.date, options.locale)),
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }).children("·"),
-							h.span.attrs(sx(styles.nowrap)).children(readingTime(post.minutes)),
+							h.span.attrs(sx(styles.bylineText)).children(
+								h.span.attrs(sx(styles.bylineName)).children(post.author.name),
+								h.span.children(
+									h.time.attrs({ datetime: post.date, ...sx(styles.nowrap) }).children(longDate(post.date, options.locale)),
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }).children(" · "),
+									h.span.attrs(sx(styles.nowrap)).children(readingTime(post.minutes)),
+								),
+							),
 						),
 					)
 				}),

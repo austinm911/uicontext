@@ -150,7 +150,7 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		display: "grid",
 		gridTemplateColumns: "minmax(0, 1fr) 15rem",
-		inlineSize: "min(40rem, calc(100vw - 2rem))",
+		inlineSize: "min(44rem, calc(100vw - 2rem))",
 		marginBlockStart: space.md,
 		overflow: "hidden",
 		borderWidth: 1,
@@ -254,7 +254,6 @@ export const SiteNav = Html.component({
 		const wide = compact ? styles.compactHide : styles.wide
 		const groups = props.items.filter((item): item is NavGroup => item._tag === "Group")
 		const links = props.items.filter((item) => item._tag === "Link")
-		const openGroup = groups.find((group) => group.value === model.open)
 		return h.header.attrs(sx(styles.root, props.sticky === true && styles.sticky)).children(
 			h.div.attrs(sx(styles.bar)).children(
 				BrandLink(h, props.brand, compact ? styles.compactBrand : styles.brand),
@@ -265,8 +264,10 @@ export const SiteNav = Html.component({
 						RequestedClose: () => SiteNavMessage.ClosedPanel(),
 						Settled: () => undefined,
 					},
-					view: (menu) =>
-						menu.root(h.nav.attrs({ "aria-label": "Main", ...sx(styles.nav, wide) })).children(
+					view: (menu) => {
+						// the panel the menu shows, which stays through its exit so focus can go home
+						const openGroup = groups.find((group) => group.value === menu.value)
+						return menu.root(h.nav.attrs({ "aria-label": "Main", ...sx(styles.nav, wide) })).children(
 							menu.list(h.ul.attrs(sx(styles.list))).children(
 								props.items.map((item) =>
 									menu.item(h.li.key(item.label).attrs(sx(styles.item))).children(
@@ -309,7 +310,8 @@ export const SiteNav = Html.component({
 									),
 								),
 							),
-						),
+						)
+					},
 				}),
 				h.div.attrs(sx(styles.actions, wide)).children(
 					props.signIn !== undefined && h.a.attrs({ href: props.signIn.href, ...sx(...buttonStyle({ emphasis: "ghost" }), styles.signIn) }).children(props.signIn.label),
