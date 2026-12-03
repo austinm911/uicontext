@@ -9,6 +9,7 @@ import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
 import { Icon } from "./icons.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
+import { Directed, DirectionToggle, PreviewDirection } from "./Themes.ts"
 import type { WorkflowRoute } from "../../src/templates/automation-builder/routes.ts"
 
 // Each template's root with its own in-memory router, loaded when its page opens.
@@ -42,7 +43,7 @@ const Demo = <M>(h: Html.H<M>, slug: StarterSlug, key: string): View.Content<M> 
 }
 
 const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, SelectedFile: { file: Schema.String },
-	Resized: { compact: Schema.Boolean }, Reset: {} })
+	Resized: { compact: Schema.Boolean }, Reset: {}, ChoseDirection: { direction: PreviewDirection } })
 
 /** A template's files and the shared ones it installs: its root files first, then its folders, then the shared folder. */
 const treeOf = (dir: string) => {
@@ -93,18 +94,19 @@ const FileTree = <M>(h: Html.H<M>, options: { readonly dir: string; readonly fil
 export const StarterDetail = Html.component({
 	name: "StarterDetail",
 	props: Schema.Struct({ slug: StarterSlug }),
-	model: Schema.Struct({ mode: BlockMode, file: Schema.String, compact: Schema.Boolean, reset: Schema.Number }),
+	model: Schema.Struct({ mode: BlockMode, file: Schema.String, compact: Schema.Boolean, reset: Schema.Number, direction: PreviewDirection }),
 	message: Message,
 	restore: false,
 }).make({
-	init: () => ({ mode: "Preview", file: "App.ts", compact: false, reset: 0 }),
+	init: () => ({ mode: "Preview", file: "App.ts", compact: false, reset: 0, direction: "ltr" }),
 	update: {
 		ChangedMode: ($, { mode }) => $.evolve({ mode }),
 		SelectedFile: ($, { file }) => $.evolve({ file, mode: "Code" }),
 		Resized: ($, { compact }) => $.evolve({ compact }),
 		Reset: ($) => $.evolve({ reset: (reset) => reset + 1 }),
+		ChoseDirection: ($, { direction }) => $.evolve({ direction }),
 	},
-	view: (h, { mode, file, compact, reset }) => {
+	view: (h, { mode, file, compact, reset, direction }) => {
 		const { slug } = h.props
 		const { title, description, dir, entry, screens, backend, remove } = starters[slug]
 		const tool = (name: string, icon: "desktop" | "mobile" | "refresh", message: typeof Message.Type, pressed?: boolean) =>
@@ -128,6 +130,7 @@ export const StarterDetail = Html.component({
 				mode,
 				select: (mode) => Message.ChangedMode({ mode }),
 				actions: h.div.attr("class", "block-actions").children(
+					mode === "Preview" && DirectionToggle(h, direction, (direction) => Message.ChoseDirection({ direction })),
 					mode === "Preview" && h.div.attrs({ class: "block-buttons starter-devices", role: "group", "aria-label": "Preview controls" }).children(
 						tool("Desktop preview", "desktop", Message.Resized({ compact: false }), !compact),
 						tool("Phone preview", "mobile", Message.Resized({ compact: true }), compact),
@@ -138,7 +141,7 @@ export const StarterDetail = Html.component({
 				preview: h.div.attrs({
 					class: "starter-preview",
 					"data-width": compact ? "phone" : "full",
-				}).children(h.div.attr("class", "starter-viewport").children(Demo(h, slug, `${slug}:${reset}`))),
+				}).children(h.div.attrs({ class: "starter-viewport", dir: direction }).children(Directed(h, direction, () => Demo(h, slug, `${slug}:${reset}`)))),
 				source: () => h.div.attr("class", "block-code-pane template-code").children(
 					FileTree(h, { dir, files, current: file, select: open }),
 					h.div.attr("class", "template-code-file").children(BlockSource(h, { key: file, props: { path: sourceOf(dir, file) } })),

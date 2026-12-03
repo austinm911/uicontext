@@ -86,7 +86,7 @@ const styles = stylex.create({
 		transitionProperty: "transform",
 		transitionDuration: motion.move,
 		transitionTimingFunction: motion.easeOut,
-		transform: { default: "rotate(0deg)", [stylex.when.ancestor("[open]")]: "rotate(90deg)" },
+		transform: { default: "rotate(0deg)", ":dir(rtl):not([open] *)": "rotate(180deg)", [stylex.when.ancestor("[open]")]: "rotate(90deg)" },
 	},
 	thinkingSmall: { minHeight: 0, lineHeight: "inherit", fontSize: "inherit" },
 	thoughts: {
@@ -249,7 +249,7 @@ export const CodeBlockView = Html.component({
 					CopyButton(h, { props: { value: code, label: "Copy", accessibleName: language === undefined ? "Copy code" : `Copy ${language} code` } }),
 				),
 			),
-			h.pre.attrs({ tabindex: "0", "aria-label": `${name} code`, ...sx(styles.codePre, model.wrap && styles.codeWrap, folded && styles.codeFolded) })
+			h.pre.attrs({ dir: "ltr", tabindex: "0", "aria-label": `${name} code`, ...sx(styles.codePre, model.wrap && styles.codeWrap, folded && styles.codeFolded) })
 				.children(h.code.attrs({ "data-language": language }).children(shown)),
 			foldable &&
 				h.button

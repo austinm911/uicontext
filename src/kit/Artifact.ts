@@ -750,7 +750,7 @@ export const ArtifactViewer = Html.component({
 							CopyButton(h, { key: "copy", props: { value: c.text, label: "Copy", accessibleName: `Copy ${c.filename ?? p.title}` } }),
 						),
 						h.pre
-							.attrs({ tabindex: "0", "aria-label": c.filename ?? p.title, ...sx(styles.code) })
+							.attrs({ dir: "ltr", tabindex: "0", "aria-label": c.filename ?? p.title, ...sx(styles.code) })
 							.children(
 								h.code.attrs({ "data-language": c.language }).children(
 									...lines.map((line, i) =>

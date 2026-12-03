@@ -1297,6 +1297,7 @@ const styles = stylex.create({
 
 const dyn = stylex.create({
 	transform: (transform: string) => ({ transform }),
+	// eslint-disable-next-line no-restricted-syntax -- canvas coordinates
 	place: (left: string, top: string, width: string, height: string) => ({ left, top, width, height }),
 	turn: (rotate: string) => ({ rotate }),
 	look: (backgroundImage: string, outlineWidth: string, outlineStyle: "solid" | "dashed" | "dotted" | "none", outlineColor: string, outlineOffset: string, boxShadow: string, borderRadius: string, opacity: string, filter: string) =>

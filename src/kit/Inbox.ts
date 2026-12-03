@@ -627,7 +627,7 @@ export const Inbox = Html.component({
 								.children(
 									item.actor !== undefined && item.glyph !== undefined && GlyphView(h, item.glyph, 14),
 									item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
-									h.span.attrs(sx(styles.title, !item.read && styles.titleUnread)).children(item.title),
+									h.span.attrs({ dir: "auto", ...sx(styles.title, !item.read && styles.titleUnread) }).children(item.title),
 								),
 							h.span
 								.attrs(sx(styles.line))

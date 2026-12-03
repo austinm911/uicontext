@@ -67,6 +67,7 @@ import {
 	usableShortcuts,
 } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
+import { direction, inlineKey } from "../Direction.ts"
 
 // K-LIST: grouped, sorted rows with inline property chips and multi-select, for triage. Rows are a
 // WAI-ARIA treegrid with one Tab stop and the record views' shared keymap:
@@ -594,7 +595,7 @@ const styles = stylex.create({
 		color: color.faint,
 		fontSize: font.xs,
 	},
-	chevronClosed: { rotate: "-90deg" },
+	chevronClosed: { rotate: { default: "-90deg", ":dir(rtl)": "90deg" } },
 	count: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
 	groupAdd: {
 		marginInlineStart: "auto",
@@ -919,7 +920,7 @@ export const List = Html.component({
 	model: ListModel,
 	message: ListMessage,
 	events: ListEvents,
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { toast: { owner: ToastProvider, optional: true }, direction },
 	restore: (model) => ({
 		...model,
 		nonce: makeRequestNonce(),
@@ -1161,7 +1162,7 @@ export const List = Html.component({
 					case "ArrowRight": {
 						if (onGroup) {
 							const collapsed = entry.collapsed
-							return (key === "ArrowLeft") === collapsed
+							return (inlineKey(key, $.reads.direction) === "ArrowLeft") === collapsed
 								? $.model
 								: $.evolve({
 										collapsed: collapsed
@@ -1169,7 +1170,7 @@ export const List = Html.component({
 											: [...model.collapsed, entry.group.value],
 									})
 						}
-						const next = layout.cells[col + (key === "ArrowRight" ? 1 : -1)]
+						const next = layout.cells[col + (inlineKey(key, $.reads.direction) === "ArrowRight" ? 1 : -1)]
 						return next === undefined ? $.model : moveTo(index, next, false)
 					}
 					case "Enter":
@@ -1586,8 +1587,8 @@ export const List = Html.component({
 									),
 								item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
 								item.href === undefined
-									? h.span.attrs(sx(styles.titleText)).children(item.title)
-									: h.a.attrs({ href: item.href, tabindex: "-1", ...sx(styles.titleText) }).children(item.title),
+									? h.span.attrs({ dir: "auto", ...sx(styles.titleText) }).children(item.title)
+									: h.a.attrs({ href: item.href, tabindex: "-1", dir: "auto", ...sx(styles.titleText) }).children(item.title),
 								item.busy !== undefined && BusyMark(h, item.busy),
 								item.note !== undefined && h.span.attrs(sx(styles.note)).children(item.note),
 								...rowRefusals.map((r) =>

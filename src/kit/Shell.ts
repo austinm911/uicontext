@@ -319,7 +319,7 @@ const TerminalOutput = <M>(h: Html.H<M>, entry: TerminalEntry, maxLines: number)
 						.attrs(sx(termStyles.earlierSummary))
 						.children(formatCount(hidden, "earlier line")),
 					h.pre
-						.attrs(sx(termStyles.earlierText, mono.block))
+						.attrs({ dir: "ltr", ...sx(termStyles.earlierText, mono.block) })
 						.children(
 							lines
 								.slice(0, hidden)
@@ -327,7 +327,7 @@ const TerminalOutput = <M>(h: Html.H<M>, entry: TerminalEntry, maxLines: number)
 								.join("\n"),
 						),
 				),
-		h.pre.key("out").attrs(sx(termStyles.out, mono.block)).children(
+		h.pre.key("out").attrs({ dir: "ltr", ...sx(termStyles.out, mono.block) }).children(
 			...lines.slice(hidden).flatMap((line, i) => [
 				...(i > 0 ? ["\n"] : []),
 				...line.map((p, j) => piece(p, `${hidden + i}.${j}`)),
@@ -547,6 +547,8 @@ const treeStyles = stylex.create({
 		flexShrink: 0,
 		width: 10,
 		color: color.faint,
+		// a closed chevron points toward the end of the line
+		rotate: { default: "0deg", ":dir(rtl)": "180deg" },
 		transitionProperty: "rotate",
 		transitionDuration: motion.move,
 		transitionTimingFunction: motion.easeOut,

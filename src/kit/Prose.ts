@@ -82,9 +82,9 @@ const styles = stylex.create({
 		minWidth: 80,
 	},
 	headCell: { backgroundColor: color.raised, color: color.muted, fontWeight: 600, whiteSpace: "nowrap" },
-	alignLeft: { textAlign: "left" },
+	alignLeft: { textAlign: "start" },
 	alignCenter: { textAlign: "center" },
-	alignRight: { textAlign: "right" },
+	alignRight: { textAlign: "end" },
 	quote: {
 		margin: 0,
 		display: "flex",
@@ -112,17 +112,19 @@ export interface ProseOptions<M> {
 }
 
 /** Prose's own views, which `options.views` are merged over. */
+// Text from people and agents can be in any language: each block takes the direction of its own first
+// letters (`dir="auto"`), so a Hebrew reply reads right to left inside an English page and back.
 export const proseViews = <M>(): Partial<Markdown.Views<M>> => ({
-	Paragraph: (h, _p, content) => h.p.attrs(sx(styles.p)).children(...content),
+	Paragraph: (h, _p, content) => h.p.attrs({ dir: "auto", ...sx(styles.p) }).children(...content),
 	// every level is an h3, so text from people and agents never outranks the page's own headings
 	Heading: (h, heading, content) =>
 		h.h3
-			.attrs(sx(styles.heading, heading.level === 1 && styles.heading1, heading.level === 2 && styles.heading2, heading.level >= 4 && styles.heading4))
+			.attrs({ dir: "auto", ...sx(styles.heading, heading.level === 1 && styles.heading1, heading.level === 2 && styles.heading2, heading.level >= 4 && styles.heading4) })
 			.children(...content),
 	InlineCode: (h, code) => h.code.attrs(sx(styles.code)).children(code.value),
 	CodeBlock: (h, block) =>
 		h.pre
-			.attrs(sx(styles.pre))
+			.attrs({ dir: "ltr", ...sx(styles.pre) })
 			.children(h.code.attrs({ "data-language": Option.getOrUndefined(block.language) }).children(block.value)),
 	Link: (h, link, content) =>
 		h.a
@@ -133,8 +135,8 @@ export const proseViews = <M>(): Partial<Markdown.Views<M>> => ({
 		list.isOrdered
 			? h.ol.attrs({ start: Option.getOrUndefined(Option.map(list.startNumber, String)), ...sx(styles.list) }).children(...items)
 			: h.ul.attrs(sx(styles.list)).children(...items),
-	ListItem: (h, _item, blocks) => h.li.attrs(sx(styles.listItem)).children(...blocks),
-	Blockquote: (h, _q, content) => h.blockquote.attrs(sx(styles.quote)).children(...content),
+	ListItem: (h, _item, blocks) => h.li.attrs({ dir: "auto", ...sx(styles.listItem) }).children(...blocks),
+	Blockquote: (h, _q, content) => h.blockquote.attrs({ dir: "auto", ...sx(styles.quote) }).children(...content),
 	ThematicBreak: (h) => h.hr.attrs(sx(styles.rule)),
 	Image: (h, image) =>
 		h.img.attrs({

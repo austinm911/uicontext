@@ -28,7 +28,7 @@ const styles = stylex.create({
 	},
 })
 
-const Which = Schema.Literals(["bottom", "left"])
+const Which = Schema.Literals(["bottom", "start"])
 const Message = UiSchema.TaggedEnum({
 	RequestedOpen: { which: Which },
 	RequestedClose: { which: Which },
@@ -68,14 +68,14 @@ export const SheetSides = Html.component({
 			}),
 			// from the left, small: the app's navigation on a phone
 			Sheet(h, {
-				key: "left",
-				open: open === "left",
-				side: "left",
+				key: "start",
+				open: open === "start",
+				side: "start",
 				size: "sm",
 				title: "Acme Studio",
-				onRequestedOpen: Message.RequestedOpen({ which: "left" }),
-				onRequestedClose: Message.RequestedClose({ which: "left" }),
-				trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle({ emphasis: "ghost" }))).children("Left sheet"),
+				onRequestedOpen: Message.RequestedOpen({ which: "start" }),
+				onRequestedClose: Message.RequestedClose({ which: "start" }),
+				trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle({ emphasis: "ghost" }))).children("Start sheet"),
 				children: [
 					h.nav.attrs({ "aria-label": "Workspace", ...sx(styles.nav) }).children(
 						["Inbox", "My issues", "Projects", "Views", "Settings"].map((item) =>
@@ -88,6 +88,6 @@ export const SheetSides = Html.component({
 
 export const example = {
 	title: "Bottom and left",
-	description: "`side` picks the edge: bottom for a quick look on a phone, left for navigation. On touch, swipe it back toward its edge to close it.",
+	description: "`side` picks the edge: bottom for a quick look on a phone, start for navigation. `start` and `end` follow the reading direction. On touch, swipe it back toward its edge to close it.",
 	order: 1,
 }

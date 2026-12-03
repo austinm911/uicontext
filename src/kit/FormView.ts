@@ -24,6 +24,7 @@ import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { matches } from "./Filter.ts"
 import { fileName, formatValue, ratingMax, TITLE } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
+import { direction, inlineKey } from "../Direction.ts"
 
 // Form View: a public form over a collection. Each response asks to create one record. It's the
 // `form` layout of a View: `view.form` (a FormConfig) says which fields it asks, in what order, with
@@ -1450,6 +1451,7 @@ export const FormView = Html.component({
 	props: FormViewProps,
 	model: FormViewModel,
 	message: FormViewMessage,
+	reads: { direction },
 	events: FormViewEvents,
 	slots: ["share"],
 }).make({
@@ -1481,8 +1483,9 @@ export const FormView = Html.component({
 			const values = choiceValues(asked.field)
 			const at = values.indexOf(from)
 			if (values.length === 0) return $.model
-			const forward = pressed === "ArrowRight" || pressed === "ArrowDown"
-			const back = pressed === "ArrowLeft" || pressed === "ArrowUp"
+			const inline = inlineKey(pressed, $.reads.direction)
+			const forward = inline === "ArrowRight" || pressed === "ArrowDown"
+			const back = inline === "ArrowLeft" || pressed === "ArrowUp"
 			const index = pressed === "Home" ? 0 : pressed === "End" ? values.length - 1 : forward ? (at + 1) % values.length : back ? (at - 1 + values.length) % values.length : at
 			const next = values[index]!
 			const all = shownNow($.props, $.model)

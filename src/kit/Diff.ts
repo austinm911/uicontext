@@ -331,7 +331,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	chevron: { transitionProperty: "transform", transitionDuration: motion.move, transitionTimingFunction: motion.easeOut },
-	chevronFolded: { transform: "rotate(-90deg)" },
+	chevronFolded: { transform: { default: "rotate(-90deg)", ":dir(rtl)": "rotate(90deg)" } },
 	title: {
 		margin: 0,
 		minWidth: 0,

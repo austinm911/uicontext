@@ -19,6 +19,7 @@ import { failing, type Session, stateBadge } from "../../domain/Session.ts"
 import { GetSession } from "../../queries/GetSession.ts"
 import { sessionsHref } from "../../routes.ts"
 import { Sessions, SessionsLive } from "../../services/Sessions.ts"
+import { direction, inlineKey } from "../../../../Direction.ts"
 
 // `/sessions/:id`: one session as a resizable two-pane workspace. The timeline (task, plan,
 // approval gate, conversation, tool calls, pull request) on the start side; the workbench (editor
@@ -190,6 +191,7 @@ export const SessionPageNoDeps = Html.component({
 	props: SessionPageProps,
 	model: SessionPageModel,
 	message: SessionPageMessage,
+	reads: { direction },
 	queries: { session: { query: GetSession, args: ({ props }) => ({ id: props.id }) } },
 	restore: (model) => ({ ...model, saves: {}, reviewOutcome: null, confirming: false, working: false, error: null }),
 }).make({
@@ -213,7 +215,7 @@ export const SessionPageNoDeps = Html.component({
 		SelectedChange: ($, { path }) => $.evolve({ diffFile: path }),
 		DraggedSplit: ($, { width }) => $.evolve({ split: clampSplit(width) }),
 		PressedSplitKey: ($, { key }) => {
-			const width = splitForKey($.model.split, key)
+			const width = splitForKey($.model.split, inlineKey(key, $.reads.direction))
 			return width === null ? $.model : $.evolve({ split: width })
 		},
 		SelectedStackedPane: ($, { pane }) => $.evolve({ stacked: pane }),

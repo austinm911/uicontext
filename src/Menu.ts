@@ -296,7 +296,7 @@ const Rows = <M>(
 	submenu?: (entry: typeof MenuSubmenu.Type) => ReturnType<typeof KitMenu<M>>,
 ) => {
 	const shortcut = (keys: string | undefined) =>
-		keys !== undefined && h.kbd.attrs({ "aria-hidden": "true", ...sx(styles.shortcut) }).children(formatKeys(keys))
+		keys !== undefined && h.kbd.attrs({ "aria-hidden": "true", dir: "ltr", ...sx(styles.shortcut) }).children(formatKeys(keys))
 	const blank = gutter && h.span.attrs({ "aria-hidden": "true", ...sx(styles.gutter) })
 	return (entries as ReadonlyArray<MenuEntry>).map((entry, index) => {
 		switch (entry._tag) {
@@ -504,7 +504,7 @@ export const MenuPreview = <M>(
 ) => {
 	const gutter = checkable(options.entries)
 	const blank = () => gutter && h.span.attrs(sx(styles.gutter))
-	const shortcut = (keys: string | undefined) => keys !== undefined && h.kbd.attrs(sx(styles.shortcut)).children(formatKeys(keys))
+	const shortcut = (keys: string | undefined) => keys !== undefined && h.kbd.attrs({ dir: "ltr", ...sx(styles.shortcut) }).children(formatKeys(keys))
 	const highlight = (value: string) => (value === options.highlighted ? { "data-highlighted": "" } : {})
 	return h.div
 		.attrs({ "aria-hidden": "true", inert: "", "data-still": "", ...sx(motionStyles.popup, styles.popup, styles.still) })

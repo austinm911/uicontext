@@ -243,7 +243,7 @@ const styles = stylex.create({
 		position: "absolute",
 		top: 8,
 		bottom: 8,
-		left: 9,
+		insetInlineStart: 9,
 		width: 1,
 		backgroundColor: color.line,
 	},

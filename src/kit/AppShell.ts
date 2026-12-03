@@ -6,6 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { shellVars } from "./appShell.stylex.ts"
+import { direction, inlineKey } from "../Direction.ts"
 
 // K-SHELL: the app frame. A sidebar, the main area, and an optional panel on the end side (an agent
 // panel, a detail rail). The shell owns the frame: the sidebar's width (drag its edge, or focus the
@@ -448,6 +449,7 @@ export const AppShellComponent = Html.component({
 	props: AppShellProps,
 	model: ShellModel,
 	message: ShellMessage,
+	reads: { direction },
 	events: AppShellEvents,
 	slots: ["sidebar", "sidebarHeader", "main", "panel", "banner"],
 }).make({
@@ -496,7 +498,8 @@ export const AppShellComponent = Html.component({
 					: AppShellEvents.ResizedPanel({ width: settled }),
 			)
 		},
-		PressedResizerKey: ($, { side, key }) => {
+		PressedResizerKey: ($, { side, key: pressed }) => {
+			const key = inlineKey(pressed, $.reads.direction)
 			const current = side === "sidebar" ? $.model.sidebar : $.model.panel
 			// the panel sits on the end side: ArrowLeft widens it
 			const grow = side === "sidebar" ? key === "ArrowRight" : key === "ArrowLeft"

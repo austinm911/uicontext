@@ -59,6 +59,7 @@ import {
 } from "./RecordKeys.ts"
 import { choiceItems, pickedValue } from "./Detail.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
+import { direction, inlineKey } from "../Direction.ts"
 
 // K-BOARD: records in columns by one field (`view.groupBy`), a card per record. Dragging a card to
 // another column is an edit of that field, sent as a request: the card lands in its new column at
@@ -961,7 +962,7 @@ export const Board = Html.component({
 	model: BoardModel,
 	message: BoardMessage,
 	events: BoardEvents,
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { toast: { owner: ToastProvider, optional: true }, direction },
 	restore: (model) => ({
 		...model,
 		nonce: makeRequestNonce(),
@@ -1225,7 +1226,7 @@ export const Board = Html.component({
 					}
 					case "ArrowLeft":
 					case "ArrowRight": {
-						const delta = key === "ArrowRight" ? 1 : -1
+						const delta = inlineKey(key, $.reads.direction) === "ArrowRight" ? 1 : -1
 						if (mod) {
 							const target = layout.columns[ci + delta]
 							return target === undefined ? $.model : move(item.id, target.group.value, undefined, true)
@@ -1574,8 +1575,8 @@ export const Board = Html.component({
 										),
 								),
 								item.href === undefined
-									? h.span.attrs(sx(styles.title)).children(item.title)
-									: h.a.attrs({ href: item.href, tabindex: "-1", ...sx(styles.title) }).children(item.title),
+									? h.span.attrs({ dir: "auto", ...sx(styles.title) }).children(item.title)
+									: h.a.attrs({ href: item.href, tabindex: "-1", dir: "auto", ...sx(styles.title) }).children(item.title),
 								item.note !== undefined && h.span.attrs(sx(styles.note)).children(item.note),
 								footer.length > 0 &&
 									h.div.attrs(sx(styles.footer)).children(

@@ -373,7 +373,7 @@ export const AccountMenu = Html.component({
 																	item.glyph !== undefined && GlyphView(h, item.glyph),
 																	h.span.attrs(sx(styles.entryLabel)).children(item.label),
 																	item.shortcut !== undefined &&
-																		h.kbd.attrs(sx(styles.shortcut)).children(item.shortcut),
+																		h.kbd.attrs({ dir: "ltr", ...sx(styles.shortcut) }).children(item.shortcut),
 																]
 																return item.href !== undefined
 																	? // Enter follows the link, as a link does

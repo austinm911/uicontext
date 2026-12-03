@@ -7,6 +7,7 @@ import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { canvasColor } from "./canvas.stylex.ts"
 import { type CanvasChange, CanvasChange as CanvasChangeSchema, indexScene, isContainer, patch, reparent, Shape, type ShapeKind } from "./Scene.ts"
+import { direction, inlineKey } from "../Direction.ts"
 
 // LayerTree: a canvas's layers as a tree, front-most first, as they stack. Each row has its type's
 // icon and name; hovering or focusing it shows hide and lock, which stay visible once on. Click
@@ -265,6 +266,8 @@ const styles = stylex.create({
 		backgroundColor: "transparent",
 		color: color.faint,
 		cursor: "pointer",
+		// a closed chevron points toward the end of the line
+		rotate: { default: "0deg", ":dir(rtl)": "180deg" },
 		transitionProperty: "rotate",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
@@ -347,6 +350,7 @@ export const LayerTree = Html.component({
 	props: LayerTreeProps,
 	model: LayerTreeModel,
 	message: LayerTreeMessage,
+	reads: { direction },
 	events: LayerTreeEvents,
 	restore: (model) => ({ ...model, renaming: null, drag: null }),
 }).make({
@@ -414,7 +418,7 @@ export const LayerTree = Html.component({
 				const at = rows.findIndex((r) => r.shape.id === current)
 				const row = rows[at]
 				const move = (id: string | undefined) => id === undefined ? m : $.evolve({ focus: id, anchor: id }).emit(select([id])).run(focusRow(id))
-				switch (message.key) {
+				switch (inlineKey(message.key, $.reads.direction)) {
 					case "ArrowDown": return move(rows[at + 1]?.shape.id)
 					case "ArrowUp": return move(rows[at - 1]?.shape.id)
 					case "Home": return move(rows[0]?.shape.id)

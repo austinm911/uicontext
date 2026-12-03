@@ -8,6 +8,7 @@ import { Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { motionStyles } from "../Motion.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { direction, inlineKey } from "../Direction.ts"
 
 // K-NAV: the sidebar's navigation. Sections ("Favorites", "Teams", "Channels"), each with a title
 // that collapses it and an optional add button, holding a tree of items: teams and sub-teams, pages
@@ -561,7 +562,7 @@ const styles = stylex.create({
 		rotate: "90deg",
 		opacity: { default: 0, [stylex.when.ancestor(":hover")]: 1, [stylex.when.ancestor(":focus-within")]: 1 },
 	},
-	caretClosed: { rotate: "0deg", opacity: 1 },
+	caretClosed: { rotate: { default: "0deg", ":dir(rtl)": "180deg" }, opacity: 1 },
 	tree: { display: "flex", flexDirection: "column", gap: space.px, margin: 0, padding: 0, listStyle: "none" },
 	group: { display: "flex", flexDirection: "column", gap: space.px, margin: 0, padding: 0, listStyle: "none" },
 	li: { position: "relative", display: "flex", flexDirection: "column" },
@@ -750,6 +751,7 @@ export const Nav = Html.component({
 	props: NavProps,
 	model: NavModel,
 	message: NavMessage,
+	reads: { direction },
 	events: NavEvents,
 }).make({
 	init: ($) => ({
@@ -803,7 +805,7 @@ export const Nav = Html.component({
 				target === undefined
 					? $.evolve({ typed: "" })
 					: $.evolve({ focus: target.item.id, typed: "" }).run(focusRow(target.item))
-			switch (key) {
+			switch (inlineKey(key, $.reads.direction)) {
 				case "ArrowDown":
 					return moveTo(rows[index + 1])
 				case "ArrowUp":

@@ -96,7 +96,7 @@ export const field = stylex.create({
 		appearance: { default: null, ":is(select)": "none" },
 		backgroundImage: { default: null, ":is(select)": chevron },
 		backgroundRepeat: "no-repeat",
-		backgroundPosition: "right 16px center, right 12px center",
+		backgroundPosition: { default: "right 16px center, right 12px center", ":dir(rtl)": "left 12px center, left 16px center" },
 		backgroundSize: "4px 4px",
 		paddingInlineEnd: { default: null, ":is(select)": 32 },
 		cursor: { default: null, ":is(select)": "pointer", ":disabled": "not-allowed" },

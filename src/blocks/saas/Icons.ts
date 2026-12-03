@@ -1,6 +1,7 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
+import { mirrorInRtl } from "../../Direction.ts"
 
 // The line icons the app screens share, drawn on a 24-unit grid with a 1.75 stroke so they stay
 // crisp from 14px to 48px. Decorative: the text beside each one carries the meaning.
@@ -64,8 +65,11 @@ const styles = stylex.create({
 	},
 })
 
+// icons that point along the line turn around in right-to-left text
+const alongLine: ReadonlySet<IconName> = new Set(["arrowLeft", "arrowRight", "chevronRight"])
+
 /** A line icon at `size` px, hidden from assistive technology. */
 export const Icon = <M>(h: Html.H<M>, name: IconName, size = 16) =>
 	h.svg
-		.attrs({ width: String(size), height: String(size), viewBox: "0 0 24 24", "aria-hidden": "true", ...sx(styles.icon) })
+		.attrs({ width: String(size), height: String(size), viewBox: "0 0 24 24", "aria-hidden": "true", ...sx(styles.icon, alongLine.has(name) && mirrorInRtl) })
 		.children(paths[name].map((d) => h.path.attrs({ d })))

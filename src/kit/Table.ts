@@ -73,6 +73,7 @@ import {
 	usableShortcuts,
 } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
+import { direction, inlineKey } from "../Direction.ts"
 
 // K-TABLE, the Data Grid: records as rows and fields as typed columns. A real <table> in the
 // WAI-ARIA grid pattern: one Tab stop, arrows move between cells (the header row included), Enter
@@ -1032,13 +1033,13 @@ const styles = stylex.create({
 	kind: { flexShrink: 0, width: 14, color: color.faint, fontSize: font.xs, textAlign: "center" },
 	sortMark: { flexShrink: 0, color: color.fg, fontSize: font.xs },
 	locked: { flexShrink: 0, color: color.faint, fontSize: font.xs },
-	frozenLead: { position: "sticky", left: 0, zIndex: 1 },
+	frozenLead: { position: "sticky", insetInlineStart: 0, zIndex: 1 },
 	/** a frozen field: it sticks on a wide grid and scrolls with the rest on a phone */
 	frozenField: {
 		position: { default: "sticky", "@container (max-width: 559px)": "static" },
 		zIndex: 1,
 	},
-	stickAt: (left: string) => ({ left }),
+	stickAt: (start: string) => ({ insetInlineStart: start }),
 	/** the last frozen column's edge, so the scrolling ones pass under a line */
 	frozenEdge: {
 		boxShadow: {
@@ -1066,7 +1067,7 @@ const styles = stylex.create({
 	},
 	frozenTitle: {
 		position: "sticky",
-		left: LEAD,
+		insetInlineStart: LEAD,
 		zIndex: 1,
 		// a line and a soft shadow, so what scrolls beneath reads as beneath
 		boxShadow: `1px 0 0 ${color.line}, 6px 0 8px -6px color-mix(in srgb, ${color.fg} 22%, transparent)`,
@@ -1076,7 +1077,7 @@ const styles = stylex.create({
 		position: "absolute",
 		top: 0,
 		bottom: 0,
-		right: -3,
+		insetInlineEnd: -3,
 		width: 6,
 		zIndex: 1,
 		cursor: "col-resize",
@@ -1147,7 +1148,7 @@ const styles = stylex.create({
 	},
 	groupInner: {
 		position: "sticky",
-		left: 0,
+		insetInlineStart: 0,
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
@@ -1157,7 +1158,7 @@ const styles = stylex.create({
 		fontWeight: 500,
 	},
 	chevron: { width: 12, color: color.faint, fontSize: font.xs },
-	chevronClosed: { rotate: "-90deg" },
+	chevronClosed: { rotate: { default: "-90deg", ":dir(rtl)": "90deg" } },
 	groupCount: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
 	groupAdd: {
 		width: 24,
@@ -1220,7 +1221,7 @@ const styles = stylex.create({
 		position: "fixed",
 		inset: "auto",
 		top: "anchor(bottom)",
-		left: "anchor(left)",
+		insetInlineStart: "anchor(self-start)",
 		marginTop: space.xs,
 		positionTryFallbacks: "flip-block",
 		zIndex: 3,
@@ -1347,7 +1348,7 @@ const styles = stylex.create({
 	},
 	addRow: {
 		position: "sticky",
-		left: 0,
+		insetInlineStart: 0,
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
@@ -1476,7 +1477,7 @@ export const Table = Html.component({
 	model: TableModel,
 	message: TableMessage,
 	events: TableEvents,
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { toast: { owner: ToastProvider, optional: true }, direction },
 	restore: (model) => ({
 		...model,
 		nonce: makeRequestNonce(),
@@ -1966,7 +1967,7 @@ export const Table = Html.component({
 					const next =
 						key === "ArrowDown" || key === "ArrowUp"
 							? { row: at + (key === "ArrowDown" ? 1 : -1), key: focus.key }
-							: { row: at, key: layout.cells[col + (key === "ArrowRight" ? 1 : -1)] ?? focus.key }
+							: { row: at, key: layout.cells[col + (inlineKey(key, $.reads.direction) === "ArrowRight" ? 1 : -1)] ?? focus.key }
 					return extendTo(next.row, next.key, focus)
 				}
 				switch (key) {
@@ -1976,7 +1977,7 @@ export const Table = Html.component({
 						return moveTo(row - 1, focus.key)
 					case "ArrowLeft":
 					case "ArrowRight": {
-						const delta = key === "ArrowRight" ? 1 : -1
+						const delta = inlineKey(key, $.reads.direction) === "ArrowRight" ? 1 : -1
 						if (onHeader && alt && shift) {
 							const neighbour = layout.cells[col + delta]
 							const order = neighbour === undefined ? null : columnOrder(focus.key, neighbour, delta > 0)
@@ -1984,7 +1985,7 @@ export const Table = Html.component({
 						}
 						if (onHeader && alt) return resizeBy(focus.key, delta * 16)
 						// on a group's header, Left folds it and Right opens it, as a tree does
-						if (onGroup !== undefined) return toggleGroup(onGroup, key === "ArrowRight")
+						if (onGroup !== undefined) return toggleGroup(onGroup, delta > 0)
 						const next = layout.cells[col + delta]
 						return next === undefined ? $.model : moveTo(row, next)
 					}
@@ -2627,7 +2628,7 @@ export const Table = Html.component({
 				return [
 					item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
 					h.span
-						.attrs(sx(styles.titleText))
+						.attrs({ dir: "auto", ...sx(styles.titleText) })
 						.children(String(value ?? "") === "" ? (property.empty ?? "") : String(value)),
 					item.busy !== undefined && BusyMark(h, item.busy),
 				]

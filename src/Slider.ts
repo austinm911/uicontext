@@ -41,10 +41,12 @@ const styles = stylex.create({
 		borderRadius: radius.full,
 		backgroundColor: color.selected,
 	},
-	// the kit counts positions from the left in both directions, so these use physical `left`
+	// the kit counts positions from the left in both directions (reversing the values in right-to-left
+	// text), so the indicator and the thumb are placed from the physical left
 	indicator: {
 		position: "absolute",
 		insetBlock: 0,
+		// eslint-disable-next-line no-restricted-syntax -- the kit measures from the left
 		left: "var(--slider-indicator-start)",
 		inlineSize: "var(--slider-indicator-size)",
 		borderRadius: "inherit",
@@ -53,11 +55,13 @@ const styles = stylex.create({
 	thumb: {
 		position: "absolute",
 		insetBlockStart: "50%",
+		// eslint-disable-next-line no-restricted-syntax -- the kit measures from the left
 		left: "var(--slider-thumb-position)",
 		boxSizing: "border-box",
 		inlineSize: 16,
 		blockSize: 16,
-		marginInlineStart: -8,
+		// eslint-disable-next-line no-restricted-syntax -- centers on a position measured from the left
+		marginLeft: -8,
 		marginBlockStart: -8,
 		borderRadius: radius.full,
 		borderWidth: 2,
@@ -80,6 +84,7 @@ const styles = stylex.create({
 	bubble: {
 		position: "absolute",
 		insetBlockEnd: "calc(100% + 8px)",
+		// eslint-disable-next-line no-restricted-syntax -- centered over the thumb, the same either way
 		left: "50%",
 		paddingBlock: space.xxs,
 		paddingInline: space.sm,
@@ -127,11 +132,12 @@ const styles = stylex.create({
 	tickIn: { backgroundColor: color.accentFg, opacity: 0.7 },
 	markLabel: { position: "absolute", insetBlockStart: 0, transform: "translateX(-50%)", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	markFirst: { transform: "none" },
-	markLast: { transform: "translateX(-100%)" },
+	markLast: { transform: { default: "translateX(-100%)", ":dir(rtl)": "translateX(100%)" } },
 	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
-const place = stylex.create({ at: (left: string) => ({ left }) })
+// marks count from the start, as the values run in either direction
+const place = stylex.create({ at: (start: string) => ({ insetInlineStart: start }) })
 
 export interface SliderMark {
 	readonly value: number

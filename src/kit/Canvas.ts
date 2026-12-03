@@ -639,7 +639,7 @@ const styles = stylex.create({
 	stem: {
 		position: "absolute",
 		top: 0,
-		left: "calc(50% - 0.5px)",
+		insetInlineStart: "calc(50% - 0.5px)",
 		width: 1,
 		height: 18,
 		backgroundColor: color.lineStrong,

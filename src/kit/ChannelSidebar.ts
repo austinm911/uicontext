@@ -221,7 +221,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
-	chevronClosed: { transform: "rotate(-90deg)" },
+	chevronClosed: { transform: { default: "rotate(-90deg)", ":dir(rtl)": "rotate(90deg)" } },
 	list: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
 	item: { position: "relative", minWidth: 0 },
 	row: {
@@ -465,7 +465,7 @@ export const ChannelSidebar = Html.component({
 								return h.li.key(row.id).attrs(sx(styles.item, model.dragging !== null && model.dragging !== row.id && dropLine(section.id, index) && styles.dropLine)).children(
 									moving.children(
 										ConversationIcon(h, row),
-										h.span.attrs(sx(styles.name)).children(row.name),
+										h.span.attrs({ dir: "auto", ...sx(styles.name) }).children(row.name),
 										row.status !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.status) }).children(row.status),
 										h.span.attrs(sx(styles.trailing)).children(
 											row.draft === true && !current && Glyph16(h, glyphs.draft),

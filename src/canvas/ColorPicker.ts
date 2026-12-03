@@ -264,6 +264,7 @@ const styles = stylex.create({
 
 const dyn = stylex.create({
 	hue: (backgroundColor: string) => ({ backgroundColor }),
+	// eslint-disable-next-line no-restricted-syntax -- a point on the color square, which doesn't mirror
 	at: (left: string, top: string) => ({ left, top }),
 	fill: (backgroundColor: string) => ({ backgroundColor }),
 	alpha: (backgroundImage: string) => ({ backgroundImage }),

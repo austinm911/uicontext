@@ -8,6 +8,7 @@ import { Menu, type MenuEntry } from "../Menu.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { pageRow } from "./pageTree.stylex.ts"
+import { direction, inlineKey } from "../Direction.ts"
 
 // PageTree: the pages of a workspace as a tree in the sidebar, in sections: Favorites (pages the
 // person starred, with their subpages), Workspace (pages everyone shares) and Private (the person's
@@ -477,7 +478,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
-	caretClosed: { rotate: "0deg", opacity: 1 },
+	caretClosed: { rotate: { default: "0deg", ":dir(rtl)": "180deg" }, opacity: 1 },
 	list: { display: "flex", flexDirection: "column", gap: space.px, margin: 0, padding: 0, listStyle: "none" },
 	li: { position: "relative", display: "flex", flexDirection: "column", minWidth: 0 },
 	row: {
@@ -631,6 +632,7 @@ export const PageTree = Html.component({
 	props: PageTreeProps,
 	model: PageTreeModel,
 	message: PageTreeMessage,
+	reads: { direction },
 	events: PageTreeEvents,
 	restore: (model) => ({ ...model, drop: null, dragging: null, renaming: null }),
 }).make({
@@ -699,7 +701,7 @@ export const PageTree = Html.component({
 					(p) => parent !== null || (p.section ?? "workspace") === section,
 				)
 				const at = siblings.findIndex((p) => p.id === page.id)
-				switch (message.press) {
+				switch (inlineKey(message.press, $.reads.direction)) {
 					case "ArrowDown":
 						return moveTo(rows[index + 1])
 					case "ArrowUp":
