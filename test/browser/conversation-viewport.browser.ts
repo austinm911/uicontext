@@ -7,7 +7,7 @@ import type { Actor } from "../../src/domain/Actor.ts"
 import { Composer } from "../../src/kit/Composer.ts"
 import { ConversationViewport } from "../../src/kit/ConversationViewport.ts"
 import { Stream } from "../../src/kit/Stream.ts"
-import { Thread } from "../../src/kit/Thread.ts"
+import { Conversation } from "../../src/kit/Conversation.ts"
 import { sx } from "../../src/Sx.ts"
 import { scheme } from "../../src/themes.stylex.ts"
 import { mount, until } from "./harness.ts"
@@ -33,7 +33,7 @@ const Host = Html.component({
 		ConversationViewport(h, {
 			key: "history",
 			props: { label: "Conversation history", maxHeight: 240 },
-			slots: { content: Thread(h, {
+			slots: { content: Conversation(h, {
 				label: "Messages",
 				// replies ten minutes apart, so each opens its own group with a header
 				messages: model.messages.map((text, index) => ({ id: String(index), actor: assistant, at: `2026-03-12T${String(9 + Math.floor(index / 6)).padStart(2, "0")}:${String((index % 6) * 10).padStart(2, "0")}:00`, body: text })),

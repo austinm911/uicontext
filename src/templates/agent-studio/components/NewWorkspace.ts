@@ -1,0 +1,203 @@
+import { Command, Component, UiSchema } from "@effect/ui"
+import { Html, HtmlKeyboard } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import * as Agent from "../../../agent/Agent.ts"
+import { buttonStyle } from "../../../Button.ts"
+import { Kbd } from "../../../Kbd.ts"
+import { sx } from "../../../Sx.ts"
+import { color, font, radius, shadow, space } from "../../../tokens.stylex.ts"
+import { Effort, Mode, Model } from "../domain/Workspace.ts"
+import { ListRepos } from "../queries/ListRepos.ts"
+import { Workspaces, WorkspacesLive } from "../services/Workspaces.ts"
+import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "./Pickers.ts"
+
+// Start a workspace: the repository and the branch it starts from, what the agent should do, and how
+// (Code or Ask, the model, the effort). Enter creates it; the runner makes the worktree, runs the
+// repository's setup, and the agent starts. Used in the New workspace dialog and on the home screen.
+
+export const NewWorkspaceMessage = UiSchema.TaggedEnum({
+	PickedRepo: { repo: Schema.String },
+	PickedBase: { base: Schema.String },
+	DraftedTask: { task: Schema.String },
+	PickedMode: { mode: Mode },
+	PickedModel: { model: Schema.String },
+	PickedEffort: { effort: Schema.String },
+	SubmittedTask: {},
+	ClickedCancel: {},
+	SucceededCreateWorkspace: { id: Schema.String },
+	FailedCreateWorkspace: { reason: Schema.String },
+})
+
+export const NewWorkspaceEvents = UiSchema.TaggedEnum({
+	/** the workspace exists and its agent has started */
+	Created: { id: Schema.String },
+	RequestedCancel: {},
+})
+
+export class CreateWorkspace extends Command.Service<CreateWorkspace>()("agent-studio/CreateWorkspace", {
+	args: { repo: Schema.String, base: Schema.String, task: Schema.String, model: Model, effort: Effort, mode: Mode },
+	success: NewWorkspaceMessage,
+}) {
+	static readonly layer = this.toLayer(Workspaces.useSync((workspaces) => (input) =>
+		workspaces.create(input).pipe(Effect.match({
+			onSuccess: ({ id }) => NewWorkspaceMessage.SucceededCreateWorkspace({ id }),
+			onFailure: ({ reason }) => NewWorkspaceMessage.FailedCreateWorkspace({ reason }),
+		}))))
+}
+
+const NewWorkspaceProps = Schema.Struct({
+	/** the repository it starts in: the one whose New row was pressed */
+	initialRepo: Schema.optional(Schema.String),
+	/** a Cancel button, in a dialog */
+	cancellable: Schema.optional(Schema.Boolean),
+	autoFocus: Schema.optional(Schema.Boolean),
+	agentId: Schema.optional(Schema.String),
+})
+type NewWorkspaceProps = typeof NewWorkspaceProps.Type
+
+const NewWorkspaceModel = Schema.Struct({
+	repo: Schema.NullOr(Schema.String),
+	base: Schema.NullOr(Schema.String),
+	task: Schema.String,
+	mode: Mode,
+	model: Model,
+	effort: Effort,
+	creating: Schema.Boolean,
+	error: Schema.NullOr(Schema.String),
+})
+type NewWorkspaceModel = typeof NewWorkspaceModel.Type
+
+const NewWorkspaceAgent = Agent.contract({
+	component: "NewWorkspace",
+	message: NewWorkspaceMessage,
+	id: (props: NewWorkspaceProps) => props.agentId ?? "agent-studio-new-workspace",
+	label: () => "New workspace",
+	snapshot: {
+		schema: Schema.Struct({ repo: Schema.NullOr(Schema.String), base: Schema.NullOr(Schema.String), task: Schema.String, mode: Schema.String, creating: Schema.Boolean }),
+		from: (model: NewWorkspaceModel, props: NewWorkspaceProps) => ({ repo: model.repo ?? props.initialRepo ?? null, base: model.base, task: model.task, mode: model.mode, creating: model.creating }),
+	},
+	actions: {
+		PickedRepo: { description: "Choose the repository: fieldwork/web or fieldwork/api" },
+		PickedBase: { description: "Choose the branch the workspace starts from" },
+		DraftedTask: { description: "Write what the agent should work on" },
+		PickedMode: { description: "Code (edits files) or Ask (reads and answers)" },
+		SubmittedTask: { description: "Create the workspace and start the agent" },
+	},
+})
+
+const styles = stylex.create({
+	card: {
+		display: "flex",
+		flexDirection: "column",
+		minWidth: 0,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.lineStrong,
+		borderRadius: radius.xl,
+		backgroundColor: color.panel,
+		boxShadow: shadow.md,
+	},
+	top: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, paddingInline: space.sm, paddingBlockStart: space.sm },
+	branch: { display: "inline-flex", alignItems: "center", gap: 2, color: color.faint },
+	task: {
+		boxSizing: "border-box",
+		inlineSize: "100%",
+		minBlockSize: 112,
+		maxBlockSize: "40vh",
+		paddingInline: space.lg,
+		paddingBlock: space.md,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
+		lineHeight: 1.55,
+		resize: "none",
+		fieldSizing: "content",
+		outline: "none",
+		"::placeholder": { color: color.faint },
+	},
+	bottom: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, paddingInline: space.sm, paddingBlockEnd: space.sm },
+	spacer: { flexGrow: 1 },
+	error: { margin: 0, paddingInline: space.lg, paddingBlockEnd: space.sm, fontSize: font.sm, color: color.danger },
+	create: { gap: space.sm },
+	hint: { opacity: 0.7, display: { default: "inline-flex", "@media (pointer: coarse)": "none" } },
+})
+
+const BranchGlyph = <M>(h: Html.H<M>) =>
+	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }).children(h.path.attrs({
+		d: "M5 3v10M5 3a1.5 1.5 0 1 0 0 .01M11 5.5a1.5 1.5 0 1 0 0-.01M11 7v.5A2.5 2.5 0 0 1 8.5 10H5M5 13a1.5 1.5 0 1 0 0-.01",
+		stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round",
+	}))
+
+export const NewWorkspaceNoDeps = Html.component({
+	name: "NewWorkspace",
+	props: NewWorkspaceProps,
+	model: NewWorkspaceModel,
+	message: NewWorkspaceMessage,
+	events: NewWorkspaceEvents,
+	queries: { repos: { query: ListRepos, args: () => ({}) } },
+	restore: (model) => ({ ...model, creating: false, error: null }),
+}).make({
+	init: () => ({ repo: null, base: null, task: "", mode: "code" as const, model: "quill-4" as const, effort: "medium" as const, creating: false, error: null }),
+	subscriptions: ($) => [NewWorkspaceAgent($)],
+	update: {
+		PickedRepo: ($, { repo }) => $.evolve({ repo, base: null, error: null }),
+		PickedBase: ($, { base }) => $.evolve({ base }),
+		DraftedTask: ($, { task }) => $.evolve({ task, error: null }),
+		PickedMode: ($, { mode }) => $.evolve({ mode }),
+		PickedModel: ($, { model }) => Schema.is(Model)(model) ? $.evolve({ model }) : $.model,
+		PickedEffort: ($, { effort }) => Schema.is(Effort)(effort) ? $.evolve({ effort }) : $.model,
+		SubmittedTask: ($) => {
+			const repos = AsyncResult.getOrElse($.queries.repos, () => [])
+			const repo = repos.find((r) => r.id === ($.model.repo ?? $.props.initialRepo)) ?? repos[0]
+			if ($.model.creating || repo === undefined) return $.model
+			if ($.model.task.trim() === "") return $.evolve({ error: "Say what the agent should work on." })
+			return $.evolve({ creating: true, error: null }).run(CreateWorkspace.make({
+				repo: repo.id, base: $.model.base ?? repo.base, task: $.model.task, model: $.model.model, effort: $.model.effort, mode: $.model.mode,
+			}))
+		},
+		ClickedCancel: ($) => $.emit(NewWorkspaceEvents.RequestedCancel()),
+		SucceededCreateWorkspace: ($, { id }) => $.evolve({ creating: false, task: "" }).emit(NewWorkspaceEvents.Created({ id })),
+		FailedCreateWorkspace: ($, { reason }) => $.evolve({ creating: false, error: reason }),
+	},
+	view: (h, model) => {
+		const repos = AsyncResult.getOrElse(h.queries.repos, () => [])
+		const repo = repos.find((r) => r.id === (model.repo ?? h.props.initialRepo)) ?? repos[0]
+		const errorId = h.id("error")
+		return h.form.attrs({ "aria-label": "New workspace", novalidate: "", ...sx(styles.card) }).on("submit", NewWorkspaceMessage.SubmittedTask(), { preventDefault: true }).children(
+			h.div.attrs(sx(styles.top)).children(
+				PillSelect(h, { label: "Repository", value: repo?.id ?? "", strong: true, disabled: model.creating,
+					options: repos.map((r) => ({ value: r.id, label: r.name })), picked: (repo) => NewWorkspaceMessage.PickedRepo({ repo }) }),
+				h.span.attrs(sx(styles.branch)).children(BranchGlyph(h), PillSelect(h, { label: "Start from branch", value: model.base ?? repo?.base ?? "", mono: true, disabled: model.creating,
+					options: (repo?.branches ?? []).map((b) => ({ value: b, label: b })), picked: (base) => NewWorkspaceMessage.PickedBase({ base }) })),
+			),
+			h.textarea.attrs({
+				"aria-label": "What should the agent work on?", placeholder: "What should the agent work on?", rows: "4",
+				"aria-invalid": model.error === null ? undefined : "true", "aria-describedby": model.error === null ? undefined : errorId,
+				autofocus: h.props.autoFocus === true ? "" : undefined, ...sx(styles.task),
+			})
+				.disabled(model.creating)
+				.value(model.task)
+				.on("input", ({ value }) => NewWorkspaceMessage.DraftedTask({ task: value }))
+				.on("keydown", HtmlKeyboard.shortcuts([
+					{ key: "Enter", shift: false, whileTyping: true, whileModal: true, message: NewWorkspaceMessage.SubmittedTask() },
+					{ key: "Enter", mod: true, whileTyping: true, whileModal: true, message: NewWorkspaceMessage.SubmittedTask() },
+				]), { preventDefault: true }),
+			model.error !== null && h.p.attrs({ id: errorId, role: "alert", ...sx(styles.error) }).children(model.error),
+			h.div.attrs(sx(styles.bottom)).children(
+				ModeSwitch(h, { value: model.mode, picked: (mode) => NewWorkspaceMessage.PickedMode({ mode }), disabled: model.creating }),
+				PillSelect(h, { label: "Model", value: model.model, options: modelOptions, picked: (m) => NewWorkspaceMessage.PickedModel({ model: m }), disabled: model.creating }),
+				PillSelect(h, { label: "Effort", value: model.effort, options: effortOptions, picked: (e) => NewWorkspaceMessage.PickedEffort({ effort: e }), disabled: model.creating }),
+				h.span.attrs(sx(styles.spacer)),
+				h.props.cancellable === true && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", NewWorkspaceMessage.ClickedCancel()).children("Cancel"),
+				h.button.attrs({ type: "submit", "aria-keyshortcuts": "Enter", "aria-disabled": model.creating ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary", style: styles.create })) })
+					.children(model.creating ? "Creating…" : "Create", !model.creating && h.span.attrs({ "aria-hidden": "true", ...sx(styles.hint) }).children(Kbd(h, "enter", { size: "sm" }))),
+			),
+		)
+	},
+})
+
+export const NewWorkspace = NewWorkspaceNoDeps.pipe(Component.provide(Layer.mergeAll(CreateWorkspace.layer, ListRepos.layer).pipe(Layer.provide(WorkspacesLive))))

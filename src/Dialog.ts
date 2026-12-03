@@ -181,7 +181,8 @@ export const Dialog = <M, C extends View.Children<M>>(h: Html.H<M>, options: Dia
 						.children(
 							dialog
 								.popup(h.div)
-								.attrs(sx(styles.dialog, styles[options.size ?? "md"], options.instant === true && styles.instant, options.style))
+								// on a phone it's a bottom sheet: toasts rise above it
+								.attrs({ "data-toast-avoid": "", ...sx(styles.dialog, styles[options.size ?? "md"], options.instant === true && styles.instant, options.style) })
 								.children(options.children),
 						),
 				),

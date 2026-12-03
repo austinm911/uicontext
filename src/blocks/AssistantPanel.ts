@@ -16,7 +16,7 @@ import { Diff, diffWords } from "../kit/Diff.ts"
 import { makeRequestNonce } from "../kit/RequestNonce.ts"
 import { Thinking } from "../kit/Stream.ts"
 import { Suggest, SuggestValue } from "../kit/Suggest.ts"
-import { Thread, ThreadMessage } from "../kit/Thread.ts"
+import { Conversation, ConversationMessage } from "../kit/Conversation.ts"
 
 // Assistant Panel: a side chat docked beside any work surface (a workflow, a table, a document). In
 // Ask it answers; in Build it proposes changes to the surface: each change shows as a diff or a
@@ -59,7 +59,7 @@ export const AssistantPanelProps = Schema.Struct({
 	/** what it works on, under the heading: "New lead intake" */
 	context: Schema.optional(Schema.String),
 	mode: AssistantMode,
-	messages: Schema.Array(ThreadMessage),
+	messages: Schema.Array(ConversationMessage),
 	/** the reader's id: their messages are bubbles */
 	me: Schema.optional(Schema.String),
 	changes: Schema.Array(ProposedChange),
@@ -444,7 +444,7 @@ export const AssistantPanel = Html.component({
 								? "Describe the change. Each proposal shows here as a diff to accept or undo."
 								: "Answers use what’s on this page. Switch to Build to have changes proposed.",
 						),
-						props.messages.length > 0 && Thread(h, {
+						props.messages.length > 0 && Conversation(h, {
 							messages: props.messages,
 							label: `${props.agent.name} conversation`,
 							...(props.me === undefined ? {} : { me: props.me }),

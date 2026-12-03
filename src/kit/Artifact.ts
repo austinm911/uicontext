@@ -8,6 +8,8 @@ import { CopyButton } from "../CopyButton.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
+import { relativeTime } from "../domain/Time.ts"
+import { SegmentedControl } from "../SegmentedControl.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Attribution, AttributionData } from "./Attribution.ts"
 import { safeHref } from "./Blocks.ts"
@@ -24,6 +26,9 @@ import { Prose } from "./Prose.ts"
 // - `ArtifactViewer`: the artifact open: header with version picker and actions, a notice for its
 //   state (deleted, changed since you opened it, pending edits), and its content: an image, a video,
 //   Markdown, a sandboxed frame for a hosted page, or the `body` slot (K-EDITOR, a table, a chart).
+// - `ArtifactLink`: the card in an AI reply that opens what it made beside the conversation.
+// - `ArtifactPanel`: that artifact beside the conversation, as its Preview or its Code, with its
+//   versions, when it was edited, Copy and Download.
 
 // An artifact's status is the object's own lifecycle (is it there, can it be opened), not an
 // execution: the run that makes it has a RunStatus; this says what the file itself is now.
@@ -45,7 +50,7 @@ export const ArtifactOrigin = Schema.Struct({ label: Schema.String, href: Schema
 const PAGE = "M4 1.75h5.5l2.75 2.75v9.75H4z M9.5 1.75V4.5h2.75"
 const kindPaths: ReadonlyMap<string, string> = new Map([
 	["document", `${PAGE} M6 8h4 M6 10.5h4`],
-	["page", `${PAGE} M6 8h4 M6 10.5h2.5`],
+	["page", "M2.25 2.75h11.5v10.5H2.25z M2.25 5.75h11.5 M4.25 4.25h.01 M5.75 4.25h.01 M4.75 8.25h6.5 M4.75 10.5h4"],
 	["report", `${PAGE} M6.25 12V10 M8 12V8 M9.75 12V9`],
 	["file", PAGE],
 	["deck", "M2 2.75h12v8.5H2z M8 11.25v2.5 M5.5 13.75h5"],
@@ -828,6 +833,406 @@ export const ArtifactViewer = Html.component({
 					(p.pendingEdits ?? 0) > 0 && button(DISCARD, "ghost"),
 					(p.pendingEdits ?? 0) > 0 && button(SAVE, "solid"),
 				),
+		)
+	},
+})
+
+// ---------------------------------------------------------------------------
+// Link: the card in a reply that opens the artifact beside the conversation
+// ---------------------------------------------------------------------------
+
+const linkStyles = stylex.create({
+	link: {
+		position: "relative",
+		display: "flex",
+		alignItems: "center",
+		gap: space.lg,
+		boxSizing: "border-box",
+		width: "min(100%, 26rem)",
+		minWidth: 0,
+		padding: 0,
+		paddingInlineEnd: space.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: { default: color.line, ":is([aria-pressed=true])": color.controlLine },
+		borderRadius: radius.lg,
+		backgroundColor: { default: color.panel, "@media (hover: hover)": { default: color.panel, ":hover": color.raised }, ":is([aria-pressed=true])": color.raised },
+		color: color.fg,
+		fontFamily: "inherit",
+		textAlign: "start",
+		cursor: "pointer",
+		overflow: "hidden",
+		transform: { default: "none", ":active": `scale(${motion.press})` },
+		transitionProperty: "background-color, border-color, transform",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+	},
+	mark: {
+		display: "grid",
+		placeItems: "center",
+		flexShrink: 0,
+		alignSelf: "stretch",
+		width: 52,
+		minHeight: 56,
+		borderInlineEndWidth: 1,
+		borderInlineEndStyle: "solid",
+		borderInlineEndColor: color.line,
+		backgroundColor: color.raised,
+		color: color.muted,
+	},
+	text: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, paddingBlock: space.md },
+	title: { fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	detail: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
+	writing: { color: color.agent },
+})
+
+/**
+ * An artifact as a reply shows it: its kind's mark, its title and one line ("Document · Version 2",
+ * "Writing…"). The whole card is a button that sends `onOpen`; `open` marks the one showing in the
+ * panel beside the conversation.
+ */
+export const ArtifactLink = <M>(
+	h: Html.H<M>,
+	options: {
+		readonly kind: string
+		readonly title: string
+		/** "Document · Version 2"; "Click to open" when left out */
+		readonly detail?: string | undefined
+		readonly onOpen: M
+		/** it's the one open beside the conversation */
+		readonly open?: boolean | undefined
+		/** still being written */
+		readonly writing?: boolean | undefined
+	},
+) =>
+	h.button
+		.attrs({
+			type: "button",
+			"aria-pressed": options.open === true ? "true" : "false",
+			"aria-label": `${options.title}, ${options.writing === true ? "being written" : (options.detail ?? "open")}`,
+			...sx(linkStyles.link),
+		})
+		.on("click", options.onOpen)
+		.children(
+			h.span.attrs({ "aria-hidden": "true", ...sx(linkStyles.mark) }).children(kindMark(h, options.kind, 20)),
+			h.span.attrs({ "aria-hidden": "true", ...sx(linkStyles.text) }).children(
+				h.span.attrs(sx(linkStyles.title)).children(options.title),
+				h.span.attrs(sx(linkStyles.detail, options.writing === true && linkStyles.writing)).children(
+					options.writing === true ? "Writing…" : (options.detail ?? "Click to open"),
+				),
+			),
+		)
+
+// ---------------------------------------------------------------------------
+// Panel: the artifact open beside the conversation, as its Preview or its Code
+// ---------------------------------------------------------------------------
+
+/** How the panel previews an artifact: a sandboxed page, rendered Markdown, or the app's own view. */
+export const ArtifactPreview = Schema.Literals(["frame", "markdown", "slot", "none"])
+export type ArtifactPreview = typeof ArtifactPreview.Type
+
+/** The preview a language gets when the app doesn't say: pages and pictures in a frame, Markdown as a document. */
+export const previewOf = (language: string | undefined): ArtifactPreview =>
+	language === "html" || language === "svg" ? "frame" : language === "markdown" || language === "md" ? "markdown" : "none"
+
+const extensions: Readonly<Record<string, string>> = { html: "html", svg: "svg", markdown: "md", md: "md", typescript: "ts", ts: "ts", tsx: "tsx", javascript: "js", js: "js", python: "py", sql: "sql", css: "css", json: "json", csv: "csv" }
+const mediaTypes: Readonly<Record<string, string>> = { html: "text/html", svg: "image/svg+xml", md: "text/markdown", json: "application/json", csv: "text/csv" }
+
+/** The file a download saves: the title as a name, with the language's extension. */
+export const artifactFilename = (title: string, language: string | undefined) => {
+	const base = title.toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-").replaceAll(/^-|-$/gu, "") || "artifact"
+	return `${base}.${extensions[language ?? ""] ?? "txt"}`
+}
+
+/** A link target that downloads `text` as a file, built without touching the page. */
+export const downloadHref = (text: string, filename: string) =>
+	`data:${mediaTypes[filename.split(".").at(-1) ?? ""] ?? "text/plain"};charset=utf-8,${encodeURIComponent(text)}`
+
+/** What a run of code is, for its color. */
+export type CodeRunKind = "plain" | "comment" | "string" | "tag" | "number" | "keyword"
+
+// a few kinds of words, colored, so code reads at a glance
+const TOKENS = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|#[^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|(<\/?[A-Za-z][\w-]*|\/?>)|\b(\d[\d_.]*)\b|\b(import|export|from|const|let|var|function|return|if|else|for|while|async|await|new|class|extends|type|interface|true|false|null|undefined|def|select|where|order|by|group|and|or|not|in|as)\b/giu
+
+/** One line of code as colored runs: comments, strings, tags, numbers and keywords. */
+export const codeRuns = (line: string, language: string | undefined): ReadonlyArray<{ readonly text: string; readonly kind: CodeRunKind }> => {
+	const runs: Array<{ readonly text: string; readonly kind: CodeRunKind }> = []
+	const markup = language === "html" || language === "svg" || language === "xml"
+	let last = 0
+	for (const match of line.matchAll(TOKENS)) {
+		const [whole, comment, string, tag, number, keyword] = match
+		// "#" starts a comment only in languages that use it; tags only in markup; keywords only in code
+		if (comment !== undefined && comment.startsWith("#") && language !== "python" && language !== "sh") continue
+		if (tag !== undefined && !markup) continue
+		if (keyword !== undefined && markup) continue
+		if (match.index > last) runs.push({ text: line.slice(last, match.index), kind: "plain" })
+		runs.push({ text: whole, kind: comment !== undefined ? "comment" : string !== undefined ? "string" : tag !== undefined ? "tag" : number !== undefined ? "number" : "keyword" })
+		last = match.index + whole.length
+	}
+	if (last < line.length) runs.push({ text: line.slice(last), kind: "plain" })
+	return runs
+}
+
+export const ArtifactPanelProps = Schema.Struct({
+	/** the id agents see this panel by; derived from `id` when left out */
+	agentId: Schema.optional(Schema.String),
+	/** identifies the artifact in the events it sends */
+	id: Schema.String,
+	/** document, page, chart, code, or the app's word */
+	kind: Schema.String,
+	title: Schema.String,
+	/** what the artifact is, as written: the HTML, the Markdown, the code */
+	source: Schema.String,
+	/** html, svg, markdown, ts, python…: picks the preview and the download's extension */
+	language: Schema.optional(Schema.String),
+	/** how Preview shows it; from `language` when left out. "slot" shows the `preview` slot. */
+	preview: Schema.optional(ArtifactPreview),
+	/** which side shows; Preview when there is one */
+	view: Schema.optional(Schema.Literals(["preview", "code"])),
+	/** every version, oldest first */
+	versions: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String }))),
+	/** the version shown; the newest when left out */
+	version: Schema.optional(Schema.String),
+	/** when the shown version was written, and the time now, for "Edited 2 minutes ago" */
+	editedAt: Schema.optional(Schema.String),
+	now: Schema.optional(Schema.String),
+	/** still being written: Code follows it, and Preview waits for the end */
+	writing: Schema.optional(Schema.Boolean),
+})
+export type ArtifactPanelProps = typeof ArtifactPanelProps.Type
+
+export const ArtifactPanelMessage = UiSchema.TaggedEnum({
+	ClickedView: { view: Schema.Literals(["preview", "code"]) },
+	ClickedVersion: { direction: Schema.Literals(["previous", "next"]) },
+	ClickedClose: {},
+})
+
+export const ArtifactPanelEvents = UiSchema.TaggedEnum({
+	/** show the preview or the code */
+	RequestedView: { id: Schema.String, view: Schema.Literals(["preview", "code"]) },
+	/** show another version */
+	ChoseVersion: { id: Schema.String, version: Schema.String },
+	RequestedClose: { id: Schema.String },
+})
+
+const panelPreview = (p: ArtifactPanelProps) => p.preview ?? previewOf(p.language)
+const panelView = (p: ArtifactPanelProps) => (panelPreview(p) === "none" ? "code" : (p.view ?? "preview"))
+const versionAt = (p: ArtifactPanelProps) => {
+	const versions = p.versions ?? []
+	const index = versions.findIndex((v) => v.id === p.version)
+	return { versions, index: index < 0 ? versions.length - 1 : index }
+}
+
+const PanelModel = Schema.Struct({})
+type PanelModel = typeof PanelModel.Type
+
+const ArtifactPanelAgent = contract({
+	component: "ArtifactPanel",
+	message: ArtifactPanelMessage,
+	id: (props: ArtifactPanelProps) => props.agentId ?? `artifact-panel:${props.id}`,
+	label: (_model: PanelModel, props) => props.title,
+	snapshot: {
+		schema: Schema.Struct({ kind: Schema.String, title: Schema.String, view: Schema.String, version: Schema.NullOr(Schema.String), versions: Schema.Number, source: Schema.String }),
+		from: (_model, props) => ({
+			kind: props.kind,
+			title: props.title,
+			view: panelView(props),
+			version: props.version ?? props.versions?.at(-1)?.id ?? null,
+			versions: (props.versions ?? []).length,
+			source: props.source.slice(0, 1_200),
+		}),
+	},
+	actions: {
+		ClickedView: {
+			description: "Show the preview or the code",
+			enabled: (_model, props) => panelPreview(props) !== "none",
+			settled: (_model, props, m: { readonly view: "preview" | "code" }) => panelView(props) === m.view,
+		},
+		ClickedVersion: {
+			description: "Show the previous or the next version",
+			enabled: (_model, props) => (props.versions ?? []).length > 1,
+		},
+		ClickedClose: { description: "Close the panel" },
+	},
+})
+
+const panelStyles = stylex.create({
+	panel: {
+		display: "flex",
+		flexDirection: "column",
+		height: "100%",
+		minHeight: 0,
+		minWidth: 0,
+		boxSizing: "border-box",
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.panel,
+		overflow: "hidden",
+	},
+	head: { display: "flex", alignItems: "center", gap: space.md, minHeight: 52, paddingInlineStart: space.lg, paddingInlineEnd: space.sm, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	title: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	iconButton: {
+		display: "grid",
+		placeItems: "center",
+		flexShrink: 0,
+		width: { default: 32, "@media (pointer: coarse)": 40 },
+		height: { default: 32, "@media (pointer: coarse)": 40 },
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", "@media (hover: hover)": { default: "transparent", ":hover": color.hover } },
+		color: { default: color.muted, ":disabled": color.faint },
+		cursor: { default: "pointer", ":disabled": "default" },
+		opacity: { default: 1, ":disabled": 0.5 },
+		textDecoration: "none",
+		transform: { default: "none", ":active:not(:disabled)": `scale(${motion.press})` },
+		transitionProperty: "background-color, transform",
+		transitionDuration: motion.fast,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	body: { position: "relative", flexGrow: 1, minHeight: 0, overflow: "auto", overscrollBehavior: "contain", containerType: "inline-size" },
+	frame: { display: "block", width: "100%", height: "100%", minHeight: 320, borderWidth: 0, backgroundColor: "white" },
+	document: { boxSizing: "border-box", maxWidth: "44rem", marginInline: "auto", paddingBlock: space.xxl, paddingInline: { default: "40px", "@container (max-width: 520px)": space.xl } },
+	slot: { boxSizing: "border-box", height: "100%", padding: space.xl },
+	waiting: { display: "grid", placeItems: "center", height: "100%", minHeight: 200, margin: 0, color: color.muted, fontSize: font.sm },
+	// the code reads light on dark in either theme
+	code: {
+		colorScheme: "dark",
+		boxSizing: "border-box",
+		minHeight: "100%",
+		margin: 0,
+		paddingBlock: space.lg,
+		backgroundColor: color.panel,
+		color: color.fg,
+		fontFamily: font.mono,
+		fontSize: font.sm,
+		lineHeight: 1.65,
+		fontVariantLigatures: "none",
+		tabSize: 2,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
+	line: { display: "block", paddingInlineEnd: space.xl, whiteSpace: "pre" },
+	lineNo: { display: "inline-block", minWidth: "3ch", paddingInline: space.md, marginInlineEnd: space.sm, textAlign: "end", color: color.faint, userSelect: "none", fontVariantNumeric: "tabular-nums" },
+	comment: { color: color.faint, fontStyle: "italic" },
+	string: { color: color.success },
+	tag: { color: color.info },
+	number: { color: color.warning },
+	keyword: { color: color.done },
+	foot: { display: "flex", alignItems: "center", gap: space.xs, minHeight: 48, paddingInlineStart: space.sm, paddingInlineEnd: space.sm, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, fontSize: font.sm, color: color.muted },
+	versions: { display: "inline-flex", alignItems: "center", gap: 2, flexShrink: 0, fontVariantNumeric: "tabular-nums" },
+	versionText: { minWidth: "4ch", textAlign: "center", whiteSpace: "nowrap" },
+	edited: { minWidth: 0, paddingInlineStart: space.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
+	spacer: { flexGrow: 1 },
+})
+
+const panelIcon = <M>(h: Html.H<M>, d: string, size = 16) =>
+	h.svg.attrs({ viewBox: "0 0 16 16", width: String(size), height: String(size), fill: "none", "aria-hidden": "true" }).children(
+		h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+	)
+
+/**
+ * An artifact open beside the conversation: its title, Preview and Code, and a close button; under
+ * it, its versions, when it was last edited, Copy and Download. A page or a picture previews in a
+ * sandboxed frame that can't reach the app, Markdown as a document, and anything else through the
+ * `preview` slot (a chart the app draws). The app keeps which side and which version show.
+ */
+export const ArtifactPanel = Html.component({
+	name: "ArtifactPanel",
+	props: ArtifactPanelProps,
+	model: PanelModel,
+	message: ArtifactPanelMessage,
+	events: ArtifactPanelEvents,
+	slots: ["preview"],
+}).make({
+	init: () => ({}),
+	subscriptions: ($) => [ArtifactPanelAgent($)],
+	update: {
+		ClickedView: ($, { view }) =>
+			panelView($.props) === view || panelPreview($.props) === "none" ? $.model : $.emit(ArtifactPanelEvents.RequestedView({ id: $.props.id, view })),
+		ClickedVersion: ($, { direction }) => {
+			const { versions, index } = versionAt($.props)
+			const next = versions[index + (direction === "previous" ? -1 : 1)]
+			return next === undefined ? $.model : $.emit(ArtifactPanelEvents.ChoseVersion({ id: $.props.id, version: next.id }))
+		},
+		ClickedClose: ($) => $.emit(ArtifactPanelEvents.RequestedClose({ id: $.props.id })),
+	},
+	view: (h) => {
+		const p = h.props
+		const preview = panelPreview(p)
+		const view = panelView(p)
+		const { versions, index } = versionAt(p)
+		const filename = artifactFilename(p.title, p.language)
+		const lines = p.source.replace(/\n$/u, "").split("\n")
+		const body = (() => {
+			if (view === "code") {
+				return h.pre.key("code").attrs({ tabindex: "0", "aria-label": `${p.title}, code`, ...sx(panelStyles.code) }).children(
+					h.code.attrs({ "data-language": p.language }).children(
+						...lines.map((line, i) =>
+							h.span.key(String(i)).attrs(sx(panelStyles.line)).children(
+								h.span.attrs({ "aria-hidden": "true", ...sx(panelStyles.lineNo) }).children(String(i + 1)),
+								...codeRuns(line, p.language).map((run) => (run.kind === "plain" ? run.text : h.span.attrs(sx(panelStyles[run.kind])).children(run.text))),
+								"\n",
+							)),
+					),
+				)
+			}
+			if (p.writing === true) return h.p.key("writing").attrs({ role: "status", ...sx(panelStyles.waiting) }).children("Writing… The preview shows once it's done.")
+			switch (preview) {
+				case "frame":
+					return h.iframe.key("frame").attrs({ title: p.title, sandbox: "allow-scripts", srcdoc: p.source, referrerpolicy: "no-referrer", ...sx(panelStyles.frame) })
+				case "markdown":
+					return h.article.key("document").attrs(sx(panelStyles.document)).children(Prose(h, p.source))
+				default:
+					return h.div.key("slot").attrs(sx(panelStyles.slot)).children(h.slots.preview)
+			}
+		})()
+		return h.section.attrs({ "aria-label": p.title, ...sx(panelStyles.panel) }).children(
+			h.header.attrs(sx(panelStyles.head)).children(
+				h.h2.attrs({ title: p.title, ...sx(panelStyles.title) }).children(p.title),
+				preview !== "none" &&
+					SegmentedControl(h, {
+						key: "view",
+						label: "Show",
+						size: "sm",
+						value: view,
+						options: [{ value: "preview", label: "Preview" }, { value: "code", label: "Code" }],
+						onPick: (value) => ArtifactPanelMessage.ClickedView({ view: value === "code" ? "code" : "preview" }),
+					}),
+				h.button
+					.attrs({ type: "button", "aria-label": `Close ${p.title}`, title: "Close", ...sx(panelStyles.iconButton) })
+					.on("click", ArtifactPanelMessage.ClickedClose())
+					.children(panelIcon(h, "M4.5 4.5l7 7m0-7-7 7")),
+			),
+			h.div.attrs(sx(panelStyles.body)).children(body),
+			h.footer.attrs(sx(panelStyles.foot)).children(
+				versions.length > 1 &&
+					h.div.attrs({ role: "group", "aria-label": `Version ${index + 1} of ${versions.length}`, ...sx(panelStyles.versions) }).children(
+						h.button
+							.attrs({ type: "button", "aria-label": "Previous version", title: "Previous version", ...sx(panelStyles.iconButton) })
+							.disabled(index <= 0)
+							.on("click", ArtifactPanelMessage.ClickedVersion({ direction: "previous" }))
+							.children(panelIcon(h, "M10 3.5 5.5 8l4.5 4.5", 14)),
+						h.span.attrs({ "aria-hidden": "true", ...sx(panelStyles.versionText) }).children(versions[index]?.label ?? ""),
+						h.button
+							.attrs({ type: "button", "aria-label": "Next version", title: "Next version", ...sx(panelStyles.iconButton) })
+							.disabled(index >= versions.length - 1)
+							.on("click", ArtifactPanelMessage.ClickedVersion({ direction: "next" }))
+							.children(panelIcon(h, "M6 3.5 10.5 8 6 12.5", 14)),
+					),
+				h.span.attrs(sx(panelStyles.edited)).children(
+					p.writing === true ? "Writing…" : p.editedAt === undefined ? "" : `Edited ${relativeTime(p.editedAt, p.now)}`,
+				),
+				h.span.attrs(sx(panelStyles.spacer)),
+				CopyButton(h, { key: "copy", props: { value: p.source, label: "Copy", accessibleName: `Copy ${p.title}` } }),
+				h.a
+					.attrs({ href: downloadHref(p.source, filename), download: filename, "aria-label": `Download ${filename}`, title: "Download", ...sx(panelStyles.iconButton) })
+					.children(panelIcon(h, "M8 2.5v8M4.75 7.25 8 10.5l3.25-3.25M3 13h10")),
+			),
 		)
 	},
 })

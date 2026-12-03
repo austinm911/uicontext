@@ -5,7 +5,7 @@ import type { Actor } from "../../../domain/Actor.ts"
 import { CanvasStepKind } from "../../../kit/Canvas.ts"
 import { conditionsOf, type MapperConditions } from "../../../kit/Mapper.ts"
 import { RunStep, RunSummary } from "../../../kit/Runs.ts"
-import { ThreadMessage } from "../../../kit/Thread.ts"
+import { ConversationMessage } from "../../../kit/Conversation.ts"
 import { appOf, type Connection, eventOf, operatorLabel } from "./Apps.ts"
 
 // The workflow builder's nouns. A workflow is a trigger and the steps after it; a paths step
@@ -123,7 +123,7 @@ export const RunRecord = Schema.Struct({ run: RunSummary, steps: Schema.Array(Ru
 export type RunRecord = typeof RunRecord.Type
 
 /** The assistant beside a workflow: what was said, and the changes it proposes to the steps. */
-export const AssistantState = Schema.Struct({ messages: Schema.Array(ThreadMessage), changes: Schema.Array(ProposedChange) })
+export const AssistantState = Schema.Struct({ messages: Schema.Array(ConversationMessage), changes: Schema.Array(ProposedChange) })
 export type AssistantState = typeof AssistantState.Type
 
 export class WorkflowNotFound extends Schema.TaggedError<WorkflowNotFound>()("WorkflowNotFound", { id: Schema.String }) {}

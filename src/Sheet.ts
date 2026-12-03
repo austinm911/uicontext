@@ -337,7 +337,7 @@ export const Sheet = <M, C extends View.Children<M>, F extends View.Children<M> 
 						.children(
 							drawer
 								.popup(h.div)
-								.attrs(sx(styles.popup, styles[side], side !== "bottom" && styles[options.size ?? "md"], options.style))
+								.attrs({ "data-toast-avoid": side === "bottom" ? "" : undefined, ...sx(styles.popup, styles[side], side !== "bottom" && styles[options.size ?? "md"], options.style) })
 								.children(
 									side === "bottom" && h.div.attrs({ "aria-hidden": "true", ...sx(styles.handle) }),
 									// one box around everything focusable, so the sheet's own keys reach it from the close

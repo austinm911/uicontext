@@ -1,14 +1,14 @@
 import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { AppShell } from "../../kit/AppShell.ts"
+import { AppShell, type ShellShortcut } from "../../kit/AppShell.ts"
 import { sx } from "../../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
 
-// The frame every template shares: the app shell (a resizable sidebar that turns into a drawer on
-// narrow frames, and an optional end panel), the sidebar's brand, route links and account, and the
-// header row each page draws above its content. Pages own their header, so a page decides its own
-// breadcrumb and actions.
+// The frame every template shares: the app shell (rail, a resizable sidebar that turns into a drawer
+// on narrow frames, tabs, the page, a side panel and a status bar; every region but the page is
+// optional), the sidebar's brand, route links and account, and the header row each page draws above
+// its content. Pages own their header, so a page decides its own breadcrumb and actions.
 //
 //   TemplateFrame(h, {
 //     app: { name: "Northstar", mark: "N" },
@@ -17,6 +17,9 @@ import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.
 //     current: "all",
 //     main: IssuesPage(h, { ... }),
 //   })
+//
+// A full frame adds `rail` (a WorkspaceRail, which carries the account instead of the sidebar),
+// `tabs` (a TabStrip), `status` (a StatusBar), and `panel` with `toggled` for ⌘.
 
 const narrow = "@container (max-width: 640px)"
 
@@ -150,6 +153,10 @@ const icons = {
 	funnel: "M3 4h18l-7 9v6l-4 2v-8L3 4Z",
 	grid4: "M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z",
 	activity: "M3 12h4l3-7 4 14 3-7h4",
+	send: "M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z",
+	archive: "M3 4h18v4H3zm2 4v12h14V8M10 12h4",
+	alert: "M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z",
+	tag: "M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 7.5h.01",
 } as const
 export type TemplateIconName = keyof typeof icons
 
@@ -176,19 +183,36 @@ export interface FrameSection {
 	readonly items: ReadonlyArray<FrameLink>
 }
 
-export interface FrameOptions<M, Main, Panel, Top> {
+export interface FrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never, Status = never, Head = never, Side = never> {
 	readonly app: { readonly name: string; readonly mark: string; readonly href: string }
 	/** the shell's agent id, unique on the page */
 	readonly agentId: string
 	readonly sections: ReadonlyArray<FrameSection>
 	/** the id of the link for the current route */
 	readonly current: string | undefined
-	readonly account: { readonly name: string; readonly meta: string }
+	/** who's signed in, at the foot of the sidebar; leave it out when the rail shows them */
+	readonly account?: { readonly name: string; readonly meta: string } | undefined
 	/** a control above the links: a "New issue" button, a search */
 	readonly sidebarTop?: Top
+	/** in place of the brand at the top of the sidebar: a workspace switcher */
+	readonly sidebarHeader?: Head
+	/** in place of the route links: a list of records */
+	readonly sidebar?: Side
 	readonly main: Main
-	/** an end panel: an assistant, a detail rail */
-	readonly panel?: { readonly open: boolean; readonly label: string; readonly content: Panel; readonly closed: M } | undefined
+	/** the main region's accessible name: the page or tab it shows */
+	readonly mainLabel?: string | undefined
+	/** an end panel: an assistant, a detail rail; `toggled` answers ⌘. */
+	readonly panel?: { readonly open: boolean; readonly label: string; readonly content: Panel; readonly closed: M; readonly toggled?: M | undefined } | undefined
+	/** the far-start rail: a WorkspaceRail */
+	readonly rail?: Rail
+	/** document tabs over the page: a TabStrip */
+	readonly tabs?: Tabs
+	/** the bottom strip: a StatusBar */
+	readonly status?: Status
+	/** keeps the frame's widths and the sidebar's state in this browser, under this key */
+	readonly storageKey?: string | undefined
+	/** the app's own shortcuts, listed under the frame's on ⌘/ */
+	readonly shortcuts?: ReadonlyArray<ShellShortcut> | undefined
 }
 
 const initials = (name: string) => name.split(/\s+/u).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()
@@ -199,7 +223,12 @@ export const TemplateFrame = <
 	const Main extends View.Input<M, unknown>,
 	const Panel extends View.Input<M, unknown> = never,
 	const Top extends View.Input<M, unknown> = never,
->(h: Html.H<M>, options: FrameOptions<M, Main, Panel, Top>) => {
+	const Rail extends View.Input<M, unknown> = never,
+	const Tabs extends View.Input<M, unknown> = never,
+	const Status extends View.Input<M, unknown> = never,
+	const Head extends View.Input<M, unknown> = never,
+	const Side extends View.Input<M, unknown> = never,
+>(h: Html.H<M>, options: FrameOptions<M, Main, Panel, Top, Rail, Tabs, Status, Head, Side>) => {
 	const { app, sections, current, account, panel } = options
 	const link = (item: FrameLink) => h.a.key(item.id).attrs({
 		href: item.href,
@@ -213,22 +242,30 @@ export const TemplateFrame = <
 		item.count !== undefined && h.span.attrs({ "aria-label": `${item.count} ${item.count === 1 ? "item" : "items"}`, ...sx(side.count) }).children(String(item.count)),
 	)
 	return AppShell(h, {
-		props: { label: `${app.name} navigation`, agentId: options.agentId, panelOpen: panel?.open === true, panelLabel: panel?.label ?? "Panel" },
-		onEmit: (event) => (event._tag === "RequestedClosePanel" ? panel?.closed : undefined),
+		props: {
+			label: `${app.name} navigation`, agentId: options.agentId, panelOpen: panel?.open === true, panelLabel: panel?.label ?? "Panel",
+			...(options.mainLabel === undefined ? {} : { mainLabel: options.mainLabel }),
+			...(options.storageKey === undefined ? {} : { storageKey: options.storageKey }),
+			...(options.shortcuts === undefined ? {} : { shortcuts: options.shortcuts }),
+		},
+		onEmit: (event) => (event._tag === "RequestedClosePanel" ? panel?.closed : event._tag === "RequestedTogglePanel" ? panel?.toggled : undefined),
 		slots: {
-			sidebarHeader: h.a.attrs({ href: app.href, ...sx(side.brand) }).children(
+			rail: options.rail,
+			sidebarHeader: options.sidebarHeader !== undefined ? options.sidebarHeader : h.a.attrs({ href: app.href, ...sx(side.brand) }).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(side.mark) }).children(app.mark),
 				h.span.attrs(sx(side.brandName)).children(app.name),
 			),
 			sidebar: h.div.attrs(sx(side.body)).children(
 				options.sidebarTop !== undefined && h.div.attrs(sx(side.top)).children(options.sidebarTop),
-				h.nav.attrs({ "aria-label": app.name, ...sx(side.top) }).children(
-					sections.map((section, index) => h.div.key(section.label ?? `section-${index}`).attrs(sx(side.section)).children(
-						section.label !== undefined && h.span.attrs(sx(side.label)).children(section.label),
-						section.items.map(link),
-					)),
-				),
-				h.div.attrs(sx(side.footer)).children(
+				options.sidebar !== undefined
+					? options.sidebar
+					: h.nav.attrs({ "aria-label": app.name, ...sx(side.top) }).children(
+						sections.map((section, index) => h.div.key(section.label ?? `section-${index}`).attrs(sx(side.section)).children(
+							section.label !== undefined && h.span.attrs(sx(side.label)).children(section.label),
+							section.items.map(link),
+						)),
+					),
+				account !== undefined && h.div.attrs(sx(side.footer)).children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(side.avatar) }).children(initials(account.name)),
 					h.span.attrs(sx(side.who)).children(
 						h.span.attrs(sx(side.whoName)).children(account.name),
@@ -236,8 +273,10 @@ export const TemplateFrame = <
 					),
 				),
 			),
+			tabs: options.tabs,
 			main: options.main,
 			panel: panel?.open === true ? panel.content : undefined,
+			status: options.status,
 		},
 	})
 }
