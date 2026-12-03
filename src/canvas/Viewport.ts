@@ -16,10 +16,11 @@ import { canvasColor } from "./canvas.stylex.ts"
 import { isLight, toCss } from "./Color.ts"
 import { type Box, box, boxFromPoints, center, containsPoint, inkPath, intersects, type Point, rotatePoint, round, thinPoints, union } from "./Geometry.ts"
 import {
-	ancestorsOf, boundsOf, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, connectorEnds, create, Dash, descendantsOf,
+	ancestorsOf, ArrowHead, boundsOf, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, connectorEnds, create, Dash, descendantsOf, FillStyle,
 	HandleName, handles, indexScene, isConnector, isContainer, isHidden, isInside, isLocked, moveChanges, nextName, patch, reparent,
 	resizeBox, resizeChanges, runCommand, type SceneIndex, selectionBounds, Shape, type ShapeKind, topmost,
 } from "./Scene.ts"
+import { headPath, inkOutline, routePath, shapePaths, sketchRoute } from "./Sketch.ts"
 import { type Gap, type Guide, type Measure, measureBetween, snapEdges, snapMove } from "./Snap.ts"
 
 // CanvasViewport: the infinite canvas every canvas product starts from. It draws a scene of shapes
@@ -42,6 +43,7 @@ import { type Gap, type Guide, type Measure, measureBetween, snapEdges, snapMove
 
 export const CanvasTool = Schema.Literals([
 	"select", "hand", "frame", "rect", "ellipse", "line", "arrow", "text", "sticky", "pen", "highlighter", "eraser", "comment", "laser",
+	"diamond", "image",
 ])
 export type CanvasTool = typeof CanvasTool.Type
 
@@ -96,6 +98,15 @@ export const DrawStyle = Schema.Struct({
 	fontSize: Schema.Number,
 	sticky: Schema.String,
 	route: Schema.Literals(["straight", "elbow", "curved"]),
+	/** solid by default; hatching for a hand-drawn fill */
+	fillStyle: Schema.optional(FillStyle),
+	/** 0 to 1 */
+	opacity: Schema.optional(Schema.Number),
+	/** the font family new text and notes take */
+	font: Schema.optional(Schema.String),
+	/** what new arrows start and end in */
+	startHead: Schema.optional(ArrowHead),
+	endHead: Schema.optional(ArrowHead),
 })
 export type DrawStyle = typeof DrawStyle.Type
 
@@ -129,6 +140,15 @@ export const CanvasViewportProps = Schema.Struct({
 	reportPointer: Schema.optional(Schema.Boolean),
 	/** prefix for the ids of new shapes */
 	idPrefix: Schema.optional(Schema.String),
+	/**
+	 * Draw shapes, connectors and ink by hand (true) or clean (false): a whiteboard's look. Left out,
+	 * shapes draw as a design tool's boxes.
+	 */
+	sketch: Schema.optional(Schema.Boolean),
+	/** the picture the image tool places, at its natural size */
+	image: Schema.optional(Schema.NullOr(Schema.Struct({ src: Schema.String, w: Schema.Number, h: Schema.Number }))),
+	/** keep this world point in the middle of the view: following someone's cursor */
+	follow: Schema.optional(Schema.NullOr(Schema.Struct({ x: Schema.Number, y: Schema.Number }))),
 	agentId: Schema.optional(Schema.String),
 })
 export type CanvasViewportProps = typeof CanvasViewportProps.Type
@@ -199,6 +219,7 @@ const CanvasViewportMessage = UiSchema.TaggedEnum({
 	PressedKey: { key: Schema.String, repeat: Schema.Boolean, ...Modifiers },
 	ReleasedKey: { key: Schema.String },
 	ChangedReveal: { reveal: Schema.String },
+	ChangedFollow: { x: Schema.Number, y: Schema.Number },
 	FadedTrail: {},
 	UpdatedDraft: { text: Schema.String },
 	FinishedDraft: {},
@@ -534,7 +555,7 @@ const toolKeys: Record<string, CanvasTool> = {
 	v: "select", h: "hand", f: "frame", a: "frame", r: "rect", o: "ellipse", l: "line", "shift+l": "arrow", t: "text", s: "sticky",
 	p: "pen", "shift+p": "highlighter", e: "eraser", c: "comment", k: "laser",
 }
-const editTools: ReadonlySet<CanvasTool> = new Set(["frame", "rect", "ellipse", "line", "arrow", "text", "sticky", "pen", "highlighter", "eraser"])
+const editTools: ReadonlySet<CanvasTool> = new Set(["frame", "rect", "ellipse", "diamond", "image", "line", "arrow", "text", "sticky", "pen", "highlighter", "eraser"])
 /** Tools that stay picked after use: drawing again shouldn't take a trip to the toolbar. */
 const stickyTools: ReadonlySet<CanvasTool> = new Set(["hand", "pen", "highlighter", "eraser", "comment", "laser"])
 
@@ -589,6 +610,17 @@ const resizeTurned = (from: Box, rotation: number, handle: HandleName, dx: numbe
 
 const defaultFont = { family: "Inter", size: 16, weight: 400, lineHeight: 1.4, letterSpacing: 0, align: "left" as const }
 
+const faded = (style: DrawStyle | undefined) => (style?.opacity !== undefined && style.opacity < 1 ? { opacity: style.opacity } : {})
+
+/** How tall a note must be to hold `text`: it grows past square as lines wrap, and never below. */
+export const stickyHeight = (shape: Pick<Shape, "w" | "font">, text: string) => {
+	const size = shape.font?.size ?? 18
+	const lh = size * (shape.font?.lineHeight ?? 1.35)
+	const perLine = Math.max(1, Math.floor((shape.w - 32) / (size * 0.52)))
+	const lines = text.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / perLine)), 0)
+	return Math.max(shape.w, Math.ceil(lines * lh + 40))
+}
+
 /** A new shape from a creation drag, styled by the draw style or the design defaults. */
 const newShape = (props: CanvasViewportProps, kind: ShapeKind, id: string, b: Box, extra: Partial<Shape> = {}): Shape => {
 	const style = props.drawStyle
@@ -599,21 +631,32 @@ const newShape = (props: CanvasViewportProps, kind: ShapeKind, id: string, b: Bo
 			return { ...base, fills: [{ id: `${id}-f`, color: "#FFFFFF" }], clip: true, ...extra }
 		case "rect":
 		case "ellipse":
+		case "diamond":
 			return style === undefined
 				? { ...base, fills: [{ id: `${id}-f`, color: "#D9D9D9" }], ...extra }
-				: { ...base, fills: style.fill === null ? [] : [{ id: `${id}-f`, color: style.fill }], strokes: [{ id: `${id}-s`, color: style.stroke }], strokeWidth: style.strokeWidth, dash: style.dash, radius: kind === "rect" ? 8 : 0, ...extra }
+				: {
+					...base, fills: style.fill === null ? [] : [{ id: `${id}-f`, color: style.fill }], strokes: [{ id: `${id}-s`, color: style.stroke }], strokeWidth: style.strokeWidth, dash: style.dash, radius: kind === "rect" ? 8 : 0,
+					...(style.fillStyle !== undefined && style.fillStyle !== "solid" && { fillStyle: style.fillStyle }), ...faded(style), ...extra,
+				}
 		case "text":
-			return { ...base, text: "", fills: [{ id: `${id}-f`, color: style?.stroke ?? "#18181B" }], font: { ...defaultFont, size: style?.fontSize ?? 16 }, ...extra }
+			return { ...base, text: "", fills: [{ id: `${id}-f`, color: style?.stroke ?? "#18181B" }], font: { ...defaultFont, size: style?.fontSize ?? 16, ...(style?.font !== undefined && { family: style.font }) }, ...faded(style), ...extra }
 		case "sticky":
-			return { ...base, name: "Sticky", text: "", fills: [{ id: `${id}-f`, color: style?.sticky ?? "#FFE58F" }], font: { ...defaultFont, size: 18, lineHeight: 1.35 }, ...extra }
+			return { ...base, name: "Sticky", text: "", fills: [{ id: `${id}-f`, color: style?.sticky ?? "#FFE58F" }], font: { ...defaultFont, size: 18, lineHeight: 1.35, ...(style?.font !== undefined && { family: style.font }) }, ...extra }
+		case "image":
+			return { ...base, ...extra }
 		default:
-			return { ...base, strokes: [{ id: `${id}-s`, color: style?.stroke ?? "#18181B" }], strokeWidth: style?.strokeWidth ?? 2, dash: style?.dash ?? "solid", ...extra }
+			return {
+				...base, strokes: [{ id: `${id}-s`, color: style?.stroke ?? "#18181B" }], strokeWidth: style?.strokeWidth ?? 2, dash: style?.dash ?? "solid",
+				...((kind === "arrow" || kind === "line") && style?.startHead !== undefined && { startHead: style.startHead }),
+				...((kind === "arrow" || kind === "line") && style?.endHead !== undefined && { endHead: style.endHead }),
+				...faded(style), ...extra,
+			}
 	}
 }
 
 type Result = { readonly model: CanvasViewportModel; readonly events: ReadonlyArray<ViewportEvent>; readonly focusDraft?: boolean; readonly fadeTrail?: boolean }
 
-const settleCamera = (model: CanvasViewportModel, camera: Camera): Result => ({ model: { ...model, camera, pendingReveal: null }, events: [] })
+const settleCamera = (model: CanvasViewportModel, camera: Camera): Result => ({ model: { ...model, camera, pendingReveal: null }, events: [CanvasViewportEvents.MovedCamera({ camera })] })
 
 const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message: CanvasViewportMessage): Result => {
 	const m = model
@@ -634,7 +677,14 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 		if (shape === undefined) return { model: next, events: [] }
 		const text = m.draft
 		if (text.trim() === "" && shape.kind === "text") return { model: next, events: [change([{ _tag: "Remove", ids: [shape.id] }]), select([])] }
-		if (text === shape.text) return { model: next, events: [] }
+		if (text === (shape.text ?? "")) return { model: next, events: [] }
+		// a connector's label; a note grows to hold its lines, and shrinks back while it was sized by them
+		if (isConnector(shape)) return { model: next, events: [change([patch([{ id: shape.id, patch: { text: text.trim() } }])])] }
+		if (shape.kind === "sticky") {
+			const needed = stickyHeight(shape, text)
+			const h = shape.h === stickyHeight(shape, shape.text ?? "") ? needed : Math.max(shape.h, needed)
+			return { model: next, events: [change([patch([{ id: shape.id, patch: { text, h } }])])] }
+		}
 		const lines = text.split("\n")
 		const fontSize = shape.font?.size ?? 16
 		const lh = fontSize * (shape.font?.lineHeight ?? 1.4)
@@ -650,7 +700,9 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 		// a box with one label edits the label: flowchart shapes are a shape and its text
 		const label = found !== undefined && found.kind !== "text" && found.kind !== "sticky" ? (index.children.get(id) ?? []).filter((c) => c.kind === "text") : []
 		const shape = label.length === 1 ? label[0] : found
-		if (shape === undefined || !edit || (shape.kind !== "text" && shape.kind !== "sticky")) return none
+		// on a whiteboard a connector takes a label too
+		const labelled = shape !== undefined && isConnector(shape) && props.sketch !== undefined
+		if (shape === undefined || !edit || (shape.kind !== "text" && shape.kind !== "sticky" && !labelled)) return none
 		return { model: { ...m, editing: shape.id, draft: shape.text ?? "", gesture: idle }, events: [select([id])], focusDraft: true }
 	}
 	const fitTo = (target: string, size: { readonly w: number; readonly h: number }): Camera | null => {
@@ -684,14 +736,16 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 			const target = first && m.pendingReveal === null && !keep ? "all" : m.pendingReveal
 			if (target === null) return { model: next, events: [] }
 			const camera = fitTo(target.split(":")[0]!, next.size)
-			return camera === null ? { model: { ...next, pendingReveal: null }, events: [] } : { model: { ...next, camera, pendingReveal: target }, events: [] }
+			return camera === null ? { model: { ...next, pendingReveal: null }, events: [] } : { model: { ...next, camera, pendingReveal: target }, events: [CanvasViewportEvents.MovedCamera({ camera })] }
 		}
 		case "ChangedReveal": {
 			if (message.reveal === m.revealed) return none
 			if (m.size.w === 0) return { model: { ...m, pendingReveal: message.reveal, revealed: message.reveal }, events: [] }
 			const camera = fitTo(message.reveal.split(":")[0]!, m.size)
-			return camera === null ? { model: { ...m, revealed: message.reveal }, events: [] } : { model: { ...m, camera, revealed: message.reveal, pendingReveal: message.reveal }, events: [] }
+			return camera === null ? { model: { ...m, revealed: message.reveal }, events: [] } : { model: { ...m, camera, revealed: message.reveal, pendingReveal: message.reveal }, events: [CanvasViewportEvents.MovedCamera({ camera })] }
 		}
+		case "ChangedFollow":
+			return m.size.w === 0 ? none : { model: { ...m, camera: centerOn(m.camera, message, m.size), pendingReveal: null }, events: [] }
 		case "ScrolledWheel": {
 			if (message.zoom) return settleCamera(m, wheelZoom(m.camera, message, message.dy))
 			return settleCamera(m, panBy(m.camera, -message.dx, -message.dy))
@@ -749,7 +803,18 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 			if (message.clicks >= 2 && pick !== null) {
 				const shape = index.byId.get(pick)!
 				const labels = (index.children.get(pick) ?? []).filter((c) => c.kind === "text")
-				if (shape.kind === "text" || shape.kind === "sticky" || (!isContainer(shape) && labels.length === 1)) return startEditing(pick)
+				if (shape.kind === "text" || shape.kind === "sticky" || (!isContainer(shape) && labels.length === 1) || (isConnector(shape) && props.sketch !== undefined)) return startEditing(pick)
+				// on a whiteboard, double-clicking a bare shape starts its label
+				if (props.sketch !== undefined && edit && (shape.kind === "rect" || shape.kind === "ellipse" || shape.kind === "diamond") && labels.length === 0 && !isLocked(index, shape)) {
+					const id = idAt(0)
+					const size = props.drawStyle?.fontSize ?? 20
+					const lh = Math.ceil(size * 1.3)
+					const label = newShape(props, "text", id, { x: shape.x + 8, y: Math.round(shape.y + shape.h / 2 - lh / 2), w: Math.max(20, shape.w - 16), h: lh }, {
+						parent: shape.id, name: "Label",
+						font: { ...defaultFont, size, lineHeight: 1.3, align: "center", ...(props.drawStyle?.font !== undefined && { family: props.drawStyle.font }) },
+					})
+					return { ...out({ ...pre, counter: m.counter + 1, editing: id, draft: "", gesture: idle }, [change([create([label])]), select([shape.id])]), focusDraft: true }
+				}
 				if (isContainer(shape) && props.selection.includes(pick)) {
 					const inner = pickTarget(index, message.target, pick, false)
 					return out({ ...pre, scope: pick }, inner === null ? [] : [select([inner])])
@@ -934,8 +999,16 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 						const from = { x: g.start.x, y: g.start.y, ...(g.from !== null && { shape: g.from }) }
 						const to = { x: g.current.x, y: g.current.y, ...(g.to !== null && { shape: g.to }) }
 						shape = newShape(props, kind, id, boxFromPoints(g.start, g.current), { from, to, route: props.drawStyle?.route ?? "straight" })
+					} else if (kind === "image") {
+						const image = props.image
+						if (image === undefined || image === null) return { model: done, events: [...nextTool(props.tool)] }
+						// a click places the picture at its size, up to 480 wide; a drag sets the size
+						const scale = Math.min(1, 480 / Math.max(1, image.w))
+						const w = Math.round(image.w * scale), h = Math.round(image.h * scale)
+						const b = drag ? boxFromPoints(g.start, g.current) : box(g.start.x - w / 2, g.start.y - h / 2, w, h)
+						shape = newShape(props, "image", id, { x: Math.round(b.x), y: Math.round(b.y), w: Math.max(1, Math.round(b.w)), h: Math.max(1, Math.round(b.h)) }, { src: image.src, name: nextName(props.shapes, "image") })
 					} else {
-						const sizes: Partial<Record<ShapeKind, readonly [number, number]>> = { frame: [100, 100], rect: [100, 100], ellipse: [100, 100], text: [120, 24], sticky: [200, 200] }
+						const sizes: Partial<Record<ShapeKind, readonly [number, number]>> = { frame: [100, 100], rect: [100, 100], ellipse: [100, 100], diamond: [120, 100], text: [120, 24], sticky: [200, 200] }
 						const [w, h] = sizes[kind] ?? [100, 100]
 						const b = drag ? boxFromPoints(g.start, g.current) : kind === "text" ? box(g.start.x, g.start.y - 12, w, h) : box(g.start.x - w / 2, g.start.y - h / 2, w, h)
 						shape = newShape(props, kind, id, { x: Math.round(b.x), y: Math.round(b.y), w: Math.max(1, Math.round(b.w)), h: Math.max(1, Math.round(b.h)) })
@@ -1014,7 +1087,7 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 				if (ids.length === 1) {
 					const s = index.byId.get(ids[0]!)
 					if (s === undefined) return none
-					if (s.kind === "text" || s.kind === "sticky" || (!isContainer(s) && (index.children.get(s.id) ?? []).filter((c) => c.kind === "text").length === 1)) return startEditing(s.id)
+					if (s.kind === "text" || s.kind === "sticky" || (!isContainer(s) && (index.children.get(s.id) ?? []).filter((c) => c.kind === "text").length === 1) || (isConnector(s) && props.sketch !== undefined)) return startEditing(s.id)
 					const kids = (index.children.get(s.id) ?? []).filter((c) => !isHidden(index, c)).map((c) => c.id)
 					return kids.length === 0 ? none : { model: { ...m, scope: s.id }, events: [select(kids)] }
 				}
@@ -1134,6 +1207,14 @@ const styles = stylex.create({
 	sticky: { boxSizing: "border-box", padding: 16, boxShadow: "0 1px 2px rgb(0 0 0 / 0.12), 0 6px 16px -6px rgb(0 0 0 / 0.25)", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" },
 	svg: { position: "absolute", overflow: "visible", pointerEvents: "none" },
 	hit: { pointerEvents: "stroke" },
+	// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
+	shapeSvg: { position: "absolute", left: 0, top: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none" },
+	labelHalo: { fill: canvasColor.stage, pointerEvents: "all" },
+	labelHit: { pointerEvents: "all" },
+	labelText: { pointerEvents: "all", userSelect: "none" },
+	// a followed view glides between the positions it's told, as the person's cursor does
+	following: { transitionProperty: { default: "transform", "@media (prefers-reduced-motion: reduce)": "none" }, transitionDuration: "420ms", transitionTimingFunction: "linear" },
+	editorLabel: { textAlign: "center", backgroundColor: canvasColor.stage, borderRadius: 4 },
 	componentSet: { outlineWidth: 1, outlineStyle: "dashed", outlineColor: canvasColor.component, outlineOffset: 0, borderRadius: 4 },
 	image: { backgroundSize: "cover", backgroundPosition: "center" },
 	overlay: { position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none" },
@@ -1320,9 +1401,16 @@ const dyn = stylex.create({
 	tint: (backgroundColor: string) => ({ backgroundColor }),
 	at: (transform: string) => ({ transform }),
 	max: (maxWidth: string) => ({ maxWidth }),
+	fade: (opacity: string) => ({ opacity }),
 })
 
 const visiblePaints = (paints: Shape["fills"]) => (paints ?? []).filter((p) => p.visible !== false)
+
+/** A shape's top fill as CSS: what a label sitting on it knocks out its line with. */
+const backgroundColorOf = (shape: Shape) => {
+	const fill = visiblePaints(shape.fills).at(-1)
+	return fill === undefined ? null : toCss(fill.color, fill.opacity ?? 1)
+}
 
 /** Stacked fills as one CSS background: the last paint is on top. */
 const backgroundOf = (shape: Shape) => {
@@ -1387,23 +1475,45 @@ const connectorPath = (a: Point, b: Point, route: Shape["route"]) => {
 type H = Html.H<CanvasViewportMessage>
 
 /** One shape and what's inside it, placed relative to its parent at `ox`, `oy`. */
-const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number, preview: ReadonlyMap<string, Shape>, editing: string | null): View.Content<CanvasViewportMessage> | null => {
+/** A connector's label: its lines, and the box they need, at `size`. */
+export const labelBox = (text: string, size: number) => {
+	const lines = text.split("\n")
+	return { lines, w: Math.max(...lines.map((l) => l.length)) * size * 0.56 + 12, h: lines.length * size * 1.25 + 6 }
+}
+
+/** How thick freehand ink draws for a stroke width: a pen's line, a little heavier than a shape's. */
+export const inkSize = (width: number) => width * 1.6 + 1
+
+const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number, preview: ReadonlyMap<string, Shape>, editing: string | null, sketch?: boolean, ground: string | null = null): View.Content<CanvasViewportMessage> | null => {
 	const s = preview.get(shape.id) ?? shape
 	if (s.hidden === true) return null
 	const kids = index.children.get(s.id) ?? []
 	const attrs = { "data-shape": s.id }
+	const board = sketch !== undefined
 	if (isConnector(s)) {
 		const [a0, b0] = connectorEnds({ ...index, byId: new Map([...index.byId, ...preview]) }, s)
 		const a = { x: a0.x - ox, y: a0.y - oy }, b = { x: b0.x - ox, y: b0.y - oy }
 		const stroke = visiblePaints(s.strokes)[0]
 		const width = s.strokeWidth ?? 2
 		const ink = stroke === undefined ? "#18181B" : toCss(stroke.color, stroke.opacity ?? 1)
-		const path = connectorPath(a, b, s.route)
+		const path = routePath(a, b, s.route)
 		const dash = s.dash === "dashed" ? `${width * 3} ${width * 2}` : s.dash === "dotted" ? `0 ${width * 2}` : undefined
-		return h.svg.key(s.id).attrs({ ...attrs, ...sx(styles.svg, dyn.place("0px", "0px", "1px", "1px")), width: "1", height: "1" }).children(
+		const heads = [
+			headPath(s.startHead ?? "none", path.after, a, width),
+			headPath(s.endHead ?? (s.kind === "arrow" ? "arrow" : "none"), path.before, b, width),
+		].filter((head) => head.d !== "")
+		const text = editing === s.id ? "" : s.text ?? ""
+		const size = s.font?.size ?? 16
+		const label = text === "" ? null : labelBox(text, size)
+		return h.svg.key(s.id).attrs({ ...attrs, ...sx(styles.svg, dyn.place("0px", "0px", "1px", "1px")), width: "1", height: "1", ...(s.opacity !== undefined && s.opacity < 1 && { opacity: String(s.opacity) }) }).children(
 			h.path.attrs({ d: path.d, fill: "none", stroke: "transparent", "stroke-width": String(Math.max(12, width + 10)), ...sx(styles.hit) }),
-			h.path.attrs({ d: path.d, fill: "none", stroke: ink, "stroke-width": String(width), "stroke-linecap": "round", "stroke-linejoin": "round", ...(dash !== undefined && { "stroke-dasharray": dash }) }),
-			s.kind === "arrow" && h.path.attrs({ d: arrowHead(path.last, b, 8 + width * 2), fill: "none", stroke: ink, "stroke-width": String(width), "stroke-linecap": "round", "stroke-linejoin": "round" }),
+			h.path.attrs({ d: sketch === true ? sketchRoute(s.id, a, b, s.route) : path.d, fill: "none", stroke: ink, "stroke-width": String(width), "stroke-linecap": "round", "stroke-linejoin": "round", ...(dash !== undefined && { "stroke-dasharray": dash }) }),
+			heads.map((head, i) => h.path.key(`head-${i}`).attrs({ d: head.d, fill: head.filled ? ink : "none", stroke: ink, "stroke-width": String(width), "stroke-linecap": "round", "stroke-linejoin": "round" })),
+			label !== null && h.g.key("label").children(
+				h.rect.attrs({ x: String(round(path.mid.x - label.w / 2)), y: String(round(path.mid.y - label.h / 2)), width: String(round(label.w)), height: String(round(label.h)), rx: "4", ...(ground === null ? sx(styles.labelHalo) : { fill: ground, ...sx(styles.labelHit) }) }),
+				h.svgText.attrs({ x: String(round(path.mid.x)), y: String(round(path.mid.y - ((label.lines.length - 1) * size * 1.25) / 2)), "text-anchor": "middle", "dominant-baseline": "central", fill: ink, "font-size": String(size), "font-family": s.font?.family ?? "inherit", ...sx(styles.labelText) })
+					.children(label.lines.map((line, i) => h.tspan.key(`l${i}`).attrs({ x: String(round(path.mid.x)), dy: i === 0 ? "0" : `${size * 1.25}` }).children(line))),
+			),
 		)
 	}
 	const rotation = s.rotation ?? 0
@@ -1414,9 +1524,33 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 		const width = s.strokeWidth ?? 2
 		const d = inkPath(s.points ?? [])
 		const ink = stroke === undefined ? "#18181B" : toCss(stroke.color, stroke.opacity ?? 1)
-		return h.svg.key(s.id).attrs({ ...attrs, ...sx(styles.svg, place, turn), viewBox: `0 0 ${Math.max(1, s.w)} ${Math.max(1, s.h)}`, preserveAspectRatio: "none" }).children(
+		// a whiteboard's pen draws a filled outline that swells and thins with speed
+		const outline = board && s.highlight !== true
+		return h.svg.key(s.id).attrs({ ...attrs, ...sx(styles.svg, place, turn), viewBox: `0 0 ${Math.max(1, s.w)} ${Math.max(1, s.h)}`, preserveAspectRatio: "none", ...(s.opacity !== undefined && s.opacity < 1 && { opacity: String(s.opacity) }) }).children(
 			h.path.attrs({ d, fill: "none", stroke: "transparent", "stroke-width": String(Math.max(12, width + 8)), "stroke-linecap": "round", ...sx(styles.hit) }),
-			h.path.attrs({ d, fill: "none", stroke: ink, "stroke-width": String(width), "stroke-linecap": "round", "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" }),
+			outline
+				? h.path.attrs({ d: inkOutline(s.points ?? [], inkSize(width)), fill: ink, stroke: "none" })
+				: h.path.attrs({ d, fill: "none", stroke: ink, "stroke-width": String(width), "stroke-linecap": "round", "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" }),
+		)
+	}
+	// a whiteboard draws boxes, ellipses and diamonds as paths: hand-drawn, hatched or both
+	if ((s.kind === "rect" || s.kind === "ellipse" || s.kind === "diamond") && (board || s.kind === "diamond" || (s.fillStyle ?? "solid") !== "solid")) {
+		const paths = shapePaths(s, sketch === true)
+		const fill = visiblePaints(s.fills)[0]
+		const ink = visiblePaints(s.strokes)[0]
+		const width = s.strokeWidth ?? (ink === undefined ? 0 : 1)
+		const fillCss = fill === undefined ? null : toCss(fill.color, fill.opacity ?? 1)
+		const hatch = paths.hatch !== "" && fillCss !== null
+		const dash = s.dash === "dashed" ? `${width * 3} ${width * 2.5}` : s.dash === "dotted" ? `0 ${width * 2.2}` : undefined
+		const clip = `clip-${s.id}`
+		return h.div.key(s.id).attrs({ ...attrs, ...sx(styles.shape, place, turn, s.opacity !== undefined && dyn.fade(String(s.opacity))) }).children(
+			h.svg.attrs({ "aria-hidden": "true", viewBox: `0 0 ${round(Math.max(1, s.w))} ${round(Math.max(1, s.h))}`, ...sx(styles.shapeSvg) }).children(
+				hatch && h.defs.children(h.clipPath.attrs({ id: clip }).children(h.path.attrs({ d: paths.area }))),
+				fillCss !== null && !hatch && h.path.attrs({ d: paths.area, fill: fillCss, stroke: "none" }),
+				hatch && h.path.attrs({ d: paths.hatch, fill: "none", stroke: fillCss, "stroke-width": String(Math.max(1, Math.min(2, width / 2 + 0.5))), "stroke-linecap": "round", "clip-path": `url(#${clip})` }),
+				ink !== undefined && width > 0 && h.path.attrs({ d: paths.stroke, fill: "none", stroke: toCss(ink.color, ink.opacity ?? 1), "stroke-width": String(width), "stroke-linecap": "round", "stroke-linejoin": "round", ...(dash !== undefined && { "stroke-dasharray": dash }) }),
+			),
+			kids.map((k) => ShapeView(h, index, k, s.x, s.y, preview, editing, sketch, ground)),
 		)
 	}
 	const fx = effectsOf(s)
@@ -1445,7 +1579,7 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 			s.kind === "image" && styles.image,
 			s.kind === "image" && s.src !== undefined && dyn.image(`url("${s.src.replaceAll("\"", "%22")}")`),
 		),
-	}).children(body, kids.map((k) => ShapeView(h, index, k, s.x, s.y, preview, editing)))
+	}).children(body, kids.map((k) => ShapeView(h, index, k, s.x, s.y, preview, editing, sketch, s.kind === "frame" ? backgroundColorOf(s) ?? ground : ground)))
 }
 
 /** The four corners of a shape's box, turned with it, in screen units. */
@@ -1608,6 +1742,7 @@ export const CanvasViewport = Html.component({
 	subscriptions: ($) => [
 		CanvasViewportAgent($),
 		$.props.reveal !== undefined && $.props.reveal !== null && Subscription.make("CanvasViewport.reveal", $.props.reveal, () => Stream.make(CanvasViewportMessage.ChangedReveal({ reveal: $.props.reveal! }))),
+		$.props.follow !== undefined && $.props.follow !== null && $.model.size.w > 0 && Subscription.make("CanvasViewport.follow", `${$.props.follow.x},${$.props.follow.y}`, () => Stream.make(CanvasViewportMessage.ChangedFollow($.props.follow!))),
 		$.model.trail.length > 0 && Subscription.make("CanvasViewport.fade", String($.model.trail.length), () => Stream.fromEffect(Effect.as(Effect.sleep("700 millis"), CanvasViewportMessage.FadedTrail()))),
 	],
 	update: ($, message: CanvasViewportMessage) => {
@@ -1621,7 +1756,12 @@ export const CanvasViewport = Html.component({
 		const { camera, gesture } = model
 		const mode = props.mode ?? "design"
 		const edit = canEdit(props)
-		const preview = previewOf(props, index, gesture)
+		const moving = previewOf(props, index, gesture)
+		// a note being typed into grows with its lines as they wrap
+		const typing = model.editing === null ? undefined : index.byId.get(model.editing)
+		const preview: ReadonlyMap<string, Shape> = typing?.kind === "sticky" && props.sketch !== undefined
+			? new Map([...moving, [typing.id, { ...typing, h: Math.max(typing.h, stickyHeight(typing, model.draft)) }]])
+			: moving
 		const live: SceneIndex = preview.size === 0 ? index : indexScene(props.shapes.map((s) => preview.get(s.id) ?? s))
 		const top = index.children.get(null) ?? []
 		const view = visibleBounds(camera, model.size)
@@ -1690,16 +1830,18 @@ export const CanvasViewport = Html.component({
 			"data-tool": props.tool,
 			...sx(styles.root, cursorFor(props, model), dyn.dots(bgImage === "" ? "none" : bgImage, bgSize === "" ? "auto" : bgSize, bgPos === "" ? "0 0" : bgPos)),
 		}).onMount(Track()).children(
-			h.div.key("plane").attrs(sx(styles.plane, dyn.transform(`translate(${round(ox, 2)}px, ${round(oy, 2)}px) scale(${camera.zoom})`))).children(
+			h.div.key("plane").attrs(sx(styles.plane, props.follow !== undefined && props.follow !== null && styles.following, dyn.transform(`translate(${round(ox, 2)}px, ${round(oy, 2)}px) scale(${camera.zoom})`))).children(
 				top.filter((s) => intersects(boundsOf(live, s), { x: view.x - 200 / camera.zoom, y: view.y - 200 / camera.zoom, w: view.w + 400 / camera.zoom, h: view.h + 400 / camera.zoom }) || preview.has(s.id))
-					.map((s) => ShapeView(h, index, s, 0, 0, preview, model.editing)),
+					.map((s) => ShapeView(h, index, s, 0, 0, preview, model.editing, props.sketch)),
 				// a new stroke draws as the pointer moves
-				gesture._tag === "Drawing" && h.svg.key("ink").attrs({ ...sx(styles.svg, dyn.place("0px", "0px", "1px", "1px")), width: "1", height: "1" }).children(
-					h.path.attrs({
-						d: inkPath(gesture.points), fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round",
-						stroke: props.tool === "highlighter" ? "rgb(255 212 59 / 0.5)" : props.drawStyle?.stroke ?? "#18181B",
-						"stroke-width": String((props.drawStyle?.strokeWidth ?? 2) * (props.tool === "highlighter" ? 6 : 1)),
-					}),
+				gesture._tag === "Drawing" && h.svg.key("ink").attrs({ ...sx(styles.svg, dyn.place("0px", "0px", "1px", "1px")), width: "1", height: "1", ...(props.drawStyle?.opacity !== undefined && { opacity: String(props.drawStyle.opacity) }) }).children(
+					props.sketch !== undefined && props.tool === "pen"
+						? h.path.attrs({ d: inkOutline(gesture.points, inkSize(props.drawStyle?.strokeWidth ?? 2)), fill: props.drawStyle?.stroke ?? "#18181B", stroke: "none" })
+						: h.path.attrs({
+							d: inkPath(gesture.points), fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round",
+							stroke: props.tool === "highlighter" ? "rgb(255 212 59 / 0.5)" : props.drawStyle?.stroke ?? "#18181B",
+							"stroke-width": String((props.drawStyle?.strokeWidth ?? 2) * (props.tool === "highlighter" ? 6 : 1)),
+						}),
 				),
 			),
 			// the overlay, in screen units so its lines and handles keep their size at any zoom
@@ -1763,9 +1905,14 @@ export const CanvasViewport = Html.component({
 				gesture._tag === "Creating" && (() => {
 					const b = boxToScreen(camera, boxFromPoints(gesture.start, gesture.current))
 					const a = toScreen(camera, gesture.start), z = toScreen(camera, gesture.current)
+					// the shapes an arrow will attach to light up as it reaches them
+					const bound = [gesture.from, gesture.to].flatMap((id) => { const s = id === null ? undefined : live.byId.get(id); return s === undefined ? [] : [s] })
 					return h.g.key("creating").attrs(sx(overlayTone.selection)).children(
+						bound.map((s) => h.polygon.key(`bind-${s.id}`).attrs({ points: polygon(cornersOnScreen(camera, box(s.x, s.y, s.w, s.h), s.rotation ?? 0)), fill: "none", stroke: "currentColor", "stroke-width": "2" })),
 						gesture.kind === "line" || gesture.kind === "arrow"
 							? h.line.attrs({ x1: String(a.x), y1: String(a.y), x2: String(z.x), y2: String(z.y), stroke: "currentColor", "stroke-width": "1.5" })
+							: gesture.kind === "diamond"
+								? h.polygon.attrs({ points: polygon([{ x: b.x + b.w / 2, y: b.y }, { x: b.x + b.w, y: b.y + b.h / 2 }, { x: b.x + b.w / 2, y: b.y + b.h }, { x: b.x, y: b.y + b.h / 2 }]), fill: "none", stroke: "currentColor", "stroke-width": "1.5" })
 							: gesture.kind === "ellipse"
 								? h.ellipse.attrs({ cx: String(b.x + b.w / 2), cy: String(b.y + b.h / 2), rx: String(b.w / 2), ry: String(b.h / 2), fill: "none", stroke: "currentColor", "stroke-width": "1.5" })
 								: h.rect.attrs({ x: String(b.x), y: String(b.y), width: String(b.w), height: String(b.h), fill: "none", stroke: "currentColor", "stroke-width": "1.5" }),
@@ -1831,20 +1978,28 @@ export const CanvasViewport = Html.component({
 					}).on("click", CanvasViewportMessage.ClickedPin({ id: pin.id }))
 				}),
 				editingShape !== undefined && (() => {
-					const s = editingShape
-					const at = toScreen(camera, { x: s.x, y: s.y })
-					const font = s.font ?? defaultFont
-					const textColor = s.kind === "sticky" ? (isLight(s.fills?.[0]?.color ?? "#FFE58F") ? "#18181B" : "#FFFFFF") : toCss(s.fills?.[0]?.color ?? "#18181B")
+					const s = live.byId.get(editingShape.id) ?? editingShape
+					const conn = isConnector(s)
+					const font = s.font ?? (conn ? { ...defaultFont, lineHeight: 1.25 } : defaultFont)
+					// a label types at its connector's middle, over the line
+					const mid = conn ? (() => { const [a, b] = connectorEnds(live, s); return routePath(a, b, s.route).mid })() : null
+					const lines = Math.max(1, model.draft.split("\n").length)
+					const box0 = mid === null
+						? { x: s.x, y: s.y, w: Math.max(s.w, 40), h: Math.max(s.h, font.size * font.lineHeight) }
+						: { x: mid.x - 110, y: mid.y - (lines * font.size * 1.25) / 2, w: 220, h: lines * font.size * 1.25 }
+					const at = toScreen(camera, { x: box0.x, y: box0.y })
+					const textColor = s.kind === "sticky" ? (isLight(s.fills?.[0]?.color ?? "#FFE58F") ? "#18181B" : "#FFFFFF")
+						: conn ? toCss(s.strokes?.[0]?.color ?? "#18181B") : toCss(s.fills?.[0]?.color ?? "#18181B")
 					return h.textarea.key(`editor-${s.id}`).ref(DraftRef).attrs({
 						"data-canvas-ui": "",
-						"aria-label": s.kind === "sticky" ? "Note text" : "Text",
+						"aria-label": s.kind === "sticky" ? "Note text" : conn ? "Label" : "Text",
 						spellcheck: "false",
 						rows: "1",
 						...sx(
-							styles.editor, s.kind === "sticky" && styles.editorSticky,
-							dyn.place("0px", "0px", px(Math.max(s.w, 40)), px(Math.max(s.h, font.size * font.lineHeight))),
+							styles.editor, s.kind === "sticky" && styles.editorSticky, conn && styles.editorLabel,
+							dyn.place("0px", "0px", px(box0.w), px(box0.h)),
 							dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y, 1)}px) scale(${camera.zoom})`),
-							dyn.type(`${font.family}, Inter, ui-sans-serif, system-ui, sans-serif`, px(font.size), String(font.weight), String(font.lineHeight), px(font.letterSpacing), s.kind === "sticky" ? "center" : font.align, textColor),
+							dyn.type(`${font.family}, Inter, ui-sans-serif, system-ui, sans-serif`, px(font.size), String(font.weight), String(font.lineHeight), px(font.letterSpacing), s.kind === "sticky" || conn ? "center" : font.align, textColor),
 						) }).value(model.draft)
 						.on("input", ({ value }) => CanvasViewportMessage.UpdatedDraft({ text: value }))
 						.on("blur", () => CanvasViewportMessage.FinishedDraft())

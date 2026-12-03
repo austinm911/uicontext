@@ -12,7 +12,7 @@ import { type Box, box, boxFromPoints, center, edgePoint, type Point, rotatedBou
 // operation here is pure.
 
 export const ShapeKind = Schema.Literals([
-	"frame", "group", "rect", "ellipse", "text", "sticky", "line", "arrow", "draw", "image", "component", "instance",
+	"frame", "group", "rect", "ellipse", "text", "sticky", "line", "arrow", "draw", "image", "component", "instance", "diamond",
 ])
 export type ShapeKind = typeof ShapeKind.Type
 
@@ -72,6 +72,14 @@ export type Layout = typeof Layout.Type
 export const Dash = Schema.Literals(["solid", "dashed", "dotted"])
 export type Dash = typeof Dash.Type
 
+/** How a shape's fill is laid: a flat color, or hand-drawn hatching in it. */
+export const FillStyle = Schema.Literals(["solid", "hachure", "cross-hatch"])
+export type FillStyle = typeof FillStyle.Type
+
+/** What a line or arrow ends in. */
+export const ArrowHead = Schema.Literals(["none", "arrow", "triangle", "dot", "bar"])
+export type ArrowHead = typeof ArrowHead.Type
+
 const shapeFields = {
 	id: Schema.String,
 	kind: ShapeKind,
@@ -109,6 +117,11 @@ const shapeFields = {
 	from: Schema.optional(Schema.Struct({ x: Schema.Number, y: Schema.Number, shape: Schema.optional(Schema.String) })),
 	to: Schema.optional(Schema.Struct({ x: Schema.Number, y: Schema.Number, shape: Schema.optional(Schema.String) })),
 	route: Schema.optional(Schema.Literals(["straight", "elbow", "curved"])),
+	/** a connector's ends: an arrow ends in an arrowhead and starts plain unless these say otherwise */
+	startHead: Schema.optional(ArrowHead),
+	endHead: Schema.optional(ArrowHead),
+	/** solid unless set: hatching draws the fill as lines */
+	fillStyle: Schema.optional(FillStyle),
 	/** an image's address */
 	src: Schema.optional(Schema.String),
 	/** an instance's main component */
@@ -216,6 +229,19 @@ export const isLocked = (index: SceneIndex, shape: Shape) => shape.locked === tr
 export const isContainer = (shape: Shape) => shape.kind === "frame" || shape.kind === "group" || shape.kind === "component" || shape.kind === "instance"
 export const isConnector = (shape: Shape) => shape.kind === "line" || shape.kind === "arrow"
 
+/** Where a connector meets a shape on its way toward `toward`: the outline of an ellipse or diamond, the box of the rest. */
+const attachPoint = (shape: Shape, toward: Point, gap = 6): Point => {
+	const b = box(shape.x, shape.y, shape.w, shape.h)
+	if (shape.kind !== "ellipse" && shape.kind !== "diamond") return edgePoint(b, toward, gap)
+	const c = center(b)
+	const dx = toward.x - c.x, dy = toward.y - c.y
+	const len = Math.hypot(dx, dy)
+	if (len === 0) return c
+	const rx = Math.max(1, b.w / 2), ry = Math.max(1, b.h / 2)
+	const t = shape.kind === "ellipse" ? 1 / Math.hypot(dx / rx, dy / ry) : 1 / (Math.abs(dx) / rx + Math.abs(dy) / ry)
+	return { x: c.x + dx * t + (dx / len) * gap, y: c.y + dy * t + (dy / len) * gap }
+}
+
 // --- bounds ---------------------------------------------------------------------------------------
 
 /** A connector's two ends, following the shapes it's attached to. */
@@ -243,8 +269,8 @@ export const connectorEnds = (index: SceneIndex, shape: Shape): readonly [Point,
 		]
 	}
 	return [
-		fromBox === undefined ? { x: from.x, y: from.y } : edgePoint(fromBox, towardTo),
-		toBox === undefined ? { x: to.x, y: to.y } : edgePoint(toBox, towardFrom),
+		fromShape === undefined ? { x: from.x, y: from.y } : attachPoint(fromShape, towardTo),
+		toShape === undefined ? { x: to.x, y: to.y } : attachPoint(toShape, towardFrom),
 	]
 }
 
@@ -672,7 +698,7 @@ export const inFrame = (frame: Shape, children: ReadonlyArray<Shape>): ReadonlyA
 
 const kindNames: Record<ShapeKind, string> = {
 	frame: "Frame", group: "Group", rect: "Rectangle", ellipse: "Ellipse", text: "Text", sticky: "Sticky", line: "Line",
-	arrow: "Arrow", draw: "Drawing", image: "Image", component: "Component", instance: "Instance",
+	arrow: "Arrow", draw: "Drawing", image: "Image", component: "Component", instance: "Instance", diamond: "Diamond",
 }
 export const kindName = (kind: ShapeKind) => kindNames[kind]
 
