@@ -25,7 +25,7 @@ import { collectionHref, href, StoreRoute } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
 import { timeZone } from "../../../shared/clock.ts"
-import { formatCount } from "../../../../domain/Format.ts"
+import { formatCount, formatNumber } from "../../../../domain/Format.ts"
 
 // `/products/:handle`: one product. The gallery swipes on a phone and zooms under a mouse; any
 // picture opens full screen. Color and size show what's sold out; the chosen variant goes into the
@@ -382,7 +382,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 										h.svg.attrs({ viewBox: "0 0 100 8", preserveAspectRatio: "none", "aria-hidden": "true", ...sx(styles.track) }).children(
 											h.rect.attrs({ width: String(total === 0 ? 0 : (n / total) * 100), height: "8", ...sx(styles.fill) }),
 										),
-										h.span.attrs(sx(styles.count)).children(String(n)),
+										h.span.attrs(sx(styles.count)).children(formatNumber(n)),
 									)
 							})),
 						),

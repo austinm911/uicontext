@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { AppShell, type ShellShortcut } from "../../kit/AppShell.ts"
 import { sx } from "../../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
-import { formatCount } from "../../domain/Format.ts"
+import { formatCount, formatNumber } from "../../domain/Format.ts"
 
 // The frame every template shares: the app shell (rail, a resizable sidebar that turns into a drawer
 // on narrow frames, tabs, the page, a side panel and a status bar; every region but the page is
@@ -245,7 +245,7 @@ export const TemplateFrame = <
 			? h.span.attrs({ "aria-hidden": "true", class: sx(side.dot).class, style: `background-color:${item.dot}` })
 			: item.icon !== undefined && TemplateIcon(h, item.icon),
 		h.span.attrs(sx(side.linkLabel)).children(item.label),
-		item.count !== undefined && h.span.attrs({ "aria-label": `${formatCount(item.count, "item")}`, ...sx(side.count) }).children(String(item.count)),
+		item.count !== undefined && h.span.attrs({ "aria-label": `${formatCount(item.count, "item")}`, ...sx(side.count) }).children(formatNumber(item.count)),
 	)
 	return AppShell(h, {
 		props: {

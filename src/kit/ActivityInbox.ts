@@ -8,7 +8,7 @@ import { relativeTime } from "../domain/Time.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
-import { formatCount } from "../domain/Format.ts"
+import { formatCount, formatNumber } from "../domain/Format.ts"
 
 // K-ACTIVITY-INBOX: everything in a chat aimed at the reader: mentions, replies in threads they're in,
 // and reactions to what they wrote. Filters narrow it (each with its unread count), every row says
@@ -251,7 +251,7 @@ export const ActivityInbox = Html.component({
 						const n = props.items.filter((i) => i.unread && kindsOf[f].includes(i.kind)).length
 						return h.button.key(f).attrs({ type: "button", "aria-pressed": String(f === props.filter), ...sx(styles.filter, f === props.filter && styles.filterOn) })
 							.on("click", ActivityInboxMessage.ClickedFilter({ filter: f }))
-							.children(filterLabels[f], n > 0 && h.span.attrs({ "aria-label": `, ${n} unread`, ...sx(styles.filterCount) }).children(String(n)))
+							.children(filterLabels[f], n > 0 && h.span.attrs({ "aria-label": `, ${n} unread`, ...sx(styles.filterCount) }).children(formatNumber(n)))
 					}),
 				),
 				h.button.attrs({ type: "button", ...sx(styles.markAll) }).disabled(unread === 0).on("click", ActivityInboxMessage.ClickedMarkAllRead()).children("Mark all read"),
