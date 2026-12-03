@@ -144,8 +144,7 @@ export const StarterDetail = Html.component({
 						tool("Phone preview", "mobile", Message.Resized({ compact: true }), compact),
 						tool("Reset preview", "refresh", Message.Reset()),
 					),
-					// prerendered pages carry no search, so only the dev server opens the full preview on a fixture
-					FullBlockPreview(h, slug, import.meta.env.DEV ? fixture : undefined),
+					FullBlockPreview(h, slug, fixture),
 				),
 				preview: h.div.attrs({
 					class: "starter-preview",
@@ -193,8 +192,8 @@ export const StarterDetail = Html.component({
 	},
 })
 
-// A full preview can start a template from its stress case or an empty workspace, in development:
-// `/blocks/crm/preview?fixture=worst`. The server renders it too, so hydration keeps it.
+// A full preview can start a template from its stress case or an empty workspace:
+// `/blocks/crm/preview/worst`. Each is its own prerendered page, so hydration keeps it.
 
 export const StandaloneStarter = Html.component({
 	name: "StandaloneStarter",

@@ -5,7 +5,7 @@ import { Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
-import { Button, buttonStyle } from "../../../../Button.ts"
+import { buttonStyle } from "../../../../Button.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
 import { Value } from "../../../../domain/Record.ts"
 import { Block, Embed, insertDatabase, plainText, Range } from "../../../../kit/Blocks.ts"
@@ -616,6 +616,11 @@ export const PagePageNoDeps = Html.component({
 		},
 		PickedPageMenu: ($, { value }) => {
 			if (value === "copy-link") return $.run(CopyLink.make({ text: pageLink($.props.id) }))
+			if (value === "share") return $.evolve({ sharing: true })
+			if (value === "favorite") {
+				const favorites = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value.favorites : []
+				return $.run(FavoriteThisPage.make({ page: $.props.id, favorite: !favorites.includes($.props.id) }))
+			}
 			if (value === "wiki" || value === "unwiki") return $.run(SetWiki.make({ page: $.props.id, wiki: value === "wiki" }))
 			if (value === "history" || value === "analytics" || value === "comments") return $.evolve({ ...closedPanel, panel: value })
 			return $.model
@@ -678,12 +683,14 @@ export const PagePageNoDeps = Html.component({
 			),
 			loaded !== null && h.div.attrs(sx(styles.barRight)).children(
 				h.span.attrs(sx(styles.edited)).children(`Edited ${since(loaded.editedAt, now)}`),
-				Button(h, { size: "sm", emphasis: "ghost" }).on("click", PagePageMessage.ToggledShare({ open: true })).children("Share"),
+				// on a phone, Share and the star move into the ••• menu, so the page's name keeps its room
+				h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.hideNarrow) })
+					.on("click", PagePageMessage.ToggledShare({ open: true })).children("Share"),
 				panelButton("comments", `Comments, ${open.length} open`, "comment", open.length > 0 && String(open.length)),
 				panelButton("history", "Page history", "clock", false, true),
 				panelButton("analytics", "Page analytics", "chart", false, true),
 				h.button.attrs({ type: "button", "aria-pressed": String(favorite), "aria-label": favorite ? "Remove from favorites" : "Add to favorites", title: favorite ? "Remove from favorites" : "Add to favorites",
-					...sx(styles.iconButton, favorite && styles.starOn) })
+					...sx(styles.iconButton, favorite && styles.starOn, styles.hideNarrow) })
 					.on("click", PagePageMessage.ClickedFavorite())
 					.children(h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: favorite ? "currentColor" : "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linejoin": "round", "aria-hidden": "true" })
 						.children(h.path.attr("d", "m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"))),
@@ -692,6 +699,8 @@ export const PagePageNoDeps = Html.component({
 					props: {
 						label: "More actions", iconOnly: true, emphasis: "ghost", size: "sm", align: "end",
 						entries: [
+							{ _tag: "Item", value: "share", label: "Share…" },
+							{ _tag: "Item", value: "favorite", label: favorite ? "Remove from favorites" : "Add to favorites" },
 							{ _tag: "Item", value: "copy-link", label: "Copy link" },
 							{ _tag: "Item", value: wiki ? "unwiki" : "wiki", label: wiki ? "Turn into a regular page" : "Turn into wiki" },
 							{ _tag: "Separator" },
