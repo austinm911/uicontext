@@ -26,7 +26,8 @@ import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
 import { showToast, ToastProvider } from "../Toast.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { collectionTouch } from "./collection.stylex.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { filterItems } from "./Filter.ts"
 import { Peek } from "./Peek.ts"
@@ -131,6 +132,8 @@ export const TableProps = Schema.Struct({
 	actions: Schema.optional(Schema.Array(ItemAction)),
 	/** an "add row" button with this label, emitting `RequestedCreate`; absent hides it (a synced table) */
 	create: Schema.optional(Schema.String),
+	/** a record the app just added: its first cell takes focus as its row appears, ready to edit */
+	focusRecord: Schema.optional(Schema.String),
 	/** each row gets an open button, and Enter on a read-only title opens it */
 	openable: Schema.optional(Schema.Boolean),
 	/** column edges can be dragged, or moved with Alt+Arrow keys on a header; each asks for a new view */
@@ -573,6 +576,14 @@ const takesText = (property: Property): string => {
 }
 
 /** Whether the device's pointer is a finger, measured once on the client. */
+/** Focuses a just-added record's first cell as its row appears. */
+const FocusAdded = Mount.make("Table.FocusAdded", { args: { want: Schema.Boolean } }, (node: HTMLElement, { want }) =>
+	Effect.sync(() => {
+		if (want) node.focus()
+		return Component.noop
+	}),
+)
+
 const MeasurePointer = Mount.make("Table.MeasurePointer", {}, (node: HTMLElement) =>
 	Effect.sync(() => node.ownerDocument.defaultView?.matchMedia("(pointer: coarse)").matches === true),
 )
@@ -644,7 +655,8 @@ const KeepScrollOnMove = Mount.makeStream("Table.KeepScrollOnMove", {}, (viewpor
 				viewport.addEventListener(
 					"animationstart",
 					(event) => {
-						if (event.target !== viewport) return
+						// the edge fade's scroll-driven animation starts too; only the insertion one counts
+						if (event.target !== viewport || event.animationName !== inserted) return
 						if (viewport.scrollTop === top && viewport.scrollLeft === left) return
 						viewport.scrollTo({ top, left, behavior: "instant" })
 					},
@@ -659,6 +671,8 @@ const KeepScrollOnMove = Mount.makeStream("Table.KeepScrollOnMove", {}, (viewpor
 
 /** Starts again whenever the viewport is inserted into the document; see KeepScrollOnMove. */
 const inserted = stylex.keyframes({ from: { opacity: 1 }, to: { opacity: 1 } })
+// the grid's end fades while there are more columns past it, and stops fading once scrolled there
+const edgeFade = stylex.keyframes({ from: { maskPosition: "-32px 0" }, to: { maskPosition: "0 0" } })
 
 const RevealAddColumn = Mount.make(
 	"Table.RevealAddColumn",
@@ -880,11 +894,44 @@ const TableAgent = Agent.contract({
 
 
 const styles = stylex.create({
+	// the selection's actions float over the rows' foot, so choosing a row never pushes the rows down
+	// and the next tap lands where the person aimed
+	floatingBar: {
+		position: "absolute",
+		insetInline: 0,
+		bottom: space.lg,
+		zIndex: 4,
+		boxSizing: "border-box",
+		width: "max-content",
+		maxWidth: `calc(100% - ${space.xl} - ${space.xl})`,
+		marginInline: "auto",
+		display: "flex",
+		alignItems: "center",
+		flexWrap: "wrap",
+		gap: space.sm,
+		minHeight: 40,
+		paddingInline: space.md,
+		paddingBlock: space.xs,
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.overlay,
+		boxShadow: shadow.lg,
+		fontSize: font.sm,
+		color: color.muted,
+		opacity: { default: 1, "@starting-style": 0 },
+		translate: { default: "0 0", "@starting-style": { default: "0 8px", "@media (prefers-reduced-motion: reduce)": "0 0" } },
+		transitionProperty: "opacity, translate",
+		transitionDuration: motion.enter,
+		transitionTimingFunction: motion.easeOut,
+	},
 	root: {
 		display: "flex",
 		flexDirection: "column",
 		height: "100%",
 		minHeight: 0,
+		position: "relative",
 		containerType: "inline-size",
 		color: color.fg,
 		fontSize: font.base,
@@ -933,8 +980,17 @@ const styles = stylex.create({
 		overflow: "auto",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
-		animationName: inserted,
-		animationDuration: "1ms",
+		// a fade 32px wide sits just past the right edge, so nothing fades until the grid scrolls
+		// sideways; the scroll timeline slides it in while columns remain to the right
+		maskImage: "linear-gradient(to right, black calc(100% - 32px), transparent)",
+		maskSize: "calc(100% + 32px) 100%",
+		maskRepeat: "no-repeat",
+		maskPosition: "0 0",
+		animationName: `${inserted}, ${edgeFade}`,
+		animationDuration: "1ms, auto",
+		animationTimingFunction: "linear",
+		animationFillMode: "both",
+		animationTimeline: "auto, scroll(self inline)",
 	},
 	table: {
 		tableLayout: "fixed",
@@ -1208,10 +1264,17 @@ const styles = stylex.create({
 	leadInner: { display: "flex", alignItems: "center", justifyContent: "space-between", height: "100%" },
 	// the row number and the checkbox share one slot: the checkbox shows on hover, focus or selection
 	slot: { display: "grid", placeItems: "center", width: 22 },
+	// a fingertip reaches the row's checkbox anywhere within 40px of it, not only on the 13px box
+	hit: {
+		position: "relative",
+		"::after": { content: '""', position: "absolute", inset: collectionTouch.slotInset },
+	},
 	slotPart: { gridRow: "1", gridColumn: "1" },
 	rowNumber: {
 		opacity: {
 			default: 1,
+			// a touch screen has no hover to reveal the checkbox, so the checkbox shows instead
+			"@media (hover: none)": 0,
 			[stylex.when.ancestor(":hover")]: 0,
 			[stylex.when.ancestor(":focus-within")]: 0,
 			[stylex.when.ancestor("[aria-selected=true]")]: 0,
@@ -1220,6 +1283,7 @@ const styles = stylex.create({
 	revealed: {
 		opacity: {
 			default: 0,
+			"@media (hover: none)": 1,
 			[stylex.when.ancestor(":hover")]: 1,
 			[stylex.when.ancestor(":focus-within")]: 1,
 			[stylex.when.ancestor("[aria-selected=true]")]: 1,
@@ -2293,7 +2357,7 @@ export const Table = Html.component({
 
 		const actionBar =
 			selectable && selected.size > 0
-				? h.div.attrs({ role: "toolbar", "aria-label": `${props.label}: selected rows`, ...sx(styles.bar) }).children(
+				? h.div.attrs({ role: "toolbar", "aria-label": `${props.label}: selected rows`, ...sx(styles.floatingBar) }).children(
 						h.span.attrs(sx(styles.barCount)).children(`${selected.size} selected`),
 						...(props.actions ?? []).map((a) =>
 							h.button
@@ -2666,6 +2730,7 @@ export const Table = Html.component({
 			return h.td
 				.key(key)
 				.ref(cellRef(item.id, key))
+				.onMount(FocusAdded({ want: index === 0 && props.focusRecord === item.id }))
 				.attrs({
 					role: isTitle ? "rowheader" : "gridcell",
 					tabindex: isFocus && !editing ? "0" : "-1",
@@ -2856,7 +2921,7 @@ export const Table = Html.component({
 									.on("click", TableMessage.ClickedRowNumber({ item: item.id }))
 									.children(
 										h.span.attrs(sx(styles.leadInner)).children(
-											h.span.attrs(sx(styles.slot)).children(
+											(selectable ? h.label : h.span).attrs(sx(styles.slot, selectable && styles.hit)).children(
 												h.span.attrs(sx(styles.slotPart, selectable && styles.rowNumber)).children(String(index + 1)),
 												selectable &&
 													h.input

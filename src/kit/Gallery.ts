@@ -1,7 +1,7 @@
-import { UiSchema } from "@effect/ui"
+import { Component, Mount, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Item, Property, RecordViewEvents, ViewInput, viewOf, visibleFields } from "../domain/Record.ts"
 import { sx } from "../Sx.ts"
@@ -61,6 +61,47 @@ export const GalleryMessage = UiSchema.TaggedEnum({
 export const GalleryEvents = UiSchema.TaggedEnum({ ...RecordViewEvents })
 
 const SNAPSHOT_CARDS = 12
+
+/**
+ * Arrow keys between cards, by where they sit: Left and Right go to the card before and after, Up
+ * and Down to the nearest card in the row above or below (however many columns the width allows),
+ * Home and End to the first and last. Each card's title is the one it moves to.
+ */
+const CardArrows = Mount.makeStream("Gallery.CardArrows", {}, (list: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const keydown = (event: KeyboardEvent) => {
+					if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+					const cards = [...list.querySelectorAll<HTMLElement>("[data-card-stop]")]
+					const at = cards.findIndex((c) => c === document.activeElement)
+					if (at < 0) return
+					const box = (c: HTMLElement) => c.closest("li")!.getBoundingClientRect()
+					const here = box(cards[at]!)
+					let next: HTMLElement | undefined
+					if (event.key === "ArrowRight") next = cards[at + 1]
+					else if (event.key === "ArrowLeft") next = cards[at - 1]
+					else if (event.key === "Home") next = cards[0]
+					else if (event.key === "End") next = cards.at(-1)
+					else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+						const down = event.key === "ArrowDown"
+						const rows = cards.filter((c) => (down ? box(c).top > here.top + 1 : box(c).top < here.top - 1))
+						const rowTop = down ? Math.min(...rows.map((c) => box(c).top)) : Math.max(...rows.map((c) => box(c).top))
+						const centre = (r: DOMRect) => r.left + r.width / 2
+						next = rows
+							.filter((c) => Math.abs(box(c).top - rowTop) < 1)
+							.sort((a, b) => Math.abs(centre(box(a)) - centre(here)) - Math.abs(centre(box(b)) - centre(here)))[0]
+					} else return
+					event.preventDefault()
+					next?.focus()
+				}
+				list.addEventListener("keydown", keydown)
+				return () => list.removeEventListener("keydown", keydown)
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	),
+)
 
 const shownFields = (props: GalleryProps) =>
 	visibleFields(props.fields, viewOf(props.view, "gallery"))
@@ -282,7 +323,8 @@ export const Gallery = Html.component({
 		const size = props.size ?? "medium"
 		return h.div.attrs(sx(styles.scroller)).children(
 			h.ul
-				.attrs({ "aria-label": props.label, ...sx(styles.grid, size === "small" && styles.small, size === "large" && styles.large) })
+				.attrs({ "aria-label": props.label, "aria-keyshortcuts": "ArrowLeft ArrowRight ArrowUp ArrowDown Home End", ...sx(styles.grid, size === "small" && styles.small, size === "large" && styles.large) })
+				.onMount(CardArrows({}).pipe(Mount.map(() => Component.noop)))
 				.children(
 					...records.map((item) => {
 						const raw = cover === undefined ? undefined : item.values[cover.key]
@@ -296,10 +338,10 @@ export const Gallery = Html.component({
 						const action =
 							item.href === undefined
 								? h.button
-										.attrs({ type: "button", "aria-label": title, ...sx(styles.title) })
+										.attrs({ type: "button", "aria-label": title, "data-card-stop": "", ...sx(styles.title) })
 										.on("click", GalleryMessage.ActivatedRecord({ item: item.id }))
 										.children(...label)
-								: h.a.attrs({ href: item.href, "aria-label": title, ...sx(styles.title) }).children(...label)
+								: h.a.attrs({ href: item.href, "aria-label": title, "data-card-stop": "", ...sx(styles.title) }).children(...label)
 						const initial = (item.title.trim()[0] ?? "?").toUpperCase()
 						const body = [
 							cover !== undefined &&
@@ -355,7 +397,7 @@ export const Gallery = Html.component({
 							.attrs(sx(styles.cell))
 							.children(
 								h.button
-									.attrs({ type: "button", ...sx(styles.create) })
+									.attrs({ type: "button", "data-card-stop": "", ...sx(styles.create) })
 									.on("click", GalleryMessage.ClickedCreate())
 									.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.plus) }).children("+"), props.create),
 							),

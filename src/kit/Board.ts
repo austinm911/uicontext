@@ -543,11 +543,44 @@ const NARROW = "@container (max-width: 560px)"
 const styles = stylex.create({
 	// holds the board and its picker, and passes the board its height so the columns scroll inside it
 	menuHost: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0 },
+	// the selection's actions float over the rows' foot, so choosing a row never pushes the rows down
+	// and the next tap lands where the person aimed
+	floatingBar: {
+		position: "absolute",
+		insetInline: 0,
+		bottom: space.lg,
+		zIndex: 4,
+		boxSizing: "border-box",
+		width: "max-content",
+		maxWidth: `calc(100% - ${space.xl} - ${space.xl})`,
+		marginInline: "auto",
+		display: "flex",
+		alignItems: "center",
+		flexWrap: "wrap",
+		gap: space.sm,
+		minHeight: 40,
+		paddingInline: space.md,
+		paddingBlock: space.xs,
+		borderRadius: radius.lg,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.overlay,
+		boxShadow: shadow.lg,
+		fontSize: font.sm,
+		color: color.muted,
+		opacity: { default: 1, "@starting-style": 0 },
+		translate: { default: "0 0", "@starting-style": { default: "0 8px", "@media (prefers-reduced-motion: reduce)": "0 0" } },
+		transitionProperty: "opacity, translate",
+		transitionDuration: motion.enter,
+		transitionTimingFunction: motion.easeOut,
+	},
 	root: {
 		display: "flex",
 		flexDirection: "column",
 		height: "100%",
 		minHeight: 0,
+		position: "relative",
 		containerType: "inline-size",
 		color: color.fg,
 		fontSize: font.base,
@@ -1397,7 +1430,7 @@ export const Board = Html.component({
 
 		const actionBar =
 			selectable && selected.size > 0
-				? h.div.attrs({ role: "toolbar", "aria-label": `${props.label}: selected cards`, ...sx(styles.bar) }).children(
+				? h.div.attrs({ role: "toolbar", "aria-label": `${props.label}: selected cards`, ...sx(styles.floatingBar) }).children(
 						h.span.attrs(sx(styles.barCount)).children(`${selected.size} selected`),
 						...(props.actions ?? []).map((a) =>
 							h.button

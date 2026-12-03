@@ -13,6 +13,7 @@ import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { emojiMatches, emojiQuery, insertEmoji } from "./Emoji.ts"
 import { insertMention, mentionMatches, mentionQuery, mentionSegments, mentionsIn } from "./Mention.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
+import { type Received, ReceiveFiles } from "../upload/Receive.ts"
 
 // K-COMPOSER: where a person writes to an agent or a channel. Enter sends, Shift+Enter starts a new
 // line. Typing "@" offers the people and agents in `mentionables`; the picked name shows as a chip in
@@ -442,26 +443,16 @@ const previewOf = (file: File) =>
 const incoming = (files: ReadonlyArray<File>) => files.map((file) => ({ file, preview: previewOf(file) }))
 
 /**
- * Files pasted into the composer (a screenshot, a copied file) attach like picked ones; pasted text
- * goes into the field as usual.
+ * Files dragged onto the composer (or, with `dropAnywhere`, anywhere on the page) and files pasted
+ * into it (a screenshot, a copied file) attach like picked ones; pasted text goes into the field as
+ * usual. The upload components' listener does the work, so a drop or a paste behaves the same here.
  */
-const AcceptPastedFiles = Mount.makeStream("Composer.AcceptPastedFiles", { args: {} }, (node: HTMLElement) =>
-	Stream.callback<typeof ComposerMessage.Type>((queue) =>
-		Effect.acquireRelease(
-			Effect.sync(() => {
-				const paste = (event: ClipboardEvent) => {
-					const files = [...(event.clipboardData?.files ?? [])]
-					if (files.length === 0) return
-					event.preventDefault()
-					Queue.offerUnsafe(queue, ComposerMessage.PastedFiles({ files: incoming(files) }))
-				}
-				node.addEventListener("paste", paste)
-				return paste
-			}),
-			(paste) => Effect.sync(() => node.removeEventListener("paste", paste)),
-		),
-	),
-)
+const receivedMessage = (received: Received) =>
+	received._tag === "Over"
+		? received.where === "none" ? ComposerMessage.DraggedFilesOut() : ComposerMessage.DraggedFilesIn()
+		: received.via === "paste"
+			? ComposerMessage.PastedFiles({ files: incoming(received.files) })
+			: ComposerMessage.DroppedFiles({ files: incoming(received.files) })
 
 /** An image thumbnail's object URL lives as long as its <img>. */
 const ReleasePreview = Mount.makeStream("Composer.ReleasePreview", { args: { url: Schema.String } }, (_node: HTMLImageElement, args) =>
@@ -670,6 +661,8 @@ export const Composer = Html.component({
 		modes: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String }))),
 		/** let the person attach files */
 		attachments: Schema.optional(Schema.Boolean),
+		/** with `attachments`: files dropped or pasted anywhere on the page attach here, as in a chat that is the whole page */
+		dropAnywhere: Schema.optional(Schema.Boolean),
 		/** who "@" offers: the channel's members and agents */
 		mentionables: Schema.optional(Schema.Array(Actor)),
 		/** what "/" offers at the start of a message; `Sent.command` names the one used */
@@ -695,6 +688,8 @@ export const Composer = Html.component({
 	model: ComposerModel,
 	message: ComposerMessage,
 	events: ComposerEvents,
+	/** `tools`: controls beside the attach button, such as a model picker, a mic or a context meter */
+	slots: ["tools"],
 	restore: (model, props) => ({
 		...model,
 		// object URLs don't outlive the page
@@ -871,12 +866,7 @@ export const Composer = Html.component({
 			.on("submit", ComposerMessage.SubmittedDraft())
 		// files come in three ways: the picker, a paste, and a drop on the composer
 		const receiving = accepts
-			? form
-				.dropTarget({ accepts: ["Files"], dropEffect: "copy" })
-				.on("dragenter", ComposerMessage.DraggedFilesIn())
-				.on("dragleave", ComposerMessage.DraggedFilesOut())
-				.on("drop", ({ files }) => ComposerMessage.DroppedFiles({ files: incoming(files) }))
-				.onMount(AcceptPastedFiles({}))
+			? form.onMount(ReceiveFiles({ page: h.props.dropAnywhere === true, disabled: sending }).pipe(Mount.map(receivedMessage)))
 			: form
 		return receiving
 			.children(
@@ -1022,6 +1012,7 @@ export const Composer = Html.component({
 									files: incoming(files),
 								})),
 						),
+					h.slots.tools,
 					h.props.broadcast !== undefined && !blocked &&
 						h.label.key("broadcast").attrs(sx(styles.broadcast)).children(
 							h.input.attrs({ type: "checkbox", ...sx(styles.broadcastBox) })

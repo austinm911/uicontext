@@ -59,8 +59,14 @@ it("the URL follows the name, is checked while typing, and the server's refusal 
 	expect(slug.getAttribute("aria-invalid")).toBeNull()
 	await userEvent.click(m.root.querySelector<HTMLElement>("[role=radio]")!)
 	const submit = m.root.querySelector<HTMLButtonElement>("button[type=submit]")!
+	// "Creating…" lasts as long as the fake server's answer; note every label it shows, so a busy
+	// machine that looks late still sees it
+	const labels = new Set<string>()
+	const watch = new MutationObserver(() => labels.add(submit.textContent ?? ""))
+	watch.observe(submit, { childList: true, subtree: true, characterData: true })
 	await userEvent.click(submit)
-	await until(() => submit.textContent === "Creating…", "the submit is on its way")
+	await until(() => labels.has("Creating…"), "the submit is on its way")
+	watch.disconnect()
 	await until(() => text(m.root, "#create-slug-error") === "Someone took this URL a moment ago. Try another.", "the server refuses the URL")
 	await until(() => active()?.id === "create-slug", "focus goes to the refused field")
 })

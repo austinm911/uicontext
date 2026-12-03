@@ -1,0 +1,198 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { Button } from "../Button.ts"
+import { CONTEXT_WARNING, contextShare, ContextUsage, formatTokens, usedTokens } from "../domain/Chat.ts"
+import { Popover } from "../Popover.ts"
+import { sx } from "../Sx.ts"
+import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+
+// Context Meter: how much of the model's context window a conversation has used. A small ring in the
+// composer fills as the chat grows; pressing it opens where the tokens go (instructions, files, the
+// conversation) out of the limit. Near the limit the ring turns amber and the panel offers to start
+// a new chat that carries a summary over (`RequestedSummary`), before the model starts dropping the
+// oldest messages. The app counts the tokens and passes `usage`.
+//
+//   ContextMeter(h, { props: { usage: { limit: 200_000, system: 2_100, files: 18_400, conversation: 54_000 } },
+//     onEmit: { RequestedSummary: () => Msg.ClickedSummarize() } })
+
+export const ContextMeterEvents = UiSchema.TaggedEnum({
+	/** start a new chat that begins with a summary of this one */
+	RequestedSummary: {},
+})
+
+const ContextMeterMessage = UiSchema.TaggedEnum({
+	ToggledPanel: { open: Schema.Boolean },
+	ClickedSummary: {},
+})
+
+const styles = stylex.create({
+	trigger: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.xs,
+		height: { default: 32, "@media (pointer: coarse)": 40 },
+		minWidth: { default: 32, "@media (pointer: coarse)": 40 },
+		justifyContent: "center",
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: color.muted,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		fontWeight: 500,
+		fontVariantNumeric: "tabular-nums",
+		cursor: "pointer",
+		transform: { default: "none", ":active": `scale(${motion.press})` },
+		transitionProperty: "background-color, transform, color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	warn: { color: color.caution },
+	full: { color: color.danger },
+	ring: { flexShrink: 0, transform: "rotate(-90deg)" },
+	track: { stroke: color.line },
+	arc: { stroke: "currentColor", transitionProperty: "stroke-dasharray", transitionDuration: motion.slow, transitionTimingFunction: motion.easeOut },
+	panel: { width: "min(18rem, calc(100vw - 16px))", display: "flex", flexDirection: "column", gap: space.lg, padding: space.lg },
+	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
+	title: { margin: 0, fontSize: font.sm, fontWeight: 600 },
+	total: { color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	bar: { display: "block", width: "100%", height: 8, borderRadius: radius.full, overflow: "hidden" },
+	system: { fill: color.muted },
+	files: { fill: color.info },
+	conversation: { fill: color.agent },
+	free: { fill: color.selected },
+	rows: { display: "grid", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
+	row: { display: "grid", gridTemplateColumns: "10px minmax(0, 1fr) auto", alignItems: "center", gap: space.sm, fontSize: font.sm },
+	swatch: { width: 8, height: 8, borderRadius: 2 },
+	systemSwatch: { backgroundColor: color.muted },
+	filesSwatch: { backgroundColor: color.info },
+	conversationSwatch: { backgroundColor: color.agent },
+	freeSwatch: { backgroundColor: color.selected, boxShadow: `inset 0 0 0 1px ${color.lineStrong}` },
+	rowLabel: { color: color.muted },
+	rowValue: { fontVariantNumeric: "tabular-nums", color: color.fg },
+	note: { margin: 0, color: color.muted, fontSize: font.xs, lineHeight: 1.5 },
+	warning: { display: "grid", gap: space.md, paddingTop: space.md, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	warningText: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.fg },
+})
+
+const RING = 14
+const RADIUS = 5.5
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS
+
+/** "38%": whole percents, but never 0% for a chat that has started, nor 100% before it's full. */
+export const percentText = (share: number) => {
+	const percent = share * 100
+	if (percent > 0 && percent < 1) return "1%"
+	if (percent < 100 && percent > 99) return "99%"
+	return `${Math.round(percent)}%`
+}
+
+export const ContextMeter = Html.component({
+	name: "ContextMeter",
+	props: Schema.Struct({
+		usage: ContextUsage,
+		/** show the percentage beside the ring; on by default, off where space is tight */
+		showPercent: Schema.optional(Schema.Boolean),
+	}),
+	model: Schema.Struct({ open: Schema.Boolean }),
+	message: ContextMeterMessage,
+	events: ContextMeterEvents,
+	restore: () => ({ open: false }),
+}).make({
+	init: () => ({ open: false }),
+	update: {
+		ToggledPanel: ($, { open }) => $.evolve({ open }),
+		ClickedSummary: ($) => $.evolve({ open: false }).emit(ContextMeterEvents.RequestedSummary()),
+	},
+	view: (h, model) => {
+		const usage = h.props.usage
+		const used = usedTokens(usage)
+		const share = contextShare(usage)
+		const warn = share >= CONTEXT_WARNING
+		const full = used >= usage.limit
+		const id = h.id("context")
+		const free = Math.max(0, usage.limit - used)
+		const parts = [
+			{ key: "system", label: "Instructions and memory", tokens: usage.system, fill: styles.system, swatch: styles.systemSwatch },
+			{ key: "files", label: "Files", tokens: usage.files, fill: styles.files, swatch: styles.filesSwatch },
+			{ key: "conversation", label: "Conversation", tokens: usage.conversation, fill: styles.conversation, swatch: styles.conversationSwatch },
+		] as const
+		// the bar draws in thousandths of the limit, so a tiny part still shows as a sliver
+		let x = 0
+		const segments = parts.map((part) => {
+			const width = usage.limit <= 0 ? 0 : Math.min(1000 - x, part.tokens === 0 ? 0 : Math.max(4, (part.tokens / usage.limit) * 1000))
+			const segment = { ...part, x, width }
+			x += width
+			return segment
+		})
+		const percent = percentText(share)
+		return h.div.children(
+			h.button
+				.attrs({
+					type: "button",
+					popovertarget: id,
+					"aria-label": `Context: ${percent} used, ${formatTokens(used)} of ${formatTokens(usage.limit)} tokens`,
+					"aria-expanded": model.open ? "true" : "false",
+					...sx(styles.trigger, warn && styles.warn, full && styles.full),
+				})
+				.children(
+					h.svg.attrs({ width: String(RING), height: String(RING), viewBox: `0 0 ${RING} ${RING}`, fill: "none", "aria-hidden": "true", ...sx(styles.ring) }).children(
+						h.circle.attrs({ cx: "7", cy: "7", r: String(RADIUS), "stroke-width": "2", ...sx(styles.track) }),
+						h.circle.attrs({
+							cx: "7",
+							cy: "7",
+							r: String(RADIUS),
+							"stroke-width": "2",
+							"stroke-linecap": share > 0 ? "round" : "butt",
+							"stroke-dasharray": `${(share * CIRCUMFERENCE).toFixed(2)} ${CIRCUMFERENCE.toFixed(2)}`,
+							...sx(styles.arc),
+						}),
+					),
+					h.props.showPercent !== false && h.span.attrs({ "aria-hidden": "true" }).children(percent),
+				),
+			Popover(h, {
+				id,
+				open: model.open,
+				onToggle: (open) => ContextMeterMessage.ToggledPanel({ open }),
+				placement: "top-start",
+				label: "Context window",
+				children: [
+					h.div.attrs(sx(styles.panel)).children(
+						h.div.attrs(sx(styles.head)).children(
+							h.p.attrs(sx(styles.title)).children("Context window"),
+							h.span.attrs(sx(styles.total)).children(`${formatTokens(used)} of ${formatTokens(usage.limit)} · ${percent}`),
+						),
+						h.svg.attrs({ viewBox: "0 0 1000 8", preserveAspectRatio: "none", role: "img", "aria-label": `${percent} of the context window used`, ...sx(styles.bar) }).children(
+							h.rect.attrs({ x: "0", y: "0", width: "1000", height: "8", ...sx(styles.free) }),
+							...segments.map((s) => h.rect.key(s.key).attrs({ x: String(s.x), y: "0", width: String(s.width), height: "8", ...sx(s.fill) })),
+						),
+						h.ul.attrs(sx(styles.rows)).children(
+							...parts.map((part) => h.li.key(part.key).attrs(sx(styles.row)).children(
+								h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatch, part.swatch) }),
+								h.span.attrs(sx(styles.rowLabel)).children(part.label),
+								h.span.attrs(sx(styles.rowValue)).children(formatTokens(part.tokens)),
+							)),
+							h.li.key("free").attrs(sx(styles.row)).children(
+								h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatch, styles.freeSwatch) }),
+								h.span.attrs(sx(styles.rowLabel)).children("Free"),
+								h.span.attrs(sx(styles.rowValue)).children(formatTokens(free)),
+							),
+						),
+						warn
+							? h.div.attrs(sx(styles.warning)).children(
+								h.p.attrs(sx(styles.warningText)).children(full
+									? "This chat is full. The model now skips the oldest messages."
+									: "This chat is near its limit. Soon the model will skip the oldest messages."),
+								Button(h, { size: "sm", tone: "primary" }).on("click", ContextMeterMessage.ClickedSummary()).children("Start a new chat with a summary"),
+							)
+							: h.p.attrs(sx(styles.note)).children("Long chats fill the window. Start a new chat when you change topic."),
+					),
+				],
+			}),
+		)
+	},
+})

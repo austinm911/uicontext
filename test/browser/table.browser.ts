@@ -180,6 +180,40 @@ describe("K-TABLE in the browser", () => {
 		expect(output.textContent).toBe("p1:stage:run p1:stage:run")
 	})
 
+	it("fades its end while columns lie past it, and not once scrolled there", async () => {
+		const mounted = mount(Table, {
+			label: "Deals",
+			title: { label: "Deal" },
+			records: [{ id: "d1", title: "Northwind Freight", values: { a: "1", b: "2", c: "3", d: "4" } }],
+			fields: ["a", "b", "c", "d"].map((key) => ({ key, label: key.toUpperCase(), kind: "text" as const })),
+		}, { width: 320 })
+		dispose = mounted.dispose
+		const grid = await find<HTMLElement>(mounted.root, "[role=grid]")
+		const viewport = [...mounted.root.querySelectorAll<HTMLElement>("div")].find((d) => d.contains(grid) && getComputedStyle(d).overflowX === "auto")!
+		await until(() => viewport.scrollWidth > viewport.clientWidth, "the columns run past the frame")
+		await until(() => getComputedStyle(viewport).maskPosition.startsWith("-32px"), "the end fades")
+		viewport.scrollLeft = viewport.scrollWidth
+		await until(() => getComputedStyle(viewport).maskPosition.startsWith("0px"), "scrolled to the end, nothing fades")
+	})
+
+	it("choosing a row shows its actions without moving the rows", async () => {
+		const mounted = mount(Table, {
+			label: "Deals",
+			title: { label: "Deal" },
+			records: [
+				{ id: "d1", title: "Northwind Freight", values: {} },
+				{ id: "d2", title: "Halcyon Health", values: {} },
+			],
+			fields: [],
+		}, { width: 600 })
+		dispose = mounted.dispose
+		const second = await find<HTMLInputElement>(mounted.root, "input[aria-label='Select Halcyon Health']")
+		const before = second.getBoundingClientRect().top
+		second.click()
+		await until(() => mounted.root.querySelector("[role=toolbar]") !== null, "the selection's actions show")
+		expect(second.getBoundingClientRect().top).toBe(before)
+	})
+
 	it("in a narrow frame the footer's notes wrap whole, never a word per line", async () => {
 		const mounted = mount(Table, {
 			label: "Deals",
@@ -193,5 +227,47 @@ describe("K-TABLE in the browser", () => {
 		const span = [...mounted.root.querySelectorAll<HTMLElement>("span")].find((s) => s.textContent?.includes("only filters"))!
 		// one line tall: the note keeps its words together
 		expect(span.getBoundingClientRect().height).toBeLessThan(24)
+	})
+
+	it("puts focus on a just-added record's first cell", async () => {
+		const AddMessage = UiSchema.TaggedEnum({ Added: {} })
+		const Adder = Html.component({
+			name: "TableAdder",
+			model: Schema.Struct({ count: Schema.Number }),
+			message: AddMessage,
+		}).make({
+			init: () => ({ count: 1 }),
+			update: { Added: ($) => $.evolve({ count: (n) => n + 1 }) },
+			view: (h, model) =>
+				h.div.children(
+					h.button.attrs({ type: "button", id: "add" }).on("click", AddMessage.Added()).children("Add"),
+					Table(h, {
+						props: {
+							label: "Candidates",
+							title: { label: "Candidate", editable: true },
+							records: Array.from({ length: model.count }, (_, i) => ({ id: `c${i + 1}`, title: `Candidate ${i + 1}`, values: {} })),
+							fields: [],
+							focusRecord: `c${model.count}`,
+						},
+						onEmit: {
+							RequestedEdit: () => undefined,
+							RequestedOpen: () => undefined,
+							RequestedAction: () => undefined,
+							RequestedCreate: () => undefined,
+							RequestedView: () => undefined,
+							RequestedReorder: () => undefined,
+							RequestedCellAction: () => undefined,
+							RequestedAddColumn: () => undefined,
+							RequestedColumnAction: () => undefined,
+							Selected: () => undefined,
+						},
+					}),
+				),
+		})
+		const mounted = mount(Adder, {}, { width: 600 })
+		dispose = mounted.dispose
+		const add = await find<HTMLButtonElement>(mounted.root, "#add")
+		await userEvent.click(add)
+		await until(() => document.activeElement?.textContent?.includes("Candidate 2") === true, "the new row's first cell has focus")
 	})
 })
