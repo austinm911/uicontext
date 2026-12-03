@@ -1,0 +1,299 @@
+import { Command, Component, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import * as Agent from "../../../../agent/Agent.ts"
+import { Button } from "../../../../Button.ts"
+import { DatePicker } from "../../../../DatePicker.ts"
+import { FormField, Input, Select, Textarea } from "../../../../FormControls.ts"
+import { SettingsBody, SettingsSaveBar, SettingsSection } from "../../../../kit/Settings.ts"
+import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { RadioGroup } from "../../../../RadioGroup.ts"
+import { sx } from "../../../../Sx.ts"
+import { Switch } from "../../../../Switch.ts"
+import { Checkbox } from "../../../../Checkbox.ts"
+import { showToast, ToastProvider } from "../../../../Toast.ts"
+import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { frame, PageBar } from "../../../shared/Frame.ts"
+import { localDay } from "../../components/format.ts"
+import { count, Filter, FilterAction, filterActions, inBox, MailTag, matches, parseSearch, Settings, type Signature } from "../../domain/Mail.ts"
+import { GetSettings } from "../../queries/GetSettings.ts"
+import { ListLabels } from "../../queries/ListLabels.ts"
+import { ListThreads } from "../../queries/ListThreads.ts"
+import { href, MailRoute } from "../../routes.ts"
+import { Mail, MailLive } from "../../services/Mail.ts"
+
+// `/settings/:tab`: signatures, filters and the vacation reply. Each tab is a form saved together:
+// edits wait in the page until Save, the bar counts them, and leaving with unsaved edits asks first.
+// A filter shows how many conversations it matches as it's written, so it can be trusted before
+// it's saved.
+
+export const SettingsTab = Schema.Literals(["signatures", "filters", "vacation"])
+export type SettingsTab = typeof SettingsTab.Type
+const tabs: ReadonlyArray<{ readonly id: SettingsTab; readonly label: string }> = [
+	{ id: "signatures", label: "Signatures" },
+	{ id: "filters", label: "Filters" },
+	{ id: "vacation", label: "Vacation reply" },
+]
+
+export const SettingsPageMessage = UiSchema.TaggedEnum({
+	EditedSignature: { id: Schema.String, field: Schema.Literals(["name", "body"]), value: Schema.String },
+	ClickedAddSignature: {},
+	ClickedRemoveSignature: { id: Schema.String },
+	PickedDefaultSignature: { id: Schema.String },
+	EditedFilter: { id: Schema.String, field: Schema.Literals(["query", "action", "label"]), value: Schema.String },
+	ClickedAddFilter: {},
+	ClickedRemoveFilter: { id: Schema.String },
+	ToggledVacation: { on: Schema.Boolean },
+	PickedVacationStart: { value: Schema.NullOr(Schema.String) },
+	PickedVacationEnd: { value: Schema.NullOr(Schema.String) },
+	EditedVacation: { field: Schema.Literals(["subject", "body"]), value: Schema.String },
+	ToggledContactsOnly: { on: Schema.Boolean },
+	ClickedSave: {},
+	ClickedDiscard: {},
+	SucceededSave: {},
+	FailedSave: { reason: Schema.String },
+})
+type SettingsPageMessage = typeof SettingsPageMessage.Type
+
+export class SaveSettings extends Command.Service<SaveSettings>()("email/SaveSettings", {
+	args: { settings: Settings },
+	success: SettingsPageMessage,
+	invalidates: () => [MailTag],
+}) {
+	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ settings }) =>
+		mail.saveSettings(settings).pipe(Effect.match({ onSuccess: () => SettingsPageMessage.SucceededSave(), onFailure: (e) => SettingsPageMessage.FailedSave({ reason: e.reason }) }))))
+}
+
+const styles = stylex.create({
+	tabs: { display: "flex", gap: space.xs, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, paddingTop: space.md,
+		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, overflowX: "auto" },
+	tab: { display: "inline-flex", alignItems: "center", height: 36, paddingInline: space.md, color: { default: color.muted, ":hover": color.fg }, fontSize: font.sm, fontWeight: 500,
+		textDecoration: "none", whiteSpace: "nowrap", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent", marginBottom: -1,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
+	tabOn: { color: color.fg, borderBottomColor: color.fg },
+	list: { display: "grid", gap: space.lg },
+	item: { display: "grid", gap: space.md, padding: space.lg, borderRadius: radius.md, backgroundColor: color.raised, boxShadow: `inset 0 0 0 1px ${color.line}` },
+	itemHead: { display: "flex", alignItems: "end", gap: space.md, flexWrap: "wrap" },
+	grow: { flexGrow: 1, minWidth: "12rem" },
+	pair: { display: "grid", gridTemplateColumns: { default: "1fr 1fr", "@container (max-width: 560px)": "1fr" }, gap: space.lg },
+	match: { margin: 0, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	matchBad: { color: color.danger },
+	actions: { display: "flex", gap: space.sm, flexWrap: "wrap" },
+	fields: { display: "grid", gap: space.lg },
+	body: { minHeight: "7rem", fontFamily: "inherit" },
+	pad: { padding: space.xl },
+})
+
+const SettingsPageModel = Schema.Struct({
+	/** the edits, over what's saved; null when there are none */
+	edit: Schema.NullOr(Settings),
+	saving: Schema.Boolean,
+	saved: Schema.Boolean,
+	error: Schema.NullOr(Schema.String),
+	seq: Schema.Number,
+})
+type SettingsPageModel = typeof SettingsPageModel.Type
+const SettingsPageProps = Schema.Struct({ tab: SettingsTab, now: Schema.String })
+
+const SettingsAgent = Agent.contract({
+	component: "SettingsPage",
+	message: SettingsPageMessage,
+	id: () => "email-settings",
+	label: () => "Mail settings",
+	snapshot: {
+		schema: Schema.Struct({ tab: Schema.String, unsaved: Schema.Boolean }),
+		from: (model: SettingsPageModel, props: typeof SettingsPageProps.Type) => ({ tab: props.tab, unsaved: model.edit !== null }),
+	},
+	actions: {
+		ToggledVacation: { description: "Turn the vacation reply on or off; save to keep it" },
+		EditedVacation: { description: "Write the vacation reply's subject or body" },
+		ClickedSave: { description: "Save the settings" },
+	},
+})
+
+const SettingsPageDef = Html.component({
+	name: "SettingsPage",
+	props: SettingsPageProps,
+	model: SettingsPageModel,
+	message: SettingsPageMessage,
+	queries: {
+		settings: { query: GetSettings, args: () => ({}) },
+		labels: { query: ListLabels, args: () => ({}) },
+		threads: { query: ListThreads, args: () => ({}) },
+	},
+	reads: { toast: { owner: ToastProvider, optional: true } },
+	restore: (model) => ({ ...model, saving: false }),
+})
+
+/** Edits the settings: the saved ones, or the edits already made. */
+const editing = (f: (s: Settings) => Settings) => SettingsPageDef.update(($) => {
+	const base = $.model.edit ?? AsyncResult.getOrElse($.queries.settings, () => null)
+	return base === null ? $.model : $.evolve({ edit: f(base), saved: false, error: null })
+})
+
+const changesOf = (saved: Settings, edit: Settings) => {
+	let n = 0
+	const sigs = new Map(saved.signatures.map((s) => [s.id, s]))
+	for (const s of edit.signatures) if (JSON.stringify(sigs.get(s.id)) !== JSON.stringify(s)) n++
+	n += saved.signatures.filter((s) => !edit.signatures.some((e) => e.id === s.id)).length
+	if (saved.defaultSignature !== edit.defaultSignature) n++
+	const filters = new Map(saved.filters.map((f) => [f.id, f]))
+	for (const f of edit.filters) if (JSON.stringify(filters.get(f.id)) !== JSON.stringify(f)) n++
+	n += saved.filters.filter((f) => !edit.filters.some((e) => e.id === f.id)).length
+	for (const key of Object.keys(edit.vacation) as Array<keyof Settings["vacation"]>) if (saved.vacation[key] !== edit.vacation[key]) n++
+	return n
+}
+
+export const SettingsPageNoDeps = SettingsPageDef.make({
+	init: () => ({ edit: null, saving: false, saved: false, error: null, seq: 0 }),
+	subscriptions: ($) => [SettingsAgent($)],
+	update: {
+		EditedSignature: ($, { id, field, value }) => $.combine(editing((s) => ({ ...s, signatures: s.signatures.map((x) => (x.id === id ? { ...x, [field]: value } : x)) }))),
+		ClickedAddSignature: ($) => $.combine(editing((s) => ({ ...s, signatures: [...s.signatures, { id: `sig-${Date.parse($.props.now).toString(36)}-${$.model.seq}`, name: "", body: "" }] })))
+			.evolve({ seq: (n) => n + 1 }),
+		ClickedRemoveSignature: ($, { id }) => $.combine(editing((s) => ({ ...s, signatures: s.signatures.filter((x) => x.id !== id), defaultSignature: s.defaultSignature === id ? null : s.defaultSignature }))),
+		PickedDefaultSignature: ($, { id }) => $.combine(editing((s) => ({ ...s, defaultSignature: id === "none" ? null : id }))),
+		EditedFilter: ($, { id, field, value }) => $.combine(editing((s) => ({
+			...s,
+			filters: s.filters.map((f) => (f.id !== id ? f
+				: field === "action" ? { ...f, action: Schema.is(FilterAction)(value) ? value : f.action, label: value === "label" ? f.label : null }
+				: field === "label" ? { ...f, label: value === "" ? null : value }
+				: { ...f, query: value })),
+		}))),
+		ClickedAddFilter: ($) => $.combine(editing((s) => ({ ...s, filters: [...s.filters, { id: `fl-${Date.parse($.props.now).toString(36)}-${$.model.seq}`, query: "", action: "skipInbox", label: null }] })))
+			.evolve({ seq: (n) => n + 1 }),
+		ClickedRemoveFilter: ($, { id }) => $.combine(editing((s) => ({ ...s, filters: s.filters.filter((f) => f.id !== id) }))),
+		ToggledVacation: ($, { on }) => $.combine(editing((s) => ({ ...s, vacation: { ...s.vacation, on } }))),
+		PickedVacationStart: ($, { value }) => $.combine(editing((s) => ({ ...s, vacation: { ...s.vacation, start: value ?? s.vacation.start } }))),
+		PickedVacationEnd: ($, { value }) => $.combine(editing((s) => ({ ...s, vacation: { ...s.vacation, end: value } }))),
+		EditedVacation: ($, { field, value }) => $.combine(editing((s) => ({ ...s, vacation: { ...s.vacation, [field]: value } }))),
+		ToggledContactsOnly: ($, { on }) => $.combine(editing((s) => ({ ...s, vacation: { ...s.vacation, contactsOnly: on } }))),
+		ClickedSave: ($) => ($.model.edit === null || $.model.saving ? $.model : $.evolve({ saving: true, error: null }).run(SaveSettings.make({ settings: $.model.edit }).pipe(Command.afterRefetch("3 seconds")))),
+		ClickedDiscard: ($) => $.evolve({ edit: null, error: null, saved: false }),
+		SucceededSave: ($) => $.evolve({ edit: null, saving: false, saved: true, seq: (n) => n + 1 }).send(ToastProvider, showToast({ id: `settings-saved:${$.model.seq}`, title: "Settings saved", variant: "success" })),
+		FailedSave: ($, { reason }) => $.evolve({ saving: false, error: reason }),
+	},
+	view: (h, model) => {
+		const { tab, now } = h.props
+		const crumbs = [{ label: "Mail", href: href(MailRoute.Inbox()) }, { label: "Settings" }]
+		const nav = h.nav.attrs({ "aria-label": "Settings", ...sx(styles.tabs) }).children(tabs.map((t) => h.a.key(t.id).attrs({
+			href: href(MailRoute.SettingsTab({ params: { tab: t.id } })), "aria-current": t.id === tab ? "page" : undefined, ...sx(styles.tab, t.id === tab && styles.tabOn),
+		}).children(t.label)))
+		const body = AsyncResult.match(h.queries.settings, {
+			onInitial: () => h.div.attrs(sx(styles.pad)).children(Skeleton(h, { label: "Loading settings", shape: "text", count: 6 })),
+			onFailure: () => Empty(h, { title: "Couldn’t load settings", hint: "Reload the page to try again." }),
+			onSuccess: ({ value: saved }) => {
+				const s = model.edit ?? saved
+				const changes = model.edit === null ? 0 : changesOf(saved, model.edit)
+				const state = model.saving ? "saving" : model.error !== null ? "failed" : changes > 0 ? "dirty" : model.saved ? "saved" : "clean"
+				const labels = AsyncResult.getOrElse(h.queries.labels, () => [])
+				const threads = AsyncResult.getOrElse(h.queries.threads, () => [])
+				const content = tab === "signatures" ? Signatures(h, s)
+					: tab === "filters" ? Filters(h, s, labels, (q) => {
+						const parsed = parseSearch(q)
+						const names = new Map(labels.map((l) => [l.id, l.name]))
+						return threads.filter((t) => inBox(t, "all", now) && matches(t, parsed, { now, labels: names, localDay })).length
+					})
+					: Vacation(h, s, localDay(now))
+				return SettingsBody(h, {
+					title: tabs.find((t) => t.id === tab)!.label,
+					children: [...content, SettingsSaveBar(h, { state, changes, ...(model.error === null ? {} : { error: model.error }), onSave: SettingsPageMessage.ClickedSave(), onDiscard: SettingsPageMessage.ClickedDiscard() })],
+				})
+			},
+		})
+		// each tab scrolls from its top
+		return h.div.attrs(sx(frame.page)).children(PageBar(h, { trail: crumbs }), nav, h.div.key(tab).attrs(sx(frame.scroll)).children(body))
+	},
+})
+
+const Signatures = (h: Html.H<SettingsPageMessage>, s: Settings) => [
+	SettingsSection(h, {
+		title: "Your signatures",
+		description: "Added under what you write. Pick another in any message.",
+		card: false,
+		children: [h.div.attrs(sx(styles.list)).children(
+			s.signatures.length === 0
+				? Empty(h, { title: "No signatures", hint: "Add one to sign your messages without typing it." })
+				: s.signatures.map((sig: Signature) => h.div.key(sig.id).attrs({ role: "group", "aria-label": sig.name || "New signature", ...sx(styles.item) }).children(
+					h.div.attrs(sx(styles.itemHead)).children(
+						h.div.attrs(sx(styles.grow)).children(FormField(h, { id: `sig-name-${sig.id}`, label: "Name", ...(sig.name.trim() === "" ? { error: "Name it, as Work or Personal." } : {}) }, (attrs) =>
+							Input(h, { invalid: sig.name.trim() === "" }).attrs(attrs).value(sig.name).on("input", ({ value }) => SettingsPageMessage.EditedSignature({ id: sig.id, field: "name", value })))),
+						Button(h, { size: "md", tone: "danger", emphasis: "ghost" }).on("click", SettingsPageMessage.ClickedRemoveSignature({ id: sig.id })).children("Remove"),
+					),
+					FormField(h, { id: `sig-body-${sig.id}`, label: "Signature" }, (attrs) =>
+						Textarea(h, { style: styles.body }).attrs({ ...attrs, rows: "3" }).value(sig.body).on("input", ({ value }) => SettingsPageMessage.EditedSignature({ id: sig.id, field: "body", value }))),
+				)),
+			h.div.attrs(sx(styles.actions)).children(Button(h).on("click", SettingsPageMessage.ClickedAddSignature()).children("Add a signature")),
+		)],
+	}),
+	s.signatures.length > 0 && SettingsSection(h, {
+		title: "For new messages",
+		description: "The signature a new message, reply or forward starts with.",
+		children: [FormField(h, { id: "default-signature", label: "Signature", group: true }, (field) => RadioGroup(h, {
+			id: "default-signature", value: s.defaultSignature ?? "none", field,
+			options: [...s.signatures.map((x) => ({ value: x.id, label: x.name || "Untitled" })), { value: "none", label: "None" }],
+			onPick: (id) => SettingsPageMessage.PickedDefaultSignature({ id }),
+		}))],
+	}),
+]
+
+const Filters = (h: Html.H<SettingsPageMessage>, s: Settings, labels: ReadonlyArray<{ readonly id: string; readonly name: string }>, matching: (q: string) => number) => [
+	SettingsSection(h, {
+		title: "Your filters",
+		description: "Each new message that matches a search gets the filter’s action, before it reaches the inbox. Searches use the same operators as the search field.",
+		card: false,
+		children: [h.div.attrs(sx(styles.list)).children(
+			s.filters.length === 0
+				? Empty(h, { title: "No filters", hint: "Add one to label, star or file mail as it arrives." })
+				: s.filters.map((f: Filter) => {
+					const n = f.query.trim() === "" ? null : matching(f.query)
+					return h.div.key(f.id).attrs({ role: "group", "aria-label": f.query || "New filter", ...sx(styles.item) }).children(
+						FormField(h, { id: `filter-query-${f.id}`, label: "Matches", ...(f.query.trim() === "" ? { error: "Write a search, as from:billing@example.com" } : {}) }, (attrs) =>
+							Input(h, { invalid: f.query.trim() === "" }).attrs({ ...attrs, placeholder: "from:newsletter@example.com has:attachment", spellcheck: "false" }).value(f.query)
+								.on("input", ({ value }) => SettingsPageMessage.EditedFilter({ id: f.id, field: "query", value }))),
+						n !== null && h.p.attrs({ "aria-live": "polite", ...sx(styles.match, n === 0 && styles.matchBad) }).children(n === 0 ? "Matches nothing in your mail yet." : `Matches ${count(n, "conversation")} in your mail now.`),
+						h.div.attrs(sx(styles.pair)).children(
+							FormField(h, { id: `filter-action-${f.id}`, label: "Then" }, (attrs) =>
+								Select(h).attrs(attrs).value(f.action).on("change", ({ value }) => SettingsPageMessage.EditedFilter({ id: f.id, field: "action", value }))
+									.children(filterActions.map((a) => h.option.key(a.value).attrs({ value: a.value }).children(a.label)))),
+							f.action === "label" && FormField(h, { id: `filter-label-${f.id}`, label: "Label", ...(f.label === null ? { error: "Pick a label." } : {}) }, (attrs) =>
+								Select(h, { invalid: f.label === null }).attrs(attrs).value(f.label ?? "").on("change", ({ value }) => SettingsPageMessage.EditedFilter({ id: f.id, field: "label", value }))
+									.children(h.option.attrs({ value: "" }).children("Pick a label"), labels.map((l) => h.option.key(l.id).attrs({ value: l.id }).children(l.name)))),
+						),
+						h.div.attrs(sx(styles.actions)).children(Button(h, { size: "sm", tone: "danger", emphasis: "ghost" }).on("click", SettingsPageMessage.ClickedRemoveFilter({ id: f.id })).children("Remove filter")),
+					)
+				}),
+			h.div.attrs(sx(styles.actions)).children(Button(h).on("click", SettingsPageMessage.ClickedAddFilter()).children("Add a filter")),
+		)],
+	}),
+]
+
+const Vacation = (h: Html.H<SettingsPageMessage>, s: Settings, today: string) => {
+	const v = s.vacation
+	return [
+		SettingsSection(h, {
+			title: "Automatic reply",
+			description: "While it’s on, people who write to you get this reply once every four days.",
+			aside: [Switch(h, { checked: v.on, ariaLabel: "Vacation reply", onToggle: (on) => SettingsPageMessage.ToggledVacation({ on }) })],
+			children: [h.div.attrs(sx(styles.fields)).children(
+				h.div.attrs(sx(styles.pair)).children(
+					DatePicker(h, { key: "start", props: { label: "First day", value: v.start as never, today: today as never, id: "vacation-start", clearable: false }, onEmit: { Picked: ({ value }) => SettingsPageMessage.PickedVacationStart({ value }) } }),
+					DatePicker(h, { key: "end", props: { label: "Last day", value: v.end as never, today: today as never, id: "vacation-end", min: v.start as never, description: "Leave it empty to reply until you turn it off.",
+						...(v.end !== null && v.end < v.start ? { error: "The last day is before the first day." } : {}) }, onEmit: { Picked: ({ value }) => SettingsPageMessage.PickedVacationEnd({ value }) } }),
+				),
+				FormField(h, { id: "vacation-subject", label: "Subject" }, (attrs) =>
+					Input(h).attrs(attrs).value(v.subject).on("input", ({ value }) => SettingsPageMessage.EditedVacation({ field: "subject", value }))),
+				FormField(h, { id: "vacation-body", label: "Message", ...(v.on && v.body.trim() === "" ? { error: "Write the reply people get while you’re away." } : {}) }, (attrs) =>
+					Textarea(h, { style: styles.body, invalid: v.on && v.body.trim() === "" }).attrs({ ...attrs, rows: "5" }).value(v.body).on("input", ({ value }) => SettingsPageMessage.EditedVacation({ field: "body", value }))),
+				Checkbox(h, { checked: v.contactsOnly, label: "Only reply to people in my contacts", onToggle: (on) => SettingsPageMessage.ToggledContactsOnly({ on }) }),
+			)],
+		}),
+	]
+}
+
+/** The page with its query and Command, over the root's `Mail`. */
+export const SettingsPage = SettingsPageNoDeps.pipe(Component.provide(
+	Layer.mergeAll(GetSettings.layer, ListLabels.layer, ListThreads.layer, SaveSettings.layer).pipe(Layer.provide(MailLive)),
+))

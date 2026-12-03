@@ -154,6 +154,10 @@ const icons = {
 	funnel: "M3 4h18l-7 9v6l-4 2v-8L3 4Z",
 	grid4: "M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z",
 	activity: "M3 12h4l3-7 4 14 3-7h4",
+	send: "M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z",
+	archive: "M3 4h18v4H3zm2 4v12h14V8M10 12h4",
+	alert: "M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z",
+	tag: "M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 7.5h.01",
 } as const
 export type TemplateIconName = keyof typeof icons
 

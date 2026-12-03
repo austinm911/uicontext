@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Approval } from "../../../../src/kit/Approval.ts"
-import { type ThreadMessage, ThreadViewWithBodies } from "../../../../src/kit/Thread.ts"
+import { type ConversationMessage, ConversationViewWithBodies } from "../../../../src/kit/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -13,7 +13,7 @@ const styles = stylex.create({
 
 const ada: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }
 const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
-const messages: ReadonlyArray<ThreadMessage> = [
+const messages: ReadonlyArray<ConversationMessage> = [
 	{ id: "m1", actor: ada, at: "2026-12-01T09:41:00Z", body: "Email the conference receipt to finance so they can expense it." },
 	{ id: "m2", actor: scout, onBehalfOf: ada, at: "2026-12-01T09:42:00Z", body: "Found it in your inbox: the 2-day pass, **$749**. Here's the email I'll send." },
 	{ id: "m3", actor: scout, onBehalfOf: ada, at: "2026-12-01T09:42:00Z", body: "" },
@@ -21,8 +21,8 @@ const messages: ReadonlyArray<ThreadMessage> = [
 
 const Message = UiSchema.TaggedEnum({ ChoseSend: { choice: Schema.String } })
 
-export const ThreadWithApproval = Html.component({
-	name: "ThreadWithApproval",
+export const ConversationWithApproval = Html.component({
+	name: "ConversationWithApproval",
 	model: Schema.Struct({ choice: Schema.NullOr(Schema.String) }),
 	message: Message,
 }).make({
@@ -30,7 +30,7 @@ export const ThreadWithApproval = Html.component({
 	update: { ChoseSend: ($, { choice }) => $.evolve({ choice }) },
 	view: (h, { choice }) =>
 		h.div.attrs(sx(styles.frame)).children(
-			ThreadViewWithBodies(h, {
+			ConversationViewWithBodies(h, {
 				props: { label: "Expenses", me: ada.id, messages, timeZone: "UTC" },
 				onEmit: { RequestedAction: () => undefined },
 				// the agent's last message is an approval; the others render their text
