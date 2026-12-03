@@ -65,7 +65,7 @@ export const allow: AllowList = {
 		"Suggestion.*",
 		"Summary.*",
 		"Table.*",
-		"Thread.*",
+		"Conversation.*",
 		"Timeline.*",
 		"ToolRules.*",
 		"UsageLimit.*",

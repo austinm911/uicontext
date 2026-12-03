@@ -1,23 +1,39 @@
 import { Query } from "@effect/ui"
 import { Schema } from "effect"
-import { ChatModel, ChatProject, ContextUsage, ConversationSummary, estimateTokens, Rating } from "../../../domain/Chat.ts"
-import { RunStatus } from "../../../domain/Run.ts"
+import { Effort } from "../../../chat/ComposerControls.ts"
 import { SharedLink } from "../../../chat/ShareConversation.ts"
-import { MessageAttachment } from "../../../kit/Thread.ts"
+import { ChatModel, ChatProject, ContextUsage, ConversationSummary, estimateTokens, KnowledgeFile, Rating } from "../../../domain/Chat.ts"
+import { Citation } from "../../../kit/Cite.ts"
+import { MessageAttachment } from "../../../kit/Conversation.ts"
+import { ToolCall } from "../../../kit/ToolCall.ts"
 
 // The chat app's own words. A conversation is a tree of messages: editing a message or asking for
 // another answer adds a sibling, and `selected` says which sibling shows under each parent. What
-// the reader sees is the path from the first message down through the selected children.
+// the reader sees is the path from the first message down through the selected children. An answer
+// can make an artifact (a page, a chart, a document, code) that opens beside the chat; a later
+// answer that changes it adds a version, so every version stays. A project gathers chats with the
+// files and instructions the assistant reads in each of them.
 
-export const ToolCall = Schema.Struct({
+export { ToolCall }
+
+export const ArtifactKind = Schema.Literals(["document", "page", "chart", "code"])
+export type ArtifactKind = typeof ArtifactKind.Type
+
+/** Something an answer made, with every version, oldest first. */
+export const ChatArtifact = Schema.Struct({
 	id: Schema.String,
+	kind: ArtifactKind,
 	title: Schema.String,
-	status: RunStatus,
-	input: Schema.optional(Schema.String),
-	result: Schema.optional(Schema.String),
-	duration: Schema.optional(Schema.String),
+	/** html, markdown, tsx…: how it previews, and the download's extension */
+	language: Schema.String,
+	versions: Schema.Array(Schema.Struct({
+		source: Schema.String,
+		at: Schema.String,
+		/** the answer that wrote it */
+		message: Schema.String,
+	})),
 })
-export type ToolCall = typeof ToolCall.Type
+export type ChatArtifact = typeof ChatArtifact.Type
 
 export const ChatNode = Schema.Struct({
 	id: Schema.String,
@@ -31,6 +47,10 @@ export const ChatNode = Schema.Struct({
 	model: Schema.optional(Schema.String),
 	reasoning: Schema.optional(Schema.Struct({ text: Schema.String, seconds: Schema.Number })),
 	steps: Schema.optional(Schema.Array(ToolCall)),
+	/** the sources its `[n]` markers name */
+	citations: Schema.optional(Schema.Array(Citation)),
+	/** the artifact it made or changed, and which version (from 1) */
+	artifact: Schema.optional(Schema.Struct({ id: Schema.String, version: Schema.Number })),
 	attachments: Schema.optional(Schema.Array(MessageAttachment)),
 	feedback: Schema.optional(Rating),
 	/** an answer someone stopped, or one that failed */
@@ -45,8 +65,25 @@ export const Conversation = Schema.Struct({
 	/** under each parent (or "root"), the child that shows */
 	selected: Schema.Record(Schema.String, Schema.String),
 	link: Schema.NullOr(SharedLink),
+	/** what its answers made */
+	artifacts: Schema.optional(Schema.Array(ChatArtifact)),
 })
 export type Conversation = typeof Conversation.Type
+
+/** A project: its chats share its files and instructions. */
+export const Project = Schema.Struct({
+	...ChatProject.fields,
+	/** a line about what it's for */
+	description: Schema.String,
+	/** how the assistant should behave and answer in this project; empty for none */
+	instructions: Schema.String,
+	files: Schema.Array(KnowledgeFile),
+})
+export type Project = typeof Project.Type
+
+/** How the next answer is written: research on or off, and how hard a reasoning model thinks. */
+export const AskOptions = Schema.Struct({ research: Schema.Boolean, effort: Effort })
+export type AskOptions = typeof AskOptions.Type
 
 export const ChatList = Schema.Struct({
 	conversations: Schema.Array(ConversationSummary),
@@ -69,11 +106,13 @@ export type ChatSettings = typeof ChatSettings.Type
 
 export const Catalog = Schema.Struct({ models: Schema.Array(ChatModel) })
 
+export class ProjectNotFound extends Schema.TaggedError<ProjectNotFound>()("ProjectNotFound", { id: Schema.String }) {}
 export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFound", { id: Schema.String }) {}
 export class ChatRefused extends Schema.TaggedError<ChatRefused>()("ChatRefused", { reason: Schema.String }) {}
 
 export const ChatsTag = Query.Tag("ai-chat/chats")
 export const SettingsTag = Query.Tag("ai-chat/settings")
+export const ProjectsTag = Query.Tag("ai-chat/projects")
 
 /** A piece of an answer as it arrives. */
 export type ReplyChunk =
@@ -81,6 +120,10 @@ export type ReplyChunk =
 	| { readonly _tag: "Thought"; readonly seconds: number }
 	| { readonly _tag: "Step"; readonly step: ToolCall }
 	| { readonly _tag: "Text"; readonly text: string }
+	| { readonly _tag: "Sources"; readonly citations: ReadonlyArray<Citation> }
+	/** an artifact starts: a new one, or the next version of `id` */
+	| { readonly _tag: "ArtifactStarted"; readonly artifact: { readonly id: string; readonly kind: ArtifactKind; readonly title: string; readonly language: string; readonly version: number } }
+	| { readonly _tag: "ArtifactText"; readonly text: string }
 
 export const ROOT = "root"
 
@@ -129,6 +172,13 @@ export const usageOf = (path: ReadonlyArray<ChatNode>, settings: ChatSettings | 
 	files: path.reduce((sum, n) => sum + (n.attachments ?? []).reduce((s, a) => s + Math.min(60_000, Math.ceil((a.size ?? 4_000) / 6)), 0), 0),
 	conversation: path.reduce((sum, n) => sum + estimateTokens(n.body) + estimateTokens(n.reasoning?.text ?? ""), 0),
 })
+
+/** The newest version of the artifact the chat made last, for a follow-up to change. */
+export const latestArtifact = (conversation: Pick<Conversation, "artifacts"> | undefined) => {
+	const artifact = conversation?.artifacts?.at(-1)
+	const version = artifact?.versions.at(-1)
+	return artifact === undefined || version === undefined ? undefined : { id: artifact.id, kind: artifact.kind, title: artifact.title, language: artifact.language, source: version.source }
+}
 
 /** "Untitled chat" until it's named: the first words of the first message, cut at a word. */
 export const titleFrom = (text: string) => {

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { ConversationViewport } from "../../../../src/kit/ConversationViewport.ts"
-import { Thread, type ThreadMessage } from "../../../../src/kit/Thread.ts"
+import { Conversation, type ConversationMessage } from "../../../../src/kit/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 export const example = {
@@ -31,7 +31,7 @@ const replies = [
 ]
 
 // 200 rounds of five kinds of exchange, two minutes apart
-const messages: ReadonlyArray<ThreadMessage> = Array.from({ length: 200 }, (_, i) => {
+const messages: ReadonlyArray<ConversationMessage> = Array.from({ length: 200 }, (_, i) => {
 	const minute = 8 * 60 + i * 2
 	const at = (offset: number) =>
 		`2026-12-01T${String(Math.floor((minute + offset) / 60) % 24).padStart(2, "0")}:${String((minute + offset) % 60).padStart(2, "0")}:00Z`
@@ -50,7 +50,7 @@ export const LongSession = Html.component({ name: "LongSession", model: Schema.S
 		h.div.attrs(sx(styles.frame)).children(
 			ConversationViewport(h, {
 				props: { label: "Session with Forge", maxHeight: 420 },
-				slots: { content: Thread(h, { messages, me: grace.id, timeZone: "UTC", label: "Session messages" }) },
+				slots: { content: Conversation(h, { messages, me: grace.id, timeZone: "UTC", label: "Session messages" }) },
 			}),
 		),
 })
