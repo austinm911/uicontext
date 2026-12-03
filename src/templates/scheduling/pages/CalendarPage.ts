@@ -162,7 +162,8 @@ const CalendarPageModel = Schema.Struct({
 	outcomes: Schema.Array(Outcome),
 	/** changes that can be undone, newest last */
 	undo: Schema.Array(Schema.String),
-	wide: Schema.Boolean,
+	/** at least 600px wide; null until measured, when CSS picks */
+	wide: Schema.NullOr(Schema.Boolean),
 })
 type CalendarPageModel = typeof CalendarPageModel.Type
 
@@ -203,6 +204,8 @@ const styles = stylex.create({
 	zone: { fontSize: font.xs, color: color.faint, marginInlineStart: "auto", whiteSpace: "nowrap" },
 	divider: { blockSize: 1, backgroundColor: color.line, marginBlock: space.xs },
 	label: { display: { default: "inline", [narrow]: "none" } },
+	wideOnly: { display: { default: "inline", "@container (max-width: 599px)": "none" } },
+	phoneOnly: { display: { default: "none", "@container (max-width: 599px)": "inline" } },
 	scopes: { display: "grid", gap: space.sm, paddingInline: space.xxl, paddingBlockEnd: space.md },
 	scope: { justifyContent: "start", inlineSize: "100%" },
 })
@@ -257,7 +260,7 @@ export const CalendarPageNoDeps = Html.component({
 		opened: 0,
 		outcomes: [],
 		undo: [],
-		wide: true,
+		wide: null,
 	}),
 	subscriptions: ($) => [
 		CalendarPageAgent($),
@@ -401,11 +404,20 @@ export const CalendarPageNoDeps = Html.component({
 		const occurrences = expandEvents(shown, w.from, w.to)
 		const weekStart = firstDayOfWeek("en-US")
 		const gridView: TimeGridView = model.view === "day" ? "day" : "week"
-		const days = daysOf(model.date, gridView, weekStart, !model.wide)
-		const step = model.view === "month" ? 0 : periodDays(gridView, !model.wide)
-		const title = model.view === "month"
+		const step = model.view === "month" ? 0 : periodDays(gridView, model.wide === false)
+		const titleFor = (phone: boolean) => model.view === "month"
 			? new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(epochDay(`${model.date.slice(0, 8)}01`) * 86_400_000)
-			: model.view === "agenda" ? `From ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(epochDay(model.date) * 86_400_000)}` : periodTitle(days, "en-US")
+			: model.view === "agenda" ? `From ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(epochDay(model.date) * 86_400_000)}` : periodTitle(daysOf(model.date, gridView, weekStart, phone), "en-US")
+		// until the page has measured itself, both versions are drawn and the container shows one
+		const both = <A, B>(wide: A, phone: B) => model.wide === null ? [h.span.key("wide").attrs(sx(styles.wideOnly)).children(wide), h.span.key("phone").attrs(sx(styles.phoneOnly)).children(phone)] : model.wide ? wide : phone
+		const views = (phone: boolean) => SegmentedControl(h, {
+			key: phone ? "views-phone" : "views",
+			// a phone shows one day of hours, so Week would say what it isn't showing
+			label: "View", size: "sm",
+			value: phone && model.view === "week" ? "day" : model.view,
+			options: [{ value: "day", label: "Day" }, ...(phone ? [] : [{ value: "week", label: "Week" }]), { value: "month", label: "Month" }, { value: "agenda", label: "Agenda" }],
+			onPick: (view) => CalendarPageMessage.PickedView({ view }),
+		})
 		const shift = (by: number) => model.view === "month" ? addMonths(model.date, by) : model.view === "agenda" ? addDays(model.date, by * 14) : addDays(model.date, by * step)
 		const today = wallTime(millis(now), timeZone).date
 		const selected = model.selected === null ? undefined : occurrences.find((o) => o.id === model.selected)
@@ -468,19 +480,13 @@ export const CalendarPageNoDeps = Html.component({
 
 		return h.div.attrs(sx(frame.page, styles.page)).onMount(TrackWidth({ at: 600 }).pipe(Mount.map((wide) => CalendarPageMessage.ChangedWidth({ wide })))).children(
 			h.header.attrs(sx(styles.bar)).children(
-				h.h1.attrs({ "aria-live": "polite", ...sx(styles.title) }).children(title),
+				h.h1.attrs({ "aria-live": "polite", ...sx(styles.title) }).children(both(titleFor(false), titleFor(true))),
 				h.div.attrs({ role: "group", "aria-label": "Dates", ...sx(styles.nav) }).children(
 					Button(h, { size: "sm" }).attrs({ "aria-keyshortcuts": "t" }).on("click", CalendarPageMessage.ChoseDate({ date: today })).children("Today"),
 					Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ "aria-label": "Previous" }).on("click", CalendarPageMessage.ChoseDate({ date: shift(-1) })).children(previousIcon(h)),
 					Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ "aria-label": "Next" }).on("click", CalendarPageMessage.ChoseDate({ date: shift(1) })).children(nextIcon(h)),
 				),
-				h.div.attrs(sx(styles.views)).children(SegmentedControl(h, {
-					// a phone shows one day of hours, so Week would say what it isn't showing
-					label: "View", size: "sm",
-					value: !model.wide && model.view === "week" ? "day" : model.view,
-					options: [{ value: "day", label: "Day" }, ...(model.wide ? [{ value: "week", label: "Week" }] : []), { value: "month", label: "Month" }, { value: "agenda", label: "Agenda" }],
-					onPick: (view) => CalendarPageMessage.PickedView({ view }),
-				})),
+				h.div.attrs(sx(styles.views)).children(both(views(false), views(true))),
 				PopoverTrigger(h, { target: "calendar-people", style: [...buttonStyleOf()] }).attrs({ "aria-expanded": model.peopleOpen ? "true" : "false" }).children(TemplateIcon(h, "people"), h.span.attrs(sx(styles.label)).children(peopleLabel)),
 				Popover(h, {
 					id: "calendar-people", open: model.peopleOpen, label: "Calendars", placement: "bottom-end",

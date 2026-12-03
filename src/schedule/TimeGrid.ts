@@ -91,7 +91,7 @@ const TimeGridModel = Schema.Struct({
 	/** the occurrence the keyboard is on, or null for the slot */
 	focused: Schema.NullOr(Schema.String),
 	/** the grid is phone-narrow: one day, swipes */
-	narrow: Schema.Boolean,
+	narrow: Schema.NullOr(Schema.Boolean),
 	/** shows every all-day row */
 	allDayOpen: Schema.Boolean,
 	/** a sentence for screen readers about the last change */
@@ -243,12 +243,12 @@ const TimeGridAgent = Agent.contract({
 			readOnly: Schema.NullOr(Schema.String),
 		}),
 		from: (model, props) => {
-			const days = daysOf(props.date, props.view, weekStartOf(props), model.narrow)
+			const days = daysOf(props.date, props.view, weekStartOf(props), model.narrow === true)
 			const lo = dayStart(days[0]!, props.timeZone)
 			const hi = dayStart(addDays(days.at(-1)!, 1), props.timeZone)
 			const shown = shownOccurrences(model, props).filter((o) => o.allDay === true ? o.end >= days[0]! && o.start <= days.at(-1)! : millis(o.start) < hi && millis(o.end) > lo)
 			return {
-				view: model.narrow ? "day" : props.view,
+				view: model.narrow === true ? "day" : props.view,
 				timeZone: props.timeZone,
 				days,
 				events: shown.slice(0, SNAPSHOT_EVENTS).map((o) => ({ id: o.id, title: o.title, start: o.start, end: o.end, allDay: o.allDay === true })),
@@ -541,7 +541,9 @@ const TrackNarrow = Mount.makeStream("TimeGrid.TrackNarrow", {}, (node: HTMLElem
 			Effect.sync(() => {
 				let last: boolean | undefined
 				const check = (width: number) => {
-					const narrow = width > 0 && width < 600
+					// a hidden copy measures nothing
+					if (width === 0) return
+					const narrow = width < 600
 					if (narrow === last) return
 					last = narrow
 					Queue.offerUnsafe(queue, TimeGridMessage.MeasuredWidth({ narrow }))
@@ -757,6 +759,10 @@ const styles = stylex.create({
 		backgroundColor: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		display: "flex", alignItems: "start", paddingInline: space.sm, paddingBlock: 2, fontSize: font.xs, color: color.fg, fontVariantNumeric: "tabular-nums",
 	},
+	// both layouts before the grid has measured: the container picks
+	both: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, minWidth: 0, containerType: "inline-size", containerName: "time-grid-both" },
+	wideOnly: { display: { default: "flex", "@container time-grid-both (max-width: 599px)": "none" } },
+	phoneOnly: { display: { default: "none", "@container time-grid-both (max-width: 599px)": "flex" } },
 	live: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	// the hours' gutter: wider with a second zone's times
 	gutter1: { gridTemplateColumns: { default: "56px minmax(0, 1fr)", [NARROW]: "48px minmax(0, 1fr)" } },
@@ -824,7 +830,7 @@ export const TimeGrid = Html.component({
 		drag: null,
 		cursor: { day: null, minute: 540, span: 2 },
 		focused: null,
-		narrow: false,
+		narrow: null,
 		allDayOpen: false,
 		said: "",
 	}),
@@ -835,7 +841,7 @@ export const TimeGrid = Html.component({
 		const step = stepOf(props)
 		const zone = props.timeZone
 		const weekStart = weekStartOf(props)
-		const days = daysOf(props.date, props.view, weekStart, model.narrow)
+		const days = daysOf(props.date, props.view, weekStart, model.narrow === true)
 		const pending = settle(model.pending, props)
 		const occurrences = shownOccurrences({ ...model, pending }, props)
 		const find = (id: string | null) => (id === null ? undefined : occurrences.find((o) => o.id === id))
@@ -913,7 +919,7 @@ export const TimeGrid = Html.component({
 				if (date === undefined || props.readOnly !== undefined) return $.model
 				return create(instantAt(date, minute, zone), instantAt(date, minute + lengthOf(props), zone))
 			},
-			SwipedDay: ({ by }) => goTo(addDays(props.date, by * periodDays(props.view, model.narrow))),
+			SwipedDay: ({ by }) => goTo(addDays(props.date, by * periodDays(props.view, model.narrow === true))),
 			ClickedEvent: ({ occurrence }) =>
 				props.occurrences.some((o) => o.id === occurrence) ? $.evolve({ focused: occurrence }).emit(TimeGridEvents.RequestedOpen({ occurrence })) : $.model,
 			FocusedEvent: ({ occurrence }) => (model.focused === occurrence ? $.model : $.evolve({ focused: occurrence })),
@@ -931,7 +937,7 @@ export const TimeGrid = Html.component({
 					case "ArrowRight": {
 						const by = key === "ArrowRight" ? 1 : -1
 						const index = days.indexOf(day) + by
-						const next = days[index] ?? addDays(day, by * (props.view === "workweek" && !model.narrow && (weekdayOf(day) === 5 || weekdayOf(day) === 1) ? 3 : 1))
+						const next = days[index] ?? addDays(day, by * (props.view === "workweek" && model.narrow !== true && (weekdayOf(day) === 5 || weekdayOf(day) === 1) ? 3 : 1))
 						return landOn(next, minute, span)
 					}
 					case "Home":
@@ -940,7 +946,7 @@ export const TimeGrid = Html.component({
 						return landOn(day, 1440 - span * step, span)
 					case "PageUp":
 					case "PageDown":
-						return landOn(addDays(day, (key === "PageDown" ? 1 : -1) * periodDays(props.view, model.narrow)), minute, span)
+						return landOn(addDays(day, (key === "PageDown" ? 1 : -1) * periodDays(props.view, model.narrow === true)), minute, span)
 					case "Enter":
 					case " ":
 						return create(instantAt(day, minute, zone), instantAt(day, minute + span * step, zone))
@@ -1007,264 +1013,276 @@ export const TimeGrid = Html.component({
 			},
 		})
 	},
+	// Until the grid has measured itself, it draws both layouts and a container query shows the one
+	// that fits, so a phone never shows a week first (on the server's page and the first paint).
 	view: (h, model) => {
-		const props = h.props
-		const zone = props.timeZone
-		const step = stepOf(props)
-		const weekStart = weekStartOf(props)
-		const days = daysOf(props.date, props.view, weekStart, model.narrow)
-		const nowMs = millis(props.now)
-		const today = todayOf(props)
-		const pending = settle(model.pending, props)
-		const occurrences = shownOccurrences({ ...model, pending }, props)
-		const placed = placedDays(occurrences, days, zone)
-		const bars = allDayBars(occurrences, days, zone)
-		const lanes = bars.reduce((n, b) => Math.max(n, b.lane + 1), 0)
-		const shownLanes = lanes > 3 && !model.allDayOpen ? 2 : lanes
-		const refused = refusals(model, props)
-		const editable = props.readOnly === undefined
-		const timeLabel = timeFormat(props)
-		const hourLabel = new Intl.DateTimeFormat(props.locale, { hour: "numeric", timeZone: zone, ...(props.hour12 === undefined ? {} : { hour12: props.hour12 }) })
-		const secondLabel = props.secondZone === undefined ? undefined : new Intl.DateTimeFormat(props.locale, { hour: "numeric", minute: "2-digit", timeZone: props.secondZone, ...(props.hour12 === undefined ? {} : { hour12: props.hour12 }) })
-		const columnsTemplate = place.cells(`repeat(${days.length}, minmax(0, 1fr))`)
-		const work = props.workingHours ?? [[], [{ start: 540, end: 1020 }], [{ start: 540, end: 1020 }], [{ start: 540, end: 1020 }], [{ start: 540, end: 1020 }], [{ start: 540, end: 1020 }], []]
-		// opens an hour before the day starts: the working hours, or the first event if it comes earlier
-		const firstEvent = placed.flat().filter((p) => !p.continuesBefore).reduce((m, p) => Math.min(m, p.top), 1440)
-		const scrollMinute = props.scrollTo ?? Math.max(0, Math.min(firstEvent, work.flat().reduce((m, r) => Math.min(m, r.start), 1440) % 1440) - 60)
-		const selected = props.selected ?? null
-		const cursorDay = model.cursor.day !== null && days.includes(model.cursor.day) ? model.cursor.day : days.includes(today) ? today : days[0]!
-		const cursorIndex = days.indexOf(cursorDay)
-		const focusedShown = model.focused !== null && occurrences.some((o) => o.id === model.focused)
-		const zoneShort = (z: string) => zoneName(z, nowMs, props.locale, "short")
-		const titleId = h.id("time-grid-title")
-		const gutterColumns = props.secondZone === undefined ? styles.gutter1 : styles.gutter2
+		/** the grid, one day for a phone or the view's days; `primary` holds the keyboard's refs */
+		const drawGrid = (narrow: boolean, primary: boolean) => {
+			const props = h.props
+			const zone = props.timeZone
+			const step = stepOf(props)
+			const weekStart = weekStartOf(props)
+			const days = daysOf(props.date, props.view, weekStart, narrow)
+			const nowMs = millis(props.now)
+			const today = todayOf(props)
+			const pending = settle(model.pending, props)
+			const occurrences = shownOccurrences({ ...model, pending }, props)
+			const placed = placedDays(occurrences, days, zone)
+			const bars = allDayBars(occurrences, days, zone)
+			const lanes = bars.reduce((n, b) => Math.max(n, b.lane + 1), 0)
+			const shownLanes = lanes > 3 && !model.allDayOpen ? 2 : lanes
+			const refused = refusals(model, props)
+			const editable = props.readOnly === undefined
+			const timeLabel = timeFormat(props)
+			const hourLabel = new Intl.DateTimeFormat(props.locale, { hour: "numeric", timeZone: zone, ...(props.hour12 === undefined ? {} : { hour12: props.hour12 }) })
+			const secondLabel = props.secondZone === undefined ? undefined : new Intl.DateTimeFormat(props.locale, { hour: "numeric", minute: "2-digit", timeZone: props.secondZone, ...(props.hour12 === undefined ? {} : { hour12: props.hour12 }) })
+			const columnsTemplate = place.cells(`repeat(${days.length}, minmax(0, 1fr))`)
+			const work = props.workingHours ?? [[], [{ start: 540, end: 1020 }], [{ start: 540, end: 1020 }], [{ start: 540, end: 1020 }], [{ start: 540, end: 1020 }], [{ start: 540, end: 1020 }], []]
+			// opens an hour before the day starts: the working hours, or the first event if it comes earlier
+			const firstEvent = placed.flat().filter((p) => !p.continuesBefore).reduce((m, p) => Math.min(m, p.top), 1440)
+			const scrollMinute = props.scrollTo ?? Math.max(0, Math.min(firstEvent, work.flat().reduce((m, r) => Math.min(m, r.start), 1440) % 1440) - 60)
+			const selected = props.selected ?? null
+			const cursorDay = model.cursor.day !== null && days.includes(model.cursor.day) ? model.cursor.day : days.includes(today) ? today : days[0]!
+			const cursorIndex = days.indexOf(cursorDay)
+			const focusedShown = model.focused !== null && occurrences.some((o) => o.id === model.focused)
+			const zoneShort = (z: string) => zoneName(z, nowMs, props.locale, "short")
+			const titleId = h.id(narrow ? "time-grid-title-phone" : "time-grid-title")
+			const gutterColumns = props.secondZone === undefined ? styles.gutter1 : styles.gutter2
 
-		const toolbar = props.controls !== false && h.div.attrs(sx(styles.toolbar)).children(
-			h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(periodTitle(days, props.locale)),
-			h.div.attrs({ role: "group", "aria-label": "Dates", ...sx(styles.nav) }).children(
-				h.button.attrs({ type: "button", ...sx(styles.navButton, styles.today) }).on("click", TimeGridMessage.ChoseDate({ date: today })).children("Today"),
-				h.button.attrs({ type: "button", "aria-label": model.narrow || props.view === "day" ? "Previous day" : "Previous", ...sx(styles.navButton) })
-					.on("click", TimeGridMessage.ChoseDate({ date: addDays(props.date, -periodDays(props.view, model.narrow)) }))
-					.children(chevron(h, "M10 3.5 5.5 8l4.5 4.5")),
-				h.button.attrs({ type: "button", "aria-label": model.narrow || props.view === "day" ? "Next day" : "Next", ...sx(styles.navButton) })
-					.on("click", TimeGridMessage.ChoseDate({ date: addDays(props.date, periodDays(props.view, model.narrow)) }))
-					.children(chevron(h, "M6 3.5 10.5 8 6 12.5")),
-			),
-			h.div.attrs(sx(styles.views)).children(SegmentedControl(h, {
-				label: "View",
-				size: "sm",
-				value: props.view,
-				options: TimeGridView.literals.map((value) => ({ value, label: viewLabels[value] })),
-				onPick: (value) => TimeGridMessage.PickedView({ view: value as TimeGridView }),
-			})),
-		)
-
-		// on a phone the header is the week, one day picked: a tap jumps, a dot says it has events
-		const week = daysOf(props.date, "week", weekStart)
-		const busyDays = new Set(occurrences.flatMap((o) => (o.allDay === true ? [o.start] : [wallTime(millis(o.start), zone).date])))
-		const weekStrip = h.div.attrs({ role: "group", "aria-label": "Week", ...sx(styles.row, styles.strip, place.cells("repeat(7, minmax(0, 1fr))")) }).children(
-			week.map((day) => {
-				const d = epochDay(day) * DAY_MS
-				const on = day === props.date
-				return h.button.key(day).attrs({
-					type: "button",
-					"aria-label": `${dayName(props, day)}${day === today ? ", today" : ""}`,
-					"aria-pressed": on ? "true" : "false",
-					...sx(styles.stripDay),
-				}).on("click", TimeGridMessage.ChoseDate({ date: day })).children(
-					h.span.attrs(sx(styles.weekdayName)).children(dayFormat(props, { weekday: "narrow" }).format(d)),
-					h.span.attrs(sx(styles.dateNumber, day === today && styles.todayNumber, on && day !== today && styles.pickedNumber)).children(dayFormat(props, { day: "numeric" }).format(d)),
-					h.span.attrs({ "aria-hidden": "true", ...sx(styles.stripDot, busyDays.has(day) && styles.stripDotOn) }),
-				)
-			}),
-		)
-		const dayHeader = model.narrow ? weekStrip : h.div.attrs({ "data-tg-swipe": "", ...sx(styles.row, columnsTemplate) }).children(
-			days.map((day) => {
-				const d = epochDay(day) * DAY_MS
-				return h.button.key(day).attrs({
-					type: "button",
-					"aria-label": `${dayName(props, day)}${day === today ? ", today" : ""}${props.view === "day" ? "" : ". Show the day"}`,
-					"aria-current": day === today ? "date" : undefined,
-					...sx(styles.dayHead, day < today && styles.pastDay),
-				}).on("click", TimeGridMessage.ClickedDayHeader({ date: day })).children(
-					h.span.attrs(sx(styles.weekdayName)).children(dayFormat(props, { weekday: "short" }).format(d)),
-					h.span.attrs(sx(styles.dateNumber, day === today && styles.todayNumber)).children(dayFormat(props, { day: "numeric" }).format(d)),
-				)
-			}),
-		)
-
-		const hiddenByDay = days.map((_, i) => bars.filter((b) => b.lane >= shownLanes && b.from <= i && i <= b.to).length)
-		const allDayRow = h.div.attrs({ "data-tg-swipe": "", ...sx(styles.allDay, styles.allDayBorder, columnsTemplate) }).children(
-			days.map((day, i) => (editable
-				? h.button.key(`cell-${day}`).attrs({ type: "button", tabindex: "-1", "aria-label": `New all-day event on ${dayName(props, day)}`, ...sx(styles.allDayCell, place.area(`${i + 1}`, "1 / -1")) })
-					.on("click", TimeGridMessage.ClickedAllDay({ date: day }))
-				: h.div.key(`cell-${day}`).attrs(sx(styles.allDayCell, styles.allDayCellStatic, place.area(`${i + 1}`, "1 / -1"))))),
-			bars.filter((b) => b.lane < shownLanes).map((b) => {
-				const o = b.occurrence
-				return h.button.key(`bar-${o.id}`).ref(EventButton.at(o.id)).attrs({
-					type: "button",
-					tabindex: "-1",
-					"data-tg-occurrence": o.id,
-					"aria-label": describe(props, o),
-					"aria-expanded": selected === o.id ? "true" : undefined,
-					...sx(styles.bar, tints[o.color ?? "blue"], b.continuesBefore && styles.barCutStart, b.continuesAfter && styles.barCutEnd,
-						selected === o.id && styles.eventSelected, o.response === "declined" && styles.eventDeclined,
-						place.area(`${b.from + 1} / ${b.to + 2}`, `${b.lane + 1}`)),
-				}).on("click", TimeGridMessage.ClickedEvent({ occurrence: o.id }))
-					.on("keydown", ({ key }) => (key === "Enter" || key === " " ? TimeGridMessage.ClickedEvent({ occurrence: o.id }) : undefined), { preventDefault: true })
-					.children(o.title === "" ? "Untitled event" : o.title)
-			}),
-			hiddenByDay.map((n, i) => n > 0 && h.button.key(`more-${days[i]}`).attrs({ type: "button", "aria-expanded": "false", ...sx(styles.more, place.area(`${i + 1}`, `${shownLanes + 1}`)) })
-				.on("click", TimeGridMessage.ToggledAllDay()).children(`${n} more`)),
-		)
-
-		const ghostOccurrence = model.drag === null ? null : { id: "ghost", event: "ghost", title: "", start: model.drag.start, end: model.drag.end }
-		const dragged = model.drag?.occurrence ?? null
-		const draggedOccurrence = dragged === null ? undefined : occurrences.find((o) => o.id === dragged)
-
-		const eventBlock = (p: PlacedSegment, first: boolean) => {
-			const o = p.occurrence
-			const locked = lockedOf(props, o)
-			const movable = locked === undefined
-			const height = p.bottom - p.top
-			const isPending = pending.some((x) => x.occurrence === o.id)
-			const left = `calc(${(p.column * 100) / p.columns}% + 1px)`
-			const width = `calc(${(p.span * 100) / p.columns}% - ${p.column + p.span === p.columns ? 6 : 2}px)`
-			const short = height < 40
-			const tiny = height < 25
-			const lines = Math.max(1, Math.min(4, Math.floor(((height * (48 / 60)) - 18) / 14)))
-			const time = rangeText(props, o.start, o.end)
-			// an event over midnight has a piece on each day; the keyboard and screen readers get the first
-			const button = first ? h.button.key(o.id).ref(EventButton.at(o.id)) : h.button.key(o.id)
-			return button.attrs({
-				type: "button",
-				tabindex: first && focusedShown && model.focused === o.id ? "0" : "-1",
-				"aria-hidden": first ? undefined : "true",
-				"data-tg-occurrence": o.id,
-				"data-tg-movable": movable ? "true" : "false",
-				"aria-label": describe(props, o),
-				"aria-expanded": selected === o.id ? "true" : undefined,
-				"aria-busy": isPending ? "true" : undefined,
-				"aria-keyshortcuts": movable ? "Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Shift+ArrowUp Shift+ArrowDown Delete" : undefined,
-				title: locked,
-				...sx(
-					styles.event, tints[o.color ?? "blue"], movable && styles.eventMovable, tiny && styles.eventTiny,
-					p.continuesBefore && styles.eventCutTop, p.continuesAfter && styles.eventCutBottom,
-					selected === o.id && styles.eventSelected, dragged === o.id && styles.eventDragging, isPending && styles.eventPending,
-					millis(o.end) <= nowMs && styles.eventPast, o.free === true && styles.eventFree, o.response === "declined" && styles.eventDeclined,
-					place.box(pct(p.top), pct(height), left, width),
+			const toolbar = props.controls !== false && h.div.attrs(sx(styles.toolbar)).children(
+				h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(periodTitle(days, props.locale)),
+				h.div.attrs({ role: "group", "aria-label": "Dates", ...sx(styles.nav) }).children(
+					h.button.attrs({ type: "button", ...sx(styles.navButton, styles.today) }).on("click", TimeGridMessage.ChoseDate({ date: today })).children("Today"),
+					h.button.attrs({ type: "button", "aria-label": narrow || props.view === "day" ? "Previous day" : "Previous", ...sx(styles.navButton) })
+						.on("click", TimeGridMessage.ChoseDate({ date: addDays(props.date, -periodDays(props.view, narrow)) }))
+						.children(chevron(h, "M10 3.5 5.5 8l4.5 4.5")),
+					h.button.attrs({ type: "button", "aria-label": narrow || props.view === "day" ? "Next day" : "Next", ...sx(styles.navButton) })
+						.on("click", TimeGridMessage.ChoseDate({ date: addDays(props.date, periodDays(props.view, narrow)) }))
+						.children(chevron(h, "M6 3.5 10.5 8 6 12.5")),
 				),
-			})
-				.on("click", TimeGridMessage.ClickedEvent({ occurrence: o.id }))
-				.on("focus", TimeGridMessage.FocusedEvent({ occurrence: o.id }))
-				.on("keydown", ({ key, shift, alt, ctrl, meta }) =>
-					!ctrl && !meta && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " ", "Delete", "Backspace"].includes(key)
-						? TimeGridMessage.PressedEventKey({ occurrence: o.id, key, shift, alt })
-						: undefined, { preventDefault: true })
-				.children(
-					short
-						? h.span.attrs(sx(styles.eventOneLine)).children(
-							h.span.attrs(sx(styles.eventOneTitle)).children(o.title === "" ? "Untitled event" : o.title),
-							h.span.attrs(sx(styles.eventOneTime)).children(p.continuesBefore ? "" : timeLabel.format(millis(o.start))),
-						)
-						: [
-							h.span.key("t").attrs(sx(styles.eventTitle, clamps[lines])).children(o.title === "" ? "Untitled event" : o.title, o.repeats === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.repeatMark) }).children("↻")),
-							h.span.key("w").attrs(sx(styles.eventLine)).children(time),
-							height >= 75 && o.location !== undefined && h.span.key("l").attrs(sx(styles.eventLine)).children(o.location),
-						],
-					movable && editable && !p.continuesBefore && h.span.attrs({ "data-tg-handle": "start", "aria-hidden": "true", ...sx(styles.handle, styles.handleStart) }),
-					movable && editable && !p.continuesAfter && h.span.attrs({ "data-tg-handle": "end", "aria-hidden": "true", ...sx(styles.handle, styles.handleEnd) }),
-				)
-		}
+				h.div.attrs(sx(styles.views)).children(SegmentedControl(h, {
+					key: narrow ? "views-phone" : "views",
+					label: "View",
+					size: "sm",
+					value: props.view,
+					options: TimeGridView.literals.map((value) => ({ value, label: viewLabels[value] })),
+					onPick: (value) => TimeGridMessage.PickedView({ view: value as TimeGridView }),
+				})),
+			)
 
-		const nowMinute = clockMinutes(nowMs, zone)
-		const columns = h.div
-			.attrs({
-				"data-tg-columns": "",
-				"data-tg-swipe": "",
-				"data-tg-step": String(step),
-				"data-tg-editable": editable ? "true" : "false",
-				...sx(styles.columns, columnsTemplate),
-			})
-			.onMount(TrackGestures({}))
-			.children(
-				days.map((day, index) => {
-					const hours = work[weekdayOf(day)] ?? []
-					const length = dayLength(day, zone)
-					const ghost = ghostOccurrence === null ? [] : segmentsOfDay([ghostOccurrence], day, zone, step)
-					return h.div.key(day).attrs({ "data-tg-day": String(index), ...sx(styles.column) }).children(
-						hours.map((r) => h.div.key(`w${r.start}`).attrs({ "aria-hidden": "true", ...sx(styles.work, styles.workLines, place.block(pct(r.start), pct(r.end - r.start))) })),
-						day < today && h.div.key("past").attrs({ "aria-hidden": "true", ...sx(styles.pastTint, place.block("0", "100%")) }),
-						day === today && h.div.key("past").attrs({ "aria-hidden": "true", ...sx(styles.pastTint, place.block("0", pct(nowMinute))) }),
-						// the hour the clocks skip on a 23-hour day
-						length < 1440 && h.div.key("gap").attrs({ title: "The clocks go forward", ...sx(styles.gap, place.block(pct(skippedMinute(day, zone)), pct(1440 - length))) }),
-						placed[index]!.map((p) => eventBlock(p, !p.continuesBefore || index === 0)),
-						ghost.map((g) => h.div.key(`ghost-${g.top}`).attrs({ "aria-hidden": "true", ...sx(styles.ghost, tints[draggedOccurrence?.color ?? "blue"], place.box(pct(g.top), pct(g.bottom - g.top), "1px", "calc(100% - 6px)")) }).children(
-							h.span.children(draggedOccurrence?.title ?? "New event"),
-							h.span.attrs(sx(styles.ghostTime)).children(rangeText(props, model.drag!.start, model.drag!.end)),
-						)),
-						day === today && h.div.key("now").attrs({ "aria-hidden": "true", ...sx(styles.nowLine, place.top(pct(nowMinute))) }).children(h.span.attrs(sx(styles.nowDot))),
+			// on a phone the header is the week, one day picked: a tap jumps, a dot says it has events
+			const week = daysOf(props.date, "week", weekStart)
+			const busyDays = new Set(occurrences.flatMap((o) => (o.allDay === true ? [o.start] : [wallTime(millis(o.start), zone).date])))
+			const weekStrip = h.div.attrs({ role: "group", "aria-label": "Week", ...sx(styles.row, styles.strip, place.cells("repeat(7, minmax(0, 1fr))")) }).children(
+				week.map((day) => {
+					const d = epochDay(day) * DAY_MS
+					const on = day === props.date
+					return h.button.key(day).attrs({
+						type: "button",
+						"aria-label": `${dayName(props, day)}${day === today ? ", today" : ""}`,
+						"aria-pressed": on ? "true" : "false",
+						...sx(styles.stripDay),
+					}).on("click", TimeGridMessage.ChoseDate({ date: day })).children(
+						h.span.attrs(sx(styles.weekdayName)).children(dayFormat(props, { weekday: "narrow" }).format(d)),
+						h.span.attrs(sx(styles.dateNumber, day === today && styles.todayNumber, on && day !== today && styles.pickedNumber)).children(dayFormat(props, { day: "numeric" }).format(d)),
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.stripDot, busyDays.has(day) && styles.stripDotOn) }),
 					)
 				}),
-				cursorIndex !== -1 && h.div.ref(Cursor).attrs({
-					"data-tg-cursor": "",
-					tabindex: focusedShown ? "-1" : "0",
-					role: "button",
-					"aria-label": `${dayName(props, cursorDay)}, ${rangeText(props, instantAt(cursorDay, model.cursor.minute, zone), instantAt(cursorDay, model.cursor.minute + model.cursor.span * step, zone))}`,
-					"aria-description": editable ? "Arrow keys move, Shift with Up or Down changes the length, Enter adds an event" : "Arrow keys move",
-					"aria-keyshortcuts": "ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Enter",
-					...sx(styles.cursor, place.box(pct(model.cursor.minute), pct(model.cursor.span * step), `calc(${(cursorIndex * 100) / days.length}% + 2px)`, `calc(${100 / days.length}% - 4px)`)),
-				})
-					.on("focus", TimeGridMessage.FocusedCursor())
-					.on("keydown", ({ key, shift, alt, ctrl, meta }) =>
-						!ctrl && !meta && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", "Enter", " "].includes(key)
-							? TimeGridMessage.PressedCursorKey({ key, shift, alt })
-							: undefined, { preventDefault: true })
-					.children(timeLabel.format(millis(instantAt(cursorDay, model.cursor.minute, zone)))),
+			)
+			const dayHeader = narrow ? weekStrip : h.div.attrs({ "data-tg-swipe": "", ...sx(styles.row, columnsTemplate) }).children(
+				days.map((day) => {
+					const d = epochDay(day) * DAY_MS
+					return h.button.key(day).attrs({
+						type: "button",
+						"aria-label": `${dayName(props, day)}${day === today ? ", today" : ""}${props.view === "day" ? "" : ". Show the day"}`,
+						"aria-current": day === today ? "date" : undefined,
+						...sx(styles.dayHead, day < today && styles.pastDay),
+					}).on("click", TimeGridMessage.ClickedDayHeader({ date: day })).children(
+						h.span.attrs(sx(styles.weekdayName)).children(dayFormat(props, { weekday: "short" }).format(d)),
+						h.span.attrs(sx(styles.dateNumber, day === today && styles.todayNumber)).children(dayFormat(props, { day: "numeric" }).format(d)),
+					)
+				}),
 			)
 
-		const gutter = h.div.attrs({ "aria-hidden": "true", ...sx(styles.gutter) }).children(
-			Array.from({ length: 23 }, (_, i) => i + 1).map((hour) => {
-				const at = millis(instantAt(days[0]!, hour * 60, zone))
-				return h.div.key(String(hour)).attrs(sx(styles.hourLabel, place.top(pct(hour * 60)))).children(
-					secondLabel !== undefined && h.span.attrs(sx(styles.secondLabel)).children(secondLabel.format(at)),
-					h.span.children(hourLabel.format(at)),
-				)
-			}),
-		)
+			const hiddenByDay = days.map((_, i) => bars.filter((b) => b.lane >= shownLanes && b.from <= i && i <= b.to).length)
+			const allDayRow = h.div.attrs({ "data-tg-swipe": "", ...sx(styles.allDay, styles.allDayBorder, columnsTemplate) }).children(
+				days.map((day, i) => (editable
+					? h.button.key(`cell-${day}`).attrs({ type: "button", tabindex: "-1", "aria-label": `New all-day event on ${dayName(props, day)}`, ...sx(styles.allDayCell, place.area(`${i + 1}`, "1 / -1")) })
+						.on("click", TimeGridMessage.ClickedAllDay({ date: day }))
+					: h.div.key(`cell-${day}`).attrs(sx(styles.allDayCell, styles.allDayCellStatic, place.area(`${i + 1}`, "1 / -1"))))),
+				bars.filter((b) => b.lane < shownLanes).map((b) => {
+					const o = b.occurrence
+					return (primary ? h.button.key(`bar-${o.id}`).ref(EventButton.at(o.id)) : h.button.key(`bar-${o.id}`)).attrs({
+						type: "button",
+						tabindex: "-1",
+						"data-tg-occurrence": o.id,
+						"aria-label": describe(props, o),
+						"aria-expanded": selected === o.id ? "true" : undefined,
+						...sx(styles.bar, tints[o.color ?? "blue"], b.continuesBefore && styles.barCutStart, b.continuesAfter && styles.barCutEnd,
+							selected === o.id && styles.eventSelected, o.response === "declined" && styles.eventDeclined,
+							place.area(`${b.from + 1} / ${b.to + 2}`, `${b.lane + 1}`)),
+					}).on("click", TimeGridMessage.ClickedEvent({ occurrence: o.id }))
+						.on("keydown", ({ key }) => (key === "Enter" || key === " " ? TimeGridMessage.ClickedEvent({ occurrence: o.id }) : undefined), { preventDefault: true })
+						.children(o.title === "" ? "Untitled event" : o.title)
+				}),
+				hiddenByDay.map((n, i) => n > 0 && h.button.key(`more-${days[i]}`).attrs({ type: "button", "aria-expanded": "false", ...sx(styles.more, place.area(`${i + 1}`, `${shownLanes + 1}`)) })
+					.on("click", TimeGridMessage.ToggledAllDay()).children(`${n} more`)),
+			)
 
-		return h.section
-			.attrs({ "aria-label": props.label, ...sx(styles.root) })
-			.onMount(TrackNarrow({}))
-			.children(
-				toolbar,
-				h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(refused.at(-1)?.reason ?? model.said),
-				refused.slice(-2).map((r) =>
-					h.div.key(r.request).attrs({ role: "alert", ...sx(styles.refusal) }).children(
-						h.span.children(r.reason),
-						h.button.attrs({ type: "button", "aria-label": "Dismiss", ...sx(styles.dismiss) }).on("click", TimeGridMessage.ClickedDismissRefusal({ request: r.request })).children("×"),
-					)),
-				h.div.attrs({ "data-tg-frame": "", ...sx(styles.frame) }).children(
-					h.div.attrs({ "data-tg-scroller": "", ...sx(styles.scroller) }).onMount(ScrollToMinute({ minute: scrollMinute })).children(
-						h.div.attrs({ "data-tg-head": "", ...sx(styles.head, gutterColumns) }).children(
-							!model.narrow && h.div.attrs(sx(styles.gutterHead)).children(
-								props.secondZone !== undefined && h.span.attrs({ title: props.secondZone, ...sx(styles.zoneTag) }).children(zoneShort(props.secondZone)),
-								h.span.attrs({ title: zone, ...sx(styles.zoneTag) }).children(zoneShort(zone)),
-							),
-							dayHeader,
-							(bars.length > 0 || editable) && [
-								h.div.key("adg").attrs(sx(styles.allDayGutter)).children(
-									lanes > 3
-										? h.button.attrs({ type: "button", "aria-expanded": model.allDayOpen ? "true" : "false", ...sx(styles.moreToggle) }).on("click", TimeGridMessage.ToggledAllDay()).children(model.allDayOpen ? "Fewer" : "All day")
-										: "All day",
-								),
-								allDayRow,
-							],
-						),
-						h.div.attrs({ "data-tg-body": "", ...sx(styles.body, gutterColumns) }).children(gutter, columns),
+			const ghostOccurrence = model.drag === null ? null : { id: "ghost", event: "ghost", title: "", start: model.drag.start, end: model.drag.end }
+			const dragged = model.drag?.occurrence ?? null
+			const draggedOccurrence = dragged === null ? undefined : occurrences.find((o) => o.id === dragged)
+
+			const eventBlock = (p: PlacedSegment, first: boolean) => {
+				const o = p.occurrence
+				const locked = lockedOf(props, o)
+				const movable = locked === undefined
+				const height = p.bottom - p.top
+				const isPending = pending.some((x) => x.occurrence === o.id)
+				const left = `calc(${(p.column * 100) / p.columns}% + 1px)`
+				const width = `calc(${(p.span * 100) / p.columns}% - ${p.column + p.span === p.columns ? 6 : 2}px)`
+				const short = height < 40
+				const tiny = height < 25
+				const lines = Math.max(1, Math.min(4, Math.floor(((height * (48 / 60)) - 18) / 14)))
+				const time = rangeText(props, o.start, o.end)
+				// an event over midnight has a piece on each day; the keyboard and screen readers get the first
+				const button = first && primary ? h.button.key(o.id).ref(EventButton.at(o.id)) : h.button.key(o.id)
+				return button.attrs({
+					type: "button",
+					tabindex: first && focusedShown && model.focused === o.id ? "0" : "-1",
+					"aria-hidden": first ? undefined : "true",
+					"data-tg-occurrence": o.id,
+					"data-tg-movable": movable ? "true" : "false",
+					"aria-label": describe(props, o),
+					"aria-expanded": selected === o.id ? "true" : undefined,
+					"aria-busy": isPending ? "true" : undefined,
+					"aria-keyshortcuts": movable ? "Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Shift+ArrowUp Shift+ArrowDown Delete" : undefined,
+					title: locked,
+					...sx(
+						styles.event, tints[o.color ?? "blue"], movable && styles.eventMovable, tiny && styles.eventTiny,
+						p.continuesBefore && styles.eventCutTop, p.continuesAfter && styles.eventCutBottom,
+						selected === o.id && styles.eventSelected, dragged === o.id && styles.eventDragging, isPending && styles.eventPending,
+						millis(o.end) <= nowMs && styles.eventPast, o.free === true && styles.eventFree, o.response === "declined" && styles.eventDeclined,
+						place.box(pct(p.top), pct(height), left, width),
 					),
-				),
+				})
+					.on("click", TimeGridMessage.ClickedEvent({ occurrence: o.id }))
+					.on("focus", TimeGridMessage.FocusedEvent({ occurrence: o.id }))
+					.on("keydown", ({ key, shift, alt, ctrl, meta }) =>
+						!ctrl && !meta && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " ", "Delete", "Backspace"].includes(key)
+							? TimeGridMessage.PressedEventKey({ occurrence: o.id, key, shift, alt })
+							: undefined, { preventDefault: true })
+					.children(
+						short
+							? h.span.attrs(sx(styles.eventOneLine)).children(
+								h.span.attrs(sx(styles.eventOneTitle)).children(o.title === "" ? "Untitled event" : o.title),
+								h.span.attrs(sx(styles.eventOneTime)).children(p.continuesBefore ? "" : timeLabel.format(millis(o.start))),
+							)
+							: [
+								h.span.key("t").attrs(sx(styles.eventTitle, clamps[lines])).children(o.title === "" ? "Untitled event" : o.title, o.repeats === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.repeatMark) }).children("↻")),
+								h.span.key("w").attrs(sx(styles.eventLine)).children(time),
+								height >= 75 && o.location !== undefined && h.span.key("l").attrs(sx(styles.eventLine)).children(o.location),
+							],
+						movable && editable && !p.continuesBefore && h.span.attrs({ "data-tg-handle": "start", "aria-hidden": "true", ...sx(styles.handle, styles.handleStart) }),
+						movable && editable && !p.continuesAfter && h.span.attrs({ "data-tg-handle": "end", "aria-hidden": "true", ...sx(styles.handle, styles.handleEnd) }),
+					)
+			}
+
+			const nowMinute = clockMinutes(nowMs, zone)
+			const columns = h.div
+				.attrs({
+					"data-tg-columns": "",
+					"data-tg-swipe": "",
+					"data-tg-step": String(step),
+					"data-tg-editable": editable ? "true" : "false",
+					...sx(styles.columns, columnsTemplate),
+				})
+				.onMount(TrackGestures({}))
+				.children(
+					days.map((day, index) => {
+						const hours = work[weekdayOf(day)] ?? []
+						const length = dayLength(day, zone)
+						const ghost = ghostOccurrence === null ? [] : segmentsOfDay([ghostOccurrence], day, zone, step)
+						return h.div.key(day).attrs({ "data-tg-day": String(index), ...sx(styles.column) }).children(
+							hours.map((r) => h.div.key(`w${r.start}`).attrs({ "aria-hidden": "true", ...sx(styles.work, styles.workLines, place.block(pct(r.start), pct(r.end - r.start))) })),
+							day < today && h.div.key("past").attrs({ "aria-hidden": "true", ...sx(styles.pastTint, place.block("0", "100%")) }),
+							day === today && h.div.key("past").attrs({ "aria-hidden": "true", ...sx(styles.pastTint, place.block("0", pct(nowMinute))) }),
+							// the hour the clocks skip on a 23-hour day
+							length < 1440 && h.div.key("gap").attrs({ title: "The clocks go forward", ...sx(styles.gap, place.block(pct(skippedMinute(day, zone)), pct(1440 - length))) }),
+							placed[index]!.map((p) => eventBlock(p, !p.continuesBefore || index === 0)),
+							ghost.map((g) => h.div.key(`ghost-${g.top}`).attrs({ "aria-hidden": "true", ...sx(styles.ghost, tints[draggedOccurrence?.color ?? "blue"], place.box(pct(g.top), pct(g.bottom - g.top), "1px", "calc(100% - 6px)")) }).children(
+								h.span.children(draggedOccurrence?.title ?? "New event"),
+								h.span.attrs(sx(styles.ghostTime)).children(rangeText(props, model.drag!.start, model.drag!.end)),
+							)),
+							day === today && h.div.key("now").attrs({ "aria-hidden": "true", ...sx(styles.nowLine, place.top(pct(nowMinute))) }).children(h.span.attrs(sx(styles.nowDot))),
+						)
+					}),
+					cursorIndex !== -1 && (primary ? h.div.ref(Cursor) : h.div).attrs({
+						"data-tg-cursor": "",
+						tabindex: focusedShown ? "-1" : "0",
+						role: "button",
+						"aria-label": `${dayName(props, cursorDay)}, ${rangeText(props, instantAt(cursorDay, model.cursor.minute, zone), instantAt(cursorDay, model.cursor.minute + model.cursor.span * step, zone))}`,
+						"aria-description": editable ? "Arrow keys move, Shift with Up or Down changes the length, Enter adds an event" : "Arrow keys move",
+						"aria-keyshortcuts": "ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Enter",
+						...sx(styles.cursor, place.box(pct(model.cursor.minute), pct(model.cursor.span * step), `calc(${(cursorIndex * 100) / days.length}% + 2px)`, `calc(${100 / days.length}% - 4px)`)),
+					})
+						.on("focus", TimeGridMessage.FocusedCursor())
+						.on("keydown", ({ key, shift, alt, ctrl, meta }) =>
+							!ctrl && !meta && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", "Enter", " "].includes(key)
+								? TimeGridMessage.PressedCursorKey({ key, shift, alt })
+								: undefined, { preventDefault: true })
+						.children(timeLabel.format(millis(instantAt(cursorDay, model.cursor.minute, zone)))),
+				)
+
+			const gutter = h.div.attrs({ "aria-hidden": "true", ...sx(styles.gutter) }).children(
+				Array.from({ length: 23 }, (_, i) => i + 1).map((hour) => {
+					const at = millis(instantAt(days[0]!, hour * 60, zone))
+					return h.div.key(String(hour)).attrs(sx(styles.hourLabel, place.top(pct(hour * 60)))).children(
+						secondLabel !== undefined && h.span.attrs(sx(styles.secondLabel)).children(secondLabel.format(at)),
+						h.span.children(hourLabel.format(at)),
+					)
+				}),
 			)
+
+			return h.section
+				.attrs({ "aria-label": props.label, ...sx(styles.root) })
+				.onMount(TrackNarrow({}))
+				.children(
+					toolbar,
+					h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(refused.at(-1)?.reason ?? model.said),
+					refused.slice(-2).map((r) =>
+						h.div.key(r.request).attrs({ role: "alert", ...sx(styles.refusal) }).children(
+							h.span.children(r.reason),
+							h.button.attrs({ type: "button", "aria-label": "Dismiss", ...sx(styles.dismiss) }).on("click", TimeGridMessage.ClickedDismissRefusal({ request: r.request })).children("×"),
+						)),
+					h.div.attrs({ "data-tg-frame": "", ...sx(styles.frame) }).children(
+						h.div.attrs({ "data-tg-scroller": "", ...sx(styles.scroller) }).onMount(ScrollToMinute({ minute: scrollMinute })).children(
+							h.div.attrs({ "data-tg-head": "", ...sx(styles.head, gutterColumns) }).children(
+								!narrow && h.div.attrs(sx(styles.gutterHead)).children(
+									props.secondZone !== undefined && h.span.attrs({ title: props.secondZone, ...sx(styles.zoneTag) }).children(zoneShort(props.secondZone)),
+									h.span.attrs({ title: zone, ...sx(styles.zoneTag) }).children(zoneShort(zone)),
+								),
+								dayHeader,
+								(bars.length > 0 || editable) && [
+									h.div.key("adg").attrs(sx(styles.allDayGutter)).children(
+										lanes > 3
+											? h.button.attrs({ type: "button", "aria-expanded": model.allDayOpen ? "true" : "false", ...sx(styles.moreToggle) }).on("click", TimeGridMessage.ToggledAllDay()).children(model.allDayOpen ? "Fewer" : "All day")
+											: "All day",
+									),
+									allDayRow,
+								],
+							),
+							h.div.attrs({ "data-tg-body": "", ...sx(styles.body, gutterColumns) }).children(gutter, columns),
+						),
+					),
+				)
+		}
+		return model.narrow === null
+			? h.div.attrs(sx(styles.both)).children(
+				h.div.key("wide").attrs(sx(styles.both, styles.wideOnly)).children(drawGrid(false, true)),
+				h.div.key("phone").attrs(sx(styles.both, styles.phoneOnly)).children(drawGrid(true, false)),
+			)
+			: drawGrid(model.narrow, true)
 	},
 })
 
