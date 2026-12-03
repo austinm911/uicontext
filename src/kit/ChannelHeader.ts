@@ -9,6 +9,7 @@ import { Menu } from "../Menu.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { ConversationIcon, ConversationKind, Presence } from "./ChannelSidebar.ts"
+import { formatCount } from "../domain/Format.ts"
 
 // K-CHANNEL-HEADER: the top of a conversation: its name and topic, who's in it (a few faces and the
 // count), a button to start or join a call, and a menu with the reader's notification level (every
@@ -233,7 +234,7 @@ export const ChannelHeader = Html.component({
 				),
 				props.topic !== undefined && props.topic !== "" && h.p.attrs({ title: props.topic, ...sx(styles.topic) }).children(props.topic),
 				h.div.attrs(sx(styles.actions)).children(
-					isChannel && h.button.attrs({ type: "button", "aria-label": `${count(props.members.total)} ${props.members.total === 1 ? "member" : "members"}`, ...sx(styles.pill, styles.members) })
+					isChannel && h.button.attrs({ type: "button", "aria-label": `${formatCount(props.members.total, "member")}`, ...sx(styles.pill, styles.members) })
 						.on("click", ChannelHeaderMessage.ClickedMembers())
 						.children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.faces) }).children(

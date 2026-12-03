@@ -5,7 +5,7 @@ import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
 import { DocWorkspaceRoute, pageHref } from "../../src/templates/doc-workspace/routes.ts"
-import { Docs } from "../../src/templates/doc-workspace/services/Docs.ts"
+import { Docs, DocsFixture } from "../../src/templates/doc-workspace/services/Docs.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // The company brain's sample service: what a backend must do for the template to work, checked
@@ -15,6 +15,17 @@ const run = <A, E>(effect: Effect.Effect<A, E, Docs>) =>
 	Effect.runPromise(effect.pipe(Effect.provide(Docs.sample), Effect.provide(Layer.succeed(SampleLatency, 0))))
 
 describe("company brain: sample Docs service", () => {
+	it("starts the stress case with a deep tree, many subpages and odd titles, each page a link", () =>
+		Effect.runPromise(Effect.gen(function* () {
+			const workspace = yield* (yield* Docs).workspace
+			const byId = new Map(workspace.pages.map((p) => [p.id, p]))
+			let depth = 0
+			for (let p = byId.get("p-deep-12"); p?.parent != null; p = byId.get(p.parent)) depth++
+			expect(depth).toBeGreaterThanOrEqual(12)
+			expect(workspace.pages.filter((p) => p.parent === "p-w-german").length).toBe(240)
+			expect(workspace.pages.map((p) => p.title)).toEqual(expect.arrayContaining(["", "x", "Benachrichtigungseinstellungen"]))
+		}).pipe(Effect.provide(Docs.sample), Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(DocsFixture, "worst"))))))
+
 	it("lists the tree in five teamspaces, with each page's facts", () =>
 		run(Effect.gen(function* () {
 			const workspace = yield* (yield* Docs).workspace

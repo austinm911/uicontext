@@ -8,6 +8,7 @@ import { relativeTime } from "../domain/Time.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { formatCount } from "../domain/Format.ts"
 
 // K-ACTIVITY-INBOX: everything in a chat aimed at the reader: mentions, replies in threads they're in,
 // and reactions to what they wrote. Filters narrow it (each with its unread count), every row says
@@ -80,7 +81,7 @@ export const activityShown = (items: ReadonlyArray<ActivityItem>, filter: Activi
 	[...items.filter((i) => kindsOf[filter].includes(i.kind))].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
 
 const verb = (item: ActivityItem) => {
-	const who = item.others !== undefined && item.others > 0 ? `${item.actor.name} and ${item.others} ${item.others === 1 ? "other" : "others"}` : item.actor.name
+	const who = item.others !== undefined && item.others > 0 ? `${item.actor.name} and ${formatCount(item.others, "other")}` : item.actor.name
 	switch (item.kind) {
 		case "mention":
 			return `${who} mentioned you in ${item.context}`

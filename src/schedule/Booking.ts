@@ -15,6 +15,7 @@ import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Availability, computeSlots, Slot, slotsByDay } from "./Availability.ts"
 import { millis } from "./Events.ts"
 import { icsFileName, toIcs } from "./Ics.ts"
+import { formatCount } from "../domain/Format.ts"
 
 // BookingPage: the public page people book a time on. The host's card says who, what and how long
 // (with a choice of lengths); a month shows the days that have a time left, in the visitor's zone,
@@ -520,7 +521,7 @@ export const BookingPage = Html.component({
 								"aria-disabled": open ? undefined : "true",
 								"aria-pressed": open ? (model.day === day ? "true" : "false") : undefined,
 								"aria-current": day === today ? "date" : undefined,
-								"aria-label": `${dayLabel.format(epochDay(day) * 86_400_000)}${open ? `, ${count} ${count === 1 ? "time" : "times"}` : ", no times"}`,
+								"aria-label": `${dayLabel.format(epochDay(day) * 86_400_000)}${open ? `, ${formatCount(count, "time")}` : ", no times"}`,
 								...sx(styles.day, !open && styles.dayNone, model.day === day && styles.dayOn),
 							}).on("click", BookingPageMessage.ClickedDay({ day }))
 								.on("keydown", ({ key }) => (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter", " "].includes(key) ? BookingPageMessage.PressedDayKey({ day, key }) : undefined), { preventDefault: true })

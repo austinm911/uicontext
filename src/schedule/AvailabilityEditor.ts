@@ -12,6 +12,7 @@ import { TimeZonePicker } from "../TimeZonePicker.ts"
 import { color, font, radius, space } from "../tokens.stylex.ts"
 import { Availability, formatHoursRange, formatMinute, type HoursRange, rangesProblem } from "./Availability.ts"
 import { millis } from "./Events.ts"
+import { formatCount } from "../domain/Format.ts"
 
 // AvailabilityEditor: when someone can be booked. Each weekday is on or off, with one or more
 // stretches of hours ("9:00 AM – 12:00 PM, 1:00 – 5:00 PM"); a day's hours copy to the rest of the
@@ -142,7 +143,7 @@ export const AvailabilityEditor = Html.component({
 				// to every other day that's on, or to the weekdays when none are
 				const targets = [0, 1, 2, 3, 4, 5, 6].filter((d) => d !== day && (value.weekly[d] ?? []).length > 0)
 				const to = targets.length > 0 ? targets : [1, 2, 3, 4, 5].filter((d) => d !== day)
-				return change({ ...value, weekly: value.weekly.map((r, d) => (to.includes(d) ? ranges : r)) }, `Copied ${dayName(day)}'s hours to ${to.length} ${to.length === 1 ? "day" : "days"}.`)
+				return change({ ...value, weekly: value.weekly.map((r, d) => (to.includes(d) ? ranges : r)) }, `Copied ${dayName(day)}'s hours to ${formatCount(to.length, "day")}.`)
 			},
 			PickedZone: ({ value: zone }) => change({ ...value, timeZone: zone }),
 			PickedNumber: ({ field, value: v }) => {

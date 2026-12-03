@@ -524,6 +524,93 @@ export const seed = (now: number): State => {
 	return { tasks, details, scheduled, apps, plugins }
 }
 
+// ---------------------------------------------------------------------------
+// The stress case and an empty workspace
+// ---------------------------------------------------------------------------
+
+const longEmail = "bartholomew.fitzgerald@northwind-industries-holdings.example.com"
+const longUrl = "https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved"
+const longDeck = "Q3 Board Deck — FINAL (revised) v12 [approved by legal].pptx"
+const cameraFile = "IMG_20250914_183022_HDR_portrait_edited_edited.HEIC"
+
+/** The deck job with everything stretched: a long file name, unbroken URLs and emails, a German compound. */
+const worstDeckScript: Script = {
+	...deckScript,
+	restate: `I'll read ${longUrl} and the thread with ${longEmail}, then add one forecast slide to ${longDeck}.`,
+	folder: "Northwind Industries Holdings / Board meetings / FY2027 / Q3 / Final (revised) / Approved by legal",
+	steps: deckScript.steps.map((step, i) => i === 0
+		? { ...step, reads: [cameraFile, longDeck, "Benachrichtigungseinstellungen.xlsx", "a.txt"], receipts: [
+			{ kind: "browser", text: `Opened ${longUrl}`, detail: "1,284 files", actions: ["Navigate to URL", "Scroll", "Take screenshot", "Click", "Type"] },
+			{ kind: "sheet", text: "Read Benachrichtigungseinstellungen.xlsx", detail: "1 row" },
+			{ kind: "file", text: `Read ${cameraFile}`, problem: "The image is 0 bytes, so I skipped it." },
+		] }
+		: step),
+	deliverable: { ...deckScript.deliverable, name: longDeck },
+	ask: { title: `Share ${longDeck} with Aleksandra Wiśniewska-Kowalczyk`, tool: "files.share", approve: "Share", fields: [
+		{ label: "File", value: longDeck }, { label: "With", value: longEmail }, { label: "Note", value: "" },
+	] },
+}
+
+/**
+ * The stress case: task titles that are a URL, one letter, emoji, Arabic, Japanese and a German
+ * compound, three hundred more tasks, apps and plugins with long and non-Latin names, and scheduled
+ * tasks that never ran or say a lot.
+ */
+export const worstState = (now: number): State => {
+	const at = (minutes: number) => new Date(now - minutes * 60_000).toISOString()
+	const base = seed(now)
+	const odd: ReadonlyArray<{ readonly id: string; readonly title: string; readonly request: string; readonly state: Task["state"]; readonly unread: boolean }> = [
+		{ id: "w-url", title: longUrl, request: `Read every comment on ${longUrl}, add a forecast slide to ${longDeck}, and send it to ${longEmail}.`, state: "waiting", unread: true },
+		{ id: "w-j", title: "J", request: "j", state: "done", unread: false },
+		{ id: "w-emoji", title: "🦊👩🏽‍💻 Priya's first week, planned", request: "Plan 👩🏽‍💻 Priya's first week with 🦊 Fox as her buddy.", state: "done", unread: true },
+		{ id: "w-rtl", title: "ملخص اجتماع فريق المنتج يوم الأحد", request: "لخص ملاحظات اجتماع يوم الأحد في شريحة واحدة", state: "done", unread: false },
+		{ id: "w-cjk", title: "顧客の請求書でPDFの会社名が切れる問題を調査する", request: "顧客の請求書でPDFの会社名が切れる問題を調べてスライドにまとめて", state: "stopped", unread: false },
+		{ id: "w-german", title: "Benachrichtigungseinstellungen", request: "Übersetze die Benachrichtigungseinstellungen für das Deck.", state: "done", unread: false },
+	]
+	const tasks: ReadonlyArray<Task> = [
+		...odd.map((t, i) => ({ id: t.id, title: t.title, at: at(3 + i * 7), state: t.state, unread: t.unread })),
+		...base.tasks,
+		...Array.from({ length: 300 }, (_, i): Task => ({
+			id: `bulk-${i}`,
+			title: i % 13 === 0
+				? "Pull every invoice from the accounting app, match each one to its payment, and write up the ones that don't match for the auditors"
+				: `${["Draft", "Review", "Research", "Summarize", "Reconcile"][i % 5]} ${["the vendor contract", "Q3 pipeline", "onboarding deck", "board metrics", "expense report"][i % 5]} #${i + 1}`,
+			at: at(60 * 30 + i * 220),
+			state: "done",
+			unread: false,
+		})),
+	]
+	const details: Record<string, TaskDetail> = { ...base.details }
+	for (const t of odd) details[t.id] = finished(t.id, worstDeckScript, t.request, at, 3 + odd.indexOf(t) * 7, t.id === "w-url" ? "pending" : "approve")
+	for (let i = 0; i < 300; i++) details[`bulk-${i}`] = finished(`bulk-${i}`, deckScript, tasks[odd.length + base.tasks.length + i]!.title, at, 60 * 30 + i * 220, "approve")
+	const worstApps: ReadonlyArray<App> = [
+		...base.apps,
+		{ id: "northwind", name: "Northwind Industries Holdings Procurement Portal", mark: { letter: "N", tone: "indigo" }, description: "Read and approve purchase orders, invoices and vendor onboarding requests across every subsidiary", access: "ask", connected: true, scope: "full", warning: "Can approve purchase orders up to $12,345,678.90 as you" },
+		{ id: "einstellungen", name: "Benachrichtigungseinstellungen", mark: { letter: "B", tone: "red" }, description: "Benachrichtigungseinstellungen verwalten", access: "never", connected: false, scope: "view" },
+		{ id: "riyadh", name: "بوابة الموردين", mark: { letter: "ب", tone: "green" }, description: "قراءة طلبات الشراء", access: "always", connected: true, scope: "view" },
+		{ id: "x", name: "X", mark: { letter: "X", tone: "gray" }, description: "", access: "ask", connected: true, scope: "view" },
+	]
+	const worstPlugins: ReadonlyArray<Plugin> = [
+		...base.plugins,
+		{ id: "enterprise", name: "Enterprise customer onboarding and renewals", commands: [
+			{ name: "customer-feedback-from-enterprise-onboarding", description: `Summarize every onboarding comment on ${longUrl} and send it to ${longEmail}`, prompt: `Summarize every onboarding comment on ${longUrl} and send it to ${longEmail}.` },
+			{ name: "x", description: "", prompt: "x" },
+		] },
+		{ id: "empty", name: "Benachrichtigungseinstellungen", commands: [] },
+	]
+	const scheduled: ReadonlyArray<ScheduledTask> = [
+		{ id: "w-never", title: "Weekly digest of every unresolved comment across the Northwind Industries Holdings workspaces", instruction: `Every Monday, read ${longUrl}, list what's unresolved, and email it to ${longEmail}.`,
+			schedule: { repeat: "weekly", time: "06:00", day: 1 }, paused: false },
+		{ id: "w-j", title: "J", instruction: "j", schedule: { repeat: "daily", time: "23:59" }, paused: true, lastRun: at(60 * 24 * 400) },
+		{ id: "w-rtl", title: "ملخص يومي لصندوق الوارد", instruction: "كل صباح، اقرأ البريد الجديد ولخصه في قائمة.", schedule: { repeat: "weekdays", time: "07:00" }, paused: false, lastRun: at(1) },
+		...base.scheduled,
+	]
+	return { tasks, details, scheduled, apps: worstApps, plugins: worstPlugins }
+}
+
+/** A workspace with no tasks and nothing scheduled: what a new account sees. */
+export const emptyState = (): State => ({ tasks: [], details: {}, scheduled: [], apps, plugins })
+
 /** What Download hands over for the sample files: a spreadsheet as CSV, slides and documents as an outline. */
 export const exportOf = (deliverable: Deliverable): { readonly name: string; readonly type: string; readonly text: string } => {
 	const base = deliverable.name.replace(/\.[a-z0-9]+$/iu, "")

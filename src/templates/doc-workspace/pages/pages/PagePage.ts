@@ -54,6 +54,7 @@ import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, homeHref, pageHref, pageRoute, teamspaceHref } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -760,7 +761,7 @@ export const PagePageNoDeps = Html.component({
 								h.div.attrs(sx(styles.teamspaceText)).children(
 									h.span.children(teamspace.description),
 									h.span.attrs(sx(styles.teamspaceMeta)).children(
-										`${teamspace.members.length} ${teamspace.members.length === 1 ? "member" : "members"} · ${accessOptions.find((a) => a.value === teamspace.access)?.label ?? ""} teamspace`),
+										`${formatCount(teamspace.members.length, "member")} · ${accessOptions.find((a) => a.value === teamspace.access)?.label ?? ""} teamspace`),
 								),
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.faces) }).children(teamspace.members.slice(0, 5).map((m) =>
 									h.span.key(m.person).attrs(sx(styles.face)).children(Avatar(h, { id: m.person, name: nameOf(m.person), size: "xs", decorative: true })))),

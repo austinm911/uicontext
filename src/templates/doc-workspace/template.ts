@@ -22,4 +22,5 @@ export const template = {
 		"Ask, if you have no model: components/AskPanel.ts, the Ask route, and the Ask row in components/SearchModal.ts",
 		"The trash, if pages delete at once: pages/trash/TrashPage.ts and the Trash route",
 	],
+	preview: { fixtures: ["worst"] },
 } as const satisfies TemplateManifest

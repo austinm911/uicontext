@@ -246,3 +246,91 @@ export const manyConversations = (now: number): ReadonlyArray<Conversation> =>
 		selected: {},
 		link: null,
 	}))
+
+// --- the fixtures ----------------------------------------------------------------------------------
+
+const longEmail = "bartholomew.fitzgerald@northwind-industries-holdings.example.com"
+const longUrl = "https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved"
+const longFile = "Q3 Board Deck — FINAL (revised) v12 [approved by legal].pdf"
+const cameraFile = "IMG_20250914_183022_HDR_portrait_edited_edited.HEIC"
+
+/**
+ * The worst case's projects: a long name, right-to-left and CJK names, one letter, no files and
+ * fourteen files with long names and sizes from 1 byte to 1.28 GB.
+ */
+export const worstProjects = (now: number): ReadonlyArray<Project> => {
+	const at = (hours: number) => new Date(now - hours * 3_600_000).toISOString()
+	return [
+		{
+			id: "board",
+			name: "Board meeting prep for Northwind Industries Holdings, fiscal year 2027 planning cycle",
+			description: `Everything Aleksandra Wiśniewska-Kowalczyk sends before the board meets. Questions go to ${longEmail}.`,
+			instructions: "Answer for a board audience: the decision first, then the numbers, then the risks. ".repeat(12).trim(),
+			files: [
+				{ id: "w-f1", name: longFile, size: 48_213_504, type: "application/pdf", addedAt: at(2) },
+				{ id: "w-f2", name: cameraFile, size: 3_204_112, type: "image/heic", addedAt: at(30) },
+				{ id: "w-f3", name: "a.txt", size: 1, type: "text/plain", addedAt: at(40) },
+				{ id: "w-f4", name: "Benachrichtigungseinstellungen-Übersicht-2026.xlsx", size: 1_284_000_000, addedAt: at(9_000) },
+				...Array.from({ length: 10 }, (_, i) => ({
+					id: `w-f${i + 5}`, name: `Q3 Board Deck — FINAL (revised) v${i + 1} [approved by legal].pdf`, size: 1_284 * (i + 1), type: "application/pdf", addedAt: at(100 + i * 50),
+				})),
+			],
+		},
+		{ id: "rtl", name: "مشروع إطلاق التطبيق في الرياض", description: "", instructions: "", files: [] },
+		{ id: "cjk", name: "王秀英的毕业论文", description: "城市热岛效应的章节草稿和资料来源。", instructions: "", files: [{ id: "w-cjk", name: "第二章草稿.docx", size: 0, addedAt: at(5) }] },
+		{ id: "j", name: "J", description: "", instructions: "", files: [] },
+	]
+}
+
+const worstChat = (
+	now: number,
+	chat: { readonly id: string; readonly title: string; readonly hoursAgo: number; readonly ask: string; readonly answer: string; readonly attachments?: ChatNode["attachments"] },
+	extra: Partial<Conversation> = {},
+): Conversation => {
+	const at = (hours: number) => new Date(now - hours * 3_600_000).toISOString()
+	return {
+		id: chat.id,
+		title: chat.title,
+		updatedAt: at(chat.hoursAgo),
+		model: "quill-4",
+		nodes: [
+			{ id: `${chat.id}-u`, parent: null, role: "user", body: chat.ask, at: at(chat.hoursAgo + 0.01), ...(chat.attachments === undefined ? {} : { attachments: chat.attachments }) },
+			{ id: `${chat.id}-a`, parent: `${chat.id}-u`, role: "assistant", body: chat.answer, at: at(chat.hoursAgo), model: "quill-4" },
+		],
+		selected: {},
+		link: null,
+		...extra,
+	}
+}
+
+/**
+ * The worst case's chats: titles that are a URL, one letter, emoji, Arabic, Japanese, a German
+ * compound, blank and very long; a message with long attachments; then two hundred more across two years.
+ */
+export const worstConversations = (now: number): ReadonlyArray<Conversation> => [
+	worstChat(now, {
+		id: "w-url", title: longUrl, hoursAgo: 0.1,
+		ask: `Summarize the comments on ${longUrl} and send the list to ${longEmail}.`,
+		answer: `I read the 1,284 unresolved comments. The three that block the launch are from **Aleksandra Wiśniewska-Kowalczyk**, **Christopher Alexander Montgomery III** and **J**.\n\nI'll send the list to ${longEmail} once you confirm.`,
+		attachments: [
+			{ id: "w-att1", name: longFile, size: 48_213_504, type: "application/pdf" },
+			{ id: "w-att2", name: cameraFile, size: 3_204_112, type: "image/heic" },
+		],
+	}, { pinned: true, project: "board" }),
+	worstChat(now, { id: "w-j", title: "J", hoursAgo: 0.5, ask: "j", answer: "Did you mean to send more? Tell me what you'd like to do." }),
+	worstChat(now, { id: "w-emoji", title: "🦊👩🏽‍💻 Fox's onboarding plan", hoursAgo: 1, ask: "Plan 👩🏽‍💻 Priya's first week", answer: "Here's a five-day plan for 👩🏽‍💻 Priya." }),
+	worstChat(now, {
+		id: "w-rtl", title: "ملخص اجتماع فريق المنتج يوم الأحد", hoursAgo: 2, ask: "لخص ملاحظات الاجتماع في ثلاث نقاط",
+		answer: "١. الإطلاق في ٣ مارس.\n٢. التسعير لم يحسم بعد.\n٣. نور الهدى عبد الرحمن تتابع مع الفريق القانوني.",
+	}, { project: "rtl" }),
+	worstChat(now, { id: "w-cjk", title: "顧客の請求書でPDFの会社名が切れる問題を調査する", hoursAgo: 3, ask: "顧客の請求書でPDFの会社名が切れる問題を調べて", answer: "会社名が長い場合、PDFのセルの幅を超えて切れています。" }, { project: "cjk" }),
+	worstChat(now, { id: "w-german", title: "Benachrichtigungseinstellungen", hoursAgo: 5, ask: "Übersetze Benachrichtigungseinstellungen", answer: "Notification settings." }),
+	worstChat(now, { id: "w-blank", title: "Untitled chat", hoursAgo: 7, ask: "   ", answer: "Your message was empty. What can I help with?" }, { project: "board" }),
+	worstChat(now, {
+		id: "w-long", hoursAgo: 26,
+		title: "Invoice PDF cuts off long company names when the customer's legal entity includes a parenthetical registration number, and support has 1,284 tickets about it",
+		ask: "Why do invoices cut off long company names?",
+		answer: "The template sets a fixed width on the name cell. Names like “Konstantin Oberhauser-Wettstein Holdings (Registration No. 9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8d7e6f)” run past it.",
+	}),
+	...manyConversations(now).map((chat) => ({ ...chat, updatedAt: new Date(Date.parse(chat.updatedAt) - 40 * 3_600_000).toISOString() })),
+]

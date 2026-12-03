@@ -2,6 +2,7 @@ import { Command, Component } from "@effect/ui"
 import { Effect, Schema } from "effect"
 import { displayName, type Thread } from "../domain/Mail.ts"
 import { fullTime } from "./format.ts"
+import { formatCount } from "../../../domain/Format.ts"
 
 // Printing a conversation prints the conversation, not the app around it: the page writes a plain
 // document of its messages into a hidden frame and prints that, so the sidebar, the list and the
@@ -27,7 +28,7 @@ export const printableThread = (thread: Thread, now: string) => {
 		.meta span, .to, .files { color: #555; font-size: 10pt; }
 		.to { margin: 0.2em 0 0.8em; overflow-wrap: anywhere; }
 		.body { white-space: pre-wrap; overflow-wrap: anywhere; }
-	</style></head><body><h1>${escape(thread.subject)}</h1><p class="to">${thread.messages.length} message${thread.messages.length === 1 ? "" : "s"}</p>${messages}</body></html>`
+	</style></head><body><h1>${escape(thread.subject)}</h1><p class="to">${formatCount(thread.messages.length, "message")}</p>${messages}</body></html>`
 }
 
 /** Prints a document from a hidden frame, then removes the frame. */

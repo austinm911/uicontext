@@ -25,6 +25,7 @@ import { collectionHref, href, StoreRoute } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
 import { timeZone } from "../../../shared/clock.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 
 // `/products/:handle`: one product. The gallery swipes on a phone and zooms under a mouse; any
 // picture opens full screen. Color and size show what's sold out; the chosen variant goes into the
@@ -374,10 +375,10 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 							h.div.attrs({ role: "group", "aria-label": "Filter reviews by stars", ...sx(styles.bars) }).children(detail.histogram.map((n, i) => {
 								const stars = 5 - i
 								const on = model.stars === stars
-								return h.button.key(String(stars)).attrs({ type: "button", "aria-pressed": on ? "true" : "false", "aria-label": `${stars} stars: ${n} ${n === 1 ? "review" : "reviews"}`, ...sx(styles.bar, on && styles.barOn) })
+								return h.button.key(String(stars)).attrs({ type: "button", "aria-pressed": on ? "true" : "false", "aria-label": `${stars} stars: ${formatCount(n, "review")}`, ...sx(styles.bar, on && styles.barOn) })
 									.disabled(n === 0).on("click", ProductPageMessage.ClickedStarFilter({ stars }))
 									.children(
-										h.span.children(`${stars} star${stars === 1 ? "" : "s"}`),
+										h.span.children(`${formatCount(stars, "star")}`),
 										h.svg.attrs({ viewBox: "0 0 100 8", preserveAspectRatio: "none", "aria-hidden": "true", ...sx(styles.track) }).children(
 											h.rect.attrs({ width: String(total === 0 ? 0 : (n / total) * 100), height: "8", ...sx(styles.fill) }),
 										),

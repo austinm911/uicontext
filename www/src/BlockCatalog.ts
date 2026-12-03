@@ -14,9 +14,13 @@ export const StarterSlug = Schema.Literals(Object.keys(starters))
 export type StarterSlug = typeof StarterSlug.Type
 export const starterOf = (slug: string) => Schema.is(StarterSlug)(slug) ? { slug, ...starters[slug] } : undefined
 
-/** A sample a template's full preview can start from instead of its usual one, in development. */
+/** A sample a template's preview can start from instead of its usual one. */
 export const Fixture = Schema.Literals(["worst", "empty"])
 export type Fixture = typeof Fixture.Type
+
+/** The data a preview shows: the usual sample, or one of the template's other fixtures. */
+export const PreviewData = Schema.Literals(["sample", "worst", "empty"])
+export type PreviewData = typeof PreviewData.Type
 
 export type BlockEntry = { readonly title: string; readonly description: string; readonly screens?: ReadonlyArray<{ readonly path: string }> }
 
