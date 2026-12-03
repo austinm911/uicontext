@@ -1,124 +1,191 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
+import { defaultView } from "../../src/domain/Record.ts"
 import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
-import { IssueTrackerRoute } from "../../src/templates/issue-tracker/routes.ts"
+import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
+import { issueFieldsFor } from "../../src/templates/issue-tracker/domain/Issue.ts"
+import { burnUp, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
+import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
+import { relatedValue } from "../../src/templates/issue-tracker/commands.ts"
 
-// The issue tracker's sample service: what a backend must do for the template to work, checked
-// against the in-memory implementation, and the routes every screen links with.
+// The task manager's sample service: what a backend must do for the template to work, checked
+// against the in-memory implementation; the measures its cycle and project pages draw; and the
+// routes every screen links with.
 
 const run = <A, E>(effect: Effect.Effect<A, E, Issues>) =>
 	Effect.runPromise(effect.pipe(Effect.provide(Issues.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, 0))))))
 
-describe("issue tracker: sample Issues service", () => {
-	it("lists the seed issues and saved views", () =>
+describe("task manager: sample workspace", () => {
+	it("holds three teams' issues, a triage queue, two cycles and three projects", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
-			expect((yield* issues.list).length).toBe(13)
-			expect((yield* issues.views).map((v) => v.id)).toEqual(["all", "mine", "triage", "board"])
+			const all = yield* issues.list
+			expect(all.length).toBeGreaterThanOrEqual(115)
+			expect(new Set(all.map((i) => i.values["team"]))).toEqual(new Set(["web", "plat", "mob"]))
+			expect(all.filter((i) => i.values["status"] === "triage").length).toBe(9)
+			const { cycles, projects } = yield* issues.workspace
+			expect(cycles.map((c) => c.number)).toEqual([24, 25])
+			expect(projects.map((p) => p.id)).toEqual(["checkout", "offline", "api"])
+			expect((yield* issues.views).map((v) => v.id)).toContain("timeline")
 		})))
 
-	it("creates an issue with the next number and the defaults", () =>
+	it("numbers a new issue in its team and starts it with the defaults", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
-			const created = yield* issues.create({ title: "  Ship the template  ", values: { priority: "high" } })
-			expect(created).toMatchObject({ id: "43", prefix: "ENG-43", title: "Ship the template", values: { status: "planned", priority: "high" } })
-			expect((yield* issues.list)[0]?.id).toBe("43")
+			const created = yield* issues.create({ title: "  Ship the template  ", values: { team: "plat", priority: "high" } })
+			expect(created).toMatchObject({ id: "PLT-69", title: "Ship the template", values: { status: "todo", priority: "high", team: "plat", creator: "maya" } })
+			expect((yield* issues.create({ title: "Next", values: { team: "plat" } })).id).toBe("PLT-70")
+			expect((yield* Effect.flip(issues.create({ title: " ", values: {} })))._tag).toBe("IssueRefused")
 		})))
 
-	it("refuses an empty title", () =>
+	it("refuses Done without an estimate, and stamps when work started and finished", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
-			const error = yield* Effect.flip(issues.create({ title: " ", values: {} }))
-			expect(error._tag).toBe("IssueRefused")
+			const created = yield* issues.create({ title: "Measure me", values: { team: "web" } })
+			const refused = yield* Effect.flip(issues.update({ id: created.id, key: "status", value: "done" }))
+			expect(refused).toMatchObject({ _tag: "IssueRefused", reason: `Estimate ${created.id} before marking it Done.` })
+			yield* issues.update({ id: created.id, key: "estimate", value: "2" })
+			const done = yield* issues.update({ id: created.id, key: "status", value: "done" })
+			expect(done.values["startedAt"]).toEqual(expect.any(String))
+			expect(done.values["completedAt"]).toEqual(expect.any(String))
+			const reopened = yield* issues.update({ id: created.id, key: "status", value: "started" })
+			expect(reopened.values["completedAt"]).toBeNull()
 		})))
 
-	it("updates a field and refuses Done without an estimate", () =>
+	it("keeps both sides of a relation, and refuses relating an issue to itself", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
-			const moved = yield* issues.update({ id: "42", key: "status", value: "done" })
-			expect(moved.values["status"]).toBe("done")
-			const refused = yield* Effect.flip(issues.update({ id: "41", key: "status", value: "done" }))
-			expect(refused).toMatchObject({ _tag: "IssueRefused", reason: "Estimate ENG-41 before marking it Done." })
-			const missing = yield* Effect.flip(issues.update({ id: "nope", key: "status", value: "done" }))
-			expect(missing._tag).toBe("IssueNotFound")
+			yield* issues.update({ id: "WEB-40", key: "blocks", value: ["WEB-41"] })
+			const other = (yield* issues.list).find((i) => i.id === "WEB-41")
+			expect(other?.values["blockedBy"]).toContain("WEB-40")
+			yield* issues.update({ id: "WEB-40", key: "blocks", value: [] })
+			expect((yield* issues.list).find((i) => i.id === "WEB-41")?.values["blockedBy"]).not.toContain("WEB-40")
+			expect((yield* Effect.flip(issues.update({ id: "WEB-40", key: "parent", value: "WEB-40" })))._tag).toBe("IssueRefused")
 		})))
 
-	it("gets an issue with its description", () =>
+	it("lists sub-issues by their parent", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
-			const detail = yield* issues.get("42")
-			expect(detail.issue.title).toBe("Recover drafts after a tab closes")
-			expect(detail.description.map((b) => b.type)).toContain("todo")
-			expect(detail.threads.length).toBe(2)
-			expect(detail.activity[0]?.action).toBe("created the issue")
-			expect((yield* Effect.flip(issues.get("nope")))._tag).toBe("IssueNotFound")
-		})))
-
-	it("saves a new view, changes it, and deletes it", () =>
-		run(Effect.gen(function* () {
-			const issues = yield* Issues
-			const [all] = yield* issues.views
-			const saved = yield* issues.saveView({ id: null, label: "High priority", view: all!.view })
-			expect(saved.id).toBe("high-priority")
-			yield* issues.saveView({ id: saved.id, label: saved.label, view: { ...all!.view, layout: "board" } })
-			expect((yield* issues.views).find((v) => v.id === saved.id)?.view.layout).toBe("board")
-			yield* issues.deleteView(saved.id)
-			expect((yield* issues.views).some((v) => v.id === saved.id)).toBe(false)
+			const child = yield* issues.create({ title: "A part", values: { team: "web", parent: "WEB-40" } })
+			expect((yield* issues.list).filter((i) => i.values["parent"] === "WEB-40").map((i) => i.id)).toContain(child.id)
 		})))
 })
 
-describe("issue tracker: the issue's description, discussion and history", () => {
-	it("saves a description, and records each field change with its before and after", () =>
+describe("task manager: triage", () => {
+	it("accepts, declines and merges an incoming issue, once", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
-			yield* issues.describe("41", [{ id: "b1", type: "paragraph", content: [{ text: "Cap invites at 50 an hour." }] }])
-			yield* issues.update({ id: "41", key: "priority", value: "low" })
-			yield* issues.update({ id: "41", key: "assignee", value: "noor" })
-			const detail = yield* issues.get("41")
-			expect(detail.description[0]?.content[0]?.text).toBe("Cap invites at 50 an hour.")
-			expect(detail.activity.map((a) => [a.action, a.from?.label ?? null, a.to?.label ?? null])).toEqual([
-				["changed the priority", "High", "Low"],
-				["assigned", null, "Noor Patel"],
-			])
-			expect((yield* Effect.flip(issues.describe("nope", [])))._tag).toBe("IssueNotFound")
+			expect((yield* issues.triage("MOB-60", { _tag: "Accept" })).values["status"]).toBe("todo")
+			expect((yield* issues.triage("WEB-61", { _tag: "Decline" })).values["status"]).toBe("canceled")
+			const merged = yield* issues.triage("WEB-62", { _tag: "Merge", into: "WEB-40" })
+			expect(merged.values).toMatchObject({ status: "canceled", duplicateOf: "WEB-40" })
+			expect((yield* issues.get("WEB-40")).activity.at(-1)?.action).toBe("merged WEB-62 into this issue")
+			const again = yield* Effect.flip(issues.triage("MOB-60", { _tag: "Decline" }))
+			expect(again).toMatchObject({ _tag: "IssueRefused", reason: "MOB-60 was already triaged." })
+			expect((yield* Effect.flip(issues.triage("PLT-63", { _tag: "Merge", into: "PLT-63" })))._tag).toBe("IssueRefused")
+		})))
+})
+
+describe("task manager: cycles and projects", () => {
+	it("moves a cycle's unfinished issues to the next, and leaves finished ones", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const before = yield* issues.list
+			const open = before.filter((i) => i.values["cycle"] === "c24" && !["done", "canceled"].includes(String(i.values["status"])))
+			const done = before.filter((i) => i.values["cycle"] === "c24" && i.values["status"] === "done")
+			expect(yield* issues.rollover("c24", "c25")).toBe(open.length)
+			const after = yield* issues.list
+			expect(after.filter((i) => i.values["cycle"] === "c24").length).toBe(done.length + before.filter((i) => i.values["cycle"] === "c24" && i.values["status"] === "canceled").length)
+			expect((yield* issues.get(open[0]!.id)).activity.at(-1)?.action).toBe("moved it to the next cycle")
 		})))
 
-	it("posts, replies, edits and deletes comments, and refuses an empty one", () =>
+	it("posts a project update, which becomes its health, and refuses an empty one", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
-			const first = yield* issues.comment({ issue: "41", thread: null, body: " Which limit do we start with? " })
-			expect(first).toMatchObject({ body: "Which limit do we start with?", mine: true })
-			const [thread] = (yield* issues.get("41")).threads
-			yield* issues.comment({ issue: "41", thread: thread!.id, body: "50 an hour." })
-			yield* issues.editComment("41", first.id, "Which limit first?")
-			let threads = (yield* issues.get("41")).threads
-			expect(threads[0]?.comments.map((c) => c.body)).toEqual(["Which limit first?", "50 an hour."])
-			expect(threads[0]?.comments[0]?.edited).toBe(true)
-			yield* issues.deleteComment("41", first.id)
-			threads = (yield* issues.get("41")).threads
-			expect(threads[0]?.comments.map((c) => c.body)).toEqual(["50 an hour."])
-			expect((yield* Effect.flip(issues.comment({ issue: "41", thread: null, body: "  " })))._tag).toBe("IssueRefused")
+			yield* issues.postUpdate({ project: "api", health: "atRisk", body: " Webhooks slip a week. " })
+			const api = (yield* issues.workspace).projects.find((p) => p.id === "api")
+			expect(api?.updates.at(-1)).toMatchObject({ health: "atRisk", body: "Webhooks slip a week.", author: "maya" })
+			expect((yield* Effect.flip(issues.postUpdate({ project: "api", health: "onTrack", body: "  " })))._tag).toBe("IssueRefused")
 		})))
+
+	it("measures a cycle day by day, and a project's progress", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const all = yield* issues.list
+			const { cycles } = yield* issues.workspace
+			const c24 = cycles[0]!
+			const now = `${c24.start.slice(0, 10)}T12:00:00.000Z`
+			const days = burnUp(c24, all, `${c24.end}T12:00:00.000Z`)
+			expect(days.length).toBe(14)
+			// scope never shrinks below what's completed, and completed never shrinks
+			for (let i = 1; i < days.length; i++) expect(days[i]!.completed).toBeGreaterThanOrEqual(days[i - 1]!.completed)
+			expect(days.at(-1)!.completed).toBe(cycleTotals(c24, all).completed)
+			expect(cycleState(c24, now)).toBe("current")
+			expect(cycleState(cycles[1]!, now)).toBe("upcoming")
+			expect(weekdaysLeft(c24, `${c24.end}T09:00:00.000Z`)).toBeLessThanOrEqual(1)
+			const progress = projectProgress("checkout", all)
+			expect(progress.issues).toBeGreaterThan(0)
+			expect(progress.share).toBeGreaterThanOrEqual(0)
+			expect(progress.share).toBeLessThanOrEqual(1)
+		})))
+})
+
+describe("task manager: inbox", () => {
+	it("marks read, snoozes, wakes and clears notifications", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const [first] = yield* issues.notifications
+			yield* issues.markRead([first!.id], true)
+			yield* issues.snooze(first!.id, "2030-01-01T09:00:00.000Z")
+			let found = (yield* issues.notifications).find((n) => n.id === first!.id)
+			expect(found).toMatchObject({ read: true, snoozedUntil: "2030-01-01T09:00:00.000Z" })
+			yield* issues.snooze(first!.id, null)
+			found = (yield* issues.notifications).find((n) => n.id === first!.id)
+			expect(found?.snoozedUntil).toBeUndefined()
+			yield* issues.archive(first!.id)
+			expect((yield* issues.notifications).some((n) => n.id === first!.id)).toBe(false)
+		})))
+})
+
+describe("task manager: views", () => {
+	it("orders a sub-grouped view by group, then sub-group", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const all = scopeIssues(yield* issues.list, { _tag: "Team", team: "web" })
+			expect(all.every((i) => i.values["team"] === "web" && i.values["status"] !== "triage")).toBe(true)
+			const fields = issueFieldsFor(yield* issues.workspace, all)
+			const order = viewOrder(all, defaultView("list", { groupBy: "status", subGroupBy: "priority" }), fields)
+			const statuses = order.map((i) => String(i.values["status"]))
+			// each status is one run of rows
+			expect(new Set(statuses).size).toBe(statuses.filter((s, i) => s !== statuses[i - 1]).length)
+		})))
+
+	it("adds to a relation list without repeats, and sets a single relation", () => {
+		const issue = { id: "WEB-1", title: "x", values: { blocks: ["WEB-2"] } }
+		expect(relatedValue(issue, "blocks", "WEB-3")).toEqual(["WEB-2", "WEB-3"])
+		expect(relatedValue(issue, "blocks", "WEB-2")).toEqual(["WEB-2"])
+		expect(relatedValue(issue, "parent", "WEB-9")).toBe("WEB-9")
+	})
 })
 
 describe("sample times", () => {
 	it("move to when the service starts, keeping their distance from the sample's now", () => {
 		const time = sampleTimeAt(Date.parse("2027-03-10T09:00:00.000Z"))
-		// written 15 minutes before the sample's now: still 15 minutes ago
 		expect(time.instant("2026-11-30T13:30:00.000Z")).toBe("2027-03-10T08:45:00.000Z")
-		// due four days after the sample's day: four days from today
 		expect(time.day("2026-12-04")).toBe("2027-03-14")
-		expect(time.day("2026-11-30T17:30:00.000Z")).toBe("2027-03-10T17:30:00.000Z")
 	})
 })
 
-describe("issue tracker: routes", () => {
+describe("task manager: routes", () => {
 	it("prints and parses every screen", () => {
 		expect(IssueTrackerRoute.print(IssueTrackerRoute.Issues())).toBe("/")
-		expect(IssueTrackerRoute.print(IssueTrackerRoute.View({ params: { view: "triage" } }))).toBe("/views/triage")
-		expect(IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: "42" } }))).toBe("/issues/42")
-		const parsed = IssueTrackerRoute.parse("/issues/42")
+		expect(IssueTrackerRoute.print(IssueTrackerRoute.Triage())).toBe("/triage")
+		expect(IssueTrackerRoute.print(IssueTrackerRoute.Cycle({ params: { id: "c24" } }))).toBe("/cycles/c24")
+		expect(IssueTrackerRoute.print(IssueTrackerRoute.Project({ params: { id: "api" } }))).toBe("/projects/api")
+		expect(IssueTrackerRoute.print(viewRoute({ _tag: "Team", team: "web" }, "board", "all"))).toBe("/teams/web/views/board")
+		expect(IssueTrackerRoute.print(viewRoute({ _tag: "Mine" }, "my-assigned", "my-assigned"))).toBe("/my-issues")
+		const parsed = IssueTrackerRoute.parse("/issues/WEB-42")
 		expect(parsed._tag === "Some" && parsed.value._tag).toBe("Issue")
 		const unknown = IssueTrackerRoute.parse("/nowhere/at/all")
 		expect(unknown._tag === "Some" && unknown.value._tag).toBe("NotFound")

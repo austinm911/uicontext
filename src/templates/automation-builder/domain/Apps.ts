@@ -1,6 +1,6 @@
 import { Schema } from "effect"
-import type { CanvasStepKind } from "../../../kit/Canvas.ts"
-import type { MapperDataType, MapperOperator } from "../../../kit/Mapper.ts"
+import type { FlowStepKind } from "../../../kit/FlowDiagram.ts"
+import { conditionOperators, type MapperDataType, type MapperOperator } from "../../../kit/StepPanel.ts"
 import type { StepPickerApp } from "../../../kit/StepPicker.ts"
 import { fresh, timeZone } from "../../shared/clock.ts"
 
@@ -51,7 +51,7 @@ export interface AppSpec {
 	readonly category: string
 	readonly description: string
 	/** a tool the product provides, with the kind of step it makes */
-	readonly builtIn?: CanvasStepKind
+	readonly builtIn?: FlowStepKind
 	/** it signs in to an outside account */
 	readonly auth: boolean
 	/** why the workspace doesn't allow it */
@@ -60,15 +60,8 @@ export interface AppSpec {
 	readonly events: ReadonlyArray<EventSpec>
 }
 
-export const operators: ReadonlyArray<MapperOperator> = [
-	{ value: "equals", label: "is" },
-	{ value: "not-equals", label: "is not" },
-	{ value: "contains", label: "contains" },
-	{ value: "gt", label: "is more than" },
-	{ value: "lt", label: "is less than" },
-	{ value: "exists", label: "exists", unary: true },
-	{ value: "missing", label: "doesn’t exist", unary: true },
-]
+/** The comparisons a filter or path rule can make; the step panel checks these against the sample data. */
+export const operators: ReadonlyArray<MapperOperator> = conditionOperators
 export const operatorLabel = (op: string) => operators.find((o) => o.value === op)?.label ?? op
 
 const formOutputs: ReadonlyArray<OutputSpec> = [
@@ -90,7 +83,7 @@ export const apps: ReadonlyArray<AppSpec> = [
 		description: "Only continue when conditions are true.",
 		events: [{
 			id: "only-if", label: "Only continue if…", kind: "action", description: "Stops the run here unless the conditions are true.",
-			fields: [{ id: "conditions", label: "Conditions", kind: "conditions", required: true }], outputs: [],
+			fields: [{ id: "conditions", label: "Only continue if", kind: "conditions", required: true }], outputs: [],
 		}],
 	},
 	{
@@ -223,7 +216,7 @@ export const apps: ReadonlyArray<AppSpec> = [
 		description: "Responses to your forms and surveys.",
 		events: [{
 			id: "new-response", label: "New form response", kind: "trigger", description: "Starts when someone submits the form.",
-			fields: [{ id: "form", label: "Form", kind: "select", required: true, options: [{ value: "inquiries", label: "Website inquiries" }, { value: "cancellation", label: "Cancellation survey" }, { value: "event", label: "Event sign-up" }] }],
+			fields: [{ id: "form", label: "Form", kind: "select", required: true, options: [{ value: "inquiries", label: "Website inquiries" }, { value: "cancellation", label: "Cancellation survey" }, { value: "event", label: "Event sign-up" }, { value: "onboarding", label: "New hire details" }] }],
 			outputs: formOutputs,
 			samples: [
 				{ id: "resp-118", label: "Iris Morrow, Halcyon Health", detail: `${day("2026-11-30T13:40:00Z")} · “We’d like a demo for our care coordination team.”`, values: Object.fromEntries(formOutputs.map((o) => [o.path, o.sample])) },
@@ -238,8 +231,15 @@ export const apps: ReadonlyArray<AppSpec> = [
 		events: [
 			{
 				id: "new-deal", label: "New deal", kind: "trigger", description: "Starts when a deal is created.", fields: [],
-				outputs: [{ path: "deal", label: "Deal name", type: "text", sample: "Halcyon Health, 240 seats" }, { path: "amount", label: "Amount", type: "number", sample: "28800" }, { path: "owner", label: "Owner", type: "text", sample: "Jonah Okafor" }],
-				samples: [{ id: "deal-91", label: "Halcyon Health, 240 seats", detail: "$28,800 · Jonah Okafor", values: { deal: "Halcyon Health, 240 seats", amount: "28800", owner: "Jonah Okafor" } }],
+				outputs: [
+					{ path: "deal", label: "Deal name", type: "text", sample: "Halcyon Health, 240 seats" }, { path: "amount", label: "Amount", type: "number", sample: "28800" },
+					{ path: "stage", label: "Stage", type: "text", sample: "Won" }, { path: "billing_email", label: "Billing email", type: "email", sample: "ap@halcyonhealth.example" },
+					{ path: "owner", label: "Owner", type: "text", sample: "Jonah Okafor" },
+				],
+				samples: [
+					{ id: "deal-91", label: "Halcyon Health, 240 seats", detail: "$28,800 · Won · Jonah Okafor", values: { deal: "Halcyon Health, 240 seats", amount: "28800", stage: "Won", billing_email: "ap@halcyonhealth.example", owner: "Jonah Okafor" } },
+					{ id: "deal-90", label: "Northwind Freight, 40 seats", detail: "$4,800 · Proposal · Priya Raman", values: { deal: "Northwind Freight, 40 seats", amount: "4800", stage: "Proposal", billing_email: "", owner: "Priya Raman" } },
+				],
 			},
 			{
 				id: "create-contact", label: "Create contact", kind: "action", description: "Adds a contact. Duplicates merge by email.", testNote: "Testing creates a real contact.",
@@ -341,9 +341,62 @@ export const apps: ReadonlyArray<AppSpec> = [
 				samples: [{ id: "sub-77", label: "Brightline Studio", detail: "$480 a month", values: { customer: "Brightline Studio", email: "ana@brightline.example", mrr: "480" } }],
 			},
 			{
+				id: "payment-failed", label: "Payment failed", kind: "trigger", description: "Starts when a card payment is declined.", fields: [],
+				outputs: [
+					{ path: "customer", label: "Customer", type: "text", sample: "Kestrel Labs" }, { path: "email", label: "Billing email", type: "email", sample: "finance@kestrel.example" },
+					{ path: "amount", label: "Amount", type: "number", sample: "1290" }, { path: "decline", label: "Decline reason", type: "text", sample: "Card expired" },
+				],
+				samples: [{ id: "pay-3310", label: "Kestrel Labs, $1,290", detail: "Card expired", values: { customer: "Kestrel Labs", email: "finance@kestrel.example", amount: "1290", decline: "Card expired" } }],
+			},
+			{
 				id: "create-invoice", label: "Create invoice", kind: "action", description: "Drafts an invoice.", testNote: "Testing drafts a real invoice.",
 				fields: [{ id: "customer", label: "Customer email", kind: "text", required: true, type: "email" }, { id: "amount", label: "Amount", kind: "text", required: true, type: "number" }],
 				outputs: [{ path: "invoice", label: "Invoice number", type: "text", sample: "INV-2208" }],
+			},
+		],
+	},
+	{
+		id: "helpdesk", name: "Help Desk", category: "Support", auth: true, emoji: "?",
+		description: "Support tickets and their replies.",
+		events: [
+			{
+				id: "new-ticket", label: "New ticket", kind: "trigger", description: "Starts when a customer opens a ticket.", fields: [],
+				outputs: [
+					{ path: "subject", label: "Subject", type: "text", sample: "Checkout is down for all our stores" }, { path: "priority", label: "Priority", type: "text", sample: "Urgent" },
+					{ path: "requester", label: "Requester email", type: "email", sample: "ops@lumenretail.example" }, { path: "customer", label: "Customer", type: "text", sample: "Lumen Retail" },
+					{ path: "url", label: "Ticket link", type: "url", sample: "https://help.northwind.example/t/40917" },
+				],
+				samples: [
+					{ id: "t-40917", label: "Checkout is down for all our stores", detail: "Urgent · Lumen Retail", values: { subject: "Checkout is down for all our stores", priority: "Urgent", requester: "ops@lumenretail.example", customer: "Lumen Retail", url: "https://help.northwind.example/t/40917" } },
+					{ id: "t-40912", label: "How do I export last quarter’s invoices?", detail: "Normal · Brightline Studio", values: { subject: "How do I export last quarter’s invoices?", priority: "Normal", requester: "ana@brightline.example", customer: "Brightline Studio", url: "https://help.northwind.example/t/40912" } },
+				],
+			},
+			{
+				id: "count-open", label: "Count open tickets", kind: "search", description: "Counts open tickets in a view.",
+				fields: [{ id: "view", label: "View", kind: "select", required: true, options: [{ value: "all", label: "All open tickets" }, { value: "urgent", label: "Urgent" }, { value: "waiting", label: "Waiting on us" }] }],
+				outputs: [{ path: "count", label: "Open tickets", type: "number", sample: "37" }, { path: "oldest", label: "Oldest waiting", type: "text", sample: "3 days" }],
+			},
+		],
+	},
+	{
+		id: "calendar", name: "Calendar", category: "Productivity", auth: true, emoji: "▣",
+		description: "Events and meetings.",
+		events: [
+			{
+				id: "event-starting", label: "Event starting soon", kind: "trigger", description: "Starts an hour before an event with an outside guest.", fields: [],
+				outputs: [
+					{ path: "title", label: "Event title", type: "text", sample: "Renewal call: Halcyon Health" }, { path: "start", label: "Starts at", type: "date", sample: fresh("2026-11-30T15:00:00Z") },
+					{ path: "guest", label: "Guest email", type: "email", sample: "iris@halcyonhealth.example" },
+				],
+				samples: [{ id: "ev-221", label: "Renewal call: Halcyon Health", detail: "Today 15:00 · iris@halcyonhealth.example", values: { title: "Renewal call: Halcyon Health", start: fresh("2026-11-30T15:00:00Z"), guest: "iris@halcyonhealth.example" } }],
+			},
+			{
+				id: "create-event", label: "Create event", kind: "action", description: "Adds an event and invites the guests.", testNote: "Testing creates a real event and sends invites.",
+				fields: [
+					{ id: "title", label: "Title", kind: "text", required: true, type: "text" }, { id: "start", label: "Starts", kind: "text", required: true, type: "date", placeholder: "2026-12-07 10:00" },
+					{ id: "guests", label: "Guests", kind: "text", type: "email", hint: "Emails, separated by commas." },
+				],
+				outputs: [{ path: "link", label: "Event link", type: "url", sample: "https://cal.northwind.example/e/8812" }],
 			},
 		],
 	},
@@ -369,8 +422,8 @@ export const pickerApps: ReadonlyArray<StepPickerApp> = apps.map((a) => ({
 	events: a.events.map((e) => ({ id: e.id, label: e.label, kind: e.kind, description: e.description })),
 }))
 
-/** The kind of step an app's event makes on the canvas. */
-export const kindOf = (app: string, event: string): CanvasStepKind => {
+/** The kind of step an app's event makes in the flow diagram. */
+export const kindOf = (app: string, event: string): FlowStepKind => {
 	const spec = appOf(app)
 	const e = eventOf(app, event)
 	if (e?.kind === "trigger") return "trigger"
@@ -380,9 +433,9 @@ export const kindOf = (app: string, event: string): CanvasStepKind => {
 
 /** What an account-backed select offers once an account is connected. */
 export const accountChoices: Readonly<Record<string, ReadonlyArray<{ readonly value: string; readonly label: string }>>> = {
-	"chat.channel": ["#sales", "#new-accounts", "#support", "#customer-success"].map((c) => ({ value: c, label: c })),
+	"chat.channel": ["#sales", "#new-accounts", "#support", "#support-escalations", "#customer-success", "#finance", "#automation-alerts"].map((c) => ({ value: c, label: c })),
 	"crm.owner": [{ value: "jonah", label: "Jonah Okafor" }, { value: "priya", label: "Priya Raman" }, { value: "maya", label: "Maya Chen" }],
-	"sheets.sheet": [{ value: "pipeline", label: "Pipeline 2026" }, { value: "events", label: "Event sign-ups" }],
+	"sheets.sheet": [{ value: "pipeline", label: "Pipeline 2026" }, { value: "events-archive", label: "Event sign-ups (archive)" }, { value: "hires", label: "New hires 2026" }],
 }
 
 export const ConnectionStatus = Schema.Literals(["connected", "expired"])
@@ -394,5 +447,7 @@ export const Connection = Schema.Struct({
 	status: ConnectionStatus,
 	/** why it needs signing in again */
 	reason: Schema.optional(Schema.String),
+	/** how many workflows have a step that signs in with it */
+	usedIn: Schema.optional(Schema.Number),
 })
 export type Connection = typeof Connection.Type

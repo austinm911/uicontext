@@ -1,0 +1,31 @@
+import type { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { sx } from "../../../Sx.ts"
+import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { type Health, healthLabel } from "../domain/Workspace.ts"
+
+// Small pieces the project screens share: a health badge and a short date.
+
+const styles = stylex.create({
+	badge: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.sm, fontWeight: 500, whiteSpace: "nowrap" },
+	dot: { width: 8, height: 8, borderRadius: radius.full, flexShrink: 0, backgroundColor: "currentColor" },
+	onTrack: { color: color.success },
+	atRisk: { color: color.warning },
+	offTrack: { color: color.danger },
+})
+
+const tone = { onTrack: styles.onTrack, atRisk: styles.atRisk, offTrack: styles.offTrack } as const
+
+/** "On track", "At risk" or "Off track", with its color. */
+export const HealthBadge = <M>(h: Html.H<M>, health: Health) =>
+	h.span.attrs(sx(styles.badge, tone[health])).children(
+		h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
+		healthLabel[health],
+	)
+
+/** "Jan 29", or "Jan 29, 2027" in another year than `now`'s. */
+export const shortDate = (iso: string, now?: string) => {
+	const date = new Date(`${iso.slice(0, 10)}T12:00:00.000Z`)
+	const sameYear = now === undefined || now.slice(0, 4) === iso.slice(0, 4)
+	return date.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" })
+}

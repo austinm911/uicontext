@@ -2,14 +2,36 @@ import { Route } from "@effect/ui"
 import { Schema } from "effect"
 
 // Every screen of the workflow builder has a URL. Build links with `WorkflowRoute.print`, never by hand.
+
+/** Which runs the history lists, by outcome. */
+export const HistoryStatus = Schema.Literals(["failed", "succeeded", "filtered", "test"])
+export type HistoryStatus = typeof HistoryStatus.Type
+/** How far back the history goes. */
+export const HistoryRange = Schema.Literals(["day", "week", "month"])
+export type HistoryRange = typeof HistoryRange.Type
+
 export const WorkflowRoute = Route.union({
-	/** every workflow */
-	Workflows: Route.make("/"),
-	/** a workflow's editor: its canvas and the selected step's setup; `step` opens one step */
+	/** every workflow, or one folder's */
+	Workflows: Route.make("/", { search: { folder: Schema.optional(Schema.String) } }),
+	/** a workflow's editor: its steps and the selected step's setup; `step` opens one step */
 	Workflow: Route.make("/workflows/:id", { params: { id: Schema.String }, search: { step: Schema.optional(Schema.String) } }),
 	/** a workflow's run history, on its newest run */
 	Runs: Route.make("/workflows/:id/runs", { params: { id: Schema.String } }),
 	Run: Route.make("/workflows/:id/runs/:run", { params: { id: Schema.String, run: Schema.String } }),
+	/** every workflow's runs, filtered by outcome, workflow and date; `run` opens one beside the list */
+	History: Route.make("/history", {
+		search: {
+			status: Schema.optional(HistoryStatus),
+			workflow: Schema.optional(Schema.String),
+			range: Schema.optional(HistoryRange),
+			run: Schema.optional(Schema.String),
+			tab: Schema.optional(Schema.Literals(["runs", "usage"])),
+		},
+	}),
+	/** workflows to start from */
+	Templates: Route.make("/templates"),
+	/** the accounts workflows sign in with */
+	Connections: Route.make("/connections"),
 	NotFound: Route.make("/*"),
 })
 export type WorkflowRoute = typeof WorkflowRoute.Type
@@ -18,3 +40,7 @@ export const workflowHref = (id: string) => WorkflowRoute.print(WorkflowRoute.Wo
 export const stepRoute = (id: string, step: string) => WorkflowRoute.Workflow({ params: { id }, search: { step } })
 export const runsHref = (id: string) => WorkflowRoute.print(WorkflowRoute.Runs({ params: { id } }))
 export const runRoute = (id: string, run: string) => WorkflowRoute.Run({ params: { id, run } })
+export const folderHref = (folder?: string) => WorkflowRoute.print(WorkflowRoute.Workflows({ search: folder === undefined ? {} : { folder } }))
+export type HistoryRoute = Extract<WorkflowRoute, { readonly _tag: "History" }>
+export const historyHref = (search: HistoryRoute["search"] = {}) => WorkflowRoute.print(WorkflowRoute.History({ search }))
+export const homeHref = folderHref()

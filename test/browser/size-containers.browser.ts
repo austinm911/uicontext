@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "vitest"
 import { AuditLog } from "../../src/kit/Audit.ts"
-import { WorkflowCanvas } from "../../src/kit/Canvas.ts"
+import { FlowDiagram } from "../../src/kit/FlowDiagram.ts"
 import { find, mount } from "./harness.ts"
 
 // Components that measure themselves with container queries take no width from their content, so in
@@ -23,7 +23,7 @@ it("an empty audit log fills a centring row", async () => {
 })
 
 it("an empty workflow board fills a centring row", async () => {
-	const mounted = mount(WorkflowCanvas, { id: "new", label: "Untitled workflow", steps: [], can: ["add"] }, { width: 800 })
+	const mounted = mount(FlowDiagram, { id: "new", label: "Untitled workflow", steps: [], can: ["add"] }, { width: 800 })
 	dispose = mounted.dispose
 	centred(mounted.root)
 	await find(mounted.root, "button")

@@ -1287,6 +1287,12 @@ export const ViewToolbarProps = Schema.Struct({
 	 * saved view with everyone, and making a shared one private again
 	 */
 	can: Schema.optional(Can(["editFields", "shareViews"])),
+	/**
+	 * one Display button in place of the layout switch and the Sort, Group and Fields menus: a panel
+	 * with the layouts, grouping and sub-grouping, ordering, and the fields as toggles. The filter row
+	 * keeps to filters.
+	 */
+	display: Schema.optional(Schema.Boolean),
 })
 export type ViewToolbarProps = typeof ViewToolbarProps.Type
 
@@ -1301,6 +1307,8 @@ export const ViewToolbarModel = Schema.Struct({
 	deleting: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the sort panel is open */
 	sorting: Schema.optional(Schema.Boolean),
+	/** the Display panel is open */
+	displaying: Schema.optional(Schema.Boolean),
 	saving: Schema.NullOr(Schema.String),
 	saveError: Schema.NullOr(Schema.String),
 	/** a per-instance prefix for save requests, re-seeded on restore; `seq` counts requests under it */
@@ -1327,6 +1335,9 @@ export const ViewToolbarMessage = UiSchema.TaggedEnum({
 	/** a field added as the last sort level */
 	PickedAddSort: { key: Schema.String },
 	PickedGroup: { key: Schema.NullOr(Schema.String) },
+	PickedSubGroup: { key: Schema.NullOr(Schema.String) },
+	/** the Display panel opened or closed */
+	ToggledDisplayPanel: { open: Schema.Boolean },
 	ToggledField: { key: Schema.String, shown: Schema.Boolean },
 	PickedShowAllFields: {},
 	PickedHideAllFields: {},
@@ -1684,6 +1695,31 @@ const bar = stylex.create({
 	confirm: { flexWrap: "wrap" },
 	confirmText: { color: color.fg, fontWeight: 500, whiteSpace: "nowrap" },
 	sortPopover: { maxWidth: "calc(100vw - 16px)" },
+	displayPanel: { width: 340, maxWidth: "100%", boxSizing: "border-box", gap: space.lg },
+	layoutTiles: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(84px, 1fr))", gap: space.sm },
+	layoutTile: {
+		display: "flex", flexDirection: "column", alignItems: "center", gap: space.xs, paddingBlock: space.md, paddingInline: space.sm,
+		borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.md,
+		backgroundColor: { default: "transparent", ":hover": color.hover }, color: { default: color.muted, ":hover": color.fg },
+		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
+		transitionProperty: "background-color, color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
+	},
+	layoutTileOn: { backgroundColor: { default: color.selected, ":hover": color.selected }, color: color.fg, borderColor: color.controlLine },
+	layoutTileGlyph: { fontSize: font.base, lineHeight: 1 },
+	displayRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, minWidth: 0 },
+	displayLabel: { color: color.muted, fontSize: font.sm, whiteSpace: "nowrap" },
+	displaySelect: { width: "auto", minWidth: 0, maxWidth: 170, flexShrink: 1 },
+	displayOrdering: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0 },
+	displayProps: { display: "flex", flexDirection: "column", gap: space.sm, paddingTop: space.md, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	displayChips: { display: "flex", flexWrap: "wrap", gap: space.xs },
+	displayChip: {
+		height: 26, paddingInline: space.md, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.md,
+		backgroundColor: "transparent", color: { default: color.faint, ":hover": color.fg }, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500, cursor: "pointer",
+		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
+	},
+	displayChipOn: { backgroundColor: color.selected, color: color.fg, borderColor: color.controlLine },
 	sortList: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	sortRow: {
 		display: "grid",
@@ -1760,6 +1796,7 @@ export const ViewToolbar = Html.component({
 		renaming: null,
 		deleting: null,
 		sorting: false,
+		displaying: false,
 		nonce: makeRequestNonce(),
 		seq: 0,
 	}),
@@ -1845,6 +1882,12 @@ export const ViewToolbar = Html.component({
 				const field = props.fields.find((f) => f.key === key)
 				return field === undefined || !groupable(field) ? $.model : change({ ...view, groupBy: key })
 			},
+			PickedSubGroup: ({ key }) => {
+				if (key === null) return change({ ...view, subGroupBy: null })
+				const field = props.fields.find((f) => f.key === key)
+				return field === undefined || !groupable(field) || key === view.groupBy ? $.model : change({ ...view, subGroupBy: key })
+			},
+			ToggledDisplayPanel: ({ open }) => (open === (model.displaying === true) ? $.model : $.evolve({ displaying: open })),
 			ToggledField: ({ key, shown }) =>
 				props.fields.every((f) => f.key !== key)
 					? $.model
@@ -2144,7 +2187,94 @@ export const ViewToolbar = Html.component({
 
 		// with no saved views the switcher has the first row to itself
 		const alone = (props.views ?? []).length === 0
+		const displayId = h.id("display")
+		const displayRow = (label: string, control: unknown) => h.label.attrs(sx(bar.displayRow)).children(h.span.attrs(sx(bar.displayLabel)).children(label), control as never)
+		const groupSelect = (id: string, value: string | null, exclude: string | null, onPick: (key: string | null) => ViewToolbarMessage) =>
+			h.select
+				.attrs({ id, ...sx(bar.input, bar.displaySelect) })
+				.value(value ?? "")
+				.on("change", ({ value: picked }) => onPick(picked === "" ? null : picked))
+				.children(
+					h.option.attrs({ value: "" }).children("No grouping"),
+					...groupFields.filter((f) => f.key !== exclude).map((f) => h.option.key(f.key).attrs({ value: f.key }).children(f.label)),
+				)
+		const displayPanel =
+			props.display === true &&
+			h.div.key("display").attrs(sx(bar.saveAs)).children(
+				PopoverTrigger(h, { target: displayId })
+					.attrs({ "aria-label": "Display options", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+					.children(h.span.attrs({ "aria-hidden": "true" }).children("☰"), "Display"),
+				Popover(h, {
+					id: displayId,
+					open: model.displaying === true,
+					placement: "bottom-end",
+					onToggle: (open) => ViewToolbarMessage.ToggledDisplayPanel({ open }),
+					label: "Display options",
+					style: bar.sortPopover,
+					children: [
+						h.div.attrs(sx(bar.panel, bar.displayPanel)).children(
+							layouts.length > 1 &&
+								h.div.attrs({ role: "group", "aria-label": "Layout", ...sx(bar.layoutTiles) }).children(
+									...layouts.map((layout) =>
+										h.button
+											.key(layout)
+											.attrs({ type: "button", "aria-pressed": String(layout === view.layout), ...sx(bar.layoutTile, layout === view.layout && bar.layoutTileOn) })
+											.on("click", ViewToolbarMessage.PickedLayout({ layout }))
+											.children(h.span.attrs({ "aria-hidden": "true", ...sx(bar.layoutTileGlyph) }).children(layoutGlyph[layout]), layoutNames[layout]),
+									),
+								),
+							groupingLayouts.includes(view.layout) &&
+								groupFields.length > 0 &&
+								displayRow(view.layout === "board" ? "Columns" : "Grouping", groupSelect(`${displayId}-group`, view.groupBy, null, (key) => ViewToolbarMessage.PickedGroup({ key }))),
+							view.layout === "list" &&
+								view.groupBy !== null &&
+								displayRow("Sub-grouping", groupSelect(`${displayId}-sub`, view.subGroupBy ?? null, view.groupBy, (key) => ViewToolbarMessage.PickedSubGroup({ key }))),
+							displayRow(
+								"Ordering",
+								h.span.attrs(sx(bar.displayOrdering)).children(
+									h.select
+										.attrs({ "aria-label": "Order by", ...sx(bar.input, bar.displaySelect) })
+										.value(primary?.key ?? "")
+										.on("change", ({ value }) => (value === "" ? ViewToolbarMessage.PickedClearSort() : ViewToolbarMessage.PickedSortField({ key: value })))
+										.children(
+											h.option.attrs({ value: "" }).children("Manual"),
+											...sortable_.map((f) => h.option.key(f.key).attrs({ value: f.key }).children(f.label)),
+										),
+									h.button
+										.attrs({
+											type: "button",
+											"aria-label": primary?.direction === "desc" ? "Descending; switch to ascending" : "Ascending; switch to descending",
+											"aria-disabled": primary === undefined ? "true" : undefined,
+											title: primary === undefined ? undefined : directionLabel(sortField, primary.direction),
+											...sx(bar.iconButton),
+										})
+										.on("click", () =>
+											primary === undefined
+												? undefined
+												: ViewToolbarMessage.PickedSortDirection({ direction: primary.direction === "asc" ? "desc" : "asc" }),
+										)
+										.children(primary?.direction === "desc" ? "↓" : "↑"),
+								),
+							),
+							h.div.attrs({ role: "group", "aria-labelledby": `${displayId}-props`, ...sx(bar.displayProps) }).children(
+								h.span.attrs({ id: `${displayId}-props`, ...sx(bar.displayLabel) }).children("Display properties"),
+								h.div.attrs(sx(bar.displayChips)).children(
+									...props.fields.map((f) => {
+										const shown = !view.hidden.includes(f.key)
+										return h.button
+											.key(f.key)
+											.attrs({ type: "button", "aria-pressed": String(shown), ...sx(bar.displayChip, shown && bar.displayChipOn) })
+											.on("click", ViewToolbarMessage.ToggledField({ key: f.key, shown: !shown }))
+											.children(f.label)
+									}),
+								),
+							),
+						),
+					],
+				}),
+			)
 		const layoutSwitch =
+			props.display !== true &&
 			layouts.length > 1 && [
 				h.div.key("layout-wide").attrs(sx(alone ? bar.wideAlone : bar.wide)).children(
 					SegmentedControl(h, {
@@ -2279,6 +2409,8 @@ export const ViewToolbar = Html.component({
 					}),
 				),
 				h.div.attrs(sx(bar.menus)).children(
+					displayPanel,
+					props.display !== true &&
 					h.div.key("sort").attrs(sx(bar.saveAs)).children(
 						PopoverTrigger(h, { target: sortId })
 							.attrs(sx(...buttonStyle({ size: "sm", emphasis: primary === undefined ? "ghost" : "outline" })))
@@ -2360,6 +2492,7 @@ export const ViewToolbar = Html.component({
 							],
 						}),
 					),
+					props.display !== true &&
 					groupingLayouts.includes(view.layout) &&
 						groupFields.length > 0 &&
 						Menu(h, {
@@ -2375,6 +2508,7 @@ export const ViewToolbar = Html.component({
 								PickedRadio: (_group, value) => ViewToolbarMessage.PickedGroup({ key: value === "none" ? null : value }),
 							}),
 						}),
+					props.display !== true &&
 					Menu(h, {
 						key: "fields",
 						props: {

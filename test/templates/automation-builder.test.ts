@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import {
-	describeConditions, earlierSteps, editStep, findStep, numbering, problemsOf, resolve,
+	describeConditions, earlierSteps, editStep, findStep, holds, numbering, problemsOf, publishProblemsOf, resolve,
 } from "../../src/templates/automation-builder/domain/Workflow.ts"
 import { WorkflowRoute } from "../../src/templates/automation-builder/routes.ts"
 import { Workflows } from "../../src/templates/automation-builder/services/Workflows.ts"
@@ -49,8 +49,15 @@ describe("workflow builder: sample Workflows service", () => {
 		run(Effect.gen(function* () {
 			const workflows = yield* Workflows
 			const all = yield* workflows.list
-			expect(all.map((w) => [w.id, w.status, w.runs, w.problems])).toEqual([["lead-intake", "draft", 2, 1], ["pipeline-digest", "on", 3, 0], ["churn-alert", "off", 0, 1]])
-			expect(all[0]?.lastRun?.status).toBe("failed")
+			expect(all).toHaveLength(10)
+			const byId = Object.fromEntries(all.map((w) => [w.id, w]))
+			expect(byId["lead-intake"]).toMatchObject({ status: "draft", runs: 2, problems: 1, folder: "sales", failing: 0 })
+			expect(byId["pipeline-digest"]).toMatchObject({ status: "on", live: 3, runs: 4, problems: 0 })
+			// three runs met the renamed sheet; the time-out's autoreplay worked, so it doesn't count
+			expect(byId["event-signups"]?.failing).toBe(3)
+			expect(byId["urgent-tickets"]?.failing).toBe(0)
+			expect(byId["lead-intake"]?.lastRun?.status).toBe("failed")
+			expect(new Set(all.map((w) => w.folder))).toEqual(new Set((yield* workflows.folders).map((f) => f.id)))
 			expect((yield* Effect.flip(workflows.get("nope")))._tag).toBe("WorkflowNotFound")
 		})))
 
@@ -84,9 +91,13 @@ describe("workflow builder: sample Workflows service", () => {
 		run(Effect.gen(function* () {
 			const workflows = yield* Workflows
 			const refused = yield* Effect.flip(workflows.publish("lead-intake", "", at))
-			expect(refused._tag === "NotReadyToPublish" && refused.problems.map((p) => p.step)).toEqual(["reply"])
+			// setup first, then every step that was never tested
+			expect(refused._tag === "NotReadyToPublish" && refused.problems).toEqual([
+				{ step: "reply", text: "Reconnect the account" }, { step: "has-email", text: "Test this step" }, { step: "notify", text: "Test this step" },
+			])
 			expect((yield* Effect.flip(workflows.setOn("lead-intake", true)))._tag).toBe("NeverPublished")
 			yield* workflows.connect("mail", "mail-maya")
+			for (const step of ["has-email", "notify", "reply"]) expect((yield* workflows.testStep("lead-intake", step, at)).status).toBe("succeeded")
 			const published = yield* workflows.publish("lead-intake", "First version", at)
 			expect(published).toMatchObject({ live: 1, status: "on", changed: false })
 			expect((yield* workflows.setOn("lead-intake", false)).status).toBe("off")
@@ -148,6 +159,97 @@ describe("workflow builder: sample Workflows service", () => {
 		})))
 })
 
+describe("workflow builder: runs across workflows", () => {
+	it("lists every run newest first, with believable causes and why", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const history = yield* workflows.history
+			const times = history.map((e) => e.run.startedAt)
+			expect(times).toEqual(times.toSorted().toReversed())
+			const failed = history.filter((e) => e.run.status === "failed" && e.run.test !== true)
+			expect(new Set(failed.map((e) => e.workflow))).toEqual(new Set(["event-signups", "failed-payment", "deal-invoice", "meeting-prep", "urgent-tickets"]))
+			const sheet = failed.find((e) => e.workflow === "event-signups")!
+			const steps = (yield* workflows.run("event-signups", sheet.run.id))!.steps
+			expect(steps.find((s) => s.status === "failed")).toMatchObject({ id: "row", fix: { label: "Open the step" } })
+			expect(steps.find((s) => s.status === "failed")?.why).toContain("renamed")
+		})))
+
+	it("autoreplays a time-out once, and a rate limit that fails again waits", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const urgent = yield* workflows.runs("urgent-tickets")
+			expect(urgent.find((r) => r.trigger === "Autoreplay")?.status).toBe("succeeded")
+			expect(urgent.find((r) => r.status === "failed")?.replayCount).toBe(1)
+			const payment = yield* workflows.runs("failed-payment")
+			expect(payment.filter((r) => r.status === "failed").map((r) => r.trigger)).toEqual(["Autoreplay", "Payment failed"])
+			expect((yield* workflows.settings).autoreplay).toBe(true)
+			expect((yield* workflows.updateSettings({ autoreplay: false })).autoreplay).toBe(false)
+		})))
+
+	it("keeps failing on a renamed sheet until the step chooses it again, then a replay works", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const [failed] = (yield* workflows.runs("event-signups")).filter((r) => r.status === "failed")
+			expect((yield* workflows.replay("event-signups", [failed!.id], "failed", at))[0]?.status).toBe("failed")
+			expect((yield* workflows.testStep("event-signups", "row", at)).status).toBe("failed")
+			const w = yield* workflows.get("event-signups")
+			yield* workflows.saveSteps("event-signups", editStep(w.steps, "row", (s) => ({ ...s, fields: { ...s.fields, sheet: "events-archive" } })))
+			expect((yield* workflows.replay("event-signups", [failed!.id], "failed", at))[0]?.status).toBe("succeeded")
+		})))
+
+	it("counts this month's tasks by workflow, tests left out", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const usage = yield* workflows.usage
+			expect(usage.used).toBe(usage.byWorkflow.reduce((n, w) => n + w.tasks, 0))
+			expect(usage.byWorkflow.some((w) => w.id === "lead-intake")).toBe(false)
+			expect(usage.byWorkflow.map((w) => w.tasks)).toEqual(usage.byWorkflow.map((w) => w.tasks).toSorted((a, b) => b - a))
+		})))
+})
+
+describe("workflow builder: templates, folders and connections", () => {
+	it("makes a draft from a template with the same step ids, untested, on working accounts", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const made = yield* workflows.useTemplate("event-sheet", "ops")
+			expect(made).toMatchObject({ title: "Event sign-ups to a sheet", folder: "ops", status: "draft", live: null })
+			expect(made.steps.map((s) => [s.id, s.test, s.account])).toEqual([["signup", null, null], ["row", null, "sheets-ops"], ["confirm", null, "mail-team"]])
+			expect(publishProblemsOf(made.steps, seedConnections).map((p) => p.text)).toEqual(["Test this step", "Test this step", "Test this step"])
+		})))
+
+	it("files a workflow in a new folder", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const folder = yield* workflows.createFolder("  Marketing ")
+			expect(folder.name).toBe("Marketing")
+			expect((yield* workflows.move("event-signups", folder.id)).folder).toBe(folder.id)
+		})))
+
+	it("counts the workflows each account signs in for, and disconnects one", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			expect((yield* workflows.connections).find((c) => c.id === "mail-maya")?.usedIn).toBe(2)
+			yield* workflows.disconnect("mail-team")
+			expect((yield* workflows.connections).some((c) => c.id === "mail-team")).toBe(false)
+			expect((yield* workflows.list).find((w) => w.id === "event-signups")?.problems).toBe(1)
+		})))
+})
+
+describe("workflow builder: rules", () => {
+	const steps = seedWorkflows.find((w) => w.id === "urgent-tickets")!.steps
+	const rules = findStep(steps, "urgent")!.fields.conditions!
+	it("says rules in words, joining the \"or\" groups", () => {
+		expect(describeConditions(rules, steps)).toBe("Priority is Urgent, or Subject contains down and Priority is not Low")
+	})
+	it("holds when any one group holds for the sample", () => {
+		expect(holds(rules, steps)).toBe(true)
+		expect(holds(rules, editStep(steps, "ticket", (s) => ({ ...s, sample: "t-40912", test: null })))).toBe(false)
+	})
+	it("asks a lone trigger for a step after it", () => {
+		expect(publishProblemsOf([findStep(steps, "ticket")!], seedConnections)).toEqual([{ step: "ticket", text: "Add a step after the trigger" }])
+	})
+})
+
 describe("workflow builder: routes", () => {
 	it("prints and parses every screen", () => {
 		expect(WorkflowRoute.print(WorkflowRoute.Workflows())).toBe("/")
@@ -155,6 +257,9 @@ describe("workflow builder: routes", () => {
 		expect(WorkflowRoute.print(WorkflowRoute.Workflow({ params: { id: "lead-intake" }, search: { step: "reply" } }))).toBe("/workflows/lead-intake?step=reply")
 		expect(WorkflowRoute.print(WorkflowRoute.Runs({ params: { id: "lead-intake" } }))).toBe("/workflows/lead-intake/runs")
 		expect(WorkflowRoute.print(WorkflowRoute.Run({ params: { id: "lead-intake", run: "run-1" } }))).toBe("/workflows/lead-intake/runs/run-1")
+		expect(WorkflowRoute.print(WorkflowRoute.History({ search: { status: "failed", workflow: "event-signups" } }))).toBe("/history?status=failed&workflow=event-signups")
+		expect(WorkflowRoute.print(WorkflowRoute.Workflows({ search: { folder: "sales" } }))).toBe("/?folder=sales")
+		expect(WorkflowRoute.print(WorkflowRoute.Templates())).toBe("/templates")
 		const unknown = WorkflowRoute.parse("/nowhere/at/all")
 		expect(unknown._tag === "Some" && unknown.value._tag).toBe("NotFound")
 	})

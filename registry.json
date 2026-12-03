@@ -10366,10 +10366,10 @@
       ]
     },
     {
-      "name": "canvas",
+      "name": "flow-diagram",
       "type": "registry:item",
-      "title": "Workflow Canvas",
-      "description": "Lay out an automation's trigger and steps, and connect them.",
+      "title": "Flow Diagram",
+      "description": "A workflow's trigger and steps as a column, with paths that branch and loops, to add, move and select steps.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
         "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
@@ -10458,9 +10458,9 @@
           "target": "~/src/ui/uicontext/components/kit/AgentEditor.ts"
         },
         {
-          "path": "src/kit/Canvas.ts",
+          "path": "src/kit/FlowDiagram.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Canvas.ts"
+          "target": "~/src/ui/uicontext/components/kit/FlowDiagram.ts"
         },
         {
           "path": "src/kit/ShowText.ts",
@@ -10490,10 +10490,10 @@
       ]
     },
     {
-      "name": "mapper",
+      "name": "step-panel",
       "type": "registry:item",
-      "title": "Step Configurator",
-      "description": "Set up a workflow step: its app, account and fields mapped from earlier steps, then test it.",
+      "title": "Step Panel",
+      "description": "Set up a workflow step in three stages, Setup › Configure › Test: its app and account, fields mapped from earlier steps, filter rules, and a test whose output later steps map from.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
         "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
@@ -10562,11 +10562,6 @@
           "target": "~/src/ui/uicontext/components/kit/AgentEditor.ts"
         },
         {
-          "path": "src/kit/Mapper.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Mapper.ts"
-        },
-        {
           "path": "src/kit/ShowText.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
@@ -10580,6 +10575,11 @@
           "path": "src/kit/Status.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
+        },
+        {
+          "path": "src/kit/StepPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/StepPanel.ts"
         },
         {
           "path": "src/kit/StepPicker.ts",
@@ -13527,6 +13527,239 @@
       ]
     },
     {
+      "name": "canvas",
+      "type": "registry:item",
+      "title": "Flow Diagram",
+      "description": "A workflow's trigger and steps as a column, with paths that branch and loops, to add, move and select steps. Renamed to flow-diagram.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Controls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Controls.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Tip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Tip.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/kit/AgentEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/AgentEditor.ts"
+        },
+        {
+          "path": "src/kit/FlowDiagram.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FlowDiagram.ts"
+        },
+        {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
+        },
+        {
+          "path": "src/kit/States.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/States.ts"
+        },
+        {
+          "path": "src/kit/Status.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Status.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "mapper",
+      "type": "registry:item",
+      "title": "Step Panel",
+      "description": "Set up a workflow step in three stages, Setup › Configure › Test: its app and account, fields mapped from earlier steps, filter rules, and a test whose output later steps map from. Renamed to step-panel.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Controls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Controls.ts"
+        },
+        {
+          "path": "src/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/kit/AgentEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/AgentEditor.ts"
+        },
+        {
+          "path": "src/kit/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ShowText.ts"
+        },
+        {
+          "path": "src/kit/States.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/States.ts"
+        },
+        {
+          "path": "src/kit/Status.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Status.ts"
+        },
+        {
+          "path": "src/kit/StepPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/StepPanel.ts"
+        },
+        {
+          "path": "src/kit/StepPicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/StepPicker.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "domain",
       "type": "registry:item",
       "title": "Domain",
@@ -14375,11 +14608,6 @@
           "target": "~/src/ui/uicontext/components/kit/Call.ts"
         },
         {
-          "path": "src/kit/Canvas.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Canvas.ts"
-        },
-        {
           "path": "src/kit/CellHint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/CellHint.ts"
@@ -14515,6 +14743,11 @@
           "target": "~/src/ui/uicontext/components/kit/Filter.ts"
         },
         {
+          "path": "src/kit/FlowDiagram.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FlowDiagram.ts"
+        },
+        {
           "path": "src/kit/FormView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/FormView.ts"
@@ -14553,11 +14786,6 @@
           "path": "src/kit/List.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/List.ts"
-        },
-        {
-          "path": "src/kit/Mapper.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Mapper.ts"
         },
         {
           "path": "src/kit/Members.ts",
@@ -14753,6 +14981,11 @@
           "path": "src/kit/Status.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
+        },
+        {
+          "path": "src/kit/StepPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/StepPanel.ts"
         },
         {
           "path": "src/kit/StepPicker.ts",
@@ -22000,8 +22233,8 @@
     {
       "name": "issue-tracker",
       "type": "registry:block",
-      "title": "Issue tracker",
-      "description": "Triage issues with the keyboard in saved views, move work across a board, and discuss any issue on its own page.",
+      "title": "Task manager",
+      "description": "Track a product team's work by keyboard: an inbox, a triage queue, cycles with a burn-up, projects with health updates, and saved views as a list, board or timeline.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
         "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
@@ -22021,6 +22254,11 @@
           "path": "src/AppTheme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
         },
         {
           "path": "src/Button.ts",
@@ -22076,6 +22314,11 @@
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Progress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Progress.ts"
         },
         {
           "path": "src/SegmentedControl.ts",
@@ -22141,6 +22384,41 @@
           "path": "src/button.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/charts/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Chart.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
         },
         {
           "path": "src/domain/Actor.ts",
@@ -22243,6 +22521,11 @@
           "target": "~/src/ui/uicontext/components/kit/Filter.ts"
         },
         {
+          "path": "src/kit/Inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Inbox.ts"
+        },
+        {
           "path": "src/kit/List.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/List.ts"
@@ -22293,6 +22576,11 @@
           "target": "~/src/ui/uicontext/components/kit/States.ts"
         },
         {
+          "path": "src/kit/Timeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Timeline.ts"
+        },
+        {
           "path": "src/kit/appShell.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
@@ -22328,9 +22616,49 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/commands.ts"
         },
         {
+          "path": "src/templates/issue-tracker/components/CycleProgress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/CycleProgress.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/NewIssueDialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/NewIssueDialog.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/ProjectParts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ProjectParts.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/TrackerCommands.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/TrackerCommands.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/ago.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ago.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/scope.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/scope.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/Inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Inbox.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Issue.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Issue.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/Workspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Workspace.ts"
         },
         {
           "path": "src/templates/issue-tracker/main.ts",
@@ -22343,9 +22671,39 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/IssuesPage.ts"
         },
         {
+          "path": "src/templates/issue-tracker/pages/cycles/CyclePage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/cycles/CyclePage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/cycles/CyclesPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/cycles/CyclesPage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/inbox/InboxPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/inbox/InboxPage.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/pages/issues/IssuePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/issues/IssuePage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/projects/ProjectPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/projects/ProjectPage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/projects/ProjectsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/projects/ProjectsPage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/triage/TriagePage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/triage/TriagePage.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/GetIssue.ts",
@@ -22353,9 +22711,19 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetIssue.ts"
         },
         {
+          "path": "src/templates/issue-tracker/queries/GetWorkspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetWorkspace.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/queries/ListIssues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListIssues.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/ListNotifications.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListNotifications.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/ListViews.ts",
@@ -23000,7 +23368,7 @@
       "name": "automation-builder",
       "type": "registry:block",
       "title": "Workflow builder",
-      "description": "Build trigger-to-action workflows on a canvas, map fields with sample data, test a run, replay history, and let an assistant propose changes.",
+      "description": "Connect apps into workflows that run on their own: set up each step through Setup, Configure and Test, branch with rule-based paths, publish versions, and watch, filter and replay every run.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
         "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
@@ -23075,6 +23443,11 @@
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/RadioGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RadioGroup.ts"
         },
         {
           "path": "src/SegmentedControl.ts",
@@ -23217,11 +23590,6 @@
           "target": "~/src/ui/uicontext/components/kit/Blocks.ts"
         },
         {
-          "path": "src/kit/Canvas.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Canvas.ts"
-        },
-        {
           "path": "src/kit/Cite.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Cite.ts"
@@ -23230,6 +23598,11 @@
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
+        },
+        {
+          "path": "src/kit/Connect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Connect.ts"
         },
         {
           "path": "src/kit/Conversation.ts",
@@ -23252,9 +23625,9 @@
           "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
         },
         {
-          "path": "src/kit/Mapper.ts",
+          "path": "src/kit/FlowDiagram.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Mapper.ts"
+          "target": "~/src/ui/uicontext/components/kit/FlowDiagram.ts"
         },
         {
           "path": "src/kit/Mention.ts",
@@ -23302,6 +23675,11 @@
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
         },
         {
+          "path": "src/kit/StepPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/StepPanel.ts"
+        },
+        {
           "path": "src/kit/StepPicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/StepPicker.ts"
@@ -23325,6 +23703,11 @@
           "path": "src/kit/ToolCall.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/ToolCall.ts"
+        },
+        {
+          "path": "src/kit/Usage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Usage.ts"
         },
         {
           "path": "src/kit/appShell.stylex.ts",
@@ -23372,6 +23755,21 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/WorkflowsPage.ts"
         },
         {
+          "path": "src/templates/automation-builder/pages/connections/ConnectionsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/connections/ConnectionsPage.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/pages/history/HistoryPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/history/HistoryPage.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/pages/templates/TemplatesPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/templates/TemplatesPage.ts"
+        },
+        {
           "path": "src/templates/automation-builder/pages/workflows/WorkflowPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workflows/WorkflowPage.ts"
@@ -23392,6 +23790,16 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetRun.ts"
         },
         {
+          "path": "src/templates/automation-builder/queries/GetSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetSettings.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/GetUsage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetUsage.ts"
+        },
+        {
           "path": "src/templates/automation-builder/queries/GetWorkflow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetWorkflow.ts"
@@ -23402,9 +23810,24 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListConnections.ts"
         },
         {
+          "path": "src/templates/automation-builder/queries/ListFolders.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListFolders.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/ListHistory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListHistory.ts"
+        },
+        {
           "path": "src/templates/automation-builder/queries/ListRuns.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListRuns.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/ListTemplates.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListTemplates.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/ListVersions.ts",
