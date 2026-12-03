@@ -1,10 +1,10 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Combobox } from "@effect/ui-kit"
+import { Combobox, ComboboxChangeReason } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { motionStyles } from "./Motion.ts"
+import { keyedChange, motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
 import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 import { describeZone, describeZones, instantMillis, isTimeZone, searchZones, TimeZoneId, type ZoneOption } from "./dates/DateMath.ts"
@@ -125,11 +125,11 @@ export const TimeZonePickerProps = Schema.Struct({
 })
 export type TimeZonePickerProps = typeof TimeZonePickerProps.Type
 
-const TimeZonePickerModel = Schema.Struct({ open: Schema.Boolean, query: Schema.String })
+const TimeZonePickerModel = Schema.Struct({ open: Schema.Boolean, query: Schema.String, instant: Schema.Boolean })
 
 const TimeZonePickerMessage = UiSchema.TaggedEnum({
-	RequestedOpenList: {},
-	RequestedCloseList: {},
+	RequestedOpenList: { reason: ComboboxChangeReason },
+	RequestedCloseList: { reason: ComboboxChangeReason },
 	PickedZone: { value: Schema.NullOr(Schema.String) },
 	RequestedQuery: { query: Schema.String },
 })
@@ -187,16 +187,16 @@ export const TimeZonePicker = Html.component({
 	model: TimeZonePickerModel,
 	message: TimeZonePickerMessage,
 	events: TimeZonePickerEvents,
-	restore: () => ({ open: false, query: "" }),
+	restore: () => ({ open: false, query: "", instant: false }),
 }).make({
-	init: () => ({ open: false, query: "" }),
+	init: () => ({ open: false, query: "", instant: false }),
 	subscriptions: ($) => [TimeZonePickerAgent($)],
 	update: ($, message: TimeZonePickerMessage) => {
 		switch (message._tag) {
 			case "RequestedOpenList":
-				return $.props.disabled === true ? $.model : $.evolve({ open: true })
+				return $.props.disabled === true ? $.model : $.evolve({ open: true, instant: keyedChange(message.reason) })
 			case "RequestedCloseList":
-				return $.evolve({ open: false, query: "" })
+				return $.evolve({ open: false, query: "", instant: keyedChange(message.reason) })
 			case "PickedZone":
 				return message.value === null || message.value === $.props.value || !isTimeZone(message.value)
 					? $.evolve({ open: false, query: "" })
@@ -236,8 +236,8 @@ export const TimeZonePicker = Html.component({
 				...(p.name === undefined ? {} : { name: p.name }),
 			},
 			onEmit: {
-				RequestedOpen: () => TimeZonePickerMessage.RequestedOpenList(),
-				RequestedClose: () => TimeZonePickerMessage.RequestedCloseList(),
+				RequestedOpen: ({ reason }) => TimeZonePickerMessage.RequestedOpenList({ reason }),
+				RequestedClose: ({ reason }) => TimeZonePickerMessage.RequestedCloseList({ reason }),
 				Picked: ({ value }) => TimeZonePickerMessage.PickedZone({ value: typeof value === "string" ? value : null }),
 				RequestedInputValue: ({ inputValue }) => TimeZonePickerMessage.RequestedQuery({ query: inputValue }),
 				Highlighted: () => undefined,
@@ -253,7 +253,7 @@ export const TimeZonePicker = Html.component({
 					),
 					p.description === undefined ? null : h.p.attrs(sx(styles.description)).children(p.description),
 					combobox.positioner(h.div.attrs(sx(styles.positioner))).children(
-						combobox.popup(h.div.attrs({ "aria-label": p.label, ...sx(motionStyles.popup, styles.popup) })).children(
+						combobox.popup(h.div.attrs({ "aria-label": p.label, "data-instant": model.instant ? "" : undefined, ...sx(motionStyles.popup, styles.popup) })).children(
 							combobox.input(h.input.attrs({ placeholder: "City, zone or offset", "aria-label": `Find a ${p.label.toLowerCase()}`, autocomplete: "off", spellcheck: "false", ...sx(styles.search) })),
 							combobox.empty(h.div.attrs(sx(styles.empty))).children(`No time zone matches “${model.query.trim()}”. Try a city or an offset like +5:30.`),
 							combobox.list(h.div.attrs(sx(styles.list))).children(

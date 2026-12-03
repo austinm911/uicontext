@@ -1,5 +1,6 @@
 import { ESLint } from "eslint"
 import { describe, expect, it } from "vitest"
+import { keyedChange } from "../src/Motion.ts"
 import { reducedMotion, semantic } from "../tokens/source.ts"
 
 // The motion tokens hold the craft rules as numbers, and the lint rules keep code on the tokens.
@@ -45,6 +46,13 @@ describe("motion tokens", () => {
 	it("drops travel and growth for reduced motion but keeps fade timing", () => {
 		expect(reducedMotion).toEqual({ move: "0ms", press: "1", pop: "1", shift: "0px" })
 		for (const key of ["fast", "base", "enter", "exit"] as const) expect(key in reducedMotion).toBe(false)
+	})
+})
+
+describe("keyedChange", () => {
+	it("skips the animation for a popup the keyboard opened or closed, not for a press", () => {
+		for (const reason of ["input-change", "list-navigation", "escape-key", "focus-out"]) expect(keyedChange(reason), reason).toBe(true)
+		for (const reason of ["trigger-press", "input-press", "outside-press", "item-press"]) expect(keyedChange(reason), reason).toBe(false)
 	})
 })
 

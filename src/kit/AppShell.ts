@@ -584,14 +584,15 @@ const styles = stylex.create({
 			default: "none",
 			[narrowQuery]: { default: "-100% 0", ":popover-open": { default: "0 0", "@starting-style": "-100% 0" } },
 		},
-		// slides in like a drawer, out a little faster; with reduced motion it's simply there
-		transitionProperty: "translate, display, overlay",
+		// slides in like a drawer, out a little faster; with reduced motion it fades in where it is
+		opacity: { default: 1, "@media (prefers-reduced-motion: reduce)": { default: 1, ":popover-open": { default: 1, "@starting-style": 0 } } },
+		transitionProperty: { default: "translate, display, overlay", "@media (prefers-reduced-motion: reduce)": "opacity, display, overlay" },
 		transitionDuration: {
 			default: motion.slow,
-			":popover-open": { default: motion.drawer, "@media (prefers-reduced-motion: reduce)": "0s" },
+			":popover-open": { default: motion.drawer, "@media (prefers-reduced-motion: reduce)": motion.enter },
 			"@media (prefers-reduced-motion: reduce)": "0s",
 		},
-		transitionTimingFunction: motion.easeDrawer,
+		transitionTimingFunction: { default: motion.easeDrawer, "@media (prefers-reduced-motion: reduce)": motion.easeOut },
 		transitionBehavior: "allow-discrete",
 		"::backdrop": { backgroundColor: "rgb(0 0 0 / 0.4)" },
 	},

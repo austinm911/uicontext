@@ -4,7 +4,7 @@ import { Combobox, ComboboxChangeReason } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { motionStyles } from "./Motion.ts"
+import { keyedChange, motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
 import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 import { formatTimeOfDay, IsoTime, minutesOf, parseTime, timeSlots, uses12Hour } from "./dates/DateMath.ts"
@@ -156,10 +156,12 @@ const TimePickerModel = Schema.Struct({
 	/** what's typed, or null to show the value */
 	text: Schema.NullOr(Schema.String),
 	problem: Schema.NullOr(Schema.String),
+	/** the list opened or closed from the keyboard, so it shows at once */
+	instant: Schema.Boolean,
 })
 
 const TimePickerMessage = UiSchema.TaggedEnum({
-	RequestedOpenList: {},
+	RequestedOpenList: { reason: ComboboxChangeReason },
 	RequestedCloseList: { reason: ComboboxChangeReason },
 	PickedOption: { value: Schema.NullOr(Schema.String) },
 	RequestedText: { text: Schema.String, reason: ComboboxChangeReason },
@@ -232,7 +234,7 @@ export const TimePicker = Html.component({
 	events: TimePickerEvents,
 	restore: (model) => ({ ...model, open: false }),
 }).make({
-	init: () => ({ open: false, text: null, problem: null }),
+	init: () => ({ open: false, text: null, problem: null, instant: false }),
 	subscriptions: ($) => [TimePickerAgent($)],
 	update: ($, message: TimePickerMessage) => {
 		const p = $.props
@@ -250,14 +252,17 @@ export const TimePicker = Html.component({
 			const problem = problemOf(p, time)
 			return problem === null ? commit(time).evolve({ open }) : $.evolve({ open, problem })
 		}
+		// leaving the box keeps what was typed when it's a time
+		const closeList = (reason: ComboboxChangeReason) => {
+			if (reason === "focus-out" || reason === "outside-press") return settleText($.model.text, false)
+			if (reason === "escape-key") return $.evolve({ open: false, text: null, problem: null })
+			return $.evolve({ open: false })
+		}
 		switch (message._tag) {
 			case "RequestedOpenList":
-				return locked ? $.model : $.evolve({ open: true })
+				return locked ? $.model : $.evolve({ open: true, instant: keyedChange(message.reason) })
 			case "RequestedCloseList":
-				// leaving the box keeps what was typed when it's a time
-				if (message.reason === "focus-out" || message.reason === "outside-press") return settleText($.model.text, false)
-				if (message.reason === "escape-key") return $.evolve({ open: false, text: null, problem: null })
-				return $.evolve({ open: false })
+				return closeList(message.reason).evolve({ instant: keyedChange(message.reason) })
 			case "PickedOption":
 				if (locked) return $.model
 				return message.value === null ? commit(null).evolve({ open: false }) : commit(message.value).evolve({ open: false })
@@ -302,7 +307,7 @@ export const TimePicker = Html.component({
 				...(p.name === undefined ? {} : { name: p.name }),
 			},
 			onEmit: {
-				RequestedOpen: () => TimePickerMessage.RequestedOpenList(),
+				RequestedOpen: ({ reason }) => TimePickerMessage.RequestedOpenList({ reason }),
 				RequestedClose: ({ reason }) => TimePickerMessage.RequestedCloseList({ reason }),
 				Picked: ({ value }) => TimePickerMessage.PickedOption({ value: typeof value === "string" ? value : null }),
 				RequestedInputValue: ({ inputValue, reason }) => TimePickerMessage.RequestedText({ text: inputValue, reason }),
@@ -330,7 +335,7 @@ export const TimePicker = Html.component({
 					p.description === undefined ? null : h.p.attrs({ id: `${id}-description`, ...sx(styles.description) }).children(p.description),
 					h.p.attrs({ id: `${id}-message`, "aria-live": "polite", ...sx(problem != null ? styles.message : styles.hidden) }).children(problem ?? ""),
 					combobox.positioner(h.div.attrs(sx(styles.positioner))).children(
-						combobox.popup(h.div.attrs(sx(motionStyles.popup, styles.popup))).children(
+						combobox.popup(h.div.attrs({ "data-instant": model.instant ? "" : undefined, ...sx(motionStyles.popup, styles.popup) })).children(
 							combobox.empty(h.div.attrs(sx(styles.empty))).children(`Type a time like ${hour12 ? "9:30 PM, 930p" : "21:30"}`),
 							combobox.list(h.div).children(
 								combobox.items.map((item) =>
