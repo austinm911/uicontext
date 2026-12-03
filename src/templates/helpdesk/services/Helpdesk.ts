@@ -4,7 +4,7 @@ import { isIsoDate } from "../../../dates/DateMath.ts"
 import { roundTrip, sampleTime } from "../../shared/sample.ts"
 import {
 	type Article,
-	type ArticleStatus,
+	ArticleStatus,
 	type Customer,
 	type CustomerDetail,
 	firstName,
@@ -64,7 +64,7 @@ export interface ArticleDraft {
 	readonly title: string
 	readonly section: string
 	readonly body: string
-	readonly status: ArticleStatus
+	readonly status: typeof ArticleStatus.Type
 }
 
 export class Helpdesk extends Context.Service<Helpdesk, {
@@ -317,11 +317,11 @@ export class Helpdesk extends Context.Service<Helpdesk, {
 			})),
 			presence: (ticket) => Stream.unwrap(Effect.map(get, (s) => {
 				const here = s.viewers.filter((v) => v.ticket === ticket).map((v) => team.find((t) => t.id === v.agent)).filter((t) => t !== undefined)
-				if (here.length === 0) return Stream.make<ReadonlyArray<Viewer>>([])
+				if (here.length === 0) return Stream.succeed<ReadonlyArray<Viewer>>([])
 				const replying = here.map((t) => ({ id: t.id, name: t.name, replying: true }))
 				// the teammate writes for a while, stops, and later moves on
-				return Stream.make<ReadonlyArray<Viewer>>(replying).pipe(
-					Stream.concat(Stream.fromEffect(Effect.as(Effect.sleep(Duration.seconds(40)), replying.map((v) => ({ ...v, replying: false }))))),
+				return Stream.succeed<ReadonlyArray<Viewer>>(replying).pipe(
+					Stream.concat(Stream.fromEffect(Effect.as(Effect.sleep(Duration.seconds(40)), replying.map((v): Viewer => ({ ...v, replying: false }))))),
 					Stream.concat(Stream.fromEffect(Effect.as(Effect.sleep(Duration.seconds(50)), [] as ReadonlyArray<Viewer>))),
 				)
 			})),

@@ -287,7 +287,7 @@ const MacroPanel = (h: H, s: Settings, model: SettingsPageModel, tags: ReadonlyA
 			title: "Macros",
 			card: false,
 			description: "Replies your team sends again and again. Variables fill in from the ticket, and a macro can set the status and add tags when the reply goes.",
-			aside: Button(h, { size: "sm", tone: "primary" }).on("click", SettingsPageMessage.OpenedMacro({ id: null })).children("New macro"),
+			aside: [Button(h, { size: "sm", tone: "primary" }).on("click", SettingsPageMessage.OpenedMacro({ id: null })).children("New macro")],
 			children: [h.div.attrs(sx(styles.card)).children(s.macros.length === 0
 				? h.p.attrs(sx(styles.empty)).children("No macros yet. Add the replies you write most.")
 				: s.macros.map((m) => h.div.key(m.id).attrs(sx(styles.macro)).children(

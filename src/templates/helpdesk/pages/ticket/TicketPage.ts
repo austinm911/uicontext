@@ -167,7 +167,7 @@ const styles = stylex.create({
 	suggestion: { display: "grid", gap: space.md },
 	draft: { padding: space.md, borderRadius: radius.md, backgroundColor: color.raised, maxHeight: 280, overflowY: "auto" },
 	sources: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, margin: 0, padding: 0, listStyle: "none", fontSize: font.xs, color: color.muted },
-	source: { display: "inline-flex", alignItems: "center", gap: space.xs, height: 24, paddingInline: space.sm, borderRadius: radius.full, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
+	source: { display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: 24, paddingBlock: 2, paddingInline: space.sm, borderRadius: radius.md, minWidth: 0, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
 		color: { default: color.fg, ":hover": color.fg }, backgroundColor: { default: color.panel, ":hover": color.hover }, textDecoration: "none" },
 	reply: {
 		display: "grid", gap: space.sm, paddingTop: space.sm, paddingBottom: { default: space.md, [narrow]: `max(${space.sm}, env(safe-area-inset-bottom))` },
@@ -357,7 +357,7 @@ export const TicketPageNoDeps = Html.component({
 			const macro = AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value.macros.find((m) => m.id === id) : undefined
 			if (detail === undefined || macro === undefined) return $.model
 			const text = append(currentText($.model, $.props), fillMacro(macro.body, { customer: detail.requester.name, org: detail.org?.name ?? null, agent: me.name, ticket: detail.ticket.id }))
-			return $.evolve({ mode: "reply", seed: { mode: "reply", text }, version: (v) => v + 1, macroTags: macro.tags, afterSend: macro.status ?? $.model.afterSend })
+			return $.evolve({ mode: "reply", seed: { mode: "reply", text }, version: (v) => v + 1, macroTags: macro.tags, afterSend: macro.status === null || macro.status === "new" ? $.model.afterSend : macro.status })
 				.emit(TicketPageEvents.Drafted({ ticket: $.props.id, kind: "reply", text }))
 				.run(FocusComposer.make())
 		},

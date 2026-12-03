@@ -1,4 +1,3 @@
-import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
@@ -38,7 +37,7 @@ export const satisfactionOf = (tickets: ReadonlyArray<Ticket>) => {
 }
 
 /** Open tickets, then the rest, each under its heading. */
-export const TicketSections = <M>(h: Html.H<M>, tickets: ReadonlyArray<Ticket>, now: string, who: string): ReadonlyArray<View.Input<M, unknown>> => {
+export const TicketSections = <M>(h: Html.H<M>, tickets: ReadonlyArray<Ticket>, now: string, who: string) => {
 	const open = tickets.filter((t) => isActive(t.status) || t.status === "pending" || t.status === "hold")
 	const done = tickets.filter((t) => !open.includes(t))
 	return [

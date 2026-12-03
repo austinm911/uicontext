@@ -576,8 +576,8 @@ export const worstState = (shift: Shift): DeskState => {
 	]
 	for (let i = 0; i < 400; i++) {
 		const customer = base.customers[i % base.customers.length]!
-		rows.push({ id: String(5000 + i), customer: customer.id, subject: `Question ${i + 1} about ${["reminders", "payouts", "the booking page", "staff logins", "invoices"][i % 5]}`, channel: (["email", "chat", "form"] as const)[i % 3],
-			priority: (["low", "normal", "normal", "high"] as const)[i % 4], status: (["new", "open", "pending", "solved"] as const)[i % 4], assignee: i % 4 === 0 ? null : team[i % team.length]!.id, group: "support", tags: [],
+		rows.push({ id: String(5000 + i), customer: customer.id, subject: `Question ${i + 1} about ${["reminders", "payouts", "the booking page", "staff logins", "invoices"][i % 5]}`, channel: (["email", "chat", "form"] as const)[i % 3]!,
+			priority: (["low", "normal", "normal", "high"] as const)[i % 4]!, status: (["new", "open", "pending", "solved"] as const)[i % 4]!, assignee: i % 4 === 0 ? null : team[i % team.length]!.id, group: "support", tags: [],
 			lines: [["c", customer.id, 30 + i * 37, "A short question from the stress case."]] })
 	}
 	const built = build(shift, customers, rows)

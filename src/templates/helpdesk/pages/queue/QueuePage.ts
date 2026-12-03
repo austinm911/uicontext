@@ -117,7 +117,7 @@ const FocusSearch = Command.make("QueuePage/FocusSearch", {}, () => Effect.sync(
 const styles = stylex.create({
 	stage: { position: "relative", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden" },
 	tools: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
-	search: { width: { default: "15rem", "@container (max-width: 640px)": "100%" }, minWidth: 0, flexShrink: 1 },
+	search: { width: { default: "15rem", "@container (max-width: 640px)": "8.5rem" }, minWidth: 0, flexShrink: 1 },
 	sort: { width: "8.5rem", flexShrink: 0 },
 	sortWrap: { display: { default: "block", "@container (max-width: 640px)": "none" } },
 	loading: { padding: space.xl },
@@ -236,11 +236,10 @@ export const QueuePageNoDeps = Html.component({
 				: action === "solve" ? `Solved ${one}`
 				: action === "assign" ? `Assigned ${one} to ${value === me.id ? "you" : agentName(value)}`
 				: `Tagged ${one} ${value}`
-			const toasts = [
-				...(done.length === 0 ? [] : [showToast({ id: action === "tag" ? `tagged:${seq}` : undoId(seq, done), title, variant: "success" })]),
-				...(left.length === 0 ? [] : [showToast({ id: `refused-batch:${seq}`, title: `${count(left.length, "ticket")} unchanged`, description: left[0]!.reason, variant: "danger" })]),
-			]
-			return toasts.reduce((step, toast) => step.send(ToastProvider, toast), $.evolve({ seq }))
+			const refusal = showToast({ id: `refused-batch:${seq}`, title: `${count(left.length, "ticket")} unchanged`, description: left[0]?.reason ?? "", variant: "danger" })
+			if (done.length === 0) return $.evolve({ seq }).send(ToastProvider, refusal)
+			const posted = $.evolve({ seq }).send(ToastProvider, showToast({ id: action === "tag" ? `tagged:${seq}` : undoId(seq, done), title, variant: "success" }))
+			return left.length === 0 ? posted : posted.send(ToastProvider, refusal)
 		},
 	},
 	view: (h, model) => {

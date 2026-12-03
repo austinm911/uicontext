@@ -32,8 +32,8 @@ export const CustomerPageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { trail: [{ label: "People", href: back }, { label: name }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(profile.body)).children(AsyncResult.match(result, {
-				onInitial: () => Skeleton(h, { label: "Loading customer", shape: "text", count: 6 }),
-				onFailure: () => Empty(h, { heading: "h2", title: "This customer doesn’t exist", hint: "They may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to people")] }),
+				onInitial: () => [Skeleton(h, { label: "Loading customer", shape: "text", count: 6 })],
+				onFailure: () => [Empty(h, { heading: "h2", title: "This customer doesn’t exist", hint: "They may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to people")] })],
 				onSuccess: ({ value: { customer, org, tickets } }) => [
 					h.div.key("head").attrs(sx(profile.head)).children(
 						Avatar(h, { id: customer.id, name: customer.name, size: "lg", decorative: true }),

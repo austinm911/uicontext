@@ -56,7 +56,7 @@ describe("helpdesk: sample service", () => {
 			const solved = (yield* desk.ticket("4820")).ticket
 			expect(solved).toMatchObject({ status: "solved", assignee: "ana", sla: null })
 			expect(solved.satisfaction?.rating).toBeNull()
-			expect((yield* Effect.flip(desk.update({ id: "4820", key: "status", value: "new" }))).reason).toContain("can’t go back to New")
+			expect(yield* Effect.flip(desk.update({ id: "4820", key: "status", value: "new" }))).toMatchObject({ reason: expect.stringContaining("can’t go back to New") })
 			yield* desk.restore("4820", { status: "new", assignee: null })
 			expect((yield* desk.ticket("4820")).ticket).toMatchObject({ status: "new", assignee: null, satisfaction: null })
 		})))
@@ -70,7 +70,7 @@ describe("helpdesk: sample service", () => {
 			const into = yield* desk.ticket("4818")
 			expect(into.posts.filter((p) => p.mergedFrom === "4816").length).toBe(posts)
 			expect((yield* desk.ticket("4816")).ticket).toMatchObject({ mergedInto: "4818", status: "solved" })
-			expect((yield* Effect.flip(desk.post({ ticket: "4816", kind: "reply", body: "Hi", attachments: [], status: null, tags: [] }))).reason).toContain("merged into #4818")
+			expect(yield* Effect.flip(desk.post({ ticket: "4816", kind: "reply", body: "Hi", attachments: [], status: null, tags: [] }))).toMatchObject({ reason: expect.stringContaining("merged into #4818") })
 			yield* desk.unmerge("4816")
 			expect((yield* desk.ticket("4816")).ticket).toMatchObject({ mergedInto: null, status: "new" })
 			expect((yield* desk.ticket("4816")).posts.length).toBe(posts)
