@@ -131,6 +131,7 @@ const icons = {
 	plug: "M9 3v5m6-5v5M6 8h12v3a6 6 0 0 1-12 0V8Zm6 9v4",
 	bell: "M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Zm4 4a2 2 0 0 0 4 0",
 	back: "M15 18l-6-6 6-6",
+	forward: "M9 18l6-6-6-6",
 	panel: "M3 4h18v16H3zM15 4v16",
 	flag: "M5 21V4m0 0h11l-2 4 2 4H5",
 	more: "M5 12h.01M12 12h.01M19 12h.01",

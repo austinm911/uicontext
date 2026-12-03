@@ -1,7 +1,7 @@
-import type { View } from "@effect/ui"
+import { Mount, type View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema, Stream } from "effect"
 import { Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { color, font, radius, space } from "../tokens.stylex.ts"
@@ -40,6 +40,11 @@ export const ItemAction = Schema.Struct({
 	tone: Schema.optional(Schema.Literals(["neutral", "accent", "danger"])),
 	/** destructive or irreversible: an agent must name the items it applies to, and a person confirms */
 	consequential: Schema.optional(Schema.Boolean),
+	/**
+	 * in a List: one key that runs it on the focused row, or on the selection when the focused row is
+	 * in it, as `e` marks mail done
+	 */
+	key: Schema.optional(Schema.String),
 })
 export type ItemAction = typeof ItemAction.Type
 
@@ -561,6 +566,10 @@ const styles = stylex.create({
 	},
 	empty: { color: color.faint },
 	chips: { display: "inline-flex", alignItems: "center", gap: space.xs, minWidth: 0, maxWidth: "100%", overflow: "hidden" },
+	// a fitted chip keeps its width; no display here, so `hidden` takes it out of the line
+	fitItem: { flexShrink: 0 },
+	chipWhole: { flexShrink: 0 },
+	moreChip: { color: color.muted, fontVariantNumeric: "tabular-nums" },
 	// a chip that doesn't fit shrinks and ends its label with an ellipsis, rather than being cut off
 	chip: {
 		display: "inline-flex",
@@ -679,6 +688,66 @@ const styles = stylex.create({
  * date, a number in the locale's format. `compact` keeps only the glyph (a row's status ring).
  */
 /** A choice as a colored pill, with its glyph when it has one. */
+/**
+ * Fits a line of chips to the room it has: chips that fit whole show, the rest fold into the "+N"
+ * chip, whose tooltip and accessible name list them. It measures on mount, when the cell resizes and
+ * when the chips change, so a chip is never cut mid-word at any width.
+ */
+export const FitChips = Mount.makeStream("Property.FitChips", {}, (node: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const fit = () => {
+					const items = [...node.querySelectorAll<HTMLElement>(":scope > [data-chip]")]
+					const more = node.querySelector<HTMLElement>(":scope > [data-chip-more]")
+					if (more === null) return
+					const label = more.firstElementChild as HTMLElement | null
+					for (const item of items) item.hidden = false
+					more.hidden = true
+					// the room the line has: its width while everything is in it, which max-width caps
+					const room = node.clientWidth
+					if (node.scrollWidth <= room + 1) {
+						more.removeAttribute("title")
+						more.removeAttribute("aria-label")
+						return
+					}
+					more.hidden = false
+					let shown = items.length
+					const hiddenLabels = () => items.slice(shown).map((i) => i.dataset["chip"] ?? "")
+					const update = () => {
+						if (label !== null) label.textContent = `+${items.length - shown}`
+					}
+					do {
+						shown--
+						items[shown]!.hidden = true
+						update()
+					} while (shown > 0 && node.scrollWidth > room + 1)
+					const rest = hiddenLabels()
+					more.title = rest.join(", ")
+					more.setAttribute("aria-label", `and ${rest.length} more: ${rest.join(", ")}`)
+				}
+				let frame = 0
+				const schedule = () => {
+					cancelAnimationFrame(frame)
+					frame = requestAnimationFrame(fit)
+				}
+				fit()
+				const resize = new ResizeObserver(schedule)
+				if (node.parentElement !== null) resize.observe(node.parentElement)
+				// the chips themselves changing; the "+N" text is a grandchild, so writing it doesn't come back here
+				const mutation = new MutationObserver(schedule)
+				mutation.observe(node, { childList: true })
+				return () => {
+					cancelAnimationFrame(frame)
+					resize.disconnect()
+					mutation.disconnect()
+				}
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	),
+)
+
 export const Pill = <M>(h: Html.H<M>, option: PropertyOption) =>
 	h.span
 		.attrs({ title: option.label, "data-tone": option.tone, ...sx(styles.pill) })
@@ -755,17 +824,19 @@ export const ValueView = <M>(
 				)
 		}
 		case "multiSelect":
-			return h.span.attrs(sx(styles.chips)).children(
+			// one line of whole chips: the ones that fit, then "+N" with the rest in its tooltip
+			return h.span.attrs(sx(styles.chips)).onMount(FitChips()).children(
 				...(value as ReadonlyArray<string>).map((v) => {
 					const option = optionOf(property, v)
-					if (option?.tone !== undefined) return Pill(h, option).key(v)
-					return compact === true && option?.glyph !== undefined
-						? h.span.key(v).attrs({ title: option.label }).children(GlyphView(h, option.glyph))
-						: h.span
-								.key(v)
-								.attrs(sx(styles.chip))
-								.children(option?.glyph !== undefined && GlyphView(h, option.glyph), option?.label ?? v)
+					const label = option?.label ?? v
+					const chip = option?.tone !== undefined
+						? Pill(h, option)
+						: compact === true && option?.glyph !== undefined
+							? h.span.attrs({ title: option.label }).children(GlyphView(h, option.glyph))
+							: h.span.attrs(sx(styles.chip, styles.chipWhole)).children(option?.glyph !== undefined && GlyphView(h, option.glyph), label)
+					return h.span.key(v).attrs({ "data-chip": label, ...sx(styles.fitItem) }).children(chip)
 				}),
+				h.span.key(":more").attrs({ "data-chip-more": "", hidden: "", ...sx(styles.fitItem) }).children(h.span.attrs(sx(styles.chip, styles.chipWhole, styles.moreChip))),
 			)
 		case "checkbox":
 			return h.span.attrs(sx(styles.value)).children(value === true ? "✓" : "")

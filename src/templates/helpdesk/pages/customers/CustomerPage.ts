@@ -1,0 +1,60 @@
+import { Component } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Avatar } from "../../../../Avatar.ts"
+import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { sx } from "../../../../Sx.ts"
+import { frame, PageBar } from "../../../shared/Frame.ts"
+import { money, theirTime } from "../../components/format.ts"
+import { Fact, profile, satisfactionOf, TicketSections } from "../../components/Profile.ts"
+import { planLabels } from "../../domain/Helpdesk.ts"
+import { GetCustomer } from "../../queries/GetCustomer.ts"
+import { HelpdeskRoute, orgHref } from "../../routes.ts"
+import { HelpdeskLive } from "../../services/Helpdesk.ts"
+
+// `/customers/:id`: one customer. Who they are and where (their local time, for when to expect an
+// answer), their organization and plan, how satisfied they've been, and every ticket they've opened.
+
+export const CustomerPageNoDeps = Html.component({
+	name: "CustomerPage",
+	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+	queries: { detail: { query: GetCustomer, args: ({ props }) => ({ id: props.id }) } },
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => {
+		const result = h.queries.detail
+		const name = AsyncResult.isSuccess(result) ? result.value.customer.name : "Customer"
+		const back = HelpdeskRoute.print(HelpdeskRoute.Customers())
+		return h.div.attrs(sx(frame.page)).children(
+			PageBar(h, { trail: [{ label: "People", href: back }, { label: name }] }),
+			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(profile.body)).children(AsyncResult.match(result, {
+				onInitial: () => [Skeleton(h, { label: "Loading customer", shape: "text", count: 6 })],
+				onFailure: () => [Empty(h, { heading: "h2", title: "This customer doesn’t exist", hint: "They may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to people")] })],
+				onSuccess: ({ value: { customer, org, tickets } }) => [
+					h.div.key("head").attrs(sx(profile.head)).children(
+						Avatar(h, { id: customer.id, name: customer.name, size: "lg", decorative: true }),
+						h.div.attrs(sx(profile.headText)).children(
+							h.h1.attrs(sx(profile.title)).children(customer.name),
+							h.p.attrs(sx(profile.sub)).children(customer.title, org !== null && " at ", org !== null && h.a.attrs({ href: orgHref(org.id), ...sx(profile.link) }).children(org.name)),
+							h.p.attrs(sx(profile.sub)).children([customer.email, customer.phone].filter((x) => x !== null).join(" · ")),
+						),
+					),
+					h.dl.key("facts").attrs(sx(profile.facts)).children(
+						Fact(h, "Local time", `${theirTime(h.props.now, customer.timeZone)} · ${customer.city}`),
+						Fact(h, "Plan", org === null ? "None" : planLabels[org.plan]),
+						Fact(h, "Lifetime value", org === null ? "—" : money(org.lifetimeValue)),
+						Fact(h, "Satisfaction", satisfactionOf(tickets)),
+					),
+					...TicketSections(h, tickets, h.props.now, customer.name),
+				],
+			}))),
+		)
+	},
+})
+
+export const CustomerPage = CustomerPageNoDeps.pipe(Component.provide(GetCustomer.layer.pipe(Layer.provide(HelpdeskLive))))
+
