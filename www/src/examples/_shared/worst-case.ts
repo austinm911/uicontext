@@ -7,7 +7,7 @@ import type { TreePage } from "../../../../src/kit/PageTree.ts"
 import type { Item } from "../../../../src/kit/Property.ts"
 import type { RunSummary } from "../../../../src/kit/Runs.ts"
 import type { SearchResult } from "../../../../src/kit/Search.ts"
-import type { ThreadMessage } from "../../../../src/kit/Thread.ts"
+import type { ConversationMessage } from "../../../../src/kit/Conversation.ts"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 
 // The worst realistic data: the longest names and emails people really have, one-letter names,
@@ -56,7 +56,7 @@ export const worstIssues: ReadonlyArray<Item> = [
 	{ id: "w5", prefix: "ENG-10485", title: germanLabel, values: { status: "done", priority: "high", assignee: "ngoc-han", labels: ["feature"], estimate: 1000000, due: null, customer: ["bluebird"], impact: 3 } },
 ]
 
-export const worstMessages: ReadonlyArray<ThreadMessage> = [
+export const worstMessages: ReadonlyArray<ConversationMessage> = [
 	{ id: "w1", actor: christopher, at: "2026-12-01T09:41:00Z", body: `Can you check ${longUrl} before the call? Forward anything odd to ${longEmail}.` },
 	{
 		id: "w2",

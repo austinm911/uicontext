@@ -30,6 +30,10 @@ export const ConversationListProps = Schema.Struct({
 	now: Schema.String,
 	/** a conversation's link, with `:id` where its id goes: "/c/:id" */
 	href: Schema.String,
+	/** a project's page, with `:id` where its id goes: "/p/:id". Its name links there; the caret folds it. */
+	projectHref: Schema.optional(Schema.String),
+	/** the open project's id */
+	currentProject: Schema.optional(Schema.String),
 	/** the time zone the date groups follow; the reader's own when left out */
 	timeZone: Schema.optional(Schema.String),
 	/** the id agents see this list by */
@@ -254,6 +258,24 @@ const styles = stylex.create({
 		outlineOffset: -2,
 	},
 	projectName: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	projectRow: { display: "flex", alignItems: "center", minWidth: 0 },
+	projectLink: { flexGrow: 1, minWidth: 0, paddingInlineStart: space.xs, textDecoration: "none" },
+	projectCurrent: { backgroundColor: { default: color.selected, ":hover": color.selected } },
+	fold: {
+		display: "grid",
+		placeItems: "center",
+		flexShrink: 0,
+		width: { default: 24, "@media (pointer: coarse)": 40 },
+		height: { default: 32, "@media (pointer: coarse)": 40 },
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: color.faint,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
 	count: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
 	caret: {
 		flexShrink: 0,
@@ -490,6 +512,26 @@ export const ConversationList = Html.component({
 					const items = filed(project.id).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
 					if (query !== "" && items.length === 0) return null
 					const folded = model.folded.includes(project.id) && query === ""
+					const pageHref = h.props.projectHref?.replace(":id", encodeURIComponent(project.id))
+					if (pageHref !== undefined) {
+						const here = h.props.currentProject === project.id
+						return h.li.key(`project:${project.id}`).children(
+							h.div.attrs(sx(styles.projectRow)).children(
+								h.button
+									.attrs({ type: "button", "aria-expanded": folded ? "false" : "true", "aria-label": `${folded ? "Show" : "Hide"} chats in ${project.name}`, title: folded ? "Show chats" : "Hide chats", ...sx(styles.fold) })
+									.on("click", ConversationListMessage.ToggledProject({ project: project.id }))
+									.children(h.span.attrs(sx(styles.caret, !folded && styles.caretOpen)).children(Svg(h, "M6 4l4 4-4 4", 12))),
+								h.a
+									.attrs({ href: pageHref, "aria-current": here ? "page" : undefined, ...sx(styles.project, styles.projectLink, here && styles.projectCurrent) })
+									.children(
+										Svg(h, "M2.5 4.5h4l1.5 1.5h5.5v6.5h-11z"),
+										h.span.attrs(sx(styles.projectName)).children(project.name),
+										h.span.attrs({ "aria-label": formatCount(items.length, "chat"), ...sx(styles.count) }).children(String(items.length)),
+									),
+							),
+							!folded && items.length > 0 && h.ul.attrs(sx(styles.list)).children(...items.map((c) => row(c, true))),
+						)
+					}
 					return h.li.key(`project:${project.id}`).children(
 						h.button
 							.attrs({ type: "button", "aria-expanded": folded ? "false" : "true", ...sx(styles.project) })

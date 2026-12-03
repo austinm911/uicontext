@@ -1,6 +1,7 @@
-import type { ChatModel, ChatProject } from "../../../domain/Chat.ts"
+import type { Effort } from "../../../chat/ComposerControls.ts"
 import type { PromptSuggestion } from "../../../chat/PromptSuggestions.ts"
-import type { ChatNode, ChatSettings, Conversation, ReplyChunk } from "../domain/Chat.ts"
+import type { ChatModel } from "../../../domain/Chat.ts"
+import type { ChatArtifact, ChatNode, ChatSettings, Conversation, Project, ReplyChunk } from "../domain/Chat.ts"
 import { type Answer, answerTo } from "./answers.ts"
 
 // Sample data for the chat app: the models, the person's projects and past chats, and the answers
@@ -24,39 +25,100 @@ export const defaultSettings: ChatSettings = {
 	memory: true,
 }
 
-export const projects: ReadonlyArray<ChatProject> = [
-	{ id: "launch", name: "Q1 launch" },
-	{ id: "thesis", name: "Thesis: urban heat islands" },
-]
+/** The person's projects, with what each one's assistant reads; `now` in milliseconds. */
+export const seedProjects = (now: number): ReadonlyArray<Project> => {
+	const at = (hours: number) => new Date(now - hours * 3_600_000).toISOString()
+	return [
+		{
+			id: "launch",
+			name: "Q1 launch",
+			description: "Everything for the mobile launch: the plan, the pricing page and the announcement.",
+			instructions: "We're launching the mobile app on March 3. Write for busy readers: the decision first, then the reason. Use our product name, Parley, never “the app”.",
+			files: [
+				{ id: "f1", name: "Launch brief v4.pdf", size: 284_000, type: "application/pdf", addedAt: at(30) },
+				{ id: "f2", name: "Pricing research, interviews with 12 customers.docx", size: 96_000, type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", addedAt: at(52) },
+				{ id: "f3", name: "Signups by month.csv", size: 1_900, type: "text/csv", addedAt: at(54) },
+			],
+		},
+		{
+			id: "thesis",
+			name: "Thesis: urban heat islands",
+			description: "Chapter drafts and sources for the thesis on surface temperature in desert cities.",
+			instructions: "",
+			files: [{ id: "f4", name: "Chapter 2 draft.docx", size: 142_000, type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", addedAt: at(80) }],
+		},
+	]
+}
 
+/** What an empty chat offers: each chip runs a real answer, so the first press shows what the app does. */
 export const suggestions: ReadonlyArray<PromptSuggestion> = [
-	{ id: "retry", title: "Write a retry helper", detail: "with exponential backoff in TypeScript" },
-	{ id: "compare", title: "Compare Postgres and SQLite", detail: "for a small team's internal tool" },
-	{ id: "plan", title: "Plan a product launch", detail: "for a mobile app in six weeks" },
-	{ id: "explain", title: "Explain a concept", detail: "like CRDTs, to a new engineer" },
+	{ id: "page", icon: "page", title: "Make a landing page", prompt: "Make a landing page for a coffee subscription called Morning Ritual" },
+	{ id: "chart", icon: "chart", title: "Chart signups by month", prompt: "Chart our monthly signups for this year" },
+	{ id: "document", icon: "document", title: "Draft a launch post", prompt: "Draft a launch announcement for our mobile app, called Parley for mobile" },
+	{ id: "research", icon: "search", title: "Research passkey adoption", prompt: "Research how passkey adoption changed this year" },
+	{ id: "code", icon: "code", title: "Write a retry helper", prompt: "Write a retry helper with exponential backoff in TypeScript" },
+	{ id: "compare", icon: "table", title: "Compare Postgres and SQLite", prompt: "Compare Postgres and SQLite for a small team's internal tool" },
+	{ id: "quick", icon: "idea", title: "Convert 350°F to Celsius", prompt: "Convert 350°F to Celsius" },
 ]
 
 export const me = { id: "maya", name: "Maya Chen", kind: "person" as const }
 export const assistant = { id: "assistant", name: "Assistant", kind: "agent" as const }
 
-/** The pieces of an answer in the order they stream: thoughts, a tool call, then the text. */
+/** How the next answer is written, and where its artifact goes. */
+export interface ChunkOptions {
+	readonly effort?: Effort
+	/** the artifact it writes: its id, and which version this is */
+	readonly artifact?: { readonly id: string; readonly version: number }
+	/** files in the chat's project, which it searches first */
+	readonly knowledge?: ReadonlyArray<string>
+}
+
+/** "high" effort thinks it through twice: the plan, then the checks. */
+const thoughtsFor = (answer: Answer, effort: Effort) =>
+	effort === "high"
+		? `${answer.reasoning}\n\nBefore writing: check the edge cases, the numbers, and whether the shape of the answer fits the question. Cut anything they didn't ask for.`
+		: answer.reasoning
+
+/** The pieces of an answer in the order they stream: thoughts, tool calls, sources, the text, then an artifact. */
 export const chunksFor = (
 	answer: Answer,
 	model: ChatModel | undefined,
 	prompt: string,
+	options: ChunkOptions = {},
 ): ReadonlyArray<ReplyChunk> => {
 	const chunks: Array<ReplyChunk> = []
-	if (model?.capabilities.includes("reasoning") === true) {
-		for (const piece of answer.reasoning.match(/\S+\s*/gu) ?? []) chunks.push({ _tag: "Thinking", text: piece })
-		chunks.push({ _tag: "Thought", seconds: Math.max(2, Math.round(answer.reasoning.length / 18)) })
+	const effort = options.effort ?? "medium"
+	if (model?.capabilities.includes("reasoning") === true && effort !== "low") {
+		const thoughts = thoughtsFor(answer, effort)
+		for (const piece of thoughts.match(/\S+\s*/gu) ?? []) chunks.push({ _tag: "Thinking", text: piece })
+		chunks.push({ _tag: "Thought", seconds: Math.max(2, Math.round(thoughts.length / (effort === "high" ? 9 : 18))) })
 	}
-	if (model?.capabilities.includes("tools") === true && /latest|today|current|news|price|search/iu.test(prompt)) {
+	const knowledge = options.knowledge ?? []
+	if (knowledge.length > 0 && answer.kind !== "quick") {
+		const files = knowledge.slice(0, 3).map((name, i) => ({ id: `k${i}`, label: `K${i + 1}`, title: name, kind: "file", source: "Project knowledge" }))
+		const call = { id: "knowledge", tool: "files", title: "Searched project knowledge", active: "Searching project knowledge", sources: files, summary: knowledge.length === 1 ? "1 file" : `${Math.min(3, knowledge.length)} files` }
+		chunks.push({ _tag: "Step", step: { ...call, status: "running" } }, { _tag: "Step", step: { ...call, status: "succeeded", duration: "0.6s" } })
+	}
+	for (const call of answer.calls ?? []) {
+		chunks.push({ _tag: "Step", step: { ...call, status: "running" } }, { _tag: "Step", step: call })
+	}
+	if ((answer.citations ?? []).length > 0) chunks.push({ _tag: "Sources", citations: answer.citations ?? [] })
+	if ((answer.calls ?? []).length === 0 && model?.capabilities.includes("tools") === true && /latest|today|current|news|price|search/iu.test(prompt)) {
 		chunks.push({ _tag: "Step", step: { id: "search", title: "Searched the web", status: "running", input: JSON.stringify({ query: prompt.slice(0, 80) }, null, 2) } })
 		chunks.push({ _tag: "Step", step: { id: "search", title: "Searched the web", status: "succeeded", duration: "1.4s", input: JSON.stringify({ query: prompt.slice(0, 80) }, null, 2), result: JSON.stringify({ results: 8, top: "docs.example.dev" }, null, 2) } })
 	}
 	// a few words at a time, as tokens arrive; long answers in bigger pieces
 	const size = answer.text.length > 6_000 ? 48 : 14
 	for (let i = 0; i < answer.text.length; i += size) chunks.push({ _tag: "Text", text: answer.text.slice(i, i + size) })
+	const made = answer.made
+	if (made !== undefined) {
+		const where = options.artifact ?? { id: "artifact", version: 1 }
+		chunks.push({ _tag: "ArtifactStarted", artifact: { id: where.id, kind: made.kind, title: made.title, language: made.language, version: where.version } })
+		// code arrives a line or two at a time
+		for (let i = 0; i < made.source.length; i += 90) chunks.push({ _tag: "ArtifactText", text: made.source.slice(i, i + 90) })
+		const after = answer.after === undefined ? "" : `\n\n${answer.after}`
+		for (let i = 0; i < after.length; i += size) chunks.push({ _tag: "Text", text: after.slice(i, i + size) })
+	}
 	return chunks
 }
 
@@ -81,6 +143,8 @@ const seedChats: ReadonlyArray<SeedChat> = [
 		prompts: ["Write a retry helper for our webhook sender in TypeScript. It should back off and not hammer the receiver."],
 	},
 	{ id: "postgres-sqlite", title: "Postgres or SQLite for the admin tool", hoursAgo: 3, prompts: ["Compare Postgres and SQLite for our internal admin tool. Five engineers, one service."] },
+	{ id: "signups-chart", title: "Monthly signups chart for the board deck", hoursAgo: 1.5, project: "launch", prompts: ["Chart our monthly signups for this year", "Add our goal line"] },
+	{ id: "passkeys", title: "Passkey adoption this year", hoursAgo: 4, prompts: ["Research how passkey adoption changed this year"] },
 	{ id: "standup", title: "Rewrite standup notes for the exec update", hoursAgo: 6 },
 	{ id: "launch-plan", title: "Six-week launch plan", hoursAgo: 26, project: "launch", prompts: ["Plan a launch for our mobile app in six weeks."] },
 	{ id: "crdts", title: "Explain CRDTs to a new engineer", hoursAgo: 30, pinned: true, prompts: ["Explain CRDTs like I'm a new engineer on the team."] },
@@ -106,23 +170,43 @@ export const seedConversations = (now: number): ReadonlyArray<Conversation> =>
 		const at = (hours: number) => new Date(now - hours * 3_600_000).toISOString()
 		const model = chat.model ?? "quill-4"
 		const nodes: Array<ChatNode> = []
+		const artifacts: Array<ChatArtifact> = []
 		const prompts = chat.prompts ?? [chat.title]
 		let parent: string | null = null
 		prompts.forEach((prompt, t) => {
-			const user: ChatNode = { id: `${chat.id}-u${t}`, parent, role: "user", body: prompt, at: at(chat.hoursAgo + 0.05) }
+			const user: ChatNode = { id: `${chat.id}-u${t}`, parent, role: "user", body: prompt, at: at(chat.hoursAgo + 0.05 - t * 0.02) }
 			nodes.push(user)
 			// the first chat was answered twice: the person asked for another version
 			const versions = chat.id === "webhook-retries" ? 2 : 1
 			for (let v = 0; v < versions; v++) {
-				const answer = answerTo(prompt, false, v)
+				const last = artifacts.at(-1)
+				const latest = last?.versions.at(-1)
+				const answer = answerTo(prompt, false, v, last === undefined || latest === undefined ? {} : { artifact: { id: last.id, kind: last.kind, title: last.title, language: last.language, source: latest.source } })
+				const id = `${chat.id}-a${t}-${v}`
+				const written = at(chat.hoursAgo - t * 0.02 - v * 0.01)
+				let artifact: ChatNode["artifact"]
+				if (answer.made !== undefined) {
+					const existing = artifacts.find((a) => a.id === answer.made?.id)
+					const version = { source: answer.made.source, at: written, message: id }
+					if (existing === undefined) {
+						artifacts.push({ id: `${chat.id}-artifact`, kind: answer.made.kind, title: answer.made.title, language: answer.made.language, versions: [version] })
+						artifact = { id: `${chat.id}-artifact`, version: 1 }
+					} else {
+						artifacts.splice(artifacts.indexOf(existing), 1, { ...existing, versions: [...existing.versions, version] })
+						artifact = { id: existing.id, version: existing.versions.length + 1 }
+					}
+				}
 				nodes.push({
-					id: `${chat.id}-a${t}-${v}`,
+					id,
 					parent: user.id,
 					role: "assistant",
-					body: answer.text,
-					at: at(chat.hoursAgo - v * 0.01),
+					body: answer.after === undefined ? answer.text : `${answer.text}\n\n${answer.after}`,
+					at: written,
 					model,
 					reasoning: { text: answer.reasoning, seconds: 4 + v * 3 },
+					...(answer.calls === undefined ? {} : { steps: answer.calls }),
+					...(answer.citations === undefined ? {} : { citations: answer.citations }),
+					...(artifact === undefined ? {} : { artifact }),
 				})
 			}
 			parent = nodes.at(-1)!.id
@@ -137,6 +221,7 @@ export const seedConversations = (now: number): ReadonlyArray<Conversation> =>
 			nodes,
 			selected: {},
 			link: null,
+			...(artifacts.length === 0 ? {} : { artifacts }),
 		}
 	})
 

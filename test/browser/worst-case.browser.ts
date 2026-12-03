@@ -19,7 +19,7 @@ import { Pages } from "../../www/src/examples/page-tree/usage.ts"
 import { InvoiceSyncRuns } from "../../www/src/examples/runs/usage.ts"
 import { WorkspaceSearch } from "../../www/src/examples/search/usage.ts"
 import { Tasks } from "../../www/src/examples/table/usage.ts"
-import { IssueThread } from "../../www/src/examples/thread/usage.ts"
+import { IssueConversation } from "../../www/src/examples/conversation/usage.ts"
 import { issueFields } from "../../www/src/examples/_shared/issues.ts"
 import {
 	germanLabel,
@@ -55,7 +55,7 @@ const me = worstActors[0]!
 const cases: ReadonlyArray<readonly [name: string, width: number, view: (h: any) => any]> = [
 	["List", 760, (h) => TaskList(h, worstIssues, fields, [])],
 	["Board", 1000, (h) => TaskBoard(h, worstIssues, fields, [])],
-	["Thread", 640, (h) => IssueThread(h, worstMessages)],
+	["Thread", 640, (h) => IssueConversation(h, worstMessages)],
 	["Comments", 480, (h) => IssueComments(h, { threads: worstComments, me, outcomes: [] })],
 	["Activity", 480, (h) => IssueActivity(h, worstActivity, worstNow)],
 	["Members", 560, (h) => TeamMembers(h, worstMembers, null)],

@@ -3,15 +3,15 @@ import type { Actor } from "../src/domain/Actor.ts"
 import { channelDays, dayLabel } from "../src/kit/Channel.ts"
 import { toggleReaction } from "../src/kit/Reactions.ts"
 import { thoughtFor } from "../src/kit/Stream.ts"
-import { continuesGroup, groupMessages, type ThreadMessage } from "../src/kit/Thread.ts"
+import { continuesGroup, groupMessages, type ConversationMessage } from "../src/kit/Conversation.ts"
 
 // Grouping: consecutive messages from one actor within five minutes share a header.
 
 const ada: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }
 const ben: Actor = { id: "ben", name: "Ben Okafor", kind: "person" }
 const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
-const message = (id: string, actor: Actor, at: string, extra: Partial<ThreadMessage> = {}): ThreadMessage => ({ id, actor, at, body: id, ...extra })
-const shape = (messages: ReadonlyArray<ThreadMessage>) => groupMessages(messages).map((g) => `${g.message.id}:${g.first ? "F" : "-"}${g.last ? "L" : "-"}`)
+const message = (id: string, actor: Actor, at: string, extra: Partial<ConversationMessage> = {}): ConversationMessage => ({ id, actor, at, body: id, ...extra })
+const shape = (messages: ReadonlyArray<ConversationMessage>) => groupMessages(messages).map((g) => `${g.message.id}:${g.first ? "F" : "-"}${g.last ? "L" : "-"}`)
 
 describe("groupMessages", () => {
 	it("groups one actor's consecutive messages within five minutes", () => {
