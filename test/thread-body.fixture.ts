@@ -4,14 +4,14 @@ import { Schema } from "effect"
 import type { Actor } from "../src/domain/Actor.ts"
 import { Stream } from "../src/kit/Stream.ts"
 import { Summary } from "../src/kit/Summary.ts"
-import { ThreadMessage, ThreadViewWithBodies } from "../src/kit/Thread.ts"
+import { ConversationMessage, ConversationViewWithBodies } from "../src/kit/Conversation.ts"
 import { sx } from "../src/Sx.ts"
 import { scheme } from "../src/themes.stylex.ts"
 
 const person: Actor = { id: "reader", name: "Reader", kind: "person" }
 const assistant: Actor = { id: "duet", name: "Duet", kind: "agent" }
 const briefs = new Map([["brief-B", "B"], ["brief-D", "D"]])
-const messages: ReadonlyArray<ThreadMessage> = [
+const messages: ReadonlyArray<ConversationMessage> = [
 	{ id: "A", actor: person, at: "2026-03-12T08:28:00", body: "Plain reply A" },
 	{
 		id: "brief-B",
@@ -39,7 +39,7 @@ export const ThreadBodyHost = Html.component({
 		bodyMessageIds: Schema.Array(Schema.String),
 		loaded: Schema.Boolean,
 	}),
-	model: Schema.Struct({ messages: Schema.Array(ThreadMessage), loaded: Schema.Boolean, deleted: Schema.String }),
+	model: Schema.Struct({ messages: Schema.Array(ConversationMessage), loaded: Schema.Boolean, deleted: Schema.String }),
 	message: Message,
 }).make({
 	init: ({ props }) => ({ messages, loaded: props.loaded, deleted: "" }),
@@ -52,7 +52,7 @@ export const ThreadBodyHost = Html.component({
 	},
 	view: (h, model) => h.div.attrs(sx(scheme[h.props.appearance])).children(
 		h.button.attrs({ type: "button" }).on("click", Message.LoadedBrief()).children("Load brief"),
-		ThreadViewWithBodies(h, {
+		ConversationViewWithBodies(h, {
 			key: "thread",
 			props: {
 				messages: model.messages,
