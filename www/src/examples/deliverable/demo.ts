@@ -28,7 +28,7 @@ export const UpdatedDeck = Html.component({
 	model: Schema.Struct({ open: Schema.Boolean, expanded: Schema.Boolean, downloads: Schema.Number }),
 	message: Message,
 }).make({
-	init: () => ({ open: false, expanded: false, downloads: 0 }),
+	init: () => ({ open: true, expanded: false, downloads: 0 }),
 	update: {
 		ClickedOpen: ($) => $.evolve({ open: true }),
 		ClickedDownload: ($) => $.evolve({ downloads: (n) => n + 1 }),
