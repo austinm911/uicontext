@@ -228,4 +228,46 @@ describe("K-TABLE in the browser", () => {
 		// one line tall: the note keeps its words together
 		expect(span.getBoundingClientRect().height).toBeLessThan(24)
 	})
+
+	it("puts focus on a just-added record's first cell", async () => {
+		const AddMessage = UiSchema.TaggedEnum({ Added: {} })
+		const Adder = Html.component({
+			name: "TableAdder",
+			model: Schema.Struct({ count: Schema.Number }),
+			message: AddMessage,
+		}).make({
+			init: () => ({ count: 1 }),
+			update: { Added: ($) => $.evolve({ count: (n) => n + 1 }) },
+			view: (h, model) =>
+				h.div.children(
+					h.button.attrs({ type: "button", id: "add" }).on("click", AddMessage.Added()).children("Add"),
+					Table(h, {
+						props: {
+							label: "Candidates",
+							title: { label: "Candidate", editable: true },
+							records: Array.from({ length: model.count }, (_, i) => ({ id: `c${i + 1}`, title: `Candidate ${i + 1}`, values: {} })),
+							fields: [],
+							focusRecord: `c${model.count}`,
+						},
+						onEmit: {
+							RequestedEdit: () => undefined,
+							RequestedOpen: () => undefined,
+							RequestedAction: () => undefined,
+							RequestedCreate: () => undefined,
+							RequestedView: () => undefined,
+							RequestedReorder: () => undefined,
+							RequestedCellAction: () => undefined,
+							RequestedAddColumn: () => undefined,
+							RequestedColumnAction: () => undefined,
+							Selected: () => undefined,
+						},
+					}),
+				),
+		})
+		const mounted = mount(Adder, {}, { width: 600 })
+		dispose = mounted.dispose
+		const add = await find<HTMLButtonElement>(mounted.root, "#add")
+		await userEvent.click(add)
+		await until(() => document.activeElement?.textContent?.includes("Candidate 2") === true, "the new row's first cell has focus")
+	})
 })

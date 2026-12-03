@@ -132,6 +132,8 @@ export const TableProps = Schema.Struct({
 	actions: Schema.optional(Schema.Array(ItemAction)),
 	/** an "add row" button with this label, emitting `RequestedCreate`; absent hides it (a synced table) */
 	create: Schema.optional(Schema.String),
+	/** a record the app just added: its first cell takes focus as its row appears, ready to edit */
+	focusRecord: Schema.optional(Schema.String),
 	/** each row gets an open button, and Enter on a read-only title opens it */
 	openable: Schema.optional(Schema.Boolean),
 	/** column edges can be dragged, or moved with Alt+Arrow keys on a header; each asks for a new view */
@@ -574,6 +576,14 @@ const takesText = (property: Property): string => {
 }
 
 /** Whether the device's pointer is a finger, measured once on the client. */
+/** Focuses a just-added record's first cell as its row appears. */
+const FocusAdded = Mount.make("Table.FocusAdded", { args: { want: Schema.Boolean } }, (node: HTMLElement, { want }) =>
+	Effect.sync(() => {
+		if (want) node.focus()
+		return Component.noop
+	}),
+)
+
 const MeasurePointer = Mount.make("Table.MeasurePointer", {}, (node: HTMLElement) =>
 	Effect.sync(() => node.ownerDocument.defaultView?.matchMedia("(pointer: coarse)").matches === true),
 )
@@ -2720,6 +2730,7 @@ export const Table = Html.component({
 			return h.td
 				.key(key)
 				.ref(cellRef(item.id, key))
+				.onMount(FocusAdded({ want: index === 0 && props.focusRecord === item.id }))
 				.attrs({
 					role: isTitle ? "rowheader" : "gridcell",
 					tabindex: isFocus && !editing ? "0" : "-1",

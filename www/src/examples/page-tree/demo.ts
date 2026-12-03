@@ -3,13 +3,15 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Breadcrumbs } from "../../../../src/kit/Breadcrumbs.ts"
-import { movePage, PageSection, PageTree, trailOf, TreePage } from "../../../../src/kit/PageTree.ts"
+import { movePage, PageSection, PageTree, reverseMove, trailOf, TreePage } from "../../../../src/kit/PageTree.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { Toaster } from "../../../../src/Toast.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 // A workspace's pages beside the page that's open. The breadcrumbs come from the same pages with
 // `trailOf`, so moving or renaming a page in the tree moves its trail too. Drag a row onto another,
-// or press Alt with the arrow keys, F2 to rename and Shift+F10 for a row's menu.
+// or press Alt with the arrow keys, F2 to rename and Shift+F10 for a row's menu. A move shows a toast
+// with Undo, and Mod+Z on a row takes it back.
 
 const styles = stylex.create({
 	frame: { display: "grid", gridTemplateColumns: { default: "15rem minmax(0, 1fr)", "@media (max-width: 640px)": "minmax(0, 1fr)" }, gap: space.xl, inlineSize: "100%" },
@@ -36,14 +38,18 @@ const Message = UiSchema.TaggedEnum({
 	MovedPage: { page: Schema.String, parent: Schema.NullOr(Schema.String), section: PageSection, before: Schema.NullOr(Schema.String) },
 	FavoritedPage: { page: Schema.String, favorite: Schema.Boolean },
 	TrashedPage: { page: Schema.String },
+	ClickedUndoMove: { page: Schema.String },
 })
+
+const Placement = Schema.Struct({ page: Schema.String, parent: Schema.NullOr(Schema.String), section: PageSection, before: Schema.NullOr(Schema.String) })
 
 export const WorkspacePages = Html.component({
 	name: "WorkspacePages",
-	model: Schema.Struct({ pages: Schema.Array(TreePage), favorites: Schema.Array(Schema.String), current: Schema.String, next: Schema.Number }),
+	// `placed`: where each moved page was, so the toast's Undo can put it back
+	model: Schema.Struct({ pages: Schema.Array(TreePage), favorites: Schema.Array(Schema.String), current: Schema.String, next: Schema.Number, placed: Schema.Array(Placement) }),
 	message: Message,
 }).make({
-	init: () => ({ pages: seed, favorites: ["spec"], current: "fieldwork", next: 1 }),
+	init: () => ({ pages: seed, favorites: ["spec"], current: "fieldwork", next: 1, placed: [] }),
 	update: {
 		OpenedPage: ($, { page }) => $.evolve({ current: page }),
 		CreatedPage: ($, { parent, section }) => {
@@ -52,16 +58,29 @@ export const WorkspacePages = Html.component({
 			return $.evolve({ pages: (p) => [...p, page], current: id, next: (n) => n + 1 })
 		},
 		RenamedPage: ($, { page, title }) => $.evolve({ pages: (p) => p.map((x) => (x.id === page ? { ...x, title } : x)) }),
-		MovedPage: ($, move) => $.evolve({ pages: (p) => movePage(p, move) }),
+		MovedPage: ($, move) =>
+			$.evolve({
+				placed: (placed) => [...placed.filter((m) => m.page !== move.page), reverseMove($.model.pages, move.page)].slice(-20),
+				pages: (p) => movePage(p, move),
+			}),
+		ClickedUndoMove: ($, { page }) => {
+			const back = $.model.placed.find((m) => m.page === page)
+			return back === undefined
+				? $.model
+				: $.evolve({ pages: (p) => movePage(p, back), placed: (placed) => placed.filter((m) => m.page !== page) })
+		},
 		FavoritedPage: ($, { page, favorite }) => $.evolve({ favorites: (f) => (favorite ? [...f, page] : f.filter((x) => x !== page)) }),
 		TrashedPage: ($, { page }) => $.evolve({ pages: (p) => p.filter((x) => x.id !== page && x.parent !== page) }),
 	},
 	view: (h, { pages, favorites, current }) => {
 		const page = pages.find((p) => p.id === current)
-		return h.div.attrs(sx(styles.frame)).children(
+		return Toaster(h, {
+			action: (toast) =>
+				toast.id.startsWith("moved:") ? { label: "Undo", message: Message.ClickedUndoMove({ page: toast.id.slice("moved:".length) }) } : undefined,
+			children: [h.div.attrs(sx(styles.frame)).children(
 			h.nav.attrs({ "aria-label": "Pages", ...sx(styles.side) }).children(
 				PageTree(h, {
-					props: { label: "Pages", pages, favorites, current },
+					props: { label: "Pages", pages, favorites, current, undoToast: true },
 					onEmit: {
 						RequestedOpen: ({ page }) => Message.OpenedPage({ page }),
 						RequestedCreate: ({ parent, section }) => Message.CreatedPage({ parent, section }),
@@ -83,7 +102,8 @@ export const WorkspacePages = Html.component({
 				h.h2.attrs(sx(styles.title)).children(`${page?.icon ?? "📄"} ${page?.title || "Untitled"}`),
 				h.p.attrs(sx(styles.hint)).children("Move this page in the tree and its trail follows."),
 			),
-		)
+			)],
+		})
 	},
 })
 
