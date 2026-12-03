@@ -47,6 +47,7 @@ export const QueuePageMessage = UiSchema.TaggedEnum({
 	ChangedBulkTags: { tags: Schema.Array(Schema.String) },
 	SubmittedBulk: {},
 	Resized: { compact: Schema.Boolean },
+	ResizedStage: { medium: Schema.Boolean },
 	/** j or k with focus outside the list: move into it */
 	PressedMoveKey: {},
 	PressedSearchKey: {},
@@ -95,8 +96,17 @@ const wideColumns = [
 	{ key: "sla", width: 84 },
 	{ key: "assignee", compact: true },
 ] as const
+// a mid-width list (a laptop with the sidebar open) keeps the tags and gives the subject the requester's room
+const mediumColumns = [
+	{ key: "priority", at: "start", compact: true },
+	{ key: "tags", width: 140 },
+	{ key: "requester", compact: true },
+	{ key: "sla", width: 84 },
+	{ key: "assignee", compact: true },
+] as const
 const narrowColumns = [
 	{ key: "priority", at: "start", compact: true },
+	{ key: "tags", width: 120 },
 	{ key: "requester", compact: true },
 	{ key: "sla", width: 72 },
 	{ key: "assignee", compact: true },
@@ -143,6 +153,8 @@ const QueuePageModel = Schema.Struct({
 	/** the Assign… or Tag… dialog for the selected tickets */
 	bulk: Schema.NullOr(Schema.Struct({ mode: Schema.Literals(["assign", "tag"]), items: Schema.Array(Schema.String), assignee: Schema.NullOr(Schema.String), tags: Schema.Array(Schema.String) })),
 	compact: Schema.Boolean,
+	/** narrower than a full row: the requester shows as a face */
+	medium: Schema.Boolean,
 	seq: Schema.Number,
 })
 type QueuePageModel = typeof QueuePageModel.Type
@@ -181,7 +193,7 @@ export const QueuePageNoDeps = Html.component({
 	restore: (model) => ({ ...model, outcomes: [], bulk: null }),
 	reads: { toast: { owner: ToastProvider, optional: true } },
 }).make({
-	init: () => ({ query: "", sort: "sla", outcomes: [], bulk: null, compact: false, seq: 0 }),
+	init: () => ({ query: "", sort: "sla", outcomes: [], bulk: null, compact: false, medium: false, seq: 0 }),
 	subscriptions: ($) => [
 		QueueAgent($),
 		HtmlSubscription.shortcuts([
@@ -194,6 +206,7 @@ export const QueuePageNoDeps = Html.component({
 		SearchedTickets: ($, { query }) => $.evolve({ query }),
 		PickedSort: ($, { sort }) => $.evolve({ sort: Schema.is(Sort)(sort) ? sort : "sla" }),
 		Resized: ($, { compact }) => $.evolve({ compact }),
+		ResizedStage: ($, { medium }) => $.evolve({ medium }),
 		PressedMoveKey: ($) => $.run(FocusQueue.make()),
 		PressedSearchKey: ($) => $.run(FocusSearch.make()),
 		ClickedChannels: ($) => $.run(Router.push(HelpdeskRoute, HelpdeskRoute.SettingsTab({ params: { tab: "channels" } })).pipe(Command.asNoop)),
@@ -263,7 +276,7 @@ export const QueuePageNoDeps = Html.component({
 				key: `queue:${view}`,
 				props: {
 					label: `${label.label} tickets`, agentId: `helpdesk-queue-list:${view}`, records: model.compact ? records.map(({ prefix: _, note: __, ...item }) => item) : records,
-					fields, columns: model.compact ? narrowColumns : wideColumns, shortcuts, actions, outcomes: model.outcomes, selectable: !model.compact,
+					fields, columns: model.compact ? narrowColumns : model.medium ? mediumColumns : wideColumns, shortcuts, actions, outcomes: model.outcomes, selectable: !model.compact,
 					rowHeight: 44, locale: "en-US",
 					empty: tickets.length === 0
 						? { title: "No tickets yet", hint: "Tickets arrive by email, chat and the web form. Make sure the channels you use are on.", create: "Check channels" }
@@ -291,7 +304,7 @@ export const QueuePageNoDeps = Html.component({
 						.children(sorts.map((s) => h.option.attrs({ value: s.value }).children(s.label)))),
 				)],
 			}),
-			h.div.attrs({ "data-queue": "", ...sx(styles.stage) }).children(stage()),
+			h.div.attrs({ "data-queue": "", ...sx(styles.stage) }).onMount(TrackWidth({ at: 960 }).pipe(Mount.map((wide) => QueuePageMessage.ResizedStage({ medium: !wide })))).children(stage()),
 			h.details.attrs(sx(styles.footer)).children(
 				h.summary.attrs(sx(styles.summary)).children(
 					h.span.children("Keyboard shortcuts"),

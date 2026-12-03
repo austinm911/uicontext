@@ -66,6 +66,22 @@ describe("helpdesk template", () => {
 		expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth + 1)
 	})
 
+	it("shows whole tag chips and folds the rest into +N, at laptop and phone widths", async () => {
+		for (const width of [1024, 390]) {
+			const root = start(undefined, "sample", width)
+			await until(() => root.querySelectorAll("[data-chip]").length > 10, "the tags render")
+			await until(() => root.querySelector("[data-chip-more]:not([hidden])") !== null || width === 390, "a line folds")
+			for (const line of root.querySelectorAll<HTMLElement>("[data-chip-more]")) {
+				const edge = line.parentElement!.getBoundingClientRect().right
+				for (const chip of line.parentElement!.querySelectorAll<HTMLElement>(":scope > [data-chip]:not([hidden])")) {
+					expect(chip.getBoundingClientRect().right).toBeLessThanOrEqual(edge + 0.5)
+				}
+				if (!line.hidden) expect(line.title.length).toBeGreaterThan(0)
+			}
+			await dispose()
+		}
+	})
+
 	it("starts an empty desk with a way in", async () => {
 		const root = start(undefined, "empty")
 		await until(() => text(root).includes("No tickets yet"), "the empty queue shows")
