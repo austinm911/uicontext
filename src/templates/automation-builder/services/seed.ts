@@ -1,5 +1,5 @@
 import type { ProposedChange } from "../../../blocks/AssistantPanel.ts"
-import type { ThreadMessage } from "../../../kit/Thread.ts"
+import type { ConversationMessage } from "../../../kit/Conversation.ts"
 import type { Connection } from "../domain/Apps.ts"
 import { assistant, builder, type Step, type Version, type Workflow } from "../domain/Workflow.ts"
 import { fresh } from "../../shared/clock.ts"
@@ -86,7 +86,7 @@ export const seedRuns: ReadonlyArray<{ readonly workflow: string; readonly at: s
 	{ workflow: "pipeline-digest", at: fresh("2026-11-16T09:00:00Z"), trigger: "Schedule", test: false },
 ]
 
-export const seedConversations: Readonly<Record<string, ReadonlyArray<ThreadMessage>>> = {
+export const seedConversations: Readonly<Record<string, ReadonlyArray<ConversationMessage>>> = {
 	"lead-intake": [
 		{ id: "ask-0", actor: builder, at: fresh("2026-11-30T13:40:00Z"), body: "Make sure sales hears about every big lead, and stop the reply failing." },
 		{ id: "answer-0", actor: assistant, at: fresh("2026-11-30T13:40:00Z"), reasoning: { seconds: 5 },

@@ -44,8 +44,8 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Follows the tabs pattern: arrow keys move between tabs, Home and End jump to the ends, Enter or Space selects.",
 		"Each panel is labelled by its tab. Set `keepMounted` on a tab whose panel holds unsaved input.",
 	],
-	thread: [
-		"The thread is a list; each message names its author and time for screen readers, and agent messages say who they acted for.",
+	conversation: [
+		"The conversation is a list; each message names its author and time for screen readers, and agent messages say who they acted for.",
 		"Message actions appear on hover and on keyboard focus, and always on touch screens.",
 		"Agents can read recent messages and take an action, naming the message it applies to.",
 	],
@@ -373,7 +373,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Each step's status is said in words beside its title, never by color alone.",
 		"A checklist is a live list, so screen readers hear the plan change as the agent works through it.",
 	],
-	ask: [
+	question: [
 		"The question is a region named by the question. Its options are buttons; without options it's a labelled text field that Enter sends.",
 		"Once answered, the card says the answer and who gave it, and the choices go away.",
 		"Agents read the question and whether it's answered, and must answer with one of its options.",

@@ -13,7 +13,7 @@ import { AskAgent } from "./examples/composer/demo.ts"
 import { IssueDetail } from "./examples/detail/demo.ts"
 import { AutomationRuns } from "./examples/runs/demo.ts"
 import { IssueGrid } from "./examples/table/demo.ts"
-import { ThreadWithApproval } from "./examples/thread/with-approval.ts"
+import { ConversationWithApproval } from "./examples/conversation/with-approval.ts"
 import { Icon } from "./icons.ts"
 import { installCommandFor } from "./Install.ts"
 
@@ -88,7 +88,7 @@ export const Landing = Html.component({
 				),
 			),
 			h.section.attrs({ class: "bento", "aria-label": "Live components" }).children(
-				Tile(h, { area: "thread", label: "Thread with an approval", href: componentHref("approval"), children: [ThreadWithApproval(h, {})] }),
+				Tile(h, { area: "thread", label: "Conversation with an approval", href: componentHref("approval"), children: [ConversationWithApproval(h, {})] }),
 				Tile(h, {
 					area: "commands",
 					label: "Command menu",

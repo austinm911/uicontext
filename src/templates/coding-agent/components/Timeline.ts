@@ -7,7 +7,7 @@ import { diffLines } from "../../../kit/Diff.ts"
 import { PullRequestCard } from "../../../kit/PullRequest.ts"
 import { StatusBadge } from "../../../kit/Status.ts"
 import { Checklist, Steps } from "../../../kit/Steps.ts"
-import { Thread } from "../../../kit/Thread.ts"
+import { Conversation } from "../../../kit/Conversation.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, radius, space } from "../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
@@ -94,7 +94,7 @@ export const Timeline = <M>(h: Html.H<M>, o: TimelineOptions<M>) => {
 			),
 			h.section.attrs({ "aria-label": "Conversation", ...sx(styles.section) }).children(
 				h.h2.attrs(sx(styles.label)).children("Conversation"),
-				Thread(h, { label: "Session messages", messages: session.messages, me: owner.id, locale: "en-US", timeZone: o.timeZone }),
+				Conversation(h, { label: "Session messages", messages: session.messages, me: owner.id, locale: "en-US", timeZone: o.timeZone }),
 			),
 			session.steps.length > 0 && h.section.attrs({ "aria-label": "Tool calls", ...sx(styles.section) }).children(
 				h.h2.attrs(sx(styles.label)).children("Tool calls", h.span.attrs(sx(styles.count)).children(String(session.steps.length))),

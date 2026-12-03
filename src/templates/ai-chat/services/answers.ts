@@ -1,10 +1,25 @@
+import type { Citation } from "../../../kit/Cite.ts"
+import type { ToolCall } from "../../../kit/ToolCall.ts"
+import { chart, component, document, type Existing, type Made, page, revise } from "./artifacts.ts"
+import { lookup, research } from "./research.ts"
+
 // The sample assistant's answers, written from the prompt's own words, so a demo reads like a real
 // model: a comparison gets a table, "code", "function" or "helper" gets code, a plan gets steps,
-// "write" gets prose. A prompt it can't place gets its request restated and one question back,
-// never an unrelated answer. Delete this file once a model answers.
+// "write" gets prose. A web page, a chart, a launch post or a component becomes an artifact that
+// opens beside the chat, and a follow-up ("make it dark") writes its next version. Research
+// searches, reads and cites. A quick question gets a one-line answer. A prompt it can't place gets
+// its request restated and one question back, never an unrelated answer. Delete this file once a
+// model answers.
 
 /** What shape an answer takes. */
 export type AnswerKind =
+	| "research"
+	| "revise"
+	| "quick"
+	| "page"
+	| "chart"
+	| "document"
+	| "component"
 	| "compare"
 	| "code"
 	| "plan"
@@ -20,17 +35,59 @@ export type AnswerKind =
 
 export interface Answer {
 	readonly kind: AnswerKind
+	/** what it says; with an artifact, what it says before it */
 	readonly text: string
 	/** what a reasoning model thinks first */
 	readonly reasoning: string
+	/** the tools it calls first, finished */
+	readonly calls?: ReadonlyArray<ToolCall>
+	/** the sources its `[n]` markers name */
+	readonly citations?: ReadonlyArray<Citation>
+	/** what it makes; `id` when it's the next version of one the chat has */
+	readonly made?: Made & { readonly id?: string }
+	/** what it says after the artifact */
+	readonly after?: string
 }
+
+/** What the answer can see besides the prompt. */
+export interface AnswerContext {
+	/** research is on: search, read and cite */
+	readonly research?: boolean
+	/** the newest artifact in the chat, for a follow-up to revise */
+	readonly artifact?: Existing
+	/** the files in the chat's project, which it reads before answering */
+	readonly files?: ReadonlyArray<string>
+}
+
+/** A summary drawn from the project file the prompt names, or the first one. */
+const fromKnowledge = (prompt: string, files: ReadonlyArray<string>): Answer => {
+	const words = prompt.toLowerCase().split(/\W+/u).filter((w) => w.length > 3)
+	const file = files.find((f) => words.some((w) => f.toLowerCase().includes(w))) ?? files[0]!
+	const points = /brief/iu.test(file)
+		? ["**Launch:** March 3, on iOS and Android at once.", "**Goal:** 20,000 signups in the first month, 35% of them active in week two.", "**Biggest risk:** app review timing. Submit by February 20.", "**The ask:** approve the $40,000 launch budget this week."]
+		: ["**What it covers:** the decisions so far, and who owns each.", "**What changed:** the scope is smaller, and the date holds.", "**Open question:** who signs off on the final copy."]
+	return {
+		kind: "summarize",
+		text: `From **${file}**:\n\n${points.map((p) => `- ${p}`).join("\n")}\n\nWant it as a three-line message you can paste?`,
+		reasoning: `They want a summary of a project file: ${file}. Lead with the date and the decision needed.`,
+	}
+}
+
+const REVISE = /\b(?:make it|make the|change|update|revise|turn it|switch|add|remove|shorter|longer|darker|lighter|dark|warmer|more|less|instead|as a (?:line|bar)|redo|again|tweak|fix)\b/u
 
 const has = (text: string, pattern: RegExp) => pattern.test(text)
 
 /** The kind of answer a prompt gets: the first rule its words match, in this order. */
-export const kindOf = (prompt: string, hasImage = false): AnswerKind => {
+export const kindOf = (prompt: string, hasImage = false, context: AnswerContext = {}): AnswerKind => {
 	const text = ` ${prompt.toLowerCase()} `
 	if (hasImage) return "image"
+	if (context.research === true || has(text, /^\s*(?:research|look up|dig into|investigate)\b|find sources/u)) return "research"
+	if (context.artifact !== undefined && REVISE.test(text) && !has(text, /landing page|\bchart\b|announcement|component/u)) return "revise"
+	if (has(text, /\bconvert\b.*\d|\d\s*°?\s*(?:f|fahrenheit|c|celsius)\s+(?:to|in)\s|tablespoons? in a cup/u)) return "quick"
+	if (has(text, /landing page|web ?page|website|home ?page|\bhtml\b/u)) return "page"
+	if (has(text, /\bchart\b|\bgraph\b|\bplot\b|visuali[sz]e|dashboard/u)) return "chart"
+	if (has(text, /\bcomponent\b.*\b(?:pricing|table|card|form|modal)|\b(?:pricing|table|card|form|modal)\b.*\bcomponent\b/u)) return "component"
+	if (has(text, /launch (?:post|announcement)|announcement|blog post|press release|one-pager/u)) return "document"
 	if (has(text, /500[- ]line|five hundred lines/u)) return "huge-code"
 	if (has(text, /full guide|in depth|everything about|long answer/u)) return "long"
 	if (has(text, /\bcompare\b|\bversus\b|\bvs\.?\s|\bor\b.+\bwhich\b|which is better|difference between|pros and cons/u)) return "compare"
@@ -326,15 +383,64 @@ const image = (): Answer => ({
 	reasoning: "The image is a checkout screen with a decline code do_not_honor. That's issuer-side. Suggest messaging and logging.",
 })
 
+// --- quick answers ---------------------------------------------------------------------------------
+
+const quick = (prompt: string): Answer => {
+	const f = /(-?\d+(?:\.\d+)?)\s*°?\s*f(?:ahrenheit)?\b/iu.exec(prompt)
+	const c = /(-?\d+(?:\.\d+)?)\s*°?\s*c(?:elsius)?\b/iu.exec(prompt)
+	if (f !== null) {
+		const value = Number(f[1])
+		const celsius = Math.round(((value - 32) * 5) / 9)
+		return { kind: "quick", text: `**${celsius.toLocaleString("en-US")} °C.** ${value === 350 ? "Most ovens round it to 180 °C." : `(${value.toLocaleString("en-US")} °F)`}`, reasoning: "(F − 32) × 5/9." }
+	}
+	if (c !== null) {
+		const value = Number(c[1])
+		return { kind: "quick", text: `**${Math.round(value * 9 / 5 + 32).toLocaleString("en-US")} °F.**`, reasoning: "C × 9/5 + 32." }
+	}
+	return { kind: "quick", text: "**16 tablespoons** in a US cup.", reasoning: "A US cup is 16 tablespoons." }
+}
+
+// --- artifacts --------------------------------------------------------------------------------------
+
+const made = (kind: AnswerKind, prompt: string): Answer => {
+	switch (kind) {
+		case "page":
+			return { kind, text: "Here's a landing page: a hero with one ask, three plans with the middle one featured, how it works, and a footer.", made: page(prompt), after: "Want a questions section, or a dark version?", reasoning: "A landing page: one headline, plans as the core, steps to reduce doubt. Self-contained HTML so it previews." }
+		case "chart":
+			return { kind, text: "Here's the chart. Signups grew every month but April, and more than doubled over the year.", made: chart(prompt), after: "Hover a month for its number. I can mark a goal, or show it as a line.", reasoning: "Monthly series: a bar per month, labeled axis, the total and growth in the caption." }
+		case "document":
+			return { kind, text: "Here's a draft announcement: what it is, what's new, why we built it and how to get it.", made: document(prompt), after: "Tell me the tone you want (shorter, more formal, warmer) and I'll write the next version.", reasoning: "A launch post: lead with the news, three concrete benefits, one reason, one call to action." }
+		default:
+			return { kind: "component", text: "Here's a pricing table component with a monthly and yearly switch:", made: component(), after: "Yearly is ten months of the monthly price. Want tests for it?", reasoning: "A small component: plans as data, the billing period as state, one callback for the pick." }
+	}
+}
+
 /** The answer to a prompt: the `variant`-th version, for Try again. */
-export const answerTo = (prompt: string, hasImage: boolean, variant: number): Answer => {
-	switch (kindOf(prompt, hasImage)) {
+export const answerTo = (prompt: string, hasImage: boolean, variant: number, context: AnswerContext = {}): Answer => {
+	const kind = kindOf(prompt, hasImage, context)
+	switch (kind) {
+		case "research": {
+			const found = research(prompt)
+			return { kind, text: found.text, reasoning: found.reasoning, calls: found.calls, citations: found.citations }
+		}
+		case "revise": {
+			const existing = context.artifact!
+			const next = revise(existing, prompt)
+			return { kind, text: next.said, made: { ...next.made, id: existing.id }, reasoning: `They want a change to “${existing.title}”. Keep what works, change only what they asked, and say what changed.` }
+		}
+		case "quick": return quick(prompt)
+		case "summarize":
+			return (context.files ?? []).length > 0 && !prompt.includes("\n") ? fromKnowledge(prompt, context.files ?? []) : summarize(prompt)
+		case "page":
+		case "chart":
+		case "document":
+		case "component":
+			return made(kind, prompt)
 		case "image": return image()
 		case "huge-code": return hugeCode()
 		case "long": return longGuide(prompt)
 		case "compare": return compare(prompt, variant)
 		case "debug": return debug(prompt)
-		case "summarize": return summarize(prompt)
 		case "ideas": return ideas(prompt, variant)
 		case "plan": return plan(prompt, variant)
 		case "code": return code(prompt, variant)

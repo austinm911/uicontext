@@ -1,7 +1,7 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import { Thread } from "../../../../src/kit/Thread.ts"
+import { Conversation } from "../../../../src/kit/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -15,7 +15,7 @@ const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
 // A transcript for an audit page or an export: no actions, no composer, grouped by author
 export const RunTranscript = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(
-		Thread(h, {
+		Conversation(h, {
 			label: "Incident review transcript",
 			me: grace.id,
 			timeZone: "UTC",
@@ -36,6 +36,6 @@ export const RunTranscript = <M>(h: Html.H<M>) =>
 
 export const example = {
 	title: "Read-only",
-	description: "`Thread` renders a transcript without actions, for history, exports and audit pages.",
+	description: "`Conversation` renders a transcript without actions, for history, exports and audit pages.",
 	order: 2,
 }

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { AssistantMode, AssistantPanel, ProposedChange } from "../../../src/blocks/AssistantPanel.ts"
 import type { Actor } from "../../../src/domain/Actor.ts"
 import { Outcome } from "../../../src/domain/Outcome.ts"
-import { ThreadMessage } from "../../../src/kit/Thread.ts"
+import { ConversationMessage } from "../../../src/kit/Conversation.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
 
@@ -69,7 +69,7 @@ export const WorkflowAssistant = Html.component({
 	name: "WorkflowAssistant",
 	model: Schema.Struct({
 		mode: AssistantMode,
-		messages: Schema.Array(ThreadMessage),
+		messages: Schema.Array(ConversationMessage),
 		changes: Schema.Array(ProposedChange),
 		outcomes: Schema.Array(Outcome),
 		focused: Schema.NullOr(Schema.String),

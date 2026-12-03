@@ -18,7 +18,7 @@ import { AppCard, AppCardView, AttachmentCards, LinkCard, LinkPreview } from "./
 import { Prose } from "./Prose.ts"
 import { AddReactionIcon, addReactionStyle, Reaction, ReactionChips, reactionBarStyle, reactionPopoverStyle } from "./Reactions.ts"
 import { Reasoning, Thinking } from "./Stream.ts"
-import { groupMessages, type Grouped, MessageAction, ThreadMessage } from "./Thread.ts"
+import { groupMessages, type Grouped, MessageAction, ThreadMessage } from "./Conversation.ts"
 
 // K-CHANNEL: a team's timeline, where people and agents talk. Days are separated ("Today",
 // "Yesterday", "Monday, November 30") by a date that sticks to the top while you scroll through its

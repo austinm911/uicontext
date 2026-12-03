@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Stream } from "../../../../src/kit/Stream.ts"
-import { ThreadMessage, ThreadView } from "../../../../src/kit/Thread.ts"
+import { ConversationMessage, ConversationView } from "../../../../src/kit/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -20,9 +20,9 @@ const Message = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 })
 
-export const IssueThread = Html.component({
-	name: "IssueThread",
-	model: Schema.Struct({ messages: Schema.Array(ThreadMessage), reply: Schema.Literals(["streaming", "stopped"]) }),
+export const IssueConversation = Html.component({
+	name: "IssueConversation",
+	model: Schema.Struct({ messages: Schema.Array(ConversationMessage), reply: Schema.Literals(["streaming", "stopped"]) }),
 	message: Message,
 }).make({
 	init: () => ({
@@ -56,7 +56,7 @@ export const IssueThread = Html.component({
 	},
 	view: (h, { messages, reply }) =>
 		h.div.attrs(sx(styles.frame)).children(
-			ThreadView(h, {
+			ConversationView(h, {
 				props: {
 					label: "ENG-142 discussion",
 					me: ada.id,

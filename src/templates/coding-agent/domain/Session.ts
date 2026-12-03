@@ -3,7 +3,7 @@ import { Actor } from "../../../domain/Actor.ts"
 import { RunStatus } from "../../../domain/Run.ts"
 import { PullRequestCheck } from "../../../kit/PullRequest.ts"
 import { TerminalEntry } from "../../../kit/Shell.ts"
-import { ThreadMessage } from "../../../kit/Thread.ts"
+import { ConversationMessage } from "../../../kit/Conversation.ts"
 
 // The coding agent's nouns. A session is one task an agent works on in one repository: its
 // conversation, its plan, the steps it ran, the files it changed, the tests and terminal output,
@@ -63,7 +63,7 @@ export const Session = Schema.Struct({
 	revision: Schema.Number,
 	state: SessionState,
 	startedAt: Schema.String,
-	messages: Schema.Array(ThreadMessage),
+	messages: Schema.Array(ConversationMessage),
 	plan: Schema.Array(PlanItem),
 	steps: Schema.Array(SessionStep),
 	gate: Schema.NullOr(Gate),
