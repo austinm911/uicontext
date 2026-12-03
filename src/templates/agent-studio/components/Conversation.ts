@@ -1,0 +1,141 @@
+import type { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import type { Outcome } from "../../../domain/Outcome.ts"
+import { Approval } from "../../../kit/Approval.ts"
+import { ChangeSummary } from "../../../kit/ChangeSummary.ts"
+import { Prose } from "../../../kit/Prose.ts"
+import { type ToolCall, ToolCallGroup } from "../../../kit/ToolCallGroup.ts"
+import { TurnFooter } from "../../../kit/TurnFooter.ts"
+import { sx } from "../../../Sx.ts"
+import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { modelName, type Turn, type Workspace } from "../domain/Workspace.ts"
+
+// A workspace's conversation: the setup that made its worktree, then each turn as the person's
+// message and what the agent did, with its tool calls folded into receipts, the files it changed as
+// a card, and a footer with the time, tokens and cost. A pending approval sits at the end.
+
+const styles = stylex.create({
+	root: { display: "flex", flexDirection: "column", gap: space.xxl, minWidth: 0, maxInlineSize: 760, marginInline: "auto", inlineSize: "100%" },
+	turn: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0 },
+	prompt: {
+		alignSelf: "flex-end",
+		maxInlineSize: "min(85%, 560px)",
+		paddingInline: space.lg,
+		paddingBlock: space.md,
+		borderRadius: radius.lg,
+		backgroundColor: color.raised,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		fontSize: font.base,
+		lineHeight: 1.5,
+		color: color.fg,
+		whiteSpace: "pre-wrap",
+		overflowWrap: "anywhere",
+	},
+	promptMeta: { display: "flex", alignItems: "center", gap: space.sm, marginBlockEnd: space.xs, fontSize: font.xs, color: color.muted },
+	tag: { paddingInline: space.sm, borderRadius: radius.full, fontSize: font.xs, fontWeight: 600, backgroundColor: color.selected, color: color.muted },
+	askTag: { backgroundColor: `color-mix(in srgb, ${color.info} 14%, transparent)`, color: color.info },
+	reviewList: { margin: 0, paddingInlineStart: space.xl, fontSize: font.sm },
+	reviewPath: { fontFamily: font.mono, fontSize: font.xs, color: color.muted },
+	text: { fontSize: font.base, lineHeight: 1.6, color: color.fg, minWidth: 0 },
+	setup: { display: "flex", flexDirection: "column", gap: space.xs },
+	setupTitle: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.faint, textTransform: "uppercase", letterSpacing: "0.04em" },
+	gate: { minWidth: 0 },
+})
+
+/** The files a turn changed, from its edit and create calls, summed per path. */
+export const turnFiles = (turn: Turn) => {
+	const byPath = new Map<string, { path: string; additions: number; deletions: number; status: "added" | "modified" }>()
+	for (const item of turn.items) {
+		if (item._tag !== "Tools") continue
+		for (const c of item.calls) {
+			if ((c.kind !== "edit" && c.kind !== "create") || c.status !== "succeeded") continue
+			const known = byPath.get(c.target)
+			byPath.set(c.target, {
+				path: c.target,
+				additions: (known?.additions ?? 0) + (c.additions ?? 0),
+				deletions: (known?.deletions ?? 0) + (c.deletions ?? 0),
+				status: known?.status ?? (c.kind === "create" ? "added" : "modified"),
+			})
+		}
+	}
+	return [...byPath.values()]
+}
+
+export interface ConversationOptions<M> {
+	readonly workspace: Workspace
+	readonly now: string
+	readonly timeZone: string
+	readonly gateOutcome: Outcome | null
+	readonly answeredGate: (approve: boolean) => M
+	readonly openedFile: (path: string) => M
+	readonly reviewed: () => M
+}
+
+export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
+	const w = o.workspace
+	const setupCalls: ReadonlyArray<ToolCall> = w.setup.map((s, i) => ({
+		id: `setup-${i}`, kind: "run", target: s.command,
+		status: s.state === "done" ? "succeeded" : s.state === "failed" ? "stopped" : s.state === "running" ? "running" : "queued",
+		...(s.duration === undefined ? {} : { duration: s.duration }),
+	}))
+	const lastTurn = w.turns.at(-1)
+	return h.div.attrs(sx(styles.root)).children(
+		setupCalls.length > 0 && h.section.attrs({ "aria-label": "Worktree setup", ...sx(styles.setup) }).children(
+			h.h2.attrs(sx(styles.setupTitle)).children(setupCalls.every((c) => c.status === "succeeded") ? "Worktree ready" : "Setting up the worktree"),
+			ToolCallGroup(h, { key: `${w.id}:setup`, props: { id: `${w.id}:setup`, calls: setupCalls, agentId: `agent-studio-setup:${w.id}` } }),
+		),
+		w.turns.map((turn) => {
+			const files = turnFiles(turn)
+			const answer = [...turn.items].reverse().find((i) => i._tag === "Text")
+			const elapsed = Date.parse(turn.endedAt ?? o.now) - Date.parse(turn.startedAt)
+			const last = turn === lastTurn
+			return h.article.key(turn.id).attrs({ "aria-label": `Turn: ${turn.prompt.split("\n")[0]}`, ...sx(styles.turn) }).children(
+				h.div.attrs(sx(styles.prompt)).children(
+					(turn.mode === "ask" || turn.comments !== undefined) && h.div.attrs(sx(styles.promptMeta)).children(
+						turn.mode === "ask" && h.span.attrs(sx(styles.tag, styles.askTag)).children("Ask"),
+						turn.comments !== undefined && h.span.attrs(sx(styles.tag)).children(`Review · ${turn.comments} ${turn.comments === 1 ? "comment" : "comments"}`),
+					),
+					turn.comments === undefined
+						? turn.prompt
+						: h.ul.attrs(sx(styles.reviewList)).children(turn.prompt.split("\n").map((line, i) => {
+							const [where, ...body] = line.split(" — ")
+							return h.li.key(String(i)).children(h.span.attrs(sx(styles.reviewPath)).children(where ?? ""), body.length > 0 && ` ${body.join(" — ")}`)
+						})),
+				),
+				turn.items.map((item) => item._tag === "Text"
+					? h.div.key(item.id).attrs(sx(styles.text)).children(Prose(h, item.body))
+					: ToolCallGroup(h, { key: `${turn.id}:${item.id}`, props: { id: `${w.id}:${turn.id}:${item.id}`, calls: item.calls, agentId: `agent-studio-calls:${w.id}:${turn.id}:${item.id}` } })),
+				last && w.gate !== null && h.div.attrs(sx(styles.gate)).children(Approval(h, {
+					key: `${w.id}:${w.gate.id}`,
+					props: {
+						id: `${w.id}:${w.gate.id}`, title: w.gate.title, tool: "shell.run", actor: { id: "agent", name: "Agent", kind: "agent" },
+						fields: [{ label: "Command", value: w.gate.command, kind: "code" }, { label: "Why", value: w.gate.reason }],
+						digest: `${w.id}:${w.gate.id}:${w.gate.command}`,
+						choices: [{ id: "approve", label: "Run it", primary: true }, { id: "deny", label: "Don’t run", dismiss: true }],
+						can: ["answer"], state: { _tag: "Pending" }, timeZone: o.timeZone, locale: "en-US", outcome: o.gateOutcome,
+					},
+					onEmit: { Chose: ({ choice }) => o.answeredGate(choice === "approve") },
+				})),
+				turn.state !== "running" && files.length > 0 && ChangeSummary(h, {
+					key: `${turn.id}:changes`,
+					props: { id: `${w.id}:${turn.id}`, files, agentId: `agent-studio-changes:${w.id}:${turn.id}` },
+					onEmit: { RequestedReview: () => o.reviewed(), RequestedOpen: ({ path }) => o.openedFile(path) },
+				}),
+				(turn.state !== "running" || (last && w.gate === null)) && TurnFooter(h, {
+					key: `${w.id}:${turn.id}`,
+					elapsed: Math.max(0, elapsed),
+					at: turn.endedAt ?? undefined,
+					state: turn.state,
+					timeZone: o.timeZone,
+					model: modelName(turn.model),
+					...(turn.tokens > 0 ? { tokens: turn.tokens, cost: turn.cost } : {}),
+					files: turn.state === "running" ? [] : files,
+					copy: answer?._tag === "Text" ? answer.body : undefined,
+					openedFile: o.openedFile,
+				}),
+			)
+		}),
+	)
+}

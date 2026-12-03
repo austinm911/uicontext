@@ -253,9 +253,15 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Agents read the current value and the choices, and pick one by value.",
 	],
 	"app-shell": [
-		"The page sits in a `main` landmark and the side panel in a labelled `aside`.",
-		"The sidebar's button says whether it's shown (`aria-expanded`), and Mod+\\ does the same. Its edge is a focusable separator: Left and Right resize it, Home and End jump, and Enter collapses it.",
-		"On a narrow frame the sidebar is a drawer that closes with Escape or a click outside. Agents can show or hide the sidebar and close the panel.",
+		"Each region is a named landmark: the rail's `nav`, the sidebar and side panel as labelled `aside`s, the tabs and status bar as labelled regions, and the page in `main`.",
+		"F6 moves focus to the next region and Shift+F6 back, landing on what's current there. ⌘B (or Mod+\\) shows or hides the sidebar, ⌘. asks for the side panel, and ⌘/ lists every shortcut.",
+		"The sidebar's button says whether it's shown (`aria-expanded`). Its edge is a focusable separator: Left and Right resize it, Home and End jump, and Enter collapses it.",
+		"On a narrow frame the sidebar is a drawer that closes with Escape or a click outside, and the side panel a sheet that takes focus and closes with Escape. Agents can show or hide the sidebar and the panel.",
+	],
+	"tab-strip": [
+		"A `tablist` with one Tab stop on the open tab: Left and Right move, Home and End jump, Enter or Space shows the focused tab, Delete closes it and Alt+Shift with the arrows moves it.",
+		"Each × is named for its tab (“Close Billing”) and left out of the Tab order, since Delete does the same; a tab with unsaved changes reads “(edited)”.",
+		"Agents read the tabs and show, close or move one by id.",
 	],
 	nav: [
 		"A `nav` landmark whose sections are each a WAI-ARIA tree and one Tab stop: Up and Down move, Right opens or moves in, Left closes or moves out, Home and End jump, and typing jumps to an item.",
@@ -357,6 +363,40 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"The card is an article named by its title, a heading. Its state and each check's status are written in words, not shown by color alone.",
 		"Request review is a real button, disabled when a review can't be asked for, and a refusal shows its reason.",
 		"Agents read the state, checks and review, and the one action they can take is asking for a review.",
+	],
+	"diff-stat": [
+		"The stat is one image named in words, \"297 lines added, 2 removed\", so color is never the only signal.",
+		"Numbers use tabular figures and never shorten, so a column of stats lines up.",
+	],
+	"diff-review": [
+		"Every changed file is a diff with line numbers; Tab reaches one comment button and the arrow keys move it from line to line.",
+		"A comment box takes focus as it opens: Mod+Enter adds the comment and Escape closes it. Each comment says whether it's a draft, sent or addressed in words.",
+		"The drafts bar is a named region with one Send button. Agents read the comments and can write one on a named line.",
+	],
+	"workspace-list": [
+		"A `nav` landmark with a list per repository; each row is a link whose name says the title, status, unread and change size aloud.",
+		"Alt+Up and Alt+Down open the workspace before or after from anywhere on the page. Group headers are buttons with `aria-expanded`.",
+		"Archive is a real button that shows on hover and keyboard focus; agents must name the workspace they archive, and a person confirms.",
+	],
+	"tool-call-group": [
+		"The fold is a button with `aria-expanded`; the calls are an ordered list, each saying what it did in words, past tense once done.",
+		"A running call has a spinner named Running, and a failed one says Failed with its output beside it. Reduced motion stops the spinner.",
+	],
+	"change-summary": [
+		"The card is a section named by its heading, \"Edited 6 files\"; Review and each file are real buttons.",
+		"+N more is a button with `aria-expanded`. A new or deleted file says so in words.",
+	],
+	"turn-footer": [
+		"While the turn runs the footer is a status that says Working and for how long. The finish time is a `<time>` element.",
+		"The file chips are a named group of buttons, each titled with the full path.",
+	],
+	checks: [
+		"The counts are a description list; each check says its status in words beside its mark.",
+		"Re-run is a button named for its check, and the switches are labelled. Auto-merge is consequential for agents: a person confirms.",
+	],
+	"branch-strip": [
+		"The strip is a named group: the branch into its base, the change size in words, and how it stands against the base.",
+		"The checks chip is a real button that opens a popover; Escape or a press outside closes it and focus returns to the chip.",
 	],
 	"conversation-viewport": [
 		"The conversation is a named region that takes keyboard focus, so the arrow keys and Page Up and Page Down scroll it.",
