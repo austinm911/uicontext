@@ -1,0 +1,13 @@
+import { Query } from "@effect/ui"
+import { Schema } from "effect"
+import { BookingTag, EventTypeRecord } from "../domain/Scheduling.ts"
+import { Scheduling } from "../services/Scheduling.ts"
+
+/** Every booking page the team has, on or off. */
+export class ListEventTypes extends Query.Service<ListEventTypes>()("scheduling/ListEventTypes", {
+	success: Schema.Array(EventTypeRecord),
+	staleTime: "1 minute",
+	tags: [BookingTag],
+}) {
+	static readonly layer = this.toLayer(Scheduling.useSync((s) => () => s.types))
+}

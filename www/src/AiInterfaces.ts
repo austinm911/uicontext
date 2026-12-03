@@ -10,8 +10,8 @@ const patterns = [
 		title: "Build a conversation",
 		description: "A place to ask, watch the reply arrive and scroll back.",
 		links: [
-			["Thread", componentHref("thread"), "Saved messages and their actions."],
-			["Conversation", componentHref("conversation-viewport"), "Follows new replies, and brings people back to the latest."],
+			["Conversation", componentHref("conversation"), "Saved messages and their actions."],
+			["Conversation Viewport", componentHref("conversation-viewport"), "Follows new replies, and brings people back to the latest."],
 			["Composer", componentHref("composer"), "Collect a message and its attachments."],
 			["Streaming Text", componentHref("stream"), "Show the current reply and tool activity as it arrives."],
 			["Citations", componentHref("cite"), "Links claims in a reply to their sources."],
@@ -22,7 +22,7 @@ const patterns = [
 		title: "Ask for a decision",
 		description: "Show what needs a person, the exact target and the choices. Keep the answer visible afterwards.",
 		links: [
-			["Question", componentHref("ask"), "Collect an answer before the work continues."],
+			["Question", componentHref("question"), "Collect an answer before the work continues."],
 			["Approval", componentHref("approval"), "Present a proposed action and show the recorded decision."],
 			["Tool Confirmation", componentHref("agent-confirm"), "Confirms an agent’s action before it changes anything."],
 			["Inbox", componentHref("inbox"), "Questions and approvals from background work, in one place."],
@@ -56,7 +56,7 @@ const patterns = [
 		links: [
 			["AI chat", blockHref("ai-chat"), "A complete chat app: streaming, versions, models, files, voice and sharing."],
 			["Agent workspace", blockHref("agent-workspace"), "Send instructions and review a proposed action in one place."],
-			["Coding agent workspace", blockHref("coding-agent-workspace"), "Assign work in a session and inspect the resulting code and checks."],
+			["Agent development environment", blockHref("agent-studio"), "Run coding agents in parallel, review their changes and ship them through checks."],
 			["Personal assistant", blockHref("personal-assistant"), "Hand assistants a task, watch the plan tick, and approve the outcome."],
 		],
 	},

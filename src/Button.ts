@@ -13,6 +13,8 @@ import type { Emphasis, Size, Tone } from "./variants.ts"
 const styles = stylex.create({
 	base: {
 		display: "inline-flex",
+		// a link styled as a button reads as one
+		textDecoration: "none",
 		alignItems: "center",
 		justifyContent: "center",
 		gap: space.sm,

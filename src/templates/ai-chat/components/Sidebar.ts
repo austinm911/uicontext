@@ -12,7 +12,7 @@ import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
 import { ChatsTag } from "../domain/Chat.ts"
 import { ListChats } from "../queries/ListChats.ts"
-import { AiChatRoute, chatPattern, homeHref } from "../routes.ts"
+import { AiChatRoute, chatPattern, homeHref, projectPattern } from "../routes.ts"
 import { Chats, ChatsLive } from "../services/Chats.ts"
 
 // The sidebar: New chat, the chats with their search and ⋯ menus, and the person with Settings.
@@ -139,6 +139,8 @@ export const SidebarNoDeps = Html.component({
 	name: "Sidebar",
 	props: Schema.Struct({
 		current: Schema.optional(Schema.String),
+		/** the open project's home */
+		currentProject: Schema.optional(Schema.String),
 		now: Schema.String,
 		account: Schema.Struct({ name: Schema.String, meta: Schema.String }),
 	}),
@@ -192,6 +194,8 @@ export const SidebarNoDeps = Html.component({
 							...(h.props.current === undefined ? {} : { current: h.props.current }),
 							now: h.props.now,
 							href: chatPattern,
+							projectHref: projectPattern,
+							...(h.props.currentProject === undefined ? {} : { currentProject: h.props.currentProject }),
 							agentId: "ai-chat-conversations",
 						},
 						onEmit: {

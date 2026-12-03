@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Ref, Schema } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
 import { type Item, type Property, type SavedView, type Value } from "../../../domain/Record.ts"
 import { ProposedChange } from "../../../blocks/AssistantPanel.ts"
-import { ThreadMessage } from "../../../kit/Thread.ts"
+import { ConversationMessage } from "../../../kit/Conversation.ts"
 import { roundTrip, type SampleTime, sampleTime } from "../../shared/sample.ts"
 import {
 	applyEdit, asValue, compute, crmAssistant, crmMe, type Data, fieldsWithLinks, linkCompanies, linksOf, noun, RecordNotFound, RecordRefused,
@@ -18,7 +18,7 @@ import {
 // client) and point `BaseLive` at your Layer.
 
 /** The assistant beside the tables: what was said, and what it proposes. */
-export const AssistantState = Schema.Struct({ messages: Schema.Array(ThreadMessage), changes: Schema.Array(ProposedChange) })
+export const AssistantState = Schema.Struct({ messages: Schema.Array(ConversationMessage), changes: Schema.Array(ProposedChange) })
 export type AssistantState = typeof AssistantState.Type
 
 /** Moves every date field of the sample records by the sample's shift. */

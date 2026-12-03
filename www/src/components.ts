@@ -24,7 +24,7 @@ const previewAliases: Readonly<Record<string, string>> = {
 	"app-setup": "themes",
 	"agent-tools": "agent",
 	approval: "conversation",
-	ask: "conversation",
+	question: "conversation",
 	attribution: "provenance",
 	blocks: "editor",
 	calendar: "records",
@@ -37,7 +37,6 @@ const previewAliases: Readonly<Record<string, string>> = {
 	"setting-list": "settings",
 	steps: "conversation",
 	stream: "conversation",
-	thread: "conversation",
 }
 
 export const previewOf = (slug: string) => Object.hasOwn(previewAliases, slug) ? previewAliases[slug] ?? slug : slug
