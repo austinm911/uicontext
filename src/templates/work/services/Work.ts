@@ -54,6 +54,7 @@ export class Work extends Context.Service<Work, {
 		const grants = new Map<string, { readonly allowed: Set<string>; readonly denied: Set<string>; readonly without: Set<string> }>()
 		const running = new Set<string>()
 		const stopped = new Set<string>()
+		const resume = new Set<string>()
 		let ids = 100
 		const nextId = (prefix: string) => `${prefix}${++ids}`
 		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
@@ -160,10 +161,18 @@ export class Work extends Context.Service<Work, {
 			} else {
 				yield* touch(task, { state: "done", unread: true })
 			}
-		}).pipe(Effect.ensuring(Effect.andThen(patch(task, (t) => ({ ...t, running: false })), Effect.sync(() => running.delete(task)))))
+		}).pipe(Effect.ensuring(Effect.gen(function* () {
+			yield* patch(task, (t) => ({ ...t, running: false }))
+			running.delete(task)
+			// an answer that came in while the run was wrapping up starts the next one
+			if (resume.delete(task)) yield* startRun(task)
+		})))
 
-		const startRun = (task: string) => Effect.gen(function* () {
-			if (running.has(task)) return
+		const startRun = (task: string): Effect.Effect<void> => Effect.gen(function* () {
+			if (running.has(task)) {
+				resume.add(task)
+				return
+			}
 			running.add(task)
 			stopped.delete(task)
 			yield* patch(task, (t) => ({ ...t, running: true }))

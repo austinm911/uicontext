@@ -1,72 +1,81 @@
 import { Layer } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { PersonalAssistant } from "../../../src/templates/personal-assistant/App.ts"
-import { PersonalAssistantRoute } from "../../../src/templates/personal-assistant/routes.ts"
+import { WorkTemplate } from "../../../src/templates/work/App.ts"
+import { WorkRoute } from "../../../src/templates/work/routes.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
-// The personal assistant as a whole app on its in-memory Router, driven by clicks and keys: the
-// active task ticks to an approval, the browser and files show its work, a new task starts, and a
-// star moves an assistant.
+// Work as a whole app on its in-memory Router, driven by clicks and keys: a task starts from the
+// home composer, asks to use an app, makes a file you page through in the viewer, and waits for an
+// OK; a task becomes recurring; a permission changes what the next task asks.
 
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (route?: PersonalAssistantRoute, width = 1440) => {
-	const mounted = mount(PersonalAssistant, route === undefined ? {} : { route }, { width, height: 860, layer: Layer.succeed(SampleLatency, 0) })
+const start = (route?: WorkRoute, width = 1440) => {
+	const mounted = mount(WorkTemplate, route === undefined ? {} : { route }, { width, height: 900, layer: Layer.succeed(SampleLatency, 0) })
 	dispose = mounted.dispose
 	return mounted.root
 }
 const text = (root: HTMLElement) => root.textContent ?? ""
-const button = (root: HTMLElement, label: string | RegExp) =>
-	until(() => [...root.querySelectorAll("button")].some((b) => (typeof label === "string" ? b.textContent?.trim() === label : label.test(b.textContent ?? ""))), `a ${label} button`)
-		.then(() => [...root.querySelectorAll("button")].find((b) => (typeof label === "string" ? b.textContent?.trim() === label : label.test(b.textContent ?? "")))!)
+const button = (root: HTMLElement, label: string | RegExp) => {
+	const match = (b: HTMLButtonElement) => {
+		const name = b.getAttribute("aria-label") ?? b.textContent?.trim() ?? ""
+		return typeof label === "string" ? name === label : label.test(name)
+	}
+	return until(() => [...root.querySelectorAll("button")].some(match), `a ${label} button`)
+		.then(() => [...root.querySelectorAll("button")].find(match)!)
+}
 
-describe("personal assistant template", () => {
-	it("opens the active task, ticks its plan, and matches the payment on approval", async () => {
+describe("work template", () => {
+	it("starts a task, asks to use Team chat, makes the deck, and pages through it", async () => {
 		const root = start()
-		await until(() => text(root).includes("I'll check the invoice"), "the assistant restates the job")
-		await until(() => text(root).includes("Found it. Alder paid on Nov 17."), "the outcome arrives")
-		expect([...root.querySelectorAll('[aria-label="Plan"] li')].every((li) => li.textContent !== "")).toBe(true)
-		await userEvent.click(await button(root, /^Approve/))
-		await until(() => text(root).includes("Alder's payment is matched."), "the payment is matched")
-	})
-
-	it("shows the browser's tabs and the task's files", async () => {
-		const root = start(PersonalAssistantRoute.Task({ params: { task: "alder-4410" } }))
-		await until(() => text(root).includes("Transactions · Operating"), "the bank tab opens")
-		await userEvent.click(await button(root, /Remittance advice/))
-		await until(() => text(root).includes("we paid invoice 4410 on 16 November"), "the remittance shows")
-		await userEvent.click(await find(root, 'button[aria-label="Close Remittance advice — 4410"]'))
-		await until(() => !text(root).includes("we paid invoice 4410 on 16 November"), "the tab closes")
-		await userEvent.click(await button(root, /^Files/))
-		await until(() => text(root).includes("Downloaded from the bank"), "the files list where each came from")
-	})
-
-	it("starts a new task with the chosen assistant", async () => {
-		const root = start(PersonalAssistantRoute.New())
-		await userEvent.click(await find(root, 'input[type="radio"][value="personal"]'))
 		await userEvent.click(await find(root, "textarea"))
-		await userEvent.keyboard("My car insurance renews next month. Find me something cheaper.{Enter}")
-		await until(() => text(root).includes("I'll find your current policy"), "the assistant restates the job")
-		await until(() => text(root).includes("Renew with Harbor Mutual"), "it asks before buying")
-		expect(root.querySelector('a[aria-current="page"]')?.textContent).toContain("My car insurance renews next month")
+		await userEvent.keyboard("Make a deck on Q1 hiring for the offsite{Enter}")
+		await until(() => text(root).includes("Work wants to use:"), "it asks to use Team chat")
+		await userEvent.click(await button(root, "Allow for this session"))
+		await until(() => text(root).includes("Done — the deck is four slides"), "the deck is done")
+		await userEvent.click(await button(root, /^Open Q1-Hiring-Offsite\.pptx/))
+		const stage = await find(root, '[aria-roledescription="slide viewer"]')
+		expect(stage.getAttribute("aria-label")).toContain("slide 1 of 4")
+		stage.focus()
+		await userEvent.keyboard("{ArrowRight}{ArrowRight}")
+		await until(() => stage.getAttribute("aria-label")?.includes("slide 3 of 4") === true, "the viewer pages")
+		await userEvent.click(await button(root, "Slide 4"))
+		await until(() => stage.getAttribute("aria-label")?.includes("slide 4 of 4") === true, "a thumbnail opens its slide")
+		await userEvent.click(await button(root, /^Share/))
+		await until(() => text(root).includes("Shared. Your team can comment on it now."), "the approval goes through")
 	})
 
-	it("stars an assistant into Starred", async () => {
+	it("makes a task recurring from its page", async () => {
+		const root = start(WorkRoute.Task({ params: { task: "halden-forecast" } }))
+		await userEvent.click(await button(root, "Make it recurring"))
+		await until(() => text(root).includes("Every week"), "the schedule form opens")
+		await userEvent.click(await button(root, "Schedule"))
+		await until(() => text(root).includes("Created scheduled task"), "the task notes the schedule")
+	})
+
+	it("doesn't ask for an app set to Always allow", async () => {
 		const root = start()
-		await userEvent.click(await find(root, 'button[aria-label="Star Purchasing"]'))
-		await until(() => root.querySelector('button[aria-label="Star Purchasing"]')?.getAttribute("aria-pressed") === "true", "Purchasing is starred")
-		const starred = [...root.querySelectorAll("section")].find((s) => s.querySelector("h2")?.textContent === "Starred")
-		expect(starred?.textContent).toContain("Purchasing")
+		await userEvent.click(await button(root, "Permissions"))
+		const chat = await find(document, '[aria-label="Team chat: what the agent may do"]')
+		await userEvent.click(chat.querySelector<HTMLElement>('[role="radio"]')!)
+		await until(() => chat.querySelector('[role="radio"]')?.getAttribute("aria-checked") === "true", "Team chat is always allowed")
+		await userEvent.keyboard("{Escape}")
+		await userEvent.click(await find(root, "textarea"))
+		await userEvent.keyboard("Make a deck on Q1 hiring{Enter}")
+		await until(() => text(root).includes("Done — the deck"), "the deck is done")
+		expect(text(root)).not.toContain("Work wants to use:")
 	})
 
-	it("walks a phone from assistants to tasks to a task", async () => {
-		const root = start(undefined, 390)
-		await userEvent.click(await find(root, 'a[href="/assistants/accounts"]'))
-		await until(() => text(root).includes("Chase the 45-day overdues"), "Accounts' tasks show")
-		await userEvent.click(await find(root, 'a[href="/tasks/overdues"]'))
-		await until(() => text(root).includes("Sent 3 first notices."), "the task opens")
+	it("opens the reconciliation's sheet and switches sheets", async () => {
+		const root = start(WorkRoute.Task({ params: { task: "november-invoices" } }))
+		await userEvent.click(await button(root, /^Open November-Reconciliation/))
+		await until(() => text(root).includes("Paid twice"), "the first sheet shows")
+		const tab = () => [...root.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => t.textContent === "Matched")
+		await until(() => tab() !== undefined, "the Matched tab")
+		await userEvent.click(tab()!)
+		await until(() => text(root).includes("Kestrel Foods"), "the Matched sheet shows")
 	})
 })

@@ -389,7 +389,8 @@ export const titleFor = (text: string) => {
 
 /** A file name from a title: "Q1 sales review" → "Q1-Sales-Review". */
 export const fileNameFor = (title: string) =>
-	title.replace(/[^\p{L}\p{N}\s-]/gu, "").trim().split(/\s+/u).slice(0, 5).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join("-") || "Draft"
+	title.replace(/[^\p{L}\p{N}\s-]/gu, "").trim().split(/\s+/u).filter((w) => !/^(a|an|the|for|on|of|and|to|in|with|about)$/iu.test(w))
+		.slice(0, 5).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join("-") || "Draft"
 
 /** The plan for a new task, from what it asks. */
 export const scriptFor = (text: string): Script => {
@@ -399,11 +400,13 @@ export const scriptFor = (text: string): Script => {
 	if (/vendor|compare|pricing/u.test(lower)) return vendorScript
 	if (/board update|board/u.test(lower)) return boardScript
 	const title = titleFor(text)
-	const subject = title.replace(/^(please\s+)?(make|build|create|draft|write|prepare|prep|put together|turn)\s+(me\s+)?(a|an|the)?\s*/iu, "")
+	const subject = title
+		.replace(/^(please\s+)?(make|build|create|draft|write|prepare|prep|put together|turn)\s+(me\s+)?((a|an|the)\s+)?/iu, "")
+		.replace(/^(short\s+)?(deck|slides|presentation|brief|doc|document|one-pager)\s+(on|about|for|covering)\s+/iu, "")
 	const name = fileNameFor(subject.charAt(0).toUpperCase() + subject.slice(1))
 	if (/slide|deck|presentation/u.test(lower)) {
 		return {
-			restate: `I'll gather what's in your files and the team's channels, then build a short deck: ${subject.toLowerCase()}.`,
+			restate: `I'll gather what's in your files and the team's channels, then build a short deck on ${subject}.`,
 			steps: [
 				{ label: "Find the source files", working: "Searching your drive", seconds: 31, apps: ["files"], receipts: [{ kind: "search", text: "Searched your drive", detail: "6 matching files" }] },
 				{ label: "Read what the team said", working: "Reading the channels", seconds: 22, apps: ["chat"], receipts: [{ kind: "connector", text: "Read 2 channels", detail: "this month" }] },

@@ -367,7 +367,7 @@ export const TaskPageNoDeps = Html.component({
 		const viewer = () => file === undefined ? null : DeliverableViewer(h, {
 			key: file.id,
 			props: {
-				id: file.id, name: file.name, content: file.content, expanded: fileFills, agentId: `work-file:${file.id}`,
+				id: file.id, name: file.name, content: file.content, expanded: fileFills, expandable: model.wide, agentId: `work-file:${file.id}`,
 				...(file.changed === undefined ? {} : { changed: file.changed, initialPage: file.changed[0] ?? 0 }),
 			},
 			onEmit: {

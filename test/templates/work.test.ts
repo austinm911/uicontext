@@ -1,92 +1,118 @@
 import { Effect, Layer, Stream } from "effect"
 import { describe, expect, it } from "vitest"
-import { taskHref } from "../../src/templates/personal-assistant/routes.ts"
-import { Assistants } from "../../src/templates/personal-assistant/services/Assistants.ts"
-import { scriptFor, titleFor } from "../../src/templates/personal-assistant/services/seed.ts"
+import type { TaskDetail } from "../../src/templates/work/domain/Work.ts"
+import { taskHref } from "../../src/templates/work/routes.ts"
+import { exportOf, fileNameFor, scriptFor, titleFor } from "../../src/templates/work/services/seed.ts"
+import { Work } from "../../src/templates/work/services/Work.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
-// The personal assistant's sample service: a task left mid-run picks up when watched and ticks its
-// plan to an approval; a new task restates the job and runs; answers land once.
+// Work's sample service: a task restates the job, stops to ask for apps set to Ask first, runs its
+// plan into a file, and waits for an OK before anything goes out; access settings change what it asks.
 
-const run = <A, E>(effect: Effect.Effect<A, E, Assistants>) =>
-	Effect.runPromise(effect.pipe(Effect.provide(Assistants.sample), Effect.provide(Layer.succeed(SampleLatency, 0))))
+const run = <A, E>(effect: Effect.Effect<A, E, Work>) =>
+	Effect.runPromise(effect.pipe(Effect.provide(Work.sample), Effect.provide(Layer.succeed(SampleLatency, 0))))
 
-const settled = (assistants: Assistants["Service"], task: string) =>
-	assistants.thread(task).pipe(
-		Stream.filter((t) => !t.running && t.entries.some((e) => e._tag === "Outcome" || e._tag === "Ask")),
-		Stream.runHead,
-		Effect.map((head) => (head._tag === "Some" ? head.value : undefined)),
-	)
+const until = (work: Work["Service"], task: string, done: (t: TaskDetail) => boolean) =>
+	work.task(task).pipe(Stream.filter(done), Stream.runHead, Effect.map((head) => (head._tag === "Some" ? head.value : undefined)))
 
-describe("personal assistant: sample Assistants service", () => {
-	it("lists seven assistants, Accounts and the main one starred, with the active task first", () =>
+const pendingPermission = (t: TaskDetail) => t.entries.some((e) => e._tag === "Permission" && e.state === "pending")
+const pendingAsk = (t: TaskDetail) => t.entries.some((e) => e._tag === "Ask" && e.state._tag === "Pending")
+
+describe("work: sample service", () => {
+	it("lists four tasks, the invoices waiting on you, and the scheduled tasks", () =>
 		run(Effect.gen(function* () {
-			const assistants = yield* Assistants
-			const head = yield* Stream.runHead(assistants.overview)
+			const work = yield* Work
+			const head = yield* Stream.runHead(work.overview)
 			const overview = head._tag === "Some" ? head.value : undefined
-			expect(overview?.assistants.filter((a) => a.workspace === "harbor")).toHaveLength(7)
-			expect(overview?.assistants.filter((a) => a.starred).map((a) => a.id)).toEqual(["main", "accounts"])
-			expect(overview?.tasks[0]).toMatchObject({ id: "alder-4410", state: "working", unread: true })
+			expect(overview?.tasks.map((t) => t.id)).toEqual(["vendors", "november-invoices", "halden-forecast", "board-update"])
+			expect(overview?.tasks.find((t) => t.id === "november-invoices")).toMatchObject({ state: "waiting", unread: true })
+			expect(overview?.scheduled.filter((s) => !s.paused)).toHaveLength(3)
 		})))
 
-	it("finishes the 4410 plan, finds the money, and matches it on approval", () =>
+	it("runs the vendor comparison, asks to use Team chat, and makes the sheet once allowed", () =>
 		run(Effect.gen(function* () {
-			const assistants = yield* Assistants
-			const thread = yield* settled(assistants, "alder-4410")
-			const plan = thread?.entries.find((e) => e._tag === "Plan")
-			expect(plan?._tag === "Plan" && plan.items.every((i) => i.status === "done")).toBe(true)
-			expect(thread?.tabs.map((t) => t.id)).toEqual(["invoice", "remittance", "bank"])
-			expect(thread?.files.map((f) => f.name)).toContain("operating-november.csv")
-			const ask = thread?.entries.find((e) => e._tag === "Ask")
-			yield* assistants.answer("alder-4410", ask!.id, "approve")
-			expect((yield* Effect.flip(assistants.answer("alder-4410", ask!.id, "approve")))._tag).toBe("AssistantRefused")
-			const done = yield* assistants.thread("alder-4410").pipe(Stream.filter((t) => t.entries.some((e) => e._tag === "Outcome" && e.title === "Alder's payment is matched.")), Stream.runHead)
-			const after = done._tag === "Some" ? done.value : undefined
-			// the evidence follows the outcome: the invoice shows paid, in front
-			expect(after?.active).toBe("invoice")
-			expect(after?.tabs.find((t) => t.id === "invoice")?.page).toMatchObject({ tone: "paid", status: "Paid · Nov 17", total: "$0.00" })
+			const work = yield* Work
+			const asked = yield* until(work, "vendors", pendingPermission)
+			const permission = asked?.entries.find((e) => e._tag === "Permission")
+			expect(permission).toMatchObject({ apps: ["chat"] })
+			expect(asked?.tabs.map((t) => t.id)).toEqual(["fernway", "quillstack", "orbitly"])
+			yield* work.grant("vendors", permission!.id, true)
+			const done = yield* until(work, "vendors", pendingAsk)
+			expect(done?.deliverables).toMatchObject([{ name: "Vendor-Comparison.xlsx", generating: false }])
+			expect(done?.progress.every((p) => p.status === "done")).toBe(true)
+			expect(done?.entries.filter((e) => e._tag === "Run")).toHaveLength(2)
+			expect((yield* Effect.flip(work.grant("vendors", permission!.id, true)))._tag).toBe("WorkRefused")
 		})))
 
-	it("starts a new task: restates the job, runs the plan, and asks before buying", () =>
+	it("skips the steps an app set to Never would take, and says why", () =>
 		run(Effect.gen(function* () {
-			const assistants = yield* Assistants
-			const task = yield* assistants.create("personal", "My car insurance renews next month. Find me something cheaper.")
-			expect(task.title).toBe("My car insurance renews next month")
-			const thread = yield* settled(assistants, task.id)
-			expect(thread?.entries.find((e) => e._tag === "Plan")).toMatchObject({ text: scriptFor("personal", "insurance").restate })
-			expect(thread?.entries.find((e) => e._tag === "Ask")).toMatchObject({ title: "Renew with Harbor Mutual" })
-			expect((yield* Effect.flip(assistants.create("personal", "   ")))._tag).toBe("AssistantRefused")
+			const work = yield* Work
+			yield* work.setAccess("chat", "never")
+			const task = yield* work.start("Make a deck on Q1 hiring for the offsite", { mode: "work" })
+			const done = yield* until(work, task.id, pendingAsk)
+			expect(done?.entries.some((e) => e._tag === "Permission")).toBe(false)
+			const receipts = done?.entries.flatMap((e) => (e._tag === "Run" ? e.receipts : [])) ?? []
+			expect(receipts.find((r) => r.problem !== undefined)).toMatchObject({ problem: "Team chat is set to Never" })
 		})))
 
-	it("works on the invoice it was given, not the sample one", () =>
+	it("doesn't ask once an app is set to Always allow", () =>
 		run(Effect.gen(function* () {
-			const assistants = yield* Assistants
-			const task = yield* assistants.create("accounts", "Chase Kestrel Foods about invoice 4471. It's 50 days overdue.")
-			const thread = yield* settled(assistants, task.id)
-			const plan = thread?.entries.find((e) => e._tag === "Plan")
-			expect(plan).toMatchObject({ text: "I'll check invoice 4471, read what Kestrel last said, and draft a polite reminder for you to send." })
-			expect(plan?._tag === "Plan" ? plan.items.map((i) => i.label) : []).toEqual(["Open invoice 4471", "Read Kestrel's last emails", "Draft a reminder"])
-			expect(thread?.tabs[0]?.page).toMatchObject({ _tag: "Invoice", number: "4471", customer: "Kestrel Foods" })
-			expect(thread?.entries.find((e) => e._tag === "Ask")).toMatchObject({ title: "Send Kestrel Foods a reminder about 4471" })
+			const work = yield* Work
+			yield* work.setAccess("chat", "always")
+			const task = yield* work.start("Make a deck on Q1 hiring", { mode: "work" })
+			const done = yield* until(work, task.id, pendingAsk)
+			expect(done?.entries.some((e) => e._tag === "Permission")).toBe(false)
+			expect(done?.deliverables[0]?.name).toBe("Q1-Hiring.pptx")
+			const ask = done!.entries.find((e) => e._tag === "Ask")!
+			yield* work.answer(task.id, ask.id, "approve")
+			const answered = yield* until(work, task.id, (t) => t.entries.at(-1)?._tag === "Reply" && !pendingAsk(t))
+			expect(answered?.entries.at(-1)).toMatchObject({ text: "Shared. Your team can comment on it now." })
 		})))
 
-	it("closes a browser tab and shows its neighbour", () =>
+	it("only answers in Ask mode, with no plan and no file", () =>
 		run(Effect.gen(function* () {
-			const assistants = yield* Assistants
-			yield* settled(assistants, "alder-4410")
-			yield* assistants.selectTab("alder-4410", "remittance")
-			yield* assistants.closeTab("alder-4410", "remittance")
-			const head = yield* Stream.runHead(assistants.thread("alder-4410"))
-			const thread = head._tag === "Some" ? head.value : undefined
-			expect(thread?.tabs.map((t) => t.id)).toEqual(["invoice", "bank"])
-			expect(thread?.active).toBe("bank")
+			const work = yield* Work
+			const task = yield* work.start("Reconcile last month's invoices", { mode: "ask" })
+			const done = yield* until(work, task.id, (t) => t.entries.some((e) => e._tag === "Reply"))
+			expect(done?.progress).toEqual([])
+			expect(done?.deliverables).toEqual([])
+		})))
+
+	it("schedules a task from its page, and a run now starts a task", () =>
+		run(Effect.gen(function* () {
+			const work = yield* Work
+			const scheduled = yield* work.schedule({ title: "Weekly vendors", instruction: "Compare vendors' pricing in a sheet", schedule: { repeat: "weekly", day: 5, time: "09:00" } }, "halden-forecast")
+			const detail = yield* until(work, "halden-forecast", (t) => t.entries.some((e) => e._tag === "Scheduled"))
+			expect(detail?.entries.at(-1)).toMatchObject({ _tag: "Scheduled", title: "Weekly vendors", sentence: "Every Friday at 9:00 AM" })
+			const task = yield* work.runSchedule(scheduled.id)
+			expect(task).toMatchObject({ scheduled: scheduled.id, title: "Compare vendors' pricing in a sheet" })
+			expect((yield* Effect.flip(work.schedule({ title: " ", instruction: "x", schedule: { repeat: "daily", time: "09:00" } })))._tag).toBe("WorkRefused")
+		})))
+
+	it("refuses to change an app that isn't connected", () =>
+		run(Effect.gen(function* () {
+			const work = yield* Work
+			expect((yield* Effect.flip(work.setAccess("crm", "always"))).reason).toBe("Connect CRM first.")
+		})))
+
+	it("downloads a sheet as CSV and slides as an outline", () =>
+		run(Effect.gen(function* () {
+			const work = yield* Work
+			const sheet = yield* work.download("november-invoices-file")
+			expect(sheet.name).toBe("November-Reconciliation.csv")
+			expect(sheet.text.split("\r\n")[1]).toBe("7731,Marlow Freight,\"$1,240.00\",\"$2,480.00\",\"+$1,240.00\",Paid twice: one pallet billed on two invoices")
+			const deck = yield* work.download("halden-forecast-file")
+			expect(deck.text).toContain("## 8. $1.2M upside if governance clears by Jan 15")
 		})))
 })
 
-describe("personal assistant: words", () => {
-	it("titles a task from its first sentence, short", () => {
-		expect(titleFor("alder supply says they paid 4410. it still shows overdue")).toBe("Alder supply says they paid 4410")
-		expect(titleFor("x".repeat(80)).length).toBeLessThanOrEqual(48)
-		expect(taskHref("alder-4410")).toBe("/tasks/alder-4410")
+describe("work: words", () => {
+	it("titles a task and names its file from what was asked", () => {
+		expect(titleFor("reconcile last month's invoices. thanks")).toBe("Reconcile last month's invoices")
+		expect(titleFor("x".repeat(90)).length).toBeLessThanOrEqual(52)
+		expect(fileNameFor("Q1 hiring for the leadership offsite")).toBe("Q1-Hiring-Leadership-Offsite")
+		expect(scriptFor("Write a brief on our hiring plan").deliverable.name).toBe("Our-Hiring-Plan.docx")
+		expect(exportOf({ id: "x", name: "Memo.docx", content: { _tag: "Document", pages: [{ blocks: [{ _tag: "Heading", level: 1, text: "Hi" }] }] } }).text).toBe("# Hi\n")
+		expect(taskHref("vendors")).toBe("/tasks/vendors")
 	})
 })

@@ -403,6 +403,8 @@ export const DeliverableViewerProps = Schema.Struct({
 	expanded: Schema.optional(Schema.Boolean),
 	/** show Close; on by default */
 	closable: Schema.optional(Schema.Boolean),
+	/** show Expand; on by default. Leave it off where the viewer already fills the screen, as on a phone. */
+	expandable: Schema.optional(Schema.Boolean),
 })
 export type DeliverableViewerProps = typeof DeliverableViewerProps.Type
 
@@ -629,7 +631,7 @@ export const DeliverableViewer = Html.component({
 					.children(zooms.map((z) => h.option.key(z).attrs({ value: z }).children(zoomLabel(z)))),
 				paged && pages > 1 && iconButton("Thumbnails", "thumbs", DeliverableViewerMessage.ClickedThumbnails(), { pressed: model.thumbnails, style: viewer.hideNarrow }),
 				iconButton(`Download ${p.name}`, "download", DeliverableViewerMessage.ClickedDownload()),
-				iconButton(p.expanded === true ? "Collapse" : "Expand", p.expanded === true ? "collapse" : "expand", DeliverableViewerMessage.ClickedExpand(), { pressed: p.expanded === true }),
+				p.expandable !== false && iconButton(p.expanded === true ? "Collapse" : "Expand", p.expanded === true ? "collapse" : "expand", DeliverableViewerMessage.ClickedExpand(), { pressed: p.expanded === true }),
 				p.closable !== false && iconButton("Close", "close", DeliverableViewerMessage.ClickedClose()),
 			),
 		)

@@ -9,6 +9,7 @@ import type { TaskState } from "../domain/Work.ts"
 
 export const stateWords: Record<TaskState, string> = { planning: "Planning", working: "Working", waiting: "Needs you", done: "Done", stopped: "Stopped" }
 
+const narrow = "@container (max-width: 520px)"
 const pulse = stylex.keyframes({ "50%": { opacity: 0.35 } })
 
 const styles = stylex.create({
@@ -21,6 +22,12 @@ const styles = stylex.create({
 	done: { backgroundColor: color.success },
 	stopped: { backgroundColor: color.faint },
 	waitingText: { color: color.warning },
+	// on a narrow header the dot says it; the word is for screen readers
+	word: {
+		position: { default: "static", [narrow]: "absolute" }, width: { default: "auto", [narrow]: 1 }, height: { default: "auto", [narrow]: 1 },
+		overflow: { default: "visible", [narrow]: "hidden" }, clipPath: { default: "none", [narrow]: "inset(50%)" }, whiteSpace: "nowrap",
+	},
+	narrowBadge: { paddingInline: { default: space.md, [narrow]: space.sm } },
 })
 
 /** The state's dot alone, for a row. */
@@ -29,7 +36,7 @@ export const StateDot = <M>(h: Html.H<M>, state: TaskState) =>
 
 /** The state as a pill. */
 export const TaskStateBadge = <M>(h: Html.H<M>, state: TaskState) =>
-	h.span.attrs(sx(styles.badge, state === "waiting" && styles.waitingText)).children(
+	h.span.attrs(sx(styles.badge, styles.narrowBadge, state === "waiting" && styles.waitingText)).children(
 		h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, styles[state]) }),
-		stateWords[state],
+		h.span.attrs(sx(styles.word)).children(stateWords[state]),
 	)
