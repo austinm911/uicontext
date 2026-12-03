@@ -999,7 +999,7 @@ const styles = stylex.create({
 		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: 36, [coarse]: 44 }, paddingInline: space.sm,
 		borderWidth: 0, borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent", marginBottom: -1,
 		backgroundColor: "transparent", color: { default: color.muted, ":hover": color.fg }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 600,
-		cursor: "pointer", whiteSpace: "nowrap", borderTopLeftRadius: radius.sm, borderTopRightRadius: radius.sm,
+		cursor: "pointer", whiteSpace: "nowrap", borderStartStartRadius: radius.sm, borderStartEndRadius: radius.sm,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		transitionProperty: "color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 	},
