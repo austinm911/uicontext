@@ -52,6 +52,8 @@ export const PricingProps = Schema.Struct({
 	/** the signed-in workspace's plan, if any */
 	current: Schema.optional(Schema.String),
 	locale: Schema.optional(Schema.String),
+	/** 2 when pricing is one section of a longer page: the title is an h2 and the plans' names h3s */
+	level: Schema.optional(Schema.Literals([1, 2])),
 })
 export type PricingProps = typeof PricingProps.Type
 
@@ -227,10 +229,13 @@ export const Pricing = Html.component({
 		const saving = yearlySaving(props.plans)
 		const money = (n: number) => formatMoney(n, props.currency, { whole: true, ...(props.locale === undefined ? {} : { locale: props.locale }) })
 		const yearly = period === "yearly"
-		return h.div.attrs(sx(styles.root)).children(
+		const section = props.level === 2
+		const top = section ? h.h2 : h.h1
+		const sub = section ? h.h3 : h.h2
+		return (section ? h.section.attrs({ "aria-labelledby": "pricing-title", ...sx(styles.root) }) : h.div.attrs(sx(styles.root))).children(
 			h.div.attrs(sx(styles.column)).children(
 				h.header.attrs(sx(styles.head)).children(
-					h.h1.attrs(sx(styles.title)).children(props.title),
+					top.attrs({ id: "pricing-title", ...sx(styles.title) }).children(props.title),
 					props.lede !== undefined && h.p.attrs(sx(styles.lede)).children(props.lede),
 					h.div.attrs(sx(styles.period)).children(
 						SegmentedControl(h, {
@@ -250,7 +255,7 @@ export const Pricing = Html.component({
 						const current = plan.id === props.current
 						return h.li.key(plan.id).attrs({ "aria-labelledby": `plan-${plan.id}`, ...sx(styles.plan, plan.highlight === true && styles.planHighlight) }).children(
 							h.div.attrs(sx(styles.planHead)).children(
-								h.h2.attrs({ id: `plan-${plan.id}`, ...sx(styles.planName) }).children(
+								sub.attrs({ id: `plan-${plan.id}`, ...sx(styles.planName) }).children(
 									plan.name,
 									plan.highlight === true && !current && Badge(h, { pill: true }).children("Most popular"),
 									current && Badge(h, { tone: "success", pill: true }).children("Your plan"),
@@ -284,7 +289,7 @@ export const Pricing = Html.component({
 					}),
 				),
 				props.comparison !== undefined && props.comparison.length > 0 && h.section.attrs({ "aria-labelledby": "pricing-compare", ...sx(styles.section) }).children(
-					h.h2.attrs({ id: "pricing-compare", ...sx(styles.sectionTitle) }).children("Compare plans"),
+					sub.attrs({ id: "pricing-compare", ...sx(styles.sectionTitle) }).children("Compare plans"),
 					h.div.attrs({ tabindex: "0", role: "region", "aria-label": "Plan comparison, scrolls sideways", ...sx(styles.tableWrap) }).children(
 						h.table.attrs(sx(styles.table)).children(
 							h.thead.children(
@@ -317,7 +322,7 @@ export const Pricing = Html.component({
 					),
 				),
 				props.faq !== undefined && props.faq.length > 0 && h.section.attrs({ "aria-labelledby": "pricing-faq", ...sx(styles.section) }).children(
-					h.h2.attrs({ id: "pricing-faq", ...sx(styles.sectionTitle) }).children("Questions"),
+					sub.attrs({ id: "pricing-faq", ...sx(styles.sectionTitle) }).children("Questions"),
 					h.div.attrs(sx(styles.faq)).children(
 						props.faq.map((entry) =>
 							h.details.key(entry.question).attrs(sx(styles.details)).children(

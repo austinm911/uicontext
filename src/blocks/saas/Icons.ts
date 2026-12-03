@@ -50,9 +50,24 @@ const paths = {
 	receipt: ["M6 3h12v18l-3-2-3 2-3-2-3 2z", "M9 8h6M9 12h6"],
 	link: ["M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1", "M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"],
 	inbox: ["M3 13h5l1.5 3h5L16 13h5", "M3 13 6 5h12l3 8v6H3z"],
+	menu: ["M4 7h16M4 12h16M4 17h16"],
+	bolt: ["M13 3 5 13.5h6L10 21l8-10.5h-6z"],
+	chart: ["M4 4v16h16", "M8 15v-3M12 15V8M16 15v-5"],
+	layers: ["m12 4 9 4.5-9 4.5-9-4.5z", "m3 13 9 4.5 9-4.5"],
+	plug: ["M9 3v5M15 3v5", "M6 8h12v3a6 6 0 0 1-12 0z", "M12 17v4"],
+	clock: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18", "M12 7v5l3 2"],
+	branch: ["M6 3v12", "M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6", "M18 9a9 9 0 0 1-9 9"],
+	calendar: ["M4 6h16v14H4z", "M4 10h16M8 3v4M16 3v4"],
+	code: ["m8 8-5 4 5 4M16 8l5 4-5 4", "m14 5-4 14"],
+	arrowUpRight: ["M7 17 17 7", "M8 7h9v9"],
+	list: ["M9 6h11M9 12h11M9 18h11", "M4.5 6h.01M4.5 12h.01M4.5 18h.01"],
+	webhook: ["M9 12a3 3 0 1 1 3 3H6", "M6 15a3 3 0 1 0 3 3", "M12 9 15 4a3 3 0 1 1 2 5.5", "M15 15h3a3 3 0 1 1-2.5 4.7"],
 } as const
 
 export type IconName = keyof typeof paths
+
+/** Whether `name` is one of these icons: for icon names that arrive as data. */
+export const isIconName = (name: string): name is IconName => Object.hasOwn(paths, name)
 
 const styles = stylex.create({
 	icon: {

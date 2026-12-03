@@ -1,0 +1,16 @@
+import type { TemplateManifest } from "../../../scripts/starters.ts"
+
+export const template = {
+	slug: "design-tool",
+	order: 140,
+	title: "Design tool",
+	description: "Lay out screens in frames on an infinite canvas, edit layers in the inspector, reuse components and variants, prototype, comment with your team, and hand off in inspect mode.",
+	dir: "design-tool",
+	entry: "DesignTool",
+	screens: [
+		{ path: "/", title: "File", description: "The file on its first page: pages and layers, the canvas with its tools, and the properties panel." },
+		{ path: "/pages/:page", title: "Page", description: "Any page of the file, in design, prototype or inspect mode, with comments and version history beside it." },
+	],
+	backend: { file: "services/Design.ts", service: "Design", sample: "services/seed.ts" },
+	remove: ["services/seed.ts, and Design.sample in services/Design.ts", "The collaborators' moving cursors: peerCursor in pages/FilePage.ts, once presence comes from your server"],
+} as const satisfies TemplateManifest
