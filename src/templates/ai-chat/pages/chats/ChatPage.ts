@@ -581,7 +581,7 @@ export const ChatPageNoDeps = Html.component({
 				Sent: ({ text, files }) => ChatPageMessage.SentComposer({ text, files: files ?? [] }),
 				Attached: () => undefined,
 				RequestedStop: () => ChatPageMessage.RequestedStopComposer(),
-				RequestedEditLast: () => undefined,
+				RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined,
 				Drafted: () => undefined,
 			},
 			slots: {

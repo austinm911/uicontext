@@ -253,7 +253,7 @@ export const ConversationSection = Html.component({
 							onEmit: {
 								Sent: ({ text, request }) => Message.Sent({ text, request }),
 								Attached: () => undefined,
-								RequestedStop: () => Message.ClickedStop(), RequestedEditLast: () => undefined, Drafted: () => undefined,
+								RequestedStop: () => Message.ClickedStop(), RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
 							},
 						}),
 					composerExample &&

@@ -479,7 +479,7 @@ export const AssistantPanel = Html.component({
 				onEmit: {
 					Sent: ({ text, mentions }) => AssistantPanelMessage.SentComposer({ text, mentions: mentions ?? [] }),
 					Attached: () => undefined,
-					RequestedStop: () => AssistantPanelMessage.RequestedStopComposer(), RequestedEditLast: () => undefined, Drafted: () => undefined,
+					RequestedStop: () => AssistantPanelMessage.RequestedStopComposer(), RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
 				},
 			})),
 		)
