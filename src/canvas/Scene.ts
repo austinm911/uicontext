@@ -12,7 +12,7 @@ import { type Box, box, boxFromPoints, center, edgePoint, type Point, rotatedBou
 // operation here is pure.
 
 export const ShapeKind = Schema.Literals([
-	"frame", "group", "rect", "ellipse", "text", "sticky", "line", "arrow", "draw", "image", "component", "instance",
+	"frame", "group", "rect", "ellipse", "text", "sticky", "line", "arrow", "draw", "image", "component", "instance", "diamond",
 ])
 export type ShapeKind = typeof ShapeKind.Type
 
@@ -81,6 +81,14 @@ export type Constraints = typeof Constraints.Type
 export const Dash = Schema.Literals(["solid", "dashed", "dotted"])
 export type Dash = typeof Dash.Type
 
+/** How a shape's fill is laid: a flat color, or hand-drawn hatching in it. */
+export const FillStyle = Schema.Literals(["solid", "hachure", "cross-hatch"])
+export type FillStyle = typeof FillStyle.Type
+
+/** What a line or arrow ends in. */
+export const ArrowHead = Schema.Literals(["none", "arrow", "triangle", "dot", "bar"])
+export type ArrowHead = typeof ArrowHead.Type
+
 const shapeFields = {
 	id: Schema.String,
 	kind: ShapeKind,
@@ -120,6 +128,11 @@ const shapeFields = {
 	from: Schema.optional(Schema.Struct({ x: Schema.Number, y: Schema.Number, shape: Schema.optional(Schema.String) })),
 	to: Schema.optional(Schema.Struct({ x: Schema.Number, y: Schema.Number, shape: Schema.optional(Schema.String) })),
 	route: Schema.optional(Schema.Literals(["straight", "elbow", "curved"])),
+	/** a connector's ends: an arrow ends in an arrowhead and starts plain unless these say otherwise */
+	startHead: Schema.optional(ArrowHead),
+	endHead: Schema.optional(ArrowHead),
+	/** solid unless set: hatching draws the fill as lines */
+	fillStyle: Schema.optional(FillStyle),
 	/** an image's address */
 	src: Schema.optional(Schema.String),
 	/** an instance's main component */
@@ -227,9 +240,28 @@ export const isLocked = (index: SceneIndex, shape: Shape) => shape.locked === tr
 export const isContainer = (shape: Shape) => shape.kind === "frame" || shape.kind === "group" || shape.kind === "component" || shape.kind === "instance"
 export const isConnector = (shape: Shape) => shape.kind === "line" || shape.kind === "arrow"
 
+/** Where a connector meets a shape on its way toward `toward`: the outline of an ellipse or diamond, the box of the rest. */
+const attachPoint = (shape: Shape, toward: Point, gap = 6): Point => {
+	const b = box(shape.x, shape.y, shape.w, shape.h)
+	if (shape.kind !== "ellipse" && shape.kind !== "diamond") return edgePoint(b, toward, gap)
+	const c = center(b)
+	const dx = toward.x - c.x, dy = toward.y - c.y
+	const len = Math.hypot(dx, dy)
+	if (len === 0) return c
+	const rx = Math.max(1, b.w / 2), ry = Math.max(1, b.h / 2)
+	const t = shape.kind === "ellipse" ? 1 / Math.hypot(dx / rx, dy / ry) : 1 / (Math.abs(dx) / rx + Math.abs(dy) / ry)
+	return { x: c.x + dx * t + (dx / len) * gap, y: c.y + dy * t + (dy / len) * gap }
+}
+
 // --- bounds ---------------------------------------------------------------------------------------
 
 /** A connector's two ends, following the shapes it's attached to. */
+/** An elbow connector's waypoints in world units: its `points`, which are relative to its x and y. */
+export const connectorVia = (shape: Shape): ReadonlyArray<Point> | undefined =>
+	isConnector(shape) && shape.route === "elbow" && shape.points !== undefined && shape.points.length > 0
+		? shape.points.map(([px, py]) => ({ x: shape.x + px, y: shape.y + py }))
+		: undefined
+
 export const connectorEnds = (index: SceneIndex, shape: Shape): readonly [Point, Point] => {
 	const from = shape.from ?? { x: shape.x, y: shape.y }
 	const to = shape.to ?? { x: shape.x + shape.w, y: shape.y + shape.h }
@@ -241,21 +273,24 @@ export const connectorEnds = (index: SceneIndex, shape: Shape): readonly [Point,
 	const towardFrom = fromBox === undefined ? from : center(fromBox)
 	// an elbow leaves and enters at the middle of a side, so its corners land square
 	if (shape.route === "elbow") {
+		const via = connectorVia(shape)
 		const across = Math.abs(towardTo.x - towardFrom.x) >= Math.abs(towardTo.y - towardFrom.y)
-		const side = (b: Box, toward: Point): Point => {
+		const side = (b: Box, toward: Point, horizontal: boolean): Point => {
 			const c = center(b)
-			return across
+			return horizontal
 				? { x: toward.x >= c.x ? b.x + b.w + 6 : b.x - 6, y: c.y }
 				: { x: c.x, y: toward.y >= c.y ? b.y + b.h + 6 : b.y - 6 }
 		}
+		// with waypoints, each end faces its nearest waypoint
+		const facing = (b: Box, toward: Point) => side(b, toward, Math.abs(toward.x - center(b).x) >= Math.abs(toward.y - center(b).y))
 		return [
-			fromBox === undefined ? { x: from.x, y: from.y } : side(fromBox, towardTo),
-			toBox === undefined ? { x: to.x, y: to.y } : side(toBox, towardFrom),
+			fromBox === undefined ? { x: from.x, y: from.y } : via === undefined ? side(fromBox, towardTo, across) : facing(fromBox, via[0]!),
+			toBox === undefined ? { x: to.x, y: to.y } : via === undefined ? side(toBox, towardFrom, across) : facing(toBox, via[via.length - 1]!),
 		]
 	}
 	return [
-		fromBox === undefined ? { x: from.x, y: from.y } : edgePoint(fromBox, towardTo),
-		toBox === undefined ? { x: to.x, y: to.y } : edgePoint(toBox, towardFrom),
+		fromShape === undefined ? { x: from.x, y: from.y } : attachPoint(fromShape, towardTo),
+		toShape === undefined ? { x: to.x, y: to.y } : attachPoint(toShape, towardFrom),
 	]
 }
 
@@ -263,7 +298,8 @@ export const connectorEnds = (index: SceneIndex, shape: Shape): readonly [Point,
 export const boundsOf = (index: SceneIndex, shape: Shape): Box => {
 	if (isConnector(shape)) {
 		const [a, b] = connectorEnds(index, shape)
-		return boxFromPoints(a, b)
+		const via = connectorVia(shape)
+		return via === undefined ? boxFromPoints(a, b) : union([a, ...via, b].map((p) => boxFromPoints(p, p))) ?? boxFromPoints(a, b)
 	}
 	return rotatedBounds(box(shape.x, shape.y, shape.w, shape.h), shape.rotation ?? 0)
 }
@@ -724,7 +760,7 @@ export const inFrame = (frame: Shape, children: ReadonlyArray<Shape>): ReadonlyA
 
 const kindNames: Record<ShapeKind, string> = {
 	frame: "Frame", group: "Group", rect: "Rectangle", ellipse: "Ellipse", text: "Text", sticky: "Sticky", line: "Line",
-	arrow: "Arrow", draw: "Drawing", image: "Image", component: "Component", instance: "Instance",
+	arrow: "Arrow", draw: "Drawing", image: "Image", component: "Component", instance: "Instance", diamond: "Diamond",
 }
 export const kindName = (kind: ShapeKind) => kindNames[kind]
 

@@ -45,6 +45,8 @@ const iconPaths: Record<CanvasTool, string> = {
 	eraser: "M7 21h10M5 15l9.5-9.5a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3L12 18H8z",
 	comment: "M4 5h16v11H9l-5 4z",
 	laser: "M12 12h.01M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M5.6 18.4l2.1-2.1m8.6-8.6 2.1-2.1",
+	diamond: "M12 3l9 9-9 9-9-9z",
+	image: "M4 5h16v14H4zm0 11 5-5 4 4 3-3 4 4M15 9h.01",
 }
 
 /** A tool's 20px icon. */
