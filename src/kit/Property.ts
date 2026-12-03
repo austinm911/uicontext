@@ -40,6 +40,11 @@ export const ItemAction = Schema.Struct({
 	tone: Schema.optional(Schema.Literals(["neutral", "accent", "danger"])),
 	/** destructive or irreversible: an agent must name the items it applies to, and a person confirms */
 	consequential: Schema.optional(Schema.Boolean),
+	/**
+	 * in a List: one key that runs it on the focused row, or on the selection when the focused row is
+	 * in it, as `e` marks mail done
+	 */
+	key: Schema.optional(Schema.String),
 })
 export type ItemAction = typeof ItemAction.Type
 

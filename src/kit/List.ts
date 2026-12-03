@@ -215,6 +215,10 @@ export type ListEvents = typeof ListEvents.Type
 const NONE = ":none"
 const DRAG_TYPE = "application/x-list-row"
 
+/** The action a single key runs, if one claims it. */
+const actionFor = (actions: ReadonlyArray<ItemAction> | undefined, key: string) =>
+	key.length === 1 ? actions?.find((a) => a.key !== undefined && a.key.toLowerCase() === key.toLowerCase()) : undefined
+
 // --- layout ----------------------------------------------------------------------------------------
 
 type Entry =
@@ -1111,8 +1115,15 @@ export const List = Html.component({
 		}
 
 		return ListMessage.match(message, {
-			FocusedCell: ({ item, key }) =>
-				model.focus?.item === item && model.focus.key === key ? $.model : $.evolve({ focus: { item, key } }),
+			FocusedCell: ({ item, key }) => {
+				if (model.focus?.item === item && model.focus.key === key) return $.model
+				// the focused row left (an edit moved it out of the view) and focus fell to the next row's
+				// first cell: keep the column it was in, so Enter still opens and the shortcuts still apply
+				const left = model.focus !== null && !layout.at.has(model.focus.item) && model.focus.key !== key && (model.focus.key === TITLE || layout.cells.includes(model.focus.key))
+				return left
+					? $.evolve({ focus: { item, key: model.focus!.key } }).run(focusCell(item, model.focus!.key))
+					: $.evolve({ focus: { item, key } })
+			},
 			ClickedCell: ({ item, key }) => (key === TITLE ? $.evolve({ focus: { item, key } }) : edit(item, key)),
 			PressedKey: ({ key, shift, alt, mod }) => {
 				const focus = effectiveFocus(layout, model.focus)
@@ -1144,6 +1155,10 @@ export const List = Html.component({
 								? $.model
 								: edit(entry.item.id, intent.field, shortcutTargets(entry.item.id, visibleSelection(model, layout)), true)
 					}
+				}
+				const keyed = mod || alt || shift || onGroup ? undefined : actionFor(props.actions, key)
+				if (keyed !== undefined && entry._tag === "Row") {
+					return $.emit(ListEvents.RequestedAction({ action: keyed.id, items: shortcutTargets(entry.item.id, visibleSelection(model, layout)) }))
 				}
 				switch (key) {
 					case "ArrowDown":
@@ -1339,7 +1354,11 @@ export const List = Html.component({
 		)
 		const focusItem = effectiveFocus(layout, model.focus)
 		const shortcuts = usableShortcuts(props.shortcuts, props.fields)
-		const handled = new Set([...HANDLED, ...collectionKeys(shortcuts)])
+		const handled = new Set([
+			...HANDLED,
+			...collectionKeys(shortcuts),
+			...(props.actions ?? []).flatMap((a) => (a.key === undefined ? [] : [a.key.toLowerCase(), a.key.toUpperCase()])),
+		])
 		const editingProperty = model.editing === null ? undefined : propertyOf(props, model.editing.key)
 		const editingItem = model.editing === null ? undefined : layout.byId.get(model.editing.item)
 		const menuOpen = editingProperty !== undefined && editingItem !== undefined && editorOf(editingProperty) === "menu"
@@ -1372,6 +1391,8 @@ export const List = Html.component({
 								.key(a.id)
 								.attrs({
 									type: "button",
+									"aria-keyshortcuts": a.key,
+									title: a.key === undefined ? undefined : `${a.label} (${a.key.toUpperCase()})`,
 									...sx(
 										...buttonStyle({
 											size: "sm",

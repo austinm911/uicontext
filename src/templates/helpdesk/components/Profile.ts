@@ -1,0 +1,54 @@
+import type { View } from "@effect/ui"
+import type { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { sx } from "../../../Sx.ts"
+import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { isActive, type Ticket } from "../domain/Helpdesk.ts"
+import { percent } from "./format.ts"
+import { TicketRows } from "./Tickets.ts"
+
+// A customer's or an organization's page: who they are, a row of facts, and their tickets, open
+// ones first. Both pages draw the same frame.
+
+const narrow = "@container (max-width: 640px)"
+export const profile = stylex.create({
+	body: { width: "100%", maxWidth: 960, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, display: "grid", gap: space.xl },
+	head: { display: "flex", alignItems: "center", gap: space.lg, minWidth: 0 },
+	headText: { display: "grid", gap: space.xxs, minWidth: 0 },
+	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	sub: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
+	link: { color: { default: color.fg, ":hover": color.fg }, textDecoration: { default: "none", ":hover": "underline" }, textUnderlineOffset: 2 },
+	facts: { display: "grid", gridTemplateColumns: { default: "repeat(4, minmax(0, 1fr))", [narrow]: "repeat(2, minmax(0, 1fr))" }, gap: space.md, margin: 0 },
+	fact: { display: "grid", gap: space.xxs, minWidth: 0, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	factLabel: { margin: 0, color: color.muted, fontSize: font.xs },
+	factValue: { margin: 0, fontSize: font.lg, fontWeight: 600, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	section: { display: "grid", gap: space.sm },
+	sectionTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	card: { padding: space.sm, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	notes: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.55, maxWidth: "65ch" },
+})
+
+export const Fact = <M>(h: Html.H<M>, label: string, value: string) =>
+	h.div.key(label).attrs(sx(profile.fact)).children(h.dt.attrs(sx(profile.factLabel)).children(label), h.dd.attrs({ title: value, ...sx(profile.factValue) }).children(value))
+
+/** "92%" of rated tickets were rated good, or "—" before any rating. */
+export const satisfactionOf = (tickets: ReadonlyArray<Ticket>) => {
+	const rated = tickets.filter((t) => t.satisfaction?.rating != null)
+	return rated.length === 0 ? "—" : percent(rated.filter((t) => t.satisfaction?.rating === "good").length / rated.length)
+}
+
+/** Open tickets, then the rest, each under its heading. */
+export const TicketSections = <M>(h: Html.H<M>, tickets: ReadonlyArray<Ticket>, now: string, who: string): ReadonlyArray<View.Input<M, unknown>> => {
+	const open = tickets.filter((t) => isActive(t.status) || t.status === "pending" || t.status === "hold")
+	const done = tickets.filter((t) => !open.includes(t))
+	return [
+		h.section.key("open").attrs({ "aria-labelledby": "profile-open", ...sx(profile.section) }).children(
+			h.h2.attrs({ id: "profile-open", ...sx(profile.sectionTitle) }).children(`Open · ${open.length}`),
+			h.div.attrs(sx(profile.card)).children(TicketRows(h, open, { now, empty: "Nothing open.", label: `${who}: open tickets` })),
+		),
+		h.section.key("done").attrs({ "aria-labelledby": "profile-done", ...sx(profile.section) }).children(
+			h.h2.attrs({ id: "profile-done", ...sx(profile.sectionTitle) }).children(`Solved · ${done.length}`),
+			h.div.attrs(sx(profile.card)).children(TicketRows(h, done, { now, empty: "Nothing solved yet.", label: `${who}: solved tickets` })),
+		),
+	]
+}

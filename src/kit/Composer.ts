@@ -680,6 +680,11 @@ export const Composer = Html.component({
 		/** show the keyboard hints beside the send button (on by default where there's room) */
 		hints: Schema.optional(Schema.Boolean),
 		/**
+		 * the key that sends: Enter (a chat), or Mod+Enter where messages run to paragraphs (an email, a
+		 * support reply), so Enter starts a new line; Enter by default
+		 */
+		send: Schema.optional(Schema.Literals(["enter", "mod+enter"])),
+		/**
 		 * The app's answer to the latest send (`Sent.request`). Pass null on the first mount to keep the
 		 * draft until the app accepts it; a refusal keeps the draft and shows the reason.
 		 */
@@ -834,6 +839,7 @@ export const Composer = Html.component({
 	},
 	view: (h, model) => {
 		const blocked = (h.props.disabledReason ?? null) !== null
+		const modSend = h.props.send === "mod+enter"
 		const sending = isSending(model)
 		const refusal = model.submission?.refusal
 		const mentionables = h.props.mentionables ?? []
@@ -953,8 +959,9 @@ export const Composer = Html.component({
 							"aria-label": h.props.label,
 							placeholder: h.props.placeholder ?? (mentionables.length > 0 ? "Write a message… @ to mention" : "Write a message…"),
 							rows: "2",
-							// a phone keyboard labels its Enter key Send, which is what Enter does here
-							enterkeyhint: "send",
+							// a phone keyboard labels its Enter key Send when Enter sends
+							enterkeyhint: modSend ? "enter" : "send",
+							"aria-keyshortcuts": modSend ? "Meta+Enter Control+Enter" : undefined,
 							readonly: sending ? "" : undefined,
 							"aria-controls": choices.length > 0 ? listId : undefined,
 							role: suggests ? "combobox" : undefined,
@@ -969,13 +976,13 @@ export const Composer = Html.component({
 						.on("selectionchange", ({ selectionStart }) => ComposerMessage.MovedCaret({ caret: selectionStart }))
 						.on(
 							"keydown",
-							({ key, shift, composing }) => composing
+							({ key, shift, meta, ctrl, composing }) => composing
 								? undefined
 								: choices.length > 0 && ["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].includes(key)
 									? ComposerMessage.PressedMentionKey({ key })
 									: key === "ArrowUp" && model.draft === "" && h.props.editLast === true
 										? ComposerMessage.PressedEditLastKey()
-									: key === "Enter" && !shift
+									: key === "Enter" && (modSend ? meta || ctrl : !shift)
 										? ComposerMessage.SubmittedDraft()
 										: key === "Escape" && stop
 											? ComposerMessage.PressedStopKey()
@@ -1029,8 +1036,8 @@ export const Composer = Html.component({
 						h.span.key("hints").attrs({ "aria-hidden": "true", ...sx(styles.hints) }).children(
 							stop
 								? h.span.attrs(sx(styles.hint)).children(Kbd(h, "esc", { size: "sm" }), "to stop")
-								: h.span.attrs(sx(styles.hint)).children(Kbd(h, "enter", { size: "sm" }), h.props.busy === true ? "to queue" : "to send"),
-							h.span.attrs(sx(styles.hint)).children(Kbd(h, "shift+enter", { size: "sm" }), "new line"),
+								: h.span.attrs(sx(styles.hint)).children(Kbd(h, modSend ? "mod+enter" : "enter", { size: "sm" }), h.props.busy === true ? "to queue" : "to send"),
+							!modSend && h.span.attrs(sx(styles.hint)).children(Kbd(h, "shift+enter", { size: "sm" }), "new line"),
 						),
 					// one slot: Send, or Stop while the agent runs and nothing is written
 					stop

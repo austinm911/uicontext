@@ -1,0 +1,74 @@
+import { Component } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Avatar } from "../../../../Avatar.ts"
+import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { sx } from "../../../../Sx.ts"
+import { frame, PageBar } from "../../../shared/Frame.ts"
+import { count, money, monthYear } from "../../components/format.ts"
+import { Fact, profile, satisfactionOf, TicketSections } from "../../components/Profile.ts"
+import { DirectoryTable, directory } from "../../components/Directory.ts"
+import { planLabels } from "../../domain/Helpdesk.ts"
+import { GetOrg } from "../../queries/GetOrg.ts"
+import { customerHref, HelpdeskRoute } from "../../routes.ts"
+import { HelpdeskLive } from "../../services/Helpdesk.ts"
+
+// `/orgs/:id`: one organization. Its plan, seats and what it has paid, the team's notes about it, its
+// people, and every ticket they've opened: what the account looks like from support.
+
+export const OrgPageNoDeps = Html.component({
+	name: "OrgPage",
+	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+	queries: { detail: { query: GetOrg, args: ({ props }) => ({ id: props.id }) } },
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => {
+		const result = h.queries.detail
+		const name = AsyncResult.isSuccess(result) ? result.value.org.name : "Organization"
+		const back = HelpdeskRoute.print(HelpdeskRoute.Orgs())
+		return h.div.attrs(sx(frame.page)).children(
+			PageBar(h, { trail: [{ label: "Organizations", href: back }, { label: name }] }),
+			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(profile.body)).children(AsyncResult.match(result, {
+				onInitial: () => Skeleton(h, { label: "Loading organization", shape: "text", count: 6 }),
+				onFailure: () => Empty(h, { heading: "h2", title: "This organization doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to organizations")] }),
+				onSuccess: ({ value: { org, people, tickets } }) => [
+					h.div.key("head").attrs(sx(profile.head)).children(h.div.attrs(sx(profile.headText)).children(
+						h.h1.attrs(sx(profile.title)).children(org.name),
+						h.p.attrs(sx(profile.sub)).children(`${org.domain} · Customer since ${monthYear(org.since)}`),
+					)),
+					h.dl.key("facts").attrs(sx(profile.facts)).children(
+						Fact(h, "Plan", `${planLabels[org.plan]} · ${count(org.seats, "seat")}`),
+						Fact(h, "Lifetime value", money(org.lifetimeValue)),
+						Fact(h, "Tickets", String(tickets.length)),
+						Fact(h, "Satisfaction", satisfactionOf(tickets)),
+					),
+					org.notes !== "" && h.p.key("notes").attrs(sx(profile.notes)).children(org.notes),
+					h.section.key("people").attrs({ "aria-labelledby": "org-people", ...sx(profile.section) }).children(
+						h.h2.attrs({ id: "org-people", ...sx(profile.sectionTitle) }).children(`People · ${people.length}`),
+						people.length === 0
+							? h.p.attrs(sx(profile.sub)).children("No one from here has written in yet.")
+							: DirectoryTable(h, {
+								label: `People at ${org.name}`,
+								columns: [{ label: "Name" }, { label: "Role", optional: true }, { label: "Tickets", end: true }],
+								rows: people.map((p) => ({ key: p.id, cells: [
+									h.a.attrs({ href: customerHref(p.id), ...sx(directory.link) }).children(
+										Avatar(h, { id: p.id, name: p.name, size: "sm", decorative: true }),
+										h.span.attrs(sx(directory.linkText)).children(h.span.attrs(sx(directory.ellipsis)).children(p.name), h.span.attrs(sx(directory.quiet, directory.ellipsis)).children(p.email)),
+									),
+									p.title,
+									String(tickets.filter((t) => t.requester === p.id).length),
+								] })),
+							}),
+					),
+					...TicketSections(h, tickets, h.props.now, org.name),
+				],
+			}))),
+		)
+	},
+})
+
+export const OrgPage = OrgPageNoDeps.pipe(Component.provide(GetOrg.layer.pipe(Layer.provide(HelpdeskLive))))
