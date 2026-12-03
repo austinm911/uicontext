@@ -5,7 +5,8 @@ import {
 	type Bot, type BotDraft, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type MemoryEntry, parseSchedule, type Report, type Routine,
 	routineName, type Screen, type Session, type Skill, slugOf,
 } from "../domain/Bot.ts"
-import { jobs, requestReport, researchReport, runNow, seed, type State } from "./seed.ts"
+import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
+import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
 import { roundTrip, SampleLatency } from "../../shared/sample.ts"
 
 // Every read and write Bots makes goes through this service. Queries and Commands capture it; no
@@ -256,7 +257,7 @@ export class Bots extends Context.Service<Bots, {
 				// a bot made from the new-bot page: work on it, and report
 				const doing = ["Reading the request", "Working on it"]
 				yield* work(bot.id, reply, doing)
-				const report = yield* addReport(bot.id, requestReport(routineName(text), text.trim(), doing))
+				const report = yield* addReport(bot.id, reportFor(bot, routineName(text), text.trim(), yield* now))
 				yield* say(bot.id, reply, "Done. Here's what I did.", report)
 				yield* said(bot.id, "Report ready.")
 				return { text: "Done.", report }
@@ -366,31 +367,48 @@ export class Bots extends Context.Service<Bots, {
 			yield* said(bot, next.status)
 		}).pipe(Effect.ensuring(Effect.andThen(Effect.sync(() => runs.delete(bot)), finish(bot))))
 
-		/** One bot's turn in a group: it works, then says its piece, or hands it on. */
-		const groupTurn = (group: string, bot: Bot, text: string, members: ReadonlyArray<Bot>, mentioned: boolean): Effect.Effect<void> => Effect.gen(function* () {
-			const at = yield* now
+		/** One bot's turn in a group: it types for a moment, then says its line. A paused bot says nothing. */
+		const groupTurn = (group: string, bot: Bot, line: string, typing: number): Effect.Effect<void> => Effect.gen(function* () {
 			if (bot.paused) {
+				const at = yield* now
 				yield* patchGroupSession(group, (g) => ({ ...g, entries: [...g.entries, { _tag: "Event", id: nextId("event-"), at, icon: "pause", text: `${bot.name} is paused`, subject: "Resume it to hear from it", bot: bot.id }] }))
 				return
 			}
 			yield* patchGroupSession(group, (g) => ({ ...g, working: [...g.working, bot.id] }))
 			yield* patchBot(bot.id, (b) => ({ ...b, state: "working", activity: "Replying in a group" }))
-			yield* pause(5)
-			const job = jobs[bot.id]
-			const owner = !mentioned && bot.primary ? ownerOf(text, bot.id, members) : undefined
-			const line = owner !== undefined
-				? `@${owner.name}, this one's yours.`
-				: job === undefined ? `I'll take that. I'll post what I find here.` : job.topics.test(text) ? job.answer : `Nothing on that from ${bot.role.toLowerCase()}. ${job.status}`
-			const id = nextId("reply-")
+			yield* pause(typing)
+			const at = yield* now
 			yield* patchGroupSession(group, (g) => ({
 				...g, working: g.working.filter((w) => w !== bot.id),
-				entries: [...g.entries, { _tag: "Reply", id, from: bot.id, at, text: line, status: "done" }],
+				entries: [...g.entries, { _tag: "Reply", id: nextId("reply-"), from: bot.id, at, text: line, status: "done" }],
 			}))
 			yield* patchBot(bot.id, (b) => ({ ...b, state: "done", activity: undefined }))
 			yield* patchGroup(group, (g) => ({ ...g, status: `${bot.name}: ${firstSentence(line)}`, at, unread: true }))
+		})
+
+		/**
+		 * A group's answer to one message: each bot named answers from its line of work, then the bot
+		 * whose job the question is, named or not, then the primary bot decides who does what.
+		 */
+		const groupRound = (group: string, text: string, members: ReadonlyArray<Bot>, mentions: ReadonlyArray<string>) => Effect.gen(function* () {
+			const named = members.filter((b) => mentions.includes(b.id))
+			const lead = members.find((b) => b.primary && !b.paused)
+			const fit = bestFit(text, members.filter((b) => !mentions.includes(b.id)))
+			const speakers = [...named.filter((b) => !b.primary), ...(fit === undefined ? [] : [fit])]
+			let typing = 4
+			for (const bot of speakers) {
+				yield* groupTurn(group, bot, groupLine(bot, text), typing)
+				typing += 1
+			}
+			if (lead === undefined) return
+			const answered = speakers.filter((b) => !b.paused)
+			const owner = fit ?? answered[0] ?? ownerOf(text, lead.id, members)
+			yield* groupTurn(group, lead, wrapLine(owner, answered, text), typing)
 			if (owner !== undefined) {
+				const at = yield* now
 				yield* patchGroupSession(group, (g) => ({ ...g, entries: [...g.entries, { _tag: "Event", id: nextId("event-"), at, icon: "handoff", text: "Handed to", subject: owner.name, bot: owner.id }] }))
-				yield* groupTurn(group, owner, text, members, true)
+				// the owner hadn't spoken: it says it's on it
+				if (!answered.includes(owner)) yield* groupTurn(group, owner, groupLine(owner, text), typing + 1)
 			}
 		})
 
@@ -447,10 +465,8 @@ export class Bots extends Context.Service<Bots, {
 					],
 				}))
 				const bots = s.bots.filter((b) => members.includes(b.id))
-				const named = bots.filter((b) => mentions.includes(b.id))
-				const lead = named.length > 0 ? named : [bots.find((b) => b.primary) ?? bots.find((b) => jobs[b.id]?.topics.test(text) === true) ?? bots[0]].filter((b): b is Bot => b !== undefined)
 				busyGroups.add(group)
-				yield* Effect.forkDetach(Effect.forEach(lead, (b) => groupTurn(group, b, text, bots, named.length > 0), { discard: true }).pipe(
+				yield* Effect.forkDetach(groupRound(group, text, bots, mentions).pipe(
 					Effect.ensuring(Effect.sync(() => busyGroups.delete(group))),
 				))
 			})),
@@ -595,7 +611,7 @@ export class Bots extends Context.Service<Bots, {
 					yield* setScreen(bot.id, { state: "live" })
 					yield* work(bot.id, reply, jobs[bot.id]?.doing ?? ["Reading the instruction", "Working on it"])
 					const sample = runNow(routine, yield* now)
-					const report = yield* addReport(bot.id, { ...(sample?.report ?? requestReport(r.name, r.instruction, ["Read the instruction", "Did the work", "Wrote this report"])), routine })
+					const report = yield* addReport(bot.id, { ...(sample?.report ?? reportFor(bot, r.name, r.instruction, yield* now)), routine })
 					yield* say(bot.id, reply, sample?.say ?? "Done. Here's the report.", report)
 					yield* patchRoutine(routine, (x) => ({ ...x, runs: x.runs.map((one) => (one.id === id ? { ...one, status: "succeeded" as const, report } : one)) }))
 					const summary = (yield* read).reports.find((x) => x.id === report)?.summary ?? "Report ready."

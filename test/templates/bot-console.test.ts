@@ -2,7 +2,7 @@ import { Effect, Layer, Stream } from "effect"
 import { describe, expect, it } from "vitest"
 import { formatStamp } from "../../src/domain/Time.ts"
 import { scheduleSentence } from "../../src/kit/ScheduledTasks.ts"
-import { draftFrom, mentionedIn, parseSchedule, possessive, routineName } from "../../src/templates/bot-console/domain/Bot.ts"
+import { draftFrom, type GroupSession, mentionedIn, parseSchedule, possessive, routineName } from "../../src/templates/bot-console/domain/Bot.ts"
 import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates/bot-console/routes.ts"
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
@@ -88,15 +88,44 @@ describe("bots: sample service", () => {
 			expect((yield* settled(bots, "otto"))?.entries.at(-1)).toMatchObject({ _tag: "Reply", status: "done" })
 		})))
 
-	it("brings a mentioned bot into a group, each answering in turn", () =>
+	it("answers a group question: each mentioned bot in its own voice, the bot whose job it is, then the primary bot decides", () =>
 		run(Effect.gen(function* () {
 			const bots = yield* Bots
-			yield* bots.sendGroup("holiday-blend", "@Mae any complaints about the last blend?", ["mae"])
-			const session = yield* first(bots.groupSession("holiday-blend").pipe(Stream.filter((g) => g.working.length === 0 && g.entries.at(-1)?._tag === "Reply")))
-			expect(session?.entries.some((e) => e._tag === "Event" && e.text === "Added" && e.subject === "Mae")).toBe(true)
-			expect(session?.entries.at(-1)).toMatchObject({ _tag: "Reply", from: "mae" })
-			const group = ((yield* first(bots.groups)) ?? []).find((g) => g.id === "holiday-blend")
-			expect(group?.members).toContain("mae")
+			yield* bots.setPaused("otto", true)
+			const question = "What should we post about the new reviews? @Mae and @Otto weigh in too."
+			yield* bots.sendGroup("holiday-blend", question, ["mae", "otto"])
+			const done = (g: GroupSession) => {
+				const after = g.entries.slice(g.entries.findIndex((e) => e._tag === "Person" && e.text === question))
+				const handoff = after.find((e) => e._tag === "Event" && e.text === "Handed to")
+				const owner = handoff?._tag === "Event" ? handoff.bot : undefined
+				return g.working.length === 0 && owner !== undefined && after.some((e) => e._tag === "Reply" && e.from === owner)
+			}
+			const session = yield* first(bots.groupSession("holiday-blend").pipe(Stream.filter(done)))
+			const after = session!.entries.slice(session!.entries.findIndex((e) => e._tag === "Person" && e.text === question))
+			const replies = after.filter((e): e is Extract<typeof e, { _tag: "Reply" }> => e._tag === "Reply")
+			expect(after.some((e) => e._tag === "Event" && e.text === "Added" && e.subject === "Mae")).toBe(true)
+			expect(after.some((e) => e._tag === "Event" && e.text === "Otto is paused")).toBe(true)
+			expect(replies.map((r) => r.from)).toEqual(["mae", "pip", "juno"])
+			expect(replies[0]?.text).toMatch(/support/iu)
+			expect(replies[1]?.text).toMatch(/post/iu)
+			expect(replies[2]?.text).toMatch(/^Decided: @Pip/u)
+			for (const reply of replies) {
+				expect(reply.text).toContain("the new reviews")
+				expect(reply.text).not.toMatch(/someone else|not mine|nothing on that|I'll take that/iu)
+			}
+		})))
+
+	it("writes a believable report for a new bot's first run, from its line of work", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const bot = yield* bots.create(draftFrom("Every weekday at 8, read new reviews of our cafés and post a summary in #cafes, called Critic"))
+			const routine = ((yield* first(bots.routines)) ?? []).find((r) => r.bot === bot.id)!
+			yield* bots.runRoutine(routine.id)
+			const report = yield* first(bots.reports.pipe(Stream.map((all) => all.find((r) => r.bot === bot.id)), Stream.filter((r) => r !== undefined)))
+			expect(report?.metrics.map((m) => m.label)).toEqual(["New reviews", "Average", "Lowest café"])
+			expect(report?.chart?.points).toHaveLength(4)
+			expect(report?.sections.map((s) => s.heading)).toEqual(["What you asked", "In their words", "Themes", "Suggested post for #cafes", "Next step"])
+			expect(JSON.stringify(report)).not.toMatch(/Did the work|Read the instruction/u)
 		})))
 
 	it("refuses a schedule without a time", () =>

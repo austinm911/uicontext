@@ -338,37 +338,6 @@ export const runNow = (routine: string, at: string) => {
 	return found === undefined ? undefined : { say: found.say?.(0) ?? "Done.", report: found.report?.(0, at) }
 }
 
-/** A report for a request a bot has no script for: what it was asked and what it did. */
-export const requestReport = (title: string, text: string, doing: ReadonlyArray<string>): Omit<Report, "id" | "bot" | "at" | "read"> => /\breviews?\b/iu.test(text) ? reviewsReport(title) : ({
-	title,
-	summary: `Finished “${title}”. Here's what I did, and what I'd do next.`,
-	metrics: [],
-	sections: [
-		{ heading: "What you asked", body: text },
-		{ heading: "What I did", body: doing.map((step) => `- ${step}`).join("\n") },
-		{ heading: "Next", body: "Reply here to change what I look at, or give me a schedule and I'll do this on my own." },
-	],
-	links: [],
-})
-
-/** A sample read of the cafés' reviews, for a bot made to watch them. */
-const reviewsReport = (title: string): Omit<Report, "id" | "bot" | "at" | "read"> => ({
-	title,
-	summary: "14 new reviews, averaging 4.6. Main Street dipped to 4.1 over slow weekend service.",
-	metrics: [
-		{ label: "New reviews", value: "14", change: "+5", tone: "good" },
-		{ label: "Average", value: "4.6", change: "−0.1", tone: "bad" },
-		{ label: "Lowest", value: "Main St · 4.1" },
-	],
-	chart: { label: "Average rating by café", points: [{ label: "Harbor", value: 4.8 }, { label: "Mill", value: 4.7 }, { label: "Station", value: 4.6 }, { label: "Main St", value: 4.1 }] },
-	sections: [
-		{ heading: "What people liked", body: "- The holiday blend, by name, in four reviews.\n- Fast mobile pickup at Harbor." },
-		{ heading: "What needs a look", body: "- Main Street: three reviews mention a 15-minute wait on Saturday morning.\n- One oat milk complaint at Station." },
-		{ heading: "Posted", body: "A summary went to #cafes." },
-	],
-	links: [{ label: "All reviews this week", href: "https://reviews.northfield.example/week" }],
-})
-
 /** Wren's answer to a research request: a short report with sources, picked by what was asked. */
 export const researchReport = (text: string): Omit<Report, "id" | "bot" | "at" | "read"> =>
 	/\b(?:price|charge|cost|competitor)/iu.test(text)
