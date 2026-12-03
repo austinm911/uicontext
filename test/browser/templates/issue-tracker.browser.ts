@@ -1,6 +1,6 @@
 import { Layer } from "effect"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { userEvent } from "vitest/browser"
+import { commands, userEvent } from "vitest/browser"
 import { IssueTracker } from "../../../src/templates/issue-tracker/App.ts"
 import { IssueTrackerRoute } from "../../../src/templates/issue-tracker/routes.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
@@ -49,15 +49,21 @@ describe("task manager template", () => {
 	})
 
 	it("creates an issue with c and Mod+Enter, numbered in its team", async () => {
-		const root = start()
-		await until(() => text(root).includes("Inline errors"), "the issues load")
-		await userEvent.keyboard("c")
-		const title = await find<HTMLInputElement>(document.body, "#new-issue-title")
-		await userEvent.type(title, "Write the template docs")
-		await userEvent.keyboard("{Meta>}{Enter}{/Meta}")
-		// the list is long and only draws what's on screen, so the toast and the count say it's there
-		await until(() => (document.body.textContent ?? "").includes("Created WEB-69"), "the new issue is announced")
-		expect(text(root)).toContain("112 records")
+		// on a slow CPU the refetch lags the create; "Created" must still wait for the list
+		await commands.throttleCpu(6)
+		try {
+			const root = start()
+			await until(() => text(root).includes("Inline errors"), "the issues load")
+			await userEvent.keyboard("c")
+			const title = await find<HTMLInputElement>(document.body, "#new-issue-title")
+			await userEvent.type(title, "Write the template docs")
+			await userEvent.keyboard("{Meta>}{Enter}{/Meta}")
+			// the list is long and only draws what's on screen, so the toast and the count say it's there
+			await until(() => (document.body.textContent ?? "").includes("Created WEB-69"), "the new issue is announced")
+			expect(text(root)).toContain("112 records")
+		} finally {
+			await commands.throttleCpu(1)
+		}
 	})
 
 	it("changes an issue's status with s on its page, and keeps the history", async () => {

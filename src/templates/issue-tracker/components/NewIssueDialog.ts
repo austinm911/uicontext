@@ -21,7 +21,8 @@ import { Issues, IssuesLive } from "../services/Issues.ts"
 
 // The new-issue dialog: a title, a description in Markdown, and a chip per property (team, status,
 // priority, assignee, estimate, cycle, project, labels). Mod+Enter creates from anywhere in it;
-// "Create more" keeps it open for the next one. It mounts fresh each time it opens, starting from
+// "Create more" keeps it open for the next one. The success waits for the issue list to refetch, so
+// "Created" never shows before the list has the issue. It mounts fresh each time it opens, starting from
 // the values it's given (the group a + was in, the cycle or project on screen).
 
 export const NewIssueDialogMessage = UiSchema.TaggedEnum({
@@ -109,7 +110,7 @@ export const NewIssueDialogNoDeps = Html.component({
 		SubmittedIssue: ($) => {
 			if ($.model.creating) return $.model
 			if ($.model.title.trim() === "") return $.evolve({ error: "Give the issue a title." })
-			return $.evolve({ creating: true }).run(CreateDraftIssue.make({ title: $.model.title, values: $.model.values, description: $.model.description }))
+			return $.evolve({ creating: true }).run(CreateDraftIssue.make({ title: $.model.title, values: $.model.values, description: $.model.description }).pipe(Command.afterRefetch("3 seconds")))
 		},
 		SucceededCreateDraftIssue: ($, { id }) => {
 			const posted = $.evolve({ creating: false, title: "", description: "" })
