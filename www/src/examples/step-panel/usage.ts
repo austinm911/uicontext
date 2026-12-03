@@ -1,7 +1,7 @@
 import { UiSchema } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import { Schema } from "effect"
-import { type MapperData, type MapperField, StepConfigurator } from "../../../../src/kit/Mapper.ts"
+import { type MapperData, type MapperField, StepPanel } from "../../../../src/kit/StepPanel.ts"
 import type { StepPickerApp } from "../../../../src/kit/StepPicker.ts"
 
 const Message = UiSchema.TaggedEnum({
@@ -17,7 +17,7 @@ export const StepSetup = (
 	fields: ReadonlyArray<MapperField>,
 	data: ReadonlyArray<MapperData>,
 ) =>
-	StepConfigurator(h, {
+	StepPanel(h, {
 		key: step.id,
 		props: {
 			id: step.id,
@@ -34,6 +34,7 @@ export const StepSetup = (
 			RequestedAppEvent: ({ id, app, event }) => Message.PickedStep({ step: id, app, event }),
 			RequestedField: ({ id, field, value }) => Message.SetStepField({ step: id, field, value }),
 			RequestedTest: ({ id }) => Message.TestedStep({ step: id }),
+			RequestedContinue: () => undefined,
 			RequestedApp: () => undefined,
 			RequestedEvent: () => undefined,
 			RequestedAccount: () => undefined,

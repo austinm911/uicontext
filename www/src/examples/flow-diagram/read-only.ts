@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { WorkflowCanvas } from "../../../../src/kit/Canvas.ts"
+import { FlowDiagram } from "../../../../src/kit/FlowDiagram.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { leadSteps } from "./steps.ts"
 
@@ -19,7 +19,7 @@ export const PublishedVersion = Html.component({
 	update: { ClickedEdit: () => false },
 	view: (h, readOnly) =>
 		h.div.attrs(sx(styles.frame)).children(
-			WorkflowCanvas(h, {
+			FlowDiagram(h, {
 				props: {
 					id: "lead-v3",
 					agentId: "canvas:lead-read-only",

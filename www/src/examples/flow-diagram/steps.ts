@@ -1,7 +1,7 @@
-import type { CanvasStep } from "../../../../src/kit/Canvas.ts"
+import type { FlowStep } from "../../../../src/kit/FlowDiagram.ts"
 
 // A lead-intake workflow: a form, a filter, paths by company size, a loop, and a step turned off.
-export const leadSteps: ReadonlyArray<CanvasStep> = [
+export const leadSteps: ReadonlyArray<FlowStep> = [
 	{ id: "form", kind: "trigger", title: "New form response", app: "Forms", status: "ready" },
 	{ id: "filter", kind: "filter", title: "Only continue if Email exists", app: "Filter", status: "ready" },
 	{

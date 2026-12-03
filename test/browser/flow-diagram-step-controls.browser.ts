@@ -3,14 +3,14 @@ import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { expect, it } from "vitest"
 import { commands, page, userEvent } from "vitest/browser"
-import { WorkflowCanvas, WorkflowCanvasEvents } from "../../src/kit/Canvas.ts"
+import { FlowDiagram, FlowDiagramEvents } from "../../src/kit/FlowDiagram.ts"
 import { sx } from "../../src/Sx.ts"
 import { scheme } from "../../src/themes.stylex.ts"
 import { find, mount, until } from "./harness.ts"
 
 const Message = UiSchema.TaggedEnum({
 	Locked: {},
-	Event: { event: WorkflowCanvasEvents },
+	Event: { event: FlowDiagramEvents },
 })
 const Host = Html.component({
 	name: "CanvasStepControls",
@@ -18,7 +18,7 @@ const Host = Html.component({
 	model: Schema.Struct({
 		locked: Schema.Boolean,
 		selected: Schema.NullOr(Schema.String),
-		events: Schema.Array(WorkflowCanvasEvents),
+		events: Schema.Array(FlowDiagramEvents),
 	}),
 	message: Message,
 }).make({
@@ -32,7 +32,7 @@ const Host = Html.component({
 	},
 	view: (h, model) =>
 		h.div.attrs(sx(scheme[h.props.appearance])).children(
-			WorkflowCanvas(h, {
+			FlowDiagram(h, {
 				props: {
 					id: "workflow",
 					label: "Directory workflow",
@@ -65,7 +65,7 @@ it.each(["light", "dark"] as const)("keeps a protected step selectable and a sib
 	const { root, dispose } = mount(Host, { appearance, locked: true }, { height: 750 })
 	try {
 		const output = await find(root, "#events")
-		const read = () => JSON.parse(output.textContent ?? "[]") as ReadonlyArray<typeof WorkflowCanvasEvents.Type>
+		const read = () => JSON.parse(output.textContent ?? "[]") as ReadonlyArray<typeof FlowDiagramEvents.Type>
 		const step = page.getByRole("button", { name: "3. Action · Directory, List members" })
 		const stepButton = await find<HTMLButtonElement>(root, 'button[aria-label="3. Action · Directory, List members"]')
 		stepButton.focus()

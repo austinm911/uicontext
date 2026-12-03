@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { StepConfigurator } from "../../../../src/kit/Mapper.ts"
+import { StepPanel } from "../../../../src/kit/StepPanel.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { catalog, formData } from "../_shared/automation.ts"
 
@@ -19,7 +19,7 @@ export const NewStep = Html.component({
 	update: { Picked: ($, { app, event }) => ({ app, event }) },
 	view: (h, model) =>
 		h.div.attrs(sx(styles.frame)).children(
-			StepConfigurator(h, {
+			StepPanel(h, {
 				key: "new",
 				props: {
 					id: "new",
@@ -43,6 +43,7 @@ export const NewStep = Html.component({
 					RequestedSample: () => undefined,
 					RequestedRename: () => undefined,
 					RequestedTest: () => undefined,
+					RequestedContinue: () => undefined,
 				},
 			}),
 		),
@@ -50,6 +51,6 @@ export const NewStep = Html.component({
 
 export const example = {
 	title: "A new step",
-	description: "A step added from the canvas opens the catalog first; once chosen, Change opens it again.",
+	description: "A step added from the flow diagram opens the catalog first; once chosen, Change opens it again.",
 	order: 1,
 }

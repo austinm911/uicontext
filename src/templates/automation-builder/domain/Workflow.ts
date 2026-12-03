@@ -2,8 +2,8 @@ import { Query } from "@effect/ui"
 import { Schema } from "effect"
 import { ProposedChange } from "../../../blocks/AssistantPanel.ts"
 import type { Actor } from "../../../domain/Actor.ts"
-import { CanvasStepKind } from "../../../kit/Canvas.ts"
-import { conditionsOf, type MapperConditions } from "../../../kit/Mapper.ts"
+import { FlowStepKind } from "../../../kit/FlowDiagram.ts"
+import { conditionsHold, conditionsOf, type MapperConditions, ruleGroups, ruleHolds } from "../../../kit/StepPanel.ts"
 import { RunStep, RunSummary } from "../../../kit/Runs.ts"
 import { ConversationMessage } from "../../../kit/Conversation.ts"
 import { appOf, type Connection, eventOf, operatorLabel } from "./Apps.ts"
@@ -28,7 +28,7 @@ export type StepTest = typeof StepTest.Type
 
 export interface Step {
 	readonly id: string
-	readonly kind: CanvasStepKind
+	readonly kind: FlowStepKind
 	/** the app or tool, "" until chosen */
 	readonly app: string
 	/** what it does in the app, "" until chosen */
@@ -55,7 +55,7 @@ export interface Path {
 }
 export const Step: Schema.Codec<Step> = Schema.Struct({
 	id: Schema.String,
-	kind: CanvasStepKind,
+	kind: FlowStepKind,
 	app: Schema.String,
 	event: Schema.String,
 	account: Schema.NullOr(Schema.String),
@@ -100,6 +100,10 @@ export const Workflow = Schema.Struct({
 	changed: Schema.Boolean,
 	/** email the builder when a run fails */
 	alerts: Schema.Boolean,
+	/** the folder it's filed in */
+	folder: Schema.String,
+	/** who built it and hears about it */
+	owner: Schema.String,
 })
 export type Workflow = typeof Workflow.Type
 
@@ -109,14 +113,65 @@ export const WorkflowSummary = Schema.Struct({
 	title: Schema.String,
 	description: Schema.String,
 	status: WorkflowStatus,
+	folder: Schema.String,
+	owner: Schema.String,
+	/** the live version, or null before the first publish; `changed` when the draft differs */
+	live: Schema.NullOr(Schema.Number),
+	changed: Schema.Boolean,
 	steps: Schema.Number,
 	runs: Schema.Number,
 	lastRun: Schema.NullOr(Schema.Struct({ status: Schema.String, startedAt: Schema.String })),
 	apps: Schema.Array(Schema.String),
 	/** steps that need setup before it can be published */
 	problems: Schema.Number,
+	/** failed runs nobody has replayed yet */
+	failing: Schema.Number,
+	/** tasks its runs used this month */
+	tasks: Schema.Number,
 })
 export type WorkflowSummary = typeof WorkflowSummary.Type
+
+/** A folder workflows are filed in. */
+export const Folder = Schema.Struct({ id: Schema.String, name: Schema.String })
+export type Folder = typeof Folder.Type
+
+/** How failed runs are handled across the workspace. */
+export const RunSettings = Schema.Struct({
+	/** replay a run once, 5 minutes later, when it failed for a reason that passes: a time-out, a rate limit */
+	autoreplay: Schema.Boolean,
+	/** email the workflow's owner about each failed run, once a day, or not at all */
+	notify: Schema.Literals(["each", "daily", "off"]),
+	/** also post failed runs in Team Chat's #automation-alerts */
+	chatAlerts: Schema.Boolean,
+})
+export type RunSettings = typeof RunSettings.Type
+
+/** A run in the workspace's history, with the workflow it belongs to. */
+export const HistoryEntry = Schema.Struct({ workflow: Schema.String, run: RunSummary })
+export type HistoryEntry = typeof HistoryEntry.Type
+
+/** Tasks used this month against the plan's limit, and by workflow. */
+export const TaskUsage = Schema.Struct({
+	used: Schema.Number,
+	limit: Schema.Number,
+	plan: Schema.String,
+	byWorkflow: Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String, tasks: Schema.Number, runs: Schema.Number })),
+})
+export type TaskUsage = typeof TaskUsage.Type
+
+/** A workflow to start from, in the templates gallery. */
+export const WorkflowTemplate = Schema.Struct({
+	id: Schema.String,
+	title: Schema.String,
+	description: Schema.String,
+	category: Schema.String,
+	/** the apps its steps use, by name */
+	apps: Schema.Array(Schema.String),
+	steps: Schema.Number,
+	/** how many teams use it: a hint at what's proven */
+	uses: Schema.Number,
+})
+export type WorkflowTemplate = typeof WorkflowTemplate.Type
 
 /** One run with its steps, for the run's detail. */
 export const RunRecord = Schema.Struct({ run: RunSummary, steps: Schema.Array(RunStep) })
@@ -138,6 +193,8 @@ export const WorkflowsTag = Query.Tag("automation-builder/workflows")
 export const RunsTag = Query.Tag("automation-builder/runs")
 export const AssistantTag = Query.Tag("automation-builder/assistant")
 export const ConnectionsTag = Query.Tag("automation-builder/connections")
+export const FoldersTag = Query.Tag("automation-builder/folders")
+export const SettingsTag = Query.Tag("automation-builder/settings")
 
 /** The person building, and the builder's assistant. With sign-in, `builder` comes from the session. */
 export const builder: Actor = { id: "maya", name: "Maya Chen", kind: "person" }
@@ -205,7 +262,7 @@ export const placeOf = (steps: ReadonlyArray<Step>, id: string, path = "root"): 
 }
 
 const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-/** Each step's and path's number as the canvas shows it: 1, 2, 3A.1, 3B.1, 4.1 inside a loop. */
+/** Each step's and path's number as the flow diagram shows it: 1, 2, 3A.1, 3B.1, 4.1 inside a loop. */
 export const numbering = (steps: ReadonlyArray<Step>, prefix = ""): ReadonlyMap<string, string> => {
 	const out = new Map<string, string>()
 	steps.forEach((s, i) => {
@@ -268,43 +325,26 @@ export const resolve = (value: string, steps: ReadonlyArray<Step>) =>
 	})
 const tokensIn = (value: string) => [...value.matchAll(TOKEN)].map((m) => ({ step: m[1]!, path: m[2]! }))
 
-/** A path's rules in plain words: "Company size is more than 200". */
+/** A rule counts once it has data to check and a comparison. */
+const written = (r: { readonly left: string; readonly op: string }) => r.left !== "" && r.op !== ""
+/** Conditions with at least one written rule. */
+export const hasRules = (conditions: string) => ruleGroups(conditionsOf(conditions)).some((g) => g.some(written))
+
+/** A path's or filter's rules in plain words: "Company size is more than 200, or Plan is Enterprise". */
 export const describeConditions = (conditions: string, steps: ReadonlyArray<Step>) => {
-	const c = conditionsOf(conditions)
-	const words = c.rules
-		.filter((r) => r.left !== "" && r.op !== "")
-		.map((r) => {
-			const left = r.left.replaceAll(TOKEN, (_all, step: string, path: string) => {
-				const found = steps.find((s) => s.id === step)
-				return eventOf(found?.app ?? "", found?.event ?? "")?.outputs.find((o) => o.path === path)?.label ?? path
-			})
-			const right = r.right.replaceAll(TOKEN, (_all, _step: string, path: string) => path)
-			return `${left} ${operatorLabel(r.op)}${right === "" ? "" : ` ${right}`}`.trim()
-		})
-	return words.length === 0 ? undefined : words.join(c.match === "all" ? " and " : " or ")
+	const side = (value: string) => value.replaceAll(TOKEN, (_all, step: string, path: string) => {
+		const found = steps.find((s) => s.id === step)
+		return eventOf(found?.app ?? "", found?.event ?? "")?.outputs.find((o) => o.path === path)?.label ?? path
+	})
+	const groups = ruleGroups(conditionsOf(conditions))
+		.map((g) => g.filter(written).map((r) => `${side(r.left)} ${operatorLabel(r.op)}${r.right === "" ? "" : ` ${side(r.right)}`}`.trim()))
+		.filter((g) => g.length > 0)
+	return groups.length === 0 ? undefined : groups.map((g) => g.join(" and ")).join(", or ")
 }
 
-/** Whether a rule holds for the sample data. */
-export const holds = (conditions: string, steps: ReadonlyArray<Step>) => {
-	const c = conditionsOf(conditions)
-	const rules = c.rules.filter((r) => r.left !== "" && r.op !== "")
-	if (rules.length === 0) return true
-	const test = (r: (typeof rules)[number]) => {
-		const left = resolve(r.left, steps)
-		const right = resolve(r.right, steps)
-		switch (r.op) {
-			case "equals": return left.toLowerCase() === right.toLowerCase()
-			case "not-equals": return left.toLowerCase() !== right.toLowerCase()
-			case "contains": return left.toLowerCase().includes(right.toLowerCase())
-			case "gt": return Number(left) > Number(right)
-			case "lt": return Number(left) < Number(right)
-			case "exists": return left.trim() !== ""
-			case "missing": return left.trim() === ""
-			default: return true
-		}
-	}
-	return c.match === "all" ? rules.every(test) : rules.some(test)
-}
+/** Whether conditions hold for the sample data. A comparison the kit can't judge counts as holding. */
+export const holds = (conditions: string, steps: ReadonlyArray<Step>) =>
+	conditionsHold(conditionsOf(conditions), (r) => ruleHolds(r.op, resolve(r.left, steps), resolve(r.right, steps)) ?? true) !== false
 
 /** Why a step can't run yet, in a few words, or undefined when it's ready. */
 export const problemOf = (step: Step, all: ReadonlyArray<Step>, connections: ReadonlyArray<Connection>): string | undefined => {
@@ -319,7 +359,7 @@ export const problemOf = (step: Step, all: ReadonlyArray<Step>, connections: Rea
 		if (account === undefined) return "Choose an account"
 		if (account.status === "expired") return "Reconnect the account"
 	}
-	const empty = event.fields.find((f) => f.required === true && (f.kind === "conditions" ? !conditionsOf(step.fields[f.id] ?? "").rules.some((r) => r.left !== "" && r.op !== "") : (step.fields[f.id] ?? "").trim() === ""))
+	const empty = event.fields.find((f) => f.required === true && (f.kind === "conditions" ? !hasRules(step.fields[f.id] ?? "") : (step.fields[f.id] ?? "").trim() === ""))
 	if (empty !== undefined) return `Fill in ${empty.label}`
 	const earlier = earlierSteps(all, step.id) ?? []
 	const known = new Set(earlier.map((s) => s.id))
@@ -330,8 +370,27 @@ export const problemOf = (step: Step, all: ReadonlyArray<Step>, connections: Rea
 }
 /** Why a path can't run yet: it has no rule, and it isn't the last (the fallback). */
 export const pathProblem = (path: Path, siblings: ReadonlyArray<Path>) => {
-	const ruled = conditionsOf(path.conditions).rules.some((r) => r.left !== "" && r.op !== "")
-	return ruled || siblings.at(-1)?.id === path.id ? undefined : "Add a rule"
+	return hasRules(path.conditions) || siblings.at(-1)?.id === path.id ? undefined : "Add a rule"
+}
+/** Steps that run and report something are tested before they're published; paths and loops aren't. */
+export const needsTest = (step: Step) => !step.disabled && step.kind !== "paths" && step.kind !== "loop" && eventOf(step.app, step.event) !== undefined
+/** Why a set-up step can't be published yet: it was never tested, its test failed, or it changed since. */
+export const testProblemOf = (step: Step): string | undefined =>
+	!needsTest(step) ? undefined
+		: step.test === null ? "Test this step"
+			: step.test.status === "failed" ? "Its last test failed"
+				: step.test.stale ? "Changed since its test"
+					: undefined
+/** What stands between the draft and a publish: setup first, then each untested step. */
+export const publishProblemsOf = (steps: ReadonlyArray<Step>, connections: ReadonlyArray<Connection>) => {
+	const setup = problemsOf(steps, connections)
+	const blocked = new Set(setup.map((p) => p.step))
+	const untested = flatten(steps).flatMap((s) => {
+		const text = blocked.has(s.id) ? undefined : testProblemOf(s)
+		return text === undefined ? [] : [{ step: s.id, text }]
+	})
+	const lonely = steps.length === 1 && steps[0] !== undefined ? [{ step: steps[0].id, text: "Add a step after the trigger" }] : []
+	return [...setup, ...untested, ...lonely]
 }
 /** Every step and path that needs setup, in order, with why. */
 export const problemsOf = (steps: ReadonlyArray<Step>, connections: ReadonlyArray<Connection>) => {

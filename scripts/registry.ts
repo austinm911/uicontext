@@ -3,7 +3,7 @@ import { traverseFast } from "@babel/types"
 import { readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { posix } from "node:path"
 import { blocks } from "./blocks.ts"
-import { catalog } from "./catalog.ts"
+import { catalog, renamed } from "./catalog.ts"
 import { starters } from "./starters.ts"
 import packageJson from "../package.json" with { type: "json" }
 
@@ -110,6 +110,13 @@ const sourceFiles = sourceFilesIn("src")
 const items = Object.values(catalog).flatMap((group) =>
 	Object.entries(group).map(([name, [title, description, ...roots]]) => makeItem(name, title, description, roots)),
 )
+// An old install name installs what its new name does, so links and scripts written before a rename work.
+for (const [old, now] of Object.entries(renamed)) {
+	const entry = Object.values(catalog).flatMap((group) => Object.entries(group)).find(([name]) => name === now)?.[1]
+	if (entry === undefined) throw new Error(`renamed.${old} points at ${now}, which isn't in the catalog.`)
+	const [title, description, ...roots] = entry
+	items.push(makeItem(old, title, `${description} Renamed to ${now}.`, roots))
+}
 // The domain's schemas (actors, records, messages, run status, outcomes, permissions, time). Every
 // item that imports one installs the file with it; this item installs them all on their own.
 const domainFiles = sourceFiles.filter((path) => path.startsWith("src/domain/"))

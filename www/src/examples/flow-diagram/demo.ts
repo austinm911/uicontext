@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { type CanvasPath, CanvasStep, ROOT, WorkflowCanvas } from "../../../../src/kit/Canvas.ts"
+import { type FlowPath, FlowStep, ROOT, FlowDiagram } from "../../../../src/kit/FlowDiagram.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { leadSteps } from "./steps.ts"
 
@@ -19,13 +19,13 @@ const Message = UiSchema.TaggedEnum({
 })
 
 // The app's side: apply each change to one sequence, wherever it is.
-const inSequence = (steps: ReadonlyArray<CanvasStep>, path: string, change: (s: ReadonlyArray<CanvasStep>) => ReadonlyArray<CanvasStep>): ReadonlyArray<CanvasStep> =>
+const inSequence = (steps: ReadonlyArray<FlowStep>, path: string, change: (s: ReadonlyArray<FlowStep>) => ReadonlyArray<FlowStep>): ReadonlyArray<FlowStep> =>
 	path === ROOT
 		? change(steps)
-		: steps.map((s) => (s.paths === undefined ? s : { ...s, paths: s.paths.map((p): CanvasPath => (p.id === path ? { ...p, steps: change(p.steps) } : { ...p, steps: inSequence(p.steps, path, change) })) }))
-const onStep = (steps: ReadonlyArray<CanvasStep>, id: string, change: (s: CanvasStep) => ReadonlyArray<CanvasStep>): ReadonlyArray<CanvasStep> =>
+		: steps.map((s) => (s.paths === undefined ? s : { ...s, paths: s.paths.map((p): FlowPath => (p.id === path ? { ...p, steps: change(p.steps) } : { ...p, steps: inSequence(p.steps, path, change) })) }))
+const onStep = (steps: ReadonlyArray<FlowStep>, id: string, change: (s: FlowStep) => ReadonlyArray<FlowStep>): ReadonlyArray<FlowStep> =>
 	steps.flatMap((s) => (s.id === id ? change(s) : [s.paths === undefined ? s : { ...s, paths: s.paths.map((p) => ({ ...p, steps: onStep(p.steps, id, change) })) }]))
-const numbered = (steps: ReadonlyArray<CanvasStep>, prefix: string): ReadonlyArray<CanvasStep> =>
+const numbered = (steps: ReadonlyArray<FlowStep>, prefix: string): ReadonlyArray<FlowStep> =>
 	steps.map((s, i) => ({
 		...s,
 		number: `${prefix}${i + 1}`,
@@ -34,14 +34,14 @@ const numbered = (steps: ReadonlyArray<CanvasStep>, prefix: string): ReadonlyArr
 
 export const LeadWorkflow = Html.component({
 	name: "LeadWorkflow",
-	model: Schema.Struct({ steps: Schema.Array(CanvasStep), selected: Schema.NullOr(Schema.String), count: Schema.Number }),
+	model: Schema.Struct({ steps: Schema.Array(FlowStep), selected: Schema.NullOr(Schema.String), count: Schema.Number }),
 	message: Message,
 }).make({
 	init: () => ({ steps: leadSteps, selected: "contact", count: 0 }),
 	update: {
 		Selected: ($, { id }) => $.evolve({ selected: id }),
 		Added: ($, { path, index }) => {
-			const step: CanvasStep = { id: `new-${$.model.count}`, kind: "action", title: "Choose an app and event", status: "attention", statusText: "Choose an app" }
+			const step: FlowStep = { id: `new-${$.model.count}`, kind: "action", title: "Choose an app and event", status: "attention", statusText: "Choose an app" }
 			return $.evolve({ steps: inSequence($.model.steps, path, (s) => [...s.slice(0, index), step, ...s.slice(index)]), selected: step.id, count: (n) => n + 1 })
 		},
 		AddedPath: ($, { step }) =>
@@ -62,7 +62,7 @@ export const LeadWorkflow = Html.component({
 	},
 	view: (h, model) =>
 		h.div.attrs(sx(styles.frame)).children(
-			WorkflowCanvas(h, {
+			FlowDiagram(h, {
 				props: {
 					id: "lead-intake",
 					agentId: "canvas:lead-demo",
