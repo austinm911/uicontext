@@ -1,4 +1,4 @@
-import { Command, Component, Router, UiSchema } from "@effect/ui"
+import { Command, Component, Router, UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Option, Schema } from "effect"
@@ -140,7 +140,7 @@ export const AnalyticsNoDeps = Html.component({
 			DrilledToDay: ({ date }: { readonly date: string }) => AnalyticsMessage.DrilledToDay({ date }),
 			DrilledToValue: ({ dimension, value }: { readonly dimension: Dimension; readonly value: string }) => AnalyticsMessage.DrilledToValue({ dimension, value }),
 		}
-		const reportPage = <C>(title: string, content: C) => h.div.attrs(sx(frame.page)).children(
+		const reportPage = <const C extends View.Input<AnalyticsMessage, unknown>>(title: string, content: C) => h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { trail: [{ label: project.name, href: home }, { label: title }] }),
 			h.div.attrs(sx(styles.segment)).children(
 				h.div.attrs(sx(styles.period)).children(DateRangePicker(h, {

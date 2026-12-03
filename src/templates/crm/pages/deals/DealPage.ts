@@ -18,7 +18,7 @@ import { frame, PageBar } from "../../../shared/Frame.ts"
 import { due, localDate } from "../../components/format.ts"
 import { PeopleRows, Section, TaskRows } from "../../components/Related.ts"
 import { LogTouch, Timeline } from "../../components/Timeline.ts"
-import { type Company, CrmTag, type DealDetail, dealFields, dealItem, isOpen, NewTouch, type Stage, stages, team } from "../../domain/Crm.ts"
+import { type Company, type CrmNotFound, type CrmRefused, CrmTag, type DealDetail, dealFields, dealItem, isOpen, NewTouch, type Stage, stages, team } from "../../domain/Crm.ts"
 import { GetDeal } from "../../queries/GetDeal.ts"
 import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { CrmRoute, companyHref } from "../../routes.ts"
@@ -83,7 +83,7 @@ export class ChangeDealTask extends Command.Service<ChangeDealTask>()("crm/Chang
 	invalidates: () => [CrmTag],
 }) {
 	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ change }) =>
-		(change._tag === "Add" ? Effect.asVoid(crm.createTask(change)) : crm.setTaskDone(change.id, change.done)).pipe(Effect.match({
+		(change._tag === "Add" ? Effect.asVoid(crm.createTask(change)) : crm.setTaskDone(change.id, change.done) as Effect.Effect<void, CrmRefused | CrmNotFound>).pipe(Effect.match({
 			onSuccess: () => DealPageMessage.SucceededTask(),
 			onFailure: (error) => DealPageMessage.FailedTask({ reason: reasonOf(error) }),
 		}))))
@@ -123,7 +123,7 @@ const styles = stylex.create({
 
 const DealPageModel = Schema.Struct({
 	outcomes: Schema.Array(Outcome),
-	/** the next step as it's being typed; null while it isn't */
+	/** the next step as typed on this visit; null until it's edited, then it stays the inputs' value */
 	nextStep: Schema.NullOr(Schema.Struct({ text: Schema.String, due: Schema.String })),
 	/** each log starts a fresh form: the count of logs is the form's key */
 	logged: Schema.Number,
@@ -195,16 +195,15 @@ export const DealPageNoDeps = Html.component({
 			const dueDate = isIsoDate(draft.due) ? draft.due : null
 			const changedText = text !== (deal.nextStep?.text ?? "")
 			const changedDue = dueDate !== (deal.nextStep?.due ?? null)
-			let step = $.evolve({ nextStep: null, edits: (n) => n + (changedText ? 1 : 0) + (changedDue ? 1 : 0) })
-			if (changedText) {
-				const request = editRequest($.model, "nextStep")
-				step = step.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(EditDeal.make({ request, id: deal.id, key: "nextStep", value: text }))
-			}
-			if (changedDue && text !== "") {
-				const request = `deal:nextStepDue:${$.model.edits + 1}`
-				step = step.run(EditDeal.make({ request, id: deal.id, key: "nextStepDue", value: dueDate }).pipe(Command.afterRefetch("3 seconds")))
-			}
-			return step
+			const textRequest = editRequest($.model, "nextStep")
+			const saveText = EditDeal.make({ request: textRequest, id: deal.id, key: "nextStep", value: text }).pipe(Command.afterRefetch("3 seconds"))
+			// queued after the text, so a first next step gets its date too
+			const saveDue = EditDeal.make({ request: `deal:nextStepDue:${$.model.edits + 1}`, id: deal.id, key: "nextStepDue", value: dueDate }).pipe(Command.afterRefetch("3 seconds"))
+			const settled = { edits: (n: number) => n + 2, outcomes: (o: DealPageModel["outcomes"]) => (changedText ? [...o.slice(-40), pending(textRequest)] : o) }
+			if (changedText && changedDue && text !== "") return $.evolve(settled).run(saveText).run(saveDue)
+			if (changedText) return $.evolve(settled).run(saveText)
+			if (changedDue && text !== "") return $.evolve(settled).run(saveDue)
+			return $.model
 		},
 		// done with the next step: it's logged as a note, and the field clears for the one after
 		ClickedCompleteNextStep: ($) => {

@@ -41,12 +41,11 @@ const styles = stylex.create({
 
 const stageTone = (deal: Deal) => (deal.stage === "won" ? "success" : deal.stage === "lost" ? "danger" : "neutral") as "success" | "danger" | "neutral"
 
-export const Section = <M, C extends View.Children<M>>(h: Html.H<M>, options: { readonly title: string; readonly count?: number; readonly id: string; readonly children: C; readonly action?: View.Input<M, unknown> }) =>
+export const Section = <M, C extends View.Children<M>>(h: Html.H<M>, options: { readonly title: string; readonly count?: number; readonly id: string; readonly children: C }) =>
 	h.section.attrs({ "aria-labelledby": options.id, ...sx(styles.section) }).children(
 		h.div.attrs(sx(styles.head)).children(
 			h.h2.attrs({ id: options.id, ...sx(styles.heading) }).children(options.title,
 				options.count !== undefined && h.span.attrs(sx(styles.headCount)).children(String(options.count))),
-			options.action ?? null,
 		),
 		options.children,
 	)

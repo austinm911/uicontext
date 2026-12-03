@@ -80,7 +80,7 @@ export const RecordListNoDeps = Html.component({
 		const companies = AsyncResult.getOrElse(h.queries.companies, () => [])
 		const people = AsyncResult.getOrElse(h.queries.people, () => [])
 		const deals = AsyncResult.getOrElse(h.queries.deals, () => [])
-		const loading = !AsyncResult.isSuccess(kind === "company" ? h.queries.companies : h.queries.people)
+		const loading = kind === "company" ? !AsyncResult.isSuccess(h.queries.companies) : !AsyncResult.isSuccess(h.queries.people)
 		const needle = model.query.trim().toLowerCase()
 		const headcount = new Map<string, number>()
 		for (const p of people) if (p.company !== null) headcount.set(p.company, (headcount.get(p.company) ?? 0) + 1)
