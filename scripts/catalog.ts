@@ -204,6 +204,15 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		checks: ["CI Checks", "A branch's checks with counts, failures and Re-run, plus Auto-fix and Auto-merge switches.", "src/kit/Checks.ts"],
 		"branch-strip": ["Branch Strip", "Where a branch merges, its size, conflicts, checks and the next step: Create PR or Merge.", "src/kit/BranchStrip.ts"],
 	},
+	Work: {
+		"run-summary": ["Run Summary", "An agent's run folded into \"Worked for 2m 30s\", opening to past-tense receipts and the actions it took in each page.", "src/kit/RunSummary.ts"],
+		deliverable: ["Deliverable Viewer", "The file an agent hands back: a card in the conversation, and a viewer with page thumbnails, zoom, sheets, download and expand.", "src/kit/Deliverable.ts"],
+		"work-rail": ["Work Rail", "The rail beside an agent's task: Progress as a checklist, the Outputs it made, and the Context it reaches.", "src/kit/WorkRail.ts"],
+		"permission-sheet": ["Permission Sheet", "What an agent may do in each app (always, ask first or never), and the moment it asks to use one.", "src/kit/PermissionSheet.ts"],
+		"scheduled-tasks": ["Scheduled Tasks", "Recurring agent work in plain sentences: a card with its last and next run, and the form that makes one.", "src/kit/ScheduledTasks.ts"],
+		"plugin-menu": ["Plugin Menu", "The composer's + menu of connectors and plugin commands, and the commands as cards on an empty screen.", "src/kit/PluginMenu.ts"],
+		"mode-picker": ["Mode Picker", "How an agent takes what you write: each mode with a line on what it's for, the current one ticked.", "src/kit/ModePicker.ts"],
+	},
 	Automation: {
 		"flow-diagram": ["Flow Diagram", "A workflow's trigger and steps as a column, with paths that branch and loops, to add, move and select steps.", "src/kit/FlowDiagram.ts"],
 		"step-panel": ["Step Panel", "Set up a workflow step in three stages, Setup › Configure › Test: its app and account, fields mapped from earlier steps, filter rules, and a test whose output later steps map from.", "src/kit/StepPanel.ts"],

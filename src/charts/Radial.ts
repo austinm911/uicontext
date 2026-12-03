@@ -137,9 +137,10 @@ export const RadialChart = <M>(h: Html.H<M>, options: {
 				...rings.map((ring, i) => Ring(h, ring.id, 50 - width / 2 - 1 - i * (width + gap), width, ring, i)),
 			),
 		),
-		h.ul.attrs(sx(styles.list)).children(
+		// a set of meters, not a list: a list may hold only list items
+		h.div.attrs(sx(styles.list)).children(
 			...rings.map((ring, i) =>
-				h.li.key(ring.id).attrs({
+				h.div.key(ring.id).attrs({
 					role: "meter",
 					"aria-label": ring.label,
 					"aria-valuemin": "0",

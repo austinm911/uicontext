@@ -99,7 +99,7 @@ describe("FlowDiagram", () => {
 		Effect.runPromise(
 			Effect.gen(function* () {
 				const { html } = yield* HtmlServer.renderToHtml(FlowDiagram, props)
-				expect(html).toContain('aria-label="Action 2. Create contact, Needs setup"')
+				expect(html).toContain('aria-label="2. Action · CRM, Create contact, Needs setup"')
 				expect(html).toContain('aria-pressed="true"')
 				expect(html).toContain('aria-label="Move 3. Send email"')
 				// how to move is a tooltip that describes the handle, not a title

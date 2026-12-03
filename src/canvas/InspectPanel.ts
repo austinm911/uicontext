@@ -146,6 +146,6 @@ export const InspectPanel = <M>(h: Html.H<M>, options: {
 			SegmentedControl(h, { key: "code", label: "Code", size: "sm", value: options.format, options: [{ value: "css", label: "CSS" }, { value: "jsx", label: "Component" }], onPick: (v) => options.onFormat(v as CodeFormat) }),
 			CopyButton(h, { key: `copy-${options.format}`, props: { value: code, label: "Copy", accessibleName: `Copy ${options.format === "css" ? "CSS" : "component code"}` } }),
 		),
-		h.pre.attrs({ "aria-label": options.format === "css" ? "CSS" : "Component code", tabindex: "0", ...sx(styles.code) }).children(h.code.children(code)),
+		h.pre.attrs({ dir: "ltr", role: "region", "aria-label": options.format === "css" ? "CSS" : "Component code", tabindex: "0", ...sx(styles.code) }).children(h.code.children(code)),
 	)
 }

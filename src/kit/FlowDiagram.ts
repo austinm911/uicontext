@@ -518,7 +518,7 @@ const styles = stylex.create({
 	cardAttention: { borderInlineStartWidth: 3, borderInlineStartColor: { default: color.warning, ":hover": color.warning } },
 	cardError: { borderInlineStartWidth: 3, borderInlineStartColor: { default: color.danger, ":hover": color.danger } },
 	cardOff: { borderStyle: "dashed", backgroundColor: color.panel, boxShadow: "none" },
-	dim: { opacity: 0.55 },
+	dim: { color: color.faint },
 	// the step's button covers the card, so the whole card selects it; the handle and menu sit above
 	select: {
 		display: "flex",
@@ -642,7 +642,7 @@ const styles = stylex.create({
 	stem: {
 		position: "absolute",
 		top: 0,
-		left: "calc(50% - 0.5px)",
+		insetInlineStart: "calc(50% - 0.5px)",
 		width: 1,
 		height: 18,
 		backgroundColor: color.lineStrong,
@@ -897,7 +897,10 @@ export const FlowDiagram = Html.component({
 		}
 
 		const card = (s: FlowStep, handle: Content | false, place: { readonly index: number; readonly length: number; readonly first: number }) => {
-			const label = `${kindWords[s.kind]} ${name(s)}${s.disabled === true ? ", turned off" : `${s.status === undefined ? "" : `, ${s.statusLabel ?? statusWords[s.status]}`}${s.statusText === undefined ? "" : `: ${s.statusText}`}`}`
+			// the card's words in the order it shows them, so voice control can say what's on screen
+			const kindLine = `${s.number === undefined ? "" : `${s.number}. `}${kindWords[s.kind]}${s.app === undefined || s.app === kindWords[s.kind] ? "" : ` · ${s.app}`}`
+			const shownStatus = s.disabled === true ? ", Off" : `${s.status === undefined || s.status === "ready" ? "" : `, ${s.statusLabel ?? statusWords[s.status]}`}${s.statusText === undefined ? "" : `: ${s.statusText}`}`
+			const label = `${kindLine}, ${s.title}${shownStatus}${s.disabled !== true && s.status === "ready" ? ", ready" : ""}`
 			// Descendants such as images can start a native drag even on a non-draggable row.
 			const surface = !stepAllows(s, "move") ? h.div.on("dragstart", () => undefined, blockedDrag) : h.div
 			const entries = p.readOnly === undefined ? menuOf(s, place) : []
@@ -935,8 +938,11 @@ export const FlowDiagram = Html.component({
 						.children(
 							h.span
 								.attrs(sx(styles.kind, s.disabled === true && styles.dim))
-								.children(`${s.number === undefined ? "" : `${s.number}. `}${kindWords[s.kind]}${s.app === undefined || s.app === kindWords[s.kind] ? "" : ` · ${s.app}`}`),
+								.children(kindLine),
+							// word breaks between the card's lines; the flex column drops them
+							" ",
 							h.span.attrs(sx(styles.title, s.disabled === true && styles.dim)).children(s.title),
+							" ",
 							(s.status !== undefined || s.badge !== undefined || s.disabled === true) &&
 								h.span
 									.attrs(sx(styles.meta))
@@ -946,6 +952,7 @@ export const FlowDiagram = Html.component({
 											s.status !== undefined &&
 											s.status !== "ready" &&
 											StatusBadge(h, { tone: statusTone[s.status], label: s.statusLabel ?? statusWords[s.status] }),
+										s.disabled !== true && s.statusText !== undefined && " ",
 										s.disabled !== true && s.statusText !== undefined && h.span.attrs(sx(styles.statusText)).children(s.statusText),
 										s.badge !== undefined && StatusBadge(h, s.badge),
 									),
@@ -1025,6 +1032,8 @@ export const FlowDiagram = Html.component({
 												.on("click", FlowDiagramMessage.ClickedPath({ path: branch.id }))
 												.children(
 													h.span.children(branch.label),
+													// a word break between label and condition; the flex column drops it
+													branch.condition !== undefined && " ",
 													branch.condition !== undefined && h.span.attrs(sx(styles.pathCondition)).children(branch.condition),
 												),
 									branch.steps.length === 0 && h.p.attrs(sx(styles.emptyPath)).children("No steps yet"),

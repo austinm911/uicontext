@@ -51,7 +51,7 @@ describe("FlowDiagram's step menu, problems and folding", () => {
 		Effect.runPromise(Effect.gen(function* () {
 			const { html } = yield* HtmlServer.renderToHtml(FlowDiagram, props)
 			expect(html).toContain("5 steps · 2 need setup")
-			expect(html).toContain('aria-label="Action 4. Add row, turned off')
+			expect(html).toContain('aria-label="4. Action, Add row, Off"')
 			expect(html).toContain("Size is more than 200")
 			expect(html).toContain('aria-label="Add a path to 3. Split"')
 		})))

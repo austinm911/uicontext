@@ -343,7 +343,8 @@ const styles = stylex.create({
 		backgroundColor: `color-mix(in srgb, ${color.caution} 9%, transparent)`,
 		boxShadow: `inset 3px 0 0 ${color.caution}`,
 	},
-	pending: { opacity: 0.55 },
+	// quieter while it sends, but still readable
+	pending: { color: color.muted },
 	failedRow: { backgroundColor: `color-mix(in srgb, ${color.danger} 5%, transparent)` },
 	deleted: { margin: 0, fontSize: font.sm, fontStyle: "italic", color: color.faint },
 	marker: { display: "flex", alignItems: "center", gap: space.xs, fontSize: font.xs, fontWeight: 500, color: color.muted },
@@ -1175,7 +1176,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 				? h.p.attrs(sx(styles.deleted)).children("This message was deleted.")
 				: editing !== null
 				? h.div.attrs(sx(styles.editor)).children(
-					channel.editBox(h.textarea.attrs({ "aria-label": "Edit message", rows: "2", ...sx(styles.editBox) })),
+					channel.editBox(h.textarea.attrs({ "aria-label": "Edit message", rows: "2", dir: "auto", ...sx(styles.editBox) })),
 					h.div.attrs(sx(styles.editBar)).children(
 						h.span.attrs(sx(styles.editHint)).children("Enter to save · Esc to cancel"),
 						channel.cancelEdit(h.button.attrs({ type: "button", ...sx(styles.editButton) })).children("Cancel"),
@@ -1283,15 +1284,15 @@ const pickerStyles = stylex.create({
 		position: "fixed",
 		inset: "auto",
 		bottom: { default: "anchor(top)", "@media (pointer: coarse)": 0 },
-		right: { default: "anchor(right)", "@media (pointer: coarse)": 0 },
-		left: { default: "auto", "@media (pointer: coarse)": 0 },
+		insetInlineEnd: { default: "anchor(self-end)", "@media (pointer: coarse)": 0 },
+		insetInlineStart: { default: "auto", "@media (pointer: coarse)": 0 },
 		marginBottom: { default: space.xs, "@media (pointer: coarse)": 0 },
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: radius.lg,
-		borderBottomLeftRadius: { default: radius.lg, "@media (pointer: coarse)": 0 },
-		borderBottomRightRadius: { default: radius.lg, "@media (pointer: coarse)": 0 },
+		borderEndStartRadius: { default: radius.lg, "@media (pointer: coarse)": 0 },
+		borderEndEndRadius: { default: radius.lg, "@media (pointer: coarse)": 0 },
 		backgroundColor: color.overlay,
 		color: color.fg,
 		boxShadow: shadow.lg,
@@ -1307,8 +1308,8 @@ const pickerStyles = stylex.create({
 	},
 	// a person's card opens below their name
 	profile: { bottom: { default: "auto", "@media (pointer: coarse)": 0 }, top: { default: "anchor(bottom)", "@media (pointer: coarse)": "auto" },
-		left: { default: "anchor(left)", "@media (pointer: coarse)": 0 }, right: { default: "auto", "@media (pointer: coarse)": 0 },
-		marginTop: space.xs, transformOrigin: "top left" },
+		insetInlineStart: { default: "anchor(self-start)", "@media (pointer: coarse)": 0 }, insetInlineEnd: { default: "auto", "@media (pointer: coarse)": 0 },
+		marginTop: space.xs, transformOrigin: { default: "top left", ":dir(rtl)": "top right" } },
 })
 
 const menuStyles = stylex.create({
@@ -1344,8 +1345,8 @@ const menuStyles = stylex.create({
 		paddingBlockStart: space.sm,
 		paddingBlockEnd: `max(${space.lg}, env(safe-area-inset-bottom))`,
 		borderWidth: 0,
-		borderTopLeftRadius: radius.xl,
-		borderTopRightRadius: radius.xl,
+		borderStartStartRadius: radius.xl,
+		borderStartEndRadius: radius.xl,
 		backgroundColor: color.overlay,
 		color: color.fg,
 		boxShadow: shadow.lg,
@@ -1426,7 +1427,10 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 			g.message.id !== unreadId
 				? [messageRow(ctx, g, false)]
 				: [
-					h.li.key(`new:${g.message.id}`).attrs({ id: unreadLine, role: "separator", "aria-label": formatCount(unreadCount, "new message", "new messages", props.locale), ...sx(styles.unread) }).children("New"),
+					// a list holds list items, so the separator sits inside one
+					h.li.key(`new:${g.message.id}`).attrs({ id: unreadLine, ...sx(styles.unread) }).children(
+						h.span.attrs({ role: "separator", "aria-label": formatCount(unreadCount, "new message", "new messages", props.locale) }).children("New"),
+					),
 					messageRow(ctx, g, true),
 				])
 	return ChannelActions(h, {

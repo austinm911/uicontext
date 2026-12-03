@@ -66,27 +66,27 @@ it.each(["light", "dark"] as const)("keeps a protected step selectable and a sib
 	try {
 		const output = await find(root, "#events")
 		const read = () => JSON.parse(output.textContent ?? "[]") as ReadonlyArray<typeof FlowDiagramEvents.Type>
-		const step = page.getByRole("button", { name: "Action 3. List members" })
-		const stepButton = await find<HTMLButtonElement>(root, 'button[aria-label="Action 3. List members"]')
+		const step = page.getByRole("button", { name: "3. Action · Directory, List members" })
+		const stepButton = await find<HTMLButtonElement>(root, 'button[aria-label="3. Action · Directory, List members"]')
 		stepButton.focus()
 		await userEvent.keyboard("{Enter}")
 		await expect.element(step).toHaveAttribute("aria-pressed", "true")
 		expect(read()).toEqual([{ _tag: "RequestedSelect", step: "fixed" }])
 		expect(root.querySelector('button[aria-label="Move 3. List members"]')).toBeNull()
 		expect(root.querySelector('button[aria-label="Actions for 3. List members"]')).toBeNull()
-		const row = await find<HTMLLIElement>(root, 'li:has(button[aria-label="Action 3. List members"])')
+		const row = await find<HTMLLIElement>(root, 'li:has(button[aria-label="3. Action · Directory, List members"])')
 		expect(row.draggable).toBe(false)
 		const picture = await find<HTMLImageElement>(row, "img")
 		await until(() => picture.complete && picture.naturalWidth > 0, "the step picture loaded")
-		const target = await find(root, 'li:has(button[aria-label="Action 4. Write record"])')
+		const target = await find(root, 'li:has(button[aria-label="4. Action, Write record"])')
 		const offset = target.getBoundingClientRect().top - row.getBoundingClientRect().top + 8
-		await commands.dragBy('li:has(button[aria-label="Action 3. List members"])', 0, offset)
+		await commands.dragBy('li:has(button[aria-label="3. Action · Directory, List members"])', 0, offset)
 		// The card's selection overlay normally covers the image. Expose it to exercise a native image drag.
 		picture.style.position = "relative"
 		picture.style.zIndex = "1"
 		const drags: Array<DragEvent> = []
 		picture.addEventListener("dragstart", (event) => drags.push(event))
-		await commands.dragBy('li:has(button[aria-label="Action 3. List members"]) img', 0, offset)
+		await commands.dragBy('li:has(button[aria-label="3. Action · Directory, List members"]) img', 0, offset)
 		expect(drags.map((event) => [event.isTrusted, event.defaultPrevented])).toEqual([[true, true]])
 		expect(read().filter((event) => event._tag === "RequestedMove")).toEqual([])
 

@@ -27,6 +27,7 @@ import { Switch } from "../Switch.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { formatDate, formatNumber, kindGlyph, kindLabel, Pill, ratingMax } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
+import { direction, inlineKey } from "../Direction.ts"
 
 // Field Editor: a dialog to create a field or change one: its name, kind, description, and what the
 // kind needs: choices and their colors for a select, the format of a number (with a live preview),
@@ -708,6 +709,7 @@ export const FieldEditor = Html.component({
 	props: FieldEditorProps,
 	model: FieldEditorModel,
 	message: FieldEditorMessage,
+	reads: { direction },
 	events: FieldEditorEvents,
 	restore: (model) => ({ ...model, saving: null, toneOpen: null, nonce: makeRequestNonce(), seq: 0 }),
 }).make({
@@ -788,7 +790,7 @@ export const FieldEditor = Html.component({
 						}),
 			PressedSwatchKey: ({ index, key }) => {
 				const option = model.draft.options[index]
-				const tone = option === undefined ? null : toneAfterKey(option.tone ?? "gray", key)
+				const tone = option === undefined ? null : toneAfterKey(option.tone ?? "gray", inlineKey(key, $.reads.direction))
 				if (busy || tone === null) return $.model
 				// unlike a click, the popover stays open so the next key keeps moving
 				return $.evolve({

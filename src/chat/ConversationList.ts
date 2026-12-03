@@ -280,6 +280,7 @@ const styles = stylex.create({
 	caret: {
 		flexShrink: 0,
 		color: color.faint,
+		transform: { default: "rotate(0deg)", ":dir(rtl)": "rotate(180deg)" },
 		transitionProperty: "transform",
 		transitionDuration: motion.move,
 		transitionTimingFunction: motion.easeOut,
@@ -491,7 +492,7 @@ export const ConversationList = Html.component({
 						: h.a.key("link")
 							.attrs({ href: hrefOf(conversation.id), "aria-current": isCurrent ? "page" : undefined, title: conversation.title, ...sx(styles.link, isCurrent && styles.current) })
 							.children(
-								h.span.attrs(sx(styles.title)).children(conversation.title),
+								h.span.attrs({ dir: "auto", ...sx(styles.title) }).children(conversation.title),
 								conversation.shared === true && h.span.attrs({ title: "Shared", ...sx(styles.shared) }).children(
 									Svg(h, "M6.5 9.5a3 3 0 0 0 4.2 0l2.1-2.1a3 3 0 0 0-4.2-4.2l-.8.8M9.5 6.5a3 3 0 0 0-4.2 0L3.2 8.6a3 3 0 0 0 4.2 4.2l.8-.8", 12),
 									h.span.attrs(sx(styles.srOnly)).children("Shared"),

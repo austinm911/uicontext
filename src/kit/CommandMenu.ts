@@ -873,7 +873,7 @@ export const CommandMenu = Html.component({
 															command.shortcut !== undefined &&
 																h.span
 																	.attrs({ "aria-label": `Shortcut ${command.shortcut.join(" ")}`, ...sx(styles.kbds) })
-																	.children(...command.shortcut.map((k) => h.kbd.attrs(sx(styles.kbd)).children(k))),
+																	.children(...command.shortcut.map((k) => h.kbd.attrs({ dir: "ltr", ...sx(styles.kbd) }).children(k))),
 															opens && h.span.attrs({ "aria-hidden": "true", ...sx(styles.more) }).children("›"),
 														)
 												}),
@@ -929,8 +929,8 @@ export const CommandMenu = Html.component({
 						h.span
 							.attrs({ "aria-hidden": "true", ...sx(styles.kbds) })
 							.children(
-								h.kbd.attrs(sx(styles.kbd, styles.keyOther)).children("Ctrl K"),
-								h.kbd.attrs(sx(styles.kbd, styles.keyApple)).children("⌘K"),
+								h.kbd.attrs({ dir: "ltr", ...sx(styles.kbd, styles.keyOther) }).children("Ctrl K"),
+								h.kbd.attrs({ dir: "ltr", ...sx(styles.kbd, styles.keyApple) }).children("⌘K"),
 							),
 				),
 			dialog,

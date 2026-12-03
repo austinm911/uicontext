@@ -9,6 +9,7 @@ import { sx } from "../Sx.ts"
 import { showToast, ToastProvider } from "../Toast.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { pageRow } from "./pageTree.stylex.ts"
+import { direction, inlineKey } from "../Direction.ts"
 
 // PageTree: the pages of a workspace as a tree in the sidebar, in sections: Favorites (pages the
 // person starred, with their subpages), Workspace (pages everyone shares) and Private (the person's
@@ -494,7 +495,8 @@ const styles = stylex.create({
 	caret: {
 		display: "inline-block",
 		lineHeight: 1,
-		rotate: "90deg",
+		// "›" mirrors itself in right-to-left text, so it turns the other way to point down
+		rotate: { default: "90deg", ":dir(rtl)": "-90deg" },
 		opacity: { default: 0, [stylex.when.ancestor(":hover")]: 1, [stylex.when.ancestor(":focus-within")]: 1 },
 		// turns at once: trees open and close from the keyboard many times a day
 		transitionProperty: "opacity",
@@ -656,7 +658,7 @@ export const PageTree = Html.component({
 	model: PageTreeModel,
 	message: PageTreeMessage,
 	events: PageTreeEvents,
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { toast: { owner: ToastProvider, optional: true }, direction },
 	restore: (model) => ({ ...model, drop: null, dragging: null, renaming: null }),
 }).make({
 	init: () => ({ expanded: [], shut: [], closed: [], focus: null, renaming: null, drop: null, typed: "", following: null, dragging: null }),
@@ -734,7 +736,7 @@ export const PageTree = Html.component({
 					(p) => parent !== null || (p.section ?? "workspace") === section,
 				)
 				const at = siblings.findIndex((p) => p.id === page.id)
-				switch (message.press) {
+				switch (inlineKey(message.press, $.reads.direction)) {
 					case "ArrowDown":
 						return moveTo(rows[index + 1])
 					case "ArrowUp":
@@ -1023,7 +1025,7 @@ export const PageTree = Html.component({
 				}
 				const tops = byParent.get(null) ?? []
 				const title = h.button
-					.attrs({ type: "button", id: titleId, "aria-expanded": String(!closed), "aria-controls": treeId, ...sx(styles.title) })
+					.attrs({ type: "button", id: titleId, "aria-expanded": String(!closed), "aria-controls": closed || rows.length === 0 ? undefined : treeId, ...sx(styles.title) })
 					.on("click", PageTreeMessage.ClickedSection({ section }))
 					.children(
 						h.span.children(sectionTitles[section]),

@@ -2041,7 +2041,7 @@ export const StepPanel = Html.component({
 					test.output !== undefined &&
 						h.details
 							.key("output")
-							.children(h.summary.attrs(sx(styles.summary)).children((test.fields ?? []).length > 0 ? "Raw output" : "Output"), h.pre.attrs(sx(styles.output)).children(test.output)),
+							.children(h.summary.attrs(sx(styles.summary)).children((test.fields ?? []).length > 0 ? "Raw output" : "Output"), h.pre.attrs({ dir: "ltr", ...sx(styles.output) }).children(test.output)),
 				),
 			editable(p) &&
 				!choosing &&

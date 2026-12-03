@@ -29,6 +29,24 @@ export default [
 		},
 	},
 	{
+		// Components must lay out the same in right-to-left languages, so styles name sides by reading
+		// direction. Where a physical side is meant (a chart's x axis, canvas coordinates), disable the
+		// rule on that line and say why.
+		files: ["src/**/*.ts"],
+		rules: {
+			"no-restricted-syntax": ["error", {
+				selector: "Property[key.name=/^grid(Column|Row|Area)(Start|End)?$/] > :matches(Literal[raw=/^\\d/], UnaryExpression[operator='-'])",
+				message: "Write grid placement as a string, such as \"2\" or \"-1\".",
+			}, {
+				selector: "CallExpression[callee.object.name='stylex'][callee.property.name=/^(create|positionTry)$/] Property:not(CallExpression > ObjectExpression > Property)[key.name=/^(left|right|(margin|padding|scrollMargin|scrollPadding)(Left|Right)|border(Left|Right)(Width|Style|Color)?|border(Top|Bottom)(Left|Right)Radius)$/]",
+				message: "Name the side by reading direction so the style holds in right-to-left text: insetInlineStart/End, marginInlineStart/End, paddingInlineStart/End, borderInlineStart/End*, borderStartStartRadius and kin.",
+			}, {
+				selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name=/^(textAlign|float|clear)$/] :matches(Literal[value=/^(left|right)$/])",
+				message: "Use \"start\" or \"end\" (\"inline-start\"/\"inline-end\" for float), so the style holds in right-to-left text.",
+			}],
+		},
+	},
+	{
 		// The generated themes file also exports the color-scheme styles beside its themes; consumers
 		// import both from it.
 		files: ["src/themes.stylex.ts"],

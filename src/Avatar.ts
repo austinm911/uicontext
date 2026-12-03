@@ -275,7 +275,7 @@ export const AvatarGroup = Html.component({
 								type: "button",
 								popovertarget: popover,
 								"aria-expanded": open ? "true" : "false",
-								"aria-label": `Show all ${formatCount(people.length, "person", "people")}`,
+								"aria-label": `${moreText(hidden)}, show all ${formatCount(people.length, "person", "people")}`,
 								...sx(groupStyles.more, box[size], overlap[size]),
 							})
 							.children(moreText(hidden))
@@ -293,7 +293,7 @@ export const AvatarGroup = Html.component({
 								people.slice(0, LISTED).map((person) =>
 									h.li.key(person.id).attrs(sx(groupStyles.row)).children(
 										Avatar(h, { ...person, key: `list-${person.id}`, size: "sm", decorative: true }),
-										h.span.attrs(sx(groupStyles.name)).children(person.name),
+										h.span.attrs({ dir: "auto", ...sx(groupStyles.name) }).children(person.name),
 										person.presence === undefined ? null : h.span.attrs(sx(groupStyles.status)).children(presenceWords[person.presence]),
 									)),
 								people.length > LISTED ? h.li.attrs(sx(groupStyles.rest)).children(`and ${formatNumber(people.length - LISTED)} more`) : null,

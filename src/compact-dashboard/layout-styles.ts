@@ -45,7 +45,7 @@ export const ui = stylex.create({
 	breakAnywhere: { wordBreak: "break-all" },
 	shrinkable: { minWidth: "0" },
 	fullWidth: { width: "100%" },
-	rightAligned: { textAlign: "right" },
+	rightAligned: { textAlign: "end" },
 	fill: { flex: "1" },
 	medium: { fontWeight: 500 },
 })

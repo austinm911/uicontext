@@ -37,7 +37,7 @@ const styles = stylex.create({
 		paddingBlock: { default: 48, "@container (min-width: 560px)": 96 },
 		textAlign: "center",
 	},
-	code: { fontSize: { default: 64, "@container (min-width: 560px)": 96 }, lineHeight: 1, fontWeight: 700, letterSpacing: "-0.05em", color: color.lineStrong, fontVariantNumeric: "tabular-nums" },
+	code: { fontSize: { default: 64, "@container (min-width: 560px)": 96 }, lineHeight: 1, fontWeight: 700, letterSpacing: "-0.05em", color: `color-mix(in srgb, ${color.faint} 75%, ${color.app})`, fontVariantNumeric: "tabular-nums" },
 	badge: { display: "grid", placeItems: "center", width: 56, height: 56, borderRadius: radius.xl, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg },
 	text: { display: "grid", gap: space.sm },
 	title: { margin: 0, fontSize: { default: font.xl, "@container (min-width: 560px)": 28 }, lineHeight: 1.2, fontWeight: 650, letterSpacing: "-0.025em", textWrap: "balance", overflowWrap: "anywhere" },

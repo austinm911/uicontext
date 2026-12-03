@@ -113,12 +113,12 @@ export const SheetSection = Html.component({
 					Sheet(h, {
 						key: "menu",
 						open: model.open === "menu",
-						side: "left",
+						side: "start",
 						size: "sm",
 						title: "Acme",
 						onRequestedOpen: Message.RequestedOpen({ which: "menu" }),
 						onRequestedClose: Message.RequestedClose({ which: "menu" }),
-						trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle({ emphasis: "ghost" }))).children("Left sheet"),
+						trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle({ emphasis: "ghost" }))).children("Start sheet"),
 						children: [
 							h.nav.attrs({ "aria-label": "Workspace", ...sx(styles.menu) }).children(
 								...["Inbox", "My issues", "Projects", "Views", "Settings"].map((item) =>

@@ -318,7 +318,7 @@ describe("FilterBar logic", () => {
 			expect(html).toContain("Bluefin Freight")
 			expect(html).toContain('type="email"')
 			expect(html).toContain('placeholder="File name"')
-			expect(html).toContain('aria-label="Edit filter: Weighted &gt; 1,000"')
+			expect(html).toContain('aria-label="Weighted &gt; 1,000: edit filter"')
 		}))
 
 	it("changes nothing in views while they're locked", () => {
@@ -439,7 +439,7 @@ describe("FilterBar on the server", () => {
 		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Page, { view: "mine" }))
 		expect(html).toContain('role="search"')
 		expect(html).toContain('aria-current="true"')
-		expect(html).toContain('aria-label="Edit filter: Status is any of Todo"')
+		expect(html).toContain('aria-label="Status is any of Todo: edit filter"')
 		expect(html).toContain("popovertarget=")
 	})
 })

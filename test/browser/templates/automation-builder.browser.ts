@@ -69,7 +69,7 @@ describe("workflow builder template", () => {
 		await until(() => text(root).includes("Reconnect Mail"), "the failed run's fix shows")
 		await userEvent.click(page.getByRole("button", { name: "Reconnect Mail" }))
 		await until(() => text(root).includes("Reconnected. Replay the run"), "the account reconnects")
-		await userEvent.click(page.getByRole("button", { name: "Replay from 3B.1. Send email" }))
+		await userEvent.click(page.getByRole("button", { name: "Replay from here: 3B.1. Send email" }))
 		await until(() => text(root).includes("Replay from step 3B.1"), "the replay ran")
 	})
 
@@ -108,10 +108,10 @@ describe("workflow builder template", () => {
 	it("shows the setup instead of the canvas on a phone, with a way back", async () => {
 		const root = start(lead, 390)
 		await until(() => text(root).includes("Split by company size"), "the editor loads")
-		await userEvent.click(await find(root, 'button[aria-label^="Action 3A.1."]'))
+		await userEvent.click(await find(root, 'button[aria-label^="3A.1. Action"]'))
 		await expect.element(page.getByRole("button", { name: "Back to steps" })).toBeVisible()
 		await userEvent.click(page.getByRole("button", { name: "Back to steps" }))
-		await expect.element(page.getByRole("button", { name: /^Trigger 1\./ })).toBeVisible()
+		await expect.element(page.getByRole("button", { name: /^1\. Trigger/ })).toBeVisible()
 	})
 
 	it("shows not-found pages for an unknown workflow and an unknown path", async () => {

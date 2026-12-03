@@ -17,11 +17,12 @@
     "test:browser": "vitest run -c vitest.browser.config.ts",
     "test:consumer": "bun scripts/verify-consumer.ts",
     "test:previews": "bun scripts/verify-site-previews.ts",
+    "test:a11y": "bun scripts/verify-a11y.ts",
     "tokens": "bun tokens/generate.ts",
-    "typecheck": "bun run api:generate && tsc --noEmit",
+    "typecheck": "bun run api:generate && tsc --noEmit --singleThreaded",
     "lint": "eslint .",
     "verify": "bun run verify:checks && bun run test:browser",
-    "verify:checks": "bun run typecheck && bun run lint && bun run test && bun run registry:generate && bun run test:consumer && bun run build && bun run test:previews"
+    "verify:checks": "bun run typecheck && bun run lint && bun run test && bun run registry:generate && bun run test:consumer && bun run build && bun run test:previews && bun run test:a11y"
   },
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
@@ -38,6 +39,7 @@
     "@types/node": "26.6.6",
     "@vitest/browser-playwright": "5.1.1",
     "@w3c/webmcp-polyfill": "0.2.0",
+    "axe-core": "^4.14.1",
     "eslint": "9",
     "playwright": "1.65.1",
     "shadcn": "4.23.1",

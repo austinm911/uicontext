@@ -6,6 +6,7 @@ import { buttonStyle } from "../Button.ts"
 import { Sheet } from "../Sheet.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, space } from "../tokens.stylex.ts"
+import { mirrorInRtl } from "../Direction.ts"
 
 // K-THREAD-PANE: a reply thread opened beside a channel. Where there's room it's a panel at the
 // channel's side: focus moves to its heading when it opens and goes back to what opened it when it
@@ -105,7 +106,10 @@ const styles = stylex.create({
 		borderInlineStartColor: color.line,
 		backgroundColor: color.panel,
 		// slides in from the edge it docks to; with reduced motion it fades
-		animationName: stylex.keyframes({ from: { opacity: 0, transform: `translateX(calc(${motion.shift} * 2))` } }),
+		animationName: {
+			default: stylex.keyframes({ from: { opacity: 0, transform: `translateX(calc(${motion.shift} * 2))` } }),
+			":dir(rtl)": stylex.keyframes({ from: { opacity: 0, transform: `translateX(calc(${motion.shift} * -2))` } }),
+		},
 		animationDuration: motion.enter,
 		animationTimingFunction: motion.easeOut,
 	},
@@ -124,7 +128,11 @@ const styles = stylex.create({
 	subtitle: { fontSize: font.sm, color: color.faint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	content: { display: "grid", gridTemplateRows: "minmax(0, 1fr)", flexGrow: 1, minHeight: 0 },
 	composer: { padding: space.lg, paddingBlockStart: space.sm },
-	screen: { width: "100%", borderInlineStartWidth: 0, animationName: { default: stylex.keyframes({ from: { transform: "translateX(24px)", opacity: 0 } }), "@media (prefers-reduced-motion: reduce)": stylex.keyframes({ from: { opacity: 0 } }) } },
+	screen: { width: "100%", borderInlineStartWidth: 0, animationName: {
+		default: stylex.keyframes({ from: { transform: "translateX(24px)", opacity: 0 } }),
+		":dir(rtl)": stylex.keyframes({ from: { transform: "translateX(-24px)", opacity: 0 } }),
+		"@media (prefers-reduced-motion: reduce)": stylex.keyframes({ from: { opacity: 0 } }),
+	} },
 	back: { marginInlineStart: `calc(-1 * ${space.sm})` },
 	sheetBody: { display: "flex", flexDirection: "column", gap: space.md, minHeight: "50dvh" },
 	x: { width: 14, height: 14 },
@@ -135,7 +143,7 @@ const CloseIcon = <M>(h: Html.H<M>) =>
 		.children(h.path.attrs({ d: "M3.5 3.5l7 7M10.5 3.5l-7 7", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", fill: "none" }))
 
 const BackIcon = <M>(h: Html.H<M>) =>
-	h.svg.attrs({ viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": "true" })
+	h.svg.attrs({ viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": "true", ...sx(mirrorInRtl) })
 		.children(h.path.attrs({ d: "M10 3.5 5.5 8l4.5 4.5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", fill: "none" }))
 
 export const ThreadPane = Html.component({
