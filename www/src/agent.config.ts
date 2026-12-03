@@ -61,7 +61,7 @@ export const allow: AllowList = {
 		"Share.*",
 		"ShownOnce.*",
 		"SkillLibrary.*",
-		"StepConfigurator.*",
+		"StepPanel.*",
 		"Suggestion.*",
 		"Summary.*",
 		"Table.*",
@@ -71,6 +71,6 @@ export const allow: AllowList = {
 		"UsageLimit.*",
 		"Vault.*",
 		"ViewToolbar.*",
-		"WorkflowCanvas.*",
+		"FlowDiagram.*",
 	])],
 }

@@ -1,14 +1,19 @@
 import { Query } from "@effect/ui"
 import { Schema } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
-import { Item, SavedView, Value, View, type FieldShortcut, type Property } from "../../../domain/Record.ts"
+import { Item, SavedView, Value, View, type FieldShortcut, type Property, type PropertyOption } from "../../../domain/Record.ts"
 import { ActivityEntry } from "../../../kit/Activity.ts"
 import { Block } from "../../../kit/Blocks.ts"
 import { CommentThread } from "../../../kit/Comments.ts"
+import { cycleName, people, teams, type Workspace } from "./Workspace.ts"
 
-// The issue tracker's nouns. An issue is a Record (`Item`): a title, a prefix such as ENG-42 and its
-// field values. The fields, their choices and the keyboard shortcuts are configuration the app owns;
-// change them here and every view, board column and picker follows.
+// The task manager's unit of work. An issue is a Record (`Item`): a title, its key (WEB-42) as both
+// id and prefix, and its field values. The fields, their choices and the keyboard shortcuts are
+// configuration the app owns; change them here and every view, board column and picker follows.
+//
+// Besides the fields, an issue's values carry what the app reads but nobody edits as a field:
+// `created` and `creator`, `source` (where a triaged request came from), `subscribers`, and the
+// times its status first moved (`startedAt`, `completedAt`) and it joined its cycle (`added`).
 
 export const Issue = Item
 export type Issue = Item
@@ -28,7 +33,7 @@ export type IssueDetail = typeof IssueDetail.Type
 export const NewComment = Schema.Struct({ issue: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String })
 export type NewComment = typeof NewComment.Type
 
-/** What a new issue starts with: a title, its fields, and a description in Markdown. */
+/** What a new issue starts with: a title, its fields (`team` picks its key), and a description in Markdown. */
 export const NewIssue = Schema.Struct({ title: Schema.String, values: Schema.Record(Schema.String, Value), description: Schema.optional(Schema.String) })
 export type NewIssue = typeof NewIssue.Type
 
@@ -39,6 +44,15 @@ export type IssueEdit = typeof IssueEdit.Type
 /** A saved view to store: a new one (id null) or a change to an existing one. */
 export const ViewDraft = Schema.Struct({ id: Schema.NullOr(Schema.String), label: Schema.String, view: View })
 export type ViewDraft = typeof ViewDraft.Type
+
+/** What triage decides about an incoming issue. */
+export const TriageDecision = Schema.Union([
+	Schema.TaggedStruct("Accept", {}),
+	Schema.TaggedStruct("Decline", {}),
+	/** a duplicate: closes it as a duplicate of `into` */
+	Schema.TaggedStruct("Merge", { into: Schema.String }),
+])
+export type TriageDecision = typeof TriageDecision.Type
 
 export class IssueNotFound extends Schema.TaggedError<IssueNotFound>()("IssueNotFound", { id: Schema.String }) {}
 
@@ -52,42 +66,130 @@ export const ViewsTag = Query.Tag("issue-tracker/views")
 
 export { SavedView }
 
-export const people = [
-	{ value: "maya", label: "Maya Chen", glyph: { _tag: "Person", id: "maya", name: "Maya Chen", agent: false } },
-	{ value: "elliot", label: "Elliot James", glyph: { _tag: "Person", id: "elliot", name: "Elliot James", agent: false } },
-	{ value: "noor", label: "Noor Patel", glyph: { _tag: "Person", id: "noor", name: "Noor Patel", agent: false } },
-] as const
+// --- fields ---------------------------------------------------------------------------------------
 
-export const issueFields: ReadonlyArray<Property> = [
-	{ key: "status", label: "Status", kind: "select", options: [
-		{ value: "started", label: "In progress", glyph: { _tag: "Ring", progress: .5, color: "#f59e0b", label: "In progress" } },
-		{ value: "planned", label: "Planned", glyph: { _tag: "Ring", progress: 0, color: "#a1a1aa", label: "Planned" } },
-		{ value: "done", label: "Done", glyph: { _tag: "Ring", progress: 1, color: "#6366f1", mark: "check", label: "Done" } },
-	] },
-	{ key: "priority", label: "Priority", kind: "select", options: [
-		{ value: "high", label: "High", glyph: { _tag: "Bars", level: 3, label: "High" } },
-		{ value: "normal", label: "Normal", glyph: { _tag: "Bars", level: 2, label: "Normal" } },
-		{ value: "low", label: "Low", glyph: { _tag: "Bars", level: 1, label: "Low" } },
-	] },
-	{ key: "label", label: "Label", kind: "select", options: [
-		{ value: "bug", label: "Bug", tone: "red" }, { value: "product", label: "Product", tone: "blue" }, { value: "infra", label: "Infrastructure", tone: "gray" },
-	] },
-	{ key: "assignee", label: "Assignee", kind: "person", empty: "No assignee", options: people },
-	{ key: "estimate", label: "Estimate", kind: "number", empty: "No estimate", emptyAs: "dash" },
-	{ key: "due", label: "Due", kind: "date" },
+const ring = (value: string, label: string, color: string, progress: number, extra: { readonly dashed?: boolean; readonly mark?: "check" | "cross" | "arrow" } = {}): PropertyOption =>
+	({ value, label, glyph: { _tag: "Ring", color, progress, label, ...extra } })
+
+/** The workflow, in order. Triage comes first: new requests wait there until someone accepts them. */
+export const statusOptions: ReadonlyArray<PropertyOption> = [
+	ring("triage", "Triage", "#f97316", 0, { dashed: true, mark: "arrow" }),
+	ring("backlog", "Backlog", "#a1a1aa", 0, { dashed: true }),
+	ring("todo", "Todo", "#a1a1aa", 0),
+	ring("started", "In Progress", "#eab308", 0.5),
+	ring("review", "In Review", "#22c55e", 0.75),
+	ring("done", "Done", "#6366f1", 1, { mark: "check" }),
+	ring("canceled", "Canceled", "#a1a1aa", 1, { mark: "cross" }),
 ]
 
-/** s, p, a and l change a field on the focused issue, or on every selected one. */
+export const priorityOptions: ReadonlyArray<PropertyOption> = [
+	{ value: "urgent", label: "Urgent", glyph: { _tag: "Bars", level: 3, alert: true, label: "Urgent" } },
+	{ value: "high", label: "High", glyph: { _tag: "Bars", level: 3, label: "High" } },
+	{ value: "medium", label: "Medium", glyph: { _tag: "Bars", level: 2, label: "Medium" } },
+	{ value: "low", label: "Low", glyph: { _tag: "Bars", level: 1, label: "Low" } },
+]
+
+export const labelOptions: ReadonlyArray<PropertyOption> = [
+	{ value: "bug", label: "Bug", tone: "red" },
+	{ value: "feature", label: "Feature", tone: "indigo" },
+	{ value: "improvement", label: "Improvement", tone: "blue" },
+	{ value: "design", label: "Design", tone: "purple" },
+	{ value: "performance", label: "Performance", tone: "orange" },
+	{ value: "security", label: "Security", tone: "yellow" },
+	{ value: "customer", label: "Customer", tone: "green" },
+	{ value: "docs", label: "Docs", tone: "gray" },
+]
+
+/** Points, on the usual doubling scale. */
+export const estimateOptions: ReadonlyArray<PropertyOption> = [1, 2, 3, 5, 8].map((n) => ({
+	value: String(n), label: String(n), glyph: { _tag: "Text", text: "◮" },
+}))
+
+export const personOptions: ReadonlyArray<PropertyOption> = people.map((p) => ({
+	value: p.id, label: p.name, glyph: { _tag: "Person", id: p.id, name: p.name, agent: false },
+}))
+
+export const teamOptions: ReadonlyArray<PropertyOption> = teams.map((t) => ({ value: t.id, label: t.name, glyph: { _tag: "Swatch", color: t.color } }))
+
+/** The relation fields: the kit edits them as searchable pickers of other issues. */
+export const relationKeys = ["parent", "blocks", "blockedBy", "duplicateOf", "related"] as const
+export type RelationKey = (typeof relationKeys)[number]
+/** Each relation's other side: blocking WEB-3 means WEB-3 is blocked by this one. */
+export const inverseRelation: Record<RelationKey, RelationKey | null> = {
+	parent: null, blocks: "blockedBy", blockedBy: "blocks", duplicateOf: null, related: "related",
+}
+
+const fieldCache = new WeakMap<Workspace, WeakMap<ReadonlyArray<Item>, ReadonlyArray<Property>>>()
+
+/**
+ * The fields over a workspace's cycles, projects and issues, whose choices are data. The same
+ * inputs give the same array, so the record views keep their cached layout between renders.
+ */
+export const issueFieldsFor = (workspace: Workspace, issues: ReadonlyArray<Item>): ReadonlyArray<Property> => {
+	const byIssues = fieldCache.get(workspace) ?? new WeakMap()
+	fieldCache.set(workspace, byIssues)
+	const cached = byIssues.get(issues)
+	if (cached !== undefined) return cached
+	const fields = buildFields(workspace, issues)
+	byIssues.set(issues, fields)
+	return fields
+}
+
+const buildFields = (workspace: Workspace, issues: ReadonlyArray<Item>): ReadonlyArray<Property> => {
+	const linkable = issues.map((i) => ({ value: i.id, label: `${i.id} ${i.title}` }))
+	const relation = (key: RelationKey, label: string, multiple: boolean): Property => ({
+		key, label, kind: "relation", relation: { target: "Issues", multiple }, options: linkable, empty: "None",
+	})
+	return [
+		{ key: "status", label: "Status", kind: "select", options: statusOptions },
+		{ key: "priority", label: "Priority", kind: "select", options: priorityOptions, empty: "No priority", emptyAs: "dash" },
+		{ key: "assignee", label: "Assignee", kind: "person", empty: "Unassigned", emptyAs: "ring", options: personOptions },
+		{ key: "estimate", label: "Estimate", kind: "select", options: estimateOptions, empty: "No estimate" },
+		{ key: "labels", label: "Labels", kind: "multiSelect", options: labelOptions, empty: "No labels" },
+		{ key: "cycle", label: "Cycle", kind: "select", empty: "No cycle", options: workspace.cycles.map((c) => ({
+			value: c.id, label: cycleName(c), glyph: { _tag: "Ring", color: "#6366f1", progress: 0.5, label: cycleName(c) },
+		})) },
+		{ key: "project", label: "Project", kind: "select", empty: "No project", options: workspace.projects.map((p) => ({
+			value: p.id, label: p.name, glyph: { _tag: "Swatch", color: p.color },
+		})) },
+		{ key: "milestone", label: "Milestone", kind: "select", empty: "No milestone", options: workspace.projects.flatMap((p) => p.milestones.map((m) => ({
+			value: m.id, label: m.name, glyph: { _tag: "Text", text: "◇" },
+		}))) },
+		{ key: "team", label: "Team", kind: "select", options: teamOptions },
+		{ key: "due", label: "Due date", kind: "date" },
+		{ key: "start", label: "Start date", kind: "date" },
+		{ key: "created", label: "Created", kind: "date", readOnly: "Set when the issue is created" },
+		{ key: "creator", label: "Creator", kind: "person", options: personOptions, empty: "Intake", readOnly: "Set when the issue is created" },
+		{ key: "subscribers", label: "Subscribers", kind: "multiSelect", options: personOptions, empty: "Nobody" },
+		relation("parent", "Parent issue", false),
+		relation("blocks", "Blocks", true),
+		relation("blockedBy", "Blocked by", true),
+		relation("duplicateOf", "Duplicate of", false),
+		relation("related", "Related", true),
+	]
+}
+
+/** The fields a list or board shows by default; the rest are a Display toggle away. */
+export const quietFields = ["team", "start", "created", "creator", "subscribers", "milestone", ...relationKeys]
+
+/** s, a, l and p change a field on the focused issue, or on every selected one. */
 export const issueShortcuts: ReadonlyArray<FieldShortcut & { readonly label: string }> = [
 	{ key: "s", field: "status", label: "Status" },
-	{ key: "p", field: "priority", label: "Priority" },
 	{ key: "a", field: "assignee", label: "Assignee" },
-	{ key: "l", field: "label", label: "Label" },
+	{ key: "l", field: "labels", label: "Labels" },
+	{ key: "p", field: "priority", label: "Priority" },
+	{ key: "e", field: "estimate", label: "Estimate" },
 ]
 
 /** The person using the app. With sign-in, this comes from the session. */
-export const me = { id: "maya", name: "Maya Chen", meta: "Engineering" } as const
+export const me = { id: "maya", name: "Maya Chen", meta: "Web team" } as const
 
 /** Everyone who can be assigned or mentioned, as actors. */
-export const members: ReadonlyArray<Actor> = people.map((p) => ({ id: p.value, name: p.label, kind: "person" as const }))
+export const members: ReadonlyArray<Actor> = people.map((p) => ({ id: p.id, name: p.name, kind: "person" as const }))
 export const meActor: Actor = { id: me.id, name: me.name, kind: "person" }
+
+/** An issue key's team: WEB-42 is the Web team's. */
+export const teamOfKey = (id: string) => teams.find((t) => id.toUpperCase().startsWith(`${t.key}-`))
+
+/** A status's ring, for rows outside the record views (sub-issues, triage, inbox). */
+export const statusGlyph = (status: Value | undefined) => statusOptions.find((o) => o.value === status)?.glyph

@@ -73,8 +73,11 @@ export const Glyph = Schema.Union([
 	}),
 	/** a colored dot, as a label's */
 	Schema.TaggedStruct("Swatch", { color: Schema.String }),
-	/** one character, as an icon; `icon: "lock"` draws a padlock instead, as a private channel's */
-	Schema.TaggedStruct("Text", { text: Schema.String, icon: Schema.optional(Schema.Literal("lock")) }),
+	/**
+	 * one character, as an icon; `icon` draws a line icon instead: a padlock (a private channel's), or
+	 * where a message came from (mail, chat, a web form, a phone call)
+	 */
+	Schema.TaggedStruct("Text", { text: Schema.String, icon: Schema.optional(Schema.Literals(["lock", "mail", "chat", "form", "phone"])) }),
 ])
 export type Glyph = typeof Glyph.Type
 
@@ -238,6 +241,14 @@ export const Avatar = <M>(
 		)
 }
 
+const TEXT_ICONS = {
+	lock: "M5 7V5a3 3 0 0 1 6 0v2M4 7h8v6H4z",
+	mail: "M2.5 4h11v8h-11zm0 0L8 8.5 13.5 4",
+	chat: "M3 3.5h10v7H7.5L4.5 13v-2.5H3z",
+	form: "M4 2.5h8v11H4zM6 5.5h4M6 8h4M6 10.5h2",
+	phone: "M4.5 2.5h2l1 3-1.5 1a7 7 0 0 0 3.5 3.5l1-1.5 3 1v2a1.5 1.5 0 0 1-1.5 1.5A10 10 0 0 1 3 4a1.5 1.5 0 0 1 1.5-1.5Z",
+} as const
+
 /** Any glyph. */
 export const GlyphView = <M>(h: Html.H<M>, glyph: Glyph, size = 16) =>
 	glyph._tag === "Ring"
@@ -250,9 +261,9 @@ export const GlyphView = <M>(h: Html.H<M>, glyph: Glyph, size = 16) =>
 					: h.span.attrs(sx(styles.face)).children(Avatar(h, glyph, size), h.span.attrs({ "aria-hidden": "true", ...sx(styles.presence, styles[glyph.presence]) }))
 				: glyph._tag === "Swatch"
 					? h.span.attrs({ class: sx(styles.swatch).class, style: `background:${glyph.color}` })
-					: glyph.icon === "lock"
+					: glyph.icon !== undefined
 						? h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.text) })
-							.children(h.path.attrs({ d: "M5 7V5a3 3 0 0 1 6 0v2M4 7h8v6H4z", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round" }))
+							.children(h.path.attrs({ d: TEXT_ICONS[glyph.icon], stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "stroke-linecap": "round" }))
 						: h.span.attrs(sx(styles.text)).children(glyph.text)
 
 /** An app's mark: one letter on the accent, drawn rather than text, so it never joins a name. */

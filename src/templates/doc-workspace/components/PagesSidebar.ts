@@ -13,7 +13,7 @@ import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { DocWorkspaceRoute } from "../routes.ts"
 import { Docs, DocsLive } from "../services/Docs.ts"
 
-// The sidebar's page tree: favorites, workspace pages and private pages. Every row is a link to its
+// The sidebar's page tree: favorites, the teamspaces (each a top-level page) and private pages. Every row is a link to its
 // page; the tree's own menus create, rename, move, star, duplicate and trash pages through the
 // Commands below. Renames, moves and stars show at once (an optimistic patch of the tree) and
 // settle when the workspace refetches.
@@ -159,7 +159,7 @@ export const PagesSidebarNoDeps = Html.component({
 		onInitial: () => h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading pages", shape: "rows", count: 7 })),
 		onFailure: () => h.p.children("Couldn’t load the pages."),
 		onSuccess: ({ value: { pages, favorites } }) => PageTree(h, {
-			props: { label: "Pages", agentId: "doc-workspace-pages", pages, favorites, current: h.props.current },
+			props: { label: "Pages", agentId: "doc-workspace-pages", pages, favorites, current: h.props.current, sectionLabels: { workspace: "Teamspaces" } },
 			onEmit: {
 				RequestedOpen: ({ page }) => PagesSidebarMessage.RequestedOpenPage({ page }),
 				RequestedCreate: ({ parent, section }) => PagesSidebarMessage.RequestedCreatePage({ parent, section }),

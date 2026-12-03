@@ -216,10 +216,14 @@ export type ListEvents = typeof ListEvents.Type
 const NONE = ":none"
 const DRAG_TYPE = "application/x-list-row"
 
+/** The action a single key runs, if one claims it. */
+const actionFor = (actions: ReadonlyArray<ItemAction> | undefined, key: string) =>
+	key.length === 1 ? actions?.find((a) => a.key !== undefined && a.key.toLowerCase() === key.toLowerCase()) : undefined
+
 // --- layout ----------------------------------------------------------------------------------------
 
 type Entry =
-	| { readonly _tag: "Group"; readonly group: Group; readonly collapsed: boolean }
+	| { readonly _tag: "Group"; readonly group: Group; readonly collapsed: boolean; readonly depth: 1 | 2 }
 	| { readonly _tag: "Row"; readonly item: Item; readonly group: string | null }
 
 interface Layout {
@@ -235,7 +239,12 @@ interface Layout {
 	/** cell keys in the order arrows visit them */
 	readonly cells: ReadonlyArray<string>
 	readonly grouped: Property | undefined
+	/** the view's `subGroupBy` field, grouping rows inside each group */
+	readonly subGrouped: Property | undefined
 }
+
+/** A sub-group's value: its group's and its own, so collapsing one leaves its siblings alone. */
+const SUB = "\u001f"
 
 const rowKey = (id: string) => `r:${id}`
 const groupKey = (value: string) => `g:${value}`
@@ -267,6 +276,9 @@ const layoutOf = (props: ListProps, collapsed: ReadonlyArray<string>): Layout =>
 	const filtered = filterItems(props.records, view.filter, props.fields)
 	const sorted = sortItems(filtered, props.fields, view.sort, props.locale)
 	const grouped = view.groupBy === null ? undefined : props.fields.find((p) => p.key === view.groupBy)
+	const subGrouped = grouped === undefined || view.subGroupBy == null || view.subGroupBy === grouped.key
+		? undefined
+		: props.fields.find((p) => p.key === view.subGroupBy)
 	const entries: Array<Entry> = []
 	const order: Array<Item> = []
 	if (grouped === undefined) {
@@ -277,10 +289,22 @@ const layoutOf = (props: ListProps, collapsed: ReadonlyArray<string>): Layout =>
 	} else {
 		for (const group of groupItems(sorted, grouped, { locale: props.locale })) {
 			const closed = collapsed.includes(group.value)
-			entries.push({ _tag: "Group", group, collapsed: closed })
-			for (const item of group.items) {
-				order.push(item)
-				if (!closed) entries.push({ _tag: "Row", item, group: group.value })
+			entries.push({ _tag: "Group", group, collapsed: closed, depth: 1 })
+			if (subGrouped === undefined) {
+				for (const item of group.items) {
+					order.push(item)
+					if (!closed) entries.push({ _tag: "Row", item, group: group.value })
+				}
+				continue
+			}
+			for (const sub of groupItems(group.items, subGrouped, { locale: props.locale })) {
+				const value = `${group.value}${SUB}${sub.value}`
+				const subClosed = collapsed.includes(value)
+				if (!closed) entries.push({ _tag: "Group", group: { ...sub, value }, collapsed: subClosed, depth: 2 })
+				for (const item of sub.items) {
+					order.push(item)
+					if (!closed && !subClosed) entries.push({ _tag: "Row", item, group: value })
+				}
 			}
 		}
 	}
@@ -294,6 +318,7 @@ const layoutOf = (props: ListProps, collapsed: ReadonlyArray<string>): Layout =>
 		columns,
 		cells,
 		grouped,
+		subGrouped,
 	}
 	layouts.set(props.records, { key: cacheKey, fields: props.fields, layout })
 	return layout
@@ -589,6 +614,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
+	// a sub-group sits inside its group: indented, on the row color, its label quieter
+	subGroup: { paddingInlineStart: { default: `calc(${space.xl} + 20px)`, [NARROW]: `calc(${space.lg} + 16px)` }, backgroundColor: color.app, color: color.muted, height: 34 },
 	groupLabel: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	chevron: {
 		width: 12,
@@ -1112,8 +1139,15 @@ export const List = Html.component({
 		}
 
 		return ListMessage.match(message, {
-			FocusedCell: ({ item, key }) =>
-				model.focus?.item === item && model.focus.key === key ? $.model : $.evolve({ focus: { item, key } }),
+			FocusedCell: ({ item, key }) => {
+				if (model.focus?.item === item && model.focus.key === key) return $.model
+				// the focused row left (an edit moved it out of the view) and focus fell to the next row's
+				// first cell: keep the column it was in, so Enter still opens and the shortcuts still apply
+				const left = model.focus !== null && !layout.at.has(model.focus.item) && model.focus.key !== key && (model.focus.key === TITLE || layout.cells.includes(model.focus.key))
+				return left
+					? $.evolve({ focus: { item, key: model.focus!.key } }).run(focusCell(item, model.focus!.key))
+					: $.evolve({ focus: { item, key } })
+			},
 			ClickedCell: ({ item, key }) => (key === TITLE ? $.evolve({ focus: { item, key } }) : edit(item, key)),
 			PressedKey: ({ key, shift, alt, mod }) => {
 				const focus = effectiveFocus(layout, model.focus)
@@ -1145,6 +1179,10 @@ export const List = Html.component({
 								? $.model
 								: edit(entry.item.id, intent.field, shortcutTargets(entry.item.id, visibleSelection(model, layout)), true)
 					}
+				}
+				const keyed = mod || alt || shift || onGroup ? undefined : actionFor(props.actions, key)
+				if (keyed !== undefined && entry._tag === "Row") {
+					return $.emit(ListEvents.RequestedAction({ action: keyed.id, items: shortcutTargets(entry.item.id, visibleSelection(model, layout)) }))
 				}
 				switch (key) {
 					case "ArrowDown":
@@ -1284,8 +1322,14 @@ export const List = Html.component({
 					dismissed: [...model.dismissed.slice(-49), request],
 					pending: pending.filter((e) => e.request !== request),
 				}),
-			ClickedCreate: ({ group }) =>
-				$.emit(ListEvents.RequestedCreate(group === undefined ? {} : { group })),
+			ClickedCreate: ({ group }) => {
+				if (group === undefined) return $.emit(ListEvents.RequestedCreate({}))
+				// a sub-group's + starts the record in its group and its sub-group
+				const [top = "", sub] = group.split(SUB)
+				return sub === undefined || layout.subGrouped === undefined
+					? $.emit(ListEvents.RequestedCreate({ group }))
+					: $.emit(ListEvents.RequestedCreate({ group: top, values: { [layout.subGrouped.key]: sub === "" ? null : sub } }))
+			},
 			ClickedPeek: ({ item }) => peekAt(item),
 			ClosedPeek: closePeek,
 			SteppedPeek: ({ by }) => {
@@ -1340,7 +1384,11 @@ export const List = Html.component({
 		)
 		const focusItem = effectiveFocus(layout, model.focus)
 		const shortcuts = usableShortcuts(props.shortcuts, props.fields)
-		const handled = new Set([...HANDLED, ...collectionKeys(shortcuts)])
+		const handled = new Set([
+			...HANDLED,
+			...collectionKeys(shortcuts),
+			...(props.actions ?? []).flatMap((a) => (a.key === undefined ? [] : [a.key.toLowerCase(), a.key.toUpperCase()])),
+		])
 		const editingProperty = model.editing === null ? undefined : propertyOf(props, model.editing.key)
 		const editingItem = model.editing === null ? undefined : layout.byId.get(model.editing.item)
 		const menuOpen = editingProperty !== undefined && editingItem !== undefined && editorOf(editingProperty) === "menu"
@@ -1373,6 +1421,8 @@ export const List = Html.component({
 								.key(a.id)
 								.attrs({
 									type: "button",
+									"aria-keyshortcuts": a.key,
+									title: a.key === undefined ? undefined : `${a.label} (${a.key.toUpperCase()})`,
 									...sx(
 										...buttonStyle({
 											size: "sm",
@@ -1636,7 +1686,7 @@ export const List = Html.component({
 							.attrs({
 								role: "row",
 								"aria-selected": selectable ? String(isSelected) : undefined,
-								"aria-level": layout.grouped === undefined ? undefined : String(2 + (item.depth ?? 0)),
+								"aria-level": layout.grouped === undefined ? undefined : String((layout.subGrouped === undefined ? 2 : 3) + (item.depth ?? 0)),
 								"aria-disabled": item.locked === undefined ? undefined : "true",
 								...sx(
 									stylex.defaultMarker(),
@@ -1671,11 +1721,11 @@ export const List = Html.component({
 						const id = groupKey(entry.group.value)
 						const isFocus = focusItem?.item === id
 						return element
-							.attrs({ role: "row", "aria-level": "1", "aria-expanded": String(!entry.collapsed) })
+							.attrs({ role: "row", "aria-level": String(entry.depth), "aria-expanded": String(!entry.collapsed) })
 							.children(
 								h.div
 									.ref(cellRef(id, TITLE))
-									.attrs({ role: "gridcell", tabindex: isFocus ? "0" : "-1", ...sx(stylex.defaultMarker(), styles.group) })
+									.attrs({ role: "gridcell", tabindex: isFocus ? "0" : "-1", ...sx(stylex.defaultMarker(), styles.group, entry.depth === 2 && styles.subGroup) })
 									.on("focusin", ListMessage.FocusedCell({ item: id, key: TITLE }))
 									.on("click", ListMessage.ToggledGroup({ group: entry.group.value }))
 									.children(
