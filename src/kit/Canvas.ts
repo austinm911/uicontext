@@ -949,6 +949,7 @@ export const WorkflowCanvas = Html.component({
 											s.status !== undefined &&
 											s.status !== "ready" &&
 											StatusBadge(h, { tone: statusTone[s.status], label: statusWords[s.status] }),
+										s.disabled !== true && s.statusText !== undefined && " ",
 										s.disabled !== true && s.statusText !== undefined && h.span.attrs(sx(styles.statusText)).children(s.statusText),
 										s.badge !== undefined && StatusBadge(h, s.badge),
 									),
@@ -1028,6 +1029,8 @@ export const WorkflowCanvas = Html.component({
 												.on("click", WorkflowCanvasMessage.ClickedPath({ path: branch.id }))
 												.children(
 													h.span.children(branch.label),
+													// a word break between label and condition; the flex column drops it
+													branch.condition !== undefined && " ",
 													branch.condition !== undefined && h.span.attrs(sx(styles.pathCondition)).children(branch.condition),
 												),
 									branch.steps.length === 0 && h.p.attrs(sx(styles.emptyPath)).children("No steps yet"),
