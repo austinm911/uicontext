@@ -49,7 +49,7 @@ const palette: ReadonlyArray<{ readonly group: string; readonly rows: ReadonlyAr
 	},
 ]
 
-const templates = Object.entries(starters).map(([slug, starter]) => ({ slug, ...starter }))
+const templates = Object.values(starters)
 
 const Tile = <M>(
 	h: Html.H<M>,
