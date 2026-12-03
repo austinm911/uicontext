@@ -1,0 +1,128 @@
+import { Component, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { chart } from "../../../../charts/chart.stylex.ts"
+import { Funnel, funnelRates } from "../../../../charts/Funnel.ts"
+import { DateRange } from "../../../../dates/DateMath.ts"
+import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { sx } from "../../../../Sx.ts"
+import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { frame } from "../../../shared/Frame.ts"
+import { count, day, localDate, number, percent, signedPercent } from "../../components/format.ts"
+import { Segment } from "../../domain/Analytics.ts"
+import { GetFunnels } from "../../queries/GetFunnels.ts"
+import { AnalyticsLive } from "../../services/Analytics.ts"
+
+// `/funnels`: where people drop off between visiting and paying, against the period before, and
+// how many of each week's signups are still around in the weeks after. Pick a step to see its
+// conversion from the one before.
+
+const FunnelsPageMessage = UiSchema.TaggedEnum({ PickedStep: { id: Schema.String } })
+
+const narrow = "@container (max-width: 640px)"
+const styles = stylex.create({
+	body: { display: "grid", gap: space.lg, alignContent: "start", width: "100%", maxWidth: 1180, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
+		paddingInline: { default: space.xl, [narrow]: space.lg } },
+	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: { default: space.xl, [narrow]: space.lg }, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
+		borderRadius: radius.lg, backgroundColor: color.panel },
+	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
+	title: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	sub: { margin: 0, color: color.muted, fontSize: font.sm, maxWidth: "65ch" },
+	figure: { fontVariantNumeric: "tabular-nums", color: color.fg, fontWeight: 600 },
+	up: { color: color.success },
+	down: { color: color.danger },
+	scroll: { overflowX: "auto" },
+	table: { borderCollapse: "separate", borderSpacing: 3, fontSize: font.xs, fontVariantNumeric: "tabular-nums", minWidth: "100%" },
+	th: { fontWeight: 500, color: color.muted, textAlign: "center", paddingBlock: space.xs, paddingInline: space.sm, whiteSpace: "nowrap" },
+	thStart: { textAlign: "start" },
+	week: { textAlign: "start", paddingInline: space.sm, whiteSpace: "nowrap", color: color.fg, fontSize: font.sm },
+	users: { textAlign: "end", paddingInline: space.sm, color: color.muted, whiteSpace: "nowrap" },
+	cell: { minWidth: 52, height: 34, textAlign: "center", borderRadius: radius.sm, color: color.fg, whiteSpace: "nowrap" },
+	empty: { backgroundColor: "transparent", color: color.faint },
+	l0: { backgroundColor: chart.q0 },
+	l1: { backgroundColor: chart.q1 },
+	l2: { backgroundColor: chart.q2 },
+	l3: { backgroundColor: chart.q3, color: "light-dark(white, #0b1220)" },
+	l4: { backgroundColor: chart.q4, color: "light-dark(white, #0b1220)" },
+	l5: { backgroundColor: chart.q5, color: "light-dark(white, #0b1220)" },
+	legend: { display: "flex", alignItems: "center", gap: space.xs, color: color.faint, fontSize: font.xs },
+	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
+	swatch: { width: 14, height: 10, borderRadius: 2 },
+})
+
+const level = (share: number) => (share >= 0.8 ? styles.l5 : share >= 0.45 ? styles.l4 : share >= 0.3 ? styles.l3 : share >= 0.2 ? styles.l2 : share >= 0.1 ? styles.l1 : styles.l0)
+
+export const FunnelsPageNoDeps = Html.component({
+	name: "FunnelsPage",
+	props: Schema.Struct({ range: DateRange, compare: Schema.Boolean, segment: Segment, now: Schema.String }),
+	model: Schema.Struct({ step: Schema.NullOr(Schema.String) }),
+	message: FunnelsPageMessage,
+	queries: { funnels: { query: GetFunnels, args: ({ props }) => ({ range: props.range, segment: props.segment }) } },
+}).make({
+	init: () => ({ step: null }),
+	update: { PickedStep: ($, { id }) => $.evolve({ step: $.model.step === id ? null : id }) },
+	view: (h, model) => {
+		const today = localDate(h.props.now)
+		const result = h.queries.funnels
+		if (!AsyncResult.isSuccess(result)) return h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
+			h.div.attrs(sx(styles.card)).children(Skeleton(h, { label: "Loading the funnel", shape: "block" })),
+			h.div.attrs(sx(styles.card)).children(Skeleton(h, { label: "Loading retention", shape: "rows", count: 8 })),
+		))
+		const { steps, previous, cohorts } = result.value
+		if (steps[0]?.users === 0) return h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
+			Empty(h, { heading: "h2", title: "No visits in this period", hint: "Pick a longer period, or clear the segment." })))
+		const overall = (list: typeof steps) => (list[0]!.users === 0 ? 0 : list.at(-1)!.users / list[0]!.users)
+		const now = overall(steps)
+		const before = previous[0]?.users === 0 ? null : overall(previous)
+		const rates = funnelRates(steps.map((s) => ({ id: s.id, label: s.label, value: s.users })))
+		const picked = model.step === null ? undefined : rates.find((r) => r.id === model.step)
+		return h.div.attrs({ "aria-busy": result.waiting ? "true" : undefined, ...sx(frame.scroll) }).children(h.div.attrs(sx(styles.body)).children(
+			h.section.attrs({ "aria-labelledby": "funnel", ...sx(styles.card) }).children(
+				h.div.attrs(sx(styles.head)).children(
+					h.h2.attrs({ id: "funnel", ...sx(styles.title) }).children("Signup to paid"),
+					h.p.attrs(sx(styles.sub)).children(
+						h.span.attrs(sx(styles.figure)).children(percent(now, 2)), " of visitors upgrade",
+						h.props.compare && before !== null && h.span.attrs(sx(now >= before ? styles.up : styles.down)).children(` (${signedPercent(before === 0 ? 0 : (now - before) / before)} vs the period before)`),
+					),
+				),
+				Funnel(h, {
+					label: "Signup to paid funnel",
+					steps: steps.map((s) => ({ id: s.id, label: s.label, value: s.users })),
+					...(model.step === null ? {} : { selected: model.step }),
+					select: (id) => FunnelsPageMessage.PickedStep({ id }),
+					locale: "en-US",
+				}),
+				h.p.attrs({ "aria-live": "polite", ...sx(styles.sub) }).children(picked === undefined
+					? "Pick a step to see how many made it from the one before."
+					: `${count(steps.find((s) => s.id === picked.id)?.users ?? 0, "person", "people")} reached “${picked.label}”.`),
+			),
+			h.section.attrs({ "aria-labelledby": "retention", ...sx(styles.card) }).children(
+				h.div.attrs(sx(styles.head)).children(
+					h.h2.attrs({ id: "retention", ...sx(styles.title) }).children("Weekly retention"),
+					h.div.attrs({ "aria-hidden": "true", ...sx(styles.legend) }).children("Fewer", [styles.l0, styles.l1, styles.l2, styles.l3, styles.l4, styles.l5].map((l, i) => h.span.key(String(i)).attrs(sx(styles.swatch, l))), "More"),
+				),
+				h.p.attrs(sx(styles.sub)).children("Each row is a week’s signups; each cell, the share of them active that many weeks later."),
+				h.div.attrs(sx(styles.scroll)).children(h.table.attrs(sx(styles.table)).children(
+					h.caption.attrs(sx(styles.srOnly)).children("Weekly retention by signup week"),
+					h.thead.children(h.tr.children(
+						h.th.attrs({ scope: "col", ...sx(styles.th, styles.thStart) }).children("Signed up"),
+						h.th.attrs({ scope: "col", ...sx(styles.th) }).children("People"),
+						Array.from({ length: 8 }, (_, w) => h.th.key(String(w)).attrs({ scope: "col", ...sx(styles.th) }).children(w === 0 ? "Week 0" : `${w}`)),
+					)),
+					h.tbody.children(cohorts.map((c) => h.tr.key(c.week).children(
+						h.th.attrs({ scope: "row", ...sx(styles.week) }).children(`Week of ${day(c.week, today)}`),
+						h.td.attrs(sx(styles.users)).children(number(c.users)),
+						c.retained.map((share, w) => h.td.key(String(w)).attrs({
+							title: share === null ? "Not yet" : `${percent(share, 1)} active in week ${w}`,
+							...sx(styles.cell, share === null ? styles.empty : level(share)),
+						}).children(share === null ? "" : percent(share, 0))),
+					))),
+				)),
+			),
+		))
+	},
+})
+
+export const FunnelsPage = FunnelsPageNoDeps.pipe(Component.provide(GetFunnels.layer.pipe(Layer.provide(AnalyticsLive))))

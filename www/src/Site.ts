@@ -6,7 +6,7 @@ import { type CommandItem, CommandMenu } from "../../src/kit/CommandMenu.ts"
 import { blocks } from "../../scripts/blocks.ts"
 import { starters } from "../../scripts/starters.ts"
 import { AiInterfaces, aiInterfaceLinks } from "./AiInterfaces.ts"
-import { BlocksCatalog, blockHref, blockOf, blocksHref, starterOf } from "./BlockCatalog.ts"
+import { BlocksCatalog, blockHref, blockOf, blocksHref, Fixture, starterOf } from "./BlockCatalog.ts"
 import { Catalog } from "./Catalog.ts"
 import { categories, componentHref, componentIndex, componentOf } from "./components.ts"
 import {
@@ -22,6 +22,7 @@ const StarterDetail = Component.lazy("StarterDetail", () => import("./Starters.t
 const StandaloneBlock = Component.lazy("StandaloneBlock", () => import("./Blocks.ts").then((module) => module.StandaloneBlock))
 const StandaloneStarter = Component.lazy("StandaloneStarter", () => import("./Starters.ts").then((module) => module.StandaloneStarter))
 const Landing = Component.lazy("Landing", () => import("./Landing.ts").then((module) => module.Landing))
+const ThemeEditor = Component.lazy("ThemeEditor", () => import("./theme-editor/ThemeEditor.ts").then((module) => module.ThemeEditor))
 
 export const SiteRoute = Route.union({
 	Home: Route.make("/"),
@@ -33,7 +34,9 @@ export const SiteRoute = Route.union({
 	Component: Route.make("/docs/components/:slug", { params: { slug: Schema.String } }),
 	Blocks: Route.make("/blocks"),
 	Block: Route.make("/blocks/:slug", { params: { slug: Schema.String } }),
-	BlockPreview: Route.make("/blocks/:slug/preview", { params: { slug: Schema.String } }),
+	/** `?fixture=worst` or `?fixture=empty` starts a template from its stress case or an empty workspace, in development */
+	BlockPreview: Route.make("/blocks/:slug/preview", { params: { slug: Schema.String }, search: { fixture: Schema.optional(Fixture) } }),
+	Themes: Route.make("/themes"),
 	NotFound: Route.make("/*"),
 })
 
@@ -44,6 +47,7 @@ export const SiteRoute = Route.union({
  */
 export const preloadRoute = async (route: typeof SiteRoute.Type): Promise<void> => {
 	if (route._tag === "Home") return Landing.preload()
+	if (route._tag === "Themes") return ThemeEditor.preload()
 	if (route._tag === "Component") {
 		const item = componentOf(route.params.slug)
 		if (item !== undefined) await preloadComponentDocument(item.slug)
@@ -115,6 +119,7 @@ const searchCommands: ReadonlyArray<CommandItem> = [
 		keywords: [slug, ...words(description)],
 	}))),
 	{ id: blocksHref, label: "All blocks and templates", group: "Blocks" },
+	{ id: "/themes", label: "Theme editor", group: "Docs", keywords: ["theme", "brand", "colors", "tokens", "dark"] },
 	...Object.entries({ ...starters, ...blocks }).map(([slug, { title, description }]) => ({
 		id: blockHref(slug),
 		label: title,
@@ -232,12 +237,16 @@ export const Site = Html.component({
 				case "Component": if (item !== undefined) return DocsLayout(h, current, [ComponentDocument(h, item)], componentLinks(item.slug))
 					break
 				case "Blocks": return BlocksCatalog(h)
+				case "Themes": return ThemeEditor(h, { fallback })
 				case "Block":
 					if (starter !== undefined) return StarterDetail(h, { key: starter.slug, props: { slug: starter.slug }, fallback })
 					if (block !== undefined) return Blocks(h, { key: block.slug, props: { slug: block.slug }, fallback })
 					break
 				case "BlockPreview":
-					if (starter !== undefined) return StandaloneStarter(h, { key: starter.slug, props: { slug: starter.slug }, fallback })
+					if (starter !== undefined) {
+						const fixture = import.meta.env.DEV ? route.search.fixture : undefined
+						return StandaloneStarter(h, { key: starter.slug, props: fixture === undefined ? { slug: starter.slug } : { slug: starter.slug, fixture }, fallback })
+					}
 					if (block !== undefined) return StandaloneBlock(h, { key: block.slug, props: { slug: block.slug }, fallback })
 					break
 			}
@@ -254,10 +263,12 @@ export const Site = Html.component({
 		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "Updating" || route._tag === "AiInterfaces"
 		const componentsActive = route._tag === "Components" || route._tag === "Component"
 		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview"
+		const themesActive = route._tag === "Themes"
 		const mainLinks = () => [
 			h.a.key("docs").attrs({ href: "/docs", "aria-current": docsActive ? "page" : undefined }).children("Docs"),
 			h.a.key("components").attrs({ href: componentIndex, "aria-current": componentsActive ? "page" : undefined }).children("Components"),
 			h.a.key("blocks").attrs({ href: blocksHref, "aria-current": blocksActive ? "page" : undefined }).children("Blocks"),
+			h.a.key("themes").attrs({ href: "/themes", "aria-current": themesActive ? "page" : undefined }).children("Themes"),
 		]
 		return h.div.attr("class", route._tag === "Home" ? "site site--home" : "site").children(
 			h.a.attrs({ href: "#main", class: "skip-link" }).children("Skip to content"),

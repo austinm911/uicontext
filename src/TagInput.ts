@@ -217,17 +217,25 @@ const admit = (props: TagInputProps, tags: ReadonlyArray<string>, candidates: Re
 export const TagInput = Html.component({
 	name: "TagInput",
 	props: TagInputProps,
-	model: Schema.Struct({ open: Schema.Boolean, text: Schema.String, highlighted: Schema.NullOr(Schema.String), error: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({ open: Schema.Boolean, text: Schema.String, highlighted: Schema.NullOr(Schema.String), error: Schema.NullOr(Schema.String), added: Schema.NullOr(Schema.String) }),
 	message: TagInputMessage,
 	events: TagInputEvents,
 }).make({
-	init: () => ({ open: false, text: "", highlighted: null, error: null }),
+	init: () => ({ open: false, text: "", highlighted: null, error: null, added: null }),
 	update: {
 		RequestedOpenList: ($) => ($.props.disabled === true ? $.model : $.evolve({ open: true })),
 		RequestedCloseList: ($) => $.evolve({ open: false }),
 		// typing clears the last refusal; a comma typed or pasted mid-text adds what came before it
 		// the kit also asks for empty text after each pick, which mustn't wipe the reason a tag was refused
-		RequestedText: ($, { text }) => (text === $.model.text ? $.model : $.evolve({ text, error: text === "" ? $.model.error : null })),
+		// Keys typed right after a tag was added can reach here before the field has been cleared on
+		// screen, as "docsB" then "docsBU" after "docs,": drop the text that was just added until the
+		// field shows the cleared text, and keep what came after it
+		RequestedText: ($, { text: raw }) => {
+			const added = $.model.added !== null && $.model.added !== "" && raw.startsWith($.model.added) ? $.model.added : null
+			const text = added === null ? raw : raw.slice(added.length)
+			if (text === $.model.text && added === $.model.added) return $.model
+			return $.evolve({ text, added, error: text === "" ? $.model.error : null })
+		},
 		HighlightedSuggestion: ($, { value }) => $.evolve({ highlighted: value }),
 		PickedTags: ($, { tags }) => {
 			const created = tags.filter((t) => t.startsWith(CREATE)).map((t) => t.slice(CREATE.length))
@@ -239,31 +247,31 @@ export const TagInput = Html.component({
 			if (added.some((t) => !rows.includes(t))) {
 				if ($.model.text.trim() === "") return $.model
 				const { tags: next, error } = admit($.props, $.props.tags, [$.model.text])
-				return next.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", error }).emit(TagInputEvents.RequestedTags({ tags: next }))
+				return next.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedTags({ tags: next }))
 			}
 			// the kit removed a chip, or added a suggestion; a "create" row adds the typed text
 			if (created.length === 0) {
 				const { tags: next, error } = kept.length > $.props.tags.length ? admit($.props, $.props.tags, kept.slice($.props.tags.length)) : { tags: kept, error: null }
-				return $.evolve({ text: "", error }).emit(TagInputEvents.RequestedTags({ tags: next }))
+				return $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedTags({ tags: next }))
 			}
 			const { tags: next, error } = admit($.props, kept, created)
-			return error === null ? $.evolve({ text: "", error: null }).emit(TagInputEvents.RequestedTags({ tags: next })) : $.evolve({ error })
+			return error === null ? $.evolve({ text: "", added: $.model.text, error: null }).emit(TagInputEvents.RequestedTags({ tags: next })) : $.evolve({ error })
 		},
 		// Enter with no row highlighted: add the typed text, or say why it can't be
 		PressedEnter: ($) => {
 			// decided here, on the text as it is now: the view that heard the key can lag fast typing
 			if ($.model.text.trim() === "" || ($.model.open && shownOf($.props, $.model.text).length > 0 && $.model.highlighted !== null)) return $.model
 			const { tags, error } = admit($.props, $.props.tags, [$.model.text])
-			return tags.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", error }).emit(TagInputEvents.RequestedTags({ tags }))
+			return tags.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedTags({ tags }))
 		},
 		PressedComma: ($) => {
 			if ($.model.text.trim() === "") return $.model
 			const { tags, error } = admit($.props, $.props.tags, [$.model.text])
-			return tags.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", error }).emit(TagInputEvents.RequestedTags({ tags }))
+			return tags.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedTags({ tags }))
 		},
 		PastedText: ($, { text }) => {
 			const { tags, error } = admit($.props, $.props.tags, splitTags($.model.text + text))
-			return $.evolve({ text: "", error }).emit(TagInputEvents.RequestedTags({ tags }))
+			return $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedTags({ tags }))
 		},
 	},
 	view: (h, model) => {

@@ -14,7 +14,8 @@ import { CellMarks, isEmpty, readValue, ValueView } from "./Property.ts"
 // focus goes back to the row. It's a Sheet on the right (a bottom sheet on a phone is the Sheet's
 // own swipe), so it is modal and announced as a dialog named by the record.
 //
-// List, Board and Data Grid own whether it's open and which record it shows; they draw it with:
+// List, Board and Data Grid own whether it's open and which record it shows, and on close put focus on
+// the row of the record last shown. Used on its own, the app does that in its `onClose`. They draw it with:
 //
 //   Peek(h, { record, fields, position: { index: 3, count: 40 }, locale,
 //     onClose: Msg.ClosedPeek(), onOpen: Msg.OpenedPeekRecord(), onStep: (by) => Msg.SteppedPeek({ by }) })

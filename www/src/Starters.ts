@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { starters, templateSource } from "../../scripts/starters.ts"
 import { BlockSource, templateFiles } from "./BlockSource.ts"
-import { StarterSlug, blockHref, blocksHref } from "./BlockCatalog.ts"
+import { Fixture, StarterSlug, blockHref, blocksHref } from "./BlockCatalog.ts"
 import { BlockBack, BlockMode, BlockTabs, FullBlockPreview } from "./BlockTabs.ts"
 import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
@@ -19,6 +19,8 @@ const templates = {
 	"doc-workspace": Component.lazy("DocWorkspace", () => import("../../src/templates/doc-workspace/App.ts").then((m) => m.DocWorkspace)),
 	"automation-builder": Component.lazy("AutomationBuilder", () => import("../../src/templates/automation-builder/App.ts").then((m) => m.AutomationBuilder)),
 	"tables": Component.lazy("Tables", () => import("../../src/templates/tables/App.ts").then((m) => m.Tables)),
+	crm: Component.lazy("CrmTemplate", () => import("../../src/templates/crm/App.ts").then((m) => m.CrmTemplate)),
+	analytics: Component.lazy("AnalyticsTemplate", () => import("../../src/templates/analytics/App.ts").then((m) => m.AnalyticsTemplate)),
 	"coding-agent-workspace": Component.lazy("CodingAgent", () => import("../../src/templates/coding-agent/App.ts").then((m) => m.CodingAgent)),
 	"personal-assistant": Component.lazy("PersonalAssistant", () => import("../../src/templates/personal-assistant/App.ts").then((m) => m.PersonalAssistant)),
 	"team-assistant": Component.lazy("TeamAssistant", () => import("../../src/templates/team-assistant/App.ts").then((m) => m.TeamAssistant)),
@@ -33,13 +35,15 @@ export const preloadDemo = (slug: StarterSlug): Promise<void> => templates[slug]
 /** Where a preview starts, when not on the template's first screen: the workflow builder opens a workflow. */
 const leadIntake: WorkflowRoute = { _tag: "Workflow", params: { id: "lead-intake" }, search: {} }
 
-const Demo = <M>(h: Html.H<M>, slug: StarterSlug, key: string): View.Content<M> => {
+const Demo = <M>(h: Html.H<M>, slug: StarterSlug, key: string, fixture?: Fixture): View.Content<M> => {
 	const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
 		result._tag === "Failure" ? "Couldn’t load this preview. Reload to retry." : "Loading preview…",
 	)
-	return slug === "automation-builder"
-		? templates[slug](h, { key, props: { route: leadIntake }, fallback })
-		: templates[slug](h, { key, props: {}, fallback })
+	if (slug === "automation-builder") return templates[slug](h, { key, props: { route: leadIntake }, fallback })
+	// the templates with a stress case and an empty workspace start from the one asked for
+	if (fixture !== undefined && slug === "crm") return templates[slug](h, { key, props: { fixture }, fallback })
+	if (fixture !== undefined && slug === "analytics") return templates[slug](h, { key, props: { fixture }, fallback })
+	return templates[slug](h, { key, props: {}, fallback })
 }
 
 const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, SelectedFile: { file: Schema.String },
@@ -184,19 +188,22 @@ export const StarterDetail = Html.component({
 	},
 })
 
+// A full preview can start a template from its stress case or an empty workspace, in development:
+// `/blocks/crm/preview?fixture=worst`. The server renders it too, so hydration keeps it.
+
 export const StandaloneStarter = Html.component({
 	name: "StandaloneStarter",
-	props: Schema.Struct({ slug: StarterSlug }),
+	props: Schema.Struct({ slug: StarterSlug, fixture: Schema.optional(Fixture) }),
 	model: Schema.Struct({}),
 	message: Schema.Never,
 }).make({
 	init: () => ({}),
 	update: ({ model }) => model,
 	view: (h) => {
-		const { slug } = h.props
+		const { slug, fixture } = h.props
 		return h.div.attr("class", "blocks-shell block-standalone").children(
 			BlockBack(h, blockHref(slug), `Back to ${starters[slug].title}`),
-			h.div.attrs({ class: "starter-viewport", ...prerenderedPreviewAttrs }).children(Demo(h, slug, slug)),
+			h.div.attrs({ class: "starter-viewport", ...prerenderedPreviewAttrs }).children(Demo(h, slug, fixture === undefined ? slug : `${slug}:${fixture}`, fixture)),
 		)
 	},
 })

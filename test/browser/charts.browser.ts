@@ -243,3 +243,42 @@ it("holds up with the worst data at 320px, in light and dark", async () => {
 		mounted.pop()
 	}
 })
+
+const StatCards = Html.component({ name: "StatCards", model: Schema.Null, message: Schema.Never }).make({
+	init: () => null,
+	update: {},
+	view: (h) =>
+		h.div.attrs({ style: "display:grid;grid-template-columns:200px 200px 420px;gap:12px" }).children(
+			Stat(h, { label: "Visitors", value: 140_600, change: { value: -0.006, period: "vs previous period" }, trend: [3, 5, 4, 6, 5, 7] }),
+			Stat(h, { label: "Conversion", value: 0.0299, format: { style: "percent", digits: 2 }, change: { value: -0.0007, period: "vs previous period", as: "absolute" }, trend: [0.03, 0.028, 0.031] }),
+			Stat(h, { label: "Revenue", value: 87_000, format: { style: "currency", currency: "USD" }, change: { value: 0.08, period: "vs previous period" }, trend: [1, 2, 3, 2, 4] }),
+		),
+})
+
+it("keeps a narrow card's trend under its value, and its change on lines like its neighbours'", async () => {
+	const m = mount(StatCards, {}, { width: 860, height: 300 })
+	mounted.push(m)
+	await find(m.root, "svg path")
+	const cards = [...m.root.firstElementChild!.children] as Array<HTMLElement>
+	const parts = (card: HTMLElement) => {
+		const lines = card.querySelectorAll(":scope > p, :scope > div > p")
+		const foot = card.querySelector(":scope > p:last-of-type")!.children
+		return {
+			value: lines[1]!.getBoundingClientRect(),
+			spark: card.querySelector("svg")!.getBoundingClientRect(),
+			change: (foot[0] as HTMLElement).getBoundingClientRect(),
+			period: (foot[1] as HTMLElement).getBoundingClientRect(),
+		}
+	}
+	const [narrow, conversion, wide] = cards.map(parts) as [ReturnType<typeof parts>, ReturnType<typeof parts>, ReturnType<typeof parts>]
+	// narrow: the trend shows, below the value, and the change sits over its period, as in every narrow card
+	expect(narrow.spark.width).toBeGreaterThan(80)
+	expect(narrow.spark.top).toBeGreaterThanOrEqual(narrow.value.bottom - 1)
+	expect(narrow.period.top).toBeGreaterThan(narrow.change.top)
+	expect(Math.abs((conversion.period.top - conversion.change.top) - (narrow.period.top - narrow.change.top))).toBeLessThan(2)
+	// wide: the trend beside the value, the change and its period on one line
+	expect(wide.spark.left).toBeGreaterThan(wide.value.right - 1)
+	expect(Math.abs(wide.period.top - wide.change.top)).toBeLessThan(4)
+	await m.dispose()
+	mounted.pop()
+})

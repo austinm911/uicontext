@@ -114,10 +114,19 @@ ${pairsOf(semantic.color)}
 
 // ---- StyleX: themes ---------------------------------------------------------------------------------
 
+// the token groups any theme sets, for the themes file's import
+const themedGroups = [
+	...new Set(
+		Object.values(themes).flatMap((theme) =>
+			Object.entries(theme).filter(([group, values]) => group !== "scheme" && Object.keys(values as object).length > 0).map(([group]) => group),
+		),
+	),
+]
+
 const themeFile =
 	header +
 	`import * as stylex from "@stylexjs/stylex"
-import { color, font } from "./tokens.stylex.ts"
+import { ${themedGroups.join(", ")} } from "./tokens.stylex.ts"
 
 // Themes: put a theme and a scheme on any element, and everything inside follows. Themes nest
 // (a dark sidebar in a light app): the nearest one wins.
@@ -142,7 +151,7 @@ export const scheme = stylex.create({
 					...(values as Record<string, string | Pair>),
 				})
 				parts.push(
-					`export const ${name}${group[0]!.toUpperCase()}${group.slice(1)} = stylex.createTheme(${group}, {\n${entries.map(([k, v]) => `\t${k}: ${lit(css(v))},`).join("\n")}\n})`,
+					`export const ${name}${group[0]!.toUpperCase()}${group.slice(1)} = stylex.createTheme(${group}, {\n${entries.map(([k, v]) => `\t${k}: ${lit(group === "shadow" && isPair(v) ? shadowCss(v) : css(v))},`).join("\n")}\n})`,
 				)
 			}
 			return `// ${name}: starts ${theme.scheme === "system" ? "in the system scheme" : theme.scheme}\n${parts.join("\n")}\nexport const ${name}Scheme = scheme.${theme.scheme}\n`

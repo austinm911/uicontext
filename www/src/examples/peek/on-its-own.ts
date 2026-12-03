@@ -1,5 +1,5 @@
 import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
@@ -35,7 +35,11 @@ const Message = UiSchema.TaggedEnum({
 	ClickedPeek: { index: Schema.Number },
 	ClosedPeek: {},
 	SteppedPeek: { by: Schema.Literals([1, -1]) },
+	Focused: {},
 })
+
+// closing hands focus to the row of the record last shown, which j and k may have moved past the one opened
+const PeekButton = Html.ref("DueThisWeek.peek", "button")
 
 export const DueThisWeek = Html.component({
 	name: "DueThisWeek",
@@ -45,7 +49,12 @@ export const DueThisWeek = Html.component({
 	init: () => ({ peeking: null }),
 	update: {
 		ClickedPeek: ($, { index }) => $.evolve({ peeking: index }),
-		ClosedPeek: ($) => $.evolve({ peeking: null }),
+		ClosedPeek: ($) => {
+			const shown = $.model.peeking === null ? undefined : due[$.model.peeking]
+			const closed = $.evolve({ peeking: null })
+			return shown === undefined ? closed : closed.run(HtmlCommand.focus(PeekButton.at(shown.id), () => Message.Focused()))
+		},
+		Focused: ($) => $.model,
 		SteppedPeek: ($, { by }) =>
 			$.evolve({ peeking: (at) => (at === null ? null : Math.min(due.length - 1, Math.max(0, at + by))) }),
 	},
@@ -56,6 +65,7 @@ export const DueThisWeek = Html.component({
 					h.li.key(issue.id).attrs(sx(styles.item)).children(
 						h.span.attrs(sx(styles.title)).children(issue.title),
 						Button(h, { size: "sm", emphasis: "ghost" })
+							.ref(PeekButton.at(issue.id))
 							.attrs({ "aria-label": `Peek at ${issue.prefix ?? issue.title}` })
 							.on("click", Message.ClickedPeek({ index }))
 							.children("Peek"),
