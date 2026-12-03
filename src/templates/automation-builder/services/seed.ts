@@ -1,5 +1,5 @@
 import type { ProposedChange } from "../../../blocks/AssistantPanel.ts"
-import type { ThreadMessage } from "../../../kit/Thread.ts"
+import type { ConversationMessage } from "../../../kit/Conversation.ts"
 import { fresh } from "../../shared/clock.ts"
 import type { Connection } from "../domain/Apps.ts"
 import { assistant, builder, type Folder, type RunSettings, type Step, type Version, type Workflow, type WorkflowTemplate } from "../domain/Workflow.ts"
@@ -279,7 +279,7 @@ export const seedTemplates: ReadonlyArray<{ readonly template: WorkflowTemplate;
 	{ template: { id: "digest", title: "Weekly pipeline digest", description: "Every Monday, post who added the most contacts last week.", category: "Sales", apps: ["Pipeline CRM", "Team Chat"], steps: 4, uses: 4_410 }, steps: digest },
 ]
 
-export const seedConversations: Readonly<Record<string, ReadonlyArray<ThreadMessage>>> = {
+export const seedConversations: Readonly<Record<string, ReadonlyArray<ConversationMessage>>> = {
 	"lead-intake": [
 		{ id: "ask-0", actor: builder, at: fresh("2026-11-30T13:40:00Z"), body: "Make sure sales hears about every big lead, and stop the reply failing." },
 		{ id: "answer-0", actor: assistant, at: fresh("2026-11-30T13:40:00Z"), reasoning: { seconds: 5 },

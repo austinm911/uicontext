@@ -5,7 +5,6 @@ import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Actor } from "../domain/Actor.ts"
 import { feedbackReasons, Rating } from "../domain/Chat.ts"
-import { RunStatus } from "../domain/Run.ts"
 import { middleTruncate } from "../domain/Format.ts"
 import { Message } from "../domain/Message.ts"
 import { formatTime, type TimeFormat } from "../domain/Time.ts"
@@ -16,10 +15,12 @@ import { motionStyles } from "../Motion.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
-import { type Step, Steps } from "./Steps.ts"
+import { ArtifactLink } from "./Artifact.ts"
+import { Citation, splitCitations, CiteChip } from "./Cite.ts"
+import { ToolCall, ToolCalls } from "./ToolCall.ts"
 import { Reasoning, replyViews, settleStreaming, Thinking } from "./Stream.ts"
 
-// K-THREAD: messages from people and agents, in order, with who wrote each, edits, and attribution
+// K-CONVERSATION: messages from people and agents, in order, with who wrote each, edits, and attribution
 // ("on behalf of Ada"). Messages are the domain's Message: an `actor`, a Markdown `body` and an ISO
 // `at`, formatted here with `locale` and `timeZone`. The app passes the messages as data; a message still being written can be a
 // Stream placed as the last item with `pending`.
@@ -29,8 +30,9 @@ import { Reasoning, replyViews, settleStreaming, Thinking } from "./Stream.ts"
 // messages from one actor within five minutes form a group and share that line. An agent message
 // with no body yet shows a shimmering "Thinking…", and its reasoning folds into "Thought for 12s".
 //
-// Two forms. `Thread` is a view function for a read-only thread. `ThreadView` is a component for a
-// thread whose messages have actions (Copy, Retry, Edit, React, Delete): each message lists its own
+// A conversation is what an assistant and a person say to each other; a reply thread under a team
+// message is K-THREAD-PANE. Two forms. `Conversation` is a view function for a read-only
+// conversation. `ConversationView` is a component for one whose messages have actions (Copy, Retry, Edit, React, Delete): each message lists its own
 // `actions`, shown as an icon bar that fades in on hover and on keyboard focus (always on touch
 // screens), and a click reports `RequestedAction { message, action }`; the app decides. Agents see
 // the latest messages and take an action through `ClickedMessageAction`, consequential by default,
@@ -51,7 +53,7 @@ export const MessageAction = Schema.Struct({
 	/** a toggle that's on: a thumbs-up already given, reading aloud now */
 	pressed: Schema.optional(Schema.Boolean),
 	/**
-	 * Variants to pick from a menu beside the action (ThreadView only): Retry with another model.
+	 * Variants to pick from a menu beside the action (ConversationView only): Retry with another model.
 	 * The pick arrives as `RequestedAction { action, choice }`.
 	 */
 	choices: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String }))),
@@ -72,12 +74,27 @@ export const MessageAttachment = Schema.Struct({
 })
 export type MessageAttachment = typeof MessageAttachment.Type
 
+/** Something a reply made, as its card shows it. */
+export const MessageArtifact = Schema.Struct({
+	id: Schema.String,
+	/** document, page, code, chart, or the app's word: picks the card's mark */
+	kind: Schema.String,
+	title: Schema.String,
+	/** the card's second line: "Document · Version 2" */
+	detail: Schema.optional(Schema.String),
+	/** still being written */
+	writing: Schema.optional(Schema.Boolean),
+	/** it's the one open beside the conversation */
+	open: Schema.optional(Schema.Boolean),
+})
+export type MessageArtifact = typeof MessageArtifact.Type
+
 /** A thread message: the domain's Message (actor, body, ISO `at`), plus what the viewer may do to it. */
-export const ThreadMessage = Schema.Struct({
+export const ConversationMessage = Schema.Struct({
 	...Message.fields,
 	/** files sent with it, shown under its text */
 	attachments: Schema.optional(Schema.Array(MessageAttachment)),
-	/** what the viewer may do to this message (ThreadView only) */
+	/** what the viewer may do to this message (ConversationView only) */
 	actions: Schema.optional(Schema.Array(MessageAction)),
 	/** an agent's reasoning: "Thought for 12s", collapsed, above the reply; `thinking` while it still thinks */
 	reasoning: Schema.optional(Schema.Struct({
@@ -87,29 +104,31 @@ export const ThreadMessage = Schema.Struct({
 	})),
 	/**
 	 * Which version of this message shows, after edits or regenerations: `{ index: 2, count: 3 }`
-	 * reads "2 / 3" with previous and next (ThreadView only). The app keeps the versions.
+	 * reads "2 / 3" with previous and next (ConversationView only). The app keeps the versions.
 	 */
 	branch: Schema.optional(Schema.Struct({ index: Schema.Number, count: Schema.Number })),
 	/** the body is still arriving: an open code fence shows as code at once */
 	streaming: Schema.optional(Schema.Boolean),
 	/** a reply that ended early: stopped (by whom, in `reason`) or failed (why) */
 	end: Schema.optional(Schema.Struct({ status: Schema.Literals(["stopped", "failed"]), reason: Schema.optional(Schema.String) })),
-	/** the tools an agent called on the way, as Steps above its reply */
-	steps: Schema.optional(Schema.Array(Schema.Struct({
-		id: Schema.String,
-		title: Schema.String,
-		status: RunStatus,
-		input: Schema.optional(Schema.String),
-		result: Schema.optional(Schema.String),
-		duration: Schema.optional(Schema.String),
-		error: Schema.optional(Schema.String),
-	}))),
+	/** the tools an agent called on the way: one past-tense row each, above its reply */
+	steps: Schema.optional(Schema.Array(ToolCall)),
+	/**
+	 * What the reply drew on. Each `[n]` in the body whose n is a citation's label becomes its chip,
+	 * and "8 sources" under the reply asks the app to show them all (action "sources").
+	 */
+	citations: Schema.optional(Schema.Array(Citation)),
+	/**
+	 * What the reply made: a document, a page, code, a chart. Each shows as a card that asks the app
+	 * to open it (action "open-artifact", with the artifact's id as `choice`).
+	 */
+	artifacts: Schema.optional(Schema.Array(MessageArtifact)),
 	/** how the reader rated this reply; the good and bad actions show it pressed */
 	feedback: Schema.optional(Rating),
 	/** a short note after the time: the model that wrote it */
 	meta: Schema.optional(Schema.String),
 })
-export type ThreadMessage = typeof ThreadMessage.Type
+export type ConversationMessage = typeof ConversationMessage.Type
 
 // --- grouping --------------------------------------------------------------------------------------
 
@@ -132,8 +151,8 @@ const sameDay = (a: Date, b: Date) =>
  * groups.
  */
 export const continuesGroup = (
-	previous: Pick<ThreadMessage, "actor" | "at" | "onBehalfOf">,
-	next: Pick<ThreadMessage, "actor" | "at" | "onBehalfOf">,
+	previous: Pick<ConversationMessage, "actor" | "at" | "onBehalfOf">,
+	next: Pick<ConversationMessage, "actor" | "at" | "onBehalfOf">,
 	windowMs = GROUP_WINDOW_MS,
 ) => {
 	if (previous.actor.id !== next.actor.id || previous.onBehalfOf?.id !== next.onBehalfOf?.id) return false
@@ -145,7 +164,7 @@ export const continuesGroup = (
 }
 
 /** Messages in order, each marked first or last in its group of consecutive messages from one actor. */
-export const groupMessages = <T extends Pick<ThreadMessage, "actor" | "at" | "onBehalfOf">>(
+export const groupMessages = <T extends Pick<ConversationMessage, "actor" | "at" | "onBehalfOf">>(
 	messages: ReadonlyArray<T>,
 	windowMs = GROUP_WINDOW_MS,
 ): ReadonlyArray<Grouped<T>> =>
@@ -420,6 +439,22 @@ const styles = stylex.create({
 	},
 	menuSeparator: { height: 1, marginBlock: space.xs, marginInline: `calc(-1 * ${space.xs})`, backgroundColor: color.line },
 	menuLabel: { paddingInline: space.md, paddingTop: space.xs, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	artifacts: { display: "flex", flexDirection: "column", gap: space.sm, marginBlockStart: space.xs },
+	sources: { gap: space.sm, paddingInlineStart: space.xs, paddingInlineEnd: space.md, borderRadius: radius.full, boxShadow: `inset 0 0 0 1px ${color.line}`, fontVariantNumeric: "tabular-nums" },
+	sourceMarks: { display: "inline-flex" },
+	sourceMark: {
+		display: "grid",
+		placeItems: "center",
+		width: 18,
+		height: 18,
+		marginInlineStart: { default: -5, ":first-child": 0 },
+		borderRadius: radius.full,
+		backgroundColor: color.selected,
+		boxShadow: `0 0 0 2px ${color.panel}`,
+		color: color.muted,
+		fontSize: 9,
+		fontWeight: 700,
+	},
 	// versions and actions share a row under an assistant's reply
 	belowRow: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minWidth: 0 },
 	// a reply still arriving: a soft pulse where the next words will land
@@ -513,7 +548,7 @@ const styles = stylex.create({
 const timeOf = (at: string, format: TimeFormat) => formatTime(at, format, { timeStyle: "short" })
 
 /** The compact line over a group: avatar, name, who it's for, and the time. */
-const header = <M>(h: Html.H<M>, actor: Actor, m: Pick<ThreadMessage, "at" | "onBehalfOf" | "edited" | "meta"> | null, format: TimeFormat) =>
+const header = <M>(h: Html.H<M>, actor: Actor, m: Pick<ConversationMessage, "at" | "onBehalfOf" | "edited" | "meta"> | null, format: TimeFormat) =>
 	h.div.attrs(sx(styles.head)).children(
 		Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind !== "person" }, 20),
 		h.span.attrs(sx(styles.name)).children(actor.name),
@@ -565,26 +600,27 @@ const Attachments = <M>(h: Html.H<M>, attachments: ReadonlyArray<MessageAttachme
  * A person's line breaks are kept, as chat expects: a single newline becomes a Markdown line break.
  * Text with a code fence is left as written, so code keeps its own lines.
  */
-const keepLineBreaks = (m: ThreadMessage) =>
+const keepLineBreaks = (m: ConversationMessage) =>
 	m.actor.kind === "person" && !m.body.includes("```") ? m.body.replaceAll(/([^\n])\n(?!\n)/gu, "$1  \n") : m.body
-
-/** A message's tool call as Steps takes it: optional fields left out rather than undefined. */
-const stepOf = (s: NonNullable<ThreadMessage["steps"]>[number]): Step => ({
-	id: s.id,
-	title: s.title,
-	status: s.status,
-	...(s.input === undefined ? {} : { input: s.input }),
-	...(s.result === undefined ? {} : { result: s.result }),
-	...(s.duration === undefined ? {} : { duration: s.duration }),
-	...(s.error === undefined ? {} : { error: s.error }),
-})
 
 /** A Run or Preview button for a code block: its label and message, or undefined for none. */
 type RunCode<M> = (code: string, language: string | undefined) => { readonly label: string; readonly message: M } | undefined
 
-const content = <M, R = never>(h: Html.H<M>, m: ThreadMessage, body?: View.Input<M, R>, run?: RunCode<M>) => {
+/** What a message's own content can ask for: opening one of its artifacts. */
+interface ContentActions<M> {
+	readonly artifact?: ((id: string) => M) | undefined
+}
+
+const content = <M, R = never>(h: Html.H<M>, m: ConversationMessage, body?: View.Input<M, R>, run?: RunCode<M>, actions: ContentActions<M> = {}) => {
 	const files = m.attachments ?? []
 	const steps = m.steps ?? []
+	const citations = m.citations ?? []
+	const artifacts = actions.artifact === undefined ? [] : (m.artifacts ?? [])
+	// `[n]` markers become their sources' chips; markers that name no source stay as text
+	const cited = (value: string) => {
+		const parts = splitCitations(value, citations)
+		return parts.length === 1 && typeof parts[0] === "string" ? value : h.span.children(...parts.map((p) => (typeof p === "string" ? p : CiteChip(h, p))))
+	}
 	const empty = m.body.trim() === ""
 	const reasoning = m.reasoning
 	const thoughts = (reasoning?.text ?? "").trim() !== ""
@@ -594,13 +630,24 @@ const content = <M, R = never>(h: Html.H<M>, m: ThreadMessage, body?: View.Input
 	const streaming = m.streaming === true
 	return [
 		showsReasoning && Reasoning(h, reasoning),
-		steps.length > 0 && Steps(h, { steps: steps.map(stepOf), key: `${m.id}:steps`, label: "Tool calls" }),
+		steps.length > 0 && ToolCalls(h, { calls: steps, key: `${m.id}:steps` }),
 		waiting
 			? !showsReasoning && (steps.length === 0 || streaming) && Thinking(h)
 			: (body ?? (empty ? false : Prose(h, streaming ? settleStreaming(m.body) : keepLineBreaks(m), {
 				style: styles.prose,
-				views: replyViews(m.id, { streaming, run }),
+				views: { ...replyViews(m.id, { streaming, run }), ...(citations.length === 0 ? {} : { Text: (_h, node) => cited(node.value) }) },
+				...(citations.length === 0 ? {} : { plain: cited }),
 			}))),
+		artifacts.length > 0 && h.div.attrs(sx(styles.artifacts)).children(
+			...artifacts.map((a) => h.div.key(a.id).children(ArtifactLink(h, {
+				kind: a.kind,
+				title: a.title,
+				detail: a.detail,
+				writing: a.writing,
+				open: a.open,
+				onOpen: actions.artifact?.(a.id) as M,
+			}))),
+		),
 		streaming && !empty && h.span.attrs({ "aria-hidden": "true", ...sx(styles.streamDot) }),
 		m.end !== undefined && h.p.attrs({ role: "status", ...sx(styles.ended, m.end.status === "failed" && styles.endedFailed) }).children(
 			m.end.status === "stopped"
@@ -622,14 +669,18 @@ interface RowExtras<M> {
 	readonly run?: RunCode<M> | undefined
 	/** the actions sit under the reply instead of floating over its top edge */
 	readonly below?: boolean | undefined
+	/** "8 sources" under the reply */
+	readonly sources?: View.Input<M> | undefined
+	/** what opens one of its artifacts */
+	readonly artifact?: ((id: string) => M) | undefined
 }
 
 /** each message's row, to put focus back on once its edit field closes */
-const MessageRow = Html.ref("Thread.message", "li")
+const MessageRow = Html.ref("Conversation.message", "li")
 
 const row = <M, R = never>(
 	h: Html.H<M>,
-	grouped: Grouped<ThreadMessage>,
+	grouped: Grouped<ConversationMessage>,
 	me: string | undefined,
 	format: TimeFormat,
 	extras: RowExtras<M>,
@@ -637,7 +688,8 @@ const row = <M, R = never>(
 ) => {
 	const m = grouped.message
 	const mine = me !== undefined && m.actor.id === me
-	const { tools, editor, branch, after, run, below } = extras
+	const { tools, editor, branch, after, run, below, sources, artifact } = extras
+	const own = content(h, m, body, run, { artifact })
 	return h.li
 		.key(m.id)
 		.ref(MessageRow.at(m.id))
@@ -648,23 +700,37 @@ const row = <M, R = never>(
 			...sx(styles.message, grouped.first && styles.groupStart, mine && styles.mineRow, tools !== false && styles.focusable, stylex.defaultMarker()),
 		})
 		.children(
-			!mine && grouped.first && header(h, m.actor, m, format),
+			!mine && grouped.first && !(below === true && m.actor.kind !== "person") && header(h, m.actor, m, format),
 			editor !== undefined && editor !== false
 				? editor
 				: mine
-					? h.div.attrs(sx(styles.mineLine)).children(h.div.attrs(sx(styles.mine)).children(...content(h, m, body, run)), tools)
-					: h.div.attrs(sx(styles.body)).children(...content(h, m, body, run)),
-			below === true && !mine && h.div.attrs(sx(styles.belowRow)).children(branch, (editor === undefined || editor === false) && tools),
+					? h.div.attrs(sx(styles.mineLine)).children(h.div.attrs(sx(styles.mine)).children(...own), tools)
+					: h.div.attrs(sx(styles.body)).children(...own),
+			below === true && !mine && h.div.attrs(sx(styles.belowRow)).children(branch, (editor === undefined || editor === false) && tools, sources),
+			!(below === true && !mine) && sources,
 			!(below === true && !mine) && branch,
 			!(below === true && !mine) && !mine && (editor === undefined || editor === false) && tools,
 			after,
 		)
 }
 
+/** "8 sources" with the first few sources' marks: shows them all, beside the conversation. */
+const sourcesButton = <M>(h: Html.H<M>, citations: ReadonlyArray<Citation>, onOpen: M) => {
+	const hosts = [...new Set(citations.map((c) => (c.source ?? /^https?:\/\/(?:www\.)?([^/?#]+)/iu.exec(c.href ?? "")?.[1] ?? c.title).slice(0, 1).toUpperCase()))].slice(0, 3)
+	return h.button
+		.key("sources")
+		.attrs({ type: "button", ...sx(styles.tool, styles.sources) })
+		.on("click", onOpen)
+		.children(
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.sourceMarks) }).children(...hosts.map((letter, i) => h.span.key(String(i)).attrs(sx(styles.sourceMark)).children(letter))),
+			citations.length === 1 ? "1 source" : `${citations.length.toLocaleString()} sources`,
+		)
+}
+
 /** "‹ 2 / 3 ›": which version of a message shows, with buttons to the others. */
 const branchPager = <M>(
 	h: Html.H<M>,
-	m: ThreadMessage,
+	m: ConversationMessage,
 	mine: boolean,
 	bind: (button: ActionButton<M>, direction: "previous" | "next") => ActionButton<M>,
 ) => {
@@ -715,12 +781,12 @@ const threadList = <M, R = never, P = never>(
 		pendingActor !== undefined && pendingRow(h, pendingActor, pending, format),
 	)
 
-/** A read-only thread. Messages' `actions` are ignored here; use `ThreadView` for them. */
-export const Thread = <M, P extends View.Children<M> = []>(
+/** A read-only thread. Messages' `actions` are ignored here; use `ConversationView` for them. */
+export const Conversation = <M, P extends View.Children<M> = []>(
 	h: Html.H<M>,
 	options: {
 		/** the messages to show, oldest first */
-		readonly messages: ReadonlyArray<ThreadMessage>
+		readonly messages: ReadonlyArray<ConversationMessage>
 		/** the signed-in person's id: their messages are right-aligned bubbles */
 		readonly me?: string
 		/** something still arriving (a Stream), shown last under its actor */
@@ -749,11 +815,11 @@ export const Thread = <M, P extends View.Children<M> = []>(
 		)
 }
 
-// --- ThreadView: a thread with per-message actions -------------------------------------------------
+// --- ConversationView: a thread with per-message actions -------------------------------------------------
 
-export const ThreadViewProps = Schema.Struct({
+export const ConversationViewProps = Schema.Struct({
 	/** the messages to show, oldest first */
-	messages: Schema.Array(ThreadMessage),
+	messages: Schema.Array(ConversationMessage),
 	/** the signed-in person's id: their messages are right-aligned bubbles */
 	me: Schema.optional(Schema.String),
 	/** the list's accessible name; "Messages" by default */
@@ -767,14 +833,14 @@ export const ThreadViewProps = Schema.Struct({
 	/** the time zone for message times; the reader's own when left out */
 	timeZone: Schema.optional(Schema.String),
 	/**
-	 * An AI chat's layout: an agent's actions sit under its reply (always shown on the newest), and
+	 * An AI chat's layout: an agent's reply has no name line, its actions sit under it (always shown on the newest), and
 	 * the reader's own message keeps its edit and copy beside it.
 	 */
 	actionsBelow: Schema.optional(Schema.Boolean),
 	/** code blocks in these languages get a button with this label ("Run", "Preview"); a press arrives as action "run-code" */
 	runnable: Schema.optional(Schema.Array(Schema.Struct({ language: Schema.String, label: Schema.String }))),
 })
-export type ThreadViewProps = typeof ThreadViewProps.Type
+export type ConversationViewProps = typeof ConversationViewProps.Type
 
 const ThreadViewModel = Schema.Struct({
 	/** the message whose text was just copied, for a moment */
@@ -789,7 +855,7 @@ const ThreadViewModel = Schema.Struct({
 })
 type ThreadViewModel = typeof ThreadViewModel.Type
 
-export const ThreadViewMessage = UiSchema.TaggedEnum({
+export const ConversationViewMessage = UiSchema.TaggedEnum({
 	/** `body`: an agent's new text for an "edit", which then needs no field */
 	ClickedMessageAction: { message: Schema.String, action: Schema.String, body: Schema.optional(Schema.String), choice: Schema.optional(Schema.String) },
 	PickedActionChoice: { message: Schema.String, action: Schema.String, choice: Schema.NullOr(Schema.String) },
@@ -801,6 +867,8 @@ export const ThreadViewMessage = UiSchema.TaggedEnum({
 	SubmittedFeedback: {},
 	ClickedCloseFeedback: {},
 	ClickedBranch: { message: Schema.String, direction: Schema.Literals(["previous", "next"]) },
+	ClickedArtifact: { message: Schema.String, artifact: Schema.String },
+	ClickedSources: { message: Schema.String },
 	CompletedCopy: { attempt: Schema.Number, message: Schema.String, copied: Schema.Boolean },
 	CompletedCopyFeedback: { attempt: Schema.Number },
 	ChangedEditDraft: { draft: Schema.String },
@@ -808,10 +876,10 @@ export const ThreadViewMessage = UiSchema.TaggedEnum({
 	ClickedCancelEdit: {},
 })
 
-export const ThreadViewEvents = UiSchema.TaggedEnum({
+export const ConversationViewEvents = UiSchema.TaggedEnum({
 	/**
 	 * The person picked an action on a message, such as Copy or Retry. An "edit" of the reader's own
-	 * message (ThreadView) arrives once they save, with the new `body`. Paging through versions
+	 * message (ConversationView) arrives once they save, with the new `body`. Paging through versions
 	 * arrives as "previous-branch" or "next-branch".
 	 */
 	RequestedAction: {
@@ -830,14 +898,14 @@ const SNAPSHOT_MESSAGES = 10
 const SNAPSHOT_TEXT = 200
 const clip = (text: string, n: number) => (text.length > n ? `${text.slice(0, n - 1)}…` : text)
 
-const messageOf = (props: ThreadViewProps, id: string) => props.messages.find((m) => m.id === id)
-const actionOf = (props: ThreadViewProps, message: string, action: string) =>
+const messageOf = (props: ConversationViewProps, id: string) => props.messages.find((m) => m.id === id)
+const actionOf = (props: ConversationViewProps, message: string, action: string) =>
 	messageOf(props, message)?.actions?.find((a) => a.id === action)
 
 const ThreadViewAgent = Agent.contract({
-	component: "Thread",
-	message: ThreadViewMessage,
-	id: (props: ThreadViewProps) => props.agentId ?? `thread:${props.label ?? "Messages"}`,
+	component: "Conversation",
+	message: ConversationViewMessage,
+	id: (props: ConversationViewProps) => props.agentId ?? `thread:${props.label ?? "Messages"}`,
 	label: (_model: ThreadViewModel, props) => props.label ?? "Messages",
 	snapshot: {
 		schema: Schema.Struct({
@@ -850,6 +918,8 @@ const ThreadViewAgent = Agent.contract({
 					body: Schema.String,
 					actions: Schema.Array(Schema.String),
 					version: Schema.optional(Schema.String),
+					artifacts: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String }))),
+					sources: Schema.optional(Schema.Number),
 				}),
 			),
 		}),
@@ -863,6 +933,8 @@ const ThreadViewAgent = Agent.contract({
 				body: clip(m.body, SNAPSHOT_TEXT),
 				actions: (m.actions ?? []).map((a) => a.id),
 				...(m.branch === undefined || m.branch.count < 2 ? {} : { version: `${m.branch.index} of ${m.branch.count}` }),
+				...((m.artifacts ?? []).length === 0 ? {} : { artifacts: (m.artifacts ?? []).map((a) => ({ id: a.id, title: a.title })) }),
+				...((m.citations ?? []).length === 0 ? {} : { sources: (m.citations ?? []).length }),
 			})),
 		}),
 	},
@@ -888,6 +960,18 @@ const ThreadViewAgent = Agent.contract({
 							? "Pass the new text as body."
 							: undefined,
 		},
+		ClickedArtifact: {
+			description: "Open something a reply made (a document, page, code or chart) beside the conversation, by message id and artifact id.",
+			enabled: (_model, props) => props.messages.some((m) => (m.artifacts ?? []).length > 0),
+			check: (_model, props, m: { readonly message: string; readonly artifact: string }) =>
+				messageOf(props, m.message)?.artifacts?.some((a) => a.id === m.artifact) === true ? undefined : `Message ${m.message} has no artifact ${m.artifact}.`,
+		},
+		ClickedSources: {
+			description: "Show the sources a reply drew on, by message id.",
+			enabled: (_model, props) => props.messages.some((m) => (m.citations ?? []).length > 0),
+			check: (_model, props, m: { readonly message: string }) =>
+				(messageOf(props, m.message)?.citations ?? []).length > 0 ? undefined : `Message ${m.message} has no sources.`,
+		},
 		ClickedBranch: {
 			description: "Show the previous or next version of a message that has more than one (see version).",
 			enabled: (_model, props) => props.messages.some((m) => (m.branch?.count ?? 0) > 1),
@@ -902,35 +986,35 @@ const ThreadViewAgent = Agent.contract({
 })
 
 const threadDefinition = {
-	props: ThreadViewProps,
+	props: ConversationViewProps,
 	model: ThreadViewModel,
-	message: ThreadViewMessage,
-	events: ThreadViewEvents,
+	message: ConversationViewMessage,
+	events: ConversationViewEvents,
 }
 
 // Copy works on its own: the message's Markdown goes on the clipboard, and the button says so.
 const CopyMessage = Command.make(
-	"Thread.CopyMessage",
+	"Conversation.CopyMessage",
 	{ args: { text: Schema.String, message: Schema.String, attempt: Schema.Number }, mode: "switch" },
 	({ text, message, attempt }) =>
 		Effect.tryPromise({ try: () => navigator.clipboard.writeText(text), catch: () => "ClipboardUnavailable" as const }).pipe(
 			Effect.match({
-				onSuccess: () => ThreadViewMessage.CompletedCopy({ attempt, message, copied: true }),
-				onFailure: () => ThreadViewMessage.CompletedCopy({ attempt, message, copied: false }),
+				onSuccess: () => ConversationViewMessage.CompletedCopy({ attempt, message, copied: true }),
+				onFailure: () => ConversationViewMessage.CompletedCopy({ attempt, message, copied: false }),
 			}),
 		),
 )
 const WaitBeforeCopyFeedbackEnds = Command.make(
-	"Thread.WaitBeforeCopyFeedbackEnds",
+	"Conversation.WaitBeforeCopyFeedbackEnds",
 	{ args: { attempt: Schema.Number }, mode: "switch" },
-	({ attempt }) => Effect.sleep(1600).pipe(Effect.as(ThreadViewMessage.CompletedCopyFeedback({ attempt }))),
+	({ attempt }) => Effect.sleep(1600).pipe(Effect.as(ConversationViewMessage.CompletedCopyFeedback({ attempt }))),
 )
-const EditField = Html.ref("Thread.edit", "textarea")
+const EditField = Html.ref("Conversation.edit", "textarea")
 const silent = () => Component.noop
 
 const ThreadActionsDefinition = Html.component({ name: "ThreadActions", ...threadDefinition })
 
-/** `editInPlace`: the reader's own "edit" opens a field in the bubble (ThreadView draws it). */
+/** `editInPlace`: the reader's own "edit" opens a field in the bubble (ConversationView draws it). */
 const threadBehavior = (editInPlace: boolean) => ({
 	init: (): ThreadViewModel => ({ copied: null, attempt: 0, editing: null, feedback: null, choosing: null }),
 	subscriptions: ThreadActionsDefinition.subscriptions(($) => [ThreadViewAgent($)]),
@@ -940,18 +1024,18 @@ const threadBehavior = (editInPlace: boolean) => ({
 			if (found === undefined || actionOf($.props, message, action) === undefined) return $.model
 			if (choice !== undefined) {
 				return actionOf($.props, message, action)?.choices?.some((c) => c.id === choice) === true
-					? $.emit(ThreadViewEvents.RequestedAction({ message, action, choice }))
+					? $.emit(ConversationViewEvents.RequestedAction({ message, action, choice }))
 					: $.model
 			}
 			// rating a reply down asks what went wrong, in place; the rating itself counts at once
 			if (action === "bad" && editInPlace && found.feedback !== "bad") {
-				return $.evolve({ feedback: { id: message, reasons: [], comment: "" } }).emit(ThreadViewEvents.RequestedAction({ message, action }))
+				return $.evolve({ feedback: { id: message, reasons: [], comment: "" } }).emit(ConversationViewEvents.RequestedAction({ message, action }))
 			}
 			if ((action === "good" || action === "bad") && $.model.feedback?.id === message) {
-				return $.evolve({ feedback: null }).emit(ThreadViewEvents.RequestedAction({ message, action }))
+				return $.evolve({ feedback: null }).emit(ConversationViewEvents.RequestedAction({ message, action }))
 			}
 			if (action === "edit" && body !== undefined) {
-				return body.trim() === "" ? $.model : $.emit(ThreadViewEvents.RequestedAction({ message, action, body: body.trim() }))
+				return body.trim() === "" ? $.model : $.emit(ConversationViewEvents.RequestedAction({ message, action, body: body.trim() }))
 			}
 			if (action === "edit" && editInPlace && found.actor.id === $.props.me) {
 				return $.evolve({ editing: { id: message, draft: found.body } }).run(HtmlCommand.focus(EditField, silent))
@@ -960,22 +1044,22 @@ const threadBehavior = (editInPlace: boolean) => ({
 				const attempt = ($.model.attempt ?? 0) + 1
 				return $.evolve({ attempt, copied: null })
 					.run(CopyMessage.make({ text: found.body, message, attempt }))
-					.emit(ThreadViewEvents.RequestedAction({ message, action }))
+					.emit(ConversationViewEvents.RequestedAction({ message, action }))
 			}
-			return $.emit(ThreadViewEvents.RequestedAction({ message, action }))
+			return $.emit(ConversationViewEvents.RequestedAction({ message, action }))
 		},
 		PickedActionChoice: ($, { message, action, choice }) =>
 			choice === null
-				? actionOf($.props, message, action) === undefined ? $.evolve({ choosing: null }) : $.evolve({ choosing: null }).emit(ThreadViewEvents.RequestedAction({ message, action }))
+				? actionOf($.props, message, action) === undefined ? $.evolve({ choosing: null }) : $.evolve({ choosing: null }).emit(ConversationViewEvents.RequestedAction({ message, action }))
 				: actionOf($.props, message, action)?.choices?.some((c) => c.id === choice) === true
-					? $.evolve({ choosing: null }).emit(ThreadViewEvents.RequestedAction({ message, action, choice }))
+					? $.evolve({ choosing: null }).emit(ConversationViewEvents.RequestedAction({ message, action, choice }))
 					: $.evolve({ choosing: null }),
 		RequestedOpenChoices: ($, { key }) => $.evolve({ choosing: key }),
 		RequestedCloseChoices: ($) => $.evolve({ choosing: null }),
 		ClickedRunCode: ($, { message, code, language }) =>
 			messageOf($.props, message) === undefined
 				? $.model
-				: $.emit(ThreadViewEvents.RequestedAction({ message, action: "run-code", body: code, ...(language === null ? {} : { choice: language }) })),
+				: $.emit(ConversationViewEvents.RequestedAction({ message, action: "run-code", body: code, ...(language === null ? {} : { choice: language }) })),
 		ToggledFeedbackReason: ($, { reason }) => {
 			const feedback = $.model.feedback
 			if (feedback == null) return $.model
@@ -991,17 +1075,25 @@ const threadBehavior = (editInPlace: boolean) => ({
 			if (feedback == null || (feedback.reasons.length === 0 && feedback.comment.trim() === "")) return $.model
 			const comment = feedback.comment.trim()
 			return $.evolve({ feedback: null })
-				.emit(ThreadViewEvents.RequestedAction({ message: feedback.id, action: "feedback", reasons: feedback.reasons, ...(comment === "" ? {} : { body: comment }) }))
+				.emit(ConversationViewEvents.RequestedAction({ message: feedback.id, action: "feedback", reasons: feedback.reasons, ...(comment === "" ? {} : { body: comment }) }))
 				.run(HtmlCommand.focus(MessageRow.at(feedback.id), silent))
 		},
 		ClickedCloseFeedback: ($) => {
 			const feedback = $.model.feedback
 			return feedback == null ? $.model : $.evolve({ feedback: null }).run(HtmlCommand.focus(MessageRow.at(feedback.id), silent))
 		},
+		ClickedArtifact: ($, { message, artifact }) =>
+			messageOf($.props, message)?.artifacts?.some((a) => a.id === artifact) === true
+				? $.emit(ConversationViewEvents.RequestedAction({ message, action: "open-artifact", choice: artifact }))
+				: $.model,
+		ClickedSources: ($, { message }) =>
+			(messageOf($.props, message)?.citations ?? []).length > 0
+				? $.emit(ConversationViewEvents.RequestedAction({ message, action: "sources" }))
+				: $.model,
 		ClickedBranch: ($, { message, direction }) => {
 			const branch = messageOf($.props, message)?.branch
 			if (branch === undefined || (direction === "previous" ? branch.index <= 1 : branch.index >= branch.count)) return $.model
-			return $.emit(ThreadViewEvents.RequestedAction({ message, action: `${direction}-branch` }))
+			return $.emit(ConversationViewEvents.RequestedAction({ message, action: `${direction}-branch` }))
 		},
 		CompletedCopy: ($, { attempt, message, copied }) =>
 			attempt !== $.model.attempt || !copied
@@ -1022,7 +1114,7 @@ const threadBehavior = (editInPlace: boolean) => ({
 			if (body === found.body.trim()) return $.evolve({ editing: null }).run(back)
 			return $.evolve({ editing: null })
 				.run(back)
-				.emit(ThreadViewEvents.RequestedAction({ message: editing.id, action: "edit", body }))
+				.emit(ConversationViewEvents.RequestedAction({ message: editing.id, action: "edit", body }))
 		},
 		ClickedCancelEdit: ($) =>
 			$.model.editing == null
@@ -1041,7 +1133,7 @@ type ToolAttrs = { readonly type: "button"; readonly title: string | undefined; 
 
 const messageTools = <M>(
 	h: Html.H<M>,
-	m: ThreadMessage,
+	m: ConversationMessage,
 	bind: (button: ActionButton<M>, action: string) => ActionButton<M>,
 	mine = false,
 	copied = false,
@@ -1082,14 +1174,14 @@ const feedbackForm = <M>(h: Html.H<M>, feedback: { readonly reasons: ReadonlyArr
 	h.form
 		.key("feedback")
 		.attrs({ "aria-label": "Feedback on this reply", ...sx(styles.feedback) })
-		.on("submit", ThreadViewMessage.SubmittedFeedback() as M)
-		.on("keydown", ({ key }) => (key === "Escape" ? (ThreadViewMessage.ClickedCloseFeedback() as M) : undefined), { preventDefault: true })
+		.on("submit", ConversationViewMessage.SubmittedFeedback() as M)
+		.on("keydown", ({ key }) => (key === "Escape" ? (ConversationViewMessage.ClickedCloseFeedback() as M) : undefined), { preventDefault: true })
 		.children(
 			h.div.attrs(sx(styles.feedbackHead)).children(
 				h.p.attrs(sx(styles.feedbackTitle)).children("What went wrong?"),
 				h.button
 					.attrs({ type: "button", "aria-label": "Close feedback", title: "Close", ...sx(styles.tool, styles.iconTool, icons.close) })
-					.on("click", ThreadViewMessage.ClickedCloseFeedback() as M)
+					.on("click", ConversationViewMessage.ClickedCloseFeedback() as M)
 					.children("Close"),
 			),
 			h.div.attrs({ role: "group", "aria-label": "Reasons", ...sx(styles.reasons) }).children(
@@ -1098,16 +1190,16 @@ const feedbackForm = <M>(h: Html.H<M>, feedback: { readonly reasons: ReadonlyArr
 					return h.button
 						.key(reason.id)
 						.attrs({ type: "button", "aria-pressed": on ? "true" : "false", ...sx(styles.reason, on && styles.reasonOn) })
-						.on("click", ThreadViewMessage.ToggledFeedbackReason({ reason: reason.id }) as M)
+						.on("click", ConversationViewMessage.ToggledFeedbackReason({ reason: reason.id }) as M)
 						.children(reason.label)
 				}),
 			),
 			h.textarea
 				.attrs({ "aria-label": "Tell us more", placeholder: "Tell us more (optional)", rows: "2", ...sx(styles.feedbackField) })
 				.value(feedback.comment)
-				.on("input", ({ value }) => ThreadViewMessage.ChangedFeedbackComment({ comment: value }) as M),
+				.on("input", ({ value }) => ConversationViewMessage.ChangedFeedbackComment({ comment: value }) as M),
 			h.div.attrs(sx(styles.editBar)).children(
-				Button(h, { size: "sm", emphasis: "ghost" }).on("click", ThreadViewMessage.ClickedCloseFeedback() as M).children("Skip"),
+				Button(h, { size: "sm", emphasis: "ghost" }).on("click", ConversationViewMessage.ClickedCloseFeedback() as M).children("Skip"),
 				Button(h, { size: "sm", tone: "primary", type: "submit" })
 					.disabled(feedback.reasons.length === 0 && feedback.comment.trim() === "")
 					.children("Send feedback"),
@@ -1122,32 +1214,32 @@ const editor = <M>(h: Html.H<M>, draft: string, original: string) =>
 			.ref(EditField)
 			.attrs({ "aria-label": "Edit your message", rows: "2", ...sx(styles.editField) })
 			.value(draft)
-			.on("input", ({ value }) => ThreadViewMessage.ChangedEditDraft({ draft: value }) as M)
+			.on("input", ({ value }) => ConversationViewMessage.ChangedEditDraft({ draft: value }) as M)
 			.on(
 				"keydown",
 				({ key, shift, composing }) =>
 					composing
 						? undefined
 						: key === "Escape"
-							? (ThreadViewMessage.ClickedCancelEdit() as M)
+							? (ConversationViewMessage.ClickedCancelEdit() as M)
 							: key === "Enter" && !shift
-								? (ThreadViewMessage.SubmittedEdit() as M)
+								? (ConversationViewMessage.SubmittedEdit() as M)
 								: undefined,
 				{ preventDefault: true },
 			),
 		h.div.attrs(sx(styles.editBar)).children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.editHint) }).children("Enter to save, Esc to cancel"),
-			Button(h, { size: "sm", emphasis: "ghost" }).on("click", ThreadViewMessage.ClickedCancelEdit() as M).children("Cancel"),
+			Button(h, { size: "sm", emphasis: "ghost" }).on("click", ConversationViewMessage.ClickedCancelEdit() as M).children("Cancel"),
 			Button(h, { size: "sm", tone: "primary" })
-				.on("click", ThreadViewMessage.SubmittedEdit() as M)
+				.on("click", ConversationViewMessage.SubmittedEdit() as M)
 				.disabled(draft.trim() === "" || draft.trim() === original.trim())
 				.children("Save"),
 		),
 	)
 
 /** A thread whose messages have actions. */
-export const ThreadView = Html.component({
-	name: "ThreadView",
+export const ConversationView = Html.component({
+	name: "ConversationView",
 	...threadDefinition,
 	slots: ["pending"],
 }).make({
@@ -1165,7 +1257,7 @@ export const ThreadView = Html.component({
 					tools: messageTools(
 						h,
 						m,
-						(button, action) => button.on("click", ThreadViewMessage.ClickedMessageAction({ message: m.id, action })),
+						(button, action) => button.on("click", ConversationViewMessage.ClickedMessageAction({ message: m.id, action })),
 						mine,
 						model.copied === m.id,
 						{
@@ -1184,9 +1276,9 @@ export const ThreadView = Html.component({
 										sideOffset: 4,
 									},
 									onEmit: {
-										RequestedOpen: () => ThreadViewMessage.RequestedOpenChoices({ key }),
-										RequestedClose: () => ThreadViewMessage.RequestedCloseChoices(),
-										Picked: ({ value }) => ThreadViewMessage.PickedActionChoice({ message: m.id, action: a.id, choice: value === SAME ? null : value }),
+										RequestedOpen: () => ConversationViewMessage.RequestedOpenChoices({ key }),
+										RequestedClose: () => ConversationViewMessage.RequestedCloseChoices(),
+										Picked: ({ value }) => ConversationViewMessage.PickedActionChoice({ message: m.id, action: a.id, choice: value === SAME ? null : value }),
 										Highlighted: () => undefined,
 										RequestedQuery: () => undefined,
 										Settled: () => undefined,
@@ -1210,11 +1302,13 @@ export const ThreadView = Html.component({
 					below: h.props.actionsBelow === true,
 					run: runnable.length === 0 ? undefined : (code, language) => {
 						const found = runnable.find((r) => r.language === language)
-						return found === undefined ? undefined : { label: found.label, message: ThreadViewMessage.ClickedRunCode({ message: m.id, code, language: language ?? null }) }
+						return found === undefined ? undefined : { label: found.label, message: ConversationViewMessage.ClickedRunCode({ message: m.id, code, language: language ?? null }) }
 					},
 					editor: editing === undefined ? undefined : editor(h, editing.draft, m.body),
+					artifact: (artifact) => ConversationViewMessage.ClickedArtifact({ message: m.id, artifact }),
+					sources: m.streaming === true || (m.citations ?? []).length === 0 ? undefined : sourcesButton(h, m.citations ?? [], ConversationViewMessage.ClickedSources({ message: m.id })),
 					branch: editing === undefined
-						? branchPager(h, m, mine, (button, direction) => button.on("click", ThreadViewMessage.ClickedBranch({ message: m.id, direction })))
+						? branchPager(h, m, mine, (button, direction) => button.on("click", ConversationViewMessage.ClickedBranch({ message: m.id, direction })))
 						: undefined,
 				})
 			}),
@@ -1230,10 +1324,10 @@ const ThreadActions = ThreadActionsDefinition.make({
 	...threadBehavior(false),
 	parts: (p, model) => ({
 		action: p.part("button", (button, message: string, action: string) =>
-			button.on("click", ThreadViewMessage.ClickedMessageAction({ message, action })),
+			button.on("click", ConversationViewMessage.ClickedMessageAction({ message, action })),
 		),
 		branch: p.part("button", (button, message: string, direction: "previous" | "next") =>
-			button.on("click", ThreadViewMessage.ClickedBranch({ message, direction })),
+			button.on("click", ConversationViewMessage.ClickedBranch({ message, direction })),
 		),
 		copied: model.copied ?? null,
 	}),
@@ -1242,14 +1336,14 @@ const ThreadActions = ThreadActionsDefinition.make({
 /**
  * A thread with caller-rendered bodies. Look up each body by `message.id` and key any child
  * components with that ID. Return `undefined` from `renderBody` to use the message's Prose.
- * The caller owns the rendered content and its events. Thread owns the message actions; an
+ * The caller owns the rendered content and its events. The conversation owns the message actions; an
  * "edit" reaches the app as a request, for it to edit the body where it draws it.
  */
-export const ThreadViewWithBodies = <M, R = never, P = never>(
+export const ConversationViewWithBodies = <M, R = never, P = never>(
 	h: Html.H<M>,
-	options: View.Child.Options<ThreadViewProps, typeof ThreadViewEvents.Type, NoInfer<M>> & {
+	options: View.Child.Options<ConversationViewProps, typeof ConversationViewEvents.Type, NoInfer<M>> & {
 		/** draws a message's body; return `undefined` to show its text as Markdown */
-		readonly renderBody: (message: ThreadMessage) => View.Input<NoInfer<M>, R>
+		readonly renderBody: (message: ConversationMessage) => View.Input<NoInfer<M>, R>
 		/** `pending`: what's still arriving, such as a Stream, shown under `pendingActor` */
 		readonly slots?: { readonly pending?: View.Input<NoInfer<M>, P> }
 	},
@@ -1277,3 +1371,26 @@ export const ThreadViewWithBodies = <M, R = never, P = never>(
 		options.props,
 	),
 })
+
+// --- earlier names -----------------------------------------------------------------------------------
+// This piece was called Thread. These keep code written against those names working; new code uses
+// the Conversation names, and Thread now means a reply thread (K-THREAD-PANE).
+
+/** @deprecated Use `Conversation`. */
+export const Thread = Conversation
+/** @deprecated Use `ConversationView`. */
+export const ThreadView = ConversationView
+/** @deprecated Use `ConversationViewWithBodies`. */
+export const ThreadViewWithBodies = ConversationViewWithBodies
+/** @deprecated Use `ConversationMessage`. */
+export const ThreadMessage = ConversationMessage
+/** @deprecated Use `ConversationMessage`. */
+export type ThreadMessage = ConversationMessage
+/** @deprecated Use `ConversationViewProps`. */
+export const ThreadViewProps = ConversationViewProps
+/** @deprecated Use `ConversationViewProps`. */
+export type ThreadViewProps = ConversationViewProps
+/** @deprecated Use `ConversationViewEvents`. */
+export const ThreadViewEvents = ConversationViewEvents
+/** @deprecated Use `ConversationViewMessage`. */
+export const ThreadViewMessage = ConversationViewMessage

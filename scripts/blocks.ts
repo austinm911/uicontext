@@ -47,7 +47,7 @@ export const blocks = {
 		category: "apps",
 		source: "src/blocks/AgentWorkspace.ts",
 		files: ["src/blocks/WorkspaceFrame.ts"],
-		uses: ["thread", "composer", "approval"],
+		uses: ["conversation", "composer", "approval"],
 	},
 	"assistant-panel": {
 		title: "Assistant panel",
@@ -55,7 +55,7 @@ export const blocks = {
 		category: "apps",
 		source: "src/blocks/AssistantPanel.ts",
 		files: [],
-		uses: ["thread", "composer", "diff", "suggest"],
+		uses: ["conversation", "composer", "diff", "suggest"],
 	},
 	"sign-in": {
 		title: "Sign in",

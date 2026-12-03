@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Rating } from "../../../../src/domain/Chat.ts"
-import { type MessageAction, type ThreadMessage, ThreadView } from "../../../../src/kit/Thread.ts"
+import { type MessageAction, type ConversationMessage, ConversationView } from "../../../../src/kit/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 export const example = {
@@ -50,7 +50,7 @@ export const AssistantChat = Html.component({
 		},
 	},
 	view: (h, model) => {
-		const messages: ReadonlyArray<ThreadMessage> = [
+		const messages: ReadonlyArray<ConversationMessage> = [
 			{ id: "q", actor: maya, at: "2026-11-30T15:58:00Z", body: "Why does the invoices query return rows in a different order each time?", actions: [{ id: "edit", label: "Edit" }, { id: "copy", label: "Copy", consequential: false }] },
 			{
 				id: "a",
@@ -66,7 +66,7 @@ export const AssistantChat = Html.component({
 			},
 		]
 		return h.div.attrs(sx(styles.frame)).children(
-			ThreadView(h, {
+			ConversationView(h, {
 				props: { messages, me: maya.id, label: "Chat", actionsBelow: true },
 				onEmit: { RequestedAction: ({ message, action, choice }) => Message.RequestedMessageAction({ message, action, ...(choice === undefined ? {} : { choice }) }) },
 			}),

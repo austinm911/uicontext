@@ -4,23 +4,23 @@ import { Story, TestHost } from "@effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, expectTypeOf, it } from "vitest"
 import {
-	Thread,
-	ThreadMessage,
-	ThreadView,
-	ThreadViewEvents,
-	ThreadViewMessage,
-	type ThreadViewProps,
-} from "../src/kit/Thread.ts"
+	Conversation,
+	ConversationMessage,
+	ConversationView,
+	ConversationViewEvents,
+	ConversationViewMessage,
+	type ConversationViewProps,
+} from "../src/kit/Conversation.ts"
 import type { Actor } from "../src/domain/Actor.ts"
 import { agentPage, renderHtml, run } from "./kitHarness.ts"
 import { ThreadBodyHost } from "./thread-body.fixture.ts"
 
-// K-THREAD with per-message actions (ThreadView): buttons per message, a request per click, and an
+// K-THREAD with per-message actions (ConversationView): buttons per message, a request per click, and an
 // agent action that names the message it applies to.
 
 const ada: Actor = { id: "u1", name: "Ada", kind: "person" }
 const scout: Actor = { id: "a1", name: "Scout", kind: "agent" }
-const messages: ReadonlyArray<ThreadMessage> = [
+const messages: ReadonlyArray<ConversationMessage> = [
 	{
 		id: "m1",
 		actor: ada,
@@ -33,7 +33,7 @@ const messages: ReadonlyArray<ThreadMessage> = [
 	},
 	{ id: "m2", actor: scout, at: "2026-03-12T09:42:00", body: "Booked the 10:15.", onBehalfOf: ada },
 ]
-const props: ThreadViewProps = { messages, me: "u1", label: "Conversation" }
+const props: ConversationViewProps = { messages, me: "u1", label: "Conversation" }
 
 const PendingMessage = UiSchema.TaggedEnum({ Loaded: {} })
 class LoadPending extends Command.Service<LoadPending>()("test/LoadPending", { success: PendingMessage }) {}
@@ -48,8 +48,8 @@ const LivePending = Html.component({
 	view: (h) => h.p.children("Live reply"),
 })
 
-const plainThread = (h: Html.H<never>) => Thread(h, { messages })
-const liveThread = (h: Html.H<never>) => Thread(h, {
+const plainThread = (h: Html.H<never>) => Conversation(h, { messages })
+const liveThread = (h: Html.H<never>) => Conversation(h, {
 	messages,
 	pending: { actor: scout, children: [h.p.children("Loading"), LivePending(h, {})] },
 })
@@ -63,7 +63,7 @@ describe("K-THREAD read-only requirements", () => {
 
 describe("K-THREAD actions", () => {
 	it("renders each message's actions as buttons in a named group, and none where there are none", async () => {
-		const html = await renderHtml(ThreadView, props)
+		const html = await renderHtml(ConversationView, props)
 		expect(html).toMatch(/<ol [^>]*aria-label="Conversation"/u)
 		expect(html).toMatch(/role="group" aria-label="Actions for Ada&#x27;s message"|role="group" aria-label="Actions for Ada's message"/u)
 		expect(html).toMatch(/<button type="button"[^>]*>Delete<\/button>/u)
@@ -73,11 +73,11 @@ describe("K-THREAD actions", () => {
 	it("asks for an action the message has, and nothing else", () =>
 		Effect.runPromise(
 			Effect.scoped(
-				Effect.map(Story.make(ThreadView, props), (s) => {
-					s.send(ThreadViewMessage.ClickedMessageAction({ message: "m1", action: "delete" })).emitted(
-						ThreadViewEvents.RequestedAction({ message: "m1", action: "delete" }),
+				Effect.map(Story.make(ConversationView, props), (s) => {
+					s.send(ConversationViewMessage.ClickedMessageAction({ message: "m1", action: "delete" })).emitted(
+						ConversationViewEvents.RequestedAction({ message: "m1", action: "delete" }),
 					)
-					s.send(ThreadViewMessage.ClickedMessageAction({ message: "m2", action: "delete" })).check((c) =>
+					s.send(ConversationViewMessage.ClickedMessageAction({ message: "m2", action: "delete" })).check((c) =>
 						expect(c.emitted).toHaveLength(0),
 					)
 				}),
@@ -88,7 +88,7 @@ describe("K-THREAD actions", () => {
 const PageMessage = UiSchema.TaggedEnum({ Requested: { message: Schema.String, action: Schema.String } })
 const Page = Html.component({
 	name: "Page",
-	model: Schema.Struct({ messages: Schema.Array(ThreadMessage), copied: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({ messages: Schema.Array(ConversationMessage), copied: Schema.NullOr(Schema.String) }),
 	message: PageMessage,
 }).make({
 	init: () => ({ messages, copied: null }),
@@ -100,7 +100,7 @@ const Page = Html.component({
 	},
 	view: (h, model) =>
 		h.div.children(
-			ThreadView(h, {
+			ConversationView(h, {
 				props: { ...props, messages: model.messages },
 				onEmit: { RequestedAction: ({ message, action }) => PageMessage.Requested({ message, action }) },
 			}),
@@ -112,7 +112,7 @@ describe("K-THREAD actions' agent contract", () => {
 	it("shows the latest messages with their actions; Delete is consequential and names the message", () =>
 		run(
 			Effect.gen(function* () {
-				const page = yield* agentPage(Page, {}, ["Thread.*"])
+				const page = yield* agentPage(Page, {}, ["Conversation.*"])
 				const snapshot = yield* page.snapshot()
 				expect(snapshot.components[0]).toMatchObject({
 					id: "thread:Conversation",
@@ -178,7 +178,7 @@ describe("K-THREAD custom body", () => {
 			const page = yield* agentPage(
 				ThreadBodyHost,
 				{ appearance: "light", loaded: true, bodyMessageIds: ["brief-B", "brief-D"] },
-				["Thread.*"],
+				["Conversation.*"],
 			)
 			const snapshot = yield* page.snapshot()
 			expect(snapshot.components).toHaveLength(1)

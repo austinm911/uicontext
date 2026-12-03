@@ -9,7 +9,7 @@ import { contextShare, costTier, estimateTokens, formatTokens, priceText } from 
 import { pathOf, siblingOf, titleFrom, type ChatNode } from "../src/templates/ai-chat/domain/Chat.ts"
 import { Chats } from "../src/templates/ai-chat/services/Chats.ts"
 import { answerTo, kindOf } from "../src/templates/ai-chat/services/answers.ts"
-import { chunksFor, models } from "../src/templates/ai-chat/services/seed.ts"
+import { chunksFor, models, suggestions } from "../src/templates/ai-chat/services/seed.ts"
 import { SampleLatency } from "../src/templates/shared/sample.ts"
 
 // The AI chat pieces' rules: token and price words, the sidebar's date groups and search, the
@@ -221,5 +221,83 @@ describe("sample Chats service", () => {
 			expect((yield* chats.list).conversations.find((c) => c.id === "webhook-retries")?.shared).toBe(true)
 			yield* chats.unshare("webhook-retries")
 			expect((yield* chats.conversation("webhook-retries")).link).toBeNull()
+		})))
+})
+
+describe("answers that make things, research and fit the question", () => {
+	const run = <A, E>(effect: Effect.Effect<A, E, Chats>) =>
+		Effect.runPromise(effect.pipe(Effect.provide(Chats.sample), Effect.provide(Layer.succeed(SampleLatency, 0))))
+
+	it("reads each suggestion as the answer it demonstrates", () => {
+		expect(suggestions.map((s) => kindOf(promptOf(s)))).toEqual(["page", "chart", "document", "research", "code", "compare", "quick"])
+		expect(kindOf("make it dark", false, { artifact: { id: "a", kind: "page", title: "T", language: "html", source: "" } })).toBe("revise")
+		// without an artifact, "make it dark" is just a request to place
+		expect(kindOf("make it dark")).not.toBe("revise")
+		expect(kindOf("What's the weather like?", false, { research: true })).toBe("research")
+	})
+
+	it("answers a quick question in one line", () => {
+		expect(answerTo("Convert 350°F to Celsius", false, 0).text).toBe("**177 °C.** Most ovens round it to 180 °C.")
+		expect(answerTo("Convert 100 C to F", false, 0).text).toBe("**212 °F.**")
+	})
+
+	it("cites only sources it found, and searches before it writes", () => {
+		const answer = answerTo("Research how passkey adoption changed this year", false, 0)
+		const labels = new Set((answer.citations ?? []).map((c) => c.label))
+		const markers = [...answer.text.matchAll(/\[(\d+)\]/gu)].map((m) => m[1])
+		expect(markers.length).toBeGreaterThan(3)
+		expect(markers.every((m) => labels.has(m!))).toBe(true)
+		expect(answer.calls?.map((c) => c.status)).toEqual(["succeeded", "succeeded", "succeeded"])
+		const chunks = chunksFor(answer, models.find((m) => m.id === "quill-4"), "x")
+		const order = chunks.map((c) => c._tag).filter((t, i, all) => all[i - 1] !== t)
+		expect(order).toEqual(["Thinking", "Thought", "Step", "Sources", "Text"])
+	})
+
+	it("thinks less at low effort and longer at high", () => {
+		const answer = answerTo("Explain CRDTs to a new engineer", false, 0)
+		const model = models.find((m) => m.id === "quill-4")
+		const seconds = (effort: "low" | "medium" | "high") => chunksFor(answer, model, "x", { effort }).flatMap((c) => (c._tag === "Thought" ? [c.seconds] : []))
+		expect(seconds("low")).toEqual([])
+		expect(seconds("high")[0]!).toBeGreaterThan(seconds("medium")[0]!)
+	})
+
+	it("keeps every version of an artifact, and a follow-up revises the newest", () =>
+		run(Effect.gen(function* () {
+			const chats = yield* Chats
+			yield* Stream.runDrain(chats.ask({ conversation: "art", model: "quill-4", user: { id: "u1", parent: null, body: "Make a landing page for a coffee subscription called Morning Ritual" }, reply: { id: "r1", parent: "u1" } }))
+			yield* Stream.runDrain(chats.ask({ conversation: "art", model: "quill-4", user: { id: "u2", parent: "r1", body: "make it dark" }, reply: { id: "r2", parent: "u2" } }))
+			const chat = yield* chats.conversation("art")
+			const artifact = chat.artifacts?.[0]
+			expect(chat.artifacts).toHaveLength(1)
+			expect(artifact?.title).toBe("Morning Ritual landing page")
+			expect(artifact?.versions.map((v) => v.message)).toEqual(["r1", "r2"])
+			expect(artifact?.versions[0]?.source).toContain("--bg: #fbf8f4")
+			expect(artifact?.versions[1]?.source).toContain("--bg: #14110f")
+			expect(chat.nodes.find((n) => n.id === "r2")?.artifact).toEqual({ id: artifact?.id, version: 2 })
+		})))
+
+	it("starts a chat in a project and answers from its files", () =>
+		run(Effect.gen(function* () {
+			const chats = yield* Chats
+			const chunks = yield* Stream.runCollect(chats.ask({ conversation: "proj", model: "quill-4", project: "launch", user: { id: "u1", parent: null, body: "Summarize the launch brief" }, reply: { id: "r1", parent: "u1" } }))
+			expect([...chunks].some((c) => c._tag === "Step" && c.step.title === "Searched project knowledge")).toBe(true)
+			const chat = yield* chats.conversation("proj")
+			expect(chat.project).toBe("launch")
+			expect(chat.nodes.find((n) => n.id === "r1")?.body).toContain("Launch brief v4.pdf")
+		})))
+
+	it("adds, removes and instructs a project's knowledge, and refuses what's too big", () =>
+		run(Effect.gen(function* () {
+			const chats = yield* Chats
+			yield* chats.addFiles("thesis", [{ name: "Heat map.csv", size: 2_000, type: "text/csv" }])
+			const added = yield* chats.project("thesis")
+			expect(added.files[0]?.name).toBe("Heat map.csv")
+			yield* chats.removeFile("thesis", added.files[0]!.id)
+			yield* chats.setInstructions("thesis", "Cite every number.")
+			const after = yield* chats.project("thesis")
+			expect(after.files.some((f) => f.name === "Heat map.csv")).toBe(false)
+			expect(after.instructions).toBe("Cite every number.")
+			const refused = yield* Effect.flip(chats.addFiles("thesis", [{ name: "Raw footage.mov", size: 2_000_000_000, type: "video/quicktime" }]))
+			expect(refused._tag).toBe("ChatRefused")
 		})))
 })
