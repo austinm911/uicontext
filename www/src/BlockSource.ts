@@ -6,10 +6,10 @@ import { sourceHref } from "./components.ts"
 
 const sources = import.meta.glob<string>(["../../src/blocks/**/*.ts", "../../src/templates/**/*.ts"], { query: "?raw", import: "default" })
 
-/** The files of `src/templates/<dir>`, relative to it: "App.ts", "pages/IssuesPage.ts". */
+/** The files a template installs, relative to its folder: "App.ts", "pages/IssuesPage.ts". */
 export const templateFiles = (dir: string): Array<string> => {
 	const prefix = `../../src/templates/${dir}/`
-	return Object.keys(sources).filter((path) => path.startsWith(prefix)).map((path) => path.slice(prefix.length))
+	return Object.keys(sources).filter((path) => path.startsWith(prefix) && path !== `${prefix}template.ts`).map((path) => path.slice(prefix.length))
 }
 const Message = UiSchema.TaggedEnum({ Loaded: { source: Schema.String }, Failed: {} })
 const LoadSource = Command.make("uicontext/LoadBlockSource", { args: { path: Schema.String } }, ({ path }) => {
