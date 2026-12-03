@@ -1,36 +1,45 @@
 import { Command, Component, Router, Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Html, HtmlKeyboard } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { Avatar } from "../../../../Avatar.ts"
+import { buttonStyle } from "../../../../Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { Value } from "../../../../domain/Record.ts"
+import { type Item, Value } from "../../../../domain/Record.ts"
+import { GlyphView } from "../../../../Glyph.ts"
 import { Activity } from "../../../../kit/Activity.ts"
 import { Block } from "../../../../kit/Blocks.ts"
-import { CommandMenu } from "../../../../kit/CommandMenu.ts"
 import { Comments } from "../../../../kit/Comments.ts"
 import { Detail } from "../../../../kit/Detail.ts"
 import { Editor } from "../../../../kit/Editor.ts"
 import { unsentBlocks } from "../../../../kit/EditorMount.ts"
 import { Edit } from "../../../../kit/Property.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { ProgressCircle } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
 import { Toaster } from "../../../../Toast.ts"
-import { color, font, space } from "../../../../tokens.stylex.ts"
+import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
-import { commandOf, issueCommands, navigationCommands } from "../../commands.ts"
-import { IssuesTag, issueFields, meActor, members } from "../../domain/Issue.ts"
+import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../commands.ts"
+import { PageEvents } from "../../components/scope.ts"
+import { TrackerCommands } from "../../components/TrackerCommands.ts"
+import { issueFieldsFor, IssuesTag, issueShortcuts, me, meActor, members, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
+import { personName, teamOf, type Workspace } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
+import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 
-// `/issues/:id`: one issue on its own page. Every field is editable in place, the description is a
-// block editor that saves a second after typing stops (and when focus leaves it), and below it are the issue's history and its
-// discussion. Mod+K changes this issue's fields or jumps anywhere. The link is the one to share; the
-// list's Space peek is the quick look.
+// `/issues/:id`: one issue on its own page. Every property is editable in place in the Properties
+// rail, by click or by its key (s, a, l, p, e), and so are its relations: parent, blocks, blocked by,
+// duplicate of, related. The description is a block editor that saves a second after typing stops.
+// Below it: the sub-issues with their progress and a field to add one, then the activity and the
+// discussion. Mod+K changes this issue or jumps anywhere. Opened from a list, the header steps to
+// the list's previous and next issue ("3 / 40", or j and k).
 
 export const IssuePageMessage = UiSchema.TaggedEnum({
 	RequestedEdit: Edit.fields,
@@ -47,7 +56,17 @@ export const IssuePageMessage = UiSchema.TaggedEnum({
 	SucceededComment: { request: Schema.String },
 	FailedComment: { request: Schema.String, reason: Schema.String },
 	RequestedCommand: { id: Schema.String },
+	RequestedOpen: { item: Schema.String },
+	ClickedDetailAction: { action: Schema.String },
+	UpdatedSubIssueTitle: { title: Schema.String },
+	SubmittedSubIssue: {},
+	SucceededCreateSubIssue: { id: Schema.String },
+	FailedCreateSubIssue: { reason: Schema.String },
+	ClickedSubscribe: { subscribed: Schema.Boolean },
+	SucceededTriageIssue: {},
+	FailedTriageIssue: { reason: Schema.String },
 })
+type IssuePageMessage = typeof IssuePageMessage.Type
 
 const reasonOf = (error: { readonly _tag: string; readonly reason?: string }) =>
 	error._tag === "IssueRefused" && error.reason !== undefined ? error.reason : "This issue no longer exists."
@@ -63,6 +82,32 @@ export class EditIssue extends Command.Service<EditIssue>()("issue-tracker/EditI
 		issues.update({ id, key, value }).pipe(Effect.match({
 			onSuccess: () => IssuePageMessage.SucceededEditIssue({ request }),
 			onFailure: (error) => IssuePageMessage.FailedEditIssue({ request, reason: reasonOf(error) }),
+		}))))
+}
+
+/** A sub-issue: a new issue whose parent is this one, in its team, cycle and project. */
+export class CreateSubIssue extends Command.Service<CreateSubIssue>()("issue-tracker/CreateSubIssue", {
+	args: { title: Schema.String, values: Schema.Record(Schema.String, Value) },
+	success: IssuePageMessage,
+	invalidates: () => [IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => (issue) =>
+		issues.create(issue).pipe(Effect.match({
+			onSuccess: ({ id }) => IssuePageMessage.SucceededCreateSubIssue({ id }),
+			onFailure: ({ reason }) => IssuePageMessage.FailedCreateSubIssue({ reason }),
+		}))))
+}
+
+/** Accepts an issue waiting in triage, from its page's banner. */
+export class TriageFromPage extends Command.Service<TriageFromPage>()("issue-tracker/TriageFromPage", {
+	args: { id: Schema.String, decision: TriageDecision },
+	success: IssuePageMessage,
+	invalidates: () => [IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, decision }) =>
+		issues.triage(id, decision).pipe(Effect.match({
+			onSuccess: () => IssuePageMessage.SucceededTriageIssue(),
+			onFailure: (error) => IssuePageMessage.FailedTriageIssue({ reason: reasonOf(error) }),
 		}))))
 }
 
@@ -125,11 +170,35 @@ export class ChangeComment extends Command.Service<ChangeComment>()("issue-track
 
 const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
-	body: { width: "100%", maxWidth: 960, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg } },
+	body: { width: "100%", maxWidth: 1080, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box" },
 	description: { marginInline: `calc(-1 * ${space.sm})` },
 	section: { display: "grid", gap: space.md, paddingTop: space.lg },
+	sectionHead: { display: "flex", alignItems: "center", gap: space.md, minHeight: 28 },
 	heading: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	headCount: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
+	subscribe: { marginInlineStart: "auto" },
 	saveError: { margin: 0, color: color.danger, fontSize: font.sm },
+	subs: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	sub: {
+		display: "flex", alignItems: "center", gap: space.md, minHeight: 38, minWidth: 0, paddingInline: space.sm,
+		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
+	},
+	subKey: { flexShrink: 0, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
+	subTitle: {
+		flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg, fontSize: font.sm, textDecoration: "none",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm,
+	},
+	subAvatar: { flexShrink: 0 },
+	glyph: { display: "inline-flex", flexShrink: 0 },
+	addSub: {
+		boxSizing: "border-box", width: "100%", minHeight: 36, paddingInline: space.sm, borderWidth: 0, backgroundColor: "transparent",
+		color: color.fg, fontFamily: "inherit", fontSize: font.sm,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm,
+		"::placeholder": { color: color.faint },
+	},
+	subError: { margin: 0, color: color.danger, fontSize: font.xs },
 })
 
 const IssuePageModel = Schema.Struct({
@@ -142,23 +211,43 @@ const IssuePageModel = Schema.Struct({
 	edits: Schema.Number,
 	saveError: Schema.NullOr(Schema.String),
 	commentOutcomes: Schema.Array(Outcome),
+	/** the sub-issue being typed, and why the last one didn't save */
+	subTitle: Schema.String,
+	subError: Schema.NullOr(Schema.String),
+	/** sub-issues created here and not yet listed */
+	subPending: Schema.Array(Schema.String),
+})
+
+const IssuePageProps = Schema.Struct({
+	id: Schema.String,
+	now: Schema.String,
+	/** where the issue sits in the list it was opened from */
+	position: Schema.NullOr(Schema.Struct({ label: Schema.String, index: Schema.Number, count: Schema.Number, previous: Schema.NullOr(Schema.String), next: Schema.NullOr(Schema.String) })),
 })
 
 const push = (route: IssueTrackerRoute) => Router.push(IssueTrackerRoute, route).pipe(Command.asNoop)
+const emptyWorkspace: Workspace = { cycles: [], projects: [] }
+
+/** The rail's properties, in order. */
+const panel = ["status", "priority", "assignee", "estimate", "labels", "cycle", "project", "milestone", "due", "start", "parent", "blocks", "blockedBy", "related", "duplicateOf", "team", "created", "creator"]
+
+const editRequest = (model: { readonly outcomes: ReadonlyArray<unknown> }, key: string, value: Value) => `page:${model.outcomes.length}:${key}:${String(value)}`
 
 export const IssuePageNoDeps = Html.component({
 	name: "IssuePage",
-	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
+	props: IssuePageProps,
 	model: IssuePageModel,
 	message: IssuePageMessage,
+	events: PageEvents,
 	queries: {
 		detail: { query: GetIssue, args: ({ props }) => ({ id: props.id }) },
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },
+		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, outcomes: [], commentOutcomes: [] }),
+	restore: (model) => ({ ...model, outcomes: [], commentOutcomes: [], subPending: [] }),
 }).make({
-	init: () => ({ outcomes: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [] }),
+	init: () => ({ outcomes: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subTitle: "", subError: null, subPending: [] }),
 	// autosave while the description has unsaved changes; `edits` in the key makes it a debounce
 	subscriptions: ({ model }) => [
 		model.unsaved && Subscription.make("IssuePage/autosave", model.edits, () =>
@@ -184,125 +273,218 @@ export const IssuePageNoDeps = Html.component({
 			$.run(ChangeComment.make({ request, issue: $.props.id, change: { _tag: "Delete", comment } }).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededComment: ($, { request }) => $.evolve({ commentOutcomes: (o) => [...o.slice(-40).filter((x) => x.request !== request), accepted(request)] }),
 		FailedComment: ($, { request, reason }) => $.evolve({ commentOutcomes: (o) => [...o.slice(-40).filter((x) => x.request !== request), refused(request, reason)] }),
+		RequestedOpen: ($, { item }) => $.run(push(IssueTrackerRoute.Issue({ params: { id: item } }))),
+		ClickedDetailAction: ($, { action }) => (action === "accept"
+			? $.run(TriageFromPage.make({ id: $.props.id, decision: { _tag: "Accept" } }).pipe(Command.afterRefetch("3 seconds")))
+			: $.model),
+		SucceededTriageIssue: ($) => $.model,
+		FailedTriageIssue: ($, { reason }) => $.evolve({ saveError: reason }),
+		UpdatedSubIssueTitle: ($, { title }) => $.evolve({ subTitle: title, subError: null }),
+		SubmittedSubIssue: ($) => {
+			const title = $.model.subTitle.trim()
+			const parent = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.issue : undefined
+			if (title === "" || parent === undefined) return $.model
+			const inherit = ["team", "cycle", "project", "milestone"].map((key) => [key, parent.values[key] ?? null] as const)
+			// the row shows at once, and settles when the list comes back
+			return $.evolve({ subTitle: "", subPending: (p) => [...p, title] })
+				.run(CreateSubIssue.make({ title, values: { ...Object.fromEntries(inherit), parent: parent.id, status: "todo" } }).pipe(Command.afterRefetch("3 seconds")))
+		},
+		SucceededCreateSubIssue: ($) => $.evolve({ subPending: (p) => p.slice(1) }),
+		FailedCreateSubIssue: ($, { reason }) => $.evolve({ subPending: (p) => p.slice(1), subError: reason }),
+		ClickedSubscribe: ($, { subscribed }) => {
+			const issue = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.issue : undefined
+			if (issue === undefined) return $.model
+			const current = Array.isArray(issue.values["subscribers"]) ? issue.values["subscribers"] : []
+			const value = subscribed ? [...current.filter((p) => p !== me.id), me.id] : current.filter((p) => p !== me.id)
+			const request = editRequest($.model, "subscribers", value.join(","))
+			return $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
+				.run(EditIssue.make({ request, id: issue.id, key: "subscribers", value }).pipe(Command.afterRefetch("3 seconds")))
+		},
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
-			if (command === undefined) return $.model
-			switch (command._tag) {
-				case "view": {
-					const first = AsyncResult.getOrElse($.queries.views, () => [])[0]?.id
-					return $.run(push(command.id === first ? IssueTrackerRoute.Issues() : IssueTrackerRoute.View({ params: { view: command.id } })))
+			const issue = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.issue : undefined
+			const write = (key: string, value: Value) => {
+				if (issue === undefined) return $.model
+				// a command's request id only has to be unique among this page's edits
+				const request = editRequest($.model, key, Array.isArray(value) ? value.join(",") : value)
+				return $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
+					.run(EditIssue.make({ request, id: issue.id, key, value }).pipe(Command.afterRefetch("3 seconds")))
+			}
+			switch (command?._tag) {
+				case "go": return $.run(push(command.route))
+				case "create": return $.emit(PageEvents.RequestedCreate({ values: issue === undefined ? {} : { team: issue.values["team"] ?? "web" } }))
+				case "shortcuts": return $.emit(PageEvents.RequestedShortcuts())
+				case "set": return write(command.key, command.value)
+				case "toggle": {
+					const current = issue?.values[command.key]
+					const list = Array.isArray(current) ? current : []
+					return write(command.key, list.includes(command.value) ? list.filter((v) => v !== command.value) : [...list, command.value])
 				}
-				case "issue": return command.id === $.props.id ? $.model : $.run(push(IssueTrackerRoute.Issue({ params: { id: command.id } })))
-				case "create": return $.model
-				case "set": {
-					// a command's request id only has to be unique among this page's edits
-					const request = `command:${$.model.outcomes.length}:${command.key}:${String(command.value)}`
-					return $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
-						.run(EditIssue.make({ request, id: $.props.id, key: command.key, value: command.value }).pipe(Command.afterRefetch("3 seconds")))
-				}
+				case "relate": return issue === undefined ? $.model : write(command.key, relatedValue(issue, command.key, command.target))
+				default: return $.model
 			}
 		},
 	},
 	view: (h, model) => {
 		const { outcomes } = model
 		const result = h.queries.detail
-		const home = IssueTrackerRoute.print(IssueTrackerRoute.Issues())
-		const current = AsyncResult.isSuccess(result) ? (result.value.issue.prefix ?? result.value.issue.title) : `ENG-${h.props.id}`
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const fields = issueFieldsFor(workspace, issues)
 		const issue = AsyncResult.isSuccess(result) ? result.value.issue : undefined
+		const team = teamOf(String(issue?.values["team"] ?? ""))
+		const teamHref = team === undefined ? IssueTrackerRoute.print(IssueTrackerRoute.Issues()) : IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: team.id } }))
+		const position = h.props.position
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Engineering", href: home }, { label: "Issues", href: home }, { label: current }] }),
+			PageBar(h, { trail: [{ label: team?.name ?? "Issues", href: teamHref }, { label: issue?.id ?? h.props.id.toUpperCase() }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(AsyncResult.match(result, {
 				onInitial: () => Skeleton(h, { label: "Loading issue", shape: "text", count: 6 }),
 				onFailure: () => Empty(h, { heading: "h2", title: "This issue doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
-					actions: [h.a.attrs({ href: home }).children("Back to issues")] }),
-				onSuccess: ({ value: { issue, description, threads, activity } }) => Detail(h, {
-					key: issue.id,
-					props: { record: issue, fields: issueFields, outcomes, titleEditable: true, agentId: `issue-tracker-issue:${issue.id}`, locale: "en-US" },
-					slots: {
-						body: h.div.attrs(sx(styles.description)).onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
-							Editor(h, {
-								key: `description:${issue.id}`,
-								props: {
-									id: `issue-${issue.id}-description`,
-									label: "Description",
-									blocks: model.description ?? description,
-									compact: true,
-									// pictures need an upload store; add "image" once your backend has one
-									blockTypes: ["paragraph", "heading2", "heading3", "bulleted", "numbered", "todo", "toggle", "quote", "callout", "code", "divider"],
-									mentions: true,
-									mentionOptions: members.map((m) => ({ id: m.id, kind: "person" as const, label: m.name })),
-									emptyPlaceholder: "Add a description…",
-									placeholder: "Type / for blocks",
-								},
-								onEmit: {
-									Changed: ({ blocks }) => IssuePageMessage.EditedDescription({ blocks }),
-									Blurred: () => IssuePageMessage.BlurredDescription(),
-									ChoseCommand: () => undefined,
-									QueriedMention: () => undefined,
-									RequestedAction: () => undefined,
-									OpenedLink: () => undefined,
-									OpenedMention: () => undefined,
-									OpenedComment: () => undefined,
-									RequestedUpload: () => undefined,
-								},
-							}),
-							model.saveError !== null && h.p.attrs({ role: "alert", ...sx(styles.saveError) }).children(model.saveError),
-						),
-						activity: [
-							h.section.attrs({ "aria-labelledby": `issue-${issue.id}-activity`, ...sx(styles.section) }).children(
-								h.h2.attrs({ id: `issue-${issue.id}-activity`, ...sx(styles.heading) }).children("Activity"),
-								Activity(h, { key: `activity:${issue.id}`, props: {
-									label: `History of ${issue.prefix ?? issue.title}`, entries: activity, now: h.props.now, presentation: "compact", locale: "en-US",
-								}, onEmit: { RequestedRestore: () => undefined } }),
-							),
-							h.section.attrs({ "aria-labelledby": `issue-${issue.id}-comments`, ...sx(styles.section) }).children(
-								h.h2.attrs({ id: `issue-${issue.id}-comments`, ...sx(styles.heading) }).children("Comments"),
-								Comments(h, {
-									key: `comments:${issue.id}`,
+					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Back to issues")] }),
+				onSuccess: ({ value: { issue, description, threads, activity } }) => {
+					const children = issues.filter((i) => i.values["parent"] === issue.id)
+					const closed = children.filter((i) => i.values["status"] === "done" || i.values["status"] === "canceled").length
+					const subscribers = Array.isArray(issue.values["subscribers"]) ? issue.values["subscribers"] : []
+					const subscribed = subscribers.includes(me.id)
+					const duplicate = typeof issue.values["duplicateOf"] === "string" ? issue.values["duplicateOf"] : null
+					const banner = issue.values["status"] === "triage"
+						? { tone: "warning" as const, text: `Waiting in triage${typeof issue.values["source"] === "string" ? `, from ${issue.values["source"]}` : ""}.`, action: { id: "accept", label: "Accept" } }
+						: duplicate !== null ? { tone: "neutral" as const, text: `Closed as a duplicate of ${duplicate}.` } : null
+					return Detail(h, {
+						key: issue.id,
+						props: {
+							record: issue, fields, panel, outcomes, titleEditable: true, shortcuts: issueShortcuts, banner,
+							agentId: `issue-tracker-issue:${issue.id}`, locale: "en-US",
+							...(position === null ? {} : { position: { index: position.index, count: position.count, previous: position.previous, next: position.next } }),
+						},
+						slots: {
+							body: h.div.attrs(sx(styles.description)).onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
+								Editor(h, {
+									key: `description:${issue.id}`,
 									props: {
-										label: `Comments on ${issue.prefix ?? issue.title}`,
-										agentId: `issue-tracker-comments:${issue.id}`,
-										threads,
-										me: meActor,
-										mentionables: members,
-										can: ["comment"],
-										outcomes: model.commentOutcomes,
-										now: h.props.now,
-										locale: "en-US",
-										empty: "",
+										id: `issue-${issue.id}-description`,
+										label: "Description",
+										blocks: model.description ?? description,
+										compact: true,
+										// pictures need an upload store; add "image" once your backend has one
+										blockTypes: ["paragraph", "heading2", "heading3", "bulleted", "numbered", "todo", "toggle", "quote", "callout", "code", "divider"],
+										mentions: true,
+										mentionOptions: members.map((m) => ({ id: m.id, kind: "person" as const, label: m.name })),
+										emptyPlaceholder: "Add a description…",
+										placeholder: "Type / for blocks",
 									},
 									onEmit: {
-										RequestedPost: ({ request, thread, body }) => IssuePageMessage.RequestedComment({ request, thread, body }),
-										RequestedEdit: ({ request, comment, body }) => IssuePageMessage.RequestedEditComment({ request, comment, body }),
-										RequestedDelete: ({ request, comment }) => IssuePageMessage.RequestedDeleteComment({ request, comment }),
-										RequestedReaction: () => undefined,
-										RequestedResolve: () => undefined,
-										RequestedStop: () => undefined,
+										Changed: ({ blocks }) => IssuePageMessage.EditedDescription({ blocks }),
+										Blurred: () => IssuePageMessage.BlurredDescription(),
+										ChoseCommand: () => undefined,
+										QueriedMention: () => undefined,
+										RequestedAction: () => undefined,
+										OpenedLink: () => undefined,
+										OpenedMention: () => undefined,
+										OpenedComment: () => undefined,
+										RequestedUpload: () => undefined,
 									},
 								}),
+								model.saveError !== null && h.p.attrs({ role: "alert", ...sx(styles.saveError) }).children(model.saveError),
 							),
-						],
-					},
-					onEmit: { RequestedOpen: () => undefined, RequestedEdit: (e) => IssuePageMessage.RequestedEdit(e), RequestedAction: () => undefined },
-				}),
-			}))),
-			CommandMenu(h, {
-				key: "commands",
-				props: {
-					label: "Commands",
-					agentId: "issue-tracker-commands",
-					placeholder: issue === undefined ? "Jump to a view or an issue…" : "Change this issue, or jump anywhere…",
-					context: issue === undefined ? null : `${issue.prefix ?? ""} ${issue.title}`.trim(),
-					commands: [...(issue === undefined ? [] : issueCommands(issue)), ...navigationCommands(issues, views, { create: false })],
+							activity: [
+								h.section.attrs({ "aria-labelledby": `issue-${issue.id}-subs`, ...sx(styles.section) }).children(
+									h.div.attrs(sx(styles.sectionHead)).children(
+										h.h2.attrs({ id: `issue-${issue.id}-subs`, ...sx(styles.heading) }).children("Sub-issues"),
+										children.length > 0 && ProgressCircle(h, { value: closed, max: children.length, size: "sm", label: "Sub-issues done", showLabel: false }),
+										children.length > 0 && h.span.attrs(sx(styles.headCount)).children(`${closed}/${children.length}`),
+									),
+									h.ul.attrs({ "aria-label": `Sub-issues of ${issue.id}`, ...sx(styles.subs) }).children(
+										...children.map((child) => SubIssueRow(h, child)),
+										...model.subPending.map((title, i) => h.li.key(`pending:${i}`).attrs({ "aria-busy": "true", ...sx(styles.sub) }).children(
+											h.span.attrs(sx(styles.subKey)).children("…"),
+											h.span.attrs(sx(styles.subTitle)).children(title),
+										)),
+										h.li.key("add").attrs(sx(styles.sub)).children(
+											h.input
+												.attrs({ type: "text", "aria-label": "Add a sub-issue", placeholder: "Add sub-issue…", autocomplete: "off", ...sx(styles.addSub) })
+												.value(model.subTitle)
+												.on("input", ({ value }) => IssuePageMessage.UpdatedSubIssueTitle({ title: value }))
+												.on("keydown", HtmlKeyboard.shortcuts([{ key: "Enter", whileTyping: true, message: IssuePageMessage.SubmittedSubIssue() }]), { preventDefault: true }),
+										),
+									),
+									model.subError !== null && h.p.attrs({ role: "alert", ...sx(styles.subError) }).children(model.subError),
+								),
+								h.section.attrs({ "aria-labelledby": `issue-${issue.id}-activity`, ...sx(styles.section) }).children(
+									h.div.attrs(sx(styles.sectionHead)).children(
+										h.h2.attrs({ id: `issue-${issue.id}-activity`, ...sx(styles.heading) }).children("Activity"),
+										h.button
+											.attrs({
+												type: "button", "aria-pressed": String(subscribed),
+												title: subscribed ? "You hear about every change" : `${subscribers.length === 0 ? "Nobody" : subscribers.map(personName).join(", ")} hears about changes`,
+												...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.subscribe })),
+											})
+											.on("click", IssuePageMessage.ClickedSubscribe({ subscribed: !subscribed }))
+											.children(subscribed ? "Unsubscribe" : "Subscribe"),
+									),
+									Activity(h, { key: `activity:${issue.id}`, props: {
+										label: `History of ${issue.id}`, entries: activity, now: h.props.now, presentation: "compact", locale: "en-US",
+									}, onEmit: { RequestedRestore: () => undefined } }),
+								),
+								h.section.attrs({ "aria-labelledby": `issue-${issue.id}-comments`, ...sx(styles.section) }).children(
+									h.h2.attrs({ id: `issue-${issue.id}-comments`, ...sx(styles.heading) }).children("Comments"),
+									Comments(h, {
+										key: `comments:${issue.id}`,
+										props: {
+											label: `Comments on ${issue.id}`,
+											agentId: `issue-tracker-comments:${issue.id}`,
+											threads,
+											me: meActor,
+											mentionables: members,
+											can: ["comment"],
+											outcomes: model.commentOutcomes,
+											now: h.props.now,
+											locale: "en-US",
+											empty: "",
+										},
+										onEmit: {
+											RequestedPost: ({ request, thread, body }) => IssuePageMessage.RequestedComment({ request, thread, body }),
+											RequestedEdit: ({ request, comment, body }) => IssuePageMessage.RequestedEditComment({ request, comment, body }),
+											RequestedDelete: ({ request, comment }) => IssuePageMessage.RequestedDeleteComment({ request, comment }),
+											RequestedReaction: () => undefined,
+											RequestedResolve: () => undefined,
+											RequestedStop: () => undefined,
+										},
+									}),
+								),
+							],
+						},
+						onEmit: {
+							RequestedOpen: ({ item }) => IssuePageMessage.RequestedOpen({ item }),
+							RequestedEdit: (e) => IssuePageMessage.RequestedEdit(e),
+							RequestedAction: ({ action }) => IssuePageMessage.ClickedDetailAction({ action }),
+						},
+					})
 				},
-				onEmit: { RequestedCommand: ({ id }) => IssuePageMessage.RequestedCommand({ id }), Searched: () => undefined, Opened: () => undefined, Closed: () => undefined },
+			}))),
+			TrackerCommands(h, {
+				placeholder: issue === undefined ? "Jump to a view or an issue…" : "Change this issue, or jump anywhere…",
+				context: issue === undefined ? null : `${issue.id} ${issue.title}`,
+				commands: [...(issue === undefined ? [] : issueCommands(issue, fields, issues)), ...navigationCommands(issues, views, workspace, h.props.now)],
+				onCommand: (id) => IssuePageMessage.RequestedCommand({ id }),
 			}),
 		)] }))
 	},
 })
 
+/** One sub-issue: its status, key, title (a link) and assignee. */
+const SubIssueRow = (h: Html.H<IssuePageMessage>, issue: Item) => {
+	const glyph = statusGlyph(issue.values["status"])
+	const assignee = typeof issue.values["assignee"] === "string" ? issue.values["assignee"] : null
+	return h.li.key(issue.id).attrs(sx(styles.sub)).children(
+		glyph !== undefined && h.span.attrs(sx(styles.glyph)).children(GlyphView(h, glyph)),
+		h.span.attrs(sx(styles.subKey)).children(issue.id),
+		h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: issue.id } })), ...sx(styles.subTitle) }).children(issue.title),
+		assignee !== null && h.span.attrs(sx(styles.subAvatar)).children(Avatar(h, { id: assignee, name: personName(assignee), size: "xs" })),
+	)
+}
+
 export const IssuePage = IssuePageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, EditIssue.layer, SaveDescription.layer, ChangeComment.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer).pipe(Layer.provide(IssuesLive)),
 ))

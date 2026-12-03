@@ -1,25 +1,46 @@
-import { Command, Component, Router, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
-import { Layer, Option, Schema } from "effect"
+import { Command, Component, Router, Subscription, UiSchema } from "@effect/ui"
+import { Html, HtmlKeyboard, HtmlSubscription } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { filterItems } from "../../kit/Filter.ts"
+import { Button } from "../../Button.ts"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../Dialog.ts"
+import { type Property, type SavedView, Value } from "../../domain/Record.ts"
+import { FormField, Input, Textarea } from "../../FormControls.ts"
+import { Kbd } from "../../Kbd.ts"
 import { Empty } from "../../kit/States.ts"
+import { Menu, type MenuEntry } from "../../Menu.ts"
 import { sx } from "../../Sx.ts"
-import { Toaster } from "../../Toast.ts"
+import { Switch } from "../../Switch.ts"
+import { showToast, Toaster, ToastProvider } from "../../Toast.ts"
+import { color, font, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateFrame } from "../shared/Frame.ts"
+import { frame, TemplateFrame, TemplateIcon, type TemplateIconName } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
-import { issueFields, me } from "./domain/Issue.ts"
+import { scopeIssues, viewOrder } from "./components/scope.ts"
+import { issueFieldsFor, IssuesTag, me } from "./domain/Issue.ts"
+import { cycleState, teams, type Workspace } from "./domain/Workspace.ts"
+import { CyclePage } from "./pages/cycles/CyclePage.ts"
+import { CyclesPage } from "./pages/cycles/CyclesPage.ts"
+import { InboxPage } from "./pages/inbox/InboxPage.ts"
 import { IssuePage } from "./pages/issues/IssuePage.ts"
 import { IssuesPage } from "./pages/IssuesPage.ts"
+import { ProjectPage } from "./pages/projects/ProjectPage.ts"
+import { ProjectsPage } from "./pages/projects/ProjectsPage.ts"
+import { TriagePage } from "./pages/triage/TriagePage.ts"
+import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { ListIssues } from "./queries/ListIssues.ts"
+import { ListNotifications } from "./queries/ListNotifications.ts"
 import { ListViews } from "./queries/ListViews.ts"
-import { IssueTrackerRoute, viewHref } from "./routes.ts"
-import { IssuesLive } from "./services/Issues.ts"
+import { type IssueScope, IssueTrackerRoute, MINE, viewHref } from "./routes.ts"
+import { Issues, IssuesLive } from "./services/Issues.ts"
 
-// The issue tracker's root: it holds the route and the clock, draws the app frame (saved views in
-// the sidebar, with counts) and picks the page. It owns the `Issues` service's lifetime, so every page shares one
+// The task manager's root: it holds the route and the clock, draws the app frame (Inbox, My issues
+// and Triage with their counts, the workspace's screens, saved views and teams) and picks the page.
+// It owns what reaches across pages: the new-issue dialog (c, or a page's request), the keyboard
+// shortcut sheet (?), the g-then-letter jumps, and the list an issue was opened from, so the issue
+// page can step to its neighbours. It owns the `Issues` service's lifetime, so every page shares one
 // workspace. `IssueTrackerApp` reads the route from the Router you provide (main.ts provides the
 // browser's); `IssueTracker` brings its own in-memory Router, for mounting inside another app or a
 // docs page, and takes the route to start on.
@@ -28,18 +49,70 @@ export const IssueTrackerMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: IssueTrackerRoute },
 	Ticked: { now: Schema.String },
 	FollowedLink: { href: Schema.String },
-	/** an agent opens an issue by its id ("42") */
+	/** an agent opens an issue by its key ("WEB-42") */
 	RequestedOpenIssue: { id: Schema.String },
-	/** an agent shows a saved view by its id ("triage") */
+	/** an agent shows a saved view by its id ("board") */
 	RequestedOpenView: { view: Schema.String },
+	/** c, the sidebar's New issue, or a page's request: open the dialog with these values */
+	RequestedCreate: { values: Schema.Record(Schema.String, Value) },
+	/** an agent's shortcut to the dialog's submit */
+	RequestedCreateIssue: { title: Schema.String, team: Schema.optional(Schema.String), status: Schema.optional(Schema.String), priority: Schema.optional(Schema.String), assignee: Schema.optional(Schema.String) },
+	ClosedCreateDialog: {},
+	DraftedTitle: { title: Schema.String },
+	DraftedDescription: { text: Schema.String },
+	PickedDraftValue: { key: Schema.String, value: Schema.String },
+	ToggledDraftLabel: { value: Schema.String, checked: Schema.Boolean },
+	ToggledCreateMore: { on: Schema.Boolean },
+	SubmittedIssue: {},
+	SucceededCreateIssue: { id: Schema.String },
+	FailedCreateIssue: { reason: Schema.String },
+	/** the new issue's highlight has had its moment */
+	FadedFresh: {},
+	RequestedShortcuts: {},
+	ClosedShortcuts: {},
+	/** g then a letter: go to a screen */
+	PressedGoKeys: { to: Schema.String },
 })
+type IssueTrackerMessage = typeof IssueTrackerMessage.Type
+
+export class CreateIssue extends Command.Service<CreateIssue>()("issue-tracker/CreateIssue", {
+	args: { title: Schema.String, values: Schema.Record(Schema.String, Value), description: Schema.optional(Schema.String) },
+	success: IssueTrackerMessage,
+	invalidates: () => [IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => (issue) =>
+		issues.create(issue).pipe(Effect.match({
+			onSuccess: ({ id }) => IssueTrackerMessage.SucceededCreateIssue({ id }),
+			onFailure: ({ reason }) => IssueTrackerMessage.FailedCreateIssue({ reason }),
+		}))))
+}
+
+/** Back to the title for the next issue, when "Create more" keeps the dialog open. */
+const FocusTitle = Command.make("IssueTracker/FocusTitle", {}, () => Effect.sync(() => {
+	document.querySelector<HTMLInputElement>("#new-issue-title")?.focus()
+	return Component.noop
+}))
+
+const Origin = Schema.Struct({ label: Schema.String, ids: Schema.Array(Schema.String) })
 
 const IssueTrackerProps = Schema.Struct({
 	route: Schema.optional(IssueTrackerRoute),
 	/** who is signed in, for the sidebar; the sample person when left out */
 	account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
 })
-const IssueTrackerModel = Schema.Struct({ route: IssueTrackerRoute, now: Schema.String })
+const IssueTrackerModel = Schema.Struct({
+	route: IssueTrackerRoute,
+	now: Schema.String,
+	/** the new-issue dialog, with what it holds; null when closed */
+	creating: Schema.NullOr(Schema.Struct({ title: Schema.String, description: Schema.String, values: Schema.Record(Schema.String, Value) })),
+	createMore: Schema.Boolean,
+	createError: Schema.NullOr(Schema.String),
+	/** the issue just created, highlighted for a moment */
+	fresh: Schema.NullOr(Schema.String),
+	shortcuts: Schema.Boolean,
+	/** the list the open issue came from, in its order: the issue page steps through it */
+	origin: Schema.NullOr(Origin),
+})
 type IssueTrackerModel = typeof IssueTrackerModel.Type
 
 const FollowLinks = followLinks("IssueTracker/FollowLinks", IssueTrackerRoute, (href) => IssueTrackerMessage.FollowedLink({ href }))
@@ -48,18 +121,85 @@ const IssueTrackerAgent = Agent.contract({
 	component: "IssueTracker",
 	message: IssueTrackerMessage,
 	id: () => "issue-tracker",
-	label: () => "Issue tracker",
+	label: () => "Task manager",
 	snapshot: {
-		schema: Schema.Struct({ page: Schema.String, path: Schema.String }),
-		from: (model: IssueTrackerModel) => ({ page: model.route._tag, path: IssueTrackerRoute.print(model.route) }),
+		schema: Schema.Struct({ page: Schema.String, path: Schema.String, creating: Schema.Boolean }),
+		from: (model: IssueTrackerModel) => ({ page: model.route._tag, path: IssueTrackerRoute.print(model.route), creating: model.creating !== null }),
 	},
 	actions: {
-		RequestedOpenIssue: { description: "Open an issue's page by its number, such as 42 for ENG-42" },
-		RequestedOpenView: { description: "Show a saved view by its id, such as all, mine, triage or board" },
+		RequestedOpenIssue: { description: "Open an issue's page by its key, such as WEB-42" },
+		RequestedOpenView: { description: "Show a saved view by its id, such as all, active, backlog, board or timeline" },
+		RequestedCreateIssue: { description: "Create an issue with a title and, optionally, a team (web, plat or mob), status, priority and assignee" },
 	},
 })
 
 const push = (route: IssueTrackerRoute) => Router.push(IssueTrackerRoute, route).pipe(Command.asNoop)
+
+const styles = stylex.create({
+	compose: { display: "flex", alignItems: "center", gap: space.sm, width: "100%", justifyContent: "flex-start" },
+	composeKey: { marginInlineStart: "auto" },
+	createForm: { display: "grid" },
+	createBody: { display: "grid", gap: space.lg },
+	createDescription: { resize: "vertical", minBlockSize: 96 },
+	chips: { display: "flex", flexWrap: "wrap", gap: space.sm },
+	more: { marginInlineEnd: "auto", display: "flex", alignItems: "center" },
+	sheet: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: space.xl },
+	sheetGroup: { display: "grid", gap: space.sm, alignContent: "start", margin: 0 },
+	sheetHeading: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.faint, textTransform: "uppercase", letterSpacing: "0.04em" },
+	sheetRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, fontSize: font.sm, color: color.fg, margin: 0 },
+	sheetKeys: { display: "inline-flex", gap: space.xs, flexShrink: 0 },
+})
+
+/** Where a new issue starts, before the person picks otherwise. */
+const newIssueDefaults = (route: IssueTrackerRoute): Record<string, Value> => ({
+	team: route._tag === "Team" || route._tag === "TeamView" ? route.params.team : "web",
+	status: "todo",
+	priority: null,
+	assignee: null,
+	labels: [],
+	estimate: null,
+	cycle: null,
+	project: null,
+})
+const NONE = ":none"
+/** The fields a new issue's chips set, in order. */
+const chipFields = ["team", "status", "priority", "assignee", "estimate", "cycle", "project"] as const
+
+const goKeys: ReadonlyArray<readonly [string, string, IssueTrackerRoute]> = [
+	["i", "Inbox", IssueTrackerRoute.Inbox()],
+	["m", "My issues", IssueTrackerRoute.MyIssues()],
+	["t", "Triage", IssueTrackerRoute.Triage()],
+	["v", "Issues", IssueTrackerRoute.Issues()],
+	["c", "Cycles", IssueTrackerRoute.Cycles()],
+	["p", "Projects", IssueTrackerRoute.Projects()],
+]
+
+/** The keyboard shortcut sheet's groups: what each key does, where. */
+const sheet: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, ReadonlyArray<string>]>]> = [
+	["Anywhere", [["Command menu", ["mod+k"]], ["New issue", ["c"]], ["This sheet", ["?"]], ...goKeys.map(([key, label]) => [`Go to ${label}`, ["g", key]] as const)]],
+	["Issues", [["Move", ["j", "k"]], ["Open", ["enter"]], ["Peek", ["space"]], ["Select", ["x"]], ["Status", ["s"]], ["Assignee", ["a"]], ["Labels", ["l"]], ["Priority", ["p"]], ["Estimate", ["e"]]]],
+	["Triage", [["Accept", ["1"]], ["Mark as duplicate", ["2"]], ["Decline", ["3"]], ["Open", ["enter"]]]],
+	["Inbox", [["Clear", ["e"]], ["Read or unread", ["u"]], ["Snooze", ["s"]], ["Undo", ["z"]]]],
+]
+
+/** The scope and view a list route shows, or undefined for another page. */
+const listOf = (route: IssueTrackerRoute): { readonly scope: IssueScope; readonly view: string | null } | undefined => {
+	switch (route._tag) {
+		case "Issues": return { scope: { _tag: "All" }, view: null }
+		case "View": return { scope: { _tag: "All" }, view: route.params.view }
+		case "Team": return { scope: { _tag: "Team", team: route.params.team }, view: null }
+		case "TeamView": return { scope: { _tag: "Team", team: route.params.team }, view: route.params.view }
+		case "MyIssues": return { scope: { _tag: "Mine" }, view: null }
+		case "MyView": return { scope: { _tag: "Mine" }, view: route.params.view }
+		default: return undefined
+	}
+}
+
+/** The saved views a scope's tabs show: My issues has its own. */
+export const scopeViews = (views: ReadonlyArray<SavedView>, scope: IssueScope) =>
+	views.filter((v) => (scope._tag === "Mine") === v.id.startsWith(MINE))
+
+const emptyWorkspace: Workspace = { cycles: [], projects: [] }
 
 export const IssueTrackerNoDeps = Html.component({
 	name: "IssueTracker",
@@ -69,72 +209,272 @@ export const IssueTrackerNoDeps = Html.component({
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },
+		workspace: { query: GetWorkspace, args: () => ({}) },
+		inbox: { query: ListNotifications, args: () => ({}) },
 	},
+	restore: (model) => ({ ...model, creating: null, createError: null, fresh: null, shortcuts: false }),
+	reads: { toast: { owner: ToastProvider, optional: true } },
 }).make({
-	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: clockStart }),
+	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: clockStart, creating: null, createMore: false, createError: null, fresh: null, shortcuts: false, origin: null }),
 	subscriptions: ($) => [
 		Router.subscription(IssueTrackerRoute, $.model.route, (route) => IssueTrackerMessage.ChangedRoute({ route })),
 		clock((now) => IssueTrackerMessage.Ticked({ now })),
 		IssueTrackerAgent($),
+		// never while typing, and never with a dialog open
+		HtmlSubscription.keySequences([
+			{ key: "c", message: IssueTrackerMessage.RequestedCreate({ values: {} }) },
+			{ key: "?", shift: true, message: IssueTrackerMessage.RequestedShortcuts() },
+			...goKeys.map(([key]) => ({ keys: ["g", key] as const, message: IssueTrackerMessage.PressedGoKeys({ to: key }) })),
+		]),
+		$.model.fresh !== null && Subscription.make("IssueTracker/fade", $.model.fresh, () =>
+			Stream.fromEffect(Effect.as(Effect.sleep("1600 millis"), IssueTrackerMessage.FadedFresh()))),
 	],
 	update: {
-		ChangedRoute: ($, { route }) => $.evolve({ route }),
+		ChangedRoute: ($, { route }) => {
+			// an issue opened from a list steps through that list; another issue keeps the same list
+			if (route._tag !== "Issue") return $.evolve({ route, origin: null })
+			const from = listOf($.model.route)
+			if (from === undefined) return $.evolve({ route, origin: $.model.route._tag === "Issue" ? $.model.origin : null })
+			const issues = AsyncResult.getOrElse($.queries.issues, () => [])
+			const views = scopeViews(AsyncResult.getOrElse($.queries.views, () => []), from.scope)
+			const saved = from.view === null ? views[0] : views.find((v) => v.id === from.view)
+			if (saved === undefined) return $.evolve({ route, origin: null })
+			const fields = issueFieldsFor(AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace), issues)
+			const ids = viewOrder(scopeIssues(issues, from.scope), saved.view, fields).map((i) => i.id)
+			return $.evolve({ route, origin: { label: saved.label, ids } })
+		},
 		Ticked: ($, { now }) => $.evolve({ now }),
 		FollowedLink: ($, { href }) => Option.match(IssueTrackerRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
-		RequestedOpenIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id: id.replace(/^ENG-/iu, "") } }))),
+		RequestedOpenIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id: id.toUpperCase() } }))),
 		RequestedOpenView: ($, { view }) => {
 			const first = AsyncResult.getOrElse($.queries.views, () => [])[0]?.id
 			return $.run(push(view === first ? IssueTrackerRoute.Issues() : IssueTrackerRoute.View({ params: { view } })))
 		},
+		RequestedCreate: ($, { values }) => $.evolve({
+			creating: { title: "", description: "", values: { ...newIssueDefaults($.model.route), ...values } },
+			createError: null,
+		}),
+		RequestedCreateIssue: ($, { title, ...values }) =>
+			$.run(CreateIssue.make({ title, values: Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined)) as Record<string, string> })),
+		ClosedCreateDialog: ($) => $.evolve({ creating: null }),
+		DraftedTitle: ($, { title }) => $.evolve({ creating: (c) => (c === null ? c : { ...c, title }), createError: null }),
+		DraftedDescription: ($, { text }) => $.evolve({ creating: (c) => (c === null ? c : { ...c, description: text }) }),
+		PickedDraftValue: ($, { key, value }) => $.evolve({ creating: (c) => (c === null ? c : { ...c, values: { ...c.values, [key]: value === NONE ? null : value } }) }),
+		ToggledDraftLabel: ($, { value, checked }) => $.evolve({ creating: (c) => {
+			if (c === null) return c
+			const labels = Array.isArray(c.values["labels"]) ? c.values["labels"] : []
+			return { ...c, values: { ...c.values, labels: checked ? [...labels.filter((l) => l !== value), value] : labels.filter((l) => l !== value) } }
+		} }),
+		ToggledCreateMore: ($, { on }) => $.evolve({ createMore: on }),
+		SubmittedIssue: ($) => {
+			const draft = $.model.creating
+			if (draft === null) return $.model
+			if (draft.title.trim() === "") return $.evolve({ createError: "Give the issue a title." })
+			return $.run(CreateIssue.make({ title: draft.title, values: draft.values, description: draft.description }))
+		},
+		SucceededCreateIssue: ($, { id }) => {
+			const posted = $.send(ToastProvider, showToast({ id: `created:${id}`, title: `Created ${id}`, variant: "success" }))
+			return $.model.createMore
+				? posted.evolve({ creating: (c) => (c === null ? c : { ...c, title: "", description: "" }), fresh: id }).run(FocusTitle.make())
+				: posted.evolve({ creating: null, fresh: id })
+		},
+		FailedCreateIssue: ($, { reason }) => $.evolve({ createError: reason }),
+		FadedFresh: ($) => $.evolve({ fresh: null }),
+		RequestedShortcuts: ($) => $.evolve({ shortcuts: true }),
+		ClosedShortcuts: ($) => $.evolve({ shortcuts: false }),
+		PressedGoKeys: ($, { to }) => {
+			const target = goKeys.find(([key]) => key === to)?.[2]
+			return target === undefined ? $.model : $.run(push(target))
+		},
 	},
-	view: (h, { route, now }) => {
+	view: (h, model) => {
+		const { route, now } = model
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
-		const first = views[0]?.id
-		const current = route._tag === "Issues" ? first : route._tag === "View" ? route.params.view : undefined
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const inbox = AsyncResult.getOrElse(h.queries.inbox, () => [])
 		const loaded = AsyncResult.isSuccess(h.queries.issues)
-		// toasts the pages post about the whole app, such as a new issue with a way to open it
+		const fields = issueFieldsFor(workspace, issues)
+		const teamViews = scopeViews(views, { _tag: "All" })
+		const first = teamViews[0]?.id
+		const unread = inbox.filter((n) => !n.read && (n.snoozedUntil === undefined || n.snoozedUntil <= now)).length
+		const triage = issues.filter((i) => i.values["status"] === "triage").length
+		const current = (() => {
+			switch (route._tag) {
+				case "Issues": return "issues"
+				case "View": return route.params.view === first ? "issues" : `view:${route.params.view}`
+				case "Team": case "TeamView": return `team:${route.params.team}`
+				case "MyIssues": case "MyView": return "mine"
+				case "Inbox": return "inbox"
+				case "Triage": return "triage"
+				case "Cycles": case "Cycle": return "cycles"
+				case "Projects": case "Project": return "projects"
+				default: return undefined
+			}
+		})()
+		const icon = (saved: SavedView): TemplateIconName => saved.view.layout === "board" ? "board" : saved.view.layout === "timeline" ? "chart" : "issues"
+		const onCreate = { RequestedCreate: ({ values }: { readonly values: Readonly<Record<string, Value>> }) => IssueTrackerMessage.RequestedCreate({ values }), RequestedShortcuts: () => IssueTrackerMessage.RequestedShortcuts() }
+		const list = (scope: IssueScope, view: string | null) =>
+			IssuesPage(h, { key: "issues", props: { scope, view, now, fresh: model.fresh }, onEmit: onCreate })
+		const page = IssueTrackerRoute.match(route, {
+			// one instance for every list: the search carries over, and a change to the view's
+			// filters that isn't saved yet belongs to the view it was made on
+			Issues: () => list({ _tag: "All" }, null),
+			View: (r) => list({ _tag: "All" }, r.params.view),
+			Team: (r) => list({ _tag: "Team", team: r.params.team }, null),
+			TeamView: (r) => list({ _tag: "Team", team: r.params.team }, r.params.view),
+			MyIssues: () => list({ _tag: "Mine" }, null),
+			MyView: (r) => list({ _tag: "Mine" }, r.params.view),
+			Issue: (r) => {
+				const at = model.origin?.ids.indexOf(r.params.id) ?? -1
+				const position = model.origin === null || at < 0 ? null : {
+					label: model.origin.label, index: at, count: model.origin.ids.length,
+					previous: model.origin.ids[at - 1] ?? null, next: model.origin.ids[at + 1] ?? null,
+				}
+				return IssuePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now, position }, onEmit: onCreate })
+			},
+			Inbox: () => InboxPage(h, { key: "inbox", props: { now }, onEmit: onCreate }),
+			Triage: () => TriagePage(h, { key: "triage", props: { now }, onEmit: onCreate }),
+			Cycles: () => CyclesPage(h, { key: "cycles", props: { now }, onEmit: onCreate }),
+			Cycle: (r) => CyclePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
+			Projects: () => ProjectsPage(h, { key: "projects", props: { now }, onEmit: onCreate }),
+			Project: (r) => ProjectPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
+			NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
+				heading: "h2", title: "Page not found", hint: "This link doesn’t match any page in the workspace.",
+				actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Go to issues")],
+			})),
+		})
+		const draft = model.creating
+		// toasts the root posts about the whole app, such as a new issue with a way to open it
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(Toaster(h, {
 			style: frame.root,
 			action: (toast) => toast.id.startsWith("created:")
 				? { label: "Open", message: IssueTrackerMessage.RequestedOpenIssue({ id: toast.id.slice("created:".length) }) }
 				: undefined,
-			children: [TemplateFrame(h, {
-			app: { name: "Northstar", mark: "N", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) },
-			agentId: "issue-tracker-shell",
-			account: h.props.account ?? { name: me.name, meta: me.meta },
-			current,
-			sections: [{
-				label: "Views",
-				items: views.map((saved) => ({
-					id: saved.id,
-					label: saved.label,
-					href: viewHref(saved.id, first),
-					icon: saved.view.layout === "board" ? "board" as const : saved.id === "mine" ? "person" as const : "issues" as const,
-					count: loaded ? filterItems(issues, saved.view.filter, issueFields).length : undefined,
-				})),
-			}],
-			main: IssueTrackerRoute.match(route, {
-				// one instance for every view: the search carries over, and a change to the view's
-				// filters that isn't saved yet belongs to the view it was made on
-				Issues: () => IssuesPage(h, { key: "issues", props: { view: null } }),
-				View: (route) => IssuesPage(h, { key: "issues", props: { view: route.params.view } }),
-				Issue: (route) => IssuePage(h, { key: IssueTrackerRoute.printPath(route), props: { id: route.params.id, now } }),
-				NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
-					heading: "h2", title: "Page not found", hint: "This link doesn’t match any page in the tracker.",
-					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Go to issues")],
-				})),
-			}),
-		})],
+			children: [
+				TemplateFrame(h, {
+					app: { name: "Northstar", mark: "N", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) },
+					agentId: "issue-tracker-shell",
+					account: h.props.account ?? { name: me.name, meta: me.meta },
+					current,
+					sidebarTop: Button(h, { emphasis: "outline", size: "sm", style: styles.compose })
+						.attrs({ "aria-keyshortcuts": "C" })
+						.on("click", IssueTrackerMessage.RequestedCreate({ values: {} }))
+						.children(TemplateIcon(h, "plus"), "New issue", h.span.attrs(sx(styles.composeKey)).children(Kbd(h, "c", { size: "sm" }))),
+					sections: [
+						{ items: [
+							{ id: "inbox", label: "Inbox", href: IssueTrackerRoute.print(IssueTrackerRoute.Inbox()), icon: "inbox", count: loaded && unread > 0 ? unread : undefined },
+							{ id: "mine", label: "My issues", href: IssueTrackerRoute.print(IssueTrackerRoute.MyIssues()), icon: "person" },
+							{ id: "triage", label: "Triage", href: IssueTrackerRoute.print(IssueTrackerRoute.Triage()), icon: "funnel", count: loaded && triage > 0 ? triage : undefined },
+						] },
+						{ label: "Workspace", items: [
+							{ id: "issues", label: teamViews[0]?.label ?? "All issues", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()), icon: "issues" },
+							{ id: "cycles", label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()), icon: "clock" },
+							{ id: "projects", label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()), icon: "target" },
+						] },
+						{ label: "Views", items: teamViews.slice(1).map((saved) => ({ id: `view:${saved.id}`, label: saved.label, href: viewHref(saved.id, first), icon: icon(saved) })) },
+						{ label: "Teams", items: teams.map((t) => ({ id: `team:${t.id}`, label: t.name, href: IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) },
+					],
+					main: page,
+				}),
+				Dialog(h, { open: draft !== null, label: "New issue", size: "md", onClose: IssueTrackerMessage.ClosedCreateDialog(), children: [
+					h.form
+						.attrs({ novalidate: "", ...sx(styles.createForm) })
+						.on("submit", IssueTrackerMessage.SubmittedIssue())
+						// Mod+Enter creates from the title, the description or a chip
+						.on("keydown", HtmlKeyboard.shortcuts([{ key: "Enter", mod: true, whileTyping: true, message: IssueTrackerMessage.SubmittedIssue() }]), { preventDefault: true })
+						.children(
+							DialogHeader(h, { title: "New issue" }),
+							DialogBody(h, [h.div.attrs(sx(styles.createBody)).children(
+								FormField(h, { id: "new-issue-title", label: "Title", ...(model.createError === null ? {} : { error: model.createError }) }, (attrs) =>
+									Input(h).attrs({ ...attrs, autofocus: "", autocomplete: "off", placeholder: "Issue title" })
+										.value(draft?.title ?? "").on("input", ({ value }) => IssueTrackerMessage.DraftedTitle({ title: value }))),
+								FormField(h, { id: "new-issue-description", label: "Description", description: "Optional. Markdown works." }, (attrs) =>
+									Textarea(h, { style: styles.createDescription }).attrs({ ...attrs, rows: "4", placeholder: "Add a description…" })
+										.value(draft?.description ?? "").on("input", ({ value }) => IssueTrackerMessage.DraftedDescription({ text: value }))),
+								h.div.attrs({ role: "group", "aria-label": "Fields", ...sx(styles.chips) }).children(
+									...chipFields.map((key) => DraftChip(h, fields, key, draft?.values ?? {})),
+									LabelsChip(h, fields, draft?.values ?? {}),
+								),
+							)]),
+							DialogFooter(h, [
+								h.div.attrs(sx(styles.more)).children(Switch(h, {
+									checked: model.createMore, size: "sm", label: "Create more",
+									onToggle: (on) => IssueTrackerMessage.ToggledCreateMore({ on }),
+								})),
+								Button(h).attr("type", "button").on("click", IssueTrackerMessage.ClosedCreateDialog()).children("Cancel"),
+								Button(h, { tone: "primary" }).attrs({ type: "submit", "aria-keyshortcuts": "Meta+Enter Control+Enter" })
+									.children("Create issue", Kbd(h, "mod+enter", { size: "sm", tone: "inherit" })),
+							]),
+						),
+				] }),
+				Dialog(h, { open: model.shortcuts, label: "Keyboard shortcuts", size: "lg", onClose: IssueTrackerMessage.ClosedShortcuts(), children: [
+					DialogHeader(h, { title: "Keyboard shortcuts" }),
+					DialogBody(h, [h.div.attrs(sx(styles.sheet)).children(...sheet.map(([group, rows]) =>
+						h.section.key(group).attrs({ "aria-label": group, ...sx(styles.sheetGroup) }).children(
+							h.h3.attrs(sx(styles.sheetHeading)).children(group),
+							...rows.map(([label, keys]) => h.p.key(label).attrs(sx(styles.sheetRow)).children(
+								h.span.children(label),
+								h.span.attrs(sx(styles.sheetKeys)).children(...keys.map((k, i) => h.span.key(`${i}`).children(Kbd(h, k, { size: "sm" })))),
+							)),
+						)))]),
+				] }),
+			],
 		}))
 	},
 })
 
+/** One of the new issue's chips: a menu of the field's choices, the current one checked. */
+const DraftChip = (h: Html.H<IssueTrackerMessage>, fields: ReadonlyArray<Property>, key: string, values: Readonly<Record<string, Value>>) => {
+	const field = fields.find((f) => f.key === key)
+	if (field === undefined) return null
+	const current = values[key] ?? null
+	const option = field.options?.find((o) => o.value === current)
+	const chosen = option?.label ?? field.empty ?? `No ${field.label.toLowerCase()}`
+	return Menu(h, {
+		key: `chip:${key}`,
+		props: {
+			label: `${field.label}: ${chosen}`,
+			size: "sm",
+			entries: [{
+				_tag: "Radio", group: key, label: field.label, value: current === null ? NONE : String(current),
+				options: [
+					...(key === "team" || key === "status" ? [] : [{ value: NONE, label: field.empty ?? `No ${field.label.toLowerCase()}` }]),
+					...(field.options ?? []).filter((o) => o.value !== "triage").map((o) => ({ value: o.value, label: o.label })),
+				],
+			}],
+		},
+		onEmit: {
+			Picked: () => undefined,
+			Toggled: () => undefined,
+			PickedRadio: ({ group, value }) => IssueTrackerMessage.PickedDraftValue({ key: group, value }),
+		},
+	})
+}
+
+const LabelsChip = (h: Html.H<IssueTrackerMessage>, fields: ReadonlyArray<Property>, values: Readonly<Record<string, Value>>) => {
+	const field = fields.find((f) => f.key === "labels")
+	if (field === undefined) return null
+	const current = Array.isArray(values["labels"]) ? values["labels"] : []
+	const names = (field.options ?? []).filter((o) => current.includes(o.value)).map((o) => o.label)
+	const entries: ReadonlyArray<MenuEntry> = (field.options ?? []).map((o) => ({ _tag: "Checkbox", value: o.value, label: o.label, checked: current.includes(o.value) }))
+	return Menu(h, {
+		key: "chip:labels",
+		props: { label: names.length === 0 ? "Labels" : `Labels: ${names.join(", ")}`, size: "sm", entries },
+		onEmit: {
+			Picked: () => undefined,
+			PickedRadio: () => undefined,
+			Toggled: ({ value, checked }) => IssueTrackerMessage.ToggledDraftLabel({ value, checked }),
+		},
+	})
+}
+
+const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, CreateIssue.layer).pipe(Layer.provideMerge(IssuesLive))
+
 /** The root for a browser entry: the route comes from the Router the entry provides. */
-export const IssueTrackerApp = IssueTrackerNoDeps.pipe(
-	Component.provide(Layer.mergeAll(ListIssues.layer, ListViews.layer).pipe(Layer.provideMerge(IssuesLive))),
-)
+export const IssueTrackerApp = IssueTrackerNoDeps.pipe(Component.provide(rootLayers))
 
 /** The whole app on its own in-memory Router, starting at `route` (the first view by default). */
 export const IssueTracker = IssueTrackerApp.pipe(Component.provide((props: { readonly route?: IssueTrackerRoute | undefined }) =>
 	Router.memory({ routes: IssueTrackerRoute, url: IssueTrackerRoute.print(props.route ?? IssueTrackerRoute.Issues()) })))
+

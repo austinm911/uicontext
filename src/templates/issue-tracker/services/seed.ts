@@ -1,93 +1,422 @@
 import type { Actor } from "../../../domain/Actor.ts"
-import { defaultView, type Item, type SavedView } from "../../../domain/Record.ts"
+import { defaultView, type Item, type SavedView, type Value } from "../../../domain/Record.ts"
 import type { ActivityEntry } from "../../../kit/Activity.ts"
 import { type Block, fromMarkdown } from "../../../kit/Blocks.ts"
 import type { CommentThread } from "../../../kit/Comments.ts"
 import type { SampleTime } from "../../shared/sample.ts"
-import { issueFields, members } from "../domain/Issue.ts"
+import type { Notification } from "../domain/Inbox.ts"
+import { members, quietFields, statusOptions } from "../domain/Issue.ts"
+import { addDays, type Cycle, type Project } from "../domain/Workspace.ts"
 
-// The sample workspace the in-memory service starts from. Times are written as of `sampleNow` and
-// moved to when the service starts, so the demo always reads fresh. Delete this file once your
-// backend serves real issues.
+// The sample workspace the in-memory service starts from: a product team of eight in three teams
+// (Web, Platform, Mobile), about 120 issues, the current and next cycle, and three projects. Dates
+// are written as of `sampleNow` (Monday 30 November 2026) and moved to when the service starts, so
+// the demo always reads fresh. Delete this file once your backend serves real issues.
 
-const rows = [
-	["42", "Recover drafts after a tab closes", "started", "high", "bug", "maya", 3, "2026-12-04"],
-	["41", "Rate-limit invite emails per workspace", "planned", "high", "infra", null, null, "2026-12-06"],
-	["39", "Add reminders to saved views", "started", "normal", "product", "noor", 5, "2026-12-11"],
-	["37", "Show who changed a field in its history", "planned", "normal", "product", "elliot", 2, null],
-	["35", "Retry deliveries after rate limits", "started", "high", "infra", "elliot", 3, "2026-12-05"],
-	["34", "Audit keyboard support for the command menu", "planned", "normal", "product", "maya", 2, "2026-12-15"],
-	["33", "Board columns lose scroll position after an edit", "planned", "high", "bug", null, null, null],
-	["32", "Allow exports to keep the current filters", "planned", "normal", "product", "noor", 3, null],
-	["30", "Cache avatars between sessions", "planned", "low", "infra", "elliot", 1, null],
-	["28", "Group workspace events by day", "planned", "low", "product", "elliot", 2, "2026-12-19"],
-	["27", "Restore focus after changing a status", "done", "normal", "bug", "maya", 1, "2026-11-27"],
-	["24", "Paste a list of emails into the invite dialog", "done", "low", "product", "noor", 2, "2026-11-25"],
-	["21", "Move scheduled jobs to the shared queue", "done", "normal", "infra", "noor", 5, "2026-11-20"],
-] as const
+type Row = readonly [title: string, project: "" | "checkout" | "offline" | "api", labels: string]
 
-export const seedIssues = (time: SampleTime): ReadonlyArray<Item> => rows.map(([id, title, status, priority, label, assignee, estimate, due]) => ({
-	id, prefix: `ENG-${id}`, title, values: { status, priority, label, assignee, estimate, due: due === null ? null : time.day(due) },
-}))
+const web: ReadonlyArray<Row> = [
+	["Card form loses focus after a validation error", "checkout", "bug"],
+	["Show saved cards first in the payment step", "checkout", "feature"],
+	["Collapse the order summary on small screens", "checkout", "design,improvement"],
+	["Address autocomplete picks the wrong unit number", "checkout", "bug,customer"],
+	["Inline errors for expired cards", "checkout", "improvement"],
+	["Move promo codes below the total", "checkout", "design"],
+	["Track drop-off per checkout step", "checkout", "feature"],
+	["Pay button stays disabled after a retry", "checkout", "bug"],
+	["Tax line rounds to the wrong cent in euros", "checkout", "bug,customer"],
+	["Wallet buttons for one-tap checkout", "checkout", "feature"],
+	["Receipt page links to the old order history", "checkout", "bug"],
+	["Lazy-load the help widget", "", "performance"],
+	["Settings page jumps when a toast appears", "", "bug"],
+	["Keyboard shortcut sheet for the dashboard", "", "feature"],
+	["Dark mode contrast on secondary buttons", "", "design,improvement"],
+	["Remember the last workspace on sign-in", "", "improvement"],
+	["Empty state for teams with no projects", "", "design"],
+	["Date picker opens off screen near the bottom", "", "bug"],
+	["Bundle size budget in CI", "", "performance"],
+	["Replace the legacy tooltip component", "", "improvement"],
+	["Invite dialog accepts a pasted list of emails", "", "feature,customer"],
+	["Search results flash before they settle", "", "bug,performance"],
+	["Breadcrumbs truncate the current page first", "", "bug"],
+	["Audit focus rings across forms", "", "improvement"],
+	["Copy link button on every record", "", "feature"],
+	["Drag to reorder favorites", "", "feature"],
+	["Avatars blur on high-density screens", "", "bug,design"],
+	["Prefetch the next page of results", "", "performance"],
+	["Session timeout warning", "", "security"],
+	["Mark notifications read on open", "", "improvement"],
+	["Table headers stick under the app bar", "", "bug"],
+	["Resizable sidebar keeps its width", "", "improvement"],
+	["Onboarding checklist for new workspaces", "", "feature"],
+	["Error page explains what to do next", "", "design"],
+	["Localize currency in exports", "", "customer"],
+	["Undo for archived records", "", "feature"],
+	["Print styles for invoices", "", "improvement"],
+]
+
+const plat: ReadonlyArray<Row> = [
+	["Scoped API keys with read and write access", "api", "feature,security"],
+	["Rotate API keys without downtime", "api", "security"],
+	["Webhook signatures with a shared secret", "api", "security,feature"],
+	["Retry webhooks with exponential backoff", "api", "feature"],
+	["Cursor pagination for list endpoints", "api", "improvement"],
+	["Rate-limit headers on every response", "api", "improvement"],
+	["OpenAPI document generated from routes", "api", "docs"],
+	["Idempotency keys for payment requests", "api", "feature,security"],
+	["Webhook delivery log in the dashboard", "api", "feature"],
+	["Versioned API base path", "api", "improvement"],
+	["Reference docs for every endpoint", "api", "docs"],
+	["Error responses carry a stable code", "api", "improvement"],
+	["Sync endpoint for offline clients", "offline", "feature"],
+	["Conflict resolution for concurrent edits", "offline", "feature"],
+	["Slow query on the activity feed", "", "performance,bug"],
+	["Move scheduled jobs to the shared queue", "", "improvement"],
+	["Database connection pool exhaustion under load", "", "bug,performance"],
+	["Encrypt backups at rest", "", "security"],
+	["Read replicas for reporting queries", "", "performance"],
+	["Alert when the job queue backs up", "", "improvement"],
+	["Audit log export", "", "security,customer"],
+	["Remove the deprecated v0 endpoints", "", "improvement"],
+	["Cache avatars between sessions", "", "performance"],
+	["Single sign-on with SAML", "", "feature,security,customer"],
+	["Upgrade the runtime to the current LTS", "", "improvement"],
+	["Email delivery fails for plus addresses", "", "bug,customer"],
+	["Health check endpoint for the load balancer", "", "improvement"],
+	["Trace ids in every log line", "", "improvement"],
+	["Data retention settings per workspace", "", "feature,customer"],
+	["Search index rebuild takes the app down", "", "bug"],
+	["Staging data refresh every night", "", "improvement"],
+	["Feature flags service", "", "feature"],
+	["CSV import times out over 10,000 rows", "", "bug,performance"],
+	["Permissions check on archived workspaces", "", "security,bug"],
+	["Postmortem template", "", "docs"],
+	["Usage metering for billing", "", "feature"],
+	["Speed up the test suite", "", "performance"],
+]
+
+const mob: ReadonlyArray<Row> = [
+	["Queue edits made offline", "offline", "feature"],
+	["Show what's waiting to sync", "offline", "feature,design"],
+	["Resolve conflicts with a side-by-side view", "offline", "feature,design"],
+	["Cache the last 30 days of records", "offline", "feature,performance"],
+	["Offline banner when the connection drops", "offline", "design"],
+	["Retry failed uploads when back online", "offline", "feature"],
+	["Background sync on Android", "offline", "feature"],
+	["Sync stalls after the app is backgrounded", "offline", "bug"],
+	["Storage limit warning for offline data", "offline", "improvement"],
+	["Native card scanner in checkout", "checkout", "feature"],
+	["Apple and Google Pay sheets", "checkout", "feature"],
+	["Checkout keyboard covers the pay button", "checkout", "bug"],
+	["One-page checkout on tablets", "checkout", "design"],
+	["Push notification for mentions", "", "feature"],
+	["Crash when opening a deleted record", "", "bug"],
+	["Pull to refresh on every list", "", "improvement"],
+	["Biometric unlock", "", "feature,security"],
+	["Dynamic type support", "", "improvement,design"],
+	["App start under two seconds", "", "performance"],
+	["Deep links open the right workspace", "", "bug"],
+	["Share sheet extension", "", "feature"],
+	["Haptics on swipe actions", "", "design"],
+	["Image uploads rotate on some Android phones", "", "bug,customer"],
+	["Widget for today's tasks", "", "feature"],
+	["Reduce APK size", "", "performance"],
+	["Tablet split view", "", "design,feature"],
+	["Dark mode follows the system", "", "improvement"],
+	["Swipe to archive", "", "feature"],
+	["Login loops after a password reset", "", "bug,security"],
+	["Accessibility labels on icon buttons", "", "improvement"],
+	["Release notes in the app", "", "feature"],
+	["Crash reports include the screen name", "", "improvement"],
+	["Calendar view on phones", "", "feature"],
+	["Long titles overflow list rows", "", "bug,design"],
+	["Background refresh drains battery", "", "bug,performance"],
+	["In-app feedback form", "", "customer,feature"],
+	["Remember scroll position in lists", "", "improvement"],
+]
+
+// incoming requests, waiting in triage: title, team, where it came from, and when
+const incoming: ReadonlyArray<readonly [string, string, string, string]> = [
+	["Notifications don't arrive on Android 15", "mob", "Support inbox", "2026-11-30T13:39:00.000Z"],
+	["Export button does nothing in Safari", "web", "Support inbox", "2026-11-30T13:12:00.000Z"],
+	["TypeError: cannot read 'total' of undefined in checkout", "web", "Error tracker", "2026-11-30T10:45:00.000Z"],
+	["Webhook retries flood our endpoint", "plat", "Ada Okoye", "2026-11-30T09:20:00.000Z"],
+	["Can't open settings after switching workspaces", "web", "Leo Martins", "2026-11-29T16:05:00.000Z"],
+	["Upload fails for files over 25 MB", "plat", "Support inbox", "2026-11-29T11:30:00.000Z"],
+	["Images look blurry on the iPad app", "mob", "Sam Rivera", "2026-11-28T15:00:00.000Z"],
+	["Timeout: GET /v1/records took 31s", "plat", "Error tracker", "2026-11-28T08:10:00.000Z"],
+	["Checkout total doesn't update after removing an item", "web", "Support inbox", "2026-11-27T14:40:00.000Z"],
+]
+
+// a small deterministic spread, so the sample reads the same on every load
+const pick = <A>(seed: number, choices: ReadonlyArray<A>): A => choices[((seed * 2654435761) >>> 0) % choices.length]!
+
+const teamMembers: Record<string, ReadonlyArray<string>> = {
+	web: ["maya", "priya", "leo", "sam"],
+	plat: ["elliot", "noor", "ada"],
+	mob: ["jonas", "sam", "priya"],
+}
+const milestoneOf: Record<string, ReadonlyArray<string>> = {
+	checkout: ["checkout-design", "checkout-beta", "checkout-launch"],
+	offline: ["offline-sync", "offline-conflicts", "offline-beta"],
+	api: ["api-auth", "api-webhooks", "api-docs"],
+}
+
+// the cycles the sample plans around: two weeks each, Monday to Sunday
+const C24 = { start: "2026-11-23", end: "2026-12-06" }
+const C25 = { start: "2026-12-07", end: "2026-12-20" }
+
+const statusMix = ["done", "done", "done", "started", "review", "todo", "todo", "backlog", "backlog", "started", "done", "todo", "canceled", "backlog", "done", "started"] as const
+
+const build = (team: string, key: string, rows: ReadonlyArray<Row>, time: SampleTime): ReadonlyArray<Item> =>
+	rows.map(([title, project, labels], index) => {
+		const n = rows.length - index + 10
+		const seed = n * 7 + key.charCodeAt(0)
+		const status = statusMix[(index + key.length) % statusMix.length]!
+		// open work is planned into this cycle or the next; done work finished in this one or before
+		const cycle = status === "backlog" || status === "canceled" ? null
+			: status === "todo" ? (seed % 3 === 0 ? "c25" : "c24")
+			: status === "done" && seed % 4 === 0 ? null : "c24"
+		const created = addDays("2026-11-30", -(index * 2 + 3 + (seed % 5)))
+		const startDay = status === "started" || status === "review" || status === "done" ? addDays(C24.start, seed % 6) : null
+		const doneDay = status === "done" && cycle === "c24" ? addDays(C24.start, 1 + (seed % 7)) : status === "done" ? addDays(C24.start, -(2 + (seed % 9))) : null
+		const estimate = status === "backlog" && seed % 2 === 0 ? null : pick(seed, ["1", "2", "3", "3", "5", "2", "8", "1"])
+		const due = project !== "" && status !== "done" && seed % 3 !== 1 ? addDays("2026-11-30", (seed % 24) - 4) : null
+		const values: Record<string, Value> = {
+			status,
+			priority: pick(seed + 3, ["urgent", "high", "high", "medium", "medium", "medium", "low", null, null]),
+			assignee: status === "backlog" && seed % 3 === 0 ? null : pick(seed + 1, teamMembers[team]!),
+			estimate,
+			labels: labels.split(","),
+			cycle,
+			project: project === "" ? null : project,
+			milestone: project === "" ? null : pick(seed + 2, milestoneOf[project]!),
+			team,
+			due: due === null ? null : time.day(due),
+			start: startDay === null ? null : time.day(startDay),
+			created: time.day(created),
+			creator: pick(seed + 5, ["maya", "elliot", "noor", "sam", "priya", "jonas", "ada", "leo"]),
+			subscribers: [],
+			startedAt: startDay === null ? null : time.instant(`${startDay}T10:00:00.000Z`),
+			completedAt: doneDay === null ? null : time.instant(`${doneDay}T16:00:00.000Z`),
+			// a few issues joined the cycle after it started: the scope line steps up
+			added: cycle === "c24" && seed % 7 === 0 ? time.day(addDays(C24.start, 3 + (seed % 4))) : cycle === null ? null : time.day(cycle === "c24" ? C24.start : C25.start),
+			parent: null,
+			blocks: [],
+			blockedBy: [],
+			duplicateOf: null,
+			related: [],
+		}
+		const id = `${key}-${n}`
+		return { id, prefix: id, title, values }
+	})
+
+/** Sub-issues and relations, laid over the generated issues by key. */
+const links: ReadonlyArray<readonly [string, Partial<Record<"parent" | "blocks" | "related", string | ReadonlyArray<string>>>]> = [
+	["WEB-46", { blocks: ["WEB-45"] }],
+	["WEB-45", { parent: "WEB-47" }],
+	["WEB-44", { parent: "WEB-47" }],
+	["WEB-43", { parent: "WEB-47", related: ["MOB-38"] }],
+	["PLT-47", { blocks: ["PLT-46", "PLT-45"] }],
+	["PLT-44", { parent: "PLT-45" }],
+	["PLT-43", { parent: "PLT-45" }],
+	["MOB-47", { parent: "MOB-46" }],
+	["MOB-45", { parent: "MOB-46" }],
+	["MOB-40", { blocks: ["MOB-47"] }],
+	["PLT-35", { blocks: ["MOB-47"] }],
+]
+
+export const seedIssues = (time: SampleTime): ReadonlyArray<Item> => {
+	const all = [...build("web", "WEB", web, time), ...build("plat", "PLT", plat, time), ...build("mob", "MOB", mob, time)]
+	const byId = new Map(all.map((i) => [i.id, { ...i, values: { ...i.values } }]))
+	for (const [id, link] of links) {
+		const issue = byId.get(id)
+		if (issue === undefined) continue
+		if (typeof link.parent === "string") issue.values["parent"] = link.parent
+		for (const target of (link.blocks ?? []) as ReadonlyArray<string>) {
+			const other = byId.get(target)
+			if (other === undefined) continue
+			issue.values["blocks"] = [...(issue.values["blocks"] as ReadonlyArray<string>), target]
+			other.values["blockedBy"] = [...(other.values["blockedBy"] as ReadonlyArray<string>), id]
+		}
+		for (const target of (link.related ?? []) as ReadonlyArray<string>) {
+			const other = byId.get(target)
+			if (other === undefined) continue
+			issue.values["related"] = [...(issue.values["related"] as ReadonlyArray<string>), target]
+			other.values["related"] = [...(other.values["related"] as ReadonlyArray<string>), id]
+		}
+	}
+	// "My issues" reads well: Maya follows a few she didn't create
+	for (const id of ["WEB-46", "PLT-47", "MOB-40"]) {
+		const issue = byId.get(id)
+		if (issue !== undefined) issue.values["subscribers"] = ["maya"]
+	}
+	const triage = incoming.map(([title, team, source, at], index): Item => {
+		const key = team === "web" ? "WEB" : team === "plat" ? "PLT" : "MOB"
+		const id = `${key}-${60 + index}`
+		return {
+			id, prefix: id, title,
+			values: {
+				status: "triage", priority: null, assignee: null, estimate: null, labels: source === "Error tracker" ? ["bug"] : [], cycle: null, project: null, milestone: null,
+				team, due: null, start: null, created: time.instant(at), creator: null, source, subscribers: [], startedAt: null, completedAt: null, added: null,
+				parent: null, blocks: [], blockedBy: [], duplicateOf: null, related: [],
+			},
+		}
+	})
+	return [...triage, ...byId.values()]
+}
+
+/** The next free number per team's key. */
+export const seedCounters: Readonly<Record<string, number>> = { WEB: 69, PLT: 69, MOB: 69 }
+
+export const seedCycles = (time: SampleTime): ReadonlyArray<Cycle> => [
+	{ id: "c24", number: 24, start: time.day(C24.start), end: time.day(C24.end), capacity: 70 },
+	{ id: "c25", number: 25, start: time.day(C25.start), end: time.day(C25.end), capacity: 70 },
+]
+
+export const seedProjects = (time: SampleTime): ReadonlyArray<Project> => [
+	{
+		id: "checkout", name: "Checkout redesign", color: "#6366f1", status: "started",
+		summary: "A faster, calmer checkout on web and phones: saved cards first, one page, fewer surprises at the total.",
+		lead: "priya", members: ["priya", "maya", "leo", "sam", "jonas"], teams: ["web", "mob"],
+		start: time.day("2026-10-19"), target: time.day("2027-01-29"),
+		milestones: [
+			{ id: "checkout-design", name: "Design review", target: time.day("2026-11-13") },
+			{ id: "checkout-beta", name: "Beta", target: time.day("2026-12-18") },
+			{ id: "checkout-launch", name: "Launch", target: time.day("2027-01-29") },
+		],
+		updates: [
+			{ id: "u-checkout-1", health: "onTrack", author: "priya", at: time.instant("2026-11-16T15:00:00.000Z"),
+				body: "Design review is done. The one-page layout tested well: people finished 18% faster. Engineering starts on saved cards this week." },
+			{ id: "u-checkout-2", health: "atRisk", author: "priya", at: time.instant("2026-11-27T16:30:00.000Z"),
+				body: "Tax rounding in euros is a launch blocker, and the wallet buttons need a review from the payments provider. Beta may slip a week unless both land in Cycle 24." },
+		],
+	},
+	{
+		id: "offline", name: "Offline mode", color: "#f97316", status: "started",
+		summary: "Keep working without a connection: edits queue on the phone and sync when it's back, with conflicts shown side by side.",
+		lead: "jonas", members: ["jonas", "sam", "noor", "priya"], teams: ["mob", "plat"],
+		start: time.day("2026-11-02"), target: time.day("2027-02-26"),
+		milestones: [
+			{ id: "offline-sync", name: "Sync engine", target: time.day("2026-12-11") },
+			{ id: "offline-conflicts", name: "Conflict handling", target: time.day("2027-01-22") },
+			{ id: "offline-beta", name: "Public beta", target: time.day("2027-02-26") },
+		],
+		updates: [
+			{ id: "u-offline-1", health: "onTrack", author: "jonas", at: time.instant("2026-11-24T10:00:00.000Z"),
+				body: "The edit queue works end to end on iOS. Android background sync is next; the platform team has the sync endpoint in review." },
+		],
+	},
+	{
+		id: "api", name: "Public API v2", color: "#0ea5e9", status: "started",
+		summary: "A stable, documented API with scoped keys, signed webhooks and cursor pagination, so partners can build on us.",
+		lead: "elliot", members: ["elliot", "noor", "ada"], teams: ["plat"],
+		start: time.day("2026-10-05"), target: time.day("2027-01-15"),
+		milestones: [
+			{ id: "api-auth", name: "Auth & keys", target: time.day("2026-11-20") },
+			{ id: "api-webhooks", name: "Webhooks", target: time.day("2026-12-18") },
+			{ id: "api-docs", name: "Reference docs", target: time.day("2027-01-15") },
+		],
+		updates: [
+			{ id: "u-api-1", health: "onTrack", author: "elliot", at: time.instant("2026-11-23T09:30:00.000Z"),
+				body: "Scoped keys shipped to three partners. Webhook signatures are done; retries with backoff are in progress." },
+		],
+	},
+]
 
 const markdown: Readonly<Record<string, string>> = {
-	"42": "Keep the latest draft when a tab closes unexpectedly. Restore it the next time the same record opens, and let people discard it to start over.\n\n## Done when\n\n- [x] Drafts save every few seconds\n- [ ] Reopening the record offers the draft\n- [ ] Discard removes it for good",
-	"39": "Let members get a reminder for a saved view without recreating its filters.",
-	"35": "Retry the delivery in the receiver’s backoff window. Record the final outcome in run history.\n\n> Receivers send `Retry-After` in seconds or as a date. Handle both.",
-	"33": "Moving a card to another column scrolls every column back to the top. Keep each column’s scroll position across edits.",
+	"WEB-47": "The card form, the address and the review should fit on one page. Keep each step's errors next to its field.\n\n## Done when\n\n- [x] Card form keeps focus after an error\n- [ ] Order summary collapses on small screens\n- [ ] Promo codes sit below the total",
+	"WEB-46": "Clicking Pay after a field error clears the error, but the button stays disabled until a reload.\n\n> Seen on Safari and Chrome. Every retry after the first.",
+	"PLT-47": "Each key gets a scope (read, write) and an optional expiry. Requests with a read key that try to write get `403` with a code that says why.",
+	"PLT-45": "Retry failed deliveries at 1, 5 and 30 minutes, then hourly for a day. Record every attempt in the delivery log.",
+	"MOB-46": "Edits made offline go into a queue on the device and replay in order once the connection is back.\n\n## Open questions\n\n- What happens to an edit on a record someone deleted?\n- How long do we keep a queue before asking?",
+	"WEB-60": "Customer reports the Export button does nothing in Safari 18. No error in the console. Works in Chrome.",
+	"MOB-60": "Several customers on Android 15 say push notifications stopped after the last update. Notifications arrive on Android 14.",
 }
 
 /** Descriptions as blocks, with ids that stay the same between loads. */
 export const seedDescriptions: Readonly<Record<string, ReadonlyArray<Block>>> = Object.fromEntries(Object.entries(markdown).map(([id, source]) => {
 	let n = 0
-	return [id, fromMarkdown(source, () => `eng-${id}-b${n++}`)]
+	return [id, fromMarkdown(source, () => `${id.toLowerCase()}-b${n++}`)]
 }))
 
 const person = (id: string): Actor => members.find((m) => m.id === id)!
 const ring = (value: string) => {
-	const option = issueFields[0]!.options!.find((o) => o.value === value)!
+	const option = statusOptions.find((o) => o.value === value)!
 	return { label: option.label, ...(option.glyph === undefined ? {} : { glyph: option.glyph }) }
 }
 
 export const seedThreads = (time: SampleTime): Readonly<Record<string, ReadonlyArray<CommentThread>>> => ({
-	"42": [
-		{ id: "t42-1", comments: [
-			{ id: "c42-1", actor: person("elliot"), at: time.instant("2026-11-29T16:20:00.000Z"), body: "Do we keep one draft per record, or one per person per record?" },
-			{ id: "c42-2", actor: person("maya"), at: time.instant("2026-11-29T17:05:00.000Z"), body: "One per person. Two people editing the same record shouldn’t see each other’s drafts.", mine: true },
+	"WEB-46": [
+		{ id: "t-web46-1", comments: [
+			{ id: "c-web46-1", actor: person("leo"), at: time.instant("2026-11-29T16:20:00.000Z"), body: "The disabled state comes from the old submit handler. It never resets after the first try." },
+			{ id: "c-web46-2", actor: person("maya"), at: time.instant("2026-11-29T17:05:00.000Z"), body: "I'll move it onto the form's state. Should land with the card form fix.", mine: true },
 		] },
-		{ id: "t42-2", comments: [
-			{ id: "c42-3", actor: person("noor"), at: time.instant("2026-11-30T12:58:00.000Z"), body: "@Maya Chen the save interval feels long on slow connections. Can we save on blur too?" },
+		{ id: "t-web46-2", comments: [
+			{ id: "c-web46-3", actor: person("priya"), at: time.instant("2026-11-30T12:58:00.000Z"), body: "@Maya Chen this blocks the beta. Can we get it in this cycle?" },
 		] },
 	],
-	"35": [
-		{ id: "t35-1", comments: [
-			{ id: "c35-1", actor: person("noor"), at: time.instant("2026-11-30T09:40:00.000Z"), body: "Two receivers send `Retry-After` as a date. The parser only reads seconds." },
+	"PLT-45": [
+		{ id: "t-plt45-1", comments: [
+			{ id: "c-plt45-1", actor: person("noor"), at: time.instant("2026-11-30T09:40:00.000Z"), body: "Two partners send `Retry-After` as a date. The parser only reads seconds." },
 		] },
 	],
 })
 
 export const seedActivity = (time: SampleTime): Readonly<Record<string, ReadonlyArray<ActivityEntry>>> => ({
-	"42": [
-		{ id: "a42-1", actor: person("elliot"), action: "created the issue", at: time.instant("2026-11-28T10:12:00.000Z") },
-		{ id: "a42-2", actor: person("elliot"), action: "assigned", to: { label: "Maya Chen" }, at: time.instant("2026-11-28T10:13:00.000Z") },
-		{ id: "a42-3", actor: person("maya"), action: "changed the status", from: ring("planned"), to: ring("started"), at: time.instant("2026-11-30T08:30:00.000Z") },
+	"WEB-46": [
+		{ id: "a-web46-1", actor: person("sam"), action: "created the issue", at: time.instant("2026-11-25T10:12:00.000Z") },
+		{ id: "a-web46-2", actor: person("priya"), action: "assigned", to: { label: "Maya Chen" }, at: time.instant("2026-11-25T10:13:00.000Z") },
+		{ id: "a-web46-3", actor: person("maya"), action: "changed the status", from: ring("todo"), to: ring("started"), at: time.instant("2026-11-30T08:30:00.000Z") },
 	],
-	"35": [
-		{ id: "a35-1", actor: person("noor"), action: "created the issue", at: time.instant("2026-11-26T15:00:00.000Z") },
-		{ id: "a35-2", actor: person("elliot"), action: "changed the status", from: ring("planned"), to: ring("started"), at: time.instant("2026-11-29T11:00:00.000Z") },
+	"PLT-45": [
+		{ id: "a-plt45-1", actor: person("elliot"), action: "created the issue", at: time.instant("2026-11-20T15:00:00.000Z") },
+		{ id: "a-plt45-2", actor: person("noor"), action: "changed the status", from: ring("todo"), to: ring("started"), at: time.instant("2026-11-26T11:00:00.000Z") },
 	],
 })
 
-const columns = { hidden: ["due"] }
+export const seedNotifications = (time: SampleTime): ReadonlyArray<Notification> => [
+	{ id: "n1", issue: "WEB-46", kind: "mentioned", actor: "priya", text: "Priya Nair mentioned you in a comment", at: time.instant("2026-11-30T12:58:00.000Z"), read: false },
+	{ id: "n2", issue: "WEB-43", kind: "assigned", actor: "priya", text: "Priya Nair assigned the issue to you", at: time.instant("2026-11-30T11:02:00.000Z"), read: false },
+	{ id: "n3", issue: "PLT-47", kind: "status", actor: "elliot", text: "Elliot James moved it to In Review", at: time.instant("2026-11-30T09:15:00.000Z"), read: false },
+	{ id: "n4", issue: "WEB-60", kind: "triage", actor: "leo", text: "New in Web triage, from the support inbox", at: time.instant("2026-11-30T13:12:00.000Z"), read: false },
+	{ id: "n5", issue: "MOB-40", kind: "commented", actor: "jonas", text: "Jonas Weber commented: “Android needs a foreground service for this.”", at: time.instant("2026-11-29T15:40:00.000Z"), read: true },
+	{ id: "n6", issue: "WEB-41", kind: "due", actor: "maya", text: "Due tomorrow", at: time.instant("2026-11-29T09:00:00.000Z"), read: true },
+	{ id: "n7", issue: "PLT-45", kind: "commented", actor: "noor", text: "Noor Patel commented: “Two partners send Retry-After as a date.”", at: time.instant("2026-11-30T09:40:00.000Z"), read: false },
+	{ id: "n8", issue: "WEB-35", kind: "assigned", actor: "sam", text: "Sam Rivera assigned the issue to you", at: time.instant("2026-11-27T14:20:00.000Z"), read: true },
+]
+
+const columns = { hidden: quietFields }
+const active = { match: "all" as const, conditions: [{ key: "status", op: "is" as const, value: ["todo", "started", "review"] }] }
 export const seedViews: ReadonlyArray<SavedView> = [
 	{ id: "all", label: "All issues", shared: true, view: defaultView("list", { groupBy: "status", sort: [{ key: "priority", direction: "asc" }], ...columns }) },
-	{ id: "mine", label: "My issues", view: defaultView("list", {
-		groupBy: "status", ...columns,
+	{ id: "active", label: "Active", shared: true, view: defaultView("list", { groupBy: "status", subGroupBy: null, sort: [{ key: "priority", direction: "asc" }], filter: active, ...columns }) },
+	{ id: "backlog", label: "Backlog", shared: true, view: defaultView("list", {
+		sort: [{ key: "priority", direction: "asc" }], filter: { match: "all", conditions: [{ key: "status", op: "is", value: ["backlog"] }] }, ...columns,
+	}) },
+	{ id: "board", label: "Board", shared: true, view: defaultView("board", {
+		groupBy: "status", sort: [{ key: "priority", direction: "asc" }], hidden: [...quietFields, "due", "cycle"],
+		filter: { match: "all", conditions: [{ key: "status", op: "isNot", value: ["canceled", "backlog"] }] },
+	}) },
+	{ id: "timeline", label: "Timeline", shared: true, view: defaultView("timeline", {
+		start: "start", end: "due", sort: [{ key: "due", direction: "asc" }], hidden: quietFields.filter((k) => k !== "start"),
+		filter: { match: "all", conditions: [{ key: "due", op: "isNotEmpty", value: null }] },
+	}) },
+	{ id: "urgent-bugs", label: "Urgent bugs", view: defaultView("list", {
+		groupBy: "team", sort: [{ key: "priority", direction: "asc" }], ...columns,
+		filter: { match: "all", conditions: [{ key: "labels", op: "hasAny", value: ["bug"] }, { key: "priority", op: "is", value: ["urgent", "high"] }, { key: "status", op: "isNot", value: ["done", "canceled"] }] },
+	}) },
+	// "My issues": its tabs are these, by the `my-` in their ids
+	{ id: "my-assigned", label: "Assigned", view: defaultView("list", {
+		groupBy: "status", sort: [{ key: "priority", direction: "asc" }], ...columns,
 		filter: { match: "all", conditions: [{ key: "assignee", op: "is", value: ["maya"] }] },
 	}) },
-	{ id: "triage", label: "Triage", shared: true, view: defaultView("list", {
-		sort: [{ key: "priority", direction: "asc" }],
-		filter: { match: "any", conditions: [{ key: "assignee", op: "isEmpty", value: null }, { key: "estimate", op: "isEmpty", value: null }] },
+	{ id: "my-created", label: "Created", view: defaultView("list", {
+		groupBy: "status", sort: [{ key: "priority", direction: "asc" }], ...columns,
+		filter: { match: "all", conditions: [{ key: "creator", op: "is", value: ["maya"] }] },
 	}) },
-	{ id: "board", label: "Board", shared: true, view: defaultView("board", { groupBy: "status", hidden: ["due", "estimate"] }) },
+	{ id: "my-subscribed", label: "Subscribed", view: defaultView("list", {
+		groupBy: "status", sort: [{ key: "priority", direction: "asc" }], ...columns,
+		filter: { match: "all", conditions: [{ key: "subscribers", op: "hasAny", value: ["maya"] }] },
+	}) },
 ]
