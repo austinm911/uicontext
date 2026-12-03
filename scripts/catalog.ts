@@ -83,7 +83,8 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"command-menu": ["Command Menu", "Search pages and run commands from the keyboard with ⌘K.", "src/kit/CommandMenu.ts"],
 	},
 	Navigation: {
-		"app-shell": ["App Shell", "The frame of an app: a sidebar, a header and the page, on any screen size.", "src/kit/AppShell.ts"],
+		"app-shell": ["App Shell", "The frame of an app: a rail, a sidebar, tabs, the page, a side panel and a status bar, each optional, on any screen size.", "src/kit/AppShell.ts"],
+		"tab-strip": ["Tab Strip", "Document tabs over the page: open, close, drag to reorder, and every tab one press away when they overflow.", "src/kit/TabStrip.ts"],
 		nav: ["Sidebar", "A navigation tree of workspaces, teams and pages.", "src/kit/Nav.ts"],
 		"page-header": ["Page Header", "A page's title, description, breadcrumb and actions.", "src/PageHeader.ts"],
 		tabs: ["Tabs", "Switch between panels, or between views of the same data.", "src/kit/Tabs.ts"],
