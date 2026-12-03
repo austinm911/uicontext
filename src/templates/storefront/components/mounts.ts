@@ -1,0 +1,73 @@
+import { Command, Component, Mount } from "@effect/ui"
+import { Effect, Queue, Schema, Stream } from "effect"
+
+// What the shop needs from the page itself: whether the main Add button is on screen (the phone's
+// sticky bar shows when it isn't), the pointer's spot over a picture for the zoom, and moving focus
+// to a field that a message points at.
+
+/** Reports whether the element is on screen: once on mount, then on each change. */
+export const WatchVisible = Mount.makeStream("Store.WatchVisible", {}, (node: HTMLElement) =>
+	Stream.callback<boolean>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const observer = new IntersectionObserver((entries) => {
+					for (const entry of entries) Queue.offerUnsafe(queue, entry.isIntersecting)
+				})
+				observer.observe(node)
+				return observer
+			}),
+			(observer) => Effect.sync(() => observer.disconnect()),
+		)))
+
+/**
+ * Follows the pointer over a picture and writes where it is, as percentages, to `--zoom-x` and
+ * `--zoom-y` on the element, so the zoomed picture grows from the spot under the pointer. Only a
+ * fine pointer zooms; touch opens the full-screen view instead.
+ */
+export const TrackZoom = Mount.makeStream("Store.TrackZoom", {}, (node: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				let frame = 0
+				const move = (event: PointerEvent) => {
+					if (event.pointerType !== "mouse") return
+					const box = node.getBoundingClientRect()
+					const x = ((event.clientX - box.left) / box.width) * 100
+					const y = ((event.clientY - box.top) / box.height) * 100
+					cancelAnimationFrame(frame)
+					frame = requestAnimationFrame(() => {
+						node.style.setProperty("--zoom-x", `${Math.max(0, Math.min(100, x)).toFixed(1)}%`)
+						node.style.setProperty("--zoom-y", `${Math.max(0, Math.min(100, y)).toFixed(1)}%`)
+					})
+				}
+				node.addEventListener("pointermove", move, { passive: true })
+				return () => {
+					cancelAnimationFrame(frame)
+					node.removeEventListener("pointermove", move)
+				}
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		)))
+
+/**
+ * Scrolls the shop back to the top when the page changes. The shop scrolls inside its own frame, so
+ * a docs preview behaves as the full window does; a change of filters or variant keeps the place.
+ */
+export const ScrollToTop = Mount.makeStream("Store.ScrollToTop", { args: { page: Schema.String } }, (node: HTMLElement, _first, changes) =>
+	Stream.drop(changes, 1).pipe(
+		Stream.changesWith((a, b) => a.page === b.page),
+		Stream.tap(() => Effect.sync(() => node.scrollTo({ top: 0 }))),
+		Stream.drain,
+	))
+
+/** Brings the element with this id into view and focuses it, or its first control. */
+export const FocusById = Command.make("store/FocusById", { args: { id: Schema.String } }, ({ id }) =>
+	Effect.sync(() => {
+		if (typeof document === "undefined") return
+		const element = document.getElementById(id)
+		const target = element?.matches("button, input, select, textarea, a[href], [tabindex]") === true
+			? element
+			: element?.querySelector<HTMLElement>("input:checked, input:not([type=hidden]), button, select, textarea")
+		element?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
+		target?.focus({ preventScroll: true })
+	}).pipe(Effect.as(Component.noop)))
