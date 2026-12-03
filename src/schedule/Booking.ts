@@ -230,7 +230,6 @@ const styles = stylex.create({
 	dayNone: { backgroundColor: { default: "transparent", [HOVER]: "transparent" }, color: color.faint, fontWeight: 400, cursor: "default", transform: "none" },
 	dayOn: { backgroundColor: { default: color.fg, [HOVER]: color.fg }, color: color.panel },
 	todayDot: { position: "absolute", insetBlockEnd: "18%", inlineSize: 4, blockSize: 4, borderRadius: radius.full, backgroundColor: "currentColor" },
-	outside: { visibility: "hidden" },
 	zone: { maxInlineSize: 320 },
 	slots: { display: "grid", gap: space.sm, alignContent: "start", minWidth: 0 },
 	slotsHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minBlockSize: 32 },

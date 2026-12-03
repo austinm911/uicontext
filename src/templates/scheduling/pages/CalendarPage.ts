@@ -417,8 +417,10 @@ export const CalendarPageNoDeps = Html.component({
 					Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ "aria-label": "Next" }).on("click", CalendarPageMessage.ChoseDate({ date: shift(1) })).children(nextIcon(h)),
 				),
 				h.div.attrs(sx(styles.views)).children(SegmentedControl(h, {
-					label: "View", size: "sm", value: model.view,
-					options: [{ value: "day", label: "Day" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }, { value: "agenda", label: "Agenda" }],
+					// a phone shows one day of hours, so Week would say what it isn't showing
+					label: "View", size: "sm",
+					value: !model.wide && model.view === "week" ? "day" : model.view,
+					options: [{ value: "day", label: "Day" }, ...(model.wide ? [{ value: "week", label: "Week" }] : []), { value: "month", label: "Month" }, { value: "agenda", label: "Agenda" }],
 					onPick: (view) => CalendarPageMessage.PickedView({ view }),
 				})),
 				PopoverTrigger(h, { target: "calendar-people", style: [...buttonStyleOf()] }).attrs({ "aria-expanded": model.peopleOpen ? "true" : "false" }).children(TemplateIcon(h, "people"), h.span.attrs(sx(styles.label)).children(peopleLabel)),

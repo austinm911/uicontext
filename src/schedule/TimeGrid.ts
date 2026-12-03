@@ -640,7 +640,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":is(button:hover *)": color.hover } },
 	},
 	pickedNumber: { backgroundColor: { default: color.fg, [HOVER]: color.fg }, color: color.panel },
-	strip: { gridColumn: "1 / -1", paddingBlock: space.xs, paddingInline: space.sm },
+	strip: { gridColumnStart: "1", gridColumnEnd: "-1", paddingBlock: space.xs, paddingInline: space.sm },
 	stripDay: {
 		display: "flex", flexDirection: "column", alignItems: "center", gap: 2, minBlockSize: 56, paddingBlock: space.xs, borderWidth: 0, borderRadius: radius.md,
 		backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", cursor: "pointer",
@@ -658,7 +658,7 @@ const styles = stylex.create({
 	},
 	allDayBorder: { borderBlockStartWidth: 1, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	allDayCell: {
-		gridRow: "1 / -1", minBlockSize: { default: 26, [COARSE]: 36 }, borderWidth: 0, padding: 0, backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover": color.hover } },
+		minBlockSize: { default: 26, [COARSE]: 36 }, borderWidth: 0, padding: 0, backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover": color.hover } },
 		borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},

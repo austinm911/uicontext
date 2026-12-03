@@ -80,6 +80,8 @@ const styles = stylex.create({
 		display: "grid", gap: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel,
 		borderInlineStartWidth: 4, minWidth: 0,
 	},
+	// the color marks the edge; the card stays quiet
+	cardQuiet: { backgroundColor: color.panel, borderBlockStartColor: color.line, borderBlockEndColor: color.line, borderInlineEndColor: color.line },
 	off: { opacity: 0.7 },
 	cardHead: { display: "flex", alignItems: "start", justifyContent: "space-between", gap: space.md },
 	title: { margin: 0, fontSize: font.base, fontWeight: 600, overflowWrap: "anywhere" },
@@ -156,7 +158,7 @@ export const EventTypesPageNoDeps = Html.component({
 		const card = (t: EventTypeRecord) => {
 			const host = people.find((p) => p.id === t.host)
 			const href = bookHref(host?.id ?? t.host, t.slug)
-			return h.li.key(t.id).attrs({ "aria-label": t.title, ...sx(styles.card, eventTints[t.color], !t.active && styles.off) }).children(
+			return h.li.key(t.id).attrs({ "aria-label": t.title, ...sx(styles.card, eventTints[t.color], styles.cardQuiet, !t.active && styles.off) }).children(
 				h.div.attrs(sx(styles.cardHead)).children(
 					h.div.children(
 						h.h3.attrs(sx(styles.title)).children(t.title),
