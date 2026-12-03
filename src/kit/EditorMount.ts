@@ -975,8 +975,10 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	}
 
 	// when the key that makes the edit was pressed: a busy page handles keys late, and typing that
-	// came in one run stays one undo step however long the page took to get to it
+	// came in one run stays one undo step however long the page took to get to it. A key event
+	// carries the time the key came in; the edit it causes carries only when the page got to it.
 	let keyAt: number | null = null
+	let pressedAt: number | null = null
 	const record = (kind: string) => {
 		const now = keyAt ?? performance.now()
 		if (kind === lastKind && (kind === "typing" || kind === "deleting") && now - lastTime < 1200) {
@@ -1364,7 +1366,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	// ---- events ----
 
 	on<InputEvent>(root, "beforeinput", (event) => {
-		keyAt = event.timeStamp
+		keyAt = pressedAt ?? event.timeStamp
+		pressedAt = null
 		try {
 			beforeInput(event)
 		} finally {
@@ -1609,7 +1612,12 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		return true
 	}
 
+	// an edit with no key of its own (a paste from the menu, a drop) takes its own time
+	on(root, "keyup", () => {
+		pressedAt = null
+	})
 	on<KeyboardEvent>(root, "keydown", (event) => {
+		pressedAt = event.timeStamp
 		if (event.isComposing || composing) return
 		if (upIntoTitle(event)) return
 		const mod = isMac() ? event.metaKey : event.ctrlKey

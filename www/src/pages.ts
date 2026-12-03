@@ -46,7 +46,7 @@ const componentPage = (slug: string): Page | undefined => {
 }
 
 const blockEntry = (slug: string) =>
-	Object.hasOwn(starters, slug) ? { ...starters[slug as keyof typeof starters], starter: true }
+	Object.hasOwn(starters, slug) && starters[slug] !== undefined ? { ...starters[slug], starter: true }
 		: Object.hasOwn(blocks, slug) ? { ...blocks[slug as keyof typeof blocks], starter: false }
 		: undefined
 

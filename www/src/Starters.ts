@@ -9,42 +9,40 @@ import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
 import { Icon } from "./icons.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
-import type { WorkflowRoute } from "../../src/templates/automation-builder/routes.ts"
 
-// Each template's root with its own in-memory router, loaded when its page opens.
-const templates = {
-	"ai-chat": Component.lazy("AiChat", () => import("../../src/templates/ai-chat/App.ts").then((m) => m.AiChat)),
-	"issue-tracker": Component.lazy("IssueTracker", () => import("../../src/templates/issue-tracker/App.ts").then((m) => m.IssueTracker)),
-	"doc-workspace": Component.lazy("DocWorkspace", () => import("../../src/templates/doc-workspace/App.ts").then((m) => m.DocWorkspace)),
-	"automation-builder": Component.lazy("AutomationBuilder", () => import("../../src/templates/automation-builder/App.ts").then((m) => m.AutomationBuilder)),
-	"tables": Component.lazy("Tables", () => import("../../src/templates/tables/App.ts").then((m) => m.Tables)),
-	crm: Component.lazy("CrmTemplate", () => import("../../src/templates/crm/App.ts").then((m) => m.CrmTemplate)),
-	analytics: Component.lazy("AnalyticsTemplate", () => import("../../src/templates/analytics/App.ts").then((m) => m.AnalyticsTemplate)),
-	helpdesk: Component.lazy("HelpdeskTemplate", () => import("../../src/templates/helpdesk/App.ts").then((m) => m.HelpdeskTemplate)),
-	"coding-agent-workspace": Component.lazy("CodingAgent", () => import("../../src/templates/coding-agent/App.ts").then((m) => m.CodingAgent)),
-	"personal-assistant": Component.lazy("PersonalAssistant", () => import("../../src/templates/personal-assistant/App.ts").then((m) => m.PersonalAssistant)),
-	"team-assistant": Component.lazy("TeamAssistant", () => import("../../src/templates/team-assistant/App.ts").then((m) => m.TeamAssistant)),
-	"team-chat": Component.lazy("TeamChat", () => import("../../src/templates/team-chat/App.ts").then((m) => m.TeamChat)),
-	"bot-console": Component.lazy("BotConsole", () => import("../../src/templates/bot-console/App.ts").then((m) => m.BotConsole)),
-	"design-tool": Component.lazy("DesignTool", () => import("../../src/templates/design-tool/App.ts").then((m) => m.DesignTool)),
-	whiteboard: Component.lazy("Whiteboard", () => import("../../src/templates/whiteboard/App.ts").then((m) => m.Whiteboard)),
-} as const satisfies Record<StarterSlug, unknown>
+/** A template's root: it brings its own in-memory router, and its manifest says what props it takes. */
+type TemplateRoot = Component.Lazy<Readonly<Record<string, unknown>>, never>
 
-export const preloadDemo = (slug: StarterSlug): Promise<void> => templates[slug].preload()
+// Each template's App.ts in a chunk of its own, loaded when its page opens.
+const apps = import.meta.glob<Readonly<Record<string, Component.Any>>>("../../src/templates/*/App.ts")
 
-/** Where a preview starts, when not on the template's first screen: the workflow builder opens a workflow. */
-const leadIntake: WorkflowRoute = { _tag: "Workflow", params: { id: "lead-intake" }, search: {} }
+const templates: Readonly<Record<string, TemplateRoot>> = Object.fromEntries(Object.entries(starters).map(([slug, { dir, entry }]) => {
+	const load = apps[`../../src/templates/${dir}/App.ts`]
+	if (load === undefined) throw new Error(`The template ${slug} has no src/templates/${dir}/App.ts.`)
+	return [slug, Component.lazy(entry, () => load().then((module) => {
+		const root = module[entry]
+		if (root === undefined) throw new Error(`src/templates/${dir}/App.ts exports no ${entry}.`)
+		return root
+	})) as TemplateRoot]
+}))
+
+const starterOf = (slug: StarterSlug) => {
+	const starter = starters[slug]
+	const template = templates[slug]
+	if (starter === undefined || template === undefined) throw new Error(`No template is named ${slug}.`)
+	return { ...starter, template }
+}
+
+export const preloadDemo = (slug: StarterSlug): Promise<void> => starterOf(slug).template.preload()
 
 const Demo = <M>(h: Html.H<M>, slug: StarterSlug, key: string, fixture?: Fixture): View.Content<M> => {
 	const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
 		result._tag === "Failure" ? "Couldn’t load this preview. Reload to retry." : "Loading preview…",
 	)
-	if (slug === "automation-builder") return templates[slug](h, { key, props: { route: leadIntake }, fallback })
-	// the templates with a stress case and an empty workspace start from the one asked for
-	if (fixture !== undefined && slug === "crm") return templates[slug](h, { key, props: { fixture }, fallback })
-	if (fixture !== undefined && slug === "analytics") return templates[slug](h, { key, props: { fixture }, fallback })
-	if (fixture !== undefined && slug === "helpdesk") return templates[slug](h, { key, props: { fixture }, fallback })
-	return templates[slug](h, { key, props: {}, fallback })
+	const { preview, template } = starterOf(slug)
+	// a template with a stress case and an empty workspace starts from the one asked for
+	const props = { ...preview?.props, ...(fixture !== undefined && preview?.fixtures === true ? { fixture } : {}) }
+	return template(h, { key, props, fallback })
 }
 
 const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, SelectedFile: { file: Schema.String },
@@ -112,7 +110,7 @@ export const StarterDetail = Html.component({
 	},
 	view: (h, { mode, file, compact, reset }) => {
 		const { slug } = h.props
-		const { title, description, dir, entry, screens, backend, remove } = starters[slug]
+		const { title, description, dir, entry, screens, backend, remove } = starterOf(slug)
 		const tool = (name: string, icon: "desktop" | "mobile" | "refresh", message: typeof Message.Type, pressed?: boolean) =>
 			h.button.attrs({ type: "button", "aria-label": name, title: name, "aria-pressed": pressed === undefined ? undefined : String(pressed) })
 				.on("click", message).children(Icon(h, icon, 16))
@@ -201,7 +199,7 @@ export const StandaloneStarter = Html.component({
 	view: (h) => {
 		const { slug, fixture } = h.props
 		return h.div.attr("class", "blocks-shell block-standalone").children(
-			BlockBack(h, blockHref(slug), `Back to ${starters[slug].title}`),
+			BlockBack(h, blockHref(slug), `Back to ${starterOf(slug).title}`),
 			h.div.attrs({ class: "starter-viewport", ...prerenderedPreviewAttrs }).children(Demo(h, slug, fixture === undefined ? slug : `${slug}:${fixture}`, fixture)),
 		)
 	},
