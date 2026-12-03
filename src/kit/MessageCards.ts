@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
-import type { MessageAttachment } from "./Thread.ts"
+import type { MessageAttachment } from "./Conversation.ts"
 
 // Message cards: what sits under a message's text in a channel. Files as cards (an image as a
 // thumbnail), a pasted link's preview, and an app's card: a build that passed or failed, a standup

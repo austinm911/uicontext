@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { Composer } from "../../../../src/kit/Composer.ts"
-import { Thread, ThreadMessage } from "../../../../src/kit/Thread.ts"
+import { Conversation, ConversationMessage } from "../../../../src/kit/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -33,7 +33,7 @@ const Message = UiSchema.TaggedEnum({
 
 export const AskAgent = Html.component({
 	name: "AskAgent",
-	model: Schema.Struct({ sent: Schema.Array(ThreadMessage), outcome: Schema.NullOr(Outcome), running: Schema.Boolean }),
+	model: Schema.Struct({ sent: Schema.Array(ConversationMessage), outcome: Schema.NullOr(Outcome), running: Schema.Boolean }),
 	message: Message,
 }).make({
 	// Scout is still working on the last request, so the send button starts as Stop
@@ -60,7 +60,7 @@ export const AskAgent = Html.component({
 	},
 	view: (h, { sent, outcome, running }) =>
 		h.div.attrs(sx(styles.frame)).children(
-			sent.length > 0 && Thread(h, { messages: sent, me: me.id, label: "Sent messages" }),
+			sent.length > 0 && Conversation(h, { messages: sent, me: me.id, label: "Sent messages" }),
 			Composer(h, {
 				props: {
 					label: "Message Scout",

@@ -1,7 +1,7 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Prose } from "../../../kit/Prose.ts"
-import { type ThreadMessage, ThreadViewWithBodies } from "../../../kit/Thread.ts"
+import { type ConversationMessage, ConversationViewWithBodies } from "../../../kit/Conversation.ts"
 import { sx } from "../../../Sx.ts"
 import { choice, color, font, radius, space } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
@@ -34,7 +34,7 @@ const metaOf = (post: Post, requester: string) => {
 	return `${post.via === null ? "Email" : channelLabels[post.via]}${merged}`
 }
 
-export const asMessage = (post: Post, requester: string): ThreadMessage => ({
+export const asMessage = (post: Post, requester: string): ConversationMessage => ({
 	id: post.id,
 	actor: post.actor,
 	body: post.body,
@@ -56,7 +56,7 @@ export interface ConversationOptions {
 export const Conversation = <M>(h: Html.H<M>, options: ConversationOptions) => {
 	const posts = options.sending === null ? options.posts : [...options.posts, options.sending]
 	const byId = new Map(posts.map((p) => [p.id, p]))
-	return ThreadViewWithBodies(h, {
+	return ConversationViewWithBodies(h, {
 		key: `conversation:${options.ticket}`,
 		props: { label: "Conversation", agentId: `helpdesk-conversation:${options.ticket}`, messages: posts.map((p) => asMessage(p, options.requester)), locale: "en-US", timeZone },
 		onEmit: { RequestedAction: () => undefined },

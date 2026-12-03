@@ -65,7 +65,11 @@ const styles = stylex.create({
 	// the browser's popover box, reset and placed at the bottom right
 	viewport: {
 		position: "fixed",
-		inset: { default: "auto 16px 16px auto", "@media (max-width: 640px)": "auto 0 0 0" },
+		// `--toast-lift` is how far the bottom's taken by a sheet or a footer marked `data-toast-avoid`
+		inset: { default: "auto 16px max(16px, calc(var(--toast-lift, 0px) + 8px)) auto", "@media (max-width: 640px)": "auto 0 var(--toast-lift, 0px) 0" },
+		transitionProperty: "inset",
+		transitionDuration: motion.enter,
+		transitionTimingFunction: motion.easeOut,
 		boxSizing: "border-box",
 		display: "flex",
 		flexDirection: "column-reverse",
@@ -146,6 +150,59 @@ const SWIPE_DISMISS = 56
  * presses its own close button, so the provider hears an ordinary dismissal. Presses on its buttons
  * aren't swipes.
  */
+/**
+ * Keeps the stack clear of what sits at the bottom of the screen: an open bottom sheet, a phone's
+ * dialog, a compose window's footer. Anything marked `data-toast-avoid` that reaches the bottom
+ * under the stack lifts it above its top edge; a full-height panel doesn't. It measures as the page
+ * changes, at most once a frame.
+ */
+const LiftOverBottomLayers = Mount.makeStream("Toast.LiftOverBottomLayers", {}, (node: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				let frame = 0
+				let lift = -1
+				const sizes = new ResizeObserver(() => schedule())
+				const measure = () => {
+					frame = 0
+					const viewport = node.querySelector<HTMLElement>(":scope > [data-toast-viewport]")
+					if (viewport === null) return
+					const height = window.innerHeight
+					const stack = viewport.getBoundingClientRect()
+					let next = 0
+					sizes.disconnect()
+					for (const element of node.ownerDocument.querySelectorAll<HTMLElement>("[data-toast-avoid]")) {
+						sizes.observe(element)
+						const box = element.getBoundingClientRect()
+						if (box.width === 0 || box.height === 0) continue
+						const below = box.bottom >= height - 96 && box.top > height * 0.35
+						const across = box.left < stack.right && box.right > stack.left
+						if (below && across) next = Math.max(next, height - box.top)
+					}
+					if (next === lift) return
+					lift = next
+					if (next === 0) viewport.style.removeProperty("--toast-lift")
+					else viewport.style.setProperty("--toast-lift", `${Math.round(next)}px`)
+				}
+				const schedule = () => {
+					if (frame === 0) frame = requestAnimationFrame(measure)
+				}
+				const changes = new MutationObserver(schedule)
+				changes.observe(node.ownerDocument.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-toast-avoid", "open", "hidden", "class"] })
+				window.addEventListener("resize", schedule)
+				schedule()
+				return () => {
+					cancelAnimationFrame(frame)
+					changes.disconnect()
+					sizes.disconnect()
+					window.removeEventListener("resize", schedule)
+				}
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	),
+)
+
 const SwipeToDismiss = Mount.makeStream("Toast.SwipeToDismiss", {}, (text: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
@@ -256,11 +313,11 @@ export const Toaster = <M, C extends View.Children<M>>(h: Html.H<M>, options: To
 		},
 		onEmit: { Dismissed: ({ id }) => options.onDismissed?.(id) },
 		view: (toastProvider) =>
-			h.div.attrs(sx(options.style)).children(
+			h.div.attrs(sx(options.style)).onMount(LiftOverBottomLayers({}).pipe(Mount.map(() => Component.noop))).children(
 				options.children,
 				toastProvider
 					.viewport(h.div)
-					.attrs({ "aria-label": options.label ?? "Notifications", ...sx(styles.viewport) })
+					.attrs({ "aria-label": options.label ?? "Notifications", "data-toast-viewport": "", ...sx(styles.viewport) })
 					.children(
 						toastProvider.toasts.map((toast) => {
 							const variant = variantOf(toast)

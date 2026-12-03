@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import type { ProposedChange } from "../../../blocks/AssistantPanel.ts"
 import type { RunStep, RunSummary } from "../../../kit/Runs.ts"
-import type { ThreadMessage } from "../../../kit/Thread.ts"
+import type { ConversationMessage } from "../../../kit/Conversation.ts"
 import { roundTrip } from "../../shared/sample.ts"
 import { apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
 import {
@@ -359,7 +359,7 @@ export class Workflows extends Context.Service<Workflows, {
 				}
 				yield* Ref.update(talk, (all) => {
 					const current = all[id] ?? { messages: [], changes: [] }
-					const messages: ReadonlyArray<ThreadMessage> = [...current.messages,
+					const messages: ReadonlyArray<ConversationMessage> = [...current.messages,
 						{ id: `ask-${current.messages.length}`, actor: builder, at, body: text },
 						{ id: `answer-${current.messages.length}`, actor: assistant, at, body: reply }]
 					return { ...all, [id]: { ...current, messages } }

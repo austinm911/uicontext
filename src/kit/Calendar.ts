@@ -58,7 +58,7 @@ export const CalendarProps = Schema.Struct({
 	month: Schema.String,
 	/** the links to the months around this one, printed by the app (see `shiftMonth`); without them the buttons ask with `RequestedMonth` */
 	links: Schema.optional(Schema.Struct({ previous: Schema.String, next: Schema.String, today: Schema.String })),
-	/** draw Previous, Today and Next above the month; true by default. Off when the app draws its own */
+	/** draw the month's title, Previous, Today and Next above it; true by default. Off when the app draws its own (the title stays for screen readers) */
 	controls: Schema.optional(Schema.Boolean),
 	/** today, "2026-12-03"; the device's date by default, read once the calendar is in the page */
 	today: Schema.optional(Schema.String),
@@ -765,7 +765,7 @@ export const Calendar = Html.component({
 			)
 			.on("dragend", CalendarMessage.EndedDrag())
 			.children(
-				h.div.attrs(sx(styles.head)).children(h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(title), nav),
+				h.div.attrs(sx(styles.head, props.controls === false && props.links === undefined && styles.live)).children(h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(title), nav),
 				h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(refused.at(-1)?.message ?? model.said),
 				...refused.slice(-2).map((r) =>
 					h.div

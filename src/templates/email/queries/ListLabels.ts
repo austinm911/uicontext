@@ -1,0 +1,12 @@
+import { Query } from "@effect/ui"
+import { Schema } from "effect"
+import { Label, MailTag } from "../domain/Mail.ts"
+import { Mail } from "../services/Mail.ts"
+
+export class ListLabels extends Query.Service<ListLabels>()("email/ListLabels", {
+	success: Schema.Array(Label),
+	staleTime: "5 minutes",
+	tags: [MailTag],
+}) {
+	static readonly layer = this.toLayer(Mail.useSync((mail) => () => mail.labels))
+}

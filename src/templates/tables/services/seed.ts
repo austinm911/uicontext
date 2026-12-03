@@ -1,6 +1,6 @@
 import { crmAssistant, crmMe } from "../domain/Base.ts"
 import { defaultView, type Item, type Property, type SavedView, type Value } from "../../../domain/Record.ts"
-import type { ThreadMessage } from "../../../kit/Thread.ts"
+import type { ConversationMessage } from "../../../kit/Conversation.ts"
 import type { ProposedChange } from "../../../blocks/AssistantPanel.ts"
 
 // The sample base the in-memory service starts from: companies and the people at them, linked both
@@ -300,7 +300,7 @@ export const assistantChanges: ReadonlyArray<ProposedChange> = [
 	},
 ]
 
-export const assistantGreeting: ReadonlyArray<ThreadMessage> = [
+export const assistantGreeting: ReadonlyArray<ConversationMessage> = [
 	{ id: "ask-0", actor: crmMe, at: "2026-11-30T13:30:00.000Z", body: "Clean up the pipeline before Monday's forecast." },
 	{ id: "answer-0", actor: crmAssistant, at: "2026-11-30T13:30:00.000Z", reasoning: { seconds: 7 },
 		body: "Fieldwork signed on Friday and Northline's ARR is in their order form. Grace Liu's signature has a new title, and Harbor & Pine replied that they want to proceed after all." },
