@@ -144,7 +144,7 @@ const listColumns = [
 	{ key: "labels" },
 	{ key: "project" },
 	{ key: "milestone" },
-	{ key: "cycle", compact: true },
+	{ key: "cycle" },
 	{ key: "estimate" },
 	{ key: "team" },
 	{ key: "due" },
