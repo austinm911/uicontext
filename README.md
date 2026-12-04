@@ -20,14 +20,14 @@ Pin Effect UI in your root `package.json`. Bun needs this before `add` works.
 Then add items from your app:
 
 ```sh
-npx shadcn@latest add checkfu/uicontext/app-setup
-npx shadcn@latest add checkfu/uicontext/data-table
+npx shadcn@4.23.1 add checkfu/uicontext/app-setup
+npx shadcn@4.23.1 add checkfu/uicontext/data-table
 ```
 
 Start a whole app from a template:
 
 ```sh
-npx shadcn@latest add checkfu/uicontext/issue-tracker
+npx shadcn@4.23.1 add checkfu/uicontext/issue-tracker
 ```
 
 Every template is listed at [uicontext.com/blocks](https://uicontext.com/blocks).
