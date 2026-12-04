@@ -658,7 +658,7 @@ const styles = stylex.create({
 	},
 	stripDot: { inlineSize: 4, blockSize: 4, borderRadius: corner.pill, backgroundColor: "transparent" },
 	stripDotOn: { backgroundColor: color.faint },
-	todayNumber: { backgroundColor: { default: color.danger, [HOVER]: color.danger }, color: "#fff" },
+	todayNumber: { backgroundColor: { default: color.danger, [HOVER]: color.danger }, color: color.panel },
 	pastDay: { color: color.faint },
 	allDay: { position: "relative", display: "grid", gridColumn: "2", minWidth: 0, paddingBlock: space.xxs, gap: space.xxs },
 	allDayGutter: {
