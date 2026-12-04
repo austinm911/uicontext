@@ -4,7 +4,7 @@ import { page, userEvent } from "vitest/browser"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
 import { TeamChat } from "../../../src/templates/team-chat/App.ts"
 import { TeamChatRoute } from "../../../src/templates/team-chat/routes.ts"
-import { ChatFixture } from "../../../src/templates/team-chat/services/Chat.ts"
+import { ChatFixture, ChatKeeps } from "../../../src/templates/team-chat/services/Chat.ts"
 import { find, mount, until } from "../harness.ts"
 
 // The team chat as a whole app on its in-memory Router, driven with real keys and clicks: switching
@@ -18,7 +18,7 @@ const start = (options: { readonly route?: TeamChatRoute; readonly width?: numbe
 	const mounted = mount(TeamChat, options.route === undefined ? {} : { route: options.route }, {
 		width: options.width ?? 1280,
 		height: 800,
-		layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(ChatFixture, options.fixture ?? "sample")),
+		layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(ChatFixture, options.fixture ?? "sample"), Layer.succeed(ChatKeeps, false)),
 	})
 	dispose = mounted.dispose
 	return mounted.root
@@ -81,7 +81,8 @@ describe("team chat template", () => {
 		await userEvent.click(tomorrow)
 		await until(() => text(root).includes("1 message scheduled for tomorrow"), "the composer says it's waiting")
 		expect((await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message #general"]')).value).toBe("")
-		await userEvent.click(await find(root, 'a[href="/scheduled"]'))
+		// by role and name, whatever the count beside it says
+		await page.getByRole("link", { name: /^Scheduled\b/ }).click()
 		await until(() => text(root).includes("All-hands moves to 3 PM"), "it's in the Scheduled list")
 	})
 
