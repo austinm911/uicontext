@@ -9,10 +9,13 @@ import { type Reaction, toggleReaction } from "../../../kit/Reactions.ts"
 import { parseSearchQuery, type SearchResult } from "../../../kit/Search.ts"
 import { fresh } from "../../shared/clock.ts"
 import { roundTrip } from "../../shared/sample.ts"
+import type { Block } from "../../../kit/Blocks.ts"
 import {
-	type Activity, type CallState, ChatRefused, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, type Me, mentions,
-	type Person, type Post, type SearchResults, type ThreadDetail, type Workspace,
+	type Activity, type CallState, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, type Me, mentions,
+	type Person, type Post, type Recap, type SavedItem, type ScheduledMessage, type SearchAnswer, type SearchResults, type ThreadDetail, type Tools as ChannelTools,
+	type UnreadGroup, workflows, type Workspace,
 } from "../domain/Chat.ts"
+import type { CanvasDoc, ChannelListDoc, ListItem } from "../domain/ChannelTools.ts"
 import * as seed from "./seed.ts"
 
 // Every read and write the team chat makes goes through this service: the workspace's conversations,
@@ -63,6 +66,36 @@ export class Chat extends Context.Service<Chat, {
 	readonly act: (action: { readonly message: string; readonly action: string; readonly at: string }) => Effect.Effect<void>
 	/** the other person in a DM answers the reader, as the sample's stand-in for a real person */
 	readonly answer: (answer: { readonly conversation: string; readonly to: string; readonly id: string; readonly at: string }) => Effect.Effect<boolean>
+	/** messages waiting to send, soonest first */
+	readonly scheduled: Effect.Effect<ReadonlyArray<ScheduledMessage>>
+	readonly schedule: (message: ScheduledMessage) => Effect.Effect<void, ChatRefused>
+	/** change a waiting message's text or time */
+	readonly reschedule: (change: { readonly id: string; readonly body: string; readonly at: string }) => Effect.Effect<void, ChatRefused>
+	readonly cancelScheduled: (id: string) => Effect.Effect<void>
+	/** send a waiting message now */
+	readonly sendScheduled: (send: { readonly id: string; readonly at: string }) => Effect.Effect<void, ChatRefused>
+	/** send every waiting message whose time has come; true when one went */
+	readonly deliverDue: (now: string) => Effect.Effect<boolean>
+	/** what the reader saved, with reminders, newest first */
+	readonly saved: Effect.Effect<ReadonlyArray<SavedItem>>
+	readonly remind: (reminder: { readonly message: string; readonly at: string | null }) => Effect.Effect<void>
+	readonly completeSaved: (done: { readonly message: string; readonly done: boolean }) => Effect.Effect<void>
+	/** every conversation with something unread, and what */
+	readonly unreads: Effect.Effect<ReadonlyArray<UnreadGroup>>
+	readonly markAllRead: Effect.Effect<void>
+	/** an agent's summary of a conversation (or a thread in it), or of everything unread when `conversation` is null */
+	readonly recap: (scope: { readonly conversation: string | null; readonly parent: string | null }) => Effect.Effect<Recap, ConversationNotFound>
+	/** an agent answers a message that mentions it, where it was asked */
+	readonly askAgent: (ask: { readonly conversation: string; readonly parent: string | null; readonly agent: string; readonly question: string; readonly id: string; readonly at: string }) => Effect.Effect<void>
+	/** a channel's canvas and list */
+	readonly tools: (conversation: string) => Effect.Effect<ChannelTools>
+	readonly saveCanvas: (canvas: { readonly conversation: string; readonly blocks: ReadonlyArray<Block>; readonly at: string }) => Effect.Effect<void>
+	readonly createTool: (create: { readonly conversation: string; readonly tool: "canvas" | "list"; readonly at: string }) => Effect.Effect<void>
+	readonly addListItem: (add: { readonly conversation: string; readonly item: ListItem; readonly at: string }) => Effect.Effect<void>
+	readonly changeListItem: (change: { readonly conversation: string; readonly item: ListItem; readonly at: string }) => Effect.Effect<void>
+	readonly removeListItem: (remove: { readonly conversation: string; readonly id: string; readonly at: string }) => Effect.Effect<void>
+	/** a workflow the reader started from the shortcuts menu posts its message */
+	readonly runWorkflow: (run: { readonly conversation: string; readonly workflow: string; readonly id: string; readonly at: string }) => Effect.Effect<void>
 }>()("team-chat/Chat") {
 	/**
 	 * Northwind Labs, in memory, with a short delay on every call. `ChatFixture`, or in development
@@ -109,6 +142,13 @@ interface State {
 	readonly call: CallState | null
 	readonly vote: string | null
 	readonly posted: number
+	readonly scheduled: ReadonlyArray<ScheduledMessage>
+	/** when to remind the reader about a saved message, by its id */
+	readonly reminders: Readonly<Record<string, string>>
+	/** saved messages the reader finished with */
+	readonly done: ReadonlyArray<string>
+	readonly canvases: Readonly<Record<string, CanvasDoc>>
+	readonly lists: Readonly<Record<string, ChannelListDoc>>
 }
 
 type SeedMessage = (typeof seed.messages)[string][number]
@@ -134,7 +174,7 @@ const seedState = (): State => ({
 	unreadsOnly: false,
 	notify: {},
 	muted: seed.muted,
-	saved: [],
+	saved: seed.saved,
 	status: null,
 	away: false,
 	pausedUntil: null,
@@ -142,6 +182,11 @@ const seedState = (): State => ({
 	call: seed.call,
 	vote: null,
 	posted: 0,
+	scheduled: seed.scheduled,
+	reminders: seed.reminders,
+	done: [],
+	canvases: Object.fromEntries(seed.canvases.map((c) => [c.conversation, c])),
+	lists: Object.fromEntries(seed.lists.map((l) => [l.conversation, l])),
 })
 
 /** The worst case: every name long, a crowd in #general, emoji-only messages and a 1,000-message channel. */
@@ -186,8 +231,9 @@ const worstState = (): State => {
 
 // --- what the reader keeps between visits ------------------------------------------------------------
 
-const STORAGE_KEY = "uicontext:team-chat:v1"
-type Kept = Pick<State, "lastRead" | "threadRead" | "drafts" | "sections" | "unreadsOnly" | "notify" | "muted" | "saved" | "status" | "away" | "pausedUntil" | "activityRead">
+const STORAGE_KEY = "uicontext:team-chat:v2"
+type Kept = Pick<State, "lastRead" | "threadRead" | "drafts" | "sections" | "unreadsOnly" | "notify" | "muted" | "saved" | "status" | "away" | "pausedUntil" | "activityRead"
+	| "reminders" | "done">
 
 const load = (state: State): State => {
 	try {
@@ -207,7 +253,7 @@ const keep = (state: State) => {
 		const kept: Kept = {
 			lastRead: state.lastRead, threadRead: state.threadRead, drafts: state.drafts, sections: state.sections, unreadsOnly: state.unreadsOnly,
 			notify: state.notify, muted: state.muted, saved: state.saved, status: state.status, away: state.away, pausedUntil: state.pausedUntil,
-			activityRead: state.activityRead,
+			activityRead: state.activityRead, reminders: state.reminders, done: state.done,
 		}
 		globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(kept))
 	} catch {
@@ -219,6 +265,17 @@ const keep = (state: State) => {
 
 const clip = (text: string, n: number) => (text.length > n ? `${text.slice(0, n - 1)}…` : text)
 const isDirect = (c: Conversation) => c.kind === "dm" || c.kind === "group" || c.kind === "app"
+const labelOf = (c: Conversation) => (c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name)
+/** A message's words without its Markdown: links keep their text. */
+const plain = (body: string) => body.replace(/\[([^\]]+)\]\([^)]+\)/gu, "$1").replace(/\*\*|__|~~|`/gu, "").replace(/\s+/gu, " ").trim()
+const stopWords = new Set(["the", "and", "for", "what", "who", "how", "when", "where", "our", "are", "was", "with", "this", "that", "from", "about", "does", "did", "has",
+	"have", "can", "you", "any", "lately", "often", "come", "came", "there", "much", "many", "should", "would", "could", "will", "into", "your"])
+/** The words of a question worth matching: three letters or more, without the common ones. */
+const termsOf = (question: string) => question.toLowerCase().split(/[^\p{L}\p{N}-]+/u).filter((w) => w.length >= 3 && !stopWords.has(w))
+const knownAnswer = (question: string) => {
+	const q = question.toLowerCase()
+	return seed.knowledge.find((k) => k.keys.some((key) => q.includes(key)))?.answer
+}
 
 const make = (initial: State, persist: boolean) => {
 	let state = persist ? load(initial) : initial
@@ -276,6 +333,7 @@ const make = (initial: State, persist: boolean) => {
 			...(state.muted.includes(c.id) ? { muted: true } : {}),
 			...(c.kind === "dm" && other !== undefined ? { presence: other.presence, ...(other.status === undefined ? {} : { status: other.status.emoji }) } : {}),
 			...((state.drafts[c.id] ?? "").trim() !== "" ? { draft: true } : {}),
+			...(state.call !== null && state.call.conversation === c.id && state.call.participants.length > 0 ? { live: state.call.participants.length } : {}),
 			...(c.kind === "group" ? { people: c.members.filter((m) => m !== me.id).flatMap((id) => state.people.filter((p) => p.id === id).map((p) => ({ id: p.id, name: p.name }))) } : {}),
 		}
 	}
@@ -342,6 +400,125 @@ const make = (initial: State, persist: boolean) => {
 	const append = (conversation: string, message: ChannelMessage) => update((s) => ({ ...s, messages: { ...s.messages, [conversation]: [...(s.messages[conversation] ?? []), message] } }))
 	const actorOf = (p: Person): Actor => ({ id: p.id, name: p.name, kind: p.kind })
 
+	// --- what agents read: answers, recaps and the messages they cite ------------------------------------
+
+	type Found = { readonly c: Conversation; readonly m: ChannelMessage; readonly parent?: string | undefined }
+	const textOf = (m: ChannelMessage) => plain(m.body || m.card?.title || "")
+	const citationOf = ({ c, m, parent }: Found): Citation => ({
+		message: m.id, author: m.actor.name, where: labelOf(c), at: m.at,
+		href: parent === undefined ? `/c/${c.id}` : `/c/${c.id}/t/${parent}`, snippet: clip(textOf(m), 140),
+	})
+	/** Every message people wrote, threads included, newest first. */
+	const everything = (): ReadonlyArray<Found> => state.conversations
+		.flatMap((c) => (state.messages[c.id] ?? []).flatMap((m): ReadonlyArray<Found> => [{ c, m }, ...(state.threads[m.id] ?? []).map((r) => ({ c, m: r, parent: m.id }))]))
+		.filter(({ m }) => m.deleted !== true && m.actor.kind === "person")
+		.toSorted((a, b) => Date.parse(b.m.at) - Date.parse(a.m.at))
+	/** The messages that share the most words with a question. */
+	const cited = (question: string, limit: number): ReadonlyArray<Citation> => {
+		const terms = termsOf(question)
+		if (terms.length === 0) return []
+		// a question someone put to an agent is not an answer to cite
+		return everything()
+			.filter(({ m }) => !/@(Scout|Dispatch)\b/u.test(m.body))
+			.map((found) => ({ found, score: terms.filter((t) => textOf(found.m).toLowerCase().includes(t)).length }))
+			.filter((s) => s.score > 0)
+			.toSorted((a, b) => b.score - a.score)
+			.slice(0, limit)
+			.map(({ found }) => citationOf(found))
+	}
+	const answerFor = (text: string, scoped: boolean): SearchAnswer | null => {
+		if (scoped || text.trim().split(/\s+/u).length < 2) return null
+		const citations = cited(text, 3)
+		const known = knownAnswer(text)
+		if (citations.length === 0 && known === undefined) return null
+		const lead = known ?? `${citations[0]!.author} in ${citations[0]!.where}: “${clip(citations[0]!.snippet, 110)}”`
+		return { text: [lead, ...citations.map((_, i) => `[${i + 1}]`)].join(" "), citations }
+	}
+	const recapOf = (title: string, scope: string, items: ReadonlyArray<Found>): Recap => {
+		const citations: Array<Citation> = []
+		const cite = (found: Found) => citations.push(citationOf(found))
+		// across conversations, each point says where it was said
+		const across = new Set(items.map((x) => x.c.id)).size > 1
+		const said = ({ c, m }: Found) => `${m.actor.name.split(" ")[0]}${across ? ` in ${labelOf(c)}` : ""}: ${clip(textOf(m), 120)}`
+		const decided = items.filter(({ m }) => /\b(set|decided|going with|agreed|ship|locking|done|is live|lifts|green|passed|works)\b/iu.test(textOf(m)))
+		const asked = items.filter((x) => textOf(x.m).includes("?") && !decided.includes(x))
+		const todo = items.filter((x) => /@\p{L}|\b(can you|please|by (mon|tues|wednes|thurs|fri)day|tomorrow)\b/iu.test(textOf(x.m)) && !decided.includes(x) && !asked.includes(x))
+		// the rest, newest first, so a short summary still says what was said
+		const rest = items.filter((x) => !decided.includes(x) && !asked.includes(x) && !todo.includes(x))
+		const shown = Math.min(3, decided.length) + Math.min(3, asked.length) + Math.min(3, todo.length)
+		const points = [
+			...decided.slice(-3).map((x) => ({ heading: "Decided", text: said(x), cites: [cite(x)] })),
+			...asked.slice(-3).map((x) => ({ heading: "Open question", text: said(x), cites: [cite(x)] })),
+			...todo.slice(-3).map((x) => ({ heading: "To do", text: said(x), cites: [cite(x)] })),
+			...rest.slice(Math.max(0, rest.length - Math.max(0, 4 - shown))).map((x) => ({ heading: "Also", text: said(x), cites: [cite(x)] })),
+		]
+		return {
+			title, scope, citations,
+			points: points.length > 0 ? points : [{ heading: "Quiet", text: "Nothing was decided or asked. It's mostly chat.", cites: [] }],
+		}
+	}
+	const counted = (n: number, one: string, many: string) => `${new Intl.NumberFormat("en-US").format(n)} ${n === 1 ? one : many}`
+	const scopeOf = (items: ReadonlyArray<Found>, unread: boolean) =>
+		`${counted(items.length, unread ? "unread message" : "message", unread ? "unread messages" : "messages")} from ${counted(new Set(items.map((x) => x.m.actor.id)).size, "person", "people")}`
+	const recapOfConversation = (c: Conversation): Recap => {
+		const unread = unreadIn(c).filter((m) => m.actor.kind === "person")
+		const items = (unread.length > 0 ? unread : (state.messages[c.id] ?? []).filter((m) => m.deleted !== true && m.actor.kind === "person").slice(-20)).map((m) => ({ c, m }))
+		return recapOf(`Summary of ${labelOf(c)}`, scopeOf(items, unread.length > 0), items)
+	}
+	/** Moves a waiting message into its conversation, as the reader's. */
+	const deliver = (s: State, waiting: ScheduledMessage, at: string): State => {
+		const message: ChannelMessage = { id: `${waiting.id}-sent`, actor: actorOf(me), at, body: waiting.body }
+		const scheduled = s.scheduled.filter((x) => x.id !== waiting.id)
+		return waiting.parent === null
+			? { ...s, scheduled, messages: { ...s.messages, [waiting.conversation]: [...(s.messages[waiting.conversation] ?? []), message] } }
+			: { ...s, scheduled, threads: { ...s.threads, [waiting.parent]: [...(s.threads[waiting.parent] ?? []), message] } }
+	}
+	const titleOf = (question: string) => {
+		const text = plain(question).replace(/@\p{L}+/gu, "").replace(/^\W*(please\s+)?(add|track|file|create|log)\b\s*(this|a|an)?\s*(to|in|on)?\s*(the)?\s*(list|tracker)?\s*:?/iu, "").trim()
+		return clip(text === "" ? "Follow up" : text[0]!.toUpperCase() + text.slice(1), 80)
+	}
+	/** What an agent says to a message that mentions it, and what it does. */
+	const agentReply = (ask: { readonly conversation: string; readonly parent: string | null; readonly agent: string; readonly question: string; readonly at: string }): { readonly body: string; readonly change: (s: State) => State } => {
+		const c = state.conversations.find((x) => x.id === ask.conversation)
+		const q = ask.question.toLowerCase()
+		if (ask.agent === "scout") {
+			const known = knownAnswer(ask.question)
+			const sources = cited(ask.question.replace(/@\p{L}+/gu, ""), 3).filter((x) => x.message !== ask.parent)
+			if (known === undefined && sources.length === 0) return { body: "I couldn't find that in the workspace. Try other words, or ask in #general.", change: (s) => s }
+			const lead = known ?? `Here's the closest I found: ${sources[0]!.author} in ${sources[0]!.where} said “${clip(sources[0]!.snippet, 110)}”`
+			const links = sources.map((x, i) => `[${i + 1}. ${x.author}, ${x.where}](${x.href})`).join(" · ")
+			return { body: sources.length === 0 ? lead : `${lead}\n\nSources: ${links}`, change: (s) => s }
+		}
+		if (/summar|recap|catch (me )?up|tl;?dr/iu.test(q)) {
+			const recap = ask.parent !== null && c !== undefined
+				? recapOf("Summary of this thread", "", [...(state.messages[c.id] ?? []).filter((m) => m.id === ask.parent), ...(state.threads[ask.parent] ?? [])].map((m) => ({ c, m, parent: ask.parent ?? undefined })))
+				: c === undefined ? undefined : recapOfConversation(c)
+			const lines = (recap?.points ?? []).map((p) => `- **${p.heading}.** ${p.text}`)
+			return { body: [`**${recap?.title ?? "Summary"}**`, ...lines].join("\n"), change: (s) => s }
+		}
+		const target = ask.parent ?? undefined
+		if (/remind/iu.test(q) && target !== undefined) {
+			const when = new Date(Date.parse(ask.at) + 86_400_000)
+			when.setHours(9, 0, 0, 0)
+			const iso = when.toISOString()
+			return {
+				body: `I'll remind you about this tomorrow at ${when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. It's in Saved.`,
+				change: (s) => ({ ...s, saved: [...s.saved.filter((x) => x !== target), target], reminders: { ...s.reminders, [target]: iso }, done: s.done.filter((x) => x !== target) }),
+			}
+		}
+		const listOwner = c?.id ?? ask.conversation
+		const list = state.lists[listOwner] ?? { conversation: listOwner, title: "Tracker", items: [], updatedAt: ask.at }
+		const item: ListItem = { id: `${listOwner}-item-${state.posted + list.items.length + 1}`, title: titleOf(ask.question), status: "todo", priority: "p2", owner: me.id, due: null }
+		return {
+			body: `Added **${item.title}** to the ${list.title} in ${c === undefined ? "this conversation" : labelOf(c)}. It's in the List tab.`,
+			change: (s) => ({ ...s, lists: { ...s.lists, [listOwner]: { ...list, items: [...list.items, item], updatedAt: ask.at } } }),
+		}
+	}
+	const mapList = (conversation: string, at: string, f: (items: ReadonlyArray<ListItem>) => ReadonlyArray<ListItem>) => update((s) => {
+		const list = s.lists[conversation]
+		return list === undefined ? s : { ...s, lists: { ...s.lists, [conversation]: { ...list, items: f(list.items), updatedAt: at } } }
+	})
+
 	return Chat.of({
 		workspace: roundTrip(Effect.sync((): Workspace => {
 			const byId = new Map(state.conversations.map((c) => [c.id, c]))
@@ -360,6 +537,9 @@ const make = (initial: State, persist: boolean) => {
 				dms: rows.filter((r) => r.kind === "dm" || r.kind === "group").reduce((n, r) => n + (r.mentions ?? 0), 0),
 				activity,
 				call: state.call,
+				unreads: state.conversations.filter((c) => !state.muted.includes(c.id) && unreadIn(c).length > 0).length,
+				saved: state.saved.filter((id) => !state.done.includes(id)).length,
+				scheduled: state.scheduled.length,
 			}
 		})),
 		conversation: (id, limit) => roundTrip(Effect.gen(function* () {
@@ -461,6 +641,7 @@ const make = (initial: State, persist: boolean) => {
 		search: (query) => roundTrip(Effect.sync((): SearchResults => {
 			const { text, scopes } = parseSearchQuery(query)
 			const q = text.toLowerCase()
+			const terms = termsOf(text)
 			const from = (scopes["from:"] ?? []).map((v) => v.replace(/^@/u, "").toLowerCase())
 			const where = (scopes["in:"] ?? []).map((v) => v.replace(/^#/u, "").toLowerCase())
 			const has = scopes["has:"] ?? []
@@ -477,7 +658,8 @@ const make = (initial: State, persist: boolean) => {
 				for (const { m, parent } of all) {
 					if (m.deleted === true || !byFrom(m.actor)) continue
 					const words = `${m.body} ${m.card?.title ?? ""}`.toLowerCase()
-					const hit = q === "" ? scoped : words.includes(q)
+					// the phrase, or for a question, two of its words: "when does the embargo lift" finds "embargo lifts"
+					const hit = q === "" ? scoped : words.includes(q) || (terms.length >= 2 && terms.filter((t) => words.includes(t)).length >= 2)
 					if (has.includes("file") && (m.attachments ?? []).length === 0) continue
 					if (has.includes("link") && firstLink(m.body) === undefined) continue
 					const href = parent === undefined ? `/c/${c.id}` : `/c/${c.id}/t/${parent}`
@@ -503,7 +685,7 @@ const make = (initial: State, persist: boolean) => {
 				})
 			const messages = results.sort((a, b) => b.at - a.at).slice(0, 30).map(({ at: _, ...r }) => r)
 			const all = [...messages, ...files.slice(0, 10), ...channels, ...people]
-			return { results: all, total: results.length + files.length + channels.length + people.length }
+			return { results: all, total: results.length + files.length + channels.length + people.length, answer: answerFor(text, scoped) }
 		})),
 		joinCall: (conversation, at) => roundTrip(update((s) => {
 			const current = s.call !== null && s.call.conversation === conversation ? s.call : { conversation, startedAt: at, participants: [] }
@@ -545,6 +727,98 @@ const make = (initial: State, persist: boolean) => {
 			if (text === undefined || who === undefined) return false
 			yield* append(conversation, { id, actor: actorOf(who), at, body: text })
 			return true
+		})),
+		scheduled: roundTrip(Effect.sync(() => state.scheduled.toSorted((a, b) => Date.parse(a.at) - Date.parse(b.at)))),
+		schedule: (message) => roundTrip(Effect.gen(function* () {
+			const conversation = yield* Effect.mapError(info(message.conversation), () => new ChatRefused({ reason: "That conversation is gone." }))
+			if (conversation.readOnly === true) return yield* new ChatRefused({ reason: "Only admins can post here." })
+			yield* update((s) => ({ ...s, scheduled: [...s.scheduled.filter((x) => x.id !== message.id), message], drafts: message.parent === null ? { ...s.drafts, [message.conversation]: "" } : s.drafts }))
+		})),
+		reschedule: ({ id, body, at }) => roundTrip(Effect.gen(function* () {
+			if (!state.scheduled.some((x) => x.id === id)) return yield* new ChatRefused({ reason: "That message already went out." })
+			if (body.trim() === "") return yield* new ChatRefused({ reason: "Write something, or cancel the message instead." })
+			yield* update((s) => ({ ...s, scheduled: s.scheduled.map((x) => (x.id === id ? { ...x, body: body.trim(), at } : x)) }))
+		})),
+		cancelScheduled: (id) => roundTrip(update((s) => ({ ...s, scheduled: s.scheduled.filter((x) => x.id !== id) }))),
+		sendScheduled: ({ id, at }) => roundTrip(Effect.gen(function* () {
+			const waiting = state.scheduled.find((x) => x.id === id)
+			if (waiting === undefined) return yield* new ChatRefused({ reason: "That message already went out." })
+			yield* update((s) => deliver(s, waiting, at))
+		})),
+		deliverDue: (now) => Effect.gen(function* () {
+			const due = state.scheduled.filter((x) => Date.parse(x.at) <= Date.parse(now))
+			if (due.length === 0) return false
+			yield* update((s) => due.reduce((next, waiting) => deliver(next, waiting, waiting.at), s))
+			return true
+		}),
+		saved: roundTrip(Effect.sync(() => state.saved.toReversed().flatMap((id): ReadonlyArray<SavedItem> => {
+			const found = findMessage(id)
+			if (found === undefined) return []
+			const parent = found.where === "threads" ? found.key : null
+			const conversationId = parent === null ? found.key : Object.entries(state.messages).find(([, list]) => list.some((m) => m.id === parent))?.[0]
+			const c = state.conversations.find((x) => x.id === conversationId)
+			if (c === undefined) return []
+			return [{ message: view(found.message), conversation: c.id, where: labelOf(c), parent, remindAt: state.reminders[id] ?? null, done: state.done.includes(id) }]
+		}))),
+		remind: ({ message, at }) => roundTrip(update((s) => {
+			const { [message]: _, ...rest } = s.reminders
+			return { ...s, saved: s.saved.includes(message) ? s.saved : [...s.saved, message], done: s.done.filter((x) => x !== message), reminders: at === null ? rest : { ...rest, [message]: at } }
+		})),
+		completeSaved: ({ message, done }) => roundTrip(update((s) => ({ ...s, done: done ? [...s.done.filter((x) => x !== message), message] : s.done.filter((x) => x !== message) }))),
+		unreads: roundTrip(Effect.sync(() => state.sections.flatMap((section) => section.rows).flatMap((id): ReadonlyArray<UnreadGroup> => {
+			const c = state.conversations.find((x) => x.id === id)
+			if (c === undefined || state.muted.includes(c.id)) return []
+			const unread = unreadIn(c)
+			return unread.length === 0 ? [] : [{ conversation: c, messages: unread.map(view) }]
+		}))),
+		markAllRead: roundTrip(update((s) => ({ ...s, lastRead: { ...s.lastRead, ...Object.fromEntries(Object.entries(s.messages).map(([id, list]) => [id, list.at(-1)?.id ?? null])) } }))),
+		recap: ({ conversation, parent }) => roundTrip(Effect.gen(function* () {
+			if (conversation === null) {
+				const groups = state.conversations.filter((c) => !state.muted.includes(c.id))
+					.flatMap((c) => unreadIn(c).filter((m) => m.actor.kind === "person").slice(-6).map((m): Found => ({ c, m })))
+				return recapOf("What you missed", `${scopeOf(groups, true)} in ${counted(new Set(groups.map((x) => x.c.id)).size, "conversation", "conversations")}`, groups)
+			}
+			const c = yield* info(conversation)
+			if (parent === null) return recapOfConversation(c)
+			const start = (state.messages[c.id] ?? []).find((m) => m.id === parent)
+			if (start === undefined) return yield* new ConversationNotFound({ id: `${conversation}/${parent}` })
+			const items = [start, ...(state.threads[parent] ?? [])].filter((m) => m.deleted !== true && m.actor.kind === "person").map((m): Found => ({ c, m, parent }))
+			return recapOf(`Summary of the thread in ${labelOf(c)}`, scopeOf(items, false), items)
+		})),
+		askAgent: (ask) => roundTrip(Effect.gen(function* () {
+			const agent = state.people.find((p) => p.id === ask.agent && p.kind === "agent")
+			if (agent === undefined) return
+			const reply = agentReply(ask)
+			const message: ChannelMessage = { id: ask.id, actor: actorOf(agent), at: ask.at, body: reply.body }
+			yield* update((s) => {
+				const next = reply.change(s)
+				return ask.parent === null
+					? { ...next, messages: { ...next.messages, [ask.conversation]: [...(next.messages[ask.conversation] ?? []), message] },
+						lastRead: { ...next.lastRead, [ask.conversation]: message.id } }
+					: { ...next, threads: { ...next.threads, [ask.parent]: [...(next.threads[ask.parent] ?? []), message] }, threadRead: { ...next.threadRead, [ask.parent]: message.id } }
+			})
+		})),
+		tools: (conversation) => roundTrip(Effect.sync((): ChannelTools => ({ canvas: state.canvases[conversation] ?? null, list: state.lists[conversation] ?? null }))),
+		saveCanvas: ({ conversation, blocks, at }) => update((s) => {
+			const canvas = s.canvases[conversation]
+			return canvas === undefined ? s : { ...s, canvases: { ...s.canvases, [conversation]: { ...canvas, blocks, updatedAt: at, updatedBy: me.name } } }
+		}),
+		createTool: ({ conversation, tool, at }) => roundTrip(update((s) => {
+			const c = s.conversations.find((x) => x.id === conversation)
+			const name = c === undefined ? "This channel" : labelOf(c)
+			if (tool === "canvas") {
+				return s.canvases[conversation] !== undefined ? s
+					: { ...s, canvases: { ...s.canvases, [conversation]: { conversation, title: `${name} canvas`, blocks: [], updatedAt: at, updatedBy: me.name } } }
+			}
+			return s.lists[conversation] !== undefined ? s : { ...s, lists: { ...s.lists, [conversation]: { conversation, title: "Tracker", items: [], updatedAt: at } } }
+		})),
+		addListItem: ({ conversation, item, at }) => roundTrip(mapList(conversation, at, (items) => [...items, item])),
+		changeListItem: ({ conversation, item, at }) => roundTrip(mapList(conversation, at, (items) => items.map((x) => (x.id === item.id ? item : x)))),
+		removeListItem: ({ conversation, id, at }) => roundTrip(mapList(conversation, at, (items) => items.filter((x) => x.id !== id))),
+		runWorkflow: ({ conversation, workflow, id, at }) => roundTrip(Effect.gen(function* () {
+			const flow = workflows.find((w) => w.id === workflow)
+			if (flow === undefined) return
+			yield* append(conversation, { id, actor: { id: `workflow-${flow.id}`, name: flow.name, kind: "routine" }, at, body: flow.body })
 		})),
 	})
 }

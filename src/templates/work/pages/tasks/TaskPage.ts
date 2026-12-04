@@ -421,7 +421,7 @@ export const TaskPageNoDeps = Html.component({
 					},
 					onEmit: {
 						Sent: ({ text, request }) => TaskPageMessage.SentComposer(request === undefined ? { text } : { text, request }),
-						Attached: () => undefined, RequestedStop: () => TaskPageMessage.ClickedStop(), RequestedEditLast: () => undefined, Drafted: () => undefined,
+						Attached: () => undefined, RequestedStop: () => TaskPageMessage.ClickedStop(), RequestedEditLast: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, Drafted: () => undefined,
 					},
 				})),
 			),
