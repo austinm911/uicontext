@@ -315,7 +315,7 @@ describe("agent studio: words and rows", () => {
 				Stream.takeUntil((t) => t?.state === "done"),
 				Stream.map((t) => (t?.todos ?? []).map((x) => x.status).join(",")),
 				Stream.runCollect,
-			)))
+			)), { startImmediately: true })
 			yield* ws.send({ id: "webhook-retries", text: "Log each retry with its attempt number", mode: "code", model: "quill-4", effort: "low" })
 			const plans = [...new Set((yield* Fiber.join(seen)).filter((p) => p !== ""))]
 			expect(plans).toEqual(["active,pending,pending,pending", "done,active,pending,pending", "done,done,active,pending", "done,done,done,active", "done,done,done,done"])

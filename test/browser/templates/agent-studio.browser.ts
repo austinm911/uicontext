@@ -305,6 +305,35 @@ describe("agent studio template: inside an app", () => {
 		expect(text(root)).not.toContain("fieldwork/")
 	})
 
+	it("redraws every model list when the provider's models arrive after the page opened", async () => {
+		const sample = [...models]
+		try {
+			const root = mountWith({ route: StudioRoute.Usage() }, Layer.empty)
+			await until(() => root.querySelector('ul[aria-label="Usage by model"] li') !== null, "the usage loads")
+			const names = () => [...root.querySelectorAll('ul[aria-label="Usage by model"] li')].map((li) => li.firstElementChild?.textContent)
+			// only the models something was spent on
+			expect(names()).not.toContain("Ember Pro")
+			setModels([{ id: "quill-4", name: "Provider Quill" }, { id: "quill-4-deep", name: "Provider Quill Deep" }].map((m) => ({ ...m, price: { input: 3, output: 15 } })))
+			await until(() => names().includes("Provider Quill"), "the usage page takes the provider's names with nothing else changing")
+			expect(names()).toContain("Provider Quill Deep")
+			await dispose()
+			const empty = mountWith({}, Layer.succeed(WorkspacesFixture, "empty"))
+			const picker = await find<HTMLSelectElement>(empty, 'form[aria-label="New workspace"] select[aria-label="Model"]')
+			setModels([{ id: "openrouter/anthropic/claude-sonnet-4.5", name: "Claude Sonnet 4.5", price: { input: 3, output: 15 } }])
+			await until(() => [...picker.options].map((o) => o.textContent).join() === "Claude Sonnet 4.5", "the new workspace picker redraws")
+			expect(picker.value).toBe("openrouter/anthropic/claude-sonnet-4.5")
+		} finally {
+			setModels(sample)
+		}
+	})
+
+	it("shows Nothing spent yet under Models before any agent ran", async () => {
+		const root = mountWith({ route: StudioRoute.Usage() }, Layer.succeed(WorkspacesFixture, "empty"))
+		await until(() => root.querySelector('[aria-labelledby="usage-models"]') !== null, "the usage page shows")
+		expect(root.querySelector('[aria-labelledby="usage-models"]')?.textContent).toContain("Nothing spent yet.")
+		expect(root.querySelector('ul[aria-label="Usage by model"]')).toBeNull()
+	})
+
 	it("runs on the backend the app provides, with the models it lists", async () => {
 		const sample = [...models]
 		setModels([{ id: "openrouter/anthropic/claude-sonnet-4.5", name: "Claude Sonnet 4.5", price: { input: 3, output: 15 } }])
