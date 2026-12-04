@@ -248,6 +248,7 @@ export const llmsTxt = () => {
 		link("Installation", "/docs/installation", pageAt("/docs/installation").description),
 		link("Updating", "/docs/updating", pageAt("/docs/updating").description),
 		link("Build AI interfaces", "/docs/ai-interfaces", pageAt("/docs/ai-interfaces").description),
+		link("Quality", "/quality", pageAt("/quality").description),
 		link("Components", "/docs/components", pageAt("/docs/components").description),
 		link("Blocks", "/blocks", pageAt("/blocks").description),
 		link("Themes", "/themes", pageAt("/themes").description),

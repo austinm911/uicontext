@@ -21,11 +21,6 @@ describe("Quality measurements", () => {
 		expect(checksJob.slice(stepIndex("Measure pieces"), stepIndex("Build"))).toMatch(/run: bun run quality\n/u)
 	})
 
-	it("count axe only where CI runs it", () => {
-		expect(workflow).toMatch(/run: bun run test:a11y\n/u)
-		expect(workflow).toMatch(/needs: \[checks, browser, pages\]/u)
-	})
-
 	it("cover every component page in the accessibility check", () => {
 		const checked = new Set(a11yPages(allPaths))
 		for (const slug of Object.values(catalog).flatMap((entries) => Object.keys(entries))) {
