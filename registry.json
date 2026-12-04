@@ -2070,6 +2070,11 @@
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
         },
         {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -2175,6 +2180,11 @@
           "path": "src/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -3955,6 +3965,11 @@
           "path": "src/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -6634,6 +6649,11 @@
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
         },
         {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -7492,6 +7512,11 @@
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
         },
         {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -7617,6 +7642,11 @@
           "path": "src/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -8528,6 +8558,11 @@
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -8603,6 +8638,11 @@
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -8742,6 +8782,11 @@
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -10168,6 +10213,11 @@
           "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -10750,6 +10800,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -10795,6 +10850,11 @@
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -15295,6 +15355,11 @@
           "target": "~/src/ui/uicontext/components/Slider.ts"
         },
         {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
+        },
+        {
           "path": "src/Stepper.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Stepper.ts"
@@ -16973,6 +17038,11 @@
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
         },
         {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -17213,6 +17283,11 @@
           "path": "src/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -22909,6 +22984,11 @@
           "target": "~/src/ui/uicontext/components/Sheet.ts"
         },
         {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -23444,6 +23524,11 @@
           "target": "~/src/ui/uicontext/components/Sheet.ts"
         },
         {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
+        },
+        {
           "path": "src/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Switch.ts"
@@ -23962,6 +24047,11 @@
           "path": "src/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
         },
         {
           "path": "src/Switch.ts",
@@ -25124,6 +25214,11 @@
           "target": "~/src/ui/uicontext/components/Sheet.ts"
         },
         {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
+        },
+        {
           "path": "src/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Switch.ts"
@@ -25687,6 +25782,11 @@
           "path": "src/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
         },
         {
           "path": "src/Switch.ts",
@@ -27344,6 +27444,11 @@
           "target": "~/src/ui/uicontext/components/RadioGroup.ts"
         },
         {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
+        },
+        {
           "path": "src/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Switch.ts"
@@ -27847,6 +27952,11 @@
           "path": "src/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
         },
         {
           "path": "src/Switch.ts",
@@ -29034,6 +29144,11 @@
           "target": "~/src/ui/uicontext/components/Sheet.ts"
         },
         {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -29734,6 +29849,11 @@
           "target": "~/src/ui/uicontext/components/Popover.ts"
         },
         {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
+        },
+        {
           "path": "src/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Switch.ts"
@@ -30219,6 +30339,11 @@
           "target": "~/src/ui/uicontext/components/Sheet.ts"
         },
         {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
+        },
+        {
           "path": "src/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Switch.ts"
@@ -30664,6 +30789,11 @@
           "target": "~/src/ui/uicontext/components/Sheet.ts"
         },
         {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
+        },
+        {
           "path": "src/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Switch.ts"
@@ -31097,6 +31227,11 @@
           "path": "src/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -31667,6 +31802,11 @@
           "path": "src/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Spoken.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Spoken.ts"
         },
         {
           "path": "src/Switch.ts",
