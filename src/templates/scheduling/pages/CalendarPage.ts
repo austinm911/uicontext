@@ -1,5 +1,5 @@
 import { Command, Component, Mount, UiSchema } from "effect/ui"
-import { Html, HtmlSubscription } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -271,10 +271,8 @@ export const CalendarPageNoDeps = Html.component({
 		$.model.editing === null && pageKeys("Calendar", [
 			{ key: "c", message: CalendarPageMessage.RequestedNewEvent() },
 			{ key: "t", message: CalendarPageMessage.ChoseDate({ date: wallTime(millis($.props.now), timeZone).date }) },
-		]),
-		$.model.editing === null && HtmlSubscription.onDocument("keydown", ({ key, ctrl, meta, alt, shift, editable, defaultPrevented }) =>
-			!defaultPrevented && !editable && (ctrl || meta) && !shift && !alt && key.toLowerCase() === "z" && $.model.undo.length > 0 ? CalendarPageMessage.PressedUndoKey() : undefined,
-		{ preventDefault: true }),
+		], ({ key, ctrl, meta, alt, shift, editable, defaultPrevented }) =>
+			!defaultPrevented && !editable && (ctrl || meta) && !shift && !alt && key.toLowerCase() === "z" && $.model.undo.length > 0 ? CalendarPageMessage.PressedUndoKey() : undefined),
 	],
 	update: ($, message) => {
 		const model = $.model

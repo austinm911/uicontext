@@ -1,5 +1,5 @@
-import { Subscription } from "effect/ui"
-import { Effect, Queue, Stream } from "effect"
+import type { Subscription } from "effect/ui"
+import { type Html, HtmlSubscription } from "effect/ui/html"
 
 // Page keys: the single-key shortcuts an app answers from anywhere (c for compose, j and k to move,
 // g then i to go to the inbox). Every template and kit piece registers them here, so they share
@@ -61,46 +61,62 @@ export const takesPageKey = (event: KeyboardEvent): boolean => {
 // How long a key sequence waits for its next key.
 const SEQUENCE_MS = 1000
 
-const keysOf = <M>(row: PageKey<M>): ReadonlyArray<string> => (row.keys === undefined ? [row.key] : row.keys)
+/** A document keydown as page keys and their `otherwise` handler hear it. */
+export type PagePress = HtmlSubscription.GlobalPayload<Html.KeyPayload>
 
-const fits = <M>(row: PageKey<M>, press: KeyboardEvent, at: number) =>
-	keysOf(row)[at] === press.key && (row.shift === undefined || row.shift === press.shiftKey) && (!press.repeat || row.repeat === true)
+type Press = Pick<PagePress, "key" | "shift" | "repeat">
+
+const keysOf = (row: PageKey<unknown>): ReadonlyArray<string> => (row.keys === undefined ? [row.key] : row.keys)
+
+const fits = (row: PageKey<unknown>, press: Press, at: number) =>
+	keysOf(row)[at] === press.key && (row.shift === undefined || row.shift === press.shift) && (!press.repeat || row.repeat === true)
+
+// The document's latest keydown, noted before any element hears it, so a page key can ask where it
+// was typed: the host's payload carries the key, not its target.
+let latest: KeyboardEvent | undefined
+if (typeof window !== "undefined") {
+	window.addEventListener("keydown", (event) => {
+		latest = event
+	}, { capture: true })
+}
+
+// The presses of a sequence still open, per table.
+const sequences = new Map<string, { readonly presses: ReadonlyArray<Press>; readonly at: number }>()
 
 /**
  * The page's single-key shortcuts and key sequences, as a Subscription. A row fires only when
  * `takesPageKey` says the key is free, and the key's default is cancelled when a row takes it.
- * Rows match in order; a sequence waits a second for its next key.
+ * Rows match in order; a sequence waits a second for its next key. `otherwise` hears the presses no
+ * row takes, such as Mod+Z, since a component has one document keydown listener.
  */
-export const pageKeys = <M>(name: string, table: ReadonlyArray<PageKey<M>>): Subscription.Subscription<M> =>
-	Subscription.make(`PageKeys/${name}`, JSON.stringify(table.map((row) => [keysOf(row), row.shift ?? null, row.repeat ?? false, row.message])), () =>
-		Stream.callback<M>((queue) =>
-			Effect.acquireRelease(
-				Effect.sync(() => {
-					let pending: Array<KeyboardEvent> = []
-					let last = 0
-					const match = (presses: ReadonlyArray<KeyboardEvent>) => {
-						const open = table.filter((row) => keysOf(row).length >= presses.length && presses.every((p, i) => fits(row, p, i)))
-						const done = open.find((row) => keysOf(row).length === presses.length)
-						return { done, waiting: open.some((row) => keysOf(row).length > presses.length) }
-					}
-					const keydown = (event: KeyboardEvent) => {
-						if (!takesPageKey(event) || ["Shift", "Control", "Alt", "Meta", "AltGraph"].includes(event.key)) return
-						const runs = event.timeStamp - last <= SEQUENCE_MS && pending.length > 0 ? [[...pending, event], [event]] : [[event]]
-						last = event.timeStamp
-						for (const presses of runs) {
-							const { done, waiting } = match(presses)
-							if (done === undefined && !waiting) continue
-							event.preventDefault()
-							pending = done === undefined ? presses : []
-							if (done !== undefined) Queue.offerUnsafe(queue, done.message)
-							return
-						}
-						pending = []
-					}
-					document.addEventListener("keydown", keydown)
-					return keydown
-				}),
-				(keydown) => Effect.sync(() => document.removeEventListener("keydown", keydown)),
-			),
-		),
+export const pageKeys = <Rows extends ReadonlyArray<PageKey<unknown>>, Other = never>(
+	name: string,
+	table: Rows,
+	otherwise?: (press: PagePress) => Other | undefined,
+): Subscription.Subscription<Rows[number]["message"] | Other> =>
+	HtmlSubscription.onDocument<"keydown", Rows[number]["message"] | Other>(
+		"keydown",
+		(press) => {
+			const event = latest
+			const free = event !== undefined && event.timeStamp === press.timeStamp && takesPageKey(event)
+			if (!free || ["Shift", "Control", "Alt", "Meta", "AltGraph"].includes(press.key)) return otherwise?.(press)
+			const rows: ReadonlyArray<Rows[number]> = table
+			const open = sequences.get(name)
+			const runs = open !== undefined && press.timeStamp - open.at <= SEQUENCE_MS ? [[...open.presses, press], [press]] : [[press]]
+			for (const presses of runs) {
+				const fitting = rows.filter((row) => keysOf(row).length >= presses.length && presses.every((p, i) => fits(row, p, i)))
+				const done = fitting.find((row) => keysOf(row).length === presses.length)
+				if (done !== undefined) {
+					sequences.delete(name)
+					return done.message
+				}
+				if (fitting.length > 0) {
+					sequences.set(name, { presses, at: press.timeStamp })
+					return undefined
+				}
+			}
+			sequences.delete(name)
+			return otherwise?.(press)
+		},
+		{ preventDefault: true },
 	)
