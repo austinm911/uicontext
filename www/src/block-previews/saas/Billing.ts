@@ -117,8 +117,9 @@ export const CheckoutPreview = Html.component({
 						plan: { id: "pro", name: "Pro", monthly: 15, yearly: 12 },
 						period: model.period,
 						currency: "USD",
-						initialSeats: worstCase ? 1284 : 8,
-						minSeats: worstCase ? 1200 : 6,
+						// the workspace's eleven people, on the twelve seats the billing page shows
+						initialSeats: worstCase ? 1284 : 12,
+						minSeats: worstCase ? 1200 : 11,
 						maxSeats: 5000,
 						tax: { label: "Sales tax", rate: 0.0875 },
 						promo: model.promo === null ? null : { code: model.promo, percentOff: 20, label: "20% off the first year" },

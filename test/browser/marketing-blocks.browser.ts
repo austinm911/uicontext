@@ -2,15 +2,15 @@ import { expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { ContactPreview } from "../../www/src/block-previews/marketing/Content.ts"
 import { FeatureTabsPreview } from "../../www/src/block-previews/marketing/Features.ts"
-import { HeroEmailPreview } from "../../www/src/block-previews/marketing/Hero.ts"
-import { NavMegaMenuPreview, NavMobilePreview } from "../../www/src/block-previews/marketing/Nav.ts"
+import { HeroPreview } from "../../www/src/block-previews/marketing/Hero.ts"
+import { HeaderPreview } from "../../www/src/block-previews/marketing/Nav.ts"
 import { mount } from "./harness.ts"
 
 // The marketing blocks by real keys and clicks: a header's panels and phone menu, an email form's
 // answers, a contact form's checks, and a tour's tabs.
 
 it("header panels: Enter opens one, Tab walks in, Escape closes it and focus goes home", async () => {
-	const { dispose } = mount(NavMegaMenuPreview, {}, { width: 1200, height: 500 })
+	const { dispose } = mount(HeaderPreview, {}, { width: 1200, height: 500 })
 	try {
 		const product = page.getByRole("button", { name: "Product" })
 		await userEvent.click(product)
@@ -31,7 +31,7 @@ it("header panels: Enter opens one, Tab walks in, Escape closes it and focus goe
 })
 
 it("phone menu: the Menu button opens a sheet of every link, and a link closes it", async () => {
-	const { dispose } = mount(NavMobilePreview, {}, { width: 390, height: 700 })
+	const { dispose } = mount(HeaderPreview, {}, { width: 390, height: 700 })
 	try {
 		await page.getByRole("button", { name: "Menu", exact: true }).click()
 		const sheet = page.getByRole("dialog", { name: "Menu" })
@@ -45,7 +45,7 @@ it("phone menu: the Menu button opens a sheet of every link, and a link closes i
 })
 
 it("email form: an empty send points at the field, a refusal shows, then a good address says what's next", async () => {
-	const { dispose } = mount(HeroEmailPreview, {}, { width: 1000, height: 700 })
+	const { dispose } = mount(HeroPreview, {}, { width: 1000, height: 1400 })
 	try {
 		await page.getByRole("button", { name: "Start free" }).click()
 		await expect.element(page.getByText("Enter your email.")).toBeVisible()

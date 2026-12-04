@@ -38,6 +38,8 @@ export const midnightColor = stylex.createTheme(color, {
 	done: "light-dark(#4f46e5, #a5b4fc)",
 	neutral: "light-dark(#66666f, #a1a1aa)",
 	agent: "light-dark(#6d3fd6, #c4b5fd)",
+	brand: "light-dark(#4b55c8, #8f97ff)",
+	brandFg: "light-dark(#ffffff, #0b0c0f)",
 })
 export const midnightFont = stylex.createTheme(font, {
 	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
@@ -195,6 +197,8 @@ export const inkColor = stylex.createTheme(color, {
 	done: "light-dark(#4f46e5, #a5b4fc)",
 	neutral: "light-dark(#66666f, #a1a1aa)",
 	agent: "light-dark(#6d3fd6, #c4b5fd)",
+	brand: "light-dark(#0059d6, #5197ff)",
+	brandFg: "light-dark(#ffffff, #000000)",
 })
 export const inkSurface = stylex.createTheme(surface, {
 	canvas: "light-dark(#ffffff, #000000)",
@@ -342,6 +346,8 @@ export const slateColor = stylex.createTheme(color, {
 	done: "light-dark(#4f46e5, #a5b4fc)",
 	neutral: "light-dark(#66666f, #a1a1aa)",
 	agent: "light-dark(#6d3fd6, #c4b5fd)",
+	brand: "light-dark(#5a45e0, #a59cff)",
+	brandFg: "light-dark(#ffffff, #0a1120)",
 })
 export const slateSurface = stylex.createTheme(surface, {
 	canvas: "light-dark(#f5f7fb, #0a1120)",
@@ -489,6 +495,8 @@ export const paperColor = stylex.createTheme(color, {
 	done: "light-dark(#4f46e5, #a5b4fc)",
 	neutral: "light-dark(#66666f, #a1a1aa)",
 	agent: "light-dark(#6d3fd6, #c4b5fd)",
+	brand: "light-dark(#1c64b5, #69a7e6)",
+	brandFg: "light-dark(#ffffff, #191918)",
 })
 export const paperFont = stylex.createTheme(font, {
 	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
@@ -646,6 +654,8 @@ export const parchmentColor = stylex.createTheme(color, {
 	done: "light-dark(#4f46e5, #a5b4fc)",
 	neutral: "light-dark(#66666f, #a1a1aa)",
 	agent: "light-dark(#6d3fd6, #c4b5fd)",
+	brand: "light-dark(#9b4224, #e48c66)",
+	brandFg: "light-dark(#ffffff, #1f1c18)",
 })
 export const parchmentFont = stylex.createTheme(font, {
 	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
@@ -803,6 +813,8 @@ export const carbonColor = stylex.createTheme(color, {
 	done: "light-dark(#4f46e5, #a5b4fc)",
 	neutral: "light-dark(#66666f, #a1a1aa)",
 	agent: "light-dark(#6d3fd6, #c4b5fd)",
+	brand: "light-dark(#14774c, #3ecf8e)",
+	brandFg: "light-dark(#ffffff, #0b1f15)",
 })
 export const carbonSurface = stylex.createTheme(surface, {
 	canvas: "light-dark(#fcfcfc, #161616)",
@@ -950,6 +962,8 @@ export const glassColor = stylex.createTheme(color, {
 	done: "light-dark(#4f46e5, #a5b4fc)",
 	neutral: "light-dark(#66666f, #a1a1aa)",
 	agent: "light-dark(#6d3fd6, #c4b5fd)",
+	brand: "light-dark(#bb2d35, #ff7a72)",
+	brandFg: "light-dark(#ffffff, #1d0b0a)",
 })
 export const glassSurface = stylex.createTheme(surface, {
 	canvas: "light-dark(#eef0f4, #141417)",
@@ -1097,6 +1111,8 @@ export const sunburstColor = stylex.createTheme(color, {
 	done: "light-dark(#4b3fc9, #a5b4fc)",
 	neutral: "light-dark(#4f4836, #c4b896)",
 	agent: "light-dark(#6a35c9, #c4b5fd)",
+	brand: "light-dark(#141414, #ffd21f)",
+	brandFg: "light-dark(#ffd21f, #141414)",
 })
 export const sunburstFont = stylex.createTheme(font, {
 	sans: "\"Space Grotesk\", \"Space Grotesk Fallback\", ui-sans-serif, system-ui, sans-serif",

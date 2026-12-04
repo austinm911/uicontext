@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { buttonStyle } from "../../Button.ts"
 import { type Style, sx } from "../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, typography } from "../../tokens.stylex.ts"
 import { Icon } from "../saas/Icons.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
 
@@ -41,20 +41,23 @@ export const sectionStyles = stylex.create({
 	},
 	header: { display: "grid", gap: space.lg, justifyItems: "start", maxInlineSize: "44rem" },
 	headerCenter: { justifyItems: "center", textAlign: "center", marginInline: "auto" },
-	eyebrow: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.muted, letterSpacing: "0.01em" },
+	eyebrow: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.brand, letterSpacing: "0.01em" },
+	// headlines take the theme's display face and weight, so a design language carries its own voice
 	title: {
 		margin: 0,
+		fontFamily: typography.displayFamily,
 		fontSize: type.title,
 		lineHeight: 1.12,
-		fontWeight: 650,
+		fontWeight: typography.displayWeight,
 		letterSpacing: type.tight,
 		textWrap: "balance",
 	},
 	display: {
 		margin: 0,
+		fontFamily: typography.displayFamily,
 		fontSize: type.display,
 		lineHeight: 1.04,
-		fontWeight: 680,
+		fontWeight: typography.displayWeight,
 		letterSpacing: "-0.035em",
 		textWrap: "balance",
 	},
@@ -88,7 +91,7 @@ export const sectionStyles = stylex.create({
 		minBlockSize: { default: null, "@media (pointer: coarse)": density.control },
 		fontSize: font.base,
 		fontWeight: 550,
-		color: color.fg,
+		color: color.brand,
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		textUnderlineOffset: 4,
 		textDecorationThickness: 1,
@@ -131,6 +134,11 @@ export const sectionStyles = stylex.create({
 	},
 })
 
+// a shot in a narrow frame (a phone's) shows the screen's first 520 by 420px, so its text stays legible
+const roomy = "@container (min-width: 560px)"
+const cropWidth = 520
+const cropHeight = 420
+
 const shotStyles = stylex.create({
 	frame: {
 		position: "relative",
@@ -151,15 +159,17 @@ const shotStyles = stylex.create({
 	bare: { boxShadow: "none", borderRadius: corner.card },
 	// a tall screen is cut at the size's height; a short one keeps its own
 	clip: { overflow: "hidden" },
-	clipDesktop: { maxBlockSize: "calc(100cqi * 800 / 1280)" },
-	clipLaptop: { maxBlockSize: "calc(100cqi * 720 / 1024)" },
-	clipTablet: { maxBlockSize: "calc(100cqi * 680 / 820)" },
+	clipDesktop: { maxBlockSize: { default: `calc(100cqi * ${cropHeight} / ${cropWidth})`, [roomy]: "calc(100cqi * 800 / 1280)" } },
+	clipLaptop: { maxBlockSize: { default: `calc(100cqi * ${cropHeight} / ${cropWidth})`, [roomy]: "calc(100cqi * 720 / 1024)" } },
+	clipTablet: { maxBlockSize: { default: `calc(100cqi * ${cropHeight} / ${cropWidth})`, [roomy]: "calc(100cqi * 680 / 820)" } },
 	// the screen laid out at the width it was designed for, then zoomed to the frame: 100cqi over
-	// that width. Zoom, unlike a transform, shrinks its box too, so the frame fits the screen.
+	// that width. Zoom, unlike a transform, shrinks its box too, so the frame fits the screen. In a
+	// frame narrower than 560px the whole screen would shrink past reading, so the frame shows its
+	// start instead, at a scale that keeps its text legible.
 	screen: { pointerEvents: "none", userSelect: "none" },
-	screenDesktop: { inlineSize: 1280, zoom: "tan(atan2(100cqi, 1280px))" },
-	screenLaptop: { inlineSize: 1024, zoom: "tan(atan2(100cqi, 1024px))" },
-	screenTablet: { inlineSize: 820, zoom: "tan(atan2(100cqi, 820px))" },
+	screenDesktop: { inlineSize: 1280, zoom: { default: `tan(atan2(100cqi, ${cropWidth}px))`, [roomy]: "tan(atan2(100cqi, 1280px))" } },
+	screenLaptop: { inlineSize: 1024, zoom: { default: `tan(atan2(100cqi, ${cropWidth}px))`, [roomy]: "tan(atan2(100cqi, 1024px))" } },
+	screenTablet: { inlineSize: 820, zoom: { default: `tan(atan2(100cqi, ${cropWidth}px))`, [roomy]: "tan(atan2(100cqi, 820px))" } },
 })
 
 export type ShotSize = "desktop" | "laptop" | "tablet"

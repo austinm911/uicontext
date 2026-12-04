@@ -81,6 +81,8 @@ export const shortTime = (iso: string, now: string, options: { readonly timeZone
 	return new Intl.DateTimeFormat(options.locale, { timeZone: options.timeZone, hour: "numeric", minute: "2-digit" }).format(new Date(iso))
 }
 
+const phone = "@media (max-width: 520px)"
+
 const styles = stylex.create({
 	bell: { position: "relative" },
 	count: {
@@ -102,15 +104,25 @@ const styles = stylex.create({
 		boxShadow: `0 0 0 2px ${color.panel}`,
 		pointerEvents: "none",
 	},
-	// on a phone the panel spans the screen under the header, whatever the bell's place
+	// on a phone the panel is a sheet along the bottom edge, in thumb reach, whatever the bell's place
 	panel: {
-		width: { default: 400, "@media (max-width: 520px)": "auto" },
-		insetInlineStart: { default: "auto", "@media (max-width: 520px)": 8 },
-		// null here would drop the placement's own anchor(right), as later styles win
-		insetInlineEnd: { default: "anchor(self-end)", "@media (max-width: 520px)": 8 },
-		maxWidth: "calc(100vw - 16px)",
-		maxHeight: "min(72dvh, 560px)",
-		padding: 0,
+		width: { default: 400, [phone]: "auto" },
+		// null here would drop the placement's own anchors, as later styles win
+		top: { default: "anchor(bottom)", [phone]: "auto" },
+		bottom: { default: "auto", [phone]: 0 },
+		insetInlineStart: { default: "auto", [phone]: 0 },
+		insetInlineEnd: { default: "anchor(self-end)", [phone]: 0 },
+		marginTop: { default: space.xs, [phone]: 0 },
+		positionTryFallbacks: { default: "flip-block, flip-inline", [phone]: "none" },
+		transformOrigin: { default: null, [phone]: "bottom center" },
+		maxWidth: { default: "calc(100vw - 16px)", [phone]: "none" },
+		maxHeight: { default: "min(72dvh, 560px)", [phone]: "85dvh" },
+		borderEndStartRadius: { default: null, [phone]: 0 },
+		borderEndEndRadius: { default: null, [phone]: 0 },
+		borderBlockEndWidth: { default: null, [phone]: 0 },
+		paddingBlockStart: 0,
+		paddingInline: 0,
+		paddingBlockEnd: { default: 0, [phone]: "env(safe-area-inset-bottom, 0px)" },
 		display: "flex",
 		flexDirection: "column",
 		overflow: "hidden",

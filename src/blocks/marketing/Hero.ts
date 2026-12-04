@@ -56,7 +56,7 @@ const styles = stylex.create({
 		fontWeight: 550,
 		color: color.muted,
 	},
-	dot: { inlineSize: 6, blockSize: 6, borderRadius: "50%", backgroundColor: color.success },
+	dot: { inlineSize: 6, blockSize: 6, borderRadius: "50%", backgroundColor: color.brand },
 	ledeCenter: { marginInline: "auto" },
 	lede: { fontSize: "clamp(1.0625rem, 1rem + 0.35cqi, 1.25rem)" },
 	buttons: { display: "grid", gap: space.lg, justifyItems: "inherit", inlineSize: "100%" },

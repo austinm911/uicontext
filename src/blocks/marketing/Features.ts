@@ -129,6 +129,12 @@ const styles = stylex.create({
 		maxInlineSize: "100%",
 		overflowX: "auto",
 		scrollbarWidth: "none",
+		// on a narrow screen the row runs past its end; the fade says there's more to swipe to
+		maskImage: {
+			default: "linear-gradient(to right, #000 calc(100% - 40px), transparent)",
+			":dir(rtl)": "linear-gradient(to left, #000 calc(100% - 40px), transparent)",
+			"@container (min-width: 768px)": "none",
+		},
 		padding: space.xs,
 		borderRadius: corner.pill,
 		backgroundColor: color.raised,

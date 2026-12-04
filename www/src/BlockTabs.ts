@@ -59,6 +59,10 @@ export const BlockTabs = <M>(
 export const BlockBack = <M>(h: Html.H<M>, href: string, label: string) =>
 	h.a.attrs({ href, class: "block-back" }).children(Icon(h, "arrow", 16), label)
 
+/** A full preview's way back to its page: a small pill floating over the corner of the block or app. */
+export const FloatingBack = <M>(h: Html.H<M>, href: string, label: string) =>
+	h.a.attrs({ href, class: "block-back block-back--floating" }).children(Icon(h, "arrow", 14), label)
+
 export const BlockDetailHeader = <M>(h: Html.H<M>, { slug, title, description }: BlockEntry & { readonly slug: string }) =>
 	h.header.attr("class", "block-detail-header").children(
 		BlockBack(h, blocksHref, "All blocks"),

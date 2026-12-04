@@ -12,7 +12,7 @@ import { type Action, ActionLink, ArrowLink, Section, SectionHeader, sectionStyl
 //
 // - `Faq`: the questions people ask before they buy, one answer open at a time. The caller keeps
 //   which are open, as with any Accordion; the browser's find in page opens a closed answer.
-// - `CtaBanner`: the last push, in ink or on the panel.
+// - `CtaBanner`: the last push, on the brand’s band or on the panel.
 // - `Newsletter`: a line on what arrives and how often, beside an EmailCapture.
 // - `Comparison`: the product against the other ways to do the job, one column marked as yours.
 // - `Integrations`: what it connects to, each a link to its setup page, and a way to ask for more.
@@ -61,23 +61,32 @@ const styles = stylex.create({
 		borderColor: color.line,
 		backgroundColor: color.app,
 	},
-	ctaInk: { backgroundColor: color.fg, color: color.panel, borderColor: "transparent" },
+	// the brand band: the brand's color in light; in dark, a raised surface tinted by it, so the page's
+	// last push never turns into the brightest thing on a dark screen
+	ctaBrand: {
+		backgroundColor: `light-dark(${color.brand}, color-mix(in srgb, ${color.brand} 14%, ${color.raised}))`,
+		color: `light-dark(${color.brandFg}, ${color.fg})`,
+		borderColor: `light-dark(transparent, color-mix(in srgb, ${color.brand} 28%, ${color.line}))`,
+	},
 	ctaCopy: { display: "grid", gap: space.lg },
 	ctaTitle: { color: "inherit" },
 	ctaLede: { margin: 0, maxInlineSize: "44ch", fontSize: font.lg, lineHeight: 1.55, color: color.muted },
-	ctaLedeInk: { color: `color-mix(in srgb, ${color.panel} 72%, ${color.fg})` },
+	ctaLedeBrand: { color: `light-dark(color-mix(in srgb, ${color.brandFg} 84%, ${color.brand}), ${color.muted})` },
 	ctaActions: { display: "flex", flexWrap: "wrap", gap: space.lg },
-	// buttons on ink swap to paper, so the main one still reads as main
-	inkPrimary: {
-		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.panel} 88%, ${color.fg})` } },
-		color: color.fg,
+	// on the band the main button is paper in light and the brand in dark, so it still reads as main
+	brandPrimary: {
+		backgroundColor: {
+			default: `light-dark(${color.brandFg}, ${color.brand})`,
+			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `light-dark(color-mix(in srgb, ${color.brandFg} 90%, ${color.brand}), color-mix(in srgb, ${color.brand} 88%, ${color.fg}))` },
+		},
+		color: `light-dark(${color.brand}, ${color.brandFg})`,
 		borderColor: "transparent",
 	},
-	inkSecondary: {
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.panel} 12%, transparent)` } },
-		color: color.panel,
-		borderColor: `color-mix(in srgb, ${color.panel} 32%, transparent)`,
-		outlineColor: color.panel,
+	brandSecondary: {
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "color-mix(in srgb, currentColor 12%, transparent)" } },
+		color: "inherit",
+		borderColor: "color-mix(in srgb, currentColor 36%, transparent)",
+		outlineColor: "currentColor",
 	},
 	newsletter: {
 		display: "grid",
@@ -241,21 +250,21 @@ export const Faq = <M>(
 	})
 }
 
-/** The page's last push: a headline, a line and the actions, in ink or on the panel. */
-export const CtaBanner = <M>(h: Html.H<M>, options: Header & { readonly primary: Action; readonly secondary?: Action; readonly ink?: boolean }) => {
+/** The page's last push: a headline, a line and the actions, on the brand's band or on the panel. */
+export const CtaBanner = <M>(h: Html.H<M>, options: Header & { readonly primary: Action; readonly secondary?: Action; readonly brand?: boolean }) => {
 	const id = options.id ?? "cta-title"
-	const ink = options.ink === true
+	const brand = options.brand === true
 	return Section(h, {
 		labelledBy: id,
 		...optional("muted", options.muted),
-		children: h.div.attrs(sx(styles.cta, ink && styles.ctaInk)).children(
+		children: h.div.attrs(sx(styles.cta, brand && styles.ctaBrand)).children(
 			h.div.attrs(sx(styles.ctaCopy)).children(
 				h.h2.attrs({ id, ...sx(sectionStyles.title, styles.ctaTitle) }).children(options.title),
-				options.lede !== undefined && h.p.attrs(sx(styles.ctaLede, ink && styles.ctaLedeInk)).children(options.lede),
+				options.lede !== undefined && h.p.attrs(sx(styles.ctaLede, brand && styles.ctaLedeBrand)).children(options.lede),
 			),
 			h.div.attrs(sx(styles.ctaActions)).children(
-				ActionLink(h, options.primary, { primary: true, style: ink ? styles.inkPrimary : null }),
-				options.secondary !== undefined && ActionLink(h, options.secondary, { style: ink ? styles.inkSecondary : null }),
+				ActionLink(h, options.primary, { primary: true, style: brand ? styles.brandPrimary : null }),
+				options.secondary !== undefined && ActionLink(h, options.secondary, { style: brand ? styles.brandSecondary : null }),
 			),
 		),
 	})

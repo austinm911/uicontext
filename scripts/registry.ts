@@ -113,9 +113,15 @@ const items = Object.values(catalog).flatMap((group) =>
 // An old install name installs what its new name does, so links and scripts written before a rename work.
 for (const [old, now] of Object.entries(renamed)) {
 	const entry = Object.values(catalog).flatMap((group) => Object.entries(group)).find(([name]) => name === now)?.[1]
-	if (entry === undefined) throw new Error(`renamed.${old} points at ${now}, which isn't in the catalog.`)
-	const [title, description, ...roots] = entry
-	items.push(makeItem(old, title, `${description} Renamed to ${now}.`, roots))
+	const block = Object.hasOwn(blocks, now) ? blocks[now as keyof typeof blocks] : undefined
+	if (entry !== undefined) {
+		const [title, description, ...roots] = entry
+		items.push(makeItem(old, title, `${description} Renamed to ${now}.`, roots))
+	} else if (block !== undefined) {
+		items.push(makeItem(old, block.title, `${block.description} Renamed to ${now}.`, [block.source], "registry:block"))
+	} else {
+		throw new Error(`renamed.${old} points at ${now}, which isn't in the catalog or the blocks.`)
+	}
 }
 // The domain's schemas (actors, records, messages, run status, outcomes, permissions, time). Every
 // item that imports one installs the file with it; this item installs them all on their own.

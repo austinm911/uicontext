@@ -89,13 +89,13 @@ export const ProfileSettingsPreview = Html.component({ name: "ProfileSettingsPre
 
 const sessionsFor = (many: boolean): ReadonlyArray<Session> => {
 	const base: ReadonlyArray<Session> = [
-		{ id: "s1", device: "laptop", name: "Browser on a laptop", where: "Lisbon, Portugal · 85.240.12.4", lastActive: "Active now", current: true },
-		{ id: "s2", device: "phone", name: "Mobile app on a phone", where: "Lisbon, Portugal · 85.240.12.9", lastActive: "2 hours ago" },
-		{ id: "s3", device: "laptop", name: "Desktop app on a laptop", where: "Porto, Portugal · 94.61.3.120", lastActive: "Yesterday" },
+		{ id: "s1", device: "laptop", name: "Safari on macOS", where: "Lisbon, Portugal · 85.240.12.4", lastActive: "Active now", current: true },
+		{ id: "s2", device: "phone", name: "Tidewater for iPhone", where: "Lisbon, Portugal · 85.240.12.9", lastActive: "2 hours ago" },
+		{ id: "s3", device: "laptop", name: "Chrome on Windows", where: "Porto, Portugal · 94.61.3.120", lastActive: "Yesterday" },
 	]
 	if (!many) return base
 	const cities = ["São Paulo, Brazil", "Kraków, Poland", "Ōsaka, Japan", "Reykjavík, Iceland", "Nairobi, Kenya", "Montréal, Canada", "Ho Chi Minh City, Vietnam", "Santiago de Compostela, Spain"]
-	return [...base, ...cities.map((city, i) => ({ id: `x${i}`, device: i % 2 === 0 ? "globe" as const : "phone" as const, name: i % 2 === 0 ? "Browser on a shared computer" : "Mobile app on a tablet", where: `${city} · 203.0.113.${10 + i}`, lastActive: `${i + 2} days ago` }))]
+	return [...base, ...cities.map((city, i) => ({ id: `x${i}`, device: i % 2 === 0 ? "globe" as const : "phone" as const, name: i % 2 === 0 ? "Firefox on Linux" : "Tidewater for Android", where: `${city} · 203.0.113.${10 + i}`, lastActive: `${i + 2} days ago` }))]
 }
 
 const SecurityMessage = UiSchema.TaggedEnum({
@@ -212,6 +212,14 @@ const people = (many: boolean): ReadonlyArray<Member> => {
 		{ id: "marcus", name: "Marcus Chen", kind: "person", email: "marcus@larkspur.studio", role: "admin" },
 		{ id: "priya", name: "Priya Raman", kind: "person", email: "priya@larkspur.studio", role: "member" },
 		{ id: "lena", name: "Lena Fischer", kind: "person", email: "lena@larkspur.studio", role: "member" },
+		// eleven people on twelve seats, as the billing page and checkout count them; the guest takes none
+		{ id: "sven", name: "Sven Halvorsen", kind: "person", email: "sven@larkspur.studio", role: "admin" },
+		{ id: "amara", name: "Amara Nwosu", kind: "person", email: "amara@larkspur.studio", role: "member" },
+		{ id: "diego", name: "Diego Ferreira", kind: "person", email: "diego@larkspur.studio", role: "member" },
+		{ id: "hana", name: "Hana Kobayashi", kind: "person", email: "hana@larkspur.studio", role: "member" },
+		{ id: "noor", name: "Noor Aziz", kind: "person", email: "noor@larkspur.studio", role: "member" },
+		{ id: "jonah", name: "Jonah Weiss", kind: "person", email: "jonah@larkspur.studio", role: "member" },
+		{ id: "ines", name: "Inês Duarte", kind: "person", email: "ines@larkspur.studio", role: "member" },
 		{ id: "tomas", name: "Tomás Ibáñez", kind: "person", email: "tomas@larkspur.studio", role: "guest" },
 	]
 	if (!many) return base

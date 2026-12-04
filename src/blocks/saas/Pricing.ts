@@ -6,7 +6,8 @@ import { Badge } from "../../Badge.ts"
 import { Button } from "../../Button.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, typography } from "../../tokens.stylex.ts"
+import { type as marketingType } from "../marketing/marketing.stylex.ts"
 import { formatMoney } from "./form.ts"
 import { Icon } from "./Icons.ts"
 
@@ -87,7 +88,8 @@ const styles = stylex.create({
 		paddingBlock: { default: 40, "@container (min-width: 720px)": 64 },
 	},
 	head: { display: "grid", justifyItems: "center", gap: space.lg, textAlign: "center" },
-	title: { margin: 0, fontSize: { default: 28, "@container (min-width: 720px)": 40 }, lineHeight: 1.1, fontWeight: 650, letterSpacing: "-0.03em", textWrap: "balance" },
+	// every marketing section's headline: one size, the theme's display face and weight
+	title: { margin: 0, fontFamily: typography.displayFamily, fontSize: marketingType.title, lineHeight: 1.12, fontWeight: typography.displayWeight, letterSpacing: marketingType.tight, textWrap: "balance" },
 	lede: { margin: 0, maxWidth: "52ch", fontSize: font.lg, lineHeight: 1.5, color: color.muted, textWrap: "pretty" },
 	period: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap", justifyContent: "center", marginTop: space.sm },
 	periodControl: { width: 220 },
@@ -117,7 +119,8 @@ const styles = stylex.create({
 		boxShadow: elevation.card,
 		minWidth: 0,
 	},
-	planHighlight: { borderColor: color.fg, boxShadow: elevation.menu },
+	// the usual pick: a ring in the brand's color
+	planHighlight: { borderColor: color.brand, boxShadow: `0 0 0 1px ${color.brand}, ${elevation.menu}` },
 	planHead: { display: "grid", gap: space.sm },
 	planName: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, fontSize: font.lg, fontWeight: 600 },
 	planDescription: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5, minHeight: "3em" },

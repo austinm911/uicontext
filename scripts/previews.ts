@@ -76,18 +76,9 @@ const ready = (page: Page, selector: string) => page.waitForFunction((selector) 
 
 // What to do before the picture. A header is mostly empty page until its menu opens: show the menus.
 const opened: Readonly<Record<string, (page: Page) => Promise<void>>> = {
-	"nav-mega-menu": (page) => page.locator(".block-demo").getByRole("button", { name: "Product" }).click(),
+	header: (page) => page.locator(".block-demo").getByRole("button", { name: "Product" }).click(),
 	// the resend link waits out a 30-second countdown: wait for it, so every run shows the same
 	"verify-email": (page) => page.locator(".block-demo").getByRole("button", { name: "Send a new code" }).waitFor({ timeout: 45_000 }),
-	"nav-mobile": async (page) => {
-		// the sheet slides in over the whole window: make the window the picture
-		await page.locator(".block-demo").evaluate((element) => {
-			Object.assign((element as HTMLElement).style, { position: "fixed", insetBlockStart: "0", insetInlineStart: "0", zIndex: "100" })
-		})
-		await page.setViewportSize(previewSize)
-		await page.locator(".block-demo").getByRole("button", { name: "Menu" }).click()
-		await page.getByRole("dialog", { name: "Menu" }).waitFor()
-	},
 }
 
 const capture = async (page: Page, slug: string) => {

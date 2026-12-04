@@ -49,6 +49,10 @@ const appOf = (slug: string, name: string, icon: AppIconName, tagline?: string):
 
 export const flagships: ReadonlyArray<LandingApp> = flagshipList.map(([slug, name, icon, tagline]) => appOf(slug, name, icon, tagline))
 
+/** What the home page calls a template: a flagship's short name, or the template's own title. */
+export const appName = (slug: string): string =>
+	flagshipList.find(([flagship]) => flagship === slug)?.[1] ?? starters[slug]?.title ?? slug
+
 /** Every other template, in the catalog's order. */
 /**
  * How a card's app comes to life. The grid's first two rows render their apps in full, to hydrate as
