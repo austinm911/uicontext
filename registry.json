@@ -30164,6 +30164,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListFiles.ts"
         },
         {
+          "path": "src/templates/agent-studio/queries/ListModels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListModels.ts"
+        },
+        {
           "path": "src/templates/agent-studio/queries/ListRepos.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListRepos.ts"

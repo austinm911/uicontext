@@ -10,6 +10,7 @@ import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { chatsOf, models, Repo, usageOf, Workspace } from "../../domain/Workspace.ts"
 import { GetBudget } from "../../queries/GetBudget.ts"
+import { ListModels } from "../../queries/ListModels.ts"
 import { WorkspacesLive } from "../../services/Workspaces.ts"
 import { workspaceHref } from "../../routes.ts"
 
@@ -75,7 +76,7 @@ export const UsagePageNoDeps = Html.component({
 	props: UsagePageProps,
 	model: Schema.Struct({ by: Schema.Literals(["cost", "tokens"]) }),
 	message: UsagePageMessage,
-	queries: { budget: { query: GetBudget, args: () => ({}) } },
+	queries: { budget: { query: GetBudget, args: () => ({}) }, models: { query: ListModels, args: () => ({}) } },
 }).make({
 	init: () => ({ by: "cost" as const }),
 	update: { ClickedSort: ($, { by }) => $.evolve({ by }) },
@@ -86,10 +87,12 @@ export const UsagePageNoDeps = Html.component({
 		const total = rows.reduce((s, r) => ({ tokens: s.tokens + r.tokens, cost: s.cost + r.cost }), { tokens: 0, cost: 0 })
 		const top = Math.max(...rows.map((r) => (model.by === "cost" ? r.cost : r.tokens)), 1)
 		const turns = all.flatMap((w) => chatsOf(w).flatMap((c) => c.turns))
-		const byModel: ReadonlyArray<Share> = models.map((m) => {
-			const of = turns.filter((t) => t.model === m.id)
-			return { name: m.name, tokens: of.reduce((s, t) => s + t.tokens, 0), cost: of.reduce((s, t) => s + t.cost, 0) }
-		})
+		// the models anything was spent on, by the provider's names; a model that's gone keeps its id
+		const known = AsyncResult.isSuccess(h.queries.models) ? h.queries.models.value : models
+		const byModel: ReadonlyArray<Share> = [...new Set([...known.map((m) => m.id), ...turns.map((t) => t.model)])].map((id) => {
+			const of = turns.filter((t) => t.model === id)
+			return { name: known.find((m) => m.id === id)?.name ?? id, tokens: of.reduce((s, t) => s + t.tokens, 0), cost: of.reduce((s, t) => s + t.cost, 0) }
+		}).filter(spent).sort((a, b) => b.cost - a.cost || b.tokens - a.tokens)
 		const byRepo: ReadonlyArray<Share> = [...new Set(rows.map((r) => r.w.repo))].map((repo) => {
 			const of = rows.filter((r) => r.w.repo === repo)
 			return { name: repoName(repo), tokens: of.reduce((s, r) => s + r.tokens, 0), cost: of.reduce((s, r) => s + r.cost, 0) }
@@ -149,4 +152,4 @@ export const UsagePageNoDeps = Html.component({
 })
 
 /** The usage page, reading the budget from `Workspaces`. */
-export const UsagePage = UsagePageNoDeps.pipe(Component.provide(GetBudget.layer.pipe(Layer.provide(WorkspacesLive))))
+export const UsagePage = UsagePageNoDeps.pipe(Component.provide(Layer.mergeAll(GetBudget.layer.pipe(Layer.provide(WorkspacesLive)), ListModels.layer)))

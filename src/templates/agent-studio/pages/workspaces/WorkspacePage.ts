@@ -27,8 +27,9 @@ import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "../../compo
 import { clampSplit, SPLIT, SplitPane, splitForKey } from "../../components/SplitPane.ts"
 import { BrowserPreview } from "../../components/BrowserPreview.ts"
 import { Prose } from "../../../../kit/Prose.ts"
-import { Attachment, changedFiles, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, running, statusOf, type Workspace } from "../../domain/Workspace.ts"
+import { Attachment, changedFiles, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, running, statusOf, type Workspace } from "../../domain/Workspace.ts"
 import { type Capabilities, GetCapabilities, noCapabilities } from "../../queries/GetCapabilities.ts"
+import { ListModels } from "../../queries/ListModels.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListFiles, ReadFile } from "../../queries/ListFiles.ts"
 import { homeHref, type Pane, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
@@ -488,6 +489,7 @@ export const WorkspacePageNoDeps = Html.component({
 	queries: {
 		workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) },
 		capabilities: { query: GetCapabilities, args: () => ({}) },
+		models: { query: ListModels, args: () => ({}) },
 		files: { query: ListFiles, args: ({ props, queries }) => {
 			const w = workspaceOf(queries.workspace)
 			return w === undefined ? undefined : { id: props.id, touched: w.files.length }
@@ -633,6 +635,7 @@ export const WorkspacePageNoDeps = Html.component({
 		}
 		const status = statusOf(w)
 		const can: Capabilities = AsyncResult.isSuccess(h.queries.capabilities) ? h.queries.capabilities.value : noCapabilities
+		const modelList = AsyncResult.getOrElse(h.queries.models, () => models)
 		const chats = chatsOf(w)
 		const chat = chatOf(w, model.chat)
 		const onMain = chat.id === MAIN_CHAT
@@ -771,7 +774,7 @@ export const WorkspacePageNoDeps = Html.component({
 					slots: {
 						tools: h.span.attrs(sx(styles.tools)).children(
 							chat.mode === undefined && ModeSwitch(h, { value: mode, picked: (m) => WorkspacePageMessage.PickedMode({ mode: m }) }),
-							PillSelect(h, { label: "Model", value: model.model ?? w.model, options: modelOptions(), picked: (m) => WorkspacePageMessage.PickedModel({ model: m }) }),
+							PillSelect(h, { label: "Model", value: model.model ?? w.model, options: modelOptions(modelList), picked: (m) => WorkspacePageMessage.PickedModel({ model: m }) }),
 							PillSelect(h, { label: "Effort", value: model.effort ?? w.effort, options: effortOptions, picked: (e) => WorkspacePageMessage.PickedEffort({ effort: e }) }),
 						),
 					},
@@ -966,6 +969,7 @@ export const WorkspacePageNoDeps = Html.component({
 })
 
 /** The page with its query and Commands, over the root's `Workspaces`. */
-export const WorkspacePage = WorkspacePageNoDeps.pipe(Component.provide(
+export const WorkspacePage = WorkspacePageNoDeps.pipe(Component.provide(Layer.mergeAll(
 	Layer.mergeAll(GetWorkspace.layer, GetCapabilities.layer, ListFiles.layer, ReadFile.layer, ApplyWorkspaceAction.layer, UploadFiles.layer, MarkRead.layer).pipe(Layer.provide(WorkspacesLive)),
-))
+	ListModels.layer,
+)))
