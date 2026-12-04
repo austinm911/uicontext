@@ -1,45 +1,49 @@
 import { Schema } from "effect"
 import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
 
-// What a browser agent may do in the bot console. The page's three fixed tools (snapshot, query,
-// act) reach every component listed in `allow`; the task tools below are named shortcuts for what
-// people ask most. Every action runs through the same `update` a click does, and anything with
-// outside impact (sending, paying, taking over a screen) asks the person first.
+// What a browser agent may do in Bots. The page's three fixed tools (snapshot, query, act) reach
+// every component listed in `allow`; the task tools below are named shortcuts for what people ask
+// most. Every action runs through the same `update` a click does, and anything with outside impact
+// (pausing a bot, creating one, taking over a screen) asks the person first.
 
 export const tasks: ReadonlyArray<TaskTool> = [
 	{
-		name: "bot_console_open_agent",
-		title: "Open an agent",
-		description: "Open an agent's conversation, with its panel on Overview, Memory or Skills. Agents: chief, inbox, calendar, recruiting, outreach, support, receipts, bills, homes, travel, night.",
-		target: { id: "bot-console", action: "RequestedOpenAgent" },
-		input: Schema.Struct({ agent: Schema.String, panel: Schema.optional(Schema.Literals(["Overview", "Memory", "Skills"])) }),
+		name: "bots_open_bot",
+		title: "Open a bot",
+		description: "Open a bot's conversation, with its panel on Profile, Memory or Skills. Bots: juno (primary), sol, wren, pip, otto, mae.",
+		target: { id: "bot-console", action: "RequestedOpenBot" },
+		input: Schema.Struct({ bot: Schema.String, panel: Schema.optional(Schema.Literals(["Profile", "Memory", "Skills"])) }),
 	},
 	{
-		name: "bot_console_message_chief",
-		title: "Message the Chief of Staff",
-		description: "Send the Chief of Staff a message. Name another agent with @Name to have it ask them. Open its conversation first.",
-		target: { id: "bot-console-agent:chief", action: "RequestedSend" },
+		name: "bots_message_primary",
+		title: "Message Juno",
+		description: "Send Juno, the primary bot, a message. It hands work to the bot whose job it is; name one with @Name to ask it directly. Open Juno's conversation first.",
+		target: { id: "bot-console-bot:juno", action: "RequestedSend" },
 		input: Schema.Struct({ text: Schema.String }),
 	},
 	{
-		name: "bot_console_new_agent",
-		title: "Make an agent",
-		description: "Make a new agent with a name, and optionally a color, a shape and its first job. Open the new-agent pane first.",
-		target: { id: "bot-console-new-agent", action: "RequestedCreate" },
-		input: Schema.Struct({
-			name: Schema.String,
-			color: Schema.optional(Schema.Literals(["brown", "red", "orange", "amber", "green", "teal", "blue", "purple", "pink", "gray"])),
-			shape: Schema.optional(Schema.Literals(["circle", "blob", "square", "pill", "triangle", "hexagon", "cloud", "drop"])),
-			job: Schema.optional(Schema.String),
-		}),
+		name: "bots_draft_bot",
+		title: "Draft a bot",
+		description: "Draft a new bot from one sentence: what it does, when, and where it reports. The person checks the draft before it's made. Open the new-bot page first.",
+		target: { id: "bot-console-new-bot", action: "RequestedDraft" },
+		input: Schema.Struct({ sentence: Schema.String }),
+	},
+	{
+		name: "bots_run_routine",
+		title: "Run a routine now",
+		description: "Run a routine by its id, from the routines page. Open it first.",
+		target: { id: "bot-console-schedule", action: "ClickedRunNow" },
+		input: Schema.Struct({ routine: Schema.String }),
 	},
 ]
 
 export const allow: AllowList = {
 	actions: [
-		"BotConsole.*",
-		"AgentPage.*",
-		"AgentCreate.*",
+		"Bots.*",
+		"BotPage.*",
+		"GroupPage.*",
+		"NewBotPage.*",
+		"SchedulePage.*",
 		"RoutineEditor.*",
 		"Approval.*",
 		"Composer.*",

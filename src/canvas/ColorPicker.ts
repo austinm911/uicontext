@@ -299,6 +299,7 @@ export const ColorPicker = Html.component({
 			}
 			case "PressedPartKey": {
 				const step = message.shift ? 0.1 : 0.01
+				// physical arrows: the color area and its sliders are drawn left to right in every direction
 				const dir = message.key === "ArrowRight" || message.key === "ArrowUp" ? 1 : message.key === "ArrowLeft" || message.key === "ArrowDown" ? -1 : 0
 				if (dir === 0) return m
 				const clamp = (n: number) => Math.min(1, Math.max(0, n))

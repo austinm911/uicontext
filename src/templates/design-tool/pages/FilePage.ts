@@ -33,6 +33,7 @@ import {
 import { DesignRoute, pageHref } from "../routes.ts"
 import { Design, DesignLive } from "../services/Design.ts"
 import { AgentRequest, AgentStep, DesignAgent, DesignAgentLive } from "../services/DesignAgent.ts"
+import { presenceTicks } from "../../shared/clock.ts"
 
 // The design editor for one file: pages, layers, assets and the agent on the left, the canvas with
 // its toolbar and the agent's prompt bar in the middle, and the properties panel on the right, which
@@ -112,6 +113,8 @@ const FilePageModel = Schema.Struct({
 	reveal: Schema.NullOr(Schema.String),
 	layout: Layout,
 	tick: Schema.Number,
+	/** collaborators' cursor steps */
+	moved: Schema.Number,
 	nonce: Schema.String,
 })
 type FilePageModel = typeof FilePageModel.Type
@@ -217,6 +220,7 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	FailedSave: { seq: Schema.Number },
 	MeasuredWidth: { width: Schema.Number },
 	Ticked: {},
+	MovedPresence: {},
 })
 export type FilePageMessage = typeof FilePageMessage.Type
 
@@ -602,7 +606,7 @@ export const FilePageNoDeps = Html.component({
 	model: FilePageModel,
 	message: FilePageMessage,
 	restore: (model) => ({
-		...model, openPaint: null, presenting: null, trail: [], naming: null, draftPin: null, save: "saved" as const, tick: 0, nonce: makeRequestNonce(),
+		...model, openPaint: null, presenting: null, trail: [], naming: null, draftPin: null, save: "saved" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
 		runs: model.runs.map((r) => (r.status === "working" ? { ...r, status: "stopped" as const, building: null, cursor: null, ended: r.started } : r)),
 	}),
 }).make({
@@ -616,14 +620,17 @@ export const FilePageNoDeps = Html.component({
 			threads: file.threads, activeThread: null, draftPin: null, outcomes: [], wires: file.wires, dev: file.dev, clipboard: { shapes: [], pastes: 0 },
 			prompt: "", runs: [], trail: [], versions: file.versions, viewing: null,
 			openRuns: [], naming: null, codeFormat: "css" as const, showLayers: false, presenting: null, shown: {}, save: "saved" as const, saveSeq: 0,
-			edit: 0, reveal: $.props.node ?? null, layout: "desktop" as const, tick: 0, nonce: makeRequestNonce(),
+			edit: 0, reveal: $.props.node ?? null, layout: "desktop" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
 		}
 	},
 	subscriptions: ($) => [
 		FilePageAgent($),
 		Subscription.make("FilePage.page", $.props.page, () => Stream.make(FilePageMessage.ChangedPage({ page: $.props.page }))),
 		$.props.node !== undefined && Subscription.make("FilePage.node", $.props.node, () => Stream.make(FilePageMessage.ChangedNode({ node: $.props.node! }))),
-		$.model.presenting === null && Subscription.make("FilePage.presence", null, () => Stream.tick("400 millis").pipe(Stream.map(() => FilePageMessage.Ticked()))),
+		// the clock times the agent's runs; collaborators' cursors move on their own ticks, which stop
+		// for someone who asks for less motion
+		$.model.presenting === null && Subscription.make("FilePage.clock", null, () => Stream.tick("400 millis").pipe(Stream.map(() => FilePageMessage.Ticked()))),
+		$.model.presenting === null && Subscription.make("FilePage.presence", null, () => presenceTicks("400 millis").pipe(Stream.map(() => FilePageMessage.MovedPresence()))),
 		// a frame with an "after delay" link moves on by itself while it's shown
 		(() => {
 			const shown = $.model.presenting
@@ -1110,6 +1117,8 @@ export const FilePageNoDeps = Html.component({
 				if (layout === m.layout) return $.set(m)
 				return $.set({ ...m, layout, mode: layout === "phone" ? "design" : m.mode, canvas: layout === "phone" && !["select", "hand", "comment"].includes(m.canvas.tool) ? { ...m.canvas, tool: "select" } : m.canvas })
 			}
+			case "MovedPresence":
+				return $.set({ ...m, moved: m.moved + 1 })
 			case "Ticked":
 				return $.set({ ...m, tick: m.tick + 1 })
 		}
@@ -1128,7 +1137,7 @@ export const FilePageNoDeps = Html.component({
 		const peers = file.collaborators.map((c, i) => {
 			const thread = m.threads.filter((t) => t.page === m.page)[i]
 			const anchor = thread === undefined ? { x: 200 + i * 300, y: 200 } : { x: thread.x + 40, y: thread.y + 60 }
-			return { id: c.id, name: c.name.split(" ")[0]!, color: c.color, cursor: m.presenting === null ? peerCursor(anchor, m.tick, i * 2.1) : null, selection: thread?.shape === null || thread?.shape === undefined ? [] : [thread.shape] }
+			return { id: c.id, name: c.name.split(" ")[0]!, color: c.color, cursor: m.presenting === null ? peerCursor(anchor, m.moved, i * 2.1) : null, selection: thread?.shape === null || thread?.shape === undefined ? [] : [thread.shape] }
 		})
 		const tool = m.canvas.tool as CanvasTool
 		const canEdit = !phone && viewing === null

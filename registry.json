@@ -1857,6 +1857,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
@@ -1954,6 +1959,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/FormControls.ts",
@@ -2306,6 +2316,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/FormControls.ts",
@@ -2816,6 +2831,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -4067,6 +4087,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
@@ -4194,6 +4219,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/FormControls.ts",
@@ -5473,6 +5503,7 @@
       "description": "A document's big title, icon, cover and properties.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -5481,6 +5512,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Glyph.ts",
@@ -7855,6 +7891,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
@@ -9911,6 +9952,7 @@
       "description": "The file an agent hands back: a card in the conversation, and a viewer with page thumbnails, zoom, sheets, download and expand.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -9924,6 +9966,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -10531,6 +10578,11 @@
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -13846,6 +13898,11 @@
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -29881,8 +29938,8 @@
     {
       "name": "bot-console",
       "type": "registry:block",
-      "title": "Bot console",
-      "description": "A messaging app where every contact is an agent with a job: status lines, a live screen to take over, routines, and cards that wait for your OK.",
+      "title": "Bots",
+      "description": "Bots you make from a sentence and message like coworkers: each with a role, a schedule and tools, reporting back with charts you can follow up on.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
         "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
@@ -29907,6 +29964,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checkbox.ts"
         },
         {
           "path": "src/Controls.ts",
@@ -30014,6 +30076,41 @@
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Sparkline.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
@@ -30042,16 +30139,6 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
-        },
-        {
-          "path": "src/domain/Upload.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
-        },
-        {
-          "path": "src/kit/AgentCreate.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/AgentCreate.ts"
         },
         {
           "path": "src/kit/AgentList.ts",
@@ -30092,11 +30179,6 @@
           "path": "src/kit/Emoji.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
-        },
-        {
-          "path": "src/kit/FileList.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
         },
         {
           "path": "src/kit/Memory.ts",
@@ -30142,6 +30224,11 @@
           "path": "src/kit/RoutineEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/RoutineEditor.ts"
+        },
+        {
+          "path": "src/kit/ScheduledTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ScheduledTasks.ts"
         },
         {
           "path": "src/kit/Session.ts",
@@ -30199,11 +30286,6 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/agent.ts"
         },
         {
-          "path": "src/templates/bot-console/components/AgentSidebar.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/components/AgentSidebar.ts"
-        },
-        {
           "path": "src/templates/bot-console/components/Conversation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/Conversation.ts"
@@ -30214,14 +30296,34 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/MemoryPanel.ts"
         },
         {
+          "path": "src/templates/bot-console/components/Profile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/Profile.ts"
+        },
+        {
+          "path": "src/templates/bot-console/components/Report.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/Report.ts"
+        },
+        {
+          "path": "src/templates/bot-console/components/Sidebar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/Sidebar.ts"
+        },
+        {
           "path": "src/templates/bot-console/components/SkillsPanel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/SkillsPanel.ts"
         },
         {
-          "path": "src/templates/bot-console/domain/Agent.ts",
+          "path": "src/templates/bot-console/components/tint.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/domain/Agent.ts"
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/tint.ts"
+        },
+        {
+          "path": "src/templates/bot-console/domain/Bot.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/domain/Bot.ts"
         },
         {
           "path": "src/templates/bot-console/domain/screen.ts",
@@ -30234,19 +30336,44 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/main.ts"
         },
         {
-          "path": "src/templates/bot-console/pages/agents/AgentPage.ts",
+          "path": "src/templates/bot-console/pages/bots/BotPage.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/agents/AgentPage.ts"
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/bots/BotPage.ts"
         },
         {
-          "path": "src/templates/bot-console/pages/new/NewAgentPage.ts",
+          "path": "src/templates/bot-console/pages/connections/ConnectionsPage.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/new/NewAgentPage.ts"
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/connections/ConnectionsPage.ts"
         },
         {
-          "path": "src/templates/bot-console/pages/plugins/PluginsPage.ts",
+          "path": "src/templates/bot-console/pages/directory/DirectoryPage.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/plugins/PluginsPage.ts"
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/directory/DirectoryPage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/pages/groups/GroupPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/groups/GroupPage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/pages/groups/NewGroupPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/groups/NewGroupPage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/pages/new/NewBotPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/new/NewBotPage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/pages/schedule/SchedulePage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/schedule/SchedulePage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/pages/today/TodayPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/today/TodayPage.ts"
         },
         {
           "path": "src/templates/bot-console/queries/ListMemory.ts",
@@ -30259,14 +30386,9 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListSkills.ts"
         },
         {
-          "path": "src/templates/bot-console/queries/WatchAgents.ts",
+          "path": "src/templates/bot-console/queries/WatchBots.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/WatchAgents.ts"
-        },
-        {
-          "path": "src/templates/bot-console/queries/WatchRoutines.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/WatchRoutines.ts"
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/WatchBots.ts"
         },
         {
           "path": "src/templates/bot-console/queries/WatchSession.ts",
@@ -30279,19 +30401,19 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/routes.ts"
         },
         {
-          "path": "src/templates/bot-console/services/Agents.ts",
+          "path": "src/templates/bot-console/services/Bots.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/services/Agents.ts"
-        },
-        {
-          "path": "src/templates/bot-console/services/intents.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/services/intents.ts"
+          "target": "~/src/ui/uicontext/components/templates/bot-console/services/Bots.ts"
         },
         {
           "path": "src/templates/bot-console/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/services/seed.ts"
+        },
+        {
+          "path": "src/templates/bot-console/services/voices.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/services/voices.ts"
         },
         {
           "path": "src/templates/shared/Frame.ts",

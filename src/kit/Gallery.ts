@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Item, Property, RecordViewEvents, ViewInput, viewOf, visibleFields } from "../domain/Record.ts"
+import { inlineKey } from "../Direction.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { filterItems } from "./Filter.ts"
@@ -79,8 +80,10 @@ const CardArrows = Mount.makeStream("Gallery.CardArrows", {}, (list: HTMLElement
 					const box = (c: HTMLElement) => c.closest("li")!.getBoundingClientRect()
 					const here = box(cards[at]!)
 					let next: HTMLElement | undefined
-					if (event.key === "ArrowRight") next = cards[at + 1]
-					else if (event.key === "ArrowLeft") next = cards[at - 1]
+					// cards flow in reading order, so Left is the next card in right-to-left text
+					const key = inlineKey(event.key, { direction: getComputedStyle(list).direction === "rtl" ? "rtl" : "ltr" })
+					if (key === "ArrowRight") next = cards[at + 1]
+					else if (key === "ArrowLeft") next = cards[at - 1]
 					else if (event.key === "Home") next = cards[0]
 					else if (event.key === "End") next = cards.at(-1)
 					else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
