@@ -8,7 +8,7 @@ import { buttonStyle } from "../../../Button.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "../../../tokens.stylex.ts"
-import { Effort, Mode, Model } from "../domain/Workspace.ts"
+import { Effort, Mode, Model, models } from "../domain/Workspace.ts"
 import { Empty } from "../../../kit/States.ts"
 import { GetCapabilities } from "../queries/GetCapabilities.ts"
 import { ListRepos } from "../queries/ListRepos.ts"
@@ -143,7 +143,7 @@ export const NewWorkspaceNoDeps = Html.component({
 	queries: { repos: { query: ListRepos, args: () => ({}) }, capabilities: { query: GetCapabilities, args: () => ({}) } },
 	restore: (model) => ({ ...model, creating: false, error: null }),
 }).make({
-	init: () => ({ repo: null, base: null, task: "", mode: "code" as const, model: "quill-4" as const, effort: "medium" as const, creating: false, error: null }),
+	init: () => ({ repo: null, base: null, task: "", mode: "code" as const, model: models[0]?.id ?? "", effort: "medium" as const, creating: false, error: null }),
 	subscriptions: ($) => [NewWorkspaceAgent($)],
 	update: {
 		PickedRepo: ($, { repo }) => $.evolve({ repo, base: null, error: null }),
@@ -201,7 +201,7 @@ export const NewWorkspaceNoDeps = Html.component({
 			model.error !== null && h.p.attrs({ id: errorId, role: "alert", ...sx(styles.error) }).children(model.error),
 			h.div.attrs(sx(styles.bottom)).children(
 				ModeSwitch(h, { value: model.mode, picked: (mode) => NewWorkspaceMessage.PickedMode({ mode }), disabled: model.creating }),
-				PillSelect(h, { label: "Model", value: model.model, options: modelOptions, picked: (m) => NewWorkspaceMessage.PickedModel({ model: m }), disabled: model.creating }),
+				PillSelect(h, { label: "Model", value: model.model, options: modelOptions(), picked: (m) => NewWorkspaceMessage.PickedModel({ model: m }), disabled: model.creating }),
 				PillSelect(h, { label: "Effort", value: model.effort, options: effortOptions, picked: (e) => NewWorkspaceMessage.PickedEffort({ effort: e }), disabled: model.creating }),
 				h.span.attrs(sx(styles.spacer)),
 				h.props.cancellable === true && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", NewWorkspaceMessage.ClickedCancel()).children("Cancel"),

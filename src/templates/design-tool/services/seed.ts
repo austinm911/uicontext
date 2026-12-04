@@ -149,7 +149,7 @@ const cover: ReadonlyArray<Shape> = inFrame(
 		{ id: "cover-ring", kind: "ellipse", name: "Ring", x: 920, y: 180, w: 600, h: 600, fills: [], strokes: [{ id: "cover-ring-s", color: "#FFFFFF", opacity: 0.25 }], strokeWidth: 48 },
 		{ id: "cover-title", kind: "text", name: "Title", x: 120, y: 360, w: 900, h: 120, text: "Habit app — v2", fills: fill("cover-title", "#FFFFFF"), font: font(96, 700, "left", 1.1) },
 		{ id: "cover-sub", kind: "text", name: "Subtitle", x: 124, y: 500, w: 700, h: 40, text: "Onboarding and home redesign · Ready for review", fills: [{ id: "cover-sub-fill", color: "#FFFFFF", opacity: 0.8 }], font: font(28, 400) },
-		{ id: "cover-team", kind: "text", name: "Team", x: 124, y: 820, w: 600, h: 28, text: "Priya Raman, Tom Okafor, Leah Brandt", fills: [{ id: "cover-team-fill", color: "#FFFFFF", opacity: 0.7 }], font: font(18, 500) },
+		{ id: "cover-team", kind: "text", name: "Team", x: 124, y: 820, w: 600, h: 28, text: "Priya Iyer, Tom Okafor, Leah Brandt", fills: [{ id: "cover-team-fill", color: "#FFFFFF", opacity: 0.7 }], font: font(18, 500) },
 	],
 )
 
@@ -210,7 +210,7 @@ const pages: ReadonlyArray<DesignPage> = [
 // --- people, comments, versions ---------------------------------------------------------------------
 
 export const collaborators: ReadonlyArray<Collaborator> = [
-	{ id: "priya", name: "Priya Raman", kind: "person", color: "#E5484D" },
+	{ id: "priya", name: "Priya Iyer", kind: "person", color: "#E5484D" },
 	{ id: "tom", name: "Tom Okafor", kind: "person", color: "#30A46C" },
 	{ id: "leah", name: "Leah Brandt", kind: "person", color: "#8E4EC6" },
 ]

@@ -155,7 +155,7 @@ export const Workspace = Schema.Struct({
 export type Workspace = typeof Workspace.Type
 
 /** The person using the app. With sign-in, this comes from the session. */
-export const me = { id: "ada", name: "Ada Okafor", email: "ada@larkspur.studio", meta: "Larkspur · Owner" } as const
+export const me = { id: "sienna", name: "Sienna Marsh", email: "sienna@larkspur.studio", meta: "Larkspur · Owner" } as const
 
 /** The product being measured. */
 export const project = { name: "Larkspur", key: "lk_live_3f9a51c2" } as const

@@ -8,7 +8,7 @@ import { buttonStyle } from "../../../../Button.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space } from "../../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../../shared/Frame.ts"
-import { type Bot, me, nextRunOf, type Report, type Routine, timeZone } from "../../domain/Bot.ts"
+import { type Bot, nextRunOf, type Report, type Routine, timeZone } from "../../domain/Bot.ts"
 import { botHref, newHref, reportHref, routineHref } from "../../routes.ts"
 import type { Waiting } from "../../services/Bots.ts"
 
@@ -53,11 +53,6 @@ const styles = stylex.create({
 	allClear: { display: "flex", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: `calc(${corner.control} + 4px)`, backgroundColor: color.raised, color: color.muted, fontSize: font.sm },
 	start: { color: color.fg, fontWeight: 500 },
 })
-
-const greetingAt = (now: string) => {
-	const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone }).format(new Date(now)))
-	return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
-}
 
 const plural = new Intl.PluralRules("en-US")
 /** "2 need your OK, 3 reports to read", or "Nothing needs you". */
@@ -104,7 +99,7 @@ export const TodayPage = <M>(h: Html.H<M>, options: {
 		),
 		h.div.attrs(sx(styles.scroll)).children(h.div.attrs(sx(styles.page)).children(
 			h.header.attrs(sx(styles.hello)).children(
-				h.h1.attrs(sx(styles.title)).children(`${greetingAt(now)}, ${me.name.split(" ")[0]}`),
+				h.h1.attrs(sx(styles.title)).children("Today"),
 				h.p.attrs(sx(styles.date)).children(`${formatTime(now, format, { weekday: "long", month: "long", day: "numeric" })} · ${summary(options.waiting.length, unread.length)}`),
 			),
 			bots.length === 0 && h.p.attrs(sx(styles.allClear)).children("You have no bots yet. ", h.a.attrs({ href: newHref, ...sx(styles.start) }).children("Make one from a sentence")),

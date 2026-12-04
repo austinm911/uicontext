@@ -7,11 +7,11 @@ import { ChannelMessage } from "../../../kit/Channel.ts"
 // The team assistant's nouns: a team's channels and threads, the people in them, Scout (the agent
 // they mention), the approvals Scout asks for in a channel, and Scout's settings.
 
-export const me: Actor = { id: "maya", name: "Maya Chen", kind: "person" }
-export const ben: Actor = { id: "ben", name: "Ben Okafor", kind: "person" }
-export const mira: Actor = { id: "mira", name: "Mira Patel", kind: "person" }
+export const me: Actor = { id: "yuna", name: "Yuna Sato", kind: "person" }
+export const kofi: Actor = { id: "kofi", name: "Kofi Boateng", kind: "person" }
+export const sasha: Actor = { id: "sasha", name: "Sasha Ivanova", kind: "person" }
 export const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
-export const members: ReadonlyArray<Actor> = [scout, ben, mira, me]
+export const members: ReadonlyArray<Actor> = [scout, kofi, sasha, me]
 
 export const ChannelInfo = Schema.Struct({ id: Schema.String, name: Schema.String, topic: Schema.String })
 export type ChannelInfo = typeof ChannelInfo.Type

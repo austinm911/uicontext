@@ -1,9 +1,10 @@
-import { Clock, Context, Duration, Effect, Layer, Stream, SubscriptionRef } from "effect"
+import { Context, Duration, Effect, Layer, Stream, SubscriptionRef } from "effect"
 import type { ScheduleDraft, ScheduledTask } from "../../../kit/ScheduledTasks.ts"
 import { scheduleSentence } from "../../../kit/ScheduledTasks.ts"
 import { roundTrip, SampleLatency } from "../../shared/sample.ts"
 import { type AppAccess, type Deliverable, type Download, type Entry, type Overview, type Receipt, type Task, type TaskDetail, TaskNotFound, type WorkMode, WorkRefused } from "../domain/Work.ts"
 import { emptyState, exportOf, liveTask, type Script, scriptFor, seed, seedScripts, type State, titleFor, worstState } from "./seed.ts"
+import { sampleClock } from "../../shared/clock.ts"
 
 // Every read and write Work makes goes through this service. Queries and Commands capture it; no
 // page names it. To run a real agent, implement `Work` over your agent runtime and point `WorkLive`
@@ -53,7 +54,7 @@ export class Work extends Context.Service<Work, {
 	 * `?fixture=empty` in the page's URL, starts from the stress case or an empty workspace instead.
 	 */
 	static readonly sample = Layer.effect(Work, Effect.gen(function* () {
-		const start = yield* Clock.currentTimeMillis
+		const start = yield* sampleClock
 		const fixture = wantsFixture() ?? (yield* Effect.service(WorkFixture))
 		const state = yield* SubscriptionRef.make<State>(fixture === "worst" ? worstState(start) : fixture === "empty" ? emptyState() : seed(start))
 		const scripts = new Map<string, Script>(Object.entries(seedScripts))
@@ -64,7 +65,7 @@ export class Work extends Context.Service<Work, {
 		const resume = new Set<string>()
 		let ids = 100
 		const nextId = (prefix: string) => `${prefix}${++ids}`
-		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
+		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const pause = (factor: number) => Effect.flatMap(Effect.service(SampleLatency), (ms) => (ms > 0 ? Effect.sleep(Duration.millis(ms * factor)) : Effect.void))
 		const grantsOf = (task: string) => {
 			const found = grants.get(task)
@@ -271,7 +272,7 @@ export class Work extends Context.Service<Work, {
 				if (ask.state._tag !== "Pending") return yield* new WorkRefused({ reason: "This was already answered." })
 				const at = yield* now
 				yield* patch(task, (t) => ({ ...t, entries: t.entries.map((e) => (e.id === entry && e._tag === "Ask"
-					? { ...e, state: { _tag: "Answered", choice, at, actor: { id: "ada", name: "Ada Okafor", kind: "person" } } }
+					? { ...e, state: { _tag: "Answered", choice, at, actor: { id: "callum", name: "Callum Reid", kind: "person" } } }
 					: e)) }))
 				const script = scripts.get(task)
 				yield* Effect.forkDetach(Effect.gen(function* () {

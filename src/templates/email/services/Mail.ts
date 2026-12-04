@@ -1,4 +1,4 @@
-import { Clock, Context, Effect, Layer, Ref } from "effect"
+import { Context, Effect, Layer, Ref } from "effect"
 import { toMarkdown } from "../../../kit/Blocks.ts"
 import { roundTrip, sampleTime } from "../../shared/sample.ts"
 import {
@@ -23,6 +23,7 @@ import {
 	validEmail,
 } from "../domain/Mail.ts"
 import { emptyState, type MailState, sampleContacts, seedState, worstState } from "./seed.ts"
+import { sampleClock } from "../../shared/clock.ts"
 
 // Every read and write the mail client makes goes through this service. Queries and Commands
 // capture it; no page names it. To use your mail server, implement `Mail` (over JMAP, IMAP behind
@@ -83,7 +84,7 @@ export class Mail extends Context.Service<Mail, {
 		const state = yield* Ref.make<MailState>(fixture === "worst" ? worstState(time) : fixture === "empty" ? emptyState(time) : seedState(time))
 		const journal = yield* Ref.make<ReadonlyMap<string, { readonly before: ReadonlyArray<Thread>; readonly blocked: ReadonlyArray<string> }>>(new Map())
 		const ids = yield* Ref.make(0)
-		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
+		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const freshId = (prefix: string) => Effect.map(Ref.updateAndGet(ids, (n) => n + 1), (n) => `${prefix}${n}`)
 
 		// what the outbox has that is due becomes a sent message

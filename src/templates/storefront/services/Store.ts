@@ -1,5 +1,5 @@
-import { Clock, Context, Effect, Layer, Ref } from "effect"
-import { timeZone } from "../../shared/clock.ts"
+import { Context, Effect, Layer, Ref } from "effect"
+import { sampleClock, timeZone } from "../../shared/clock.ts"
 import { roundTrip, sampleTime } from "../../shared/sample.ts"
 import { deliveryOptions, discountLabel, discountProblem, localDay, refundAmount, returnable, salesByDay, shippingRefunded, subtotalOf, totalsOf } from "../domain/Shop.ts"
 import {
@@ -96,7 +96,7 @@ export class Store extends Context.Service<Store, {
 		const fixture = wantsFixture() ?? (yield* Effect.service(StoreFixtureRef))
 		const state = yield* Ref.make<StoreState>(fixture === "worst" ? worstState(time) : fixture === "empty" ? emptyState() : seedState(time))
 		const ids = yield* Ref.make(0)
-		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
+		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const freshId = (prefix: string) => Effect.map(Ref.updateAndGet(ids, (n) => n + 1), (n) => `${prefix}-${n}`)
 		const get = Ref.get(state)
 		const update = (f: (s: StoreState) => StoreState) => Ref.update(state, f)
