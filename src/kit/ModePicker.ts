@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { Menu } from "../Menu.ts"
 
 // K-MODE-PICKER: how the agent takes what you write. Each mode has a name and a line on what it's

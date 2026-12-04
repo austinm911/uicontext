@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { AgentConfirmPreview } from "../../../../src/agent/AgentConfirm.ts"
 
 // The dialog the demo opens, drawn at rest under its trigger.

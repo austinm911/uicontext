@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 
 const paths = {
 	arrow: "M5 12h14m-6-6 6 6-6 6",

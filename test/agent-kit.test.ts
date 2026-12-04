@@ -1,5 +1,5 @@
-import { HtmlCommand } from "@effect/ui/html"
-import { Story } from "@effect/ui/testing"
+import { HtmlCommand } from "effect/ui/html"
+import { Story } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import { AgentCreate, AgentCreateEvents, type AgentCreateProps } from "../src/kit/AgentCreate.ts"

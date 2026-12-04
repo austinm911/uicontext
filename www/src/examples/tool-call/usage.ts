@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { type ToolCall, ToolCalls } from "../../../../src/kit/ToolCall.ts"
 
 // an answer's calls, in order: past tense when done, present tense while running

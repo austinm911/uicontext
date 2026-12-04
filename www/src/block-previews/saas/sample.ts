@@ -1,4 +1,4 @@
-import { Command } from "@effect/ui"
+import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import type { Brand, LegalLinks, Testimonial } from "../../../../src/blocks/saas/AuthFrame.ts"
 import type { AuthProvider } from "../../../../src/blocks/saas/form.ts"

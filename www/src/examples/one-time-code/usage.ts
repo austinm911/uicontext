@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { type Redacted, Schema } from "effect"
 import { OneTimeCode } from "../../../../src/OneTimeCode.ts"
 

@@ -1,5 +1,5 @@
-import { Command, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { BlogPost } from "../../../../src/blocks/marketing/Article.ts"
 import { ContactForm } from "../../../../src/blocks/marketing/Contact.ts"

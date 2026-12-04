@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { MessagesTag, SavedItem, SavedTag } from "../domain/Chat.ts"
 import { Chat } from "../services/Chat.ts"

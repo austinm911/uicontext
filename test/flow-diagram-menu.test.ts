@@ -1,5 +1,5 @@
-import { HtmlCommand, HtmlServer } from "@effect/ui/html"
-import { Story } from "@effect/ui/testing"
+import { HtmlCommand, HtmlServer } from "effect/ui/html"
+import { Story } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import { type FlowStep, ROOT, FlowDiagram, FlowDiagramEvents, type FlowDiagramProps } from "../src/kit/FlowDiagram.ts"

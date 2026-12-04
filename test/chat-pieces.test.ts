@@ -1,5 +1,5 @@
-import { Html } from "@effect/ui/html"
-import { Story } from "@effect/ui/testing"
+import { Html } from "effect/ui/html"
+import { Story } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { EffortPicker, EffortPickerEvents } from "../src/chat/ComposerControls.ts"

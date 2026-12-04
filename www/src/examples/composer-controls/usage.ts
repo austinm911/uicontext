@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { Effort, EffortPicker, ResearchToggle } from "../../../../src/chat/ComposerControls.ts"
 
 const Message = UiSchema.TaggedEnum({ ToggledResearch: {}, PickedEffort: { effort: Effort } })

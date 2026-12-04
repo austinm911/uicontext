@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 
 // The board's icons: 24px line drawings, drawn at 20px. The canvas tools, the Style panel's options
 // and the chrome.

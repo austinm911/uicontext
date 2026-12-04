@@ -1,6 +1,6 @@
-import { Component, Mount, UiSchema, type View } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
-import { SortableList } from "@effect/ui-kit"
+import { Component, Mount, UiSchema, type View } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
+import { SortableList } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -23,7 +23,7 @@ import { formatCount } from "../domain/Format.ts"
 // columns (stacked in a narrow pane) and loops that run their steps for each item. The layout is CSS
 // flex and the connectors are borders, so there are no absolute positions and no inline styles. Each
 // step is a real button that selects it; the up and down arrows move between steps. Each sequence of
-// steps is an `@effect/ui-kit` SortableList: drag a step by its handle, or activate the handle and
+// steps is an Effect UI kit SortableList: drag a step by its handle, or activate the handle and
 // move it with the arrow keys (announced). "+" between steps asks to add one there, and each step's
 // menu duplicates, turns off, moves or deletes it. A bar above counts the steps that need setup and
 // opens the next one; zoom and folded paths keep a large workflow readable.

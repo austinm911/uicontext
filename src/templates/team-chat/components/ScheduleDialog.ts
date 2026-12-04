@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "../../../Button.ts"
 import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../Dialog.ts"

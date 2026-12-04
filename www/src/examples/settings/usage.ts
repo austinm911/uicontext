@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { SettingsBody, type SettingsSaveState, SettingsSaveBar, SettingsSection } from "../../../../src/kit/Settings.ts"
 
 export const ProfileSettings = <M, C extends View.Children<M>>(

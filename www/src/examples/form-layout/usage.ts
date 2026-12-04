@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { FieldGrid, FormBody, FormSection, LeaveGuard, SaveBar } from "../../../../src/forms/FormLayout.ts"
 
 // Sections beside or above their fields, two fields to a row, and the save bar last in the form.

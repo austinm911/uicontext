@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
 import { PullRequestCard, type PullRequestCheck } from "../../../../src/kit/PullRequest.ts"
 

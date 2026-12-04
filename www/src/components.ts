@@ -4,7 +4,7 @@ import { isSectionSlug } from "./sections/index.ts"
 export const componentIndex = "/docs/components"
 export const componentHref = (slug: string) => `${componentIndex}/${slug}`
 export const sourceHref = (path: string) => `https://github.com/checkfu/uicontext/blob/main/${path}`
-export const installCommand = (slug: string) => `npx shadcn@4.23.1 add checkfu/uicontext/${slug}`
+export const installCommand = (slug: string) => `npx shadcn@latest add checkfu/uicontext/${slug}`
 export const categories = Object.entries(catalog).map(([title, entries]) => ({
 	title,
 	id: title.toLowerCase().replaceAll(" & ", "-").replaceAll(" ", "-"),
