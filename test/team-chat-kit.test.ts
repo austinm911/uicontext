@@ -1,0 +1,113 @@
+import { Component } from "@effect/ui"
+import { HtmlCommand } from "@effect/ui/html"
+import { Story } from "@effect/ui/testing"
+import { describe, expect, it } from "vitest"
+import { ChannelHeader, ChannelHeaderEvents, ChannelHeaderMessage, type ChannelHeaderProps, FocusTab } from "../src/kit/ChannelHeader.ts"
+import { applyFormat, Composer, ComposerEvents, ComposerMessage } from "../src/kit/Composer.ts"
+
+// The chat pieces a team chat leans on: the composer's send carrying every key typed, scheduled
+// sends, shortcuts and formatting, and the channel header's tabs and Summarize.
+
+const composer = {
+	label: "Message #general",
+	mentionables: [{ id: "scout", name: "Scout", kind: "agent" as const }],
+	schedule: [{ id: "later", label: "Later today at 13:00" }, { id: "monday", label: "Monday at 09:00" }],
+	shortcuts: [{ id: "standup", label: "Daily standup" }],
+	formatting: true,
+}
+
+describe("composer", () => {
+	it("sends the draft as the last key left it", () => {
+		const s = Story.start(Composer, composer)
+		s.send(ComposerMessage.ChangedDraft({ text: "Ship it", caret: 7 })).emitted(ComposerEvents.Drafted({ text: "Ship it" }))
+		s.send(ComposerMessage.ChangedDraft({ text: "Ship it today", caret: 13 })).emitted(ComposerEvents.Drafted({ text: "Ship it today" }))
+		s.send(ComposerMessage.SubmittedDraft())
+		expect(s.current.emitted[0]).toMatchObject({ _tag: "Sent", text: "Ship it today" })
+		for (const event of s.current.emitted) s.emitted(event)
+		expect(s.model.draft).toBe("")
+	})
+
+	it("schedules the draft with a preset and empties the field", () => {
+		const s = Story.start(Composer, composer)
+		s.send(ComposerMessage.ChangedDraft({ text: "@Scout recap the launch", caret: 23 })).emitted(ComposerEvents.Drafted({ text: "@Scout recap the launch" }))
+		s.send(ComposerMessage.PickedScheduleMenu({ value: "monday" }))
+		s.emitted(
+			ComposerEvents.RequestedSchedule({ preset: "monday", text: "@Scout recap the launch", mentions: [{ id: "scout", name: "Scout", kind: "agent" }] }),
+			ComposerEvents.Drafted({ text: "" }),
+		)
+		s.resolve(HtmlCommand.Focus, { found: true })
+		expect(s.model.draft).toBe("")
+	})
+
+	it("schedules nothing from an empty field", () => {
+		const s = Story.start(Composer, composer)
+		s.send(ComposerMessage.PickedScheduleMenu({ value: "custom" }))
+		expect(s.current.emitted).toEqual([])
+	})
+
+	it("asks for a shortcut it offers, and only those", () => {
+		const s = Story.start(Composer, composer)
+		s.send(ComposerMessage.PickedShortcutMenu({ value: "standup" })).emitted(ComposerEvents.PickedShortcut({ id: "standup" }))
+		s.send(ComposerMessage.PickedShortcutMenu({ value: "nope" }))
+		expect(s.current.emitted).toEqual([])
+	})
+
+	it("wraps the selection in bold with Mod+B, keeping the words selected", () => {
+		const s = Story.start(Composer, composer)
+		s.send(ComposerMessage.ChangedDraft({ text: "ship it today", caret: 13 })).emitted(ComposerEvents.Drafted({ text: "ship it today" }))
+		s.send(ComposerMessage.PressedFormatKey({ format: "bold", start: 5, end: 7 })).emitted(ComposerEvents.Drafted({ text: "ship **it** today" }))
+		expect(s.model.draft).toBe("ship **it** today")
+		expect([s.model.caret, s.model.end]).toEqual([7, 9])
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.resolve(HtmlCommand.Select, { found: true })
+	})
+})
+
+describe("applyFormat", () => {
+	it("takes marks off a selection they already wrap", () => {
+		expect(applyFormat("ship **it** today", 7, 9, "bold")).toEqual({ text: "ship it today", start: 5, end: 7 })
+	})
+	it("puts the caret between new marks when nothing is selected", () => {
+		expect(applyFormat("ship ", 5, 5, "code")).toEqual({ text: "ship ``", start: 6, end: 6 })
+	})
+	it("prefixes every selected line, numbering a list, and takes the prefixes off again", () => {
+		const on = applyFormat("milk\neggs", 0, 9, "numbers")
+		expect(on.text).toBe("1. milk\n2. eggs")
+		expect(applyFormat(on.text, on.start, on.end, "numbers").text).toBe("milk\neggs")
+	})
+	it("selects the address of a new link", () => {
+		expect(applyFormat("see the plan", 8, 12, "link")).toEqual({ text: "see the [plan](https://)", start: 15, end: 23 })
+	})
+})
+
+const header = (extra: Partial<ChannelHeaderProps> = {}): ChannelHeaderProps => ({
+	name: "launch",
+	kind: "public",
+	members: { total: 9, faces: [] },
+	call: null,
+	notify: "all",
+	muted: false,
+	tab: "messages",
+	tabs: ["messages", "canvas", "list", "files", "pins"],
+	summarize: true,
+	...extra,
+})
+
+describe("channel header", () => {
+	it("asks for a summary from its menu", () => {
+		const s = Story.start(ChannelHeader, header())
+		s.send(ChannelHeaderMessage.PickedNotifyMenu({ value: "summarize" })).emitted(ChannelHeaderEvents.RequestedSummary())
+	})
+
+	it("moves between its tabs with the arrow keys, wrapping at the ends", () => {
+		const s = Story.start(ChannelHeader, header())
+		s.send(ChannelHeaderMessage.PressedTabKey({ key: "ArrowRight" })).emitted(ChannelHeaderEvents.RequestedTab({ tab: "canvas" }))
+		s.resolve(FocusTab, Component.noop)
+		s.props(header({ tab: "messages" }))
+		s.send(ChannelHeaderMessage.PressedTabKey({ key: "ArrowLeft" })).emitted(ChannelHeaderEvents.RequestedTab({ tab: "pins" }))
+		s.resolve(FocusTab, Component.noop)
+		s.props(header({ tab: "pins" }))
+		s.send(ChannelHeaderMessage.PressedTabKey({ key: "Home" })).emitted(ChannelHeaderEvents.RequestedTab({ tab: "messages" }))
+		s.resolve(FocusTab, Component.noop)
+	})
+})

@@ -11,6 +11,9 @@ export const TeamChatRoute = Route.union({
 	Thread: Route.make("/c/:id/t/:thread", { params: { id: Schema.String, thread: Schema.String } }),
 	Dms: Route.make("/dms"),
 	Activity: Route.make("/activity"),
+	Unreads: Route.make("/unreads"),
+	Saved: Route.make("/saved"),
+	Scheduled: Route.make("/scheduled"),
 	Search: Route.make("/search", { search: { q: Schema.optional(Schema.String) } }),
 	You: Route.make("/you"),
 	NotFound: Route.make("/*"),
@@ -22,5 +25,8 @@ export const conversationHref = (id: string) => TeamChatRoute.print(TeamChatRout
 export const threadHref = (id: string, thread: string) => TeamChatRoute.print(TeamChatRoute.Thread({ params: { id, thread } }))
 export const dmsHref = TeamChatRoute.print(TeamChatRoute.Dms())
 export const activityHref = TeamChatRoute.print(TeamChatRoute.Activity())
+export const unreadsHref = TeamChatRoute.print(TeamChatRoute.Unreads())
+export const savedHref = TeamChatRoute.print(TeamChatRoute.Saved())
+export const scheduledHref = TeamChatRoute.print(TeamChatRoute.Scheduled())
 export const youHref = TeamChatRoute.print(TeamChatRoute.You())
 export const searchHref = (q?: string) => TeamChatRoute.print(TeamChatRoute.Search({ search: q === undefined || q === "" ? {} : { q } }))

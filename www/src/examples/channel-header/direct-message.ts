@@ -31,7 +31,7 @@ export const DirectMessageHeader = <M>(h: Html.H<M>) =>
 			RequestedMute: () => undefined,
 			RequestedCall: () => undefined,
 			RequestedMembers: () => undefined,
-			RequestedCopyLink: () => undefined,
+			RequestedCopyLink: () => undefined, RequestedSummary: () => undefined,
 		},
 	}))
 

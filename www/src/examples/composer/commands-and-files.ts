@@ -98,7 +98,7 @@ export const CodingComposer = Html.component({
 					// a real app uploads the new files here, keyed by their ids
 					Attached: () => undefined,
 					RequestedStop: () => Message.RequestedStopComposer(),
-					RequestedEditLast: () => undefined,
+					RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined,
 					Drafted: () => undefined,
 				},
 			}),

@@ -48,7 +48,7 @@ const Page = Html.component({
 			Composer(h, {
 				key: "composer",
 				props: { label: "Message" },
-				onEmit: { Sent: ({ text }) => PageMessage.Sent({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+				onEmit: { Sent: ({ text }) => PageMessage.Sent({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
 			}),
 			h.output.children(`chosen=${model.chosen ?? "-"} sent=${model.sent.join("|")}`),
 		),

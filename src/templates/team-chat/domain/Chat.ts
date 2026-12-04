@@ -8,6 +8,7 @@ import { NotifyLevel } from "../../../kit/ChannelHeader.ts"
 import { ConversationKind, Presence, SidebarSection } from "../../../kit/ChannelSidebar.ts"
 import { UserStatus } from "../../../kit/Presence.ts"
 import { SearchResult } from "../../../kit/Search.ts"
+import { CanvasDoc, ChannelListDoc } from "./ChannelTools.ts"
 
 // The team chat's nouns: a workspace's people and conversations (channels, DMs, group DMs and apps),
 // their messages and threads, what each person has read, the reader's status and notification
@@ -57,6 +58,10 @@ export const Workspace = Schema.Struct({
 	dms: Schema.Number,
 	activity: Schema.Number,
 	call: Schema.NullOr(CallState),
+	/** the sidebar's top links: unread conversations, saved messages and messages waiting to send */
+	unreads: Schema.Number,
+	saved: Schema.Number,
+	scheduled: Schema.Number,
 })
 export type Workspace = typeof Workspace.Type
 
@@ -90,7 +95,65 @@ export type Me = typeof Me.Type
 export const Activity = Schema.Struct({ items: Schema.Array(ActivityItem) })
 export type Activity = typeof Activity.Type
 
-export const SearchResults = Schema.Struct({ results: Schema.Array(SearchResult), total: Schema.Number })
+/** A message the reader wrote to send later. */
+export const ScheduledMessage = Schema.Struct({
+	id: Schema.String,
+	conversation: Schema.String,
+	/** a thread reply waits under its parent */
+	parent: Schema.NullOr(Schema.String),
+	body: Schema.String,
+	/** ISO time it goes out */
+	at: Schema.String,
+})
+export type ScheduledMessage = typeof ScheduledMessage.Type
+
+/** A message the reader saved for later, and when they asked to be reminded. */
+export const SavedItem = Schema.Struct({
+	message: ChannelMessage,
+	conversation: Schema.String,
+	/** "#design-crit", or the person's name */
+	where: Schema.String,
+	/** the thread it's in, if it's a reply */
+	parent: Schema.NullOr(Schema.String),
+	remindAt: Schema.NullOr(Schema.String),
+	done: Schema.Boolean,
+})
+export type SavedItem = typeof SavedItem.Type
+
+/** One conversation's unread messages, for the Unreads view. */
+export const UnreadGroup = Schema.Struct({ conversation: Conversation, messages: Schema.Array(ChannelMessage) })
+export type UnreadGroup = typeof UnreadGroup.Type
+
+/** A message an answer or a recap leans on: who said it, where, and a link to it. */
+export const Citation = Schema.Struct({
+	message: Schema.String,
+	author: Schema.String,
+	where: Schema.String,
+	at: Schema.String,
+	href: Schema.String,
+	snippet: Schema.String,
+})
+export type Citation = typeof Citation.Type
+
+/** An agent's summary of a conversation, a thread, or everything unread: each point cites its messages by index. */
+export const Recap = Schema.Struct({
+	title: Schema.String,
+	/** how much it read: "14 messages" */
+	scope: Schema.String,
+	points: Schema.Array(Schema.Struct({ heading: Schema.String, text: Schema.String, cites: Schema.Array(Schema.Number) })),
+	citations: Schema.Array(Citation),
+})
+export type Recap = typeof Recap.Type
+
+/** An answer at the top of search, from the messages it found; `[n]` in the text cites `citations[n - 1]`. */
+export const SearchAnswer = Schema.Struct({ text: Schema.String, citations: Schema.Array(Citation) })
+export type SearchAnswer = typeof SearchAnswer.Type
+
+/** A channel's canvas and list, when it has them. */
+export const Tools = Schema.Struct({ canvas: Schema.NullOr(CanvasDoc), list: Schema.NullOr(ChannelListDoc) })
+export type Tools = typeof Tools.Type
+
+export const SearchResults = Schema.Struct({ results: Schema.Array(SearchResult), total: Schema.Number, answer: Schema.NullOr(SearchAnswer) })
 export type SearchResults = typeof SearchResults.Type
 
 /** A post: to a conversation, or to a thread (`parent`), under the id the page chose. */
@@ -115,6 +178,19 @@ export const WorkspaceTag = Query.Tag("team-chat/workspace")
 export const MessagesTag = Query.Tag("team-chat/messages")
 export const MeTag = Query.Tag("team-chat/me")
 export const ActivityTag = Query.Tag("team-chat/activity")
+export const ScheduledTag = Query.Tag("team-chat/scheduled")
+export const SavedTag = Query.Tag("team-chat/saved")
+export const ToolsTag = Query.Tag("team-chat/tools")
+
+/** Workflows the composer's shortcuts menu runs: each posts its message where it's started. */
+export const workflows: ReadonlyArray<{ readonly id: string; readonly name: string; readonly label: string; readonly body: string }> = [
+	{ id: "weekly-update", name: "Weekly updates", label: "Ask for weekly updates", body: "Time for the weekly check-in! Reply in the thread with what you finished and what's next. 🧵" },
+	{ id: "incident", name: "Incident intake", label: "Report an incident", body: "**New incident.** What's broken, who's affected, and since when? Updates go in the thread." },
+]
+
+/** The agents people can mention: `@Scout` anywhere in a message asks Scout. */
+export const agentsIn = (body: string, people: ReadonlyArray<Pick<Person, "id" | "name" | "kind">>) =>
+	people.filter((p) => p.kind === "agent" && body.includes(`@${p.name}`))
 
 /** "@Maya Chen" anywhere in a message, as the composer writes it. */
 export const mentions = (body: string, person: Pick<Person, "name">) => body.includes(`@${person.name}`)

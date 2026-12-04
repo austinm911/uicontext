@@ -25,12 +25,12 @@ describe("team chat: the sample workspace", () => {
 			expect(row("dm-mira").unread).toBeUndefined()
 		})))
 
-	it("lists 3 mentions, 2 threads and 5 reactions as activity", () =>
+	it("lists 4 mentions, 2 threads and 5 reactions as activity", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat
 			const { items } = yield* chat.activity
 			const count = (kind: string) => items.filter((i) => i.kind === kind).length
-			expect([count("mention"), count("thread"), count("reaction")]).toEqual([3, 2, 5])
+			expect([count("mention"), count("thread"), count("reaction")]).toEqual([4, 2, 5])
 			yield* chat.markActivityRead(items.filter((i) => i.kind === "thread").map((i) => i.id))
 			expect((yield* chat.activity).items.filter((i) => i.kind === "thread" && i.unread)).toHaveLength(0)
 		})))
@@ -70,6 +70,55 @@ describe("team chat: the sample workspace", () => {
 			expect(byMira.results.every((r) => r.source !== "Messages" || r.title.startsWith("Mira Patel"))).toBe(true)
 			const files = yield* chat.search("has:file in:#design-crit")
 			expect(files.results.filter((r) => r.source === "Files").map((r) => r.title)).toContain("pricing-v4-desktop.png")
+		})))
+
+	it("schedules a message, edits it, and sends it when its time comes", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			yield* chat.schedule({ id: "s1", conversation: "general", parent: null, body: "Lunch at noon", at: "2099-01-01T12:00:00.000Z" })
+			yield* chat.reschedule({ id: "s1", body: "Lunch at one", at: "2099-01-01T13:00:00.000Z" })
+			expect((yield* chat.workspace).scheduled).toBe(3)
+			expect(yield* chat.deliverDue("2000-01-01T00:00:00.000Z")).toBe(false)
+			expect(yield* chat.deliverDue("2099-01-01T13:00:00.000Z")).toBe(true)
+			const general = yield* chat.conversation("general", 60)
+			expect(general.messages.at(-1)).toMatchObject({ id: "s1-sent", body: "Lunch at one" })
+			expect((yield* chat.scheduled).some((s) => s.id === "s1")).toBe(false)
+			const refused = yield* Effect.flip(chat.schedule({ id: "s2", conversation: "announcements", parent: null, body: "hi", at }))
+			expect(refused.reason).toBe("Only admins can post here.")
+		})))
+
+	it("answers an agent where it was asked, citing messages, and files a list item", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			yield* chat.askAgent({ conversation: "sales-deals", parent: null, agent: "scout", question: "@Scout what discount can a two-year deal get?", id: "a1", at })
+			const answer = (yield* chat.conversation("sales-deals", 60)).messages.at(-1)!
+			expect(answer).toMatchObject({ id: "a1", actor: { id: "scout", kind: "agent" } })
+			expect(answer.body).toContain("up to 10%")
+			expect(answer.body).toMatch(/Sources: \[1\. /u)
+			yield* chat.askAgent({ conversation: "launch-q3", parent: "launch-q3-4", agent: "dispatch", question: "@Dispatch add press kit review", id: "a2", at })
+			expect((yield* chat.thread("launch-q3", "launch-q3-4")).replies.at(-1)?.actor.id).toBe("dispatch")
+			expect((yield* chat.tools("launch-q3")).list?.items.at(-1)?.title).toBe("Press kit review")
+		})))
+
+	it("summarizes a channel and everything unread, citing each point", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const recap = yield* chat.recap({ conversation: "eng-platform", parent: null })
+			expect(recap.title).toBe("Summary of #eng-platform")
+			expect(recap.points.every((p) => p.cites.every((n) => recap.citations[n - 1] !== undefined))).toBe(true)
+			const all = yield* chat.recap({ conversation: null, parent: null })
+			expect(all.scope).toMatch(/unread messages from \d+ people in \d+ conversations/u)
+			yield* chat.markAllRead
+			expect((yield* chat.unreads)).toHaveLength(0)
+		})))
+
+	it("answers a question at the top of search, with the messages it read", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const { answer } = yield* chat.search("when does the press embargo lift")
+			expect(answer?.text).toContain("9 AM Eastern")
+			expect(answer?.citations.length).toBeGreaterThan(0)
+			expect((yield* chat.search("embargo")).answer).toBeNull()
 		})))
 })
 
