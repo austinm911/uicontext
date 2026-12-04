@@ -163,7 +163,7 @@ const styles = stylex.create({
 	},
 	sideHidden: { display: { default: "flex", [phone]: "none" } },
 	brand: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minBlockSize: 52, paddingInline: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	brandLink: { display: "flex", alignItems: "center", gap: space.md, flexGrow: 1, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.base, fontWeight: 600, borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	brandLink: { display: "flex", alignItems: "center", alignSelf: { default: null, "@media (pointer: coarse)": "stretch" }, gap: space.md, flexGrow: 1, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.base, fontWeight: 600, borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	mark: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 24, blockSize: 24, borderRadius: corner.tag, backgroundColor: color.fg, color: color.panel },
 	list: { flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", paddingInline: space.sm, paddingBlock: space.md },
 	footer: { display: "flex", flexDirection: "column", gap: space.xxs, flexShrink: 0, padding: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },

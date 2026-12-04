@@ -234,7 +234,9 @@ const styles = stylex.create({
 	coverActions: {
 		position: "absolute",
 		insetInlineEnd: space.lg,
-		bottom: space.md,
+		// on a touch screen they sit at the top, clear of the page icon that overlaps the bottom
+		top: { default: null, "@media (pointer: coarse)": space.md },
+		bottom: { default: space.md, "@media (pointer: coarse)": "auto" },
 		display: "flex",
 		gap: space.xs,
 		opacity: { default: 0, ":focus-within": 1 },
@@ -311,7 +313,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
-		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -346,6 +348,8 @@ const styles = stylex.create({
 		resize: "none",
 		overflow: "hidden",
 		fieldSizing: "content",
+		// a finger needs a whole target even for a short title
+		minBlockSize: { default: null, "@media (pointer: coarse)": density.control },
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::placeholder": { color: `color-mix(in srgb, ${color.faint} 55%, transparent)` },
 	},
@@ -383,7 +387,7 @@ const styles = stylex.create({
 	filter: {
 		boxSizing: "border-box",
 		width: "100%",
-		height: { default: 30, "@media (pointer: coarse)": 40 },
+		height: { default: 30, "@media (pointer: coarse)": density.control },
 		marginBottom: space.sm,
 		paddingInline: space.sm,
 		borderWidth: stroke.hairline,
@@ -401,7 +405,7 @@ const styles = stylex.create({
 	linkInput: { marginBottom: 0, flexGrow: 1, minWidth: 0 },
 	use: {
 		flexShrink: 0,
-		height: { default: 30, "@media (pointer: coarse)": 40 },
+		height: { default: 30, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: corner.tag,
@@ -417,7 +421,7 @@ const styles = stylex.create({
 	emojiOn: { backgroundColor: color.selected },
 	swatchOn: { boxShadow: `inset 0 0 0 2px ${color.focusRing}` },
 	emoji: {
-		height: { default: 32, "@media (pointer: coarse)": 36 },
+		height: { default: 32, "@media (pointer: coarse)": density.control },
 		borderWidth: 0,
 		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
@@ -441,7 +445,7 @@ const styles = stylex.create({
 	},
 	swatchImage: { display: "block", width: "100%", height: "100%", objectFit: "cover" },
 	remove: {
-		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 36 },
+		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,

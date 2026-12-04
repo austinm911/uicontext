@@ -3,6 +3,7 @@ import { Slider as KitSlider } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
+import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space } from "./tokens.stylex.ts"
 
 // Slider: pick a number, or a range, by dragging along a track. The kit's `Slider` owns the pointer,
@@ -28,7 +29,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		// the press area is taller than the track, and taller still for a finger
-		blockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
 		// a vertical swipe still scrolls the page; a sideways one drags
 		touchAction: "pan-y",
 		cursor: { default: "pointer", ":is([data-disabled])": "not-allowed" },
@@ -78,7 +79,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":has(input:focus-visible)": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 		// a bigger target than the thumb you see
-		"::before": { content: '""', position: "absolute", inset: -10, borderRadius: corner.pill },
+		"::before": { content: '""', position: "absolute", inset: `min(-10px, ${touchArea.reach})`, borderRadius: corner.pill },
 	},
 	// the value over the thumb: shown while it's held, focused from the keyboard, or hovered
 	bubble: {

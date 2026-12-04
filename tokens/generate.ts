@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import {
 	type Pair, primitive, reducedMotion, type RoleGroups, roles, roleValues, semantic, themeAliases, themeMeta, themeNames, themes,
-	type TypeRole, typeRoles, type Typography,
+	touchRoles, touchTarget, type TypeRole, typeRoles, type Typography,
 } from "./source.ts"
 
 const root = join(import.meta.dirname, "..")
@@ -58,6 +58,13 @@ const shadowCss = (pair: Pair) => {
 const shadowGroups = new Set(["shadow", "elevation"])
 const valueCss = (group: string, v: string | Pair) => (shadowGroups.has(group) && isPair(v) ? shadowCss(v) : css(v))
 
+/** A variable's value as StyleX source: a touch role grows to the touch target on a coarse pointer. */
+const valueSource = (group: string, key: string, v: string | Pair) => {
+	const value = valueCss(group, v)
+	const touch: ReadonlyArray<string> | undefined = (touchRoles as Readonly<Record<string, ReadonlyArray<string>>>)[group]
+	return touch?.includes(key) === true ? `{ default: ${lit(value)}, "@media (pointer: coarse)": ${lit(`max(${value}, ${touchTarget})`)} }` : lit(value)
+}
+
 // The type scale is one variable per role and property: `typography.pageTitleSize`. A role names its
 // family, so the variable holds the stack of the family group it sits beside.
 const flatTypography = (typography: Typography, family: RoleGroups["family"]): Record<string, string> =>
@@ -85,7 +92,7 @@ const defaults = roleValues("default")
 
 const groupVars = (name: string, values: Record<string, string | Pair>) => {
 	const body = Object.entries(values)
-		.map(([k, v]) => `\t${k}: ${lit(valueCss(name, v))},`)
+		.map(([k, v]) => `\t${k}: ${valueSource(name, k, v)},`)
 		.join("\n")
 	return `export const ${name} = stylex.defineVars({\n${body}\n})\n`
 }
@@ -297,7 +304,7 @@ export const scheme = stylex.create({
 			const theme = themes[name]
 			const groups = allThemeGroups[name]!
 			const parts = Object.entries(groups).map(([group, entries]) =>
-				`export const ${name}${capital(group)} = stylex.createTheme(${group}, {\n${Object.entries(entries).map(([k, v]) => `\t${k}: ${lit(valueCss(group, v))},`).join("\n")}\n})`,
+				`export const ${name}${capital(group)} = stylex.createTheme(${group}, {\n${Object.entries(entries).map(([k, v]) => `\t${k}: ${valueSource(group, k, v)},`).join("\n")}\n})`,
 			)
 			// the same values under their public names, for the groups this language sets and no others
 			const own = Object.entries(groups).flatMap(([group, entries]) => publicLines(group, entries))

@@ -280,7 +280,7 @@ const styles = stylex.create({
 		position: "relative",
 		display: "inline-flex",
 		alignItems: "center",
-		height: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderRadius: `calc(${corner.control} - 2px)`,
 		transitionProperty: "background-color, box-shadow, color",
@@ -379,7 +379,7 @@ const styles = stylex.create({
 	rulePending: { opacity: 0.6 },
 	rowPending: { opacity: 0.7 },
 	// a finger needs 40px
-	touch: { minHeight: { default: null, "@media (pointer: coarse)": 40 } },
+	touch: { minHeight: { default: null, "@media (pointer: coarse)": density.control } },
 	filter: { maxWidth: 320 },
 })
 

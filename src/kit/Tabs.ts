@@ -58,7 +58,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.sm,
 		// a 32px target, the kit's minimum for tabs; 40px for a finger
-		minHeight: { default: density.control, "@media (pointer: coarse)": 40 },
+		minHeight: density.control,
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
