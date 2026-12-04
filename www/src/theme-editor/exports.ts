@@ -120,7 +120,7 @@ export const registryItem = (file: string): string =>
 		"\t",
 	) + "\n"
 
-export const installCommand = `npx shadcn@latest add checkfu/uicontext/themes ./${registryFileName}`
+export const installCommand = `npx shadcn@4.23.1 add checkfu/uicontext/themes ./${registryFileName}`
 
 // ---- a design language as CSS variables and JSON ----------------------------------------------------
 
