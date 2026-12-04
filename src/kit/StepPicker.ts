@@ -281,7 +281,7 @@ const styles = stylex.create({
 		backgroundColor: "transparent",
 		color: color.fg,
 		fontFamily: "inherit",
-		fontSize: { default: font.base, [coarse]: "1rem", "@media (pointer: coarse)": "1rem" },
+		fontSize: { default: font.base, [coarse]: "1rem" },
 		outline: "none",
 		"::placeholder": { color: color.faint },
 		"::-webkit-search-cancel-button": { display: "none" },

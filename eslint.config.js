@@ -74,9 +74,13 @@ const inputFontSize = {
 	create(context) {
 		const styles = new Map()
 		const fields = []
+		// string consts used as condition keys, such as `const coarse = "@media (pointer: coarse)"`
+		const strings = new Map()
+		const keyOf = (p) => (p.computed ? strings.get(p.key.name) : p.key.value) ?? ""
 		return {
 			VariableDeclarator(node) {
 				const init = node.init
+				if (node.id.type === "Identifier" && init?.type === "Literal" && typeof init.value === "string") strings.set(node.id.name, init.value)
 				if (node.id.type === "Identifier" && init?.type === "CallExpression" && init.callee.type === "MemberExpression"
 					&& init.callee.object.name === "stylex" && init.callee.property.name === "create" && init.arguments[0]?.type === "ObjectExpression") {
 					styles.set(node.id.name, new Map(init.arguments[0].properties.filter((p) => p.type === "Property").map((p) => [p.key.name ?? p.key.value, p.value])))
@@ -112,8 +116,8 @@ const inputFontSize = {
 						const value = size.value
 						const conditions = value.type === "ObjectExpression" ? value.properties.filter((p) => p.type === "Property") : []
 						const ok = isTouchSafeSize(value) || (value.type === "Literal" && value.value === "inherit")
-							|| conditions.some((p) => p.key.value === "@media (pointer: coarse)" && isTouchSafeSize(p.value))
-							|| (conditions.length > 0 && conditions.every((p) => isTouchSafeSize(p.value) || /\(pointer: fine\)/u.test(p.key.value ?? "")))
+							|| conditions.some((p) => keyOf(p) === "@media (pointer: coarse)" && isTouchSafeSize(p.value))
+							|| (conditions.length > 0 && conditions.every((p) => isTouchSafeSize(p.value) || /\(pointer: fine\)/u.test(keyOf(p))))
 						if (!ok) context.report({ node: size, message: "A field's text under 16px makes iOS zoom in on focus. Add \"@media (pointer: coarse)\": \"1rem\" to its fontSize." })
 					}
 				}
