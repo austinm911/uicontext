@@ -50,7 +50,7 @@ export const DataToggle = <M, D extends keyof typeof dataLabels>(
 ) =>
 	h.div.attrs({ class: "direction-toggle data-toggle", role: "group", "aria-label": "Preview data", "data-copy-skip": "", hidden: options.hidden === true ? "" : undefined }).children(
 		options.options.map((option) =>
-			h.button.key(option).attrs({ type: "button", "aria-pressed": String(option === options.current) })
+			h.button.key(option).attrs({ type: "button", "aria-pressed": `${option === options.current}` })
 				.on("click", options.choose(option)).children(dataLabels[option]),
 		),
 	)

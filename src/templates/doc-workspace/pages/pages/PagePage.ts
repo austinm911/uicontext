@@ -671,7 +671,7 @@ export const PagePageNoDeps = Html.component({
 		const wiki = loaded?.page.kind === "wiki"
 		const panelButton = (panel: "comments" | "history" | "analytics", label: string, icon: "comment" | "clock" | "chart", extra: string | false = false, hideNarrow = false) =>
 			h.button.attrs({
-				type: "button", "aria-pressed": String(model.panel === panel), "aria-label": label, title: label,
+				type: "button", "aria-pressed": `${model.panel === panel}`, "aria-label": label, title: label,
 				...sx(styles.iconButton, model.panel === panel && styles.iconButtonOn, hideNarrow && styles.hideNarrow),
 			}).on("click", PagePageMessage.ToggledPanel({ panel })).children(icon === "comment" ? Glyph(h, commentIcon) : TemplateIcon(h, icon, 16), extra)
 		const bar = h.header.attrs(sx(styles.bar)).children(
