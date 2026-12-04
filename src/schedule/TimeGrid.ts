@@ -1194,16 +1194,16 @@ export const TimeGrid = Html.component({
 							? TimeGridMessage.PressedEventKey({ occurrence: o.id, key, shift, alt })
 							: undefined, { preventDefault: true })
 					.children(...Spoken(h, describe(props, o),
-						short
-							? h.span.attrs(sx(styles.eventOneLine)).children(
+						...(short
+							? [h.span.attrs(sx(styles.eventOneLine)).children(
 								h.span.attrs(sx(styles.eventOneTitle)).children(o.title === "" ? "Untitled event" : o.title),
 								h.span.attrs(sx(styles.eventOneTime)).children(p.continuesBefore ? "" : timeLabel.format(millis(o.start))),
-							)
+							)]
 							: [
 								h.span.key("t").attrs(sx(styles.eventTitle, clamps[lines])).children(o.title === "" ? "Untitled event" : o.title, o.repeats === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.repeatMark) }).children("↻")),
 								h.span.key("w").attrs(sx(styles.eventLine)).children(time),
 								height >= 75 && o.location !== undefined && h.span.key("l").attrs(sx(styles.eventLine)).children(o.location),
-							],
+							]),
 						// a short event is all grip, for moving; its length changes from the keys or the editor
 						movable && editable && !tiny && !p.continuesBefore && h.span.attrs({ "data-tg-handle": "start", "aria-hidden": "true", ...sx(styles.handle, styles.handleStart) }),
 						movable && editable && !tiny && !p.continuesAfter && h.span.attrs({ "data-tg-handle": "end", "aria-hidden": "true", ...sx(styles.handle, styles.handleEnd) }),

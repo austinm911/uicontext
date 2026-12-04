@@ -6,7 +6,7 @@ import { Board } from "../../src/kit/Board.ts"
 import { Detail } from "../../src/kit/Detail.ts"
 import { List } from "../../src/kit/List.ts"
 import { Timeline } from "../../src/kit/Timeline.ts"
-import { find, mount, until } from "./harness.ts"
+import { find, mount, spokenName, until } from "./harness.ts"
 
 // Why a cell, card, bar or field can't change reaches keyboard and touch, not only a mouse that
 // rests on it: the reason is the element's accessible description, and it shows beside it while
@@ -88,9 +88,8 @@ it("a locked List cell says why on focus", async () => {
 	const mounted = mount(List, { label: "Backlog", records, fields, columns: [{ key: "status" }] })
 	dispose = mounted.dispose
 	const grid = await find(mounted.root, '[role="treegrid"]')
-	const statuses = await until(() => grid.querySelectorAll('[aria-label^="Status:"]').length === 2, "both status cells").then(
-		() => Array.from(grid.querySelectorAll<HTMLElement>('[aria-label^="Status:"]')),
-	)
+	const statusCells = () => Array.from(grid.querySelectorAll<HTMLElement>('[role="gridcell"]')).filter((c) => spokenName(c).startsWith("Status:"))
+	const statuses = await until(() => statusCells().length === 2, "both status cells").then(statusCells)
 	const [open, locked] = statuses as [HTMLElement, HTMLElement]
 	expect(locked.getAttribute("aria-readonly")).toBe("true")
 	await expectHintOnFocus(locked, open)
