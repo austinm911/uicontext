@@ -1,7 +1,7 @@
 import { Command, Component, Mount, Router, Subscription, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema, Stream } from "effect"
+import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { buttonStyle } from "../../../../Button.ts"
@@ -25,8 +25,11 @@ import { Conversation } from "../../components/Conversation.ts"
 import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "../../components/Pickers.ts"
 import { clampSplit, SPLIT, SplitPane, splitForKey } from "../../components/SplitPane.ts"
 import { BrowserPreview } from "../../components/BrowserPreview.ts"
-import { changedFiles, diffSize, Effort, Mode, Model, running, statusOf, type Workspace } from "../../domain/Workspace.ts"
+import { Prose } from "../../../../kit/Prose.ts"
+import { Attachment, changedFiles, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, running, statusOf, type Workspace } from "../../domain/Workspace.ts"
+import { type Capabilities, GetCapabilities, noCapabilities } from "../../queries/GetCapabilities.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { ListFiles, ReadFile } from "../../queries/ListFiles.ts"
 import { homeHref, type Pane, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
 import { direction, inlineKey } from "../../../../Direction.ts"
@@ -39,8 +42,16 @@ import { direction, inlineKey } from "../../../../Direction.ts"
 
 /** Everything a person can ask of a workspace, as one Command's argument. */
 export const WorkspaceAction = Schema.Union([
-	Schema.TaggedStruct("Send", { text: Schema.String, mode: Mode, model: Model, effort: Effort }),
+	Schema.TaggedStruct("Send", {
+		text: Schema.String, mode: Mode, model: Model, effort: Effort,
+		chat: Schema.optional(Schema.String), attachments: Schema.optional(Schema.Array(Attachment)), mentions: Schema.optional(Schema.Array(Schema.String)),
+	}),
 	Schema.TaggedStruct("Stop", {}),
+	Schema.TaggedStruct("StopChat", { chat: Schema.String }),
+	Schema.TaggedStruct("OpenChat", {}),
+	Schema.TaggedStruct("CloseChat", { chat: Schema.String }),
+	Schema.TaggedStruct("EditPullRequest", { title: Schema.String, body: Schema.String }),
+	Schema.TaggedStruct("ReviewWithAi", {}),
 	Schema.TaggedStruct("AnswerGate", { approve: Schema.Boolean }),
 	Schema.TaggedStruct("AddComment", { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String }),
 	Schema.TaggedStruct("DeleteComment", { comment: Schema.String }),
@@ -57,15 +68,43 @@ export const WorkspaceAction = Schema.Union([
 export type WorkspaceAction = typeof WorkspaceAction.Type
 
 /** The request an action's outcome is filed under: one per kind, and one per check for a re-run. */
-const requestOf = (action: WorkspaceAction) => (action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "SetAutoFix" ? "auto-fix" : action._tag === "SetAutoMerge" ? "auto-merge" : action._tag)
+const requestOf = (action: WorkspaceAction) => (action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "SetAutoFix" ? "auto-fix" : action._tag === "SetAutoMerge" ? "auto-merge"
+	: action._tag === "StopChat" ? `stop:${action.chat}` : action._tag === "CloseChat" ? `close:${action.chat}` : action._tag)
+
+/** A file attached in the composer, by its id there: uploading, kept, or refused. */
+const Upload = Schema.Union([
+	Schema.TaggedStruct("Uploading", { name: Schema.String }),
+	Schema.TaggedStruct("Uploaded", { attachment: Attachment }),
+	Schema.TaggedStruct("Failed", { name: Schema.String, reason: Schema.String }),
+])
+
+/** A message sent while its files were still uploading: it goes once they're kept. */
+const HeldSend = Schema.Struct({ chat: Schema.String, text: Schema.String, files: Schema.Array(Schema.String), mentions: Schema.Array(Schema.String) })
 
 export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	MeasuredWidth: { wide: Schema.Boolean },
 	SawUnread: {},
 	ClickedAction: { action: WorkspaceAction },
 	SucceededApplyAction: { request: Schema.String },
+	/** a new chat opened: show it */
+	OpenedChat: { chat: Schema.String },
 	FailedApplyAction: { request: Schema.String, reason: Schema.String },
-	SentComposer: { text: Schema.String },
+	SentComposer: { text: Schema.String, files: Schema.Array(Schema.String), paths: Schema.Array(Schema.String) },
+	AttachedComposer: { added: Schema.Array(Schema.Struct({ id: Schema.String, file: Schema.instanceOf(File) })) },
+	SettledUploads: { results: Schema.Array(Schema.Union([
+		Schema.TaggedStruct("Uploaded", { key: Schema.String, attachment: Attachment }),
+		Schema.TaggedStruct("Failed", { key: Schema.String, reason: Schema.String }),
+	])) },
+	PickedChat: { chat: Schema.String },
+	ClickedNewChat: {},
+	ClickedCloseChat: { chat: Schema.String },
+	OpenedMention: { path: Schema.String },
+	ClickedAiReview: {},
+	ClickedEditPullRequest: {},
+	EditedPullRequestTitle: { title: Schema.String },
+	EditedPullRequestBody: { body: Schema.String },
+	SavedPullRequest: {},
+	CancelledPullRequestEdit: {},
 	RequestedStopComposer: {},
 	PickedMode: { mode: Mode },
 	PickedModel: { model: Schema.String },
@@ -86,6 +125,8 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	RequestedAutoMergeChecks: { on: Schema.Boolean },
 	RequestedOpenFileTree: { path: Schema.String },
 	DismissedError: {},
+	/** an agent opens a chat by id: "main" for the first */
+	RequestedChat: { chat: Schema.String },
 	/** an agent opens a pane: changes, checks, terminal, browser or files */
 	RequestedPane: { pane: Schema.Literals(["changes", "checks", "terminal", "browser", "files"]) },
 })
@@ -97,10 +138,16 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 	mode: "queue",
 }) {
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id, action }) => {
+		const missing = Effect.fail({ _tag: "WorkspaceRefused", reason: "This runner can’t do that." } as const)
 		const run = (): Effect.Effect<unknown, { readonly _tag: string; readonly reason?: string }> => {
 			switch (action._tag) {
-				case "Send": return ws.send({ id, text: action.text, mode: action.mode, model: action.model, effort: action.effort })
+				case "Send": return ws.send({ id, text: action.text, mode: action.mode, model: action.model, effort: action.effort, chat: action.chat, attachments: action.attachments, mentions: action.mentions })
 				case "Stop": return ws.stop(id)
+				case "StopChat": return action.chat === MAIN_CHAT ? ws.stop(id) : ws.stopChat === undefined ? missing : ws.stopChat({ id, chat: action.chat })
+				case "OpenChat": return ws.openChat === undefined ? missing : ws.openChat({ id })
+				case "CloseChat": return ws.closeChat === undefined ? missing : ws.closeChat({ id, chat: action.chat })
+				case "EditPullRequest": return ws.editPullRequest === undefined ? missing : ws.editPullRequest({ id, title: action.title, body: action.body })
+				case "ReviewWithAi": return ws.reviewWithAi === undefined ? missing : ws.reviewWithAi(id)
 				case "AnswerGate": return ws.answerGate({ id, approve: action.approve })
 				case "AddComment": return ws.addComment({ id, path: action.path, side: action.side, line: action.line, body: action.body })
 				case "DeleteComment": return ws.deleteComment({ id, comment: action.comment })
@@ -117,10 +164,34 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 		}
 		const request = requestOf(action)
 		return run().pipe(Effect.match({
-			onSuccess: () => WorkspacePageMessage.SucceededApplyAction({ request }),
+			onSuccess: (result) => {
+				// the chat it opened is the newest one
+				const opened = action._tag === "OpenChat" ? (result as Workspace).chats?.at(-1)?.id : undefined
+				return opened === undefined ? WorkspacePageMessage.SucceededApplyAction({ request }) : WorkspacePageMessage.OpenedChat({ chat: opened })
+			},
 			onFailure: (error) => WorkspacePageMessage.FailedApplyAction({ request, reason: error._tag === "WorkspaceNotFound" ? "This workspace no longer exists." : (error.reason ?? "That didn’t work.") }),
 		}))
 	}))
+}
+
+/** What became of one attached file: kept, as `attachment`, or refused, with the reason. */
+const Uploaded = Schema.Union([
+	Schema.TaggedStruct("Uploaded", { key: Schema.String, attachment: Attachment }),
+	Schema.TaggedStruct("Failed", { key: Schema.String, reason: Schema.String }),
+])
+
+/** Keeps the files the person attached, so the message can carry them. */
+export class UploadFiles extends Command.Service<UploadFiles>()("agent-studio/UploadFiles", {
+	args: { id: Schema.String, files: Schema.Array(Schema.Struct({ key: Schema.String, file: Schema.instanceOf(File) })) },
+	success: WorkspacePageMessage,
+	mode: "queue",
+}) {
+	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id, files }) => Effect.forEach(files, ({ key, file }) => ws.upload === undefined
+		? Effect.succeed<typeof Uploaded.Type>({ _tag: "Failed", key, reason: "This runner can’t take files." })
+		: ws.upload({ id, file }).pipe(Effect.match({
+			onSuccess: (attachment): typeof Uploaded.Type => ({ _tag: "Uploaded", key, attachment }),
+			onFailure: (e): typeof Uploaded.Type => ({ _tag: "Failed", key, reason: e._tag === "WorkspaceNotFound" ? "This workspace no longer exists." : e.reason }),
+		})), { concurrency: 4 }).pipe(Effect.map((results) => WorkspacePageMessage.SettledUploads({ results })))))
 }
 
 /** Marks the workspace read; silent, since the list shows it. */
@@ -141,6 +212,12 @@ const WorkspacePageModel = Schema.Struct({
 	checksOpen: Schema.Boolean,
 	paneHidden: Schema.Boolean,
 	file: Schema.NullOr(Schema.String),
+	/** the chat the conversation shows */
+	chat: Schema.String,
+	uploads: Schema.Record(Schema.String, Upload),
+	held: Schema.NullOr(HeldSend),
+	/** the pull request's title and description, while the person edits them */
+	prDraft: Schema.NullOr(Schema.Struct({ title: Schema.String, body: Schema.String })),
 	outcomes: Schema.Record(Schema.String, Outcome),
 	error: Schema.NullOr(Schema.String),
 })
@@ -158,16 +235,19 @@ const WorkspaceAgent = Agent.contract({
 	id: (props: WorkspacePageProps) => `agent-studio-workspace:${props.id}`,
 	label: (_model: WorkspacePageModel, props) => `Workspace ${props.id}`,
 	snapshot: {
-		schema: Schema.Struct({ pane: Schema.NullOr(Schema.String), mode: Schema.NullOr(Schema.String) }),
-		from: (model, props) => ({ pane: paneOf(model, props), mode: model.mode }),
+		schema: Schema.Struct({ pane: Schema.NullOr(Schema.String), mode: Schema.NullOr(Schema.String), chat: Schema.String }),
+		from: (model, props) => ({ pane: paneOf(model, props), mode: model.mode, chat: model.chat }),
 	},
 	actions: {
+		RequestedChat: { description: "Show one of the workspace's chats by id; \"main\" is the first" },
+		ClickedNewChat: { description: "Open another chat with its own agent in the same worktree" },
+		ClickedAiReview: { description: "Ask an AI to review the change; its comments land as drafts in Changes" },
 		RequestedPane: { description: "Show a pane beside the conversation: changes, checks, terminal, browser or files" },
 		SentComposer: { description: "Send the agent a message; it queues while the agent works" },
 		PickedMode: { description: "Code (the agent edits files) or Ask (it reads and answers)" },
 		RequestedStopComposer: { description: "Stop the agent where it is" },
 		ClickedAction: {
-			description: "Ask for a step of the ship loop: CreatePullRequest, Merge, UpdateBranch, FixChecks, SendReview, SetAutoMerge, Archive",
+			description: "Ask for a step of the ship loop: CreatePullRequest, EditPullRequest, ReviewWithAi, Merge, UpdateBranch, FixChecks, SendReview, SetAutoMerge, Archive",
 			consequential: (_model, _props, m: { readonly action: WorkspaceAction }) => m.action._tag === "Merge" || m.action._tag === "SetAutoMerge" || m.action._tag === "Archive",
 			targetOf: (_model, props, m: { readonly action: WorkspaceAction }) => ({ workspace: props.id, action: m.action._tag }),
 		},
@@ -297,12 +377,40 @@ const styles = stylex.create({
 	blocked: { opacity: 0.55, cursor: "not-allowed" },
 	notice: { color: color.fg, backgroundColor: `color-mix(in srgb, ${color.info} 8%, ${color.panel})` },
 	prLink: { display: { default: "inline-flex", "@container (max-width: 520px)": "none" } },
+	chats: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0, minWidth: 0, overflowX: "auto", paddingInline: { default: space.xl, "@container (max-width: 640px)": space.md }, paddingBlock: space.xs, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	chatTab: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, borderRadius: corner.control, color: color.muted, backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } } },
+	chatTabOn: { color: color.fg, backgroundColor: color.selected },
+	chatPick: {
+		display: "inline-flex", alignItems: "center", gap: space.xs, minBlockSize: `calc(${density.control} - 4px)`, paddingInline: space.md, borderWidth: 0, borderStyle: "none", borderRadius: corner.control,
+		backgroundColor: "transparent", color: "inherit", font: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer", whiteSpace: "nowrap",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	chatClose: { marginInlineStart: `calc(-1 * ${space.xs})`, marginInlineEnd: space.xxs },
+	chatDot: { inlineSize: 6, blockSize: 6, borderRadius: corner.pill, backgroundColor: color.info },
+	chatAsk: { paddingInline: space.xs, borderRadius: corner.pill, fontSize: font.xs, fontWeight: 600, backgroundColor: `color-mix(in srgb, ${color.info} 14%, transparent)`, color: color.info },
+	uploads: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, fontSize: font.xs, color: color.muted },
+	prBody: { fontSize: font.sm, color: color.fg, minWidth: 0 },
+	prForm: { display: "flex", flexDirection: "column", gap: space.sm },
+	prField: {
+		inlineSize: "100%", boxSizing: "border-box", paddingInline: space.md, paddingBlock: space.sm, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.lineStrong,
+		backgroundColor: color.app, color: color.fg, font: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	prTitleField: { fontWeight: 600, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" } },
+	prBodyField: { minBlockSize: 160, resize: "vertical", fontFamily: font.mono, lineHeight: 1.5 },
+	prFormActions: { display: "flex", gap: space.xs, justifyContent: "flex-end" },
+	review: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap", fontSize: font.sm, color: color.muted },
+	reviewText: { flexGrow: 1, flexBasis: 0, minWidth: "12rem", margin: 0 },
+	truncated: { margin: 0, padding: space.sm, fontSize: font.xs, color: color.faint },
 })
 
-const fileTree = (w: Workspace): ReadonlyArray<FileNode> => {
+/** The worktree as a tree: every path the runner lists (or the files the agent touched), with what changed marked. */
+const fileTree = (w: Workspace, listed: ReadonlyArray<string> | null): ReadonlyArray<FileNode> => {
 	interface Dir { readonly dirs: Map<string, Dir>; readonly files: Array<FileNode> }
 	const root: Dir = { dirs: new Map(), files: [] }
-	for (const f of w.files) {
+	const touched = new Map(w.files.map((f) => [f.path, f]))
+	for (const path of [...new Set([...(listed ?? []), ...touched.keys()])]) {
+		const f = touched.get(path) ?? { path, before: "", after: "" }
 		const parts = f.path.split("/")
 		let dir = root
 		for (const part of parts.slice(0, -1)) {
@@ -326,16 +434,47 @@ const push = (route: StudioRoute) => Router.push(StudioRoute, route).pipe(Comman
 const watchUnread = (id: string, unread: boolean) =>
 	Subscription.make("agent-studio-unread", [id, unread], () => (unread ? Stream.make(WorkspacePageMessage.SawUnread()) : Stream.empty))
 
+/** The Send for a message, with the files it carries as the runner kept them; null when there's nothing to send. */
+const heldSend = (w: Workspace | undefined, model: Pick<WorkspacePageModel, "uploads" | "mode" | "model" | "effort">, held: typeof HeldSend.Type): WorkspaceAction | null => {
+	if (w === undefined) return null
+	const chat = chatOf(w, held.chat)
+	const attachments = held.files.flatMap((key) => {
+		const upload = model.uploads[key]
+		return upload?._tag === "Uploaded" ? [upload.attachment] : []
+	})
+	if (held.text.trim() === "" && attachments.length === 0) return null
+	return {
+		_tag: "Send", text: held.text, mode: chat.mode ?? model.mode ?? chat.turns.at(-1)?.mode ?? "code", model: model.model ?? w.model, effort: model.effort ?? w.effort,
+		...(held.chat === MAIN_CHAT ? {} : { chat: held.chat }),
+		...(attachments.length === 0 ? {} : { attachments }),
+		...(held.mentions.length === 0 ? {} : { mentions: held.mentions }),
+	}
+}
+
 export const WorkspacePageNoDeps = Html.component({
 	name: "WorkspacePage",
 	props: WorkspacePageProps,
 	model: WorkspacePageModel,
 	message: WorkspacePageMessage,
 	reads: { direction },
-	queries: { workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) } },
-	restore: (model) => ({ ...model, outcomes: {}, error: null, checksOpen: false }),
+	queries: {
+		workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) },
+		capabilities: { query: GetCapabilities, args: () => ({}) },
+		files: { query: ListFiles, args: ({ props, queries }) => {
+			const w = workspaceOf(queries.workspace)
+			return w === undefined ? undefined : { id: props.id, touched: w.files.length }
+		} },
+		// a file the agent didn't touch is read from the worktree when it's opened
+		fileText: { query: ReadFile, args: ({ props, model, queries }) => {
+			const w = workspaceOf(queries.workspace)
+			if (w === undefined || model.file === null || w.files.some((f) => f.path === model.file)) return undefined
+			return { id: props.id, path: model.file }
+		} },
+	},
+	// object URLs and uploads in flight don't outlive the page
+	restore: (model) => ({ ...model, outcomes: {}, error: null, checksOpen: false, uploads: {}, held: null }),
 }).make({
-	init: () => ({ wide: true, mode: null, model: null, effort: null, layout: "unified" as const, split: 520, checksOpen: false, paneHidden: false, file: null, outcomes: {}, error: null }),
+	init: () => ({ wide: true, mode: null, model: null, effort: null, layout: "unified" as const, split: 520, checksOpen: false, paneHidden: false, file: null, chat: MAIN_CHAT, uploads: {}, held: null, prDraft: null, outcomes: {}, error: null }),
 	subscriptions: ($) => [WorkspaceAgent($), watchUnread($.props.id, workspaceOf($.queries.workspace)?.unread === true)],
 	update: {
 		MeasuredWidth: ($, { wide }) => $.evolve({ wide }),
@@ -346,15 +485,71 @@ export const WorkspacePageNoDeps = Html.component({
 			return $.evolve({ outcomes: (o) => ({ ...o, [request]: pending(request) }), error: null, checksOpen: action._tag === "Merge" ? false : $.model.checksOpen })
 				.run(ApplyWorkspaceAction.make({ id: $.props.id, action }))
 		},
-		SucceededApplyAction: ($, { request }) => $.evolve({ outcomes: (o) => ({ ...o, [request]: accepted(request) }) }),
+		SucceededApplyAction: ($, { request }) => $.evolve({
+			outcomes: (o) => ({ ...o, [request]: accepted(request) }),
+			// the closed chat's tab goes; show the first
+			...(request === `close:${$.model.chat}` ? { chat: MAIN_CHAT } : {}),
+			...(request === "EditPullRequest" ? { prDraft: null } : {}),
+		}),
+		OpenedChat: ($, { chat }) => $.evolve({ chat, outcomes: (o) => ({ ...o, OpenChat: accepted("OpenChat") }) }),
 		FailedApplyAction: ($, { request, reason }) => $.evolve({ outcomes: (o) => ({ ...o, [request]: refused(request, reason) }), error: reason }),
-		SentComposer: ($, { text }) => {
-			const w = workspaceOf($.queries.workspace)
-			if (w === undefined) return $.model
-			const action: WorkspaceAction = { _tag: "Send", text, mode: $.model.mode ?? w.turns.at(-1)?.mode ?? "code", model: $.model.model ?? w.model, effort: $.model.effort ?? w.effort }
-			return $.evolve({ outcomes: (o) => ({ ...o, Send: pending("Send") }), error: null }).run(ApplyWorkspaceAction.make({ id: $.props.id, action }))
+		SentComposer: ($, { text, files, paths }) => {
+			const held = { chat: $.model.chat, text, files, mentions: paths }
+			// files still uploading: the message waits for them
+			if (files.some((key) => $.model.uploads[key]?._tag === "Uploading")) return $.evolve({ held, error: null })
+			const action = heldSend(workspaceOf($.queries.workspace), $.model, held)
+			return action === null ? $.model : $.evolve({ outcomes: (o) => ({ ...o, Send: pending("Send") }), error: null }).run(ApplyWorkspaceAction.make({ id: $.props.id, action }))
 		},
-		RequestedStopComposer: ($) => $.evolve({ outcomes: (o) => ({ ...o, Stop: pending("Stop") }) }).run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "Stop" } })),
+		AttachedComposer: ($, { added }) => $.evolve({ uploads: (u) => ({ ...u, ...Object.fromEntries(added.map(({ id, file }) => [id, { _tag: "Uploading" as const, name: file.name }])) }) })
+			.run(UploadFiles.make({ id: $.props.id, files: added.map(({ id, file }) => ({ key: id, file })) })),
+		SettledUploads: ($, { results }) => {
+			const uploads = { ...$.model.uploads }
+			const failed: Array<string> = []
+			for (const r of results) {
+				const was = uploads[r.key]
+				const name = was?._tag === "Uploading" ? was.name : "A file"
+				uploads[r.key] = r._tag === "Uploaded" ? { _tag: "Uploaded", attachment: r.attachment } : { _tag: "Failed", name, reason: r.reason }
+				if (r._tag === "Failed") failed.push(`${name} wasn’t attached: ${r.reason}`)
+			}
+			const error = failed.length === 0 ? $.model.error : failed.join(" ")
+			const held = $.model.held
+			if (held === null || held.files.some((f) => uploads[f]?._tag === "Uploading")) return $.evolve({ uploads, error })
+			const action = heldSend(workspaceOf($.queries.workspace), { ...$.model, uploads }, held)
+			const next = $.evolve({ uploads, held: null, error, ...(action === null ? {} : { outcomes: { ...$.model.outcomes, Send: pending("Send") } }) })
+			return action === null ? next : next.run(ApplyWorkspaceAction.make({ id: $.props.id, action }))
+		},
+		RequestedStopComposer: ($) => {
+			const action: WorkspaceAction = $.model.chat === MAIN_CHAT ? { _tag: "Stop" } : { _tag: "StopChat", chat: $.model.chat }
+			return $.evolve({ outcomes: (o) => ({ ...o, [requestOf(action)]: pending(requestOf(action)) }) }).run(ApplyWorkspaceAction.make({ id: $.props.id, action }))
+		},
+		PickedChat: ($, { chat }) => $.evolve({ chat, mode: null }),
+		RequestedChat: ($, { chat }) => {
+			const w = workspaceOf($.queries.workspace)
+			return w !== undefined && chatsOf(w).some((c) => c.id === chat) ? $.evolve({ chat, mode: null }) : $.model
+		},
+		ClickedNewChat: ($) => $.model.outcomes["OpenChat"]?._tag === "Pending" ? $.model
+			: $.evolve({ outcomes: (o) => ({ ...o, OpenChat: pending("OpenChat") }), error: null }).run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "OpenChat" } })),
+		ClickedCloseChat: ($, { chat }) => $.evolve({ outcomes: (o) => ({ ...o, [`close:${chat}`]: pending(`close:${chat}`) }), error: null })
+			.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "CloseChat", chat } })),
+		OpenedMention: ($, { path }) => $.evolve({ file: path, paneHidden: false }).run(push(workspaceRoute($.props.id, "files"))),
+		ClickedAiReview: ($) => $.model.outcomes["ReviewWithAi"]?._tag === "Pending" ? $.model
+			: $.evolve({ outcomes: (o) => ({ ...o, ReviewWithAi: pending("ReviewWithAi") }), error: null, paneHidden: false })
+				.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "ReviewWithAi" } }))
+				.run(push(workspaceRoute($.props.id, "changes"))),
+		ClickedEditPullRequest: ($) => {
+			const pr = workspaceOf($.queries.workspace)?.pullRequest
+			return pr === null || pr === undefined ? $.model : $.evolve({ prDraft: { title: pr.title, body: pr.body ?? "" } })
+		},
+		EditedPullRequestTitle: ($, { title }) => $.model.prDraft === null ? $.model : $.evolve({ prDraft: { ...$.model.prDraft, title } }),
+		EditedPullRequestBody: ($, { body }) => $.model.prDraft === null ? $.model : $.evolve({ prDraft: { ...$.model.prDraft, body } }),
+		SavedPullRequest: ($) => {
+			const draft = $.model.prDraft
+			if (draft === null || $.model.outcomes["EditPullRequest"]?._tag === "Pending") return $.model
+			if (draft.title.trim() === "") return $.evolve({ error: "A pull request needs a title." })
+			return $.evolve({ outcomes: (o) => ({ ...o, EditPullRequest: pending("EditPullRequest") }), error: null })
+				.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "EditPullRequest", title: draft.title, body: draft.body } }))
+		},
+		CancelledPullRequestEdit: ($) => $.evolve({ prDraft: null }),
 		PickedMode: ($, { mode }) => $.evolve({ mode }),
 		PickedModel: ($, { model }) => (Schema.is(Model)(model) ? $.evolve({ model }) : $.model),
 		PickedEffort: ($, { effort }) => (Schema.is(Effort)(effort) ? $.evolve({ effort }) : $.model),
@@ -392,7 +587,17 @@ export const WorkspacePageNoDeps = Html.component({
 				: h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading workspace", shape: "rows", count: 6 })))
 		}
 		const status = statusOf(w)
+		const can: Capabilities = AsyncResult.isSuccess(h.queries.capabilities) ? h.queries.capabilities.value : noCapabilities
+		const chats = chatsOf(w)
+		const chat = chatOf(w, model.chat)
+		const onMain = chat.id === MAIN_CHAT
+		const setupRunning = w.setup.some((s) => s.state === "running" || s.state === "queued")
+		// the first chat's agent holds the branch; another chat's only answers
+		const branchBusy = chatRunning(w) || setupRunning
 		const busy = running(w)
+		const chatBusy = onMain ? branchBusy : chatRunning(chat)
+		const listed = AsyncResult.isSuccess(h.queries.files) ? h.queries.files.value : null
+		const paths = listed?.paths ?? null
 		const pane = paneOf(model, props)
 		const changed = changedFiles(w)
 		const size = diffSize(w)
@@ -401,7 +606,7 @@ export const WorkspacePageNoDeps = Html.component({
 		const summary = checksSummary(checks)
 		const outcome = (request: string) => model.outcomes[request] ?? null
 		const pendingOn = (request: string) => outcome(request)?._tag === "Pending"
-		const mode = model.mode ?? w.turns.at(-1)?.mode ?? "code"
+		const mode = chat.mode ?? model.mode ?? chat.turns.at(-1)?.mode ?? "code"
 		const act = (action: WorkspaceAction) => WorkspacePageMessage.ClickedAction({ action })
 		const drafts = w.comments.filter((c) => c.state === "draft").length
 
@@ -416,10 +621,12 @@ export const WorkspacePageNoDeps = Html.component({
 		const mergeBlocked = pr === null || pr.state !== "open" ? "No open pull request" : w.conflicts.length > 0 ? `Resolve the conflicts with ${w.base} first`
 			: summary.state === "failed" ? "A check failed" : summary.state === "pending" ? "Checks are still running" : null
 		const stripActions = [
-			pr === null && changed.length > 0 && !busy && w.gate === null && h.button.key("create").attrs({ type: "button", "aria-disabled": pendingOn("CreatePullRequest") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
+			can.aiReview && changed.length > 0 && pr?.state !== "merged" && h.button.key("ai-review").attrs({ type: "button", "aria-disabled": w.aiReview?.state === "running" || pendingOn("ReviewWithAi") ? "true" : undefined, title: "An AI reads the change and leaves comments for you to keep or delete", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+				.on("click", WorkspacePageMessage.ClickedAiReview()).children(w.aiReview?.state === "running" ? "Reviewing…" : "AI review"),
+			pr === null && changed.length > 0 && !branchBusy && w.gate === null && h.button.key("create").attrs({ type: "button", "aria-disabled": pendingOn("CreatePullRequest") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
 				.on("click", act({ _tag: "CreatePullRequest" })).children(pendingOn("CreatePullRequest") ? "Creating…" : "Create PR"),
 			pr !== null && pane !== "checks" && h.a.key("view").attrs({ href: workspaceHref(w.id, "checks"), title: `Pull request #${pr.number}`, ...sx(...buttonStyle({ size: "sm", emphasis: "outline", style: styles.prLink })) }).children(`#${pr.number}`),
-			pr !== null && pr.state === "open" && summary.state === "failed" && !busy && h.button.key("fix").attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+			pr !== null && pr.state === "open" && summary.state === "failed" && !branchBusy && h.button.key("fix").attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 				.on("click", act({ _tag: "FixChecks" })).children("Fix checks"),
 			pr !== null && pr.state === "open" && h.button.key("merge").attrs({ type: "button", "aria-disabled": mergeBlocked !== null || pendingOn("Merge") ? "true" : undefined, title: mergeBlocked ?? `Merge into ${w.base}`, ...sx(...buttonStyle({ size: "sm", ...(mergeBlocked === null ? { tone: "primary" as const } : { emphasis: "outline" as const }), style: mergeBlocked === null ? undefined : styles.blocked })) })
 				.on("click", act({ _tag: "Merge" })).children(pendingOn("Merge") ? "Merging…" : pr.autoMerge && summary.state === "pending" ? "Merging when green" : "Merge"),
@@ -427,15 +634,38 @@ export const WorkspacePageNoDeps = Html.component({
 				.on("click", act({ _tag: "Archive", archived: true })).children("Archive"),
 		]
 
+		const chatTabs = (can.chats || chats.length > 1) && h.div.attrs({ role: "tablist", "aria-label": "Chats", ...sx(styles.chats) }).children(
+			chats.map((c) => {
+				const on = c.id === chat.id
+				return h.span.key(c.id).attrs(sx(styles.chatTab, on && styles.chatTabOn)).children(
+					h.button.attrs({ type: "button", role: "tab", id: `chat-tab-${w.id}-${c.id}`, "aria-selected": on ? "true" : "false", "aria-controls": `chat-panel-${w.id}`, tabindex: on ? "0" : "-1", ...sx(styles.chatPick) })
+						.on("click", WorkspacePageMessage.PickedChat({ chat: c.id })).children(
+							chatRunning(c) && h.span.attrs({ "aria-label": "working", role: "img", ...sx(styles.chatDot) }),
+							c.title,
+							c.mode === "ask" && h.span.attrs(sx(styles.chatAsk)).children("Ask"),
+						),
+					c.id !== MAIN_CHAT && can.closeChats && h.button.attrs({ type: "button", "aria-label": `Close ${c.title}`, title: "Close chat", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.chatClose })) })
+						.on("click", WorkspacePageMessage.ClickedCloseChat({ chat: c.id })).children(TemplateIcon(h, "close", 12)),
+				)
+			}),
+			can.chats && !w.archived && h.button.attrs({ type: "button", "aria-label": "New chat", title: "New chat in this worktree", "aria-disabled": pendingOn("OpenChat") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
+				.on("click", WorkspacePageMessage.ClickedNewChat()).children(TemplateIcon(h, "plus", 14)),
+		)
+		const uploading = Object.values(model.uploads).filter((u) => u._tag === "Uploading").length
+
 		const session = h.div.attrs(sx(styles.session)).children(
-			h.div.attrs(sx(styles.viewport)).children(ConversationViewport(h, {
-				key: w.id,
-				props: { label: "Conversation with the agent", ...(w.turns.at(-1) === undefined ? {} : { latest: w.turns.at(-1)!.id }) },
-				slots: { content: h.div.attrs(sx(styles.scroll)).children(Conversation(h, {
-					workspace: w, now: props.now, timeZone: props.timeZone, gateOutcome: outcome("AnswerGate"),
+			chatTabs,
+			h.div.attrs({ ...(chatTabs === false ? {} : { role: "tabpanel", id: `chat-panel-${w.id}`, "aria-labelledby": `chat-tab-${w.id}-${chat.id}` }), ...sx(styles.viewport) }).children(ConversationViewport(h, {
+				key: `${w.id}:${chat.id}`,
+				props: { label: onMain ? "Conversation with the agent" : `${chat.title} with the agent`, ...(chat.turns.at(-1) === undefined ? {} : { latest: chat.turns.at(-1)!.id }) },
+				slots: { content: h.div.attrs(sx(styles.scroll)).children(chat.turns.length === 0 && !onMain
+					? Empty(h, { title: chat.mode === "ask" ? "Ask about the code" : "A new chat", hint: chat.mode === "ask" ? "This agent reads the worktree and answers. It doesn’t change files." : "This agent works in the same worktree as the others." })
+					: Conversation(h, {
+					workspace: w, chat, now: props.now, timeZone: props.timeZone, gateOutcome: outcome("AnswerGate"),
 					answeredGate: (approve) => WorkspacePageMessage.AnsweredGate({ approve }),
 					openedFile: (path) => WorkspacePageMessage.OpenedTurnFile({ path }),
 					reviewed: () => WorkspacePageMessage.ReviewedTurn(),
+					...(can.files || can.readFiles ? { mentionedFile: (path: string) => WorkspacePageMessage.OpenedMention({ path }) } : {}),
 				})) },
 			})),
 			h.div.attrs(sx(styles.dock)).children(
@@ -459,22 +689,32 @@ export const WorkspacePageNoDeps = Html.component({
 					})],
 					actions: stripActions,
 				}),
-				w.queued.length > 0 && h.ul.attrs({ "aria-label": "Queued messages", ...sx(styles.queued) }).children(w.queued.map((q, i) => h.li.key(`${i}`).attrs({ title: q, ...sx(styles.queuedItem) }).children(`Queued: ${q}`))),
+				uploading > 0 && h.p.attrs({ role: "status", ...sx(styles.uploads) }).children(model.held === null ? `Uploading ${uploading === 1 ? "a file" : `${uploading} files`}…` : "Sending once the files finish uploading…"),
+				chat.queued.length > 0 && h.ul.attrs({ "aria-label": "Queued messages", ...sx(styles.queued) }).children(chat.queued.map((q, i) => h.li.key(`${i}`).attrs({ title: q, ...sx(styles.queuedItem) }).children(`Queued: ${q}`))),
 				Composer(h, {
-					key: w.id,
+					key: `${w.id}:${chat.id}`,
 					props: {
 						label: "Message the agent",
 						agentId: `agent-studio-composer:${w.id}`,
-						placeholder: w.archived ? "Restore the workspace to keep working" : w.gate !== null ? "Answer the agent above first" : busy ? "Queue another message…" : mode === "ask" ? "Ask about the code…" : "Tell the agent what to do next…",
-						busy,
-						running: busy,
+						placeholder: w.archived ? "Restore the workspace to keep working" : onMain && w.gate !== null ? "Answer the agent above first" : chatBusy ? "Queue another message…" : mode === "ask" ? "Ask about the code…" : "Tell the agent what to do next…",
+						busy: chatBusy,
+						running: chatBusy,
 						disabledReason: w.archived ? "This workspace is archived." : null,
 						hints: false,
+						...(paths === null ? {} : { paths }),
+						...(can.attachments ? { attachments: true } : {}),
 					},
-					onEmit: (event) => event._tag === "Sent" ? WorkspacePageMessage.SentComposer({ text: event.text }) : event._tag === "RequestedStop" ? WorkspacePageMessage.RequestedStopComposer() : undefined,
+					onEmit: (event) => {
+						switch (event._tag) {
+							case "Sent": return WorkspacePageMessage.SentComposer({ text: event.text, files: (event.files ?? []).map((f) => f.id), paths: [...(event.paths ?? [])] })
+							case "Attached": return (event.added ?? []).length === 0 ? undefined : WorkspacePageMessage.AttachedComposer({ added: [...(event.added ?? [])] })
+							case "RequestedStop": return WorkspacePageMessage.RequestedStopComposer()
+							default: return undefined
+						}
+					},
 					slots: {
 						tools: h.span.attrs(sx(styles.tools)).children(
-							ModeSwitch(h, { value: mode, picked: (m) => WorkspacePageMessage.PickedMode({ mode: m }) }),
+							chat.mode === undefined && ModeSwitch(h, { value: mode, picked: (m) => WorkspacePageMessage.PickedMode({ mode: m }) }),
 							PillSelect(h, { label: "Model", value: model.model ?? w.model, options: modelOptions, picked: (m) => WorkspacePageMessage.PickedModel({ model: m }) }),
 							PillSelect(h, { label: "Effort", value: model.effort ?? w.effort, options: effortOptions, picked: (e) => WorkspacePageMessage.PickedEffort({ effort: e }) }),
 						),
@@ -487,7 +727,16 @@ export const WorkspacePageNoDeps = Html.component({
 			switch (p) {
 				case "changes": return changed.length === 0
 					? Empty(h, { title: "No changes yet", hint: "The agent’s edits show here as it makes them." })
-					: DiffReview(h, {
+					: [(can.aiReview || w.aiReview !== undefined) && pr?.state !== "merged" && h.div.key("ai-review").attrs({ role: "status", ...sx(styles.review) }).children(
+						h.p.attrs(sx(styles.reviewText)).children(
+							w.aiReview?.state === "running" ? "An AI is reviewing the change…"
+								: w.aiReview?.state === "failed" ? (w.aiReview.summary ?? "The AI review didn’t finish. Try again.")
+									: w.aiReview?.state === "done" ? (w.aiReview.summary ?? "The AI review is done.")
+										: "Get a second read before you open a pull request: an AI leaves comments on lines, and you keep the ones you agree with.",
+						),
+						can.aiReview && h.button.attrs({ type: "button", "aria-disabled": w.aiReview?.state === "running" || pendingOn("ReviewWithAi") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+							.on("click", WorkspacePageMessage.ClickedAiReview()).children(w.aiReview?.state === "running" ? "Reviewing…" : w.aiReview === undefined ? "Review with AI" : "Review again"),
+					), DiffReview(h, {
 						key: w.id,
 						props: {
 							id: w.id, agentId: `agent-studio-review:${w.id}`, label: `Changes on ${w.branch}`,
@@ -501,15 +750,29 @@ export const WorkspacePageNoDeps = Html.component({
 							RequestedDeleteComment: ({ comment }) => WorkspacePageMessage.RequestedDeleteCommentReview({ comment }),
 							RequestedSend: () => WorkspacePageMessage.RequestedSendReview(),
 						},
-					})
+					})]
 				case "checks": return pr === null
 					? Empty(h, { title: "No pull request yet", hint: changed.length > 0 ? "Create a pull request and its checks show here." : "Once the agent changes something, open a pull request to run the checks.",
 						actions: changed.length > 0 && !busy && w.gate === null ? [h.button.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary", size: "sm" })) }).on("click", act({ _tag: "CreatePullRequest" })).children("Create PR")] : [] })
 					: [
-						h.div.attrs(sx(styles.pr)).children(
-							h.h2.attrs(sx(styles.prTitle)).children(pr.title, " ", h.span.attrs(sx(styles.prNumber)).children(`#${pr.number}`)),
-							DiffStat(h, size),
-						),
+						model.prDraft !== null
+							? h.form.key("pr-edit").attrs({ "aria-label": `Edit pull request #${pr.number}`, ...sx(styles.prForm) }).on("submit", WorkspacePageMessage.SavedPullRequest(), { preventDefault: true }).children(
+								h.input.attrs({ type: "text", "aria-label": "Title", autofocus: "", ...sx(styles.prField, styles.prTitleField) }).value(model.prDraft.title)
+									.on("input", ({ value }) => WorkspacePageMessage.EditedPullRequestTitle({ title: value })),
+								h.textarea.attrs({ "aria-label": "Description", rows: "8", placeholder: "What the change does and why, in Markdown", ...sx(styles.prField, styles.prBodyField) }).value(model.prDraft.body)
+									.on("input", ({ value }) => WorkspacePageMessage.EditedPullRequestBody({ body: value })),
+								h.div.attrs(sx(styles.prFormActions)).children(
+									h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", WorkspacePageMessage.CancelledPullRequestEdit()).children("Cancel"),
+									h.button.attrs({ type: "submit", "aria-disabled": pendingOn("EditPullRequest") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children(pendingOn("EditPullRequest") ? "Saving…" : "Save"),
+								),
+							)
+							: h.div.key("pr-head").attrs(sx(styles.pr)).children(
+								h.h2.attrs(sx(styles.prTitle)).children(pr.title, " ", h.span.attrs(sx(styles.prNumber)).children(`#${pr.number}`)),
+								DiffStat(h, size),
+								can.editPullRequest && (pr.state === "open" || pr.state === "draft") && h.button.attrs({ type: "button", "aria-label": "Edit title and description", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+									.on("click", WorkspacePageMessage.ClickedEditPullRequest()).children("Edit"),
+							),
+						model.prDraft === null && pr.body !== undefined && pr.body.trim() !== "" && h.div.key("pr-body").attrs(sx(styles.prBody)).children(Prose(h, pr.body)),
 						pr.state === "merged" && h.p.attrs(sx(styles.hint)).children(`Merged into ${w.base}${pr.mergedAt === undefined ? "" : ` ${since(pr.mergedAt, props.now)}`}.`),
 						Checks(h, {
 							key: "pane",
@@ -526,26 +789,52 @@ export const WorkspacePageNoDeps = Html.component({
 				case "terminal": return Terminal(h, { label: "Terminal", entries: w.terminal, streaming: busy, empty: { title: "Nothing has run yet", hint: "Commands the agent runs show here with their output." } })
 				case "browser": return BrowserPreview(h, { workspace: w })
 				case "files": {
-					const open = w.files.find((f) => f.path === model.file) ?? changed[0] ?? w.files[0]
-					return w.files.length === 0
+					const known = paths ?? w.files.map((f) => f.path)
+					const touched = w.files.find((f) => f.path === model.file)
+					// a file from "@" or the tree that the agent didn't touch is read from the worktree
+					const read = model.file !== null && touched === undefined && can.readFiles ? model.file : null
+					const fallback = touched === undefined && read === null ? changed[0] ?? w.files[0] : undefined
+					const open = touched ?? fallback
+					const selected = open?.path ?? read
+					const dirsOf = (path: string) => path.split("/").slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join("/"))
+					const text = read === null ? null : AsyncResult.isSuccess(h.queries.fileText) ? Option.some(h.queries.fileText.value)
+						: AsyncResult.isFailure(h.queries.fileText) ? Option.none() : null
+					const reason = AsyncResult.isFailure(h.queries.fileText) ? Option.getOrElse(Option.map(AsyncResult.error(h.queries.fileText), String), () => "It couldn’t be opened.") : "It couldn’t be opened."
+					return known.length === 0
 						? Empty(h, { title: "No files yet", hint: "Files the agent reads or writes show here." })
 						: h.div.attrs(sx(styles.files)).children(
-							h.div.attrs(sx(styles.tree)).children(FileTree(h, {
-								key: w.id,
-								props: { id: `${w.id}:files`, label: "Files", nodes: fileTree(w), selected: open?.path ?? null, agentId: `agent-studio-files:${w.id}`,
-									defaultOpen: [...new Set(w.files.flatMap((f) => f.path.split("/").slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join("/"))))] },
-								onEmit: { RequestedOpenFile: ({ path }) => WorkspacePageMessage.RequestedOpenFileTree({ path }) },
-							})),
-							open !== undefined && h.div.attrs(sx(styles.editor)).children(FileEditor(h, {
-								key: `${w.id}:${open.path}`,
-								props: { id: `${w.id}:${open.path}`, path: open.path, value: open.after, language: open.path.endsWith(".css") ? "CSS" : open.path.endsWith(".sql") ? "SQL" : "TypeScript",
-									readOnly: "Ask the agent to change it, or comment on the change.", can: [], agentId: `agent-studio-editor:${w.id}` },
-								onEmit: { RequestedSave: () => undefined },
-							})),
+							h.div.attrs(sx(styles.tree)).children(
+								FileTree(h, {
+									key: w.id,
+									props: { id: `${w.id}:files`, label: "Files", nodes: fileTree(w, paths), selected, agentId: `agent-studio-files:${w.id}`,
+										defaultOpen: [...new Set([...w.files.flatMap((f) => dirsOf(f.path)), ...(selected === null ? [] : dirsOf(selected))])] },
+									onEmit: { RequestedOpenFile: ({ path }) => WorkspacePageMessage.RequestedOpenFileTree({ path }) },
+								}),
+								listed?.truncated === true && h.p.attrs(sx(styles.truncated)).children("This repository is too big to list whole. Mention a file with @ to open it."),
+							),
+							open !== undefined
+								? h.div.attrs(sx(styles.editor)).children(FileEditor(h, {
+									key: `${w.id}:${open.path}`,
+									props: { id: `${w.id}:${open.path}`, path: open.path, value: open.after, language: languageOf(open.path),
+										readOnly: "Ask the agent to change it, or comment on the change.", can: [], agentId: `agent-studio-editor:${w.id}` },
+									onEmit: { RequestedSave: () => undefined },
+								}))
+								: read !== null && h.div.attrs(sx(styles.editor)).children(text === null
+									? Skeleton(h, { label: `Opening ${read}`, shape: "rows", count: 8 })
+									: Option.isNone(text)
+										? Empty(h, { title: `${read.split("/").at(-1)} can’t be opened`, hint: reason })
+										: FileEditor(h, {
+											key: `${w.id}:${read}`,
+											props: { id: `${w.id}:${read}`, path: read, value: text.value, language: languageOf(read),
+												readOnly: "Ask the agent to change it.", can: [], agentId: `agent-studio-editor:${w.id}` },
+											onEmit: { RequestedSave: () => undefined },
+										})),
 						)
 				}
 			}
 		}
+
+		const languageOf = (path: string) => (path.endsWith(".css") ? "CSS" : path.endsWith(".sql") ? "SQL" : path.endsWith(".md") ? "Markdown" : path.endsWith(".json") ? "JSON" : "TypeScript")
 
 		const paneView = (p: Pane) => h.section.attrs({ "aria-label": paneTabs.find((t) => t.id === p)?.label ?? "Pane", ...sx(styles.pane) }).children(
 			h.nav.attrs({ "aria-label": "Panes", ...sx(styles.tabs) }).children(
@@ -572,7 +861,8 @@ export const WorkspacePageNoDeps = Html.component({
 				),
 				statusWords[status] !== "" && h.span.attrs({ role: "status", ...sx(styles.status) }).children(WorkspaceGlyph(h, status), h.span.attrs(sx(styles.hideSmall)).children(statusWords[status])),
 				h.div.attrs(sx(styles.actions)).children(
-					busy && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", act({ _tag: "Stop" })).children(pendingOn("Stop") ? "Stopping…" : "Stop"),
+					chatBusy && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", WorkspacePageMessage.RequestedStopComposer())
+						.children(pendingOn(onMain ? "Stop" : `stop:${chat.id}`) ? "Stopping…" : "Stop"),
 					w.archived && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", act({ _tag: "Archive", archived: false })).children("Restore"),
 					model.wide && pane === null && h.button.attrs({ type: "button", title: "Show changes", "aria-label": "Show the changes pane", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", WorkspacePageMessage.RequestedPane({ pane: "changes" })).children(TemplateIcon(h, "panel", 15)),
@@ -609,5 +899,5 @@ export const WorkspacePageNoDeps = Html.component({
 
 /** The page with its query and Commands, over the root's `Workspaces`. */
 export const WorkspacePage = WorkspacePageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetWorkspace.layer, ApplyWorkspaceAction.layer, MarkRead.layer).pipe(Layer.provide(WorkspacesLive)),
+	Layer.mergeAll(GetWorkspace.layer, GetCapabilities.layer, ListFiles.layer, ReadFile.layer, ApplyWorkspaceAction.layer, UploadFiles.layer, MarkRead.layer).pipe(Layer.provide(WorkspacesLive)),
 ))

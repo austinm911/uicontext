@@ -3,7 +3,7 @@ import { Schema, Stream } from "effect"
 import { Actor } from "../domain/Actor.ts"
 import { Outcome, refusalOf } from "../domain/Outcome.ts"
 import { emojiMatches, emojiQuery, insertEmoji } from "./Emoji.core.ts"
-import { insertMention, mentionMatches, mentionQuery, mentionsIn } from "./Mention.ts"
+import { insertMention, mentionMatches, mentionQuery, mentionsIn, pathMatches, pathsIn } from "./Mention.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
 // The composer's core: the draft, the "@", "#", ":" and "/" suggestions, Markdown formatting, sending
@@ -54,6 +54,7 @@ export const ComposerMessageFields = {
 	PressedMentionKey: { key: Schema.String },
 	PickedMention: { actor: Schema.String },
 	PickedChannel: { name: Schema.String },
+	PickedPath: { path: Schema.String },
 	PickedEmoji: { emoji: Schema.String },
 	PressedEditLastKey: {},
 	ToggledBroadcast: { checked: Schema.Boolean },
@@ -76,6 +77,8 @@ export const ComposerEvents = UiSchema.TaggedEnum({
 		request: Schema.optional(Schema.String),
 		/** who the message mentions by "@Name", from `mentionables` */
 		mentions: Schema.optional(Schema.Array(Actor)),
+		/** the files the message names by "@path", from `paths` */
+		paths: Schema.optional(Schema.Array(Schema.String)),
 		/** the attached files, by the ids `Attached.added` gave their `File`s */
 		files: Schema.optional(Schema.Array(ComposerFile)),
 		/** the slash command the message starts with, from `commands`: "summarize" */
@@ -219,6 +222,16 @@ const mentionChoices = (model: ComposerModel, props: ComposerProps) => {
 	return query === null ? [] : mentionMatches(props.mentionables ?? [], query)
 }
 
+/** The files "@" offers at the caret, when no person or agent matches. */
+const pathChoices = (model: ComposerModel, props: ComposerProps) => {
+	if (model.mention === null || (props.paths ?? []).length === 0) return []
+	const query = mentionQuery(model.draft, model.caret)
+	return query === null ? [] : pathMatches(props.paths ?? [], query)
+}
+
+/** A path as the mention helpers read it: a name to put after "@". */
+export const pathActor = (path: string): Actor => ({ id: `path:${path}`, name: path, kind: "system" })
+
 /** The "#query" just before the caret, or null. */
 const channelQuery = (draft: string, caret?: number | null) =>
 	/(?:^|\s)#([\p{L}\p{N}_-]*)$/u.exec(draft.slice(0, caret ?? draft.length))?.[1] ?? null
@@ -251,6 +264,7 @@ const insertChannel = (draft: string, caret: number | null | undefined, name: st
 export type Typeahead =
 	| { readonly kind: "command"; readonly items: ReadonlyArray<ComposerCommand> }
 	| { readonly kind: "mention"; readonly items: ReadonlyArray<Actor> }
+	| { readonly kind: "path"; readonly items: ReadonlyArray<string> }
 	| { readonly kind: "channel"; readonly items: ReadonlyArray<ComposerChannel> }
 	| { readonly kind: "emoji"; readonly items: ReadonlyArray<{ readonly emoji: string; readonly name: string }> }
 
@@ -260,6 +274,8 @@ export const typeahead = (model: ComposerModel, props: ComposerProps): Typeahead
 	if (commands.length > 0) return { kind: "command", items: commands }
 	const mentions = mentionChoices(model, props)
 	if (mentions.length > 0) return { kind: "mention", items: mentions }
+	const paths = pathChoices(model, props)
+	if (paths.length > 0) return { kind: "path", items: paths }
 	const channels = channelChoices(model, props)
 	if (channels.length > 0) return { kind: "channel", items: channels }
 	const emoji = emojiChoices(model, props)
@@ -274,6 +290,8 @@ const pickChoice = (model: ComposerModel, choices: Typeahead, index: number) => 
 			return insertCommand(model.draft, model.caret, choices.items[index]!)
 		case "mention":
 			return insertMention(model.draft, model.caret, choices.items[index]!)
+		case "path":
+			return insertMention(model.draft, model.caret, pathActor(choices.items[index]!))
 		case "channel":
 			return insertChannel(model.draft, model.caret, choices.items[index]!.name)
 		case "emoji":
@@ -330,6 +348,8 @@ export const ComposerProps = Schema.Struct({
 	dropAnywhere: Schema.optional(Schema.Boolean),
 	/** who "@" offers: the channel's members and agents */
 	mentionables: Schema.optional(Schema.Array(Actor)),
+	/** files "@" offers too, by path ("src/app/routes.ts"): a coding agent's repository; `Sent.paths` names the ones used */
+	paths: Schema.optional(Schema.Array(Schema.String)),
 	/** what "/" offers at the start of a message; `Sent.command` names the one used */
 	commands: Schema.optional(Schema.Array(ComposerCommand)),
 	/** what "#" offers: the channels a message can link to */
@@ -441,6 +461,11 @@ export const ComposerLogic = ComposerDefinition.logic({
 			($.props.shortcuts ?? []).some((s) => s.id === value) ? $.emit(ComposerEvents.PickedShortcut({ id: value })) : $.model,
 		PressedEditLastKey: ($) => $.model.draft === "" && !isSending($.model) ? $.emit(ComposerEvents.RequestedEditLast()) : $.model,
 		ToggledBroadcast: ($, { checked }) => $.evolve({ broadcast: checked }),
+		PickedPath: ($, { path }) => {
+			if (isSending($.model) || !($.props.paths ?? []).includes(path)) return $.model
+			const next = insertMention($.model.draft, $.model.caret, pathActor(path))
+			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 }).emit(ComposerEvents.Drafted({ text: next.text }))
+		},
 		PickedChannel: ($, { name }) => {
 			if (isSending($.model)) return $.model
 			const next = insertChannel($.model.draft, $.model.caret, name)
@@ -487,12 +512,14 @@ export const ComposerLogic = ComposerDefinition.logic({
 			const { draft, mode, submission, files } = $.model
 			const text = draft.trim()
 			const mentions = $.props.mentionables === undefined ? undefined : [...mentionsIn(text, $.props.mentionables)]
+			const paths = $.props.paths === undefined ? undefined : [...pathsIn(text, $.props.paths)]
 			const command = commandIn(text, $.props.commands ?? [])
 			const sent = {
 				text,
 				mode,
 				queued: $.props.busy === true,
 				...(mentions === undefined ? {} : { mentions }),
+				...(paths === undefined ? {} : { paths }),
 				...(files.length === 0 ? {} : { files }),
 				...(command === undefined ? {} : { command }),
 				...($.props.broadcast === undefined ? {} : { broadcast: $.model.broadcast === true }),

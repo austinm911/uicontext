@@ -21,6 +21,8 @@ const suggestions = (ahead: Typeahead): ReadonlyArray<{ readonly id: string; rea
 			return ahead.items.map((c) => ({ id: `/${c.name}`, text: `/${c.name}`, detail: c.description ?? "", pick: ComposerMessage.PickedCommand({ name: c.name }) }))
 		case "mention":
 			return ahead.items.map((a) => ({ id: a.id, text: a.name, detail: a.kind === "person" ? "" : "Agent", pick: ComposerMessage.PickedMention({ actor: a.id }) }))
+		case "path":
+			return ahead.items.map((path) => ({ id: `path:${path}`, text: `@${path}`, detail: "", pick: ComposerMessage.PickedPath({ path }) }))
 		case "channel":
 			return ahead.items.map((c) => ({ id: `#${c.id}`, text: `# ${c.name}`, detail: "", pick: ComposerMessage.PickedChannel({ name: c.name }) }))
 		case "emoji":

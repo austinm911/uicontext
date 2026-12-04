@@ -12,7 +12,7 @@ import { ariaShortcut, Menu, type MenuEntry } from "../Menu.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { FileName } from "./FileList.ts"
-import { mentionSegments } from "./Mention.ts"
+import { mentionSegments, pathsIn } from "./Mention.ts"
 import { type Received, ReceiveFiles } from "../upload/Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
 import {
@@ -28,12 +28,13 @@ import {
 	hasContent,
 	isSending,
 	showsStop,
+	pathActor,
 	typeahead,
 } from "./Composer.core.ts"
 
 // K-COMPOSER: where a person writes to an agent or a channel. Enter sends, Shift+Enter starts a new
-// line. Typing "@" offers the people and agents in `mentionables`; the picked name shows as a chip in
-// the text, and `Sent` lists who the message mentions. Attached files show as previews (a thumbnail
+// line. Typing "@" offers the people and agents in `mentionables`, and the files in `paths`; the
+// picked name shows as a chip in the text, and `Sent` lists who and which files the message mentions. Attached files show as previews (a thumbnail
 // for an image) until the message is sent. While the agent runs (`running`), the send button turns
 // into Stop until the person writes again; while it's busy, a message is queued instead (where the
 // product queues). When the person can't send (a usage limit, no access), the composer says why
@@ -203,6 +204,7 @@ const styles = stylex.create({
 	optionActive: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	optionName: { flexGrow: 1, minWidth: 0, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	optionKind: { color: color.faint, fontSize: font.xs },
+	optionPath: { fontFamily: font.mono, fontSize: font.sm, fontWeight: 400 },
 	optionGlyph: { display: "grid", placeItems: "center", flexShrink: 0, width: 22, height: 22, color: color.muted, fontSize: 16, lineHeight: 1 },
 	broadcast: { display: "inline-flex", alignItems: "center", gap: space.sm, minWidth: 0, minBlockSize: { default: 28, "@media (pointer: coarse)": density.control },
 		color: color.muted, fontSize: font.sm, cursor: "pointer" },
@@ -547,6 +549,8 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 		PickedScheduleMenu: ($) =>
 			$.props.schedule !== undefined && $.model.draft === "" && !isSending($.model) ? $.run(focusDraft()) : $.model,
 		PickedChannel: ($) => (isSending($.model) ? $.model : $.run(focusDraft()).run(caretBack($.model))),
+		PickedPath: ($, { path }) =>
+			($.props.paths ?? []).includes(path) && !isSending($.model) ? $.run(focusDraft()).run(caretBack($.model)) : $.model,
 		PickedEmoji: ($) => (isSending($.model) ? $.model : $.run(focusDraft()).run(caretBack($.model))),
 		// a pick by key: the field already has focus
 		PressedMentionKey: ($, { key }) =>
@@ -595,6 +599,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 		const ahead = typeahead(model, h.props)
 		const commands = ahead?.kind === "command" ? ahead.items : []
 		const mentions = ahead?.kind === "mention" ? ahead.items : []
+		const pathItems = ahead?.kind === "path" ? ahead.items : []
 		const channelItems = ahead?.kind === "channel" ? ahead.items : []
 		const emojiItems = ahead?.kind === "emoji" ? ahead.items : []
 		const choices = ahead?.items ?? []
@@ -602,10 +607,14 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 		const listId = h.id("mentions")
 		const fieldId = h.id("field")
 		const stop = showsStop(model, h.props)
-		const segments = mentionables.length === 0 ? [] : mentionSegments(model.draft, mentionables)
+		const paths = h.props.paths ?? []
+		// only the paths the draft names become chips: a whole repository is too many to match against
+		const named = paths.length === 0 ? [] : pathsIn(model.draft, paths).map(pathActor)
+		const chipped = named.length === 0 ? mentionables : [...mentionables, ...named]
+		const segments = chipped.length === 0 ? [] : mentionSegments(model.draft, chipped)
 		const hasChips = segments.some((s) => s._tag === "Mention")
-		const suggests = mentionables.length > 0 || (h.props.commands ?? []).length > 0 || (h.props.channels ?? []).length > 0 || h.props.emoji === true
-		const heading = ahead === null ? "" : { command: "Commands", mention: "Mention", channel: "Channels", emoji: "Emoji" }[ahead.kind]
+		const suggests = mentionables.length > 0 || paths.length > 0 || (h.props.commands ?? []).length > 0 || (h.props.channels ?? []).length > 0 || h.props.emoji === true
+		const heading = ahead === null ? "" : { command: "Commands", mention: "Mention", path: "Files", channel: "Channels", emoji: "Emoji" }[ahead.kind]
 		const accepts = h.props.attachments === true && !blocked
 		const option = (key: string, i: number) =>
 			h.button.key(key).attrs({
@@ -629,7 +638,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 				choices.length > 0 &&
 					h.div.key("mentions").attrs(sx(styles.mentions)).popover("manual", true).onMount(AnchorTo({ anchor: fieldId })).children(
 						h.div.attrs({ "aria-hidden": "true", ...sx(styles.mentionHead) }).children(heading),
-						h.div.attrs({ id: listId, role: "listbox", "aria-label": ahead?.kind === "mention" ? "People and agents" : heading }).children(
+						h.div.attrs({ id: listId, role: "listbox", "aria-label": ahead?.kind === "mention" ? "People and agents" : ahead?.kind === "path" ? "Files" : heading }).children(
 							...commands.map((c, i) =>
 								option(`/${c.name}`, i)
 									.on("mousedown", ComposerMessage.PickedCommand({ name: c.name }), { preventDefault: true })
@@ -645,6 +654,14 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 										Avatar(h, { id: a.id, name: a.name, agent: a.kind !== "person" }, 22),
 										h.span.attrs(sx(styles.optionName)).children(a.name),
 										h.span.attrs(sx(styles.optionKind)).children(a.kind === "person" ? "" : "Agent"),
+									),
+							),
+							...pathItems.map((path, i) =>
+								option(`path:${path}`, i)
+									.on("mousedown", ComposerMessage.PickedPath({ path }), { preventDefault: true })
+									.children(
+										h.span.attrs({ "aria-hidden": "true", ...sx(styles.optionGlyph) }).children("@"),
+										h.span.attrs({ title: path, ...sx(styles.optionName, styles.optionPath) }).children(path),
 									),
 							),
 							...channelItems.map((c, i) =>
@@ -729,7 +746,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 							// typed text runs the way its language does, whatever the page's direction
 							dir: "auto",
 							"aria-label": h.props.label,
-							placeholder: h.props.placeholder ?? (mentionables.length > 0 ? "Write a message… @ to mention" : "Write a message…"),
+							placeholder: h.props.placeholder ?? (mentionables.length > 0 || paths.length > 0 ? "Write a message… @ to mention" : "Write a message…"),
 							rows: "2",
 							// a phone keyboard labels its Enter key Send when Enter sends
 							enterkeyhint: modSend ? "enter" : "send",
