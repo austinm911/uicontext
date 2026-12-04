@@ -1,4 +1,4 @@
-import { Component } from "@effect/ui"
+import { Component, Mount, UiSchema } from "@effect/ui"
 import { Html, HtmlSubscription } from "@effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { starters } from "../../../scripts/starters.ts"
@@ -13,13 +13,19 @@ import { appKeys } from "./keys.ts"
 // the hero's app, and for a card in the grid when the card nears the viewport and one of two
 // hydration slots is free. The Layer loads the app's code first, so it adopts the server's nodes.
 
-/** When the browser brings it to life: `now`, or when it nears the viewport. */
-export const Wake = Schema.Literals(["now", "near"])
+/**
+ * When the browser brings it to life: `now`; when it nears the viewport, hydrating what the server
+ * drew (`near`); or, for a card far down the page, building the app fresh in place of a still of its
+ * first screen (`still`).
+ */
+export const Wake = Schema.Literals(["now", "near", "still"])
 export type Wake = typeof Wake.Type
 
 const ISLAND = "data-app-island"
 /** Rendering to HTML: the build's prerender, or a test that renders without a document. */
 const onServer = import.meta.env.SSR || typeof document === "undefined"
+/** Stills are the built site's: in development every card renders its app in full. */
+const asStill = (wake: Wake) => wake === "still" && import.meta.env.PROD
 
 // ---- the grid's hydration queue (browser only) ----------------------------------------------------
 
@@ -159,32 +165,48 @@ const Props = Schema.Struct({ slug: Schema.String, id: Schema.String, wake: Wake
 // The server renders with the sample's answers at once, so the HTML carries the data. In the browser
 // the app's key presses are its own only while focus is in it, and the Layer is ready when the app may
 // hydrate.
+// A card shown as a still waits on the server for its still to render, so the page can put it in. In
+// the browser it builds its app with the sample's answers at once, so the app takes the still's place
+// without a loading state.
 const islandLayer = ({ id, slug, wake }: typeof Props.Type) =>
 	onServer
-		? Layer.succeed(SampleLatency, 0)
-		: Layer.effect(
-			HtmlSubscription.GlobalEvents,
-			Effect.gen(function* () {
-				const parent = yield* Effect.service(HtmlSubscription.GlobalEvents)
-				yield* Effect.promise(() => (wake === "now" ? templateRoot(slug).preload().catch(() => undefined) : whenNear(id, slug)))
-				yield* Effect.sync(() => {
-					guardFocus()
-					wokeAt.set(id, performance.now())
-				})
-				return appKeys(parent, id)
-			}),
+		? asStill(wake)
+			? Layer.mergeAll(
+				Layer.succeed(SampleLatency, 0),
+				Layer.effectDiscard(Effect.promise(() => import("./still.server.ts").then((still) => still.awaitStill(slug)))),
+			)
+			: Layer.succeed(SampleLatency, 0)
+		: Layer.mergeAll(
+			asStill(wake) ? Layer.succeed(SampleLatency, 0) : Layer.empty,
+			Layer.effect(
+				HtmlSubscription.GlobalEvents,
+				Effect.gen(function* () {
+					const parent = yield* Effect.service(HtmlSubscription.GlobalEvents)
+					yield* Effect.promise(() => (wake === "now" ? templateRoot(slug).preload().catch(() => undefined) : whenNear(id, slug)))
+					yield* Effect.sync(() => {
+						guardFocus()
+						wokeAt.set(id, performance.now())
+					})
+					return appKeys(parent, id)
+				}),
+			),
 		)
+
+const AppIslandMessage = UiSchema.TaggedEnum({ StartedLive: {} })
+
+/** Runs once the card is near: its live app takes the still's place. */
+const StartLive = Mount.make("AppIsland.StartLive", {}, () => Effect.succeed(AppIslandMessage.StartedLive()))
 
 const AppIslandNoDeps = Html.component({
 	name: "AppIsland",
 	props: Props,
-	model: Schema.Struct({}),
-	message: Schema.Never,
+	model: Schema.Struct({ live: Schema.Boolean }),
+	message: AppIslandMessage,
 	restore: false,
 }).make({
-	init: () => ({}),
-	update: ({ model }) => model,
-	view: (h) => {
+	init: ($) => ({ live: !asStill($.props.wake) }),
+	update: { StartedLive: ($) => $.evolve({ live: true }) },
+	view: (h, { live }) => {
 		const { slug, id } = h.props
 		const template = starters[slug]
 		if (template === undefined) return h.p.children(`No template is named ${slug}.`)
@@ -201,7 +223,9 @@ const AppIslandNoDeps = Html.component({
 				// until it hydrates, nothing inside answers: a click on a link would leave the page
 				inert: onServer ? "" : undefined,
 			})
-			.children(Root(h, {
+			.children(!live
+				? h.div.attrs({ "data-app-still": slug, class: "app-still", "aria-hidden": "true", inert: "" }).onMount(StartLive({}))
+				: Root(h, {
 				key: slug,
 				props: previewProps(template),
 				fallback: (result) => h.p.attrs({ role: "status", class: "app-wait" }).children(result._tag === "Failure" ? "Couldn’t load this app. Reload to retry." : ""),

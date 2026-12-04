@@ -7,8 +7,8 @@ import { installCommand } from "./components.ts"
 import { CopyIcon } from "./Copy.ts"
 import { Icon } from "./icons.ts"
 import { installCommandFor } from "./Install.ts"
-import { flagships, type LandingApp, moreApps, piecesOf, previewHref } from "./landing/apps.ts"
-import { AppIsland, preloadWhenIdle } from "./landing/AppIsland.ts"
+import { cardWake, flagships, type LandingApp, moreApps, piecesOf, previewHref } from "./landing/apps.ts"
+import { AppIsland, preloadWhenIdle, type Wake } from "./landing/AppIsland.ts"
 import { AppIcon } from "./landing/icons.ts"
 import { templateRoot } from "./templateRoots.ts"
 
@@ -65,7 +65,7 @@ const LeaveOnEscape = Mount.makeStream("Landing.LeaveOnEscape", {}, (node: HTMLE
 
 const steps: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
-const AppCard = <M>(h: Html.H<M>, app: LandingApp, heading: "h3") =>
+const AppCard = <M>(h: Html.H<M>, app: LandingApp, heading: "h3", wake: Wake) =>
 	h.li.key(app.slug).children(
 		h.article.attrs({ class: "app-card", "aria-labelledby": `card-${app.slug}` }).children(
 			h.a.attrs({ class: "app-card-bar", href: previewHref(app.slug) }).children(
@@ -75,7 +75,7 @@ const AppCard = <M>(h: Html.H<M>, app: LandingApp, heading: "h3") =>
 			),
 			h.div.attr("class", "app-card-window").children(
 				h.div.attr("class", "app-card-scale").children(
-					AppIsland(h, { key: `card:${app.slug}`, props: { slug: app.slug, id: `card:${app.slug}`, wake: "near" } }),
+					AppIsland(h, { key: `card:${app.slug}`, props: { slug: app.slug, id: `card:${app.slug}`, wake } }),
 				),
 			),
 			h.p.attr("class", "app-card-description").children(app.template.description),
@@ -192,9 +192,9 @@ export const Landing = Html.component({
 						h.p.attr("class", "section-sub").children("Each one is a template: its pages, sample data and agent tools, installed into your project."),
 					),
 				),
-				h.ul.attrs({ class: "app-grid", "aria-label": "Flagship apps" }).children(flagships.map((app) => AppCard(h, app, "h3"))),
+				h.ul.attrs({ class: "app-grid", "aria-label": "Flagship apps" }).children(flagships.map((app) => AppCard(h, app, "h3", cardWake(app)))),
 				h.h3.attr("class", "app-grid-label").children("More templates"),
-				h.ul.attrs({ class: "app-grid", "aria-label": "More templates" }).children(moreApps.map((app) => AppCard(h, app, "h3"))),
+				h.ul.attrs({ class: "app-grid", "aria-label": "More templates" }).children(moreApps.map((app) => AppCard(h, app, "h3", cardWake(app)))),
 			),
 		)
 	},
