@@ -260,7 +260,7 @@ const bucketOf = (iso: string, now: string) => {
 	if (day === today) return { key: "today", label: "Today" }
 	const back = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000)
 	if (back === 1) return { key: "yesterday", label: "Yesterday" }
-	if (back < 7) return { key: "week", label: "Earlier this week" }
+	if (back < 7) return { key: "week", label: "Previous 7 days" }
 	if (day.slice(0, 7) === today.slice(0, 7)) return { key: "month", label: "Earlier this month" }
 	return { key: "older", label: "Older" }
 }

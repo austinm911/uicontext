@@ -8,7 +8,8 @@ import { type ToolCall, ToolCallGroup } from "../../../kit/ToolCallGroup.ts"
 import { TurnFooter } from "../../../kit/TurnFooter.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
-import { modelName, type Turn, type Workspace } from "../domain/Workspace.ts"
+import { formatBytes } from "../../../domain/Upload.ts"
+import { type Chat, MAIN_CHAT, modelName, type Turn, type Workspace } from "../domain/Workspace.ts"
 import { formatCount } from "../../../domain/Format.ts"
 
 // A workspace's conversation: the setup that made its worktree, then each turn as the person's
@@ -43,6 +44,30 @@ const styles = stylex.create({
 	setup: { display: "flex", flexDirection: "column", gap: space.xs },
 	setupTitle: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.faint, textTransform: "uppercase", letterSpacing: "0.04em" },
 	gate: { minWidth: 0 },
+	refs: { display: "flex", flexWrap: "wrap", gap: space.xs, marginBlockStart: space.sm, padding: 0, listStyle: "none" },
+	ref: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.xs,
+		maxInlineSize: "100%",
+		minBlockSize: 24,
+		paddingInline: space.sm,
+		borderRadius: corner.control,
+		borderWidth: stroke.hairline,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.panel,
+		color: color.fg,
+		fontSize: font.xs,
+		textDecoration: "none",
+		cursor: "pointer",
+		overflow: "hidden",
+		textOverflow: "ellipsis",
+		whiteSpace: "nowrap",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	refPath: { fontFamily: font.mono },
+	refSize: { color: color.faint },
 })
 
 /** The files a turn changed, from its edit and create calls, summed per path. */
@@ -66,13 +91,20 @@ export const turnFiles = (turn: Turn) => {
 
 export interface ConversationOptions<M> {
 	readonly workspace: Workspace
+	/** the chat to show; the workspace's first when left out */
+	readonly chat?: Chat
 	readonly now: string
 	readonly timeZone: string
 	readonly gateOutcome: Outcome | null
 	readonly answeredGate: (approve: boolean) => M
 	readonly openedFile: (path: string) => M
 	readonly reviewed: () => M
+	/** a file the prompt named with "@" was pressed: show it */
+	readonly mentionedFile?: (path: string) => M
 }
+
+/** The element id of an item in a turn, so the view can open on it. */
+export const itemDomId = (workspace: string, item: string) => `turn-item-${workspace}-${item}`
 
 export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 	const w = o.workspace
@@ -81,19 +113,21 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 		status: s.state === "done" ? "succeeded" : s.state === "failed" ? "stopped" : s.state === "running" ? "running" : "queued",
 		...(s.duration === undefined ? {} : { duration: s.duration }),
 	}))
-	const lastTurn = w.turns.at(-1)
+	const chat = o.chat ?? { id: MAIN_CHAT, title: "Chat", turns: w.turns, queued: w.queued }
+	const main = chat.id === MAIN_CHAT
+	const lastTurn = chat.turns.at(-1)
 	return h.div.attrs(sx(styles.root)).children(
-		setupCalls.length > 0 && h.section.attrs({ "aria-label": "Worktree setup", ...sx(styles.setup) }).children(
+		main && setupCalls.length > 0 && h.section.attrs({ "aria-label": "Worktree setup", ...sx(styles.setup) }).children(
 			h.h2.attrs(sx(styles.setupTitle)).children(setupCalls.every((c) => c.status === "succeeded") ? "Worktree ready" : "Setting up the worktree"),
 			ToolCallGroup(h, { key: `${w.id}:setup`, props: { id: `${w.id}:setup`, calls: setupCalls, agentId: `agent-studio-setup:${w.id}` } }),
 		),
-		w.turns.map((turn) => {
+		chat.turns.map((turn) => {
 			const files = turnFiles(turn)
 			const answer = [...turn.items].reverse().find((i) => i._tag === "Text")
 			const elapsed = Date.parse(turn.endedAt ?? o.now) - Date.parse(turn.startedAt)
 			const last = turn === lastTurn
 			return h.article.key(turn.id).attrs({ "aria-label": `Turn: ${turn.prompt.split("\n")[0]}`, ...sx(styles.turn) }).children(
-				h.div.attrs(sx(styles.prompt)).children(
+				h.div.attrs({ "data-anchor": "", ...sx(styles.prompt) }).children(
 					(turn.mode === "ask" || turn.comments !== undefined) && h.div.attrs(sx(styles.promptMeta)).children(
 						turn.mode === "ask" && h.span.attrs(sx(styles.tag, styles.askTag)).children("Ask"),
 						turn.comments !== undefined && h.span.attrs(sx(styles.tag)).children(`Review · ${formatCount(turn.comments, "comment")}`),
@@ -104,11 +138,21 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 							const [where, ...body] = line.split(" — ")
 							return h.li.key(String(i)).children(h.span.attrs(sx(styles.reviewPath)).children(where ?? ""), body.length > 0 && ` ${body.join(" — ")}`)
 						})),
+					((turn.mentions ?? []).length > 0 || (turn.attachments ?? []).length > 0) && h.ul.attrs({ "aria-label": "Files with this message", ...sx(styles.refs) }).children(
+						(turn.mentions ?? []).map((path) => h.li.key(`m:${path}`).children(o.mentionedFile === undefined
+							? h.span.attrs({ title: path, ...sx(styles.ref, styles.refPath) }).children(`@${path}`)
+							: h.button.attrs({ type: "button", title: `Open ${path}`, ...sx(styles.ref, styles.refPath) }).on("click", o.mentionedFile(path)).children(`@${path}`))),
+						(turn.attachments ?? []).map((a) => h.li.key(`a:${a.id}`).children(a.url === undefined
+							? h.span.attrs({ title: a.name, ...sx(styles.ref) }).children(a.name, h.span.attrs(sx(styles.refSize)).children(formatBytes(a.size)))
+							: h.a.attrs({ href: a.url, target: "_blank", rel: "noreferrer", title: `Open ${a.name}`, ...sx(styles.ref) }).children(a.name, h.span.attrs(sx(styles.refSize)).children(formatBytes(a.size))))),
+					),
 				),
 				turn.items.map((item) => item._tag === "Text"
-					? h.div.key(item.id).attrs(sx(styles.text)).children(Prose(h, item.body))
-					: ToolCallGroup(h, { key: `${turn.id}:${item.id}`, props: { id: `${w.id}:${turn.id}:${item.id}`, calls: item.calls, agentId: `agent-studio-calls:${w.id}:${turn.id}:${item.id}` } })),
-				last && w.gate !== null && h.div.attrs(sx(styles.gate)).children(Approval(h, {
+					? h.div.key(item.id).attrs({ id: itemDomId(w.id, item.id), "data-anchor": "", ...sx(styles.text) }).children(Prose(h, item.body))
+					: h.div.key(item.id).attrs({ id: itemDomId(w.id, item.id), "data-anchor": "" }).children(
+						ToolCallGroup(h, { key: `${turn.id}:${item.id}`, props: { id: `${w.id}:${turn.id}:${item.id}`, calls: item.calls, agentId: `agent-studio-calls:${w.id}:${turn.id}:${item.id}` } }),
+					)),
+				last && main && w.gate !== null && h.div.attrs({ "data-anchor": "", ...sx(styles.gate) }).children(Approval(h, {
 					key: `${w.id}:${w.gate.id}`,
 					props: {
 						id: `${w.id}:${w.gate.id}`, title: w.gate.title, tool: "shell.run", actor: { id: "agent", name: "Agent", kind: "agent" },
@@ -124,7 +168,7 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 					props: { id: `${w.id}:${turn.id}`, files, agentId: `agent-studio-changes:${w.id}:${turn.id}` },
 					onEmit: { RequestedReview: () => o.reviewed(), RequestedOpen: ({ path }) => o.openedFile(path) },
 				}),
-				(turn.state !== "running" || (last && w.gate === null)) && TurnFooter(h, {
+				(turn.state !== "running" || (last && (!main || w.gate === null))) && TurnFooter(h, {
 					key: `${w.id}:${turn.id}`,
 					elapsed: Math.max(0, elapsed),
 					at: turn.endedAt ?? undefined,

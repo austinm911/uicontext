@@ -93,8 +93,17 @@ export class AgentRequest extends Command.Service<AgentRequest>()("agent-studio/
 const AgentStudioProps = Schema.Struct({
 	route: Schema.optional(StudioRoute),
 	account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
+	/** the name beside the mark at the top of the sidebar; "Agent studio" by default */
+	brand: Schema.optional(Schema.String),
+	/** a Settings link in the sidebar's footer, to the app's own settings */
+	settingsHref: Schema.optional(Schema.String),
+	/**
+	 * The studio is part of a bigger app: a link the studio's routes don't name (/settings/…) is left
+	 * to the app's Router instead of showing the studio's Page not found.
+	 */
+	inApp: Schema.optional(Schema.Boolean),
 	/** the sample to start from, for a preview: the stress case or an empty studio; read where the service is built */
-	fixture: Schema.optional(Schema.Literals(["sample", "worst", "empty"])),
+	fixture: Schema.optional(Schema.Literals(["sample", "worst", "empty", "no-repos"])),
 })
 const AgentStudioModel = Schema.Struct({
 	route: StudioRoute,
@@ -112,12 +121,15 @@ const AgentStudioModel = Schema.Struct({
 type AgentStudioModel = typeof AgentStudioModel.Type
 
 const FollowLinks = followLinks("AgentStudio/FollowLinks", StudioRoute, (href) => AgentStudioMessage.FollowedLink({ href }))
+/** In a bigger app: only the links the studio's routes name; the rest are the app Router's. */
+const studioLinks = { parse: (url: string) => Option.filter(StudioRoute.parse(url), (route) => route._tag !== "NotFound") }
+const FollowStudioLinks = followLinks("AgentStudio/FollowStudioLinks", studioLinks, (href) => AgentStudioMessage.FollowedLink({ href }))
 
 const AgentStudioAgent = Agent.contract({
 	component: "AgentStudio",
 	message: AgentStudioMessage,
 	id: () => "agent-studio",
-	label: () => "Agent studio",
+	label: (_model: AgentStudioModel, props: typeof AgentStudioProps.Type) => props.brand ?? "Agent studio",
 	snapshot: {
 		schema: Schema.Struct({ page: Schema.String, path: Schema.String }),
 		from: (model: AgentStudioModel) => ({ page: model.route._tag, path: StudioRoute.print(model.route) }),
@@ -312,10 +324,10 @@ export const AgentStudioNoDeps = Html.component({
 			Usage: () => UsagePage(h, { key: "usage", props: { workspaces } }),
 			NotFound: () => Empty(h, { heading: "h2", title: "Page not found", hint: "This link doesn’t match any workspace.", actions: [h.a.attrs({ href: homeHref() }).children("Back to your workspaces")] }),
 		})
-		return h.div.attrs(sx(styles.frame)).onMount(FollowLinks()).children(h.div.attrs(sx(styles.root)).children(
+		return h.div.attrs(sx(styles.frame)).onMount(h.props.inApp === true ? FollowStudioLinks() : FollowLinks()).children(h.div.attrs(sx(styles.root)).children(
 			h.aside.attrs({ "aria-label": "Workspaces", ...sx(styles.side, route._tag !== "Home" && styles.sideHidden) }).children(
 				h.div.attrs(sx(styles.brand)).children(
-					h.a.attrs({ href: homeHref(), ...sx(styles.brandLink) }).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(TemplateIcon(h, "terminal", 14)), "Agent studio"),
+					h.a.attrs({ href: homeHref(), ...sx(styles.brandLink) }).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(TemplateIcon(h, "terminal", 14)), h.props.brand ?? "Agent studio"),
 					h.button.attrs({ type: "button", "aria-label": "New workspace", title: "New workspace (N)", "aria-keyshortcuts": "N", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", AgentStudioMessage.ClickedNew()).children(TemplateIcon(h, "plus", 16)),
 				),
@@ -335,6 +347,7 @@ export const AgentStudioNoDeps = Html.component({
 				h.div.attrs(sx(styles.footer)).children(
 					h.a.attrs({ href: usageHref(), "aria-current": route._tag === "Usage" ? "page" : undefined, ...sx(styles.footLink, route._tag === "Usage" && styles.footCurrent) })
 						.children(TemplateIcon(h, "chart", 15), "Usage", h.span.attrs(sx(styles.footValue)).children(formatCost(spend))),
+					h.props.settingsHref !== undefined && h.a.attrs({ href: h.props.settingsHref, ...sx(styles.footLink) }).children(TemplateIcon(h, "settings", 15), "Settings"),
 					h.div.attrs(sx(styles.who)).children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.avatar) }).children(account.name.split(/\s+/u).map((p) => p[0] ?? "").join("").slice(0, 2)),
 						h.span.attrs(sx(styles.whoName)).children(account.name),
@@ -372,7 +385,7 @@ export const AgentStudioApp = AgentStudioNoDeps.pipe(
 )
 
 /** The whole app on its own in-memory Router, starting at `route` (Home by default), from the `fixture` sample. */
-export const AgentStudio = AgentStudioApp.pipe(Component.provide((props: { readonly route?: StudioRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | undefined }) =>
+export const AgentStudio = AgentStudioApp.pipe(Component.provide((props: { readonly route?: StudioRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | "no-repos" | undefined }) =>
 	props.fixture === undefined
 		? Router.memory({ routes: StudioRoute, url: StudioRoute.print(props.route ?? StudioRoute.Home()) })
 		: Layer.mergeAll(Router.memory({ routes: StudioRoute, url: StudioRoute.print(props.route ?? StudioRoute.Home()) }), Layer.succeed(WorkspacesFixture, props.fixture))))

@@ -1,20 +1,21 @@
-import { Clock, Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
+import { Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
 import { checksSummary } from "../../../kit/Checks.ts"
 import type { DiffSide } from "../../../kit/Diff.ts"
 import { changeCount } from "../../../kit/DiffStat.ts"
 import type { ToolCall } from "../../../kit/ToolCallGroup.ts"
 import { roundTrip, SampleLatency, sampleTime } from "../../shared/sample.ts"
 import {
-	changedFiles, type Effort, type Gate, me, type Mode, type Model, models, type Repo, running, type Turn, type Workspace,
+	AI_REVIEWER, type Attachment, changedFiles, type Chat, chatRunning, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, type Turn, type Workspace,
 	WorkspaceNotFound, WorkspaceRefused,
 } from "../domain/Workspace.ts"
-import { answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, replyTo, repos as sampleRepos, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, titleFor } from "./seed.ts"
+import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
 import { worstRepos, worstWorkspaces } from "./worst.ts"
+import { sampleClock } from "../../shared/clock.ts"
 
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
 // this computer, cloud sandboxes, a hosted agent API) and your code host behind one interface.
 // Workspaces are live: `list` and `watch` stream every change, so rows, turns and panes move as the
-// agents work. To use your backend, implement `Workspaces` and point `WorkspacesLive` at your Layer.
+// agents work. To use your backend, implement `Workspaces` and provide its Layer as `WorkspacesBackend`.
 
 export interface NewWorkspace {
 	readonly repo: string
@@ -25,6 +26,27 @@ export interface NewWorkspace {
 	readonly mode: Mode
 }
 
+/** A message to an agent. */
+export interface SendInput {
+	readonly id: string
+	readonly text: string
+	readonly mode: Mode
+	readonly model: Model
+	readonly effort: Effort
+	/** the chat it goes to; the workspace's first (`MAIN_CHAT`) when left out */
+	readonly chat?: string | undefined
+	/** files the person attached, as `upload` returned them */
+	readonly attachments?: ReadonlyArray<Attachment> | undefined
+	/** repository paths the message names with "@" */
+	readonly mentions?: ReadonlyArray<string> | undefined
+}
+
+/** The worktree's paths. `truncated` when the runner could list only some (a code host caps big trees). */
+export interface FileList {
+	readonly paths: ReadonlyArray<string>
+	readonly truncated: boolean
+}
+
 export interface WorkspacesShape {
 	readonly repos: Effect.Effect<ReadonlyArray<Repo>>
 	/** every workspace, newest first, and again after each change */
@@ -33,7 +55,7 @@ export interface WorkspacesShape {
 	/** makes a worktree on a new branch, runs the repository's setup, then starts the agent */
 	readonly create: (input: NewWorkspace) => Effect.Effect<Workspace, WorkspaceRefused>
 	/** a message to the agent: a new turn, or queued while it works */
-	readonly send: (input: { readonly id: string; readonly text: string; readonly mode: Mode; readonly model: Model; readonly effort: Effort }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	readonly send: (input: SendInput) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	readonly stop: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	readonly answerGate: (input: { readonly id: string; readonly approve: boolean }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	readonly addComment: (input: { readonly id: string; readonly path: string; readonly side: DiffSide; readonly line: number; readonly body: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
@@ -52,11 +74,37 @@ export interface WorkspacesShape {
 	readonly updateBranch: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	readonly archive: (input: { readonly id: string; readonly archived: boolean }) => Effect.Effect<Workspace, WorkspaceNotFound>
 	readonly markRead: (id: string) => Effect.Effect<void>
+
+	// Optional: each one the runner leaves out hides its control, so a backend adds them one at a time.
+
+	/** opens another chat in the workspace's worktree, appended to `chats`; "ask" for one that only reads */
+	readonly openChat?: (input: { readonly id: string; readonly mode?: Mode | undefined }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** closes a chat other than the first, stopping its agent */
+	readonly closeChat?: (input: { readonly id: string; readonly chat: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** stops one chat's agent; `stop` stops the first chat's */
+	readonly stopChat?: (input: { readonly id: string; readonly chat: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** every path in the worktree, for "@" and the Files pane */
+	readonly listFiles?: (id: string) => Effect.Effect<FileList, WorkspaceNotFound>
+	/** a file's text in the worktree */
+	readonly readFile?: (input: { readonly id: string; readonly path: string }) => Effect.Effect<string, WorkspaceRefused | WorkspaceNotFound>
+	/** keeps a file the person attached, for a message to name in `attachments` */
+	readonly upload?: (input: { readonly id: string; readonly file: File }) => Effect.Effect<Attachment, WorkspaceRefused | WorkspaceNotFound>
+	/** changes the open pull request's title and description */
+	readonly editPullRequest?: (input: { readonly id: string; readonly title: string; readonly body: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** an AI reviews the change: `aiReview` runs, then its comments land as drafts by `AI_REVIEWER` */
+	readonly reviewWithAi?: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** where a person connects a repository; with none connected, the studio links here */
+	readonly connectHref?: string | undefined
 }
 
 /** Which sample the in-memory runner starts from; tests provide `Layer.succeed(WorkspacesFixture, "worst")`. */
-export const WorkspacesFixture: Context.Reference<"sample" | "worst" | "empty"> = Context.Reference<"sample" | "worst" | "empty">("agent-studio/WorkspacesFixture", {
+export const WorkspacesFixture: Context.Reference<"sample" | "worst" | "empty" | "no-repos"> = Context.Reference<"sample" | "worst" | "empty" | "no-repos">("agent-studio/WorkspacesFixture", {
 	defaultValue: () => "sample",
+})
+
+/** Where the sample's "Connect a repository" button links; none by default, so the empty studio only explains. */
+export const SampleConnectHref: Context.Reference<string | undefined> = Context.Reference<string | undefined>("agent-studio/SampleConnectHref", {
+	defaultValue: () => undefined,
 })
 
 export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("agent-studio/Workspaces") {
@@ -64,20 +112,21 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 	 * An in-memory runner with six sample workspaces across two repositories. It pretends to work:
 	 * each tool call takes a moment, edits land in the worktree, the terminal fills, and checks run
 	 * one after another. Its pace follows the sample latency, so tests with none finish at once.
-	 * `WorkspacesFixture`, or in development `?fixture=worst` or `?fixture=empty` in the page's URL,
-	 * starts from the stress case or an empty studio instead.
+	 * `WorkspacesFixture`, or in development `?fixture=worst`, `?fixture=empty` or `?fixture=no-repos`
+	 * in the page's URL, starts from the stress case, an empty studio, or one with no repository yet.
 	 */
 	static readonly sample = Layer.effect(Workspaces, Effect.gen(function* () {
 		const t = yield* sampleTime
 		const fixture = wantsFixture() ?? (yield* Effect.service(WorkspacesFixture))
-		const repos = fixture === "worst" ? worstRepos : sampleRepos
-		const ref = yield* SubscriptionRef.make<ReadonlyArray<Workspace>>(fixture === "worst" ? worstWorkspaces(t) : fixture === "empty" ? [] : seedWorkspaces(t))
+		const repos = fixture === "worst" ? worstRepos : fixture === "no-repos" ? [] : sampleRepos
+		const ref = yield* SubscriptionRef.make<ReadonlyArray<Workspace>>(fixture === "worst" ? worstWorkspaces(t) : fixture === "empty" || fixture === "no-repos" ? [] : seedWorkspaces(t))
 		const scope = yield* Effect.scope
 		const latency = yield* Effect.service(SampleLatency)
-		const counter = { workspace: 1, pr: 513, item: 1 }
+		const connectHref = yield* Effect.service(SampleConnectHref)
+		const counter = { workspace: 1, pr: 513, item: 1, chat: 2 }
 		const working = new Map<string, Fiber.Fiber<void>>()
 		const afterGate = new Map<string, ReadonlyArray<Step>>()
-		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
+		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const wait = (ms: number) => (latency > 0 ? Effect.sleep(Duration.millis(Math.min(Math.max(ms * 0.55, 320), 1600) * (latency / 160))) : Effect.void)
 		const nextId = (prefix: string) => `${prefix}-${counter.item++}`
 
@@ -90,10 +139,22 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			yield* SubscriptionRef.update(ref, (all) => all.map((w) => (w.id === id ? { ...f(w, at), updatedAt: at } : w)))
 			return yield* find(id)
 		})
-		const lastTurn = (w: Workspace, f: (turn: Turn) => Turn): Workspace => {
-			const turn = w.turns.at(-1)
-			return turn === undefined ? w : { ...w, turns: [...w.turns.slice(0, -1), f(turn)] }
+		// a chat's turns and queue: the first chat is the workspace's own, the rest live in `chats`
+		const chatIn = (w: Workspace, chat: string): Chat | undefined =>
+			chat === MAIN_CHAT ? { id: MAIN_CHAT, title: "Chat", turns: w.turns, queued: w.queued } : w.chats?.find((c) => c.id === chat)
+		const withChat = (w: Workspace, chat: string, f: (c: Chat) => Chat): Workspace => {
+			if (chat === MAIN_CHAT) {
+				const next = f({ id: MAIN_CHAT, title: "Chat", turns: w.turns, queued: w.queued })
+				return { ...w, turns: next.turns, queued: next.queued }
+			}
+			return { ...w, chats: (w.chats ?? []).map((c) => (c.id === chat ? f(c) : c)) }
 		}
+		const lastTurn = (w: Workspace, f: (turn: Turn) => Turn, chat: string = MAIN_CHAT): Workspace => withChat(w, chat, (c) => {
+			const turn = c.turns.at(-1)
+			return turn === undefined ? c : { ...c, turns: [...c.turns.slice(0, -1), f(turn)] }
+		})
+		/** the key a chat's running work is kept under */
+		const workKey = (id: string, chat: string) => (chat === MAIN_CHAT ? id : `${id}#${chat}`)
 		const price = (model: Model) => models.find((m) => m.id === model)?.price ?? { input: 3, output: 15 }
 		const spend = (turn: Turn, tokens: number): Turn => {
 			const p = price(turn.model)
@@ -126,12 +187,12 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		}
 
 		/** Adds a tool call to the turn: running, then done after `ms`, with its effect on the worktree. */
-		const play = (id: string, steps: ReadonlyArray<Step>): Effect.Effect<void, WorkspaceNotFound> => Effect.gen(function* () {
+		const play = (id: string, steps: ReadonlyArray<Step>, chat: string = MAIN_CHAT): Effect.Effect<void, WorkspaceNotFound> => Effect.gen(function* () {
 			for (const step of steps) {
 				switch (step._tag) {
 					case "Say": {
 						yield* wait(700)
-						yield* change(id, (w) => lastTurn(w, (turn) => spend({ ...turn, items: [...turn.items, { _tag: "Text", id: nextId("text"), body: step.body }] }, 420 + step.body.length * 3)))
+						yield* change(id, (w) => lastTurn(w, (turn) => spend({ ...turn, items: [...turn.items, { _tag: "Text", id: nextId("text"), body: step.body }] }, 420 + step.body.length * 3), chat))
 						break
 					}
 					case "Do": {
@@ -149,68 +210,86 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 								? [...turn.items.slice(0, -1), { ...last, calls: [...last.calls, call] }]
 								: [...turn.items, { _tag: "Tools" as const, id: nextId("tools"), calls: [call] }]
 							return { ...turn, items }
-						}))
+						}, chat))
 						if (step._tag === "Gate") {
 							afterGate.set(id, step.then)
 							yield* change(id, (w) => ({ ...w, gate: step.gate, unread: true }))
 							return
 						}
-						const started = yield* Clock.currentTimeMillis
+						const started = yield* sampleClock
 						yield* wait(step.ms)
-						const took = latency > 0 ? (yield* Clock.currentTimeMillis) - started : step.ms
+						const took = latency > 0 ? (yield* sampleClock) - started : step.ms
 						yield* change(id, (w, at) => {
 							const settled = lastTurn(w, (turn) => spend({
 								...turn,
 								items: turn.items.map((item) => item._tag !== "Tools" ? item : {
 									...item, calls: item.calls.map((c) => (c.id === callId ? { ...c, status: "succeeded" as const, duration: Math.max(took, step.ms) } : c)),
 								}),
-							}, 900 + Math.round(step.ms / 3)))
+							}, 900 + Math.round(step.ms / 3)), chat)
 							return step.apply === undefined ? settled : step.apply(settled, at)
 						})
 						break
 					}
 				}
 			}
-			yield* finishTurn(id)
+			yield* finishTurn(id, chat)
 		})
 
 		/** The turn is over: say so, and start the next queued message. */
-		const finishTurn = (id: string): Effect.Effect<void, WorkspaceNotFound> => Effect.gen(function* () {
-			const w = yield* change(id, (w, at) => lastTurn({ ...w, unread: true }, (turn) => ({ ...turn, state: turn.state === "running" ? "done" : turn.state, endedAt: turn.endedAt ?? at })))
-			working.delete(id)
-			const [next, ...rest] = w.queued
-			if (next !== undefined) {
-				yield* change(id, (x) => ({ ...x, queued: rest }))
-				yield* beginTurn(id, next, w.turns.at(-1)?.mode ?? "code", w.model)
+		const finishTurn = (id: string, chat: string = MAIN_CHAT): Effect.Effect<void, WorkspaceNotFound> => Effect.gen(function* () {
+			const w = yield* change(id, (w, at) => lastTurn({ ...w, unread: true }, (turn) => ({ ...turn, state: turn.state === "running" ? "done" : turn.state, endedAt: turn.endedAt ?? at }), chat))
+			working.delete(workKey(id, chat))
+			const c = chatIn(w, chat)
+			const [next, ...rest] = c?.queued ?? []
+			if (c !== undefined && next !== undefined) {
+				yield* change(id, (x) => withChat(x, chat, (k) => ({ ...k, queued: rest })))
+				yield* beginTurn(id, next, c.mode ?? c.turns.at(-1)?.mode ?? "code", w.model, chat)
 			}
 		})
 
-		const startTurn = (id: string, prompt: string, mode: Mode, model: Model, comments?: number) => change(id, (w, at) => ({
-			...w,
-			turns: [...w.turns, { id: nextId("turn"), prompt, mode, items: [], state: "running", startedAt: at, endedAt: null, model, tokens: 0, cost: 0, ...(comments === undefined ? {} : { comments }) }],
-		}))
+		interface TurnExtras { readonly comments?: number | undefined; readonly attachments?: ReadonlyArray<Attachment> | undefined; readonly mentions?: ReadonlyArray<string> | undefined }
+		const startTurn = (id: string, prompt: string, mode: Mode, model: Model, extras: TurnExtras = {}, chat: string = MAIN_CHAT) => change(id, (w, at) => withChat(w, chat, (c) => ({
+			...c,
+			turns: [...c.turns, {
+				id: nextId("turn"), prompt, mode, items: [], state: "running", startedAt: at, endedAt: null, model, tokens: 0, cost: 0,
+				...(extras.comments === undefined ? {} : { comments: extras.comments }),
+				...(extras.attachments === undefined || extras.attachments.length === 0 ? {} : { attachments: extras.attachments }),
+				...(extras.mentions === undefined || extras.mentions.length === 0 ? {} : { mentions: extras.mentions }),
+			}],
+		})))
 
 		/** A new turn on a message: Ask reads and answers; Code reads, edits, tests, and says what changed. */
-		const beginTurn = (id: string, text: string, mode: Mode, model: Model) => Effect.gen(function* () {
-			const w = yield* startTurn(id, text, mode, model)
-			yield* background(id, play(id, mode === "ask" ? askSteps(w, text) : codeSteps(w, text)))
+		const beginTurn = (id: string, text: string, mode: Mode, model: Model, chat: string = MAIN_CHAT, extras: TurnExtras = {}) => Effect.gen(function* () {
+			const w = yield* startTurn(id, text, mode, model, extras, chat)
+			const mentions = extras.mentions ?? []
+			const attachments = extras.attachments ?? []
+			yield* background(workKey(id, chat), play(id, mode === "ask" ? askSteps(w, text, mentions, attachments) : codeSteps(w, text, mentions, attachments), chat))
 		})
 
-		const askSteps = (w: Workspace, question: string): ReadonlyArray<Step> => {
-			const { read } = taskEdit(w.repo, question)
+		/** The agent opens what the message pointed it at first: the attached files, then the "@" files. */
+		const pointedAt = (mentions: ReadonlyArray<string>, attachments: ReadonlyArray<Attachment>): ReadonlyArray<Step> => [
+			...attachments.map((a) => doCall({ kind: "read", target: a.name, label: `Looked at ${a.name}` }, 500)),
+			...mentions.map((path) => doCall({ kind: "read", target: path }, 400)),
+		]
+
+		const askSteps = (w: Workspace, question: string, mentions: ReadonlyArray<string> = [], attachments: ReadonlyArray<Attachment> = []): ReadonlyArray<Step> => {
+			const edit = taskEdit(w.repo, question)
+			const read = mentions.length > 0 ? mentions : edit.read
 			const word = (question.match(/[a-z]{5,}/iu)?.[0] ?? "main").toLowerCase()
 			return [
-				doCall({ kind: "search", target: word }, 800),
+				...pointedAt([], attachments),
+				...(mentions.length > 0 ? [] : [doCall({ kind: "search", target: word }, 800)]),
 				...read.map((path) => doCall({ kind: "read", target: path }, 400)),
 				say(answerFor(w.repo, question, read)),
 			]
 		}
 
-		const codeSteps = (w: Workspace, task: string): ReadonlyArray<Step> => {
+		const codeSteps = (w: Workspace, task: string, mentions: ReadonlyArray<string> = [], attachments: ReadonlyArray<Attachment> = []): ReadonlyArray<Step> => {
 			const { file, test, read, web } = taskEdit(w.repo, task)
 			const changed = (before: string | null, after: string) => changeCount(before ?? "", after)
 			return [
 				say(`I’ll ${titleFor(task).charAt(0).toLowerCase()}${titleFor(task).slice(1)} in \`${file.path}\`, with a test beside it.`),
+				...pointedAt(mentions.filter((p) => !read.includes(p)), attachments),
 				doCall({ kind: "search", target: (task.match(/[a-z]{5,}/iu)?.[0] ?? "route").toLowerCase() }, 800),
 				...read.map((path) => doCall({ kind: "read", target: path }, 400, (x) => (path === file.path && file.before !== null ? writeFile(path, file.before, file.before)(x) : x))),
 				doCall({ kind: file.before === null ? "create" : "edit", target: file.path, ...changed(file.before, file.after) }, 2600, writeFile(file.path, file.before, file.after)),
@@ -243,7 +322,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			if (pr === null || pr.state !== "open") return
 			const { state } = checksSummary(pr.checks)
 			if (state === "passed" && pr.autoMerge && w.conflicts.length === 0) yield* mergeNow(id)
-			if (state === "failed" && pr.autoFix && !running(w)) yield* beginFix(id)
+			if (state === "failed" && pr.autoFix && !busyOnBranch(w)) yield* beginFix(id)
 		})
 
 		const beginFix = (id: string) => Effect.gen(function* () {
@@ -281,8 +360,11 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			return merged
 		})
 
+		const chatsOfCount = (w: Workspace) => 1 + (w.chats?.length ?? 0)
 		const refuse = (reason: string) => Effect.fail(new WorkspaceRefused({ reason }))
-		const idle = (w: Workspace) => (running(w) || w.gate !== null ? refuse("The agent is still working here. Stop it or wait for it to finish.") : Effect.void)
+		// only the first chat's agent changes the branch, so an Ask in another chat doesn't hold up shipping
+		const busyOnBranch = (w: Workspace) => chatRunning(w) || w.setup.some((s) => s.state === "running" || s.state === "queued")
+		const idle = (w: Workspace) => (busyOnBranch(w) || w.gate !== null ? refuse("The agent is still working here. Stop it or wait for it to finish.") : Effect.void)
 
 		// sample workspaces that were mid-turn when the page loaded carry on
 		yield* background("dark-mode", play("dark-mode", [
@@ -303,6 +385,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		])
 
 		const service: WorkspacesShape = {
+			...(connectHref === undefined ? {} : { connectHref }),
 			repos: roundTrip(Effect.succeed(repos)),
 			list: Stream.unwrap(roundTrip(Effect.succeed(SubscriptionRef.changes(ref)))),
 			watch: (id) => Stream.unwrap(roundTrip(Effect.as(find(id), SubscriptionRef.changes(ref)))).pipe(
@@ -339,15 +422,23 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				yield* background(id, setup.pipe(Effect.andThen(Effect.suspend(() => play(id, input.mode === "ask" ? askSteps(workspace, task) : codeSteps(workspace, task))))))
 				return workspace
 			})),
-			send: ({ id, text, mode, model, effort }) => roundTrip(Effect.gen(function* () {
+			send: ({ id, text, mode, model, effort, chat = MAIN_CHAT, attachments = [], mentions = [] }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
 				const body = text.trim()
-				if (body === "") return yield* refuse("Write a message first.")
+				const c = chatIn(w, chat)
+				if (c === undefined) return yield* refuse("That chat was closed.")
+				if (body === "" && attachments.length === 0) return yield* refuse("Write a message first.")
 				if (w.archived) return yield* refuse("This workspace is archived. Restore it to keep working.")
-				if (w.gate !== null) return yield* refuse("Answer the agent’s question first.")
-				if (running(w)) return yield* change(id, (x) => ({ ...x, queued: [...x.queued, body], model, effort }))
+				if (chat === MAIN_CHAT && w.gate !== null) return yield* refuse("Answer the agent’s question first.")
+				const tree = treeOf(w)
+				const unknown = mentions.find((p) => !tree.includes(p))
+				if (unknown !== undefined) return yield* refuse(`${unknown} isn’t in this worktree.`)
+				const prompt = body === "" ? `See ${attachments.map((a) => a.name).join(", ")}.` : body
+				const busy = chatRunning(c) || (chat === MAIN_CHAT && running({ ...w, chats: [] }))
+				if (busy && attachments.length > 0) return yield* refuse("Files can’t wait in the queue. Send them when the agent is done.")
+				if (busy) return yield* change(id, (x) => withChat({ ...x, model, effort }, chat, (k) => ({ ...k, queued: [...k.queued, prompt] })))
 				yield* change(id, (x) => ({ ...x, model, effort }))
-				yield* beginTurn(id, body, mode, model)
+				yield* beginTurn(id, prompt, c.mode ?? mode, model, chat, { attachments, mentions })
 				return yield* find(id)
 			})),
 			stop: (id) => roundTrip(Effect.gen(function* () {
@@ -404,7 +495,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				yield* idle(w)
 				const prompt = drafts.map((c) => `${c.path}:${c.line} — ${c.body}`).join("\n")
 				yield* change(id, (x) => ({ ...x, comments: x.comments.map((c) => (c.state === "draft" ? { ...c, state: "sent" as const } : c)) }))
-				yield* startTurn(id, prompt, "code", w.model, drafts.length)
+				yield* startTurn(id, prompt, "code", w.model, { comments: drafts.length })
 				yield* background(id, play(id, [
 					...drafts.flatMap((c): ReadonlyArray<Step> => {
 						const f = w.files.find((x) => x.path === c.path)
@@ -438,7 +529,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				yield* background(id, play(id, [
 					doCall({ kind: "run", target: `git push -u origin ${w.branch}` }, 1200, terminal(`git push -u origin ${w.branch}`, `To fieldwork.dev:${w.repo}.git\n * [new branch]      ${w.branch} -> ${w.branch}`)),
 					doCall({ kind: "fetch", target: `Open pull request #${number}`, label: "Opened a pull request" }, 900, (x) => ({
-						...x, pullRequest: { number, title: x.title, state: "open", checks: newChecks(x.repo === "fieldwork/web"), autoFix: false, autoMerge: false },
+						...x, pullRequest: { number, title: x.title, body: pullRequestBody(x), state: "open", checks: newChecks(x.repo === "fieldwork/web"), autoFix: false, autoMerge: false },
 					})),
 					say(`Opened #${number}. The checks are running; turn on Auto-merge to ship it once they pass.`),
 				]).pipe(Effect.andThen(runChecks(id))))
@@ -464,7 +555,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				const w = yield* find(id)
 				if (w.pullRequest === null) return yield* refuse("Open a pull request first.")
 				const updated = yield* change(id, (x) => x.pullRequest === null ? x : { ...x, pullRequest: { ...x.pullRequest, autoFix: on } })
-				if (on && checksSummary(w.pullRequest.checks).state === "failed" && !running(w) && w.gate === null) yield* beginFix(id)
+				if (on && checksSummary(w.pullRequest.checks).state === "failed" && !busyOnBranch(w) && w.gate === null) yield* beginFix(id)
 				return updated
 			})),
 			setAutoMerge: ({ id, on }) => roundTrip(Effect.gen(function* () {
@@ -511,6 +602,76 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})),
 			archive: ({ id, archived }) => roundTrip(change(id, (x) => ({ ...x, archived, unread: false }))),
 			markRead: (id) => SubscriptionRef.update(ref, (all) => all.map((w) => (w.id === id && w.unread ? { ...w, unread: false } : w))),
+
+			openChat: ({ id, mode }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				if (w.archived) return yield* refuse("This workspace is archived. Restore it to keep working.")
+				if (chatsOfCount(w) >= 8) return yield* refuse("Eight chats is the most a workspace holds. Close one first.")
+				const chat: Chat = { id: `chat-${counter.chat++}`, title: `Chat ${chatsOfCount(w) + 1}`, turns: [], queued: [], ...(mode === undefined ? {} : { mode }) }
+				return yield* change(id, (x) => ({ ...x, chats: [...(x.chats ?? []), chat] }))
+			})),
+			closeChat: ({ id, chat }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				if (chat === MAIN_CHAT) return yield* refuse("The first chat stays; archive the workspace instead.")
+				if (chatIn(w, chat) === undefined) return yield* refuse("That chat was already closed.")
+				const fiber = working.get(workKey(id, chat))
+				if (fiber !== undefined) yield* Fiber.interrupt(fiber)
+				working.delete(workKey(id, chat))
+				return yield* change(id, (x) => ({ ...x, chats: (x.chats ?? []).filter((c) => c.id !== chat) }))
+			})),
+			stopChat: ({ id, chat }) => chat === MAIN_CHAT ? service.stop(id) : roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				const c = chatIn(w, chat)
+				if (c === undefined) return yield* refuse("That chat was closed.")
+				if (!chatRunning(c)) return yield* refuse("The agent isn’t working right now.")
+				const fiber = working.get(workKey(id, chat))
+				if (fiber !== undefined) yield* Fiber.interrupt(fiber)
+				working.delete(workKey(id, chat))
+				return yield* change(id, (x, at) => lastTurn(withChat(x, chat, (k) => ({ ...k, queued: [] })), (turn) => ({
+					...turn, state: "stopped", endedAt: at,
+					items: turn.items.map((item) => item._tag !== "Tools" ? item : {
+						...item, calls: item.calls.map((call) => (call.status === "running" ? { ...call, status: "stopped" as const } : call)),
+					}),
+				}), chat))
+			})),
+			listFiles: (id) => roundTrip(Effect.map(find(id), (w) => ({ paths: treeOf(w), truncated: false }))),
+			readFile: ({ id, path }) => roundTrip(Effect.gen(function* () {
+				const text = textOf(yield* find(id), path)
+				return text === null ? yield* refuse(`${path} isn’t in this worktree.`) : text
+			})),
+			upload: ({ id, file }) => roundTrip(Effect.gen(function* () {
+				yield* find(id)
+				if (file.size > 20 * 1024 * 1024) return yield* refuse(`${file.name} is over 20 MB.`)
+				const url = typeof URL !== "undefined" && typeof URL.createObjectURL === "function" ? URL.createObjectURL(file) : undefined
+				return { id: nextId("file"), name: file.name === "" ? "Pasted file" : file.name, type: file.type, size: file.size, ...(url === undefined ? {} : { url }) }
+			})),
+			editPullRequest: ({ id, title, body }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				const pr = w.pullRequest
+				if (pr === null || (pr.state !== "open" && pr.state !== "draft")) return yield* refuse("There’s no open pull request to edit.")
+				if (title.trim() === "") return yield* refuse("A pull request needs a title.")
+				return yield* change(id, (x) => x.pullRequest === null ? x : { ...x, pullRequest: { ...x.pullRequest, title: title.trim(), body: body.trimEnd() } })
+			})),
+			reviewWithAi: (id) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				if (changedFiles(w).length === 0) return yield* refuse("There’s nothing to review yet.")
+				if (w.aiReview?.state === "running") return yield* refuse("A review is already running.")
+				if (w.pullRequest?.state === "merged") return yield* refuse("This change is merged.")
+				const updated = yield* change(id, (x) => ({ ...x, aiReview: { state: "running" } }))
+				yield* Effect.forkIn(Effect.ignore(Effect.gen(function* () {
+					yield* wait(2400)
+					const now = yield* find(id)
+					const found = aiReviewOf(now)
+					yield* change(id, (x) => ({
+						...x,
+						unread: true,
+						// a second review replaces the drafts the first one left
+						comments: [...x.comments.filter((c) => !(c.author === AI_REVIEWER && c.state === "draft")), ...found.map((c) => ({ id: nextId("comment"), path: c.path, side: "after" as const, line: c.line, body: c.body, author: AI_REVIEWER, state: "draft" as const }))],
+						aiReview: { state: "done", summary: found.length === 0 ? "Nothing to flag. The change reads clean." : `${found.length === 1 ? "One thing" : `${found.length} things`} to look at. Delete what you disagree with, then send the rest to the agent.` },
+					}))
+				})), scope)
+				return updated
+			})),
 		}
 		return Workspaces.of(service)
 	}))
@@ -522,5 +683,14 @@ const wantsFixture = (): "worst" | "empty" | undefined => {
 	return fixture === "worst" || fixture === "empty" ? fixture : undefined
 }
 
-/** The implementation the app runs. Swap in your runner's Layer here. */
-export const WorkspacesLive = Workspaces.sample
+/**
+ * Your runner, for the studio to build `Workspaces` from: provide it once at the app's root,
+ * `Layer.succeed(WorkspacesBackend, Layer.effect(Workspaces, makeMyRunner))`, and every page uses
+ * it, with no edit to this file. The sample runs until one is provided.
+ */
+export const WorkspacesBackend: Context.Reference<Layer.Layer<Workspaces>> = Context.Reference<Layer.Layer<Workspaces>>("agent-studio/WorkspacesBackend", {
+	defaultValue: () => Workspaces.sample,
+})
+
+/** The implementation the app runs: the `WorkspacesBackend` provided at the root, or the sample. */
+export const WorkspacesLive: Layer.Layer<Workspaces> = Layer.unwrap(Effect.map(Effect.service(WorkspacesBackend), (backend) => backend))

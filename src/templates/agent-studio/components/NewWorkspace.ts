@@ -8,7 +8,9 @@ import { buttonStyle } from "../../../Button.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "../../../tokens.stylex.ts"
-import { Effort, Mode, Model } from "../domain/Workspace.ts"
+import { Effort, Mode, Model, models } from "../domain/Workspace.ts"
+import { Empty } from "../../../kit/States.ts"
+import { GetCapabilities } from "../queries/GetCapabilities.ts"
 import { ListRepos } from "../queries/ListRepos.ts"
 import { Workspaces, WorkspacesLive } from "../services/Workspaces.ts"
 import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "./Pickers.ts"
@@ -138,10 +140,10 @@ export const NewWorkspaceNoDeps = Html.component({
 	model: NewWorkspaceModel,
 	message: NewWorkspaceMessage,
 	events: NewWorkspaceEvents,
-	queries: { repos: { query: ListRepos, args: () => ({}) } },
+	queries: { repos: { query: ListRepos, args: () => ({}) }, capabilities: { query: GetCapabilities, args: () => ({}) } },
 	restore: (model) => ({ ...model, creating: false, error: null }),
 }).make({
-	init: () => ({ repo: null, base: null, task: "", mode: "code" as const, model: "quill-4" as const, effort: "medium" as const, creating: false, error: null }),
+	init: () => ({ repo: null, base: null, task: "", mode: "code" as const, model: models[0]?.id ?? "", effort: "medium" as const, creating: false, error: null }),
 	subscriptions: ($) => [NewWorkspaceAgent($)],
 	update: {
 		PickedRepo: ($, { repo }) => $.evolve({ repo, base: null, error: null }),
@@ -167,6 +169,16 @@ export const NewWorkspaceNoDeps = Html.component({
 		const repos = AsyncResult.getOrElse(h.queries.repos, () => [])
 		const repo = repos.find((r) => r.id === (model.repo ?? h.props.initialRepo)) ?? repos[0]
 		const errorId = h.id("error")
+		// no repository yet: there's nothing to start a workspace in, so say where to connect one
+		if (AsyncResult.isSuccess(h.queries.repos) && repos.length === 0) {
+			const href = AsyncResult.isSuccess(h.queries.capabilities) ? h.queries.capabilities.value.connectHref : null
+			return h.section.attrs({ "aria-label": "Connect a repository", ...sx(styles.card) }).children(Empty(h, {
+				heading: "h2",
+				title: "Connect a repository to start",
+				hint: "An agent works in a branch of one of your repositories. Connect one, and its branches show here.",
+				...(href === null ? {} : { actions: [h.a.attrs({ href, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children("Connect a repository")] }),
+			}))
+		}
 		return h.form.attrs({ "aria-label": "New workspace", novalidate: "", ...sx(styles.card) }).on("submit", NewWorkspaceMessage.SubmittedTask(), { preventDefault: true }).children(
 			h.div.attrs(sx(styles.top)).children(
 				PillSelect(h, { label: "Repository", value: repo?.id ?? "", strong: true, disabled: model.creating,
@@ -189,7 +201,7 @@ export const NewWorkspaceNoDeps = Html.component({
 			model.error !== null && h.p.attrs({ id: errorId, role: "alert", ...sx(styles.error) }).children(model.error),
 			h.div.attrs(sx(styles.bottom)).children(
 				ModeSwitch(h, { value: model.mode, picked: (mode) => NewWorkspaceMessage.PickedMode({ mode }), disabled: model.creating }),
-				PillSelect(h, { label: "Model", value: model.model, options: modelOptions, picked: (m) => NewWorkspaceMessage.PickedModel({ model: m }), disabled: model.creating }),
+				PillSelect(h, { label: "Model", value: model.model, options: modelOptions(), picked: (m) => NewWorkspaceMessage.PickedModel({ model: m }), disabled: model.creating }),
 				PillSelect(h, { label: "Effort", value: model.effort, options: effortOptions, picked: (e) => NewWorkspaceMessage.PickedEffort({ effort: e }), disabled: model.creating }),
 				h.span.attrs(sx(styles.spacer)),
 				h.props.cancellable === true && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", NewWorkspaceMessage.ClickedCancel()).children("Cancel"),
@@ -200,4 +212,4 @@ export const NewWorkspaceNoDeps = Html.component({
 	},
 })
 
-export const NewWorkspace = NewWorkspaceNoDeps.pipe(Component.provide(Layer.mergeAll(CreateWorkspace.layer, ListRepos.layer).pipe(Layer.provide(WorkspacesLive))))
+export const NewWorkspace = NewWorkspaceNoDeps.pipe(Component.provide(Layer.mergeAll(CreateWorkspace.layer, ListRepos.layer, GetCapabilities.layer).pipe(Layer.provide(WorkspacesLive))))

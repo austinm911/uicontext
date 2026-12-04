@@ -77,8 +77,8 @@ const retroShapes: ReadonlyArray<Shape> = [
 		dot("i1-v", 168, 50), dot("i1-v2", 140, 50), dot("i1-v3", 112, 50), dot("i3-v", 168, 270),
 	]),
 	...section("actions", "Actions", 1400, 0, 460, 280, [
-		note("a1", 30, 50, "Quarantine flaky tests\n— Tom", blue),
-		note("a2", 250, 50, "Freeze specs at handoff\n— Priya", yellow),
+		note("a1", 30, 50, "Quarantine flaky tests\n— Ines", blue),
+		note("a2", 250, 50, "Freeze specs at handoff\n— Ravi", yellow),
 	]),
 	doodle,
 	text("doodle-label", 1560, 560, 320, "Crash-free sessions,\nup and to the right", 20, "#E03131"),
@@ -141,11 +141,11 @@ const flowShapes: ReadonlyArray<Shape> = [
 // --- people ---------------------------------------------------------------------------------------
 
 export const members: ReadonlyArray<BoardMember> = [
-	{ id: "priya", name: "Priya Raman", kind: "person", color: "#E8590C" },
-	{ id: "tom", name: "Tom Okafor", kind: "person", color: "#2F9E44" },
-	{ id: "leah", name: "Leah Brandt", kind: "person", color: "#7048E8" },
+	{ id: "ravi", name: "Ravi Menon", kind: "person", color: "#E8590C" },
+	{ id: "ines", name: "Ines Carvalho", kind: "person", color: "#2F9E44" },
+	{ id: "jae", name: "Jae Park", kind: "person", color: "#7048E8" },
 ]
-export const me: BoardMember = { id: "alex", name: "Alex Kim", kind: "person", color: "#1971C2" }
+export const me: BoardMember = { id: "tomasz", name: "Tomasz Nowak", kind: "person", color: "#1971C2" }
 
 const minutesAgo = (n: number) => new Date(Date.parse(sampleNow) - n * 60_000).toISOString()
 const person = (m: BoardMember) => ({ id: m.id, name: m.name, kind: m.kind })

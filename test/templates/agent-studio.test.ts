@@ -1,11 +1,12 @@
-import { Effect, Layer, Stream } from "effect"
+import { Effect, Layer, Schema, Stream } from "effect"
 import { describe, expect, it } from "vitest"
 import { checksSummary } from "../../src/kit/Checks.ts"
 import { changeCount } from "../../src/kit/DiffStat.ts"
 import { toolCallSummary } from "../../src/kit/ToolCallGroup.ts"
 import { rowOf } from "../../src/templates/agent-studio/App.ts"
 import { turnFiles } from "../../src/templates/agent-studio/components/Conversation.ts"
-import { diffSize, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
+import { modelOptions } from "../../src/templates/agent-studio/components/Pickers.ts"
+import { AI_REVIEWER, Model, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { branchFor } from "../../src/templates/agent-studio/services/seed.ts"
 import { Workspaces, WorkspacesFixture } from "../../src/templates/agent-studio/services/Workspaces.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
@@ -13,7 +14,7 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 // The agent studio's sample runner: what a backend must do for the template to work. With no
 // latency the runner's background work settles at once, so each check waits for the state it needs.
 
-const run = <A, E>(effect: Effect.Effect<A, E, Workspaces>, latency = 0, fixture: "sample" | "worst" | "empty" = "sample") =>
+const run = <A, E>(effect: Effect.Effect<A, E, Workspaces>, latency = 0, fixture: "sample" | "worst" | "empty" | "no-repos" = "sample") =>
 	Effect.runPromise(Effect.scoped(effect.pipe(Effect.provide(Workspaces.sample.pipe(Layer.provide(Layer.mergeAll(Layer.succeed(SampleLatency, latency), Layer.succeed(WorkspacesFixture, fixture))))))))
 
 const until = (id: string, done: (w: Workspace) => boolean) => Effect.gen(function* () {
@@ -56,7 +57,7 @@ describe("agent studio: sample Workspaces service", () => {
 		run(Effect.gen(function* () {
 			const ws = yield* Workspaces
 			const created = yield* ws.create({ repo: "fieldwork/api", base: "main", task: "Add a health check for the queue", model: "quill-4", effort: "medium", mode: "code" })
-			expect(created.branch).toBe("maya/add-health-check-queue")
+			expect(created.branch).toBe("rohan/add-health-check-queue")
 			expect(statusOf(created)).toBe("setup")
 			const done = (yield* until(created.id, idle))!
 			expect(done.setup.every((s) => s.state === "done")).toBe(true)
@@ -162,9 +163,9 @@ describe("agent studio: sample Workspaces service", () => {
 
 describe("agent studio: words and rows", () => {
 	it("names a branch from the task, without filler words, and never twice", () => {
-		expect(branchFor("Add CSV export to the invoices table", [])).toBe("maya/add-csv-export-invoices")
-		expect(branchFor("Add CSV export to the invoices table", ["maya/add-csv-export-invoices"])).toBe("maya/add-csv-export-invoices-2")
-		expect(branchFor("!!!", [])).toBe("maya/task")
+		expect(branchFor("Add CSV export to the invoices table", [])).toBe("rohan/add-csv-export-invoices")
+		expect(branchFor("Add CSV export to the invoices table", ["rohan/add-csv-export-invoices"])).toBe("rohan/add-csv-export-invoices-2")
+		expect(branchFor("!!!", [])).toBe("rohan/task")
 	})
 
 	it("folds tool calls into one sentence by kind", () => {
@@ -184,4 +185,122 @@ describe("agent studio: words and rows", () => {
 			expect(row.status).toBe("setup")
 			expect(row.age).toBe("now")
 		})))
+
+	it("opens more chats in a workspace, each with its own agent, turns and queue; the first keeps the branch", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const opened = yield* ws.openChat!({ id: "webhook-retries", mode: "ask" })
+			const chat = opened.chats!.at(-1)!
+			expect(chat).toMatchObject({ title: "Chat 2", mode: "ask", turns: [], queued: [] })
+			expect(chatsOf(opened).map((c) => c.id)).toEqual([MAIN_CHAT, chat.id])
+			const before = opened.turns.length
+			// a message to the second chat runs there, as Ask whatever mode it was sent in
+			yield* ws.send({ id: "webhook-retries", text: "Why does send retry on 503?", mode: "code", model: "quill-4", effort: "low", chat: chat.id })
+			const answered = (yield* until("webhook-retries", (w) => chatOf(w, chat.id).turns.at(-1)?.state === "done"))!
+			const turn = chatOf(answered, chat.id).turns[0]!
+			expect(turn.mode).toBe("ask")
+			expect(answered.turns.length).toBe(before)
+			const closed = yield* ws.closeChat!({ id: "webhook-retries", chat: chat.id })
+			expect(chatsOf(closed).length).toBe(1)
+			expect(reasonOf(yield* Effect.flip(ws.closeChat!({ id: "webhook-retries", chat: MAIN_CHAT })))).toContain("first chat stays")
+			expect(reasonOf(yield* Effect.flip(ws.send({ id: "webhook-retries", text: "hi", mode: "ask", model: "quill-4", effort: "low", chat: chat.id })))).toBe("That chat was closed.")
+		})))
+
+	it("stops one chat's agent and leaves the others working", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const opened = yield* ws.openChat!({ id: "webhook-retries" })
+			const chat = opened.chats!.at(-1)!.id
+			const sent = yield* ws.send({ id: "webhook-retries", text: "Explain the config", mode: "ask", model: "quill-4", effort: "low", chat })
+			expect(running(sent)).toBe(true)
+			// the first chat's agent doesn't wait on another chat's
+			const main = yield* ws.send({ id: "webhook-retries", text: "Log each retry", mode: "code", model: "quill-4", effort: "low" })
+			expect(main.queued).toEqual([])
+			expect(main.turns.at(-1)!.state).toBe("running")
+			yield* ws.stop("webhook-retries")
+			const stopped = yield* ws.stopChat!({ id: "webhook-retries", chat })
+			expect(chatOf(stopped, chat).turns.at(-1)!.state).toBe("stopped")
+			expect(running(stopped)).toBe(false)
+		}), 160))
+
+	it("lists the worktree, reads any file in it, and takes @files and attachments on a message", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const { paths, truncated } = yield* ws.listFiles!("webhook-retries")
+			expect(truncated).toBe(false)
+			expect(paths).toEqual(expect.arrayContaining(["src/webhooks/send.ts", "src/webhooks/send.test.ts", "src/server.ts", "package.json"]))
+			expect(yield* ws.readFile!({ id: "webhook-retries", path: "src/webhooks/send.ts" })).toContain("deliver")
+			expect(yield* ws.readFile!({ id: "webhook-retries", path: "package.json" })).toContain('"name": "api"')
+			expect(reasonOf(yield* Effect.flip(ws.readFile!({ id: "webhook-retries", path: "nope.ts" })))).toBe("nope.ts isn’t in this worktree.")
+			const file = new File(["GET /hooks 503"], "trace.log", { type: "text/plain" })
+			const attachment = yield* ws.upload!({ id: "webhook-retries", file })
+			expect(attachment).toMatchObject({ name: "trace.log", type: "text/plain", size: 14 })
+			yield* ws.send({ id: "webhook-retries", text: "Why is @src/server.ts slow?", mode: "ask", model: "quill-4", effort: "low", mentions: ["src/server.ts"], attachments: [attachment] })
+			const done = (yield* until("webhook-retries", (w) => w.turns.at(-1)?.state === "done" && w.turns.at(-1)!.prompt.includes("slow")))!
+			const turn = done.turns.at(-1)!
+			expect(turn.mentions).toEqual(["src/server.ts"])
+			expect(turn.attachments?.map((a) => a.name)).toEqual(["trace.log"])
+			// the agent opens what it was pointed at first
+			const reads = turn.items.flatMap((i) => (i._tag === "Tools" ? i.calls.map((c) => `${c.kind} ${c.target}`) : []))
+			expect(reads.slice(0, 2)).toEqual(["read trace.log", "read src/server.ts"])
+			expect(reasonOf(yield* Effect.flip(ws.send({ id: "webhook-retries", text: "x", mode: "ask", model: "quill-4", effort: "low", mentions: ["src/ghost.ts"] })))).toBe("src/ghost.ts isn’t in this worktree.")
+		})))
+
+	it("gives a new pull request a description, and edits its title and description", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const w = (yield* until("invoices-paging", (x) => x.pullRequest !== null))!
+			expect(reasonOf(yield* Effect.flip(ws.editPullRequest!({ id: "invoices-paging", title: " ", body: "" })))).toBe("A pull request needs a title.")
+			const edited = yield* ws.editPullRequest!({ id: "invoices-paging", title: "Keep the page when sorting invoices", body: "## Why\n\nSorting reset the page.\n\n" })
+			expect(w.pullRequest!.body).toContain("25 rows a page")
+			expect(edited.pullRequest).toMatchObject({ number: w.pullRequest!.number, title: "Keep the page when sorting invoices", body: "## Why\n\nSorting reset the page." })
+			expect(reasonOf(yield* Effect.flip(ws.editPullRequest!({ id: "date-picker-zone", title: "x", body: "" })))).toBe("There’s no open pull request to edit.")
+			const created = yield* ws.create({ repo: "fieldwork/api", base: "main", task: "Add a health check for the queue", model: "quill-4", effort: "low", mode: "code" })
+			yield* until(created.id, idle)
+			yield* ws.createPullRequest(created.id)
+			const opened = (yield* until(created.id, (x) => x.pullRequest !== null))!
+			expect(opened.pullRequest!.body).toContain("## Summary\n\nAdd a health check for the queue")
+			expect(opened.pullRequest!.body).toContain("- `src/routes/index.ts`")
+		})))
+
+	it("runs an AI review whose comments land as drafts the person can delete or send to the agent", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const started = yield* ws.reviewWithAi!("webhook-retries")
+			expect(started.aiReview).toEqual({ state: "running" })
+			const reviewed = (yield* until("webhook-retries", (w) => w.aiReview?.state === "done"))!
+			const drafts = reviewed.comments.filter((c) => c.author === AI_REVIEWER && c.state === "draft")
+			expect(drafts.length).toBeGreaterThan(0)
+			expect(reviewed.aiReview!.summary).toContain("to look at")
+			for (const c of drafts) expect(reviewed.files.find((f) => f.path === c.path)!.after.split("\n")[c.line - 1]!.trim()).not.toBe("")
+			// a second review replaces the first one's drafts instead of piling up
+			yield* ws.reviewWithAi!("webhook-retries")
+			const again = (yield* until("webhook-retries", (w) => w.aiReview?.state === "done"))!
+			expect(again.comments.filter((c) => c.author === AI_REVIEWER).length).toBe(drafts.length)
+			yield* ws.deleteComment({ id: "webhook-retries", comment: again.comments.find((c) => c.author === AI_REVIEWER)!.id })
+			const sent = yield* ws.sendReview("webhook-retries")
+			expect(sent.turns.at(-1)!.comments).toBe(drafts.length - 1)
+			expect(reasonOf(yield* Effect.flip(ws.reviewWithAi!("date-picker-zone")))).toBe("This change is merged.")
+		})))
+
+	it("has no repository to start in until one is connected", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			expect(yield* ws.repos).toEqual([])
+			expect(reasonOf(yield* Effect.flip(ws.create({ repo: "fieldwork/web", base: "main", task: "x", model: "quill-4", effort: "low", mode: "code" })))).toBe("Choose a repository.")
+		}), 0, "no-repos"))
+
+	it("reads the models at run time: a provider's list replaces the sample's everywhere", () => {
+		const sample = [...models]
+		try {
+			setModels([])
+			expect(models).toEqual(sample)
+			setModels([{ id: "openrouter/anthropic/claude-sonnet-4.5", name: "Claude Sonnet 4.5", price: { input: 3, output: 15 } }])
+			expect(modelOptions()).toEqual([{ value: "openrouter/anthropic/claude-sonnet-4.5", label: "Claude Sonnet 4.5" }])
+			expect(modelName("openrouter/anthropic/claude-sonnet-4.5")).toBe("Claude Sonnet 4.5")
+			expect(Schema.is(Model)("openrouter/anthropic/claude-sonnet-4.5")).toBe(true)
+		} finally {
+			setModels(sample)
+		}
+	})
 })

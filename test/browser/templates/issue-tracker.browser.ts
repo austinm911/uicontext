@@ -31,7 +31,7 @@ describe("task manager template", () => {
 	it("opens on the first view and follows the sidebar to every screen", async () => {
 		const root = start()
 		await until(() => text(root).includes("Inline errors for expired cards"), "the issues load")
-		for (const [href, shows] of [["/inbox", "Priya Nair mentioned you in a comment"], ["/triage", "issues to triage"], ["/cycles", "of capacity"], ["/projects", "Checkout redesign"], ["/my-issues", "Assigned"]] as const) {
+		for (const [href, shows] of [["/inbox", "Priya Das mentioned you in a comment"], ["/triage", "issues to triage"], ["/cycles", "of capacity"], ["/projects", "Checkout redesign"], ["/my-issues", "Assigned"]] as const) {
 			await userEvent.click(await find(root, `a[href="${href}"]`))
 			await until(() => text(root).includes(shows), `${href} shows`)
 		}

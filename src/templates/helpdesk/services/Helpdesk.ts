@@ -1,4 +1,4 @@
-import { Clock, Context, Duration, Effect, Layer, Ref, Schema, Stream } from "effect"
+import { Context, Duration, Effect, Layer, Ref, Schema, Stream } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
 import { isIsoDate } from "../../../dates/DateMath.ts"
 import { roundTrip, sampleTime } from "../../shared/sample.ts"
@@ -35,6 +35,7 @@ import {
 	type Viewer,
 } from "../domain/Helpdesk.ts"
 import { type DeskState, emptyState, seedState, type StoredTicket, worstState } from "./seed.ts"
+import { sampleClock } from "../../shared/clock.ts"
 
 // Every read and write the helpdesk makes goes through this service. Queries and Commands capture
 // it; no page names it. To use your backend, implement `Helpdesk` (over HTTP, a sync engine, a
@@ -111,7 +112,7 @@ export class Helpdesk extends Context.Service<Helpdesk, {
 			merges: [],
 		})
 		const ids = yield* Ref.make(0)
-		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
+		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const freshId = (prefix: string) => Effect.map(Ref.updateAndGet(ids, (n) => n + 1), (n) => `${prefix}-${n}`)
 		const get = Ref.get(state)
 		const meActor: Actor = { id: me.id, name: me.name, kind: "person" }

@@ -181,7 +181,7 @@ const CalendarPageAgent = Agent.contract({
 	actions: {
 		ChoseDate: { description: 'Show the period around a day, "YYYY-MM-DD"' },
 		PickedView: { description: "Show a day, the week, the month or an agenda" },
-		ToggledPerson: { description: "Show or hide a person's calendar by their id: maya, priya, sofia, kenji or diego" },
+		ToggledPerson: { description: "Show or hide a person's calendar by their id: esther, priya, sofia, kenji or diego" },
 		RequestedOpenEvent: { description: "Open an event's details by its occurrence id" },
 		RequestedNewEvent: { description: "Start a new event on the next free half hour; the editor opens" },
 	},

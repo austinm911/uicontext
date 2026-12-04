@@ -1,10 +1,12 @@
 import { spawn } from "node:child_process"
+import { readdir, rename } from "node:fs/promises"
+import { join, resolve } from "node:path"
 import { plugin as prerender } from "effect/ui/html/HtmlServerVite"
 import stylex from "@stylexjs/unplugin"
 import { defineConfig, type Plugin } from "vite"
 import { exampleMeta } from "./examples.plugin.ts"
 import { templatePieces } from "./templates.plugin.ts"
-import { llmsTxt, robotsTxt, sitemapXml } from "./src/pages.ts"
+import { robotsTxt, sitemapXml } from "./src/pages.ts"
 
 /** Emits robots.txt and sitemap.xml next to the client build. */
 const crawlerFiles = (): Plugin => ({
@@ -13,7 +15,24 @@ const crawlerFiles = (): Plugin => ({
 	generateBundle() {
 		this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt() })
 		this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemapXml() })
-		this.emitFile({ type: "asset", fileName: "llms.txt", source: llmsTxt() })
+	},
+})
+
+/**
+ * The prerender writes each path to `<path>.html`, so a Markdown twin lands at `button.md.html` and
+ * `/llms.txt` at `llms.txt.html` (entry.server.ts serves them). Once it's done, this drops the `.html`.
+ */
+const textFiles = (): Plugin => ({
+	name: "uicontext-text-files",
+	buildApp: {
+		order: "post",
+		async handler(builder) {
+			const { root, build } = builder.environments["client"]!.config
+			const outDir = resolve(root, build.outDir)
+			const files = await readdir(outDir, { recursive: true })
+			await Promise.all(files.filter((file) => /\.(md|txt)\.html$/u.test(file)).map((file) =>
+				rename(join(outDir, file), join(outDir, file.slice(0, -".html".length)))))
+		},
 	},
 })
 
@@ -43,6 +62,7 @@ export default defineConfig({
 		}),
 		prerender({ entry: "/src/entry.server.ts" }),
 		crawlerFiles(),
+		textFiles(),
 		exampleMeta(), templatePieces(),
 		apiReference(),
 	],

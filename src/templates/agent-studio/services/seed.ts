@@ -10,7 +10,7 @@ import { me, type Preview, type Repo, type Turn, type Workspace, type WorkspaceF
 // agent writes. Delete this file once your runner reports real workspaces.
 
 export const repos: ReadonlyArray<Repo> = [
-	{ id: "fieldwork/web", name: "fieldwork/web", base: "main", branches: ["main", "release/2026-12", "maya/onboarding-copy"], setup: ["git worktree add", "bun install", "cp .env.example .env.local", "bun run dev --port 5173"] },
+	{ id: "fieldwork/web", name: "fieldwork/web", base: "main", branches: ["main", "release/2026-12", "rohan/onboarding-copy"], setup: ["git worktree add", "bun install", "cp .env.example .env.local", "bun run dev --port 5173"] },
 	{ id: "fieldwork/api", name: "fieldwork/api", base: "main", branches: ["main", "staging"], setup: ["git worktree add", "bun install", "docker compose up -d db", "bun run db:migrate"] },
 ]
 
@@ -304,7 +304,7 @@ const file = (path: string, before: string | null, after: string): WorkspaceFile
 
 export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 	{
-		id: "dark-mode", repo: "fieldwork/web", title: "Dark mode for settings", branch: "maya/settings-dark-mode", base: "main",
+		id: "dark-mode", repo: "fieldwork/web", title: "Dark mode for settings", branch: "rohan/settings-dark-mode", base: "main",
 		createdAt: t.instant("2026-11-30T13:38:00.000Z"), updatedAt: t.instant("2026-11-30T13:44:30.000Z"), model: "quill-4", effort: "medium",
 		setup: [], gate: null, comments: [], pullRequest: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false,
 		turns: [turn(t, "t1", "Add a theme switch to Settings: System, Light and Dark. The colors should come from the tokens, not the components.", "2026-11-30T13:38:00.000Z", 0, [
@@ -323,7 +323,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 		preview: previewOf("Settings"),
 	},
 	{
-		id: "audit-export", repo: "fieldwork/api", title: "Export the audit log as CSV", branch: "maya/audit-export", base: "main",
+		id: "audit-export", repo: "fieldwork/api", title: "Export the audit log as CSV", branch: "rohan/audit-export", base: "main",
 		createdAt: t.instant("2026-11-30T13:20:00.000Z"), updatedAt: t.instant("2026-11-30T13:31:00.000Z"), model: "quill-4", effort: "high",
 		setup: [], comments: [], pullRequest: null, behind: 0, conflicts: [], queued: [], unread: true, archived: false, preview: null,
 		gate: { id: "migrate", title: "Run a database migration", command: "bun run db:migrate --to 0042_audit_export_index", reason: "Adds an index on audit_events in this worktree’s database, so a year of events exports in seconds." },
@@ -348,7 +348,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 		terminal: [term("setup", "~/fieldwork/api", "bun run db:migrate", "Already up to date: 0041_members_role")],
 	},
 	{
-		id: "invoices-paging", repo: "fieldwork/web", title: "Paginate the invoices table", branch: "maya/invoices-paging", base: "main",
+		id: "invoices-paging", repo: "fieldwork/web", title: "Paginate the invoices table", branch: "rohan/invoices-paging", base: "main",
 		createdAt: t.instant("2026-11-30T11:02:00.000Z"), updatedAt: t.instant("2026-11-30T12:54:00.000Z"), model: "quill-4", effort: "medium",
 		setup: [], gate: null, behind: 2, conflicts: [], queued: [], unread: false, archived: false,
 		turns: [turn(t, "t1", "The invoices table gets slow past a few hundred rows. Page it, 25 at a time, and keep sorting working.", "2026-11-30T11:02:00.000Z", 6, [
@@ -358,7 +358,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 				call("e1", "edit", "src/invoices/InvoicesTable.tsx", 3200, changeCount(tableBefore, tableAfter)),
 				call("e2", "edit", "src/invoices/InvoicesTable.test.tsx", 1800, changeCount(tableTestBefore, tableTestAfter)),
 				call("x1", "run", "bun test src/invoices", 4100),
-				call("p1", "run", "git push -u origin maya/invoices-paging", 1300),
+				call("p1", "run", "git push -u origin rohan/invoices-paging", 1300),
 			] },
 			{ _tag: "Text", id: "a2", body: "Pages hold 25 invoices and sorting resets to page 1. The tests pass locally; I opened #512." },
 		], { tokens: 52_300, cost: 0.58 })],
@@ -366,10 +366,10 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 		comments: [],
 		terminal: [term("t1", "~/fieldwork/web", "bun test src/invoices", "✓ sorts by due date\n✓ pages 25 invoices at a time\n✓ keeps the page after sorting\n\n3 passed · 0 failed")],
 		preview: previewOf("Invoices"),
-		pullRequest: { number: 512, title: "Paginate the invoices table", state: "open", checks: checks(true, true), autoFix: false, autoMerge: false },
+		pullRequest: { number: 512, title: "Paginate the invoices table", body: "## Summary\n\nThe invoices table shows 25 rows a page, with Previous and Next.\n", state: "open", checks: checks(true, true), autoFix: false, autoMerge: false },
 	},
 	{
-		id: "webhook-retries", repo: "fieldwork/api", title: "Retry webhook deliveries", branch: "maya/webhook-retries", base: "main",
+		id: "webhook-retries", repo: "fieldwork/api", title: "Retry webhook deliveries", branch: "rohan/webhook-retries", base: "main",
 		createdAt: t.instant("2026-11-30T09:40:00.000Z"), updatedAt: t.instant("2026-11-30T12:12:00.000Z"), model: "quill-4-deep", effort: "high",
 		setup: [], gate: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false, preview: null,
 		turns: [
@@ -384,17 +384,17 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 				{ _tag: "Text", id: "a1", body: "A 5xx or a network error now retries up to `webhookAttempts` times, waiting 1s, 2s, 4s between tries. A 4xx fails at once. Both cases have tests." },
 			], { tokens: 31_700, cost: 1.12 }, { model: "quill-4-deep" }),
 			turn(t, "t2", "Open a pull request.", "2026-11-30T11:58:00.000Z", 1, [
-				{ _tag: "Tools", id: "c1", calls: [call("p1", "run", "git push -u origin maya/webhook-retries", 1400), call("p2", "fetch", "Open pull request #509", 900)] },
+				{ _tag: "Tools", id: "c1", calls: [call("p1", "run", "git push -u origin rohan/webhook-retries", 1400), call("p2", "fetch", "Open pull request #509", 900)] },
 				{ _tag: "Text", id: "a1", body: "Opened #509. Every check passed; it’s ready to merge." },
 			], { tokens: 4_100, cost: 0.14 }, { model: "quill-4-deep" }),
 		],
 		files: [file("src/webhooks/send.ts", sendBefore, sendAfter), file("src/config.ts", configBefore, configWithRetry), file("src/webhooks/send.test.ts", null, sendTest)],
 		comments: [],
 		terminal: [term("t1", "~/fieldwork/api", "bun test src/webhooks", "✓ retries a 503, then delivers\n✓ gives up on a 404 at once\n\n2 passed · 0 failed")],
-		pullRequest: { number: 509, title: "Retry webhook deliveries with backoff", state: "open", checks: checks(false, false), autoFix: true, autoMerge: false },
+		pullRequest: { number: 509, title: "Retry webhook deliveries with backoff", body: "## Summary\n\nA 5xx or a network error no longer drops a delivery: it tries again after 1s, 2s and 4s, up to `config.webhookAttempts`.\n\n## Changes\n\n- `src/webhooks/send.ts`\n- `src/config.ts`\n- `src/webhooks/send.test.ts` (new)\n", state: "open", checks: checks(false, false), autoFix: true, autoMerge: false },
 	},
 	{
-		id: "date-picker-zone", repo: "fieldwork/web", title: "Fix the date picker’s time zone", branch: "maya/date-picker-zone", base: "main",
+		id: "date-picker-zone", repo: "fieldwork/web", title: "Fix the date picker’s time zone", branch: "rohan/date-picker-zone", base: "main",
 		createdAt: t.instant("2026-11-29T15:10:00.000Z"), updatedAt: t.instant("2026-11-29T16:40:00.000Z"), model: "quill-4", effort: "low",
 		setup: [], gate: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false, preview: null,
 		turns: [turn(t, "t1", "In Tokyo the date picker shows yesterday. Fix it.", "2026-11-29T15:10:00.000Z", 3, [
@@ -407,7 +407,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 		pullRequest: { number: 505, title: "Read the picked day in the reader’s time zone", state: "merged", checks: checks(false, true), autoFix: false, autoMerge: true, mergedAt: t.instant("2026-11-29T16:40:00.000Z") },
 	},
 	{
-		id: "reminders-twice", repo: "fieldwork/api", title: "Why do reminders send twice?", branch: "maya/reminders-question", base: "main",
+		id: "reminders-twice", repo: "fieldwork/api", title: "Why do reminders send twice?", branch: "rohan/reminders-question", base: "main",
 		createdAt: t.instant("2026-11-30T13:05:00.000Z"), updatedAt: t.instant("2026-11-30T13:07:00.000Z"), model: "quill-4", effort: "medium",
 		setup: [], gate: null, behind: 0, conflicts: [], queued: [], unread: true, archived: false, preview: null, files: [], comments: [], terminal: [], pullRequest: null,
 		turns: [turn(t, "t1", "Why do some customers get the same reminder twice?", "2026-11-30T13:05:00.000Z", 2, [
@@ -488,3 +488,63 @@ export const newChecks = (web: boolean): ReadonlyArray<CheckRun> => [
 
 /** A comment the person left, and the agent's answer once it acted on it. */
 export const replyTo = (comment: ReviewComment) => `Done: changed line ${comment.line} of ${comment.path.split("/").at(-1)} as you asked.`
+
+// ---------------------------------------------------------------------------
+// The rest of each repository: what "@" offers and the Files pane lists
+// ---------------------------------------------------------------------------
+
+/** Every path in each sample repository's base branch, beside the files the agents touch. */
+const trees: Readonly<Record<string, ReadonlyArray<string>>> = {
+	"fieldwork/web": [
+		"package.json", "README.md", "tsconfig.json", "vite.config.ts",
+		"src/app/App.tsx", "src/app/routes.tsx", "src/config.ts",
+		"src/dates/day.ts", "src/invoices/InvoicesPage.tsx", "src/invoices/InvoicesTable.tsx", "src/invoices/InvoicesTable.test.tsx",
+		"src/settings/SettingsPage.tsx", "src/settings/preferences.ts", "src/theme/tokens.css",
+		"src/ui/Button.tsx", "src/ui/Section.tsx", "src/ui/Toggle.tsx", "src/ui/index.ts",
+	],
+	"fieldwork/api": [
+		"package.json", "README.md", "tsconfig.json", "docker-compose.yml",
+		"migrations/0041_invoices_due.sql", "src/audit/list.ts", "src/config.ts", "src/routes/admin.ts", "src/routes/index.ts", "src/server.ts",
+		"src/webhooks/send.ts", "src/webhooks/queue.ts", "test/health.test.ts",
+	],
+}
+
+/** The worktree's paths: the base branch's, and every file the agent added. Sorted, each once. */
+export const treeOf = (w: Pick<Workspace, "repo" | "files">): ReadonlyArray<string> =>
+	[...new Set([...(trees[w.repo] ?? []), ...w.files.map((f) => f.path)])].sort((a, b) => a.localeCompare(b))
+
+/** A file's text in the worktree: the agent's version of a file it touched, or a short stand-in. */
+export const textOf = (w: Pick<Workspace, "repo" | "files">, path: string): string | null => {
+	const touched = w.files.find((f) => f.path === path)
+	if (touched !== undefined) return touched.after
+	if (!(trees[w.repo] ?? []).includes(path)) return null
+	if (path === "package.json") return `{\n  "name": "${w.repo.split("/")[1]}",\n  "private": true,\n  "scripts": { "dev": "vite", "test": "bun test", "typecheck": "tsc --noEmit" }\n}\n`
+	if (path.endsWith(".md")) return `# ${w.repo}\n\nRun \`bun install\`, then \`bun run dev\`.\n`
+	if (path.endsWith(".sql")) return `alter table invoices add column due_at timestamptz;\n`
+	if (path.endsWith(".css")) return `:root {\n  --accent: #3b5bdb;\n}\n`
+	const name = path.split("/").at(-1)!.replace(/\.(test\.)?[a-z]+$/u, "")
+	return `// ${path}\nexport function ${name.replace(/[^A-Za-z0-9]/gu, "")}() {\n  // …\n}\n`
+}
+
+/** The comments an AI review leaves on a change: one on each changed file's first added line that does something. */
+export const aiReviewOf = (w: Pick<Workspace, "files">): ReadonlyArray<{ readonly path: string; readonly line: number; readonly body: string }> =>
+	w.files.filter((f) => f.before !== f.after).slice(0, 3).flatMap((f) => {
+		const before = new Set((f.before ?? "").split("\n"))
+		const lines = f.after.split("\n")
+		const index = lines.findIndex((l) => l.trim().length > 8 && !before.has(l) && !/^\s*(\/\/|\/\*|\*|import |export \{)/u.test(l))
+		if (index < 0) return []
+		const line = lines[index]!
+		const body = /\.test\./u.test(f.path)
+			? "This test only checks the happy path. Add a case for the failure the change guards against."
+			: /catch|retry|retries/iu.test(line) ? "What happens when every retry fails? Make sure the error reaches the caller or the logs."
+				: /fetch|await/u.test(line) ? "This waits on the network with no timeout. Consider one, so a slow upstream can’t hang the request."
+					: "Nothing covers this line yet. Add a test, or say why it doesn’t need one."
+		return [{ path: f.path, line: index + 1, body }]
+	})
+
+/** A pull request's description from its workspace: what it does, and the files it changes. */
+export const pullRequestBody = (w: Pick<Workspace, "title" | "files" | "turns">) => {
+	const changed = w.files.filter((f) => f.before !== f.after)
+	const ask = w.turns[0]?.prompt.split("\n")[0] ?? w.title
+	return `## Summary\n\n${ask}\n\n## Changes\n\n${changed.map((f) => `- \`${f.path}\`${f.before === null ? " (new)" : ""}`).join("\n")}\n`
+}

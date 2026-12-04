@@ -10,14 +10,13 @@ import { Composer } from "../../../kit/Composer.ts"
 import { ModePicker } from "../../../kit/ModePicker.ts"
 import { CommandCards, PluginMenu } from "../../../kit/PluginMenu.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, space } from "../../../tokens.stylex.ts"
+import { color, font, space, typography } from "../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
-import { App, agentName, me, Plugin, WorkMode } from "../domain/Work.ts"
+import { App, agentName, Plugin, WorkMode } from "../domain/Work.ts"
 import { scheduledHref, WorkRoute } from "../routes.ts"
 import { Work, WorkLive } from "../services/Work.ts"
-import { iconStroke } from "../../../IconStroke.ts"
 
-// `/`: what you're working on today. A greeting, the plugins' commands as cards, and the composer:
+// `/`: what you're working on today. A heading, the plugins' commands as cards, and the composer:
 // describe the outcome you want, pick Work (it does it in your apps) or Ask (it only answers), tick
 // apps in or out from the + menu, and Start. The task opens as it starts.
 
@@ -53,8 +52,6 @@ const HomePageProps = Schema.Struct({
 	apps: Schema.Array(App),
 	plugins: Schema.Array(Plugin),
 	sidebarId: Schema.String,
-	/** "Good morning": from the app's clock */
-	greeting: Schema.String,
 })
 type HomePageProps = typeof HomePageProps.Type
 
@@ -96,17 +93,13 @@ const styles = stylex.create({
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	center: { display: "flex", flexDirection: "column", gap: space.xxl, boxSizing: "border-box", width: "100%", maxWidth: 760, marginInline: "auto",
 		paddingInline: { default: space.xxl, "@container (max-width: 640px)": space.lg }, paddingTop: { default: "12svh", "@container (max-width: 640px)": space.xl }, paddingBottom: space.xxl },
-	mark: { display: "grid", width: 36, height: 36, color: color.agent },
-	heading: { display: "flex", flexDirection: "column", gap: space.md },
-	greeting: { margin: 0, color: color.muted, fontSize: font.base },
-	title: { margin: 0, fontFamily: "ui-serif, Georgia, \"Times New Roman\", serif", fontSize: { default: 34, "@container (max-width: 640px)": 26 }, fontWeight: 500, letterSpacing: "-0.02em", lineHeight: 1.15, textWrap: "balance" },
+	title: {
+		margin: 0, fontFamily: typography.displayFamily, fontSize: { default: typography.displaySize, "@container (max-width: 640px)": typography.pageTitleSize },
+		fontWeight: typography.displayWeight, letterSpacing: typography.displayTracking, lineHeight: 1.2, textWrap: "balance",
+	},
 	label: { margin: 0, marginBottom: space.md, color: color.faint, fontSize: font.xs, fontWeight: 500 },
 	tools: { display: "flex", alignItems: "center", gap: space.xxs },
 })
-
-const Spark = <M>(h: Html.H<M>) =>
-	h.svg.attrs({ viewBox: "0 0 24 24", width: "36", height: "36", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "aria-hidden": "true", ...sx(iconStroke.w160) })
-		.children(h.path.attr("d", "M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1"))
 
 const startText = (text: string, command: string | undefined, plugins: ReadonlyArray<Plugin>) => {
 	if (command === undefined) return text
@@ -158,11 +151,7 @@ export const HomePageNoDeps = Html.component({
 				h.a.attrs({ href: scheduledHref, ...sx(...buttonStyle({ size: "sm" }), styles.headAction) }).children(TemplateIcon(h, "clock", 14), "Scheduled"),
 			),
 			h.div.attrs(sx(styles.scroll)).children(h.div.attrs(sx(styles.center)).children(
-				h.div.attrs(sx(styles.heading)).children(
-					h.span.attrs(sx(styles.mark)).children(Spark(h)),
-					h.p.attrs(sx(styles.greeting)).children(`${h.props.greeting}, ${me.name.split(" ")[0]}`),
-					h.h1.attrs(sx(styles.title)).children("What are you working on today?"),
-				),
+				h.h1.attrs(sx(styles.title)).children("What do you want done?"),
 				Composer(h, {
 					key: `start-${model.fill}`,
 					props: {

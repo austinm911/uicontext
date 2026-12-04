@@ -25,7 +25,7 @@ export interface StoreState {
 }
 
 /** The signed-in shopper. */
-export const shopper = { id: "c1", name: "Maya Okafor", email: "maya.okafor@example.com" }
+export const shopper = { id: "c1", name: "Lucía Romero", email: "lucia.romero@example.com" }
 
 /** The merchant's team, who fulfill and refund. */
 export const staff = "Jonah Reyes"
