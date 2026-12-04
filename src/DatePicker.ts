@@ -11,6 +11,7 @@ import {
 	calendarIconPath,
 	chevronPath,
 	focusInto,
+	showPopover,
 	fromCalendarDay,
 	pickerStyles,
 	sheetBackdrop,
@@ -177,7 +178,7 @@ export const DatePicker = Html.component({
 				if (message.open === $.model.open) return $.model
 				return message.open ? opened() : $.evolve({ open: false })
 			case "RequestedOpenField":
-				return p.disabled === true || $.model.open ? $.model : opened()
+				return p.disabled === true || $.model.open ? $.model : $.run(showPopover(`${idOf(p)}-calendar`))
 			case "CommittedField":
 				return message.value === p.value ? $.model : $.emit(DatePickerEvents.Picked({ value: message.value }))
 			case "PickedDay":

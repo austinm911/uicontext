@@ -7,7 +7,7 @@ import { pinFiles, readPins, rewritePins } from "../scripts/update-effect.ts"
 
 const tracked = execFileSync("git", ["ls-files"], { encoding: "utf8" })
 	.split("\n")
-	.filter((file) => file && file !== "bun.lock" && file !== "registry.json" && !file.startsWith("www/src/generated/"))
+	.filter((file) => file && file !== "bun.lock" && file !== "registry.json" && file !== "test/effect-pins.test.ts" && !file.startsWith("www/src/generated/"))
 	.filter((file) => /\.(json|md|ts|ya?ml)$/u.test(file))
 
 describe("Effect pins", () => {

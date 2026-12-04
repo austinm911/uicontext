@@ -156,12 +156,12 @@ describe("ThreadPane", () => {
 		const mounted = mount(PaneHost, {}, { width: 390, height: 600 })
 		dispose = mounted.dispose
 		await userEvent.click(await find<HTMLButtonElement>(mounted.root, "#replies"))
-		const sheet = await find<HTMLElement>(mounted.root, '[data-thread-pane] dialog')
+		const sheet = await find<HTMLElement>(mounted.root, '[data-thread-pane] [data-dialog-portal]')
 		await until(() => sheet.matches(":popover-open"), "the sheet opens in the top layer")
 		await until(() => sheet.contains(document.activeElement), "focus moves into the sheet")
 		expect(mounted.root.querySelector("aside")).toBeNull()
 		expect(sheet.textContent).toContain("Thread")
-		expect(mounted.root.querySelector("#replies")?.closest("[aria-hidden=true]")).not.toBeNull()
+		expect(mounted.root.querySelector("#replies")?.closest("[inert], [aria-hidden=true]")).not.toBeNull()
 	})
 })
 
