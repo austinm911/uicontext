@@ -11,6 +11,10 @@ export const templateFiles = (dir: string): Array<string> => {
 	const prefix = `../../src/templates/${dir}/`
 	return Object.keys(sources).filter((path) => path.startsWith(prefix) && path !== `${prefix}template.ts`).map((path) => path.slice(prefix.length))
 }
+/** A block's or template's file, as written: "src/blocks/Dashboard.ts". */
+export const sourceText = (path: string): Promise<string> =>
+	sources[`../../${path}`]?.() ?? Promise.reject(new Error(`No source at ${path}.`))
+
 const Message = UiSchema.TaggedEnum({ Loaded: { source: Schema.String }, Failed: {} })
 const LoadSource = Command.make("uicontext/LoadBlockSource", { args: { path: Schema.String } }, ({ path }) => {
 	const load = sources[`../../${path}`]

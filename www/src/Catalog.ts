@@ -2,8 +2,9 @@ import { UiSchema } from "@effect/ui"
 import type { View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
-import { categories, componentHref, components } from "./components.ts"
+import { categories, componentHref, componentIndex, components } from "./components.ts"
 import { Icon } from "./icons.ts"
+import { PageActions } from "./PageActions.ts"
 
 // The components index: every item by group, filtered by a search.
 
@@ -31,7 +32,7 @@ export const Catalog = Html.component({
 		const count = visible.reduce((total, { items }) => total + items.length, 0)
 		return h.article.attrs({ class: "doc-page doc-page--wide catalog-page", "data-copy-page": "" }).children(
 			h.header.attr("class", "doc-heading").children(
-				h.div.attr("class", "doc-title-row").children(h.h1.children("Components")),
+				h.div.attr("class", "doc-title-row").children(h.h1.children("Components"), PageActions(h, componentIndex)),
 				h.p.attr("class", "lede").children(`${components.length} components, from buttons to data grids. Each installs as source you own.`),
 			),
 			h.div.attrs({ class: "catalog-tools", "data-copy-skip": "" }).children(

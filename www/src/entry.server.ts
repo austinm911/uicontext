@@ -14,9 +14,10 @@ import * as AgentPage from "../../src/agent/AgentPage.ts"
 import { allow } from "./agent.config.ts"
 import { deferredStill, stillPath, stillSlugs } from "./landing/apps.ts"
 import { fillStills, renderStill, stillFile } from "./landing/still.server.ts"
-import { allPaths } from "./pages.ts"
+import { allPaths, twinPaths } from "./pages.ts"
 import { Site, SiteRoute } from "./Site.ts"
 import { templateRoot } from "./templateRoots.ts"
+import { llmsPaths, twinAt, twinFiles } from "./twins.ts"
 
 /**
  * The home page renders seven apps in full while the build renders every other page beside it: about
@@ -46,7 +47,23 @@ const Stills = HttpRouter.use((router) =>
 		)
 	}))
 
-export default Layer.mergeAll(Home, Stills, layerHttp(Site, { routes: SiteRoute, document, budget: "5 seconds" })).pipe(
+/** Each page's Markdown twin, `/llms.txt` and the full files. A build makes them once; dev, on each request. */
+let twins: Promise<ReadonlyMap<string, string>> | undefined
+const twinsNow = () => (import.meta.env.DEV ? twinFiles() : (twins ??= twinFiles()))
+
+const Twins = HttpRouter.use(Effect.fnUntraced(function* (router) {
+	for (const path of [...twinPaths, ...llmsPaths]) {
+		const contentType = path.endsWith(".md") ? "text/markdown; charset=utf-8" : "text/plain; charset=utf-8"
+		// in dev a twin builds alone, so it follows edits without building every other one
+		const text = () => (import.meta.env.DEV && path.endsWith(".md") ? twinAt(path) : twinsNow().then((files) => files.get(path)))
+		yield* router.add("GET", path, () =>
+			Effect.promise(text).pipe(Effect.map((body) => body === undefined
+				? HttpServerResponse.text("Not found", { status: 404 })
+				: HttpServerResponse.text(body, { contentType }))))
+	}
+}))
+
+export default Layer.mergeAll(Home, Stills, Twins, layerHttp(Site, { routes: SiteRoute, document, budget: "5 seconds" })).pipe(
 	Layer.provide(AgentPage.layer({ allow })),
 	Layer.provide(AgentConfirm.layer()),
 )
@@ -55,4 +72,8 @@ export default Layer.mergeAll(Home, Stills, layerHttp(Site, { routes: SiteRoute,
 // page's render waits on neither while every other page renders beside it.
 export const prerender = Effect.promise(() =>
 	Promise.all([...stillSlugs().map(renderStill), ...Object.keys(starters).map((slug) => templateRoot(slug).preload())])
-).pipe(Effect.as([...allPaths, ...stillSlugs().filter(deferredStill).map(stillPath), "/404"]))
+).pipe(
+	Effect.andThen(Effect.promise(() => twinsNow().then((files) => [...files.keys()]))),
+	// a twin prerenders to `<path>.html`; the build then drops the `.html` (vite.config.ts)
+	Effect.map((texts) => [...allPaths, ...stillSlugs().filter(deferredStill).map(stillPath), ...texts, "/404"]),
+)

@@ -8,6 +8,7 @@ import { BlockBack, BlockMode, BlockTabs, FullBlockPreview } from "./BlockTabs.t
 import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
 import { Icon } from "./icons.ts"
+import { PageActions } from "./PageActions.ts"
 import { insetFreeClass, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { sx } from "../../src/Sx.ts"
 import { templateThemes } from "../../tokens/source.ts"
@@ -125,7 +126,7 @@ export const StarterDetail = Html.component({
 				h.div.attr("class", "block-detail-heading").children(
 					h.div.attr("class", "doc-heading").children(
 						h.p.attr("class", "template-kicker").children("App template"),
-						h.h1.children(title),
+						h.div.attr("class", "doc-title-row").children(h.h1.children(title), PageActions(h, blockHref(slug))),
 						h.p.children(description),
 					),
 				),
