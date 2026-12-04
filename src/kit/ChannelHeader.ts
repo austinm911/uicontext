@@ -1,11 +1,12 @@
-import { UiSchema } from "@effect/ui"
+import { Command, Component, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Actor } from "../domain/Actor.ts"
 import { Avatar } from "../Glyph.ts"
 import { Menu } from "../Menu.ts"
+import { direction, inlineKey } from "../Direction.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { ConversationIcon, ConversationKind, Presence } from "./ChannelSidebar.ts"
@@ -13,7 +14,9 @@ import { ConversationIcon, ConversationKind, Presence } from "./ChannelSidebar.t
 // K-CHANNEL-HEADER: the top of a conversation: its name and topic, who's in it (a few faces and the
 // count), a button to start or join a call, and a menu with the reader's notification level (every
 // message, mentions only, or nothing) and mute. Under it, tabs: Messages, Files and Pins with their
-// counts. On a phone the topic and faces give way to a Back link and the call button.
+// counts, or the ones `tabs` names (a channel's Canvas and List too); the arrow keys move between
+// them. `callLabel` names the call ("Huddle"), and `summarize` adds Summarize to the menu. On a phone
+// the topic and faces give way to a Back link and the call button.
 //
 //   ChannelHeader(h, { props: { name: "design-crit", kind: "public", topic, members: { total: 14, faces },
 //     notify: "all", muted: false, tab: "messages", files: 12, pins: 2, call: null },
@@ -22,7 +25,7 @@ import { ConversationIcon, ConversationKind, Presence } from "./ChannelSidebar.t
 export const NotifyLevel = Schema.Literals(["all", "mentions", "nothing"])
 export type NotifyLevel = typeof NotifyLevel.Type
 
-export const ChannelTab = Schema.Literals(["messages", "files", "pins"])
+export const ChannelTab = Schema.Literals(["messages", "canvas", "list", "files", "pins"])
 export type ChannelTab = typeof ChannelTab.Type
 
 export const ChannelHeaderProps = Schema.Struct({
@@ -41,6 +44,12 @@ export const ChannelHeaderProps = Schema.Struct({
 	notify: NotifyLevel,
 	muted: Schema.Boolean,
 	tab: ChannelTab,
+	/** the tabs to show, in order; Messages, Files and Pins by default */
+	tabs: Schema.optional(Schema.Array(ChannelTab)),
+	/** what the call is called here: "Huddle"; "Call" by default */
+	callLabel: Schema.optional(Schema.String),
+	/** a Summarize item in the menu (`RequestedSummary`) */
+	summarize: Schema.optional(Schema.Boolean),
 	files: Schema.optional(Schema.Number),
 	pins: Schema.optional(Schema.Number),
 	/** a printed route: on a phone, the Back link that leads to the list */
@@ -49,8 +58,9 @@ export const ChannelHeaderProps = Schema.Struct({
 })
 export type ChannelHeaderProps = typeof ChannelHeaderProps.Type
 
-const ChannelHeaderMessage = UiSchema.TaggedEnum({
+export const ChannelHeaderMessage = UiSchema.TaggedEnum({
 	ClickedTab: { tab: ChannelTab },
+	PressedTabKey: { key: Schema.String },
 	ClickedCall: {},
 	ClickedMembers: {},
 	PickedNotifyMenu: { value: Schema.String },
@@ -67,6 +77,8 @@ export const ChannelHeaderEvents = UiSchema.TaggedEnum({
 	RequestedMute: { muted: Schema.Boolean },
 	/** copy the conversation's link */
 	RequestedCopyLink: {},
+	/** with `summarize`: sum up what's been said here */
+	RequestedSummary: {},
 })
 export type ChannelHeaderEvents = typeof ChannelHeaderEvents.Type
 
@@ -180,7 +192,22 @@ const Icon = <M>(h: Html.H<M>, d: string, size = 16) =>
 		"stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(styles.icon) }).children(h.path.attrs({ d }))
 
 const count = (n: number) => new Intl.NumberFormat().format(n)
-const tabLabels: Record<ChannelTab, string> = { messages: "Messages", files: "Files", pins: "Pins" }
+const tabLabels: Record<ChannelTab, string> = { messages: "Messages", canvas: "Canvas", list: "List", files: "Files", pins: "Pins" }
+const defaultTabs: ReadonlyArray<ChannelTab> = ["messages", "files", "pins"]
+const tabsOf = (props: ChannelHeaderProps) => props.tabs ?? defaultTabs
+const tabId = (props: ChannelHeaderProps, tab: ChannelTab) => `channel-tab-${(props.agentId ?? props.id ?? props.name).replaceAll(/[^\w-]/gu, "-")}-${tab}`
+
+/** Focuses a tab once the parent has made it the selected one, so the arrow keys keep their place. */
+export const FocusTab = Command.make("ChannelHeader/FocusTab", { args: { id: Schema.String } }, ({ id }) =>
+	Effect.as(Effect.sync(() => {
+		let tries = 0
+		const attempt = () => {
+			const tab = document.getElementById(id)
+			if (tab !== null && tab.getAttribute("tabindex") === "0") return tab.focus()
+			if (++tries < 20) requestAnimationFrame(attempt)
+		}
+		requestAnimationFrame(attempt)
+	}), Component.noop))
 
 const HeaderAgent = Agent.contract({
 	component: "ChannelHeader",
@@ -192,7 +219,7 @@ const HeaderAgent = Agent.contract({
 		from: (_model, props) => ({ tab: props.tab, notify: props.notify, muted: props.muted, members: props.members.total, call: props.call?.people ?? null }),
 	},
 	actions: {
-		ClickedTab: { description: "Show the conversation's messages, files or pins", consequential: false },
+		ClickedTab: { description: "Show the conversation's messages, canvas, list, files or pins (the tabs it has)", consequential: false },
 		ClickedCall: { description: "Start a call in this conversation, or join the one going on" },
 		PickedNotifyLevel: { description: "Set notifications: group \"notify\", value all, mentions or nothing", consequential: false },
 	},
@@ -204,14 +231,27 @@ export const ChannelHeader = Html.component({
 	model: Schema.Null,
 	message: ChannelHeaderMessage,
 	events: ChannelHeaderEvents,
+	reads: { direction },
 }).make({
 	init: () => null,
 	subscriptions: ($) => [HeaderAgent($)],
 	update: {
 		ClickedTab: ($, { tab }) => (tab === $.props.tab ? $.model : $.emit(ChannelHeaderEvents.RequestedTab({ tab }))),
+		PressedTabKey: ($, { key: pressed }) => {
+			const key = inlineKey(pressed, $.reads.direction)
+			const tabs = tabsOf($.props)
+			const at = Math.max(0, tabs.indexOf($.props.tab))
+			const index = key === "Home" ? 0 : key === "End" ? tabs.length - 1
+				: key === "ArrowRight" ? (at + 1) % tabs.length : key === "ArrowLeft" ? (at - 1 + tabs.length) % tabs.length : at
+			const tab = tabs[index]!
+			return tab === $.props.tab ? $.model : $.emit(ChannelHeaderEvents.RequestedTab({ tab })).run(FocusTab.make({ id: tabId($.props, tab) }))
+		},
 		ClickedCall: ($) => $.emit(ChannelHeaderEvents.RequestedCall()),
 		ClickedMembers: ($) => $.emit(ChannelHeaderEvents.RequestedMembers()),
-		PickedNotifyMenu: ($, { value }) => (value === "copy-link" ? $.emit(ChannelHeaderEvents.RequestedCopyLink()) : $.model),
+		PickedNotifyMenu: ($, { value }) =>
+			value === "copy-link" ? $.emit(ChannelHeaderEvents.RequestedCopyLink())
+			: value === "summarize" && $.props.summarize === true ? $.emit(ChannelHeaderEvents.RequestedSummary())
+			: $.model,
 		ToggledNotifyMenu: ($, { value, checked }) => (value === "mute" ? $.emit(ChannelHeaderEvents.RequestedMute({ muted: checked })) : $.model),
 		PickedNotifyLevel: ($, { value }) => {
 			const level = NotifyLevel.literals.find((l) => l === value)
@@ -221,7 +261,9 @@ export const ChannelHeader = Html.component({
 	view: (h) => {
 		const props = h.props
 		const isChannel = props.kind === "public" || props.kind === "private"
-		const tabs: ReadonlyArray<ChannelTab> = ["messages", "files", "pins"]
+		const tabs = tabsOf(props)
+		const callNoun = props.callLabel ?? "Call"
+		const callWord = callNoun.toLowerCase()
 		return h.header.attrs(sx(styles.root)).children(
 			h.div.attrs(sx(styles.bar)).children(
 				props.back !== undefined && h.a.attrs({ href: props.back, "aria-label": "Back", ...sx(styles.back) })
@@ -243,13 +285,13 @@ export const ChannelHeader = Html.component({
 						),
 					h.button.attrs({
 						type: "button",
-						"aria-label": props.call === null ? "Call" : props.call.joined ? "In call" : `Join, ${props.call.people} in the call`,
-						title: props.call === null ? "Start a call" : undefined,
+						"aria-label": props.call === null ? `Start a ${callWord}` : props.call.joined ? `In the ${callWord}` : `Join the ${callWord}, ${props.call.people} in it`,
+						title: props.call === null ? `Start a ${callWord}` : undefined,
 						...sx(styles.pill, props.call !== null && styles.callLive),
 					}).on("click", ChannelHeaderMessage.ClickedCall()).children(
 						Icon(h, callIcon),
-						props.call !== null && h.span.attrs({ "aria-hidden": "true" }).children(props.call.joined ? "In call" : `Join · ${props.call.people}`),
-						props.call === null && h.span.attrs({ "aria-hidden": "true", ...sx(styles.callLabel) }).children("Call"),
+						props.call !== null && h.span.attrs({ "aria-hidden": "true" }).children(props.call.joined ? `In ${callWord}` : `Join · ${props.call.people}`),
+						props.call === null && h.span.attrs({ "aria-hidden": "true", ...sx(styles.callLabel) }).children(callNoun),
 					),
 					Menu(h, {
 						props: {
@@ -264,6 +306,7 @@ export const ChannelHeader = Html.component({
 									{ value: "nothing", label: "Nothing" },
 								] },
 								{ _tag: "Separator" },
+								...(props.summarize === true ? [{ _tag: "Item" as const, value: "summarize", label: "Summarize" }] : []),
 								{ _tag: "Checkbox", value: "mute", label: "Mute", checked: props.muted },
 								{ _tag: "Item", value: "copy-link", label: "Copy link" },
 							],
@@ -282,9 +325,14 @@ export const ChannelHeader = Html.component({
 					return h.button.key(tab).attrs({
 						type: "button",
 						role: "tab",
+						id: tabId(props, tab),
 						"aria-selected": String(tab === props.tab),
+						// one Tab stop for the row; the arrow keys move within it
+						tabindex: tab === props.tab ? "0" : "-1",
 						...sx(styles.tab, tab === props.tab && styles.tabOn),
-					}).on("click", ChannelHeaderMessage.ClickedTab({ tab })).children(
+					}).on("click", ChannelHeaderMessage.ClickedTab({ tab }))
+						.on("keydown", ({ key }) => ["ArrowLeft", "ArrowRight", "Home", "End"].includes(key) ? ChannelHeaderMessage.PressedTabKey({ key }) : undefined, { preventDefault: true })
+						.children(
 						tabLabels[tab],
 						n !== undefined && n > 0 && h.span.attrs(sx(styles.tabCount)).children(count(n)),
 					)

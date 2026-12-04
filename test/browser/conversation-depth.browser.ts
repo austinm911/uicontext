@@ -44,7 +44,7 @@ const ComposerHost = Html.component({
 					Sent: ({ text, mentions }) => ComposerMessage.Sent({ text, mentions: (mentions ?? []).map((a) => a.id) }),
 					Attached: () => undefined,
 					RequestedStop: () => ComposerMessage.Stopped(),
-					RequestedEditLast: () => undefined,
+					RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined,
 					Drafted: () => undefined,
 				},
 			}),

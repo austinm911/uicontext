@@ -41,7 +41,7 @@ export const ThreadSheet = Html.component({
 					composer: Composer(h, {
 						key: "reply",
 						props: { label: "Reply in thread", agentId: "thread-pane-sheet:reply", placeholder: "Reply…", mentionables: members, hints: false },
-						onEmit: { Sent: () => undefined, Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+						onEmit: { Sent: () => undefined, Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
 					}),
 				},
 			}),

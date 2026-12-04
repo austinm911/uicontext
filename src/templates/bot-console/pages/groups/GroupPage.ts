@@ -162,7 +162,7 @@ export const GroupPageNoDeps = Html.component({
 					},
 					onEmit: {
 						Sent: ({ text, request, mentions }) => GroupPageMessage.SentComposer({ text, mentions: (mentions ?? []).map((m) => m.id), ...(request === undefined ? {} : { request }) }),
-						Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
+						Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
 					},
 				}),
 				h.p.attrs(sx(styles.hint)).children("Type @ to ask a bot. A bot that isn't here joins when you mention it."),

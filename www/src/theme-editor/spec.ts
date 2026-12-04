@@ -24,13 +24,13 @@ export const grays: Readonly<Record<GrayFamily, { readonly label: string; readon
 export const FontChoice = Schema.Literals(["inter", "system", "humanist", "geometric", "plex", "geist", "dmsans", "manrope", "serif"])
 export type FontChoice = typeof FontChoice.Type
 
-const mono = '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace'
+const mono = '"JetBrains Mono Variable", "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo, monospace'
 const google = (family: string) =>
 	`https://fonts.googleapis.com/css2?family=${family.replaceAll(" ", "+")}:wght@400;500;600&display=swap`
 
 /** Each font: its stack, the mono stack it pairs with, and the stylesheet an open font loads from. */
 export const fonts: Readonly<Record<FontChoice, { readonly label: string; readonly group: "System" | "Open fonts"; readonly sans: string; readonly mono: string; readonly href: string | null }>> = {
-	inter: { label: "Inter", group: "Open fonts", sans: '"Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif', mono, href: null },
+	inter: { label: "Inter", group: "Open fonts", sans: '"Inter Variable", "Inter", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, sans-serif', mono, href: null },
 	system: { label: "System UI", group: "System", sans: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif', mono: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", href: null },
 	humanist: { label: "Humanist", group: "System", sans: 'Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", sans-serif', mono, href: null },
 	geometric: { label: "Geometric", group: "System", sans: 'Avenir, "Avenir Next LT Pro", Montserrat, Corbel, "URW Gothic", sans-serif', mono, href: null },

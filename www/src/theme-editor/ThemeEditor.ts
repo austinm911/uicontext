@@ -1054,7 +1054,8 @@ export const ThemeEditor = ThemeEditorDef.make({
 					})
 					: Button(h, { tone: "primary" }).disabled(true).children("Customize"),
 				Button(h, { emphasis: "outline" }).attrs({ "aria-haspopup": "dialog" }).on("click", M.ClickedExport()).children("Export"),
-				model.narrow && !model.sheet ? notice : null,
+				// always in the bar (which only shows on a narrow window), so the server-rendered bar has its height
+				model.sheet ? null : notice,
 			),
 			ExportDialog(h, model, tokens),
 		)

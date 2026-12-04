@@ -109,7 +109,7 @@ export const TeamChannel = Html.component({
 			}),
 			h.div.attrs(sx(styles.composer)).children(Composer(h, {
 				props: { label: "Message #triage", placeholder: "Message #triage… @ to mention", mentionables: members, editLast: true },
-				onEmit: { Sent: ({ text }) => Message.SentMessage({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => Message.RequestedEditLast(), Drafted: () => undefined },
+				onEmit: { Sent: ({ text }) => Message.SentMessage({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => Message.RequestedEditLast(), Drafted: () => undefined },
 			})),
 		),
 })
