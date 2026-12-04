@@ -1,5 +1,5 @@
-import { Command, Component, Mount, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Command, Component, Mount, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { contract } from "../agent/Agent.ts"
@@ -691,8 +691,8 @@ const styles = stylex.create({
 		justifyContent: "center",
 		gap: space.xs,
 		flexShrink: 0,
-		minWidth: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
-		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		minWidth: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -839,8 +839,8 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		width: `calc(${density.control} - 8px)`,
-		height: `calc(${density.control} - 8px)`,
+		width: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
+		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,

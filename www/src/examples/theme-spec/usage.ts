@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { ThemeSignature } from "../../../../src/ThemeSignature.ts"
 import { ThemeSpec } from "../../../../src/ThemeSpec.ts"
 import { carbon } from "../../../../src/themes.stylex.ts"

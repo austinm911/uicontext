@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { ChartDatum } from "../../../../src/charts/Data.ts"
 import { PieChart } from "../../../../src/charts/PieChart.ts"

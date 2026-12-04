@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -19,7 +19,7 @@ export const button = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		gap: space.sm,
-		height: { default: 32, "@media (pointer: coarse)": 40 },
+		height: { default: 32, "@media (pointer: coarse)": density.control },
 		paddingInline: space.lg,
 		borderRadius: corner.control,
 		borderWidth: stroke.hairline,
@@ -56,8 +56,8 @@ export const button = stylex.create({
 		color: { default: color.muted, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 	},
 	icon: {
-		width: { default: 28, "@media (pointer: coarse)": 40 },
-		height: { default: 28, "@media (pointer: coarse)": 40 },
+		width: { default: 28, "@media (pointer: coarse)": density.control },
+		height: { default: 28, "@media (pointer: coarse)": density.control },
 		paddingInline: 0,
 	},
 	full: { width: "100%" },
@@ -67,7 +67,7 @@ export const field = stylex.create({
 	label: { display: "flex", flexDirection: "column", gap: space.sm, fontSize: font.sm, color: color.muted },
 	input: {
 		boxSizing: "border-box",
-		height: { default: density.control, "@media (pointer: coarse)": 40 },
+		height: density.control,
 		paddingInline: space.lg,
 		borderRadius: corner.control,
 		borderWidth: stroke.control,

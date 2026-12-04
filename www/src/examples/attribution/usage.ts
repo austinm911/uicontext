@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Attribution } from "../../../../src/kit/Attribution.ts"
 

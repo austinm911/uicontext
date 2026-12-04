@@ -1,5 +1,5 @@
-import { Component, Mount } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { Component, Mount } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { sx } from "../Sx.ts"
@@ -105,7 +105,8 @@ const styles = stylex.create({
 		maxWidth: 240,
 		height: 18,
 		paddingInline: space.sm,
-		marginInline: space.px,
+		// on a touch screen neighbouring chips sit apart, so one's grown hit area doesn't reach the next
+		marginInline: { default: space.px, "@media (pointer: coarse)": space.xs },
 		verticalAlign: "baseline",
 		borderRadius: corner.pill,
 		borderWidth: 0,

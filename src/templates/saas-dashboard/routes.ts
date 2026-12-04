@@ -1,4 +1,4 @@
-import { Route } from "@effect/ui"
+import { Route } from "effect/ui"
 import { Schema } from "effect"
 
 // Every screen of the dashboard has a URL, and each opens as a tab. Build links with

@@ -1,7 +1,7 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density } from "../tokens.stylex.ts"
 import { formatCount } from "../domain/Format.ts"
 
 // K-RUN-SUMMARY: an agent's run folded into one line. While it works the line reads "Working · 42s"
@@ -39,7 +39,7 @@ const enter = stylex.keyframes({ from: { opacity: 0, transform: `translateY(${mo
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", minWidth: 0 },
 	summary: {
-		display: "inline-flex", alignItems: "center", gap: space.sm, alignSelf: "flex-start", minHeight: { default: 28, [coarse]: 40 },
+		display: "inline-flex", alignItems: "center", gap: space.sm, alignSelf: "flex-start", minHeight: { default: 28, [coarse]: density.control },
 		paddingInline: space.xs, marginInline: `calc(-1 * ${space.xs})`, borderRadius: `calc(${corner.card} - 4px)`, listStyle: "none", cursor: "pointer",
 		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } }, fontSize: font.sm, fontVariantNumeric: "tabular-nums",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

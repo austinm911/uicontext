@@ -1,8 +1,8 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { safeArea } from "../safeArea.stylex.ts"
 
 // K-WORKSPACE-RAIL: the narrow strip at the far edge of a chat app: the workspaces you belong to, then
@@ -156,8 +156,8 @@ const styles = stylex.create({
 		position: "relative",
 		display: "grid",
 		placeItems: "center",
-		inlineSize: 36,
-		blockSize: 36,
+		inlineSize: { default: 36, "@media (pointer: coarse)": density.control },
+		blockSize: { default: 36, "@media (pointer: coarse)": density.control },
 		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,

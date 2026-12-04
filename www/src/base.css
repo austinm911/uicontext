@@ -1130,6 +1130,7 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 .block-example { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: .875rem; }
 .block-full-preview, .block-back { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.875rem; color: var(--muted); font-size: .8125rem; text-decoration: none; white-space: nowrap; transition: color var(--fast) var(--ease); }
 @media (hover: hover) and (pointer: fine) { .block-full-preview:hover, .block-back:hover { color: var(--ink); } }
+@media (pointer: coarse) { .block-back { min-height: 2.75rem; } }
 .block-actions, .block-buttons { display: flex; align-items: center; gap: .25rem; }
 .block-actions { flex-wrap: wrap; justify-content: flex-end; margin-inline-start: auto; gap: .55rem; }
 .block-buttons { flex-wrap: wrap; }

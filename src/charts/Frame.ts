@@ -1,5 +1,5 @@
-import { Mount } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { Mount } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { sx } from "../Sx.ts"
@@ -238,7 +238,7 @@ export const frameStyles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
-		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		maxInlineSize: "100%",
 		paddingInline: space.sm,
 		borderWidth: 0,
@@ -266,7 +266,7 @@ export const frameStyles = stylex.create({
 	tableToggle: {
 		marginInlineStart: "auto",
 		flexShrink: 0,
-		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -328,7 +328,7 @@ export const frameStyles = stylex.create({
 		animationTimingFunction: motion.easeInOut,
 	},
 	stateButton: {
-		minBlockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.lg,
 		borderWidth: stroke.control,
 		borderStyle: "solid",

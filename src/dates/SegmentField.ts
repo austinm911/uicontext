@@ -1,6 +1,6 @@
-import { Component, UiSchema } from "@effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { iconStroke } from "../IconStroke.ts"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx, type Style } from "../Sx.ts"
@@ -97,7 +97,7 @@ const styles = stylex.create({
 	},
 	segment: {
 		boxSizing: "content-box",
-		blockSize: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 34 },
+		blockSize: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: 2,
 		margin: 0,
 		borderWidth: 0,
@@ -125,8 +125,8 @@ const styles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		inlineSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
-		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		inlineSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -147,9 +147,9 @@ const styles = stylex.create({
 
 /** Field width: each part's placeholder plus its padding, so the field never jumps as it fills. */
 const segmentWidth = stylex.create({
-	two: { inlineSize: { default: "1.9em", "@supports (field-sizing: content)": "auto" }, minInlineSize: "2ch" },
-	four: { inlineSize: { default: "2.6em", "@supports (field-sizing: content)": "auto" }, minInlineSize: "4ch" },
-	period: { inlineSize: { default: "2.6em", "@supports (field-sizing: content)": "auto" }, minInlineSize: "2ch" },
+	two: { inlineSize: { default: "1.9em", "@supports (field-sizing: content)": "auto" }, minInlineSize: { default: "2ch", "@media (pointer: coarse)": density.control } },
+	four: { inlineSize: { default: "2.6em", "@supports (field-sizing: content)": "auto" }, minInlineSize: { default: "4ch", "@media (pointer: coarse)": density.control } },
+	period: { inlineSize: { default: "2.6em", "@supports (field-sizing: content)": "auto" }, minInlineSize: { default: "2ch", "@media (pointer: coarse)": density.control } },
 })
 
 const SegmentFieldModel = Schema.Struct({

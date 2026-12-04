@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -7,7 +7,7 @@ import { Actor } from "../domain/Actor.ts"
 import { relativeTime } from "../domain/Time.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density } from "../tokens.stylex.ts"
 import { formatCount, formatNumber } from "../domain/Format.ts"
 
 // K-ACTIVITY-INBOX: everything in a chat aimed at the reader: mentions, replies in threads they're in,
@@ -126,9 +126,11 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		flexShrink: 0,
-		minBlockSize: { default: 30, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: 30, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: stroke.hairline,
+		minInlineSize: { default: null, "@media (pointer: coarse)": density.control },
+		justifyContent: "center",
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: corner.pill,
@@ -146,7 +148,7 @@ const styles = stylex.create({
 	filterOn: { borderColor: color.fg, backgroundColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, color: color.panel },
 	filterCount: { fontVariantNumeric: "tabular-nums", opacity: 0.75 },
 	markAll: {
-		minBlockSize: { default: 30, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: 30, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: corner.control,
@@ -205,7 +207,7 @@ const styles = stylex.create({
 	time: { fontSize: font.xs, color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	dot: { inlineSize: 8, blockSize: 8, borderRadius: corner.pill, backgroundColor: color.info },
 	markRead: {
-		minBlockSize: { default: 24, "@media (pointer: coarse)": 36 },
+		minBlockSize: { default: 24, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: corner.tag,

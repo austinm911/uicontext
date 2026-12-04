@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
@@ -63,7 +63,7 @@ const styles = stylex.create({
 	},
 	tab: {
 		position: "relative", display: "flex", alignItems: "center", gap: space.sm, flexShrink: 1, minWidth: 72, maxWidth: 200, flexBasis: 200,
-		height: { default: density.control, [coarse]: 40 }, paddingInlineStart: space.md, paddingInlineEnd: space.xs,
+		height: density.control, paddingInlineStart: space.md, paddingInlineEnd: space.xs,
 		borderStartStartRadius: corner.control, borderStartEndRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		color: color.muted, fontSize: font.xs,
@@ -82,7 +82,7 @@ const styles = stylex.create({
 		animationName: spin, animationDuration: "0.8s", animationIterationCount: "infinite", animationTimingFunction: "linear" },
 	iconButton: {
 		position: "relative", zIndex: 1, display: "grid", placeItems: "center", flexShrink: 0,
-		width: { default: `calc(${density.control} - 4px)`, [coarse]: 40 }, height: { default: `calc(${density.control} - 4px)`, [coarse]: 40 }, padding: 0,
+		width: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, height: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, padding: 0,
 		borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":disabled": color.faint }, cursor: { default: "pointer", ":disabled": "default" },
 		opacity: { default: 1, ":disabled": 0.45 },
@@ -90,7 +90,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		transform: { default: "none", ":active:not(:disabled)": `scale(${motion.press})` },
 	},
-	close: { width: { default: `calc(${density.control} - 12px)`, [coarse]: 32 }, height: { default: `calc(${density.control} - 12px)`, [coarse]: 32 } },
+	close: { width: { default: `calc(${density.control} - 12px)`, [coarse]: density.control }, height: { default: `calc(${density.control} - 12px)`, [coarse]: density.control } },
 	bar: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 0, paddingInline: space.sm, paddingBlock: space.xs,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	address: {

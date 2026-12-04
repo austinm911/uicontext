@@ -1,5 +1,5 @@
-import { Command, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { EmailCapture } from "../../../../src/blocks/marketing/EmailCapture.ts"
 import { FooterLarge, FooterSimple } from "../../../../src/blocks/marketing/Footer.ts"

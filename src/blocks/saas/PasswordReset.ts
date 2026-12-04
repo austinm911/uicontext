@@ -1,5 +1,5 @@
-import { Command, Component, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Command, Component, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Redacted, Schema } from "effect"
 import { Button, buttonStyle } from "../../Button.ts"

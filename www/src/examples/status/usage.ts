@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { NoticeView, StatusBadge } from "../../../../src/kit/Status.ts"
 
 export const RunState = <M>(h: Html.H<M>) => StatusBadge(h, { tone: "info", label: "Running" })

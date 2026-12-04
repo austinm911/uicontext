@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { Chart } from "../../../../src/charts/Chart.ts"
 import { revenueAndCustomers } from "../_shared/metrics.ts"
 

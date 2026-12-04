@@ -1,5 +1,5 @@
-import { Component, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Component, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -344,10 +344,10 @@ const styles = stylex.create({
 		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, "@media (hover: none)": 1 },
 	},
 	tool: {
-		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
 		// a fingertip gets 40px to press without the head growing to 40px tall
 		marginBlock: { default: 0, "@media (pointer: coarse)": -9 },
-		minWidth: { default: 0, "@media (pointer: coarse)": 40 },
+		minWidth: { default: 0, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -393,7 +393,7 @@ const styles = stylex.create({
 	textarea: {
 		boxSizing: "border-box",
 		width: "100%",
-		minHeight: 36,
+		minHeight: { default: 36, "@media (pointer: coarse)": density.control },
 		paddingBlock: space.sm,
 		paddingInline: space.md,
 		borderWidth: stroke.hairline,
@@ -460,6 +460,9 @@ const styles = stylex.create({
 	},
 	toggle: {
 		alignSelf: "flex-start",
+		// a finger gets the control height; the margin keeps the line where it was
+		minHeight: { default: null, "@media (pointer: coarse)": density.control },
+		marginBlock: { default: null, "@media (pointer: coarse)": `calc((1lh - ${density.control}) / 2)` },
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",
@@ -496,7 +499,7 @@ const styles = stylex.create({
 		alignSelf: "flex-start",
 		marginInline: space.xl,
 		marginBlock: space.xs,
-		minHeight: { default: 28, "@media (pointer: coarse)": 40 },
+		minHeight: { default: 28, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",

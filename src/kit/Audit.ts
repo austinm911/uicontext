@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -355,8 +355,8 @@ const styles = stylex.create({
 	},
 	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: space.md },
 	searchLabel: { flexGrow: 1, flexBasis: 220, minWidth: 0 },
-	select: { height: { default: density.control, "@media (pointer: coarse)": 40 }, minWidth: 140, paddingInline: space.md },
-	searchInput: { height: { default: density.control, "@media (pointer: coarse)": 40 } },
+	select: { height: density.control, minWidth: 140, paddingInline: space.md },
+	searchInput: { height: density.control },
 	filterLabel: { flexGrow: { default: 0, [narrow]: 1 }, flexBasis: { default: "auto", [narrow]: 140 } },
 	clear: { alignSelf: "flex-end" },
 	tools: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minHeight: `calc(${density.control} - 8px)` },

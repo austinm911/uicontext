@@ -1,13 +1,13 @@
 // The server entry `HtmlServerVite` builds: `vite build` renders every page in `prerender` to static
 // HTML with the same `Site` the browser hydrates, so crawlers and link previews read each page's
 // content, title and description. Unknown paths prerender to `404.html`.
-import { Router } from "@effect/ui"
-import { HtmlServer } from "@effect/ui/html"
-import { layerHttp } from "@effect/ui/html/HtmlServerHttp"
+import { Router } from "effect/ui"
+import { HtmlServer } from "effect/ui/html"
+import { layerHttp } from "effect/ui/html/HtmlServerHttp"
 import { Context, Effect, Layer, Scope } from "effect"
 import * as HttpRouter from "effect/http/HttpRouter"
 import * as HttpServerResponse from "effect/http/HttpServerResponse"
-import { document } from "virtual:@effect/ui/document"
+import { document } from "virtual:effect/ui/document"
 import { starters } from "../../scripts/starters.ts"
 import * as AgentConfirm from "../../src/agent/AgentConfirm.ts"
 import * as AgentPage from "../../src/agent/AgentPage.ts"
@@ -56,7 +56,8 @@ const Twins = HttpRouter.use(Effect.fnUntraced(function* (router) {
 		const contentType = path.endsWith(".md") ? "text/markdown; charset=utf-8" : "text/plain; charset=utf-8"
 		// in dev a twin builds alone, so it follows edits without building every other one
 		const text = () => (import.meta.env.DEV && path.endsWith(".md") ? twinAt(path) : twinsNow().then((files) => files.get(path)))
-		yield* router.add("GET", path, () =>
+		// every twin and text file path starts with a slash
+		yield* router.add("GET", path as `/${string}`, () =>
 			Effect.promise(text).pipe(Effect.map((body) => body === undefined
 				? HttpServerResponse.text("Not found", { status: 404 })
 				: HttpServerResponse.text(body, { contentType }))))

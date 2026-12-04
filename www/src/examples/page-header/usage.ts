@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { Button } from "../../../../src/Button.ts"
 import { PageHeader } from "../../../../src/PageHeader.ts"
 

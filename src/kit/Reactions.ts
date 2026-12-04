@@ -1,5 +1,5 @@
-import { Mount } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { Mount } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { Popover, PopoverTrigger } from "../Popover.ts"
@@ -56,7 +56,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: 5,
-		height: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 36 },
+		height: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
@@ -85,8 +85,9 @@ const styles = stylex.create({
 	add: {
 		display: "inline-grid",
 		placeItems: "center",
-		width: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 40 },
-		height: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 40 },
+		width: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": density.control },
+		height: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": density.control },
+		flexShrink: { default: null, "@media (pointer: coarse)": 0 },
 		padding: 0,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",

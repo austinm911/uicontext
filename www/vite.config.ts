@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process"
 import { readdir, rename } from "node:fs/promises"
 import { join, resolve } from "node:path"
-import { plugin as prerender } from "@effect/ui/html/HtmlServerVite"
+import { plugin as prerender } from "effect/ui/html/HtmlServerVite"
 import stylex from "@stylexjs/unplugin"
 import { defineConfig, type Plugin } from "vite"
 import { exampleMeta } from "./examples.plugin.ts"

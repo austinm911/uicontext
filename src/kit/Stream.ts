@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html, type Markdown } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html, type Markdown } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Option, Schema } from "effect"
 import { buttonStyle } from "../Button.ts"
@@ -65,7 +65,9 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		width: "fit-content",
-		minHeight: 24,
+		minHeight: { default: 24, "@media (pointer: coarse)": density.control },
+		// a finger gets the control height; the margin keeps the text where it was
+		marginBlock: { default: null, "@media (pointer: coarse)": `calc((24px - ${density.control}) / 2)` },
 		marginInlineStart: `calc(-1 * ${space.xs})`,
 		paddingInline: space.xs,
 		borderRadius: corner.tag,
@@ -139,7 +141,9 @@ const styles = stylex.create({
 	codeTool: {
 		display: "inline-flex",
 		alignItems: "center",
-		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		minWidth: { default: null, "@media (pointer: coarse)": density.control },
+		justifyContent: "center",
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -157,7 +161,7 @@ const styles = stylex.create({
 	// the folded block fades out at its last shown line
 	codeFolded: { maskImage: "linear-gradient(to bottom, black 70%, transparent)" },
 	codeFold: {
-		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
+		minHeight: { default: 32, "@media (pointer: coarse)": density.control },
 		borderWidth: 0,
 		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",

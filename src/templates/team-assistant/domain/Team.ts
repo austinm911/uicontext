@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { Actor } from "../../../domain/Actor.ts"
 import { ApprovalChoice, ApprovalField, ApprovalState } from "../../../kit/Approval.ts"

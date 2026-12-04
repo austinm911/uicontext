@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../tokens.stylex.ts"
@@ -40,7 +40,7 @@ const styles = stylex.create({
 	link: {
 		display: "inline-flex",
 		alignItems: "center",
-		minBlockSize: { default: density.control, "@media (pointer: coarse)": 40 },
+		minBlockSize: density.control,
 		paddingInline: space.sm,
 		borderRadius: `calc(${corner.control} - 2px)`,
 		fontSize: font.sm,

@@ -1,6 +1,6 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
-import { Menu, type MenuItem } from "@effect/ui-kit"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
+import { Menu, type MenuItem } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -148,7 +148,7 @@ const styles = stylex.create({
 		gap: space.md,
 		minWidth: 0,
 		maxWidth: "100%",
-		height: { default: density.control, "@media (pointer: coarse)": 40 },
+		height: density.control,
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: corner.control,
@@ -224,7 +224,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.md,
 		width: "100%",
-		minHeight: { default: density.control, "@media (pointer: coarse)": 40 },
+		minHeight: density.control,
 		paddingBlock: space.xs,
 		paddingInline: space.md,
 		borderWidth: 0,

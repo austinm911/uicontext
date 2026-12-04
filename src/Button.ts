@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { buttonPrimary, buttonTone } from "./button.stylex.ts"
@@ -19,6 +19,8 @@ const styles = stylex.create({
 		justifyContent: "center",
 		gap: space.sm,
 		flexShrink: 0,
+		// on a touch screen a short label or a lone icon still gets a whole target
+		minInlineSize: { default: null, "@media (pointer: coarse)": density.control },
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: "transparent",
@@ -39,8 +41,8 @@ const styles = stylex.create({
 		outlineOffset: 2,
 	},
 	// a finger needs 40px, whatever the size under a pointer
-	sm: { height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 }, paddingInline: space.md, gap: space.xs, fontSize: font.sm },
-	md: { height: { default: density.control, "@media (pointer: coarse)": 40 }, paddingInline: space.lg, fontSize: font.sm },
+	sm: { height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control }, paddingInline: space.md, gap: space.xs, fontSize: font.sm },
+	md: { height: density.control, paddingInline: space.lg, fontSize: font.sm },
 	lg: { height: { default: `calc(${density.control} + 8px)`, "@media (pointer: coarse)": 44 }, paddingInline: space.xl, borderRadius: `calc(${corner.control} + 4px)`, fontSize: font.base },
 	iconOnly: { paddingInline: 0, aspectRatio: "1" },
 	// emphasis × tone: the tone sets one custom property, the emphasis decides how it's used

@@ -1,5 +1,5 @@
-import { Command, Component, Router, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Component, Router, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -8,7 +8,7 @@ import type { ConversationSummary } from "../../../domain/Chat.ts"
 import { Skeleton } from "../../../kit/States.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
-import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density } from "../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
 import { ChatsTag } from "../domain/Chat.ts"
 import { ListChats } from "../queries/ListChats.ts"
@@ -101,8 +101,8 @@ const styles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		width: { default: 32, "@media (pointer: coarse)": 40 },
-		height: { default: 32, "@media (pointer: coarse)": 40 },
+		width: { default: 32, "@media (pointer: coarse)": density.control },
+		height: { default: 32, "@media (pointer: coarse)": density.control },
 		borderWidth: 0,
 		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },

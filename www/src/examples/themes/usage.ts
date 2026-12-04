@@ -1,5 +1,5 @@
-import { Command, UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { ChangeScheme, createAppTheme, SchemeChoice } from "../../../../src/AppTheme.ts"
 import { SegmentedControl } from "../../../../src/SegmentedControl.ts"

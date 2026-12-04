@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import type { Item, Property } from "../../../domain/Record.ts"
 import { defaultView, SavedView, Value, View } from "../../../domain/Record.ts"

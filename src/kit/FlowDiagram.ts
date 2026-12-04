@@ -1,6 +1,6 @@
-import { Component, Mount, UiSchema, type View } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
-import { SortableList } from "@effect/ui-kit"
+import { Component, Mount, UiSchema, type View } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
+import { SortableList } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -8,6 +8,7 @@ import { Button } from "../Button.ts"
 import { Menu, type MenuEntry } from "../Menu.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { touchArea } from "../touch.stylex.ts"
 import { Tone } from "../variants.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { Can } from "../domain/Permission.ts"
@@ -22,7 +23,7 @@ import { formatCount } from "../domain/Format.ts"
 // columns (stacked in a narrow pane) and loops that run their steps for each item. The layout is CSS
 // flex and the connectors are borders, so there are no absolute positions and no inline styles. Each
 // step is a real button that selects it; the up and down arrows move between steps. Each sequence of
-// steps is an `@effect/ui-kit` SortableList: drag a step by its handle, or activate the handle and
+// steps is an Effect UI kit SortableList: drag a step by its handle, or activate the handle and
 // move it with the arrow keys (announced). "+" between steps asks to add one there, and each step's
 // menu duplicates, turns off, moves or deletes it. A bar above counts the steps that need setup and
 // opens the next one; zoom and folded paths keep a large workflow readable.
@@ -462,8 +463,8 @@ const styles = stylex.create({
 		overflow: "hidden",
 	},
 	zoomButton: {
-		minWidth: { default: `calc(${density.control} - 4px)`, [coarse]: 40 },
-		height: { default: `calc(${density.control} - 4px)`, [coarse]: 40 },
+		minWidth: { default: `calc(${density.control} - 4px)`, [coarse]: density.control },
+		height: { default: `calc(${density.control} - 4px)`, [coarse]: density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
@@ -553,8 +554,8 @@ const styles = stylex.create({
 		display: { default: "inline-flex", [stacked]: "none" },
 		alignItems: "center",
 		justifyContent: "center",
-		width: { default: 28, [coarse]: 40 },
-		height: { default: 28, [coarse]: 40 },
+		width: { default: 28, [coarse]: density.control },
+		height: { default: 28, [coarse]: density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,
@@ -610,7 +611,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 		// a touch target of 40px around the 22px circle
-		"::before": { content: '""', position: "absolute", inset: -9 },
+		"::before": { content: '""', position: "absolute", inset: `min(-9px, ${touchArea.reach})` },
 	},
 	// paths: side by side under a bar that joins them, or stacked in a narrow pane
 	branches: {
@@ -664,7 +665,7 @@ const styles = stylex.create({
 		marginBottom: space.sm,
 		paddingBlock: space.xxs,
 		paddingInline: space.md,
-		minHeight: { default: 22, [coarse]: 40 },
+		minHeight: { default: 22, [coarse]: density.control },
 		justifyContent: "center",
 		borderRadius: corner.card,
 		borderWidth: stroke.hairline,
@@ -688,7 +689,7 @@ const styles = stylex.create({
 		alignSelf: { default: "flex-start", [stacked]: "center" },
 		marginTop: { default: 18, [stacked]: 0 },
 		marginInline: space.sm,
-		height: { default: `calc(${density.control} - 6px)`, [coarse]: 40 },
+		height: { default: `calc(${density.control} - 6px)`, [coarse]: density.control },
 		paddingInline: space.md,
 		borderRadius: corner.pill,
 		borderWidth: stroke.hairline,
@@ -708,7 +709,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		height: { default: 26, [coarse]: 40 },
+		height: { default: 26, [coarse]: density.control },
 		paddingInline: space.md,
 		borderRadius: corner.pill,
 		borderWidth: stroke.hairline,

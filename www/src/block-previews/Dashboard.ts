@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Dashboard, type DashboardKpi, DashboardRange } from "../../../src/blocks/Dashboard.ts"
 import type { ChartSeries } from "../../../src/charts/Data.ts"

@@ -1,6 +1,6 @@
-import { Component, Mount, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
-import { Menu, VirtualList, VirtualListScrollTo } from "@effect/ui-kit"
+import { Component, Mount, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
+import { Menu, VirtualList, VirtualListScrollTo } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -720,8 +720,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	add: {
-		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
-		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,
@@ -797,8 +797,8 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		width: { default: 24, "@media (pointer: coarse)": 40 },
-		height: { default: 24, "@media (pointer: coarse)": 40 },
+		width: { default: 24, "@media (pointer: coarse)": density.control },
+		height: { default: 24, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: { default: 1, "@media (pointer: coarse)": 0 },
 		borderStyle: "solid",

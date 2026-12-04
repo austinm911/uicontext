@@ -27,7 +27,6 @@ export interface Guide {
 	readonly sections: ReadonlyArray<GuideSection>
 }
 
-const effectUi = "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82"
 
 export const intro: Guide = {
 	path: "/docs",
@@ -61,7 +60,6 @@ export const intro: Guide = {
 
 const overrides = `{
   "overrides": {
-    "@effect/ui": "${effectUi}",
     "effect": "4.2.0"
   }
 }`
@@ -71,7 +69,7 @@ const tsconfig = `{
   "include": ["src"]
 }`
 
-const routes = `import { Route } from "@effect/ui"
+const routes = `import { Route } from "effect/ui"
 import { Schema } from "effect"
 
 export const AppRoute = Route.union({
@@ -119,7 +117,7 @@ const html = `<!-- in <head>: the app paints to a phone's edges and keeps clear 
 
 const newAppTree = `my-app/
 ├─ index.html
-├─ package.json            overrides for @effect/ui and effect
+├─ package.json            overrides for effect
 ├─ tsconfig.json           extends tsconfig.uicontext.json
 ├─ tsconfig.uicontext.json app-setup
 ├─ vite.config.ts          app-setup
@@ -174,7 +172,6 @@ const workspaceRoot = `{
   "workspaces": {
     "packages": ["apps/*", "packages/*"],
     "catalog": {
-      "@effect/ui": "${effectUi}",
       "effect": "4.2.0",
       "@stylexjs/stylex": "0.19.2",
       "@stylexjs/unplugin": "0.19.2",
@@ -182,7 +179,6 @@ const workspaceRoot = `{
     }
   },
   "overrides": {
-    "@effect/ui": "${effectUi}",
     "effect": "4.2.0"
   }
 }`
@@ -190,7 +186,6 @@ const workspaceRoot = `{
 const workspaceApp = `{
   "name": "@acme/web",
   "dependencies": {
-    "@effect/ui": "catalog:",
     "effect": "catalog:",
     "@stylexjs/stylex": "catalog:"
   }
@@ -229,8 +224,8 @@ export const installation: Guide = {
 				{ command: "npm create vite@latest my-app -- --template vanilla-ts", label: "Copy the create command" },
 				{ command: "cd my-app", label: "Copy the cd command" },
 			] },
-			{ title: "Pin Effect UI", blocks: [
-				{ words: "Add these `overrides` to `package.json` so every item uses the same Effect UI build. Bun needs them before `add`." },
+			{ title: "Pin Effect", blocks: [
+				{ words: "Effect UI ships in `effect`. Add these `overrides` to `package.json` so every item uses the same `effect`. Bun needs them before `add`." },
 				{ code: overrides, label: "the overrides", lang: "json" },
 			] },
 			{ title: "Add the app setup", blocks: [
@@ -263,7 +258,7 @@ export const installation: Guide = {
 		] }] },
 		{ id: "existing-app", title: "Add to an existing app", blocks: [
 			{ words: "Install the setup without `--overwrite`. The CLI skips the files you already have, so merge these by hand:" },
-			{ command: "npx shadcn@4.23.1 add checkfu/uicontext/app-setup", label: "Copy the app setup command" },
+			{ command: "npx shadcn@4.23.1 add checkfu/uicontext/app-setup", label: "Copy the setup command for an existing app" },
 			{ steps: [
 				{ title: "Vite", blocks: [
 					{ words: "Add the StyleX plugin to your config. Keep `useCSSLayers` and the empty `targets`, which keep `light-dark()` colors as written." },

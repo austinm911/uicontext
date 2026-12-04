@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Callout } from "../../../../src/Callout.ts"
 import { sx } from "../../../../src/Sx.ts"

@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatShort } from "../../../../src/charts/Format.ts"
 import { Sparkline } from "../../../../src/charts/Sparkline.ts"
