@@ -1,5 +1,5 @@
-import { Component, UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, UiSchema, type View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { blocks } from "../../scripts/blocks.ts"
 import { BlockSlug, blockHref } from "./BlockCatalog.ts"

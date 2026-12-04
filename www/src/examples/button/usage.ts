@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { Button } from "../../../../registry/button.ts"
 
 const Message = UiSchema.TaggedEnum({ ClickedSave: {} })

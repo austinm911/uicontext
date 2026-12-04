@@ -1,4 +1,4 @@
-import { Command, Component, Mount } from "@effect/ui"
+import { Command, Component, Mount } from "effect/ui"
 import { Effect, Queue, Schema, Stream } from "effect"
 
 // What the shop needs from the page itself: whether the main Add button is on screen (the phone's

@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { type Item, type Property, ValueView } from "../../../../src/kit/Property.ts"
 
 // One value, drawn the way its field's kind reads: a pill, a person, stars, money, a date.

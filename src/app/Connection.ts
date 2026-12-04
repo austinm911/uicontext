@@ -1,5 +1,5 @@
-import { Subscription } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { Subscription } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema, Stream } from "effect"
 import { Socket } from "effect/socket"

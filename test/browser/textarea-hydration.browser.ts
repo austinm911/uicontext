@@ -1,4 +1,4 @@
-import { Html, HtmlHydrate, HtmlServer } from "@effect/ui/html"
+import { Html, HtmlHydrate, HtmlServer } from "effect/ui/html"
 import { Effect, Fiber, Schema } from "effect"
 import { expect, it } from "vitest"
 import { ShowText } from "../../src/kit/ShowText.ts"

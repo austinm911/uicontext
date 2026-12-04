@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { Chip, DataTable } from "../../../../src/compact-dashboard/collection.ts"
 
 const runs = [{ id: "run_001", title: "Daily digest", status: "Running" }]

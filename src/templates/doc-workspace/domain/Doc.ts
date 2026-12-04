@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
 import { Item, type Property, Value } from "../../../domain/Record.ts"

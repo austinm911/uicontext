@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { RouteNav } from "../../../src/kit/RouteNav.ts"
 import { Section } from "../Section.ts"

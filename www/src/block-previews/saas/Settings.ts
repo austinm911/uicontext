@@ -1,5 +1,5 @@
-import { Command, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Redacted, Schema } from "effect"
 import { ApiAccess, type ApiKey, ApiKeys } from "../../../../src/blocks/saas/ApiKeys.ts"
 import { DangerZone } from "../../../../src/blocks/saas/DangerZone.ts"

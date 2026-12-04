@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { LandingPage } from "../../../../src/blocks/marketing/LandingPage.ts"
 import { ProductShot } from "../../../../src/blocks/marketing/Section.ts"

@@ -1,5 +1,5 @@
-import { Component, Mount } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { Component, Mount } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { UploadRefusal } from "../domain/Upload.ts"
 import { KindTile } from "../kit/FileList.ts"

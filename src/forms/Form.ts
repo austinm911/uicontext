@@ -1,4 +1,4 @@
-import { Command } from "@effect/ui"
+import { Command } from "effect/ui"
 import { Effect, Option, Schema, SchemaAST, SchemaIssue } from "effect"
 import { AsyncResult } from "effect/reactivity"
 

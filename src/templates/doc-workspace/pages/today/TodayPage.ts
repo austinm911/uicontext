@@ -1,5 +1,5 @@
-import { Command, Component, Router, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Component, Router, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Clock, Effect, Layer, Schema } from "effect"
 import { Skeleton } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"

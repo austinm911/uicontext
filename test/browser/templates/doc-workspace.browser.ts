@@ -1,6 +1,6 @@
 import { Layer } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
-import { BrowserRouter } from "@effect/ui/html"
+import { BrowserRouter } from "effect/ui/html"
 import { commands, userEvent } from "vitest/browser"
 import { DocWorkspace, DocWorkspaceApp } from "../../../src/templates/doc-workspace/App.ts"
 import { DocWorkspaceRoute } from "../../../src/templates/doc-workspace/routes.ts"

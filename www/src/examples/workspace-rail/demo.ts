@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Avatar } from "../../../../src/Glyph.ts"
 import { WorkspaceRail } from "../../../../src/kit/WorkspaceRail.ts"

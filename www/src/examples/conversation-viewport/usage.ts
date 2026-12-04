@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { ConversationViewport } from "../../../../src/kit/ConversationViewport.ts"
 import { Conversation, type ConversationMessage } from "../../../../src/kit/Conversation.ts"
 

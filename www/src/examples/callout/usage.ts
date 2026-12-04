@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { Callout } from "../../../../src/Callout.ts"
 
 export const ScheduleNote = <M>(h: Html.H<M>) =>

@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type ChangedFileStat, ChangeSummary } from "../../../../src/kit/ChangeSummary.ts"
 import { sx } from "../../../../src/Sx.ts"

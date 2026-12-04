@@ -1,4 +1,4 @@
-import { Command, Query } from "@effect/ui"
+import { Command, Query } from "effect/ui"
 import { Cause, Clock, Context, Duration, Effect, Fiber, Layer, Queue, Schema, Stream, SubscriptionRef } from "effect"
 import { type UploadItem, UploadItem as UploadItemSchema } from "../domain/Upload.ts"
 

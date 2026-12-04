@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { blockHref } from "./BlockCatalog.ts"
 import { componentHref } from "./components.ts"
 import { aiInterfacesHref, DocHeader, docNeighbors } from "./Docs.ts"

@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Menu, type MenuEntry, type MenuSubmenu } from "../Menu.ts"
 import { type Style, sx } from "../Sx.ts"

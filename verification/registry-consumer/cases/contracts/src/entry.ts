@@ -1,5 +1,5 @@
 import "@w3c/webmcp-polyfill/auto"
-import { BrowserHost, Html } from "@effect/ui/html"
+import { BrowserHost, Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { Notes } from "./notes.ts"
 import { SaveWorkflow, Workflows } from "./workflows.ts"

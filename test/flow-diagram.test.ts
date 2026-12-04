@@ -1,6 +1,6 @@
-import { UiSchema } from "@effect/ui"
-import { Html, HtmlServer } from "@effect/ui/html"
-import { Story, TestHost } from "@effect/ui/testing"
+import { UiSchema } from "effect/ui"
+import { Html, HtmlServer } from "effect/ui/html"
+import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import {
