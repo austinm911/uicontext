@@ -178,5 +178,5 @@ export class TaskNotFound extends Schema.TaggedError<TaskNotFound>()("TaskNotFou
 /** The backend refused a change: `reason` is the sentence to show. */
 export class WorkRefused extends Schema.TaggedError<WorkRefused>()("WorkRefused", { reason: Schema.String }) {}
 
-export const me = { id: "ada", name: "Ada Okafor", kind: "person" } as const
+export const me = { id: "callum", name: "Callum Reid", kind: "person" } as const
 export const agentName = "Work"

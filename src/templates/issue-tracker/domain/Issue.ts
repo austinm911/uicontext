@@ -182,7 +182,7 @@ export const issueShortcuts: ReadonlyArray<FieldShortcut & { readonly label: str
 ]
 
 /** The person using the app. With sign-in, this comes from the session. */
-export const me = { id: "maya", name: "Maya Chen", meta: "Web team" } as const
+export const me = { id: "kwame", name: "Kwame Asare", meta: "Web team" } as const
 
 /** Everyone who can be assigned or mentioned, as actors. */
 export const members: ReadonlyArray<Actor> = people.map((p) => ({ id: p.id, name: p.name, kind: "person" as const }))

@@ -99,7 +99,7 @@ export class Team extends Context.Service<Team, {
 					Stream.tap((word) => Ref.update(written, (so) => so + word)),
 					Stream.ensuring(Effect.flatMap(Ref.get(written), (body) => append(channel, body === reply
 						? { id, actor: scout, onBehalfOf: me, at, body, status: { status: "succeeded", label: `Read #${channel}` } }
-						: { id, actor: scout, onBehalfOf: me, at, body: body === "" ? "_Stopped by Maya._" : body, status: { status: "stopped", label: "Stopped" } }))),
+						: { id, actor: scout, onBehalfOf: me, at, body: body === "" ? "_Stopped by Yuna._" : body, status: { status: "stopped", label: "Stopped" } }))),
 				)
 			})),
 			reply: ({ channel, parent, id, body, at }) => roundTrip(Effect.gen(function* () {

@@ -22,7 +22,7 @@ import { TemplateIcon, type TemplateIconName } from "../../../shared/Frame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { SamplePage } from "../../components/SamplePage.ts"
 import { TaskStateBadge } from "../../components/TaskStateBadge.ts"
-import { Transcript } from "../../components/Transcript.ts"
+import { entryDomId, Transcript } from "../../components/Transcript.ts"
 import { App, agentName, Task, type TaskDetail } from "../../domain/Work.ts"
 import { WatchTask } from "../../queries/WatchTask.ts"
 import { Work, WorkLive } from "../../services/Work.ts"
@@ -243,6 +243,12 @@ const send = ($: { readonly model: TaskPageModel; readonly props: TaskPageProps 
 
 const without = (all: Readonly<Record<string, Outcome>>, key: string) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== key))
 
+/** Opens an unread task at what came in since the person last wrote: the first entry after theirs. */
+const firstUnread = (unread: boolean, entries: ReadonlyArray<{ readonly _tag: string; readonly id: string }>) => {
+	const first = unread ? entries[entries.findLastIndex((e) => e._tag === "Person") + 1] : undefined
+	return first === undefined ? {} : { unread: entryDomId(first.id), unreadLabel: "Jump to what's new" }
+}
+
 export const TaskPageNoDeps = Html.component({
 	name: "TaskPage",
 	props: TaskPageProps,
@@ -258,7 +264,8 @@ export const TaskPageNoDeps = Html.component({
 	}),
 	subscriptions: ($) => [
 		TaskAgent($),
-		$.props.task.unread && Subscription.make("work-seen", $.props.task.id, () => Stream.make(TaskPageMessage.SawUnread())),
+		// once it shows, so the task opens on what's new first
+		$.props.task.unread && AsyncResult.isSuccess($.queries.detail) && Subscription.make("work-seen", $.props.task.id, () => Stream.make(TaskPageMessage.SawUnread())),
 	],
 	update: {
 		SentComposer: ($, { text, request }) => {
@@ -383,7 +390,7 @@ export const TaskPageNoDeps = Html.component({
 				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading the task", shape: "rows", count: 4 }))
 				: ConversationViewport(h, {
 					key: task.id,
-					props: { label: task.title, latest: detail.entries.findLast((e) => e._tag === "Person")?.id ?? "" },
+					props: { label: task.title, latest: detail.entries.findLast((e) => e._tag === "Person")?.id ?? "", ...firstUnread(task.unread, detail.entries) },
 					slots: {
 						content: Transcript(h, {
 							task, detail, apps, viewing: viewing ? model.viewing : null, runs: model.runs, outcomes: model.answers,

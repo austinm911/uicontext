@@ -138,7 +138,9 @@ const pairs: ReadonlyArray<Pair> = [
 		b: { name: "SQLite", cells: ["A library and one file", "One at a time (WAL lets readers keep going)", "Inside your app's process", "Tens of gigabytes", "Copy the file, or use the backup API"] },
 		pick: (context) => /desktop|mobile|offline|embedded|local|single.user|electron|tauri/iu.test(context)
 			? "For a desktop app, **SQLite** is the natural fit: it ships inside the app, needs no server, and the whole database is one file you can back up or sync."
-			: /web|team|server|saas|multi|users|analytics/iu.test(context)
+			: /\b(small|internal|admin|five|5|few|handful)\b/iu.test(context)
+				? "For a small internal tool, **SQLite** is enough: a handful of people rarely write at the same moment, there's no server to run, and backups are a copy of one file. Move to Postgres if several services need to write to it."
+			: /web|server|saas|multi|users|analytics|customers/iu.test(context)
 				? "For a service many people use at once, **Postgres** is the safer choice: concurrent writers, roles, and room to grow."
 				: "Pick **SQLite** when one app owns the data on one machine, and **Postgres** when several processes or people write at once.",
 		code: "```ts\n// SQLite: the database is a file next to the app\nimport Database from \"better-sqlite3\"\nconst db = new Database(\"app.db\")\nconst notes = db.prepare(\"select id, title from notes order by updated_at desc limit ?\").all(20)\n\n// Postgres: a pool of connections to a server\nimport { Pool } from \"pg\"\nconst pool = new Pool({ connectionString: process.env.DATABASE_URL })\nconst { rows } = await pool.query(\"select id, title from notes order by updated_at desc limit $1\", [20])\n```",

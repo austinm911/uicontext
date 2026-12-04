@@ -1,8 +1,8 @@
-import { Clock, Context, Effect, Layer, Ref } from "effect"
+import { Context, Effect, Layer, Ref } from "effect"
 import { addDays, wallTime } from "../../../dates/DateMath.ts"
 import { type Availability, computeSlots, rangesProblem } from "../../../schedule/Availability.ts"
 import { eventOf, expandEvents, findOccurrence, millis, moveInSeries, removeInSeries, saveInSeries, type ScheduleEvent, type SeriesScope } from "../../../schedule/Events.ts"
-import { timeZone } from "../../shared/clock.ts"
+import { sampleClock, timeZone } from "../../shared/clock.ts"
 import { roundTrip } from "../../shared/sample.ts"
 import { type Booking, type EventTypeRecord, me, type NewBooking, type Person, SchedulingNotFound, SchedulingRefused } from "../domain/Scheduling.ts"
 import { emptyState, type SchedulingState, seedState, worstState } from "./seed.ts"
@@ -45,7 +45,7 @@ export class Scheduling extends Context.Service<Scheduling, {
 }>()("scheduling/Scheduling") {
 	/** An in-memory team with a short delay on every call; `?fixture=worst` or `?fixture=empty` in development starts elsewhere. */
 	static readonly sample = Layer.effect(Scheduling, Effect.gen(function* () {
-		const nowMs = yield* Clock.currentTimeMillis
+		const nowMs = yield* sampleClock
 		const today = wallTime(nowMs, timeZone).date
 		const fixture = wantsFixture() ?? (yield* Effect.service(SchedulingFixture))
 		const state = yield* Ref.make<SchedulingState>(fixture === "worst" ? worstState(today) : fixture === "empty" ? emptyState() : seedState(today))
@@ -54,7 +54,7 @@ export class Scheduling extends Context.Service<Scheduling, {
 		const history = yield* Ref.make<Readonly<Record<string, { readonly ids: ReadonlyArray<string>; readonly before: ReadonlyArray<ScheduleEvent> }>>>({})
 		const freshId = (prefix: string) => Effect.map(Ref.updateAndGet(ids, (n) => n + 1), (n) => `${prefix}-${n}`)
 		const get = Ref.get(state)
-		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
+		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const findEvent = (occurrence: string) => Effect.flatMap(get, (s) => {
 			const event = eventOf(s.events, occurrence)
 			return event === undefined ? Effect.fail(new SchedulingNotFound({ kind: "event", id: occurrence })) : Effect.succeed(event)

@@ -33,7 +33,7 @@ export const seedPages: ReadonlyArray<SeedPage> = [
 		title: "Company",
 		icon: "🏠",
 		section: "workspace",
-		author: "maya",
+		author: "freya",
 		created: "2026-02-02T09:00:00.000Z",
 		edited: "2026-10-14T10:20:00.000Z",
 		body: `Everything about Oakline as a company: how we work, what we believe, and where we're going.
@@ -76,7 +76,7 @@ export const seedPages: ReadonlyArray<SeedPage> = [
 		title: "Product",
 		icon: "💡",
 		section: "workspace",
-		author: "maya",
+		author: "freya",
 		created: "2026-02-02T09:20:00.000Z",
 		edited: "2026-11-18T11:40:00.000Z",
 		body: `What we're building for clinics, and why.
@@ -143,13 +143,13 @@ export const seedPages: ReadonlyArray<SeedPage> = [
 		title: "Oakline wiki",
 		icon: "🧭",
 		parent: "p-company",
-		author: "maya",
-		owner: "maya",
+		author: "freya",
+		owner: "freya",
 		kind: "wiki",
 		cover: "gradient:sand",
 		created: "2026-02-02T09:30:00.000Z",
 		edited: "2026-11-21T10:05:00.000Z",
-		verified: { by: "maya", at: "2026-11-21T10:05:00.000Z", until: "2027-03-01T00:00:00.000Z" },
+		verified: { by: "freya", at: "2026-11-21T10:05:00.000Z", until: "2027-03-01T00:00:00.000Z" },
 		body: `Welcome to the Oakline wiki: start here, and if something's missing, ask in #help-wiki.
 
 ## Policies
@@ -218,7 +218,7 @@ The handbook is reviewed in full every January by the People team.`,
 
 ## How much
 - Everyone gets 25 days of paid time off a year, plus public holidays where they live.
-- New hires get a prorated share in their first year, rounded up to the nearest half day.
+- In your first year you get a share of the 25 days for the months you work, rounded up to the nearest half day: start on July 1 and you get 12.5 days.
 - Sick days are separate from PTO: you get up to 10 paid sick days a year and don't need a doctor's note for the first 3 in a row.
 
 ## Carrying over
@@ -242,11 +242,11 @@ The office is closed from December 24 to January 1, and those days don't count a
 		icon: "🧾",
 		parent: "p-handbook",
 		author: "jonas",
-		owner: "maya",
+		owner: "freya",
 		kind: "wiki",
 		created: "2026-02-10T11:00:00.000Z",
 		edited: "2026-11-29T17:25:00.000Z",
-		verified: { by: "maya", at: "2026-09-04T10:00:00.000Z", until: "2026-12-04T00:00:00.000Z" },
+		verified: { by: "freya", at: "2026-09-04T10:00:00.000Z", until: "2026-12-04T00:00:00.000Z" },
 		body: `Spend company money the way you'd spend your own, if your own were for doing your job well.
 
 ## What needs approval
@@ -451,11 +451,11 @@ Forward anything suspicious to security@oakline.example and don't click links in
 		icon: "✈️",
 		parent: "p-handbook",
 		author: "jonas",
-		owner: "maya",
+		owner: "freya",
 		kind: "wiki",
 		created: "2026-03-10T09:00:00.000Z",
 		edited: "2026-05-20T14:00:00.000Z",
-		verified: { by: "maya", at: "2026-05-20T14:00:00.000Z", until: "2026-11-20T00:00:00.000Z" },
+		verified: { by: "freya", at: "2026-05-20T14:00:00.000Z", until: "2026-11-20T00:00:00.000Z" },
 		body: `Travel for customer visits, team weeks and the quarterly office trip.
 
 ## Booking
@@ -475,7 +475,7 @@ Customer travel is approved by your manager; anything international also needs @
 		title: "Mission and values",
 		icon: "⭐",
 		parent: "p-company",
-		author: "maya",
+		author: "freya",
 		created: "2026-02-02T10:00:00.000Z",
 		edited: "2026-07-01T09:00:00.000Z",
 		body: `## Mission
@@ -500,7 +500,7 @@ If you see a problem, you own it until you've handed it to someone who agreed to
 		title: "2027 strategy",
 		icon: "🎯",
 		parent: "p-company",
-		author: "maya",
+		author: "freya",
 		created: "2026-09-15T10:00:00.000Z",
 		edited: "2026-11-25T16:40:00.000Z",
 		body: `We end 2026 with 1,240 clinics and $9.8M in annual recurring revenue. In 2027 we grow by going deeper with group practices, not wider.
@@ -559,7 +559,7 @@ See @[page:p-roadmap] for how the bets turn into work.`,
 Yes: December 24 to January 1, and those days don't count against PTO.
 
 ## Action items
-- [ ] @[person:maya] to share the 2027 strategy draft before the December all-hands.
+- [ ] @[person:freya] to share the 2027 strategy draft before the December all-hands.
 - [ ] @[person:jonas] to post the 2027 budget timeline.
 - [x] @[person:ana] to send the open enrollment reminder.`,
 		questions: ["How much is the referral bonus?", "What was churn in October?"],
@@ -582,7 +582,7 @@ Yes: December 24 to January 1, and those days don't count against PTO.
 - @[person:ana]: performance reviews open October 12 and close October 30.
 
 ## Welcome
-Kofi Mensah joined engineering, and two account executives joined sales.`,
+Kofi Darko joined engineering, and two account executives joined sales.`,
 	},
 	{
 		id: "p-glossary",
@@ -622,7 +622,7 @@ Kofi Mensah joined engineering, and two account executives joined sales.`,
 > Not sure who to ask? Post in #help and someone will point you.
 
 ## Leads
-- Product: @[person:maya], Head of Product.
+- Product: @[person:freya], Head of Product.
 - Engineering: @[person:theo], Engineering lead (31 people).
 - People: @[person:ana], People lead.
 - Sales: @[person:sam], Head of Sales (18 people).
@@ -802,7 +802,7 @@ Our retries had no backoff, so a short provider error turned into a flood that t
 ## Action items
 - [ ] Add exponential backoff to SMS retries. (@[person:kofi], due Dec 6)
 - [ ] Alert on queue age at 15 minutes instead of 30. (@[person:priya])
-- [ ] @[person:maya] to confirm the customer email for affected clinics goes out by Dec 2.
+- [ ] @[person:freya] to confirm the customer email for affected clinics goes out by Dec 2.
 - [x] Write the runbook @[page:p-rb-sms-backlog]. (@[person:priya])`,
 		questions: ["Why were SMS reminders late on November 24?", "How many reminders were delayed?"],
 	},
@@ -940,7 +940,7 @@ Make a calendar belong to a clinic, and give each slot a location. Existing cale
 
 ## Open questions
 - Do permissions stay per location, or move to the calendar?
-- @[person:maya] to confirm whether group practices need cross-location reports in the first release.
+- @[person:freya] to confirm whether group practices need cross-location reports in the first release.
 
 ## Cost
 About 6 engineer-weeks across sync and web.`,
@@ -1038,7 +1038,7 @@ See @[page:p-pm-sms] for why this exists.`,
 		title: "Roadmap",
 		icon: "🗺️",
 		parent: "p-product",
-		author: "maya",
+		author: "freya",
 		created: "2026-09-20T10:00:00.000Z",
 		edited: "2026-11-30T11:20:00.000Z",
 		database: { id: "roadmap", schema: "roadmap", title: "Roadmap 2027" },
@@ -1054,7 +1054,7 @@ We review the roadmap every other Monday; to propose an item, write a short spec
 		title: "How we write specs",
 		icon: "✍️",
 		parent: "p-product",
-		author: "maya",
+		author: "freya",
 		created: "2026-03-25T10:00:00.000Z",
 		edited: "2026-09-02T10:30:00.000Z",
 		body: `A spec should fit on two screens. If it doesn't, the idea isn't clear yet.
@@ -1069,7 +1069,7 @@ We review the roadmap every other Monday; to propose an item, write a short spec
 ## Process
 - Share the draft in #product and tag design and engineering leads.
 - Comments stay open for 3 working days.
-- The spec is approved when @[person:maya], @[person:theo] and @[person:iris] have each signed off.
+- The spec is approved when @[person:freya], @[person:theo] and @[person:iris] have each signed off.
 
 See @[page:p-spec] for a recent example.`,
 		questions: ["What sections does a spec need?", "Who approves a spec?"],
@@ -1135,8 +1135,8 @@ To set up an interview, ask the account's owner first; see @[page:p-accounts].`,
 		title: "Launch checklist",
 		icon: "✅",
 		parent: "p-product",
-		author: "maya",
-		owner: "maya",
+		author: "freya",
+		owner: "freya",
 		created: "2026-04-15T10:00:00.000Z",
 		edited: "2026-10-09T10:00:00.000Z",
 		body: `Every launch that clinics will notice goes through this list. Small fixes don't need it.
@@ -1149,7 +1149,7 @@ To set up an interview, ask the account's owner first; see @[page:p-accounts].`,
 ## One week before
 - [ ] Turned on for 10 beta clinics; feedback collected.
 - [ ] Sales gets a 15-minute walkthrough.
-- [ ] Release note drafted by @[person:maya].
+- [ ] Release note drafted by @[person:freya].
 
 ## Launch day
 - [ ] Roll out on a Tuesday or Wednesday, never on a Friday.
@@ -1189,7 +1189,7 @@ Check the library first; if nothing fits, post a sketch in #design and @[person:
 		title: "Product metrics",
 		icon: "📊",
 		parent: "p-product",
-		author: "maya",
+		author: "freya",
 		created: "2026-04-20T10:00:00.000Z",
 		edited: "2026-11-17T10:00:00.000Z",
 		body: `The numbers we steer by, and exactly how we count them.
@@ -1215,8 +1215,8 @@ Monthly logo churn is clinics that cancelled in a month divided by clinics at th
 		title: "Pricing and plans",
 		icon: "🏷️",
 		parent: "p-product",
-		author: "maya",
-		owner: "maya",
+		author: "freya",
+		owner: "freya",
 		created: "2026-05-10T10:00:00.000Z",
 		edited: "2026-11-11T16:00:00.000Z",
 		body: `We price per provider, per month. Front desk staff are always free.
@@ -1599,7 +1599,7 @@ List price increases apply at renewal and are capped at 7% a year for existing c
 - Support tickets double in a month.
 
 ## Open items
-- [ ] @[person:maya] to confirm whether shared calendars will be in the Group plan, for the three group renewals in January.
+- [ ] @[person:freya] to confirm whether shared calendars will be in the Group plan, for the three group renewals in January.
 - [ ] @[person:lena] to update renewal dates in @[page:p-accounts].`,
 		questions: ["When do we start working on a renewal?", "How much can prices go up at renewal?"],
 	},
@@ -1650,7 +1650,7 @@ Questions go to @[person:sam] or @[person:jonas].`,
 		title: "Weekly notes",
 		icon: "🌱",
 		section: "private",
-		author: "maya",
+		author: "freya",
 		created: "2026-06-01T08:00:00.000Z",
 		edited: "2026-11-30T13:10:00.000Z",
 		body: `## Week of November 30
@@ -1668,7 +1668,7 @@ Questions go to @[person:sam] or @[person:jonas].`,
 		title: "Reading list",
 		icon: "📌",
 		section: "private",
-		author: "maya",
+		author: "freya",
 		created: "2026-06-03T08:00:00.000Z",
 		edited: "2026-10-26T20:00:00.000Z",
 		body: `- [x] The writing guide Iris recommended
@@ -1681,7 +1681,7 @@ Questions go to @[person:sam] or @[person:jonas].`,
 		title: "1:1 with Theo",
 		icon: "☕",
 		section: "private",
-		author: "maya",
+		author: "freya",
 		created: "2026-07-07T16:00:00.000Z",
 		edited: "2026-11-24T17:00:00.000Z",
 		body: `Every other Tuesday at 15:00.

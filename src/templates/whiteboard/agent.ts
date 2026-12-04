@@ -36,7 +36,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	{
 		name: "whiteboard_follow",
 		title: "Follow someone",
-		description: "Follow a collaborator's view by their id: priya, tom or leah. Following them again stops.",
+		description: "Follow a collaborator's view by their id: ravi, ines or jae. Following them again stops.",
 		target: { id: "board", action: "ClickedPerson" },
 		input: Schema.Struct({ id: Schema.String }),
 	},

@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html, HtmlSubscription } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Clock, Effect, Layer, Option, Schema } from "effect"
+import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Avatar } from "../../Avatar.ts"
@@ -16,7 +16,7 @@ import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { touchArea } from "../../touch.stylex.ts"
 import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
-import { clock, clockStart, since } from "../shared/clock.ts"
+import { clock, clockStart, sampleClock, since } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
 import { CustomerCard, NoCustomer } from "./components/CustomerCard.ts"
@@ -94,7 +94,7 @@ export class SyncNow extends Command.Service<SyncNow>()("dashboard/SyncNow", {
 	invalidates: () => [CustomersTag, NoticesTag],
 }) {
 	static readonly layer = this.toLayer(Dashboard.useSync(() => () =>
-		Effect.map(Clock.currentTimeMillis, (ms) => DashboardMessage.CompletedSync({ at: new Date(ms).toISOString() }))))
+		Effect.map(sampleClock, (ms) => DashboardMessage.CompletedSync({ at: new Date(ms).toISOString() }))))
 }
 
 const screens = {

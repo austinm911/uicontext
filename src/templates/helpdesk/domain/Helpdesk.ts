@@ -65,11 +65,11 @@ export type Group = typeof Group.Type
 /** The team. The sample signs in as Ana; a backend knows who's signed in. */
 export const team: ReadonlyArray<Agent> = [
 	{ id: "ana", name: "Ana Lima", email: "ana@fernhill.example", role: "admin", groups: ["support", "billing"] },
-	{ id: "dana", name: "Dana Ruiz", email: "dana@fernhill.example", role: "agent", groups: ["support"] },
+	{ id: "dana", name: "Dana Okoye", email: "dana@fernhill.example", role: "agent", groups: ["support"] },
 	{ id: "theo", name: "Theo Park", email: "theo@fernhill.example", role: "agent", groups: ["technical"] },
 	{ id: "priya", name: "Priya Shah", email: "priya@fernhill.example", role: "agent", groups: ["billing"] },
 	{ id: "marcus", name: "Marcus Bell", email: "marcus@fernhill.example", role: "agent", groups: ["support"] },
-	{ id: "lena", name: "Lena Fischer", email: "lena@fernhill.example", role: "agent", groups: ["technical", "support"] },
+	{ id: "lena", name: "Lena Novak", email: "lena@fernhill.example", role: "agent", groups: ["technical", "support"] },
 ]
 export const me = team[0]!
 export const groups: ReadonlyArray<Group> = [
