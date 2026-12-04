@@ -31,7 +31,7 @@ describe("task manager template", () => {
 	it("opens on the first view and follows the sidebar to every screen", async () => {
 		const root = start()
 		await until(() => text(root).includes("Inline errors for expired cards"), "the issues load")
-		for (const [href, shows] of [["/inbox", "Priya Nair mentioned you in a comment"], ["/triage", "issues to triage"], ["/cycles", "of capacity"], ["/projects", "Checkout redesign"], ["/my-issues", "Assigned"]] as const) {
+		for (const [href, shows] of [["/inbox", "Priya Das mentioned you in a comment"], ["/triage", "issues to triage"], ["/cycles", "of capacity"], ["/projects", "Checkout redesign"], ["/my-issues", "Assigned"]] as const) {
 			await userEvent.click(await find(root, `a[href="${href}"]`))
 			await until(() => text(root).includes(shows), `${href} shows`)
 		}
@@ -64,6 +64,25 @@ describe("task manager template", () => {
 		} finally {
 			await commands.throttleCpu(1)
 		}
+	})
+
+	it("moves with j j, peeks the second issue with Space, and c still creates after Escape", async () => {
+		const root = start()
+		await until(() => text(root).includes("Inline errors for expired cards"), "the issues load")
+		const row = () => document.activeElement?.closest('[role="row"]')?.getAttribute("data-key")
+		await userEvent.keyboard("j")
+		await until(() => row() === "r:WEB-43", "j lands on the first issue, not its group")
+		await userEvent.keyboard("j")
+		await until(() => row() === "r:MOB-11", "j moves to the second")
+		await userEvent.keyboard(" ")
+		await until(() => [...document.querySelectorAll('[role="dialog"]')].some((d) => d.querySelector("h2")?.textContent === "Remember scroll position in lists"), "it peeks the second issue")
+		// straight after Escape, while the peek is still leaving, c is New issue
+		await userEvent.keyboard("{Escape}")
+		await userEvent.keyboard("c")
+		const title = await found(() => document.querySelector<HTMLInputElement>('input[placeholder="Issue title"]') ?? undefined, "New issue opens")
+		await until(() => document.activeElement === title, "the title has focus")
+		await userEvent.keyboard("Refund stays disabled after a partial refund")
+		expect(title.value).toBe("Refund stays disabled after a partial refund")
 	})
 
 	it("changes an issue's status with s on its page, and keeps the history", async () => {

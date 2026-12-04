@@ -4225,6 +4225,11 @@
           "target": "~/src/ui/uicontext/components/kit/Filter.ts"
         },
         {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
+        },
+        {
           "path": "src/kit/Peek.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Peek.ts"
@@ -4821,6 +4826,11 @@
           "path": "src/kit/Detail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Detail.ts"
+        },
+        {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
         },
         {
           "path": "src/kit/Property.ts",
@@ -6890,6 +6900,11 @@
           "path": "src/kit/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
         },
         {
           "path": "src/kit/Reactions.ts",
@@ -12030,6 +12045,11 @@
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
+        },
+        {
           "path": "src/kit/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
@@ -12216,6 +12236,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -12586,6 +12611,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -14740,6 +14770,11 @@
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
+        },
+        {
           "path": "src/kit/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
@@ -16116,6 +16151,11 @@
           "target": "~/src/ui/uicontext/components/kit/Nav.ts"
         },
         {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
+        },
+        {
           "path": "src/kit/PageTitle.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/PageTitle.ts"
@@ -16643,6 +16683,11 @@
           "target": "~/src/ui/uicontext/components/kit/Detail.ts"
         },
         {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
+        },
+        {
           "path": "src/kit/Property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
@@ -17124,6 +17169,11 @@
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
         },
         {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
+        },
+        {
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
@@ -17364,6 +17414,11 @@
           "path": "src/kit/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
         },
         {
           "path": "src/kit/Prose.ts",
@@ -23145,6 +23200,11 @@
           "target": "~/src/ui/uicontext/components/kit/Members.ts"
         },
         {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
+        },
+        {
           "path": "src/kit/Peek.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Peek.ts"
@@ -23675,6 +23735,11 @@
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
         },
         {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
+        },
+        {
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
@@ -23808,6 +23873,11 @@
           "path": "src/templates/ai-chat/services/artifacts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/ai-chat/services/artifacts.ts"
+        },
+        {
+          "path": "src/templates/ai-chat/services/history.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/ai-chat/services/history.ts"
         },
         {
           "path": "src/templates/ai-chat/services/research.ts",
@@ -24188,6 +24258,11 @@
           "path": "src/kit/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
         },
         {
           "path": "src/kit/Peek.ts",
@@ -24733,6 +24808,11 @@
           "path": "src/kit/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
         },
         {
           "path": "src/kit/PageTitle.ts",
@@ -25328,6 +25408,11 @@
           "path": "src/kit/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
         },
         {
           "path": "src/kit/Prose.ts",
@@ -25930,6 +26015,11 @@
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
         },
         {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
+        },
+        {
           "path": "src/kit/Peek.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Peek.ts"
@@ -26448,6 +26538,11 @@
           "path": "src/kit/Filter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Filter.ts"
+        },
+        {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
         },
         {
           "path": "src/kit/Peek.ts",
@@ -27510,6 +27605,11 @@
           "target": "~/src/ui/uicontext/components/kit/FileList.ts"
         },
         {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
+        },
+        {
           "path": "src/kit/Property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
@@ -28003,6 +28103,11 @@
           "path": "src/kit/Gallery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Gallery.ts"
+        },
+        {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
         },
         {
           "path": "src/kit/Property.ts",
@@ -29335,6 +29440,11 @@
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
         },
         {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
+        },
+        {
           "path": "src/kit/Peek.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Peek.ts"
@@ -29910,6 +30020,11 @@
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
         },
         {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
+        },
+        {
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
@@ -30378,6 +30493,11 @@
           "path": "src/kit/ModePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/ModePicker.ts"
+        },
+        {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
         },
         {
           "path": "src/kit/PermissionSheet.ts",
@@ -30855,6 +30975,11 @@
           "target": "~/src/ui/uicontext/components/kit/MessageCards.ts"
         },
         {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
+        },
+        {
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
@@ -31318,6 +31443,11 @@
           "path": "src/kit/MessageCards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/MessageCards.ts"
+        },
+        {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
         },
         {
           "path": "src/kit/Presence.ts",
@@ -31870,6 +32000,11 @@
           "target": "~/src/ui/uicontext/components/kit/Messaging.ts"
         },
         {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
+        },
+        {
           "path": "src/kit/Persona.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Persona.ts"
@@ -32415,6 +32550,11 @@
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
         },
         {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
+        },
+        {
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
@@ -32768,6 +32908,11 @@
           "path": "src/kit/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/PageKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/PageKeys.ts"
         },
         {
           "path": "src/kit/Prose.ts",

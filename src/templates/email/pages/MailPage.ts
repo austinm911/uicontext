@@ -1,5 +1,5 @@
 import { Command, Component, Mount, Router, UiSchema } from "effect/ui"
-import { Html, HtmlSubscription } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -51,6 +51,7 @@ import { ListThreads } from "../queries/ListThreads.ts"
 import { href, listRoute, MailRoute, threadRoute } from "../routes.ts"
 import { Mail, MailLive } from "../services/Mail.ts"
 import { formatNumber } from "../../../domain/Format.ts"
+import { pageKeys } from "../../../kit/PageKeys.ts"
 
 // `/`, `/mail/:box`, `/label/:label`, `/search` and a conversation in any of them: the mailbox and
 // the reader side by side, or one then the other on a phone. The inbox splits into Important
@@ -259,7 +260,7 @@ const bucketOf = (iso: string, now: string) => {
 	if (day === today) return { key: "today", label: "Today" }
 	const back = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000)
 	if (back === 1) return { key: "yesterday", label: "Yesterday" }
-	if (back < 7) return { key: "week", label: "Earlier this week" }
+	if (back < 7) return { key: "week", label: "Previous 7 days" }
 	if (day.slice(0, 7) === today.slice(0, 7)) return { key: "month", label: "Earlier this month" }
 	return { key: "older", label: "Older" }
 }
@@ -502,7 +503,7 @@ export const MailPageNoDeps = MailPageDef.make({
 		snoozing: null, labeling: null, help: false, tip: null, seq: 0 }),
 	subscriptions: ($) => [
 		MailAgent($),
-		HtmlSubscription.shortcuts(["j", "k", "o", "e", "#", "!", "s", "l", "b", "r", "a", "f", "u", "/", "z", "x", "U", "I", "?", "Escape"]
+		pageKeys("Mail", ["j", "k", "o", "e", "#", "!", "s", "l", "b", "r", "a", "f", "u", "/", "z", "x", "U", "I", "?", "Escape"]
 			.filter((key) => key !== "Escape" || $.model.selected.length > 0)
 			.map((key) => ({ key, message: MailPageMessage.PressedShortcut({ key }) }))),
 	],

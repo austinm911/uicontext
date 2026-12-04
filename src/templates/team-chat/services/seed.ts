@@ -137,7 +137,7 @@ const names = (...ps: ReadonlyArray<Person>) => ps.map((p) => p.name)
 
 export const messages: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 	general: [
-		msg("general-1", dana, "2026-11-27T16:02:00.000Z", "Reminder: offices are closed Thursday. Please ship nothing risky Wednesday afternoon 🙏", {
+		msg("general-1", dana, "2026-11-27T16:02:00.000Z", "Reminder: the office closes at noon Thursday for the holiday party. Please ship nothing risky Wednesday afternoon 🙏", {
 			reactedBy: { "👍": names(ben, mira, theo, priya, sam, lena), "🙏": names(ben, priya) },
 		}),
 		msg("general-2", standup, "2026-11-30T09:00:00.000Z", "", {

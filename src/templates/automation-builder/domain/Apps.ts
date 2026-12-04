@@ -156,10 +156,10 @@ export const apps: ReadonlyArray<AppSpec> = [
 		events: [{
 			id: "ask", label: "Ask for approval", kind: "action", description: "The run waits for an answer.", testNote: "Tests approve at once.",
 			fields: [
-				{ id: "approver", label: "Approver", kind: "select", required: true, options: [{ value: "maya", label: "Maya Chen" }, { value: "jonah", label: "Jonah Okafor" }, { value: "priya", label: "Priya Raman" }] },
+				{ id: "approver", label: "Approver", kind: "select", required: true, options: [{ value: "tariq", label: "Tariq Hassan" }, { value: "jonah", label: "Jonah Okafor" }, { value: "priya", label: "Priya Sethi" }] },
 				{ id: "request", label: "What to approve", kind: "long", required: true, type: "text" },
 			],
-			outputs: [{ path: "decision", label: "Decision", type: "text", sample: "approved" }, { path: "decided_by", label: "Decided by", type: "text", sample: "Maya Chen" }],
+			outputs: [{ path: "decision", label: "Decision", type: "text", sample: "approved" }, { path: "decided_by", label: "Decided by", type: "text", sample: "Tariq Hassan" }],
 		}],
 	},
 	{
@@ -238,7 +238,7 @@ export const apps: ReadonlyArray<AppSpec> = [
 				],
 				samples: [
 					{ id: "deal-91", label: "Halcyon Health, 240 seats", detail: "$28,800 · Won · Jonah Okafor", values: { deal: "Halcyon Health, 240 seats", amount: "28800", stage: "Won", billing_email: "ap@halcyonhealth.example", owner: "Jonah Okafor" } },
-					{ id: "deal-90", label: "Northwind Freight, 40 seats", detail: "$4,800 · Proposal · Priya Raman", values: { deal: "Northwind Freight, 40 seats", amount: "4800", stage: "Proposal", billing_email: "", owner: "Priya Raman" } },
+					{ id: "deal-90", label: "Northwind Freight, 40 seats", detail: "$4,800 · Proposal · Priya Sethi", values: { deal: "Northwind Freight, 40 seats", amount: "4800", stage: "Proposal", billing_email: "", owner: "Priya Sethi" } },
 				],
 			},
 			{
@@ -271,8 +271,8 @@ export const apps: ReadonlyArray<AppSpec> = [
 			{
 				id: "new-message", label: "New message in channel", kind: "trigger", description: "Starts when someone posts in a channel.",
 				fields: [{ id: "channel", label: "Channel", kind: "select", required: true, fromAccount: true }],
-				outputs: [{ path: "text", label: "Text", type: "text", sample: "Can someone check the Halcyon renewal?" }, { path: "author", label: "Author", type: "text", sample: "Priya Raman" }],
-				samples: [{ id: "msg-1", label: "Priya Raman in #sales", detail: "“Can someone check the Halcyon renewal?”", values: { text: "Can someone check the Halcyon renewal?", author: "Priya Raman" } }],
+				outputs: [{ path: "text", label: "Text", type: "text", sample: "Can someone check the Halcyon renewal?" }, { path: "author", label: "Author", type: "text", sample: "Priya Sethi" }],
+				samples: [{ id: "msg-1", label: "Priya Sethi in #sales", detail: "“Can someone check the Halcyon renewal?”", values: { text: "Can someone check the Halcyon renewal?", author: "Priya Sethi" } }],
 			},
 			{
 				id: "send-channel", label: "Send channel message", kind: "action", description: "Posts in a channel as the workflow.", testNote: "Testing posts a real message.",
@@ -434,7 +434,7 @@ export const kindOf = (app: string, event: string): FlowStepKind => {
 /** What an account-backed select offers once an account is connected. */
 export const accountChoices: Readonly<Record<string, ReadonlyArray<{ readonly value: string; readonly label: string }>>> = {
 	"chat.channel": ["#sales", "#new-accounts", "#support", "#support-escalations", "#customer-success", "#finance", "#automation-alerts"].map((c) => ({ value: c, label: c })),
-	"crm.owner": [{ value: "jonah", label: "Jonah Okafor" }, { value: "priya", label: "Priya Raman" }, { value: "maya", label: "Maya Chen" }],
+	"crm.owner": [{ value: "jonah", label: "Jonah Okafor" }, { value: "priya", label: "Priya Sethi" }, { value: "tariq", label: "Tariq Hassan" }],
 	"sheets.sheet": [{ value: "pipeline", label: "Pipeline 2026" }, { value: "events-archive", label: "Event sign-ups (archive)" }, { value: "hires", label: "New hires 2026" }],
 }
 

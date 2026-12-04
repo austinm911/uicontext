@@ -12,13 +12,27 @@ import type { WorkspaceStatus } from "../../../kit/WorkspaceList.ts"
 // changed, the comments a person left on them, its terminal and dev server, and the pull request it
 // opened with that pull request's checks.
 
-/** Models an agent can run on. With a provider connected, this comes from it. */
-export const models = [
+/** A model an agent can run on, and its price per million tokens in and out. */
+export interface ModelInfo { readonly id: string; readonly name: string; readonly price: { readonly input: number; readonly output: number } }
+
+/**
+ * The models an agent can run on, first the default. These are the sample's; with a provider
+ * connected, hand its list to `setModels` before the studio renders (or when it changes), and every
+ * picker, price and usage row reads it.
+ */
+export const models: Array<ModelInfo> = [
 	{ id: "quill-4", name: "Quill 4", price: { input: 3, output: 15 } },
 	{ id: "quill-4-deep", name: "Quill 4 Deep", price: { input: 15, output: 75 } },
 	{ id: "ember-pro", name: "Ember Pro", price: { input: 2.5, output: 10 } },
-] as const
-export const Model = Schema.Literals(["quill-4", "quill-4-deep", "ember-pro"])
+]
+
+/** Replaces the model list with the provider's, in place, so everything that reads `models` sees it. An empty list is ignored. */
+export const setModels = (next: ReadonlyArray<ModelInfo>) => {
+	if (next.length > 0) models.splice(0, models.length, ...next)
+}
+
+/** A model's id, as the provider names it: "quill-4", "openrouter/anthropic/claude-sonnet-4.5". */
+export const Model = Schema.String
 export type Model = typeof Model.Type
 export const modelName = (id: string) => models.find((m) => m.id === id)?.name ?? id
 
@@ -237,7 +251,7 @@ export const currentCall = (w: Workspace) => {
 export const usageOf = (w: Workspace) => chatsOf(w).flatMap((c) => c.turns).reduce((sum, t) => ({ tokens: sum.tokens + t.tokens, cost: sum.cost + t.cost }), { tokens: 0, cost: 0 })
 
 /** The person using the app. With sign-in, this comes from the session. */
-export const me = { id: "maya", name: "Maya Chen", meta: "Fieldwork" } as const
+export const me = { id: "rohan", name: "Rohan Mehta", meta: "Fieldwork" } as const
 
 /** A plan's monthly budget, for the usage page. */
 export const budget = { dollars: 400, resets: "2026-12-31" } as const

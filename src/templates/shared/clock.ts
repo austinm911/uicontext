@@ -1,16 +1,30 @@
 import { Subscription } from "effect/ui"
-import { Effect, Stream } from "effect"
+import { Clock, Effect, Stream } from "effect"
 
 // Time in a template stays pure: `update` and `view` read `model.now`, never the system clock. The
-// root starts at `clockStart` and this subscription sends the real time every 15 seconds, so relative
-// times ("2 min ago") move on their own. Sample data is written against `sampleNow`; wrapping each
-// time in `fresh` moves it by the same amount, so the demo always reads as if it happened just now.
+// sample world runs on one clock: it reads `sampleNow` when the page loads and moves with real time
+// from there. The root starts at `clockStart`, this subscription sends the sample time every 15
+// seconds so relative times ("2 min ago") move on their own, and services read the same time from
+// `sampleClock`. So a weekday written into the sample data always matches its date, and a due time
+// reads the same on every page.
 
-/** When the sample data was written: its times are relative to this moment. */
+/** When the sample data was written, and the moment the sample clock starts from. */
 export const sampleNow = "2026-11-30T13:45:00.000Z"
 
+// how far the sample clock is from the real one
+const offset = Date.parse(sampleNow) - Date.now()
+
+/** The sample time, in milliseconds since the epoch. */
+export const sampleMillis = (): number => Date.now() + offset
+
+/**
+ * The sample time from the Effect clock, so services read the same time as the page and tests can
+ * still move time with a test clock.
+ */
+export const sampleClock: Effect.Effect<number> = Effect.map(Clock.currentTimeMillis, (ms) => ms + offset)
+
 /** When the page loaded the template: the clock's first reading. */
-export const clockStart: string = new Date().toISOString()
+export const clockStart: string = new Date(sampleMillis()).toISOString()
 
 const shift = Date.parse(clockStart) - Date.parse(sampleNow)
 
@@ -32,10 +46,10 @@ export const since = (iso: string, now: string): string => {
 	return "just now"
 }
 
-/** Sends the current time, as an ISO string, every 15 seconds. */
+/** Sends the sample time, as an ISO string, every 15 seconds. */
 export const clock = <M>(ticked: (now: string) => M) =>
 	Subscription.make("template-clock", null, () =>
-		Stream.tick("15 seconds").pipe(Stream.mapEffect(() => Effect.sync(() => ticked(new Date().toISOString())))),
+		Stream.tick("15 seconds").pipe(Stream.mapEffect(() => Effect.sync(() => ticked(new Date(sampleMillis()).toISOString())))),
 	)
 
 /**

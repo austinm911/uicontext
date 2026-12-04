@@ -390,7 +390,7 @@ export class Workflows extends Context.Service<Workflows, {
 					return fresh
 				}
 				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
-				const made: Connection = { id: `${app}-${n}`, app, label: `${appOf(app)?.name ?? app} · maya@northwind.example`, status: "connected" }
+				const made: Connection = { id: `${app}-${n}`, app, label: `${appOf(app)?.name ?? app} · tariq@northwind.example`, status: "connected" }
 				yield* Ref.update(connections, (all) => [...all, made])
 				return made
 			})),

@@ -200,7 +200,7 @@ export const ProjectPageNoDeps = Html.component({
 			const latest = latestUpdate(project)
 			const earlier = project.updates.slice(0, -1).reverse()
 			const records = all.filter((i) => i.values["project"] === project.id).map((i) => ({ ...i, href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: i.id } })) }))
-			const shownUpdate = model.posting === null ? latest : { ...model.posting, author: "maya", at: now, id: "posting" }
+			const shownUpdate = model.posting === null ? latest : { ...model.posting, author: "kwame", at: now, id: "posting" }
 			const prop = (label: string, value: unknown) => [h.dt.key(`${label}:l`).attrs(sx(styles.propLabel)).children(label), h.dd.key(`${label}:v`).attrs(sx(styles.propValue)).children(value as never)]
 			return h.div.attrs(sx(styles.body)).children(
 				h.header.attrs(sx(styles.section)).children(
