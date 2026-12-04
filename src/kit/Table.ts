@@ -1286,7 +1286,7 @@ const styles = stylex.create({
 	// the header's checkbox: a fingertip reaches it like a row's
 	headHit: {
 		display: "inline-flex",
-		verticalAlign: "middle",
+		verticalAlign: { default: null, "@media (pointer: coarse)": "middle" },
 		position: "relative",
 		// on a touch screen it fills the lead's first 44px column, as a row's checkbox does
 		alignItems: "center",

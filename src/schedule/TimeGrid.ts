@@ -8,7 +8,7 @@ import { Outcome } from "../domain/Outcome.ts"
 import { makeRequestNonce } from "../kit/RequestNonce.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { direction, inlineKey } from "../Direction.ts"
-import { sx } from "../Sx.ts"
+import { type Style, sx } from "../Sx.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { HoursRange } from "./Availability.ts"
 import { durationMinutes, type EventColor, millis, Occurrence } from "./Events.ts"
@@ -783,9 +783,13 @@ const place = stylex.create({
 	area: (column: string, row: string) => ({ gridColumn: column, gridRow: row }),
 	// on a touch screen the all-day row ends in a lane of its own for a new event, below the bars, so
 	// a tap meant for a bar never starts an event and a tap there always does
-	allDayLanes: (rows: number) => ({ gridTemplateRows: { default: null, [COARSE]: `repeat(${rows}, auto) ${density.control}` } }),
+	allDayLanes: (rows: string) => ({ "--all-day-rows": rows }),
+	column: (column: string) => ({ gridColumn: column }),
 })
-const touchLane = stylex.create({ cell: { gridRow: { default: null, [COARSE]: "-2 / -1" } } })
+const touchLane = stylex.create({
+	row: { gridTemplateRows: { default: null, [COARSE]: `repeat(var(--all-day-rows), auto) ${density.control}` } },
+	cell: { gridRow: { default: "1 / -1", [COARSE]: "-2 / -1" } },
+})
 
 /** Each choice color as an event's tint, its edge and its text. */
 const tints = stylex.create({
@@ -1120,11 +1124,11 @@ export const TimeGrid = Html.component({
 
 			const hiddenByDay = days.map((_, i) => bars.filter((b) => b.lane >= shownLanes && b.from <= i && i <= b.to).length)
 			const allDayRows = shownLanes + (hiddenByDay.some((n) => n > 0) ? 1 : 0)
-			const allDayRow = h.div.attrs({ "data-tg-swipe": "", ...sx(styles.allDay, styles.allDayBorder, columnsTemplate, place.allDayLanes(allDayRows)) }).children(
+			const allDayRow = h.div.attrs({ "data-tg-swipe": "", ...sx(styles.allDay, styles.allDayBorder, columnsTemplate, place.allDayLanes(String(allDayRows)) as unknown as Style, touchLane.row) }).children(
 				days.map((day, i) => (editable
-					? h.button.key(`cell-${day}`).attrs({ type: "button", tabindex: "-1", "aria-label": `New all-day event on ${dayName(props, day)}`, ...sx(styles.allDayCell, place.area(`${i + 1}`, "1 / -1"), touchLane.cell) })
+					? h.button.key(`cell-${day}`).attrs({ type: "button", tabindex: "-1", "aria-label": `New all-day event on ${dayName(props, day)}`, ...sx(styles.allDayCell, place.column(`${i + 1}`), touchLane.cell) })
 						.on("click", TimeGridMessage.ClickedAllDay({ date: day }))
-					: h.div.key(`cell-${day}`).attrs(sx(styles.allDayCell, styles.allDayCellStatic, place.area(`${i + 1}`, "1 / -1"), touchLane.cell)))),
+					: h.div.key(`cell-${day}`).attrs(sx(styles.allDayCell, styles.allDayCellStatic, place.column(`${i + 1}`), touchLane.cell)))),
 				bars.filter((b) => b.lane < shownLanes).map((b) => {
 					const o = b.occurrence
 					return (primary ? h.button.key(`bar-${o.id}`).ref(EventButton.at(o.id)) : h.button.key(`bar-${o.id}`)).attrs({

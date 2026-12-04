@@ -703,7 +703,8 @@ const styles = stylex.create({
 		minWidth: { default: "40%", [NARROW]: 0 },
 		// on a phone the title shares its line with the start cells and an avatar, and truncates
 		height: { default: 28, [NARROW]: "auto" },
-		minHeight: 28,
+		// a finger gets the title a whole row high, whatever the line holds
+		minHeight: { default: 28, "@media (pointer: coarse)": density.control },
 		gap: space.sm,
 		overflow: "hidden",
 	},
@@ -756,8 +757,9 @@ const styles = stylex.create({
 		fontWeight: 500,
 		color: "inherit",
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
-		// the title is a whole target to a finger: one line as tall as a row
-		lineHeight: { default: null, "@media (pointer: coarse)": density.control },
+		// the link reaches the cell's edges for a finger, without making the line any taller
+		paddingBlock: { default: null, "@media (pointer: coarse)": 12 },
+		marginBlock: { default: null, "@media (pointer: coarse)": -12 },
 	},
 	// the note gives way first, so the title keeps its words
 	note: {
