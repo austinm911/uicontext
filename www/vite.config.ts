@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process"
+import { existsSync, readFileSync } from "node:fs"
 import { plugin as prerender } from "@effect/ui/html/HtmlServerVite"
 import stylex from "@stylexjs/unplugin"
 import { defineConfig, type Plugin } from "vite"
@@ -33,6 +34,19 @@ const apiReference = (): Plugin => ({
 	},
 })
 
+/** CI's site build must carry CI's measurements of every piece: none or a few would publish too little. */
+const requireQuality = (): Plugin => ({
+	name: "uicontext-require-quality",
+	apply: "build",
+	buildStart() {
+		if (process.env["QUALITY_REQUIRED"] === undefined) return
+		const file = new URL("./src/generated/quality.json", import.meta.url)
+		if (!existsSync(file) || JSON.parse(readFileSync(file, "utf8")).complete !== true) {
+			throw new Error("www/src/generated/quality.json is missing or partial. Run bun run quality first.")
+		}
+	},
+})
+
 export default defineConfig({
 	plugins: [
 		stylex.vite({
@@ -45,6 +59,7 @@ export default defineConfig({
 		crawlerFiles(),
 		exampleMeta(), templatePieces(),
 		apiReference(),
+		requireQuality(),
 	],
 	// Scan every page and example up front. Otherwise the dev server finds a preview's dependencies
 	// only when it first opens, re-bundles them, and the previews loading at that moment fail.

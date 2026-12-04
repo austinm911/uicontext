@@ -31,12 +31,14 @@ const ExampleBlock = Component.lazy("ExampleBlock", () => import("./ExampleBlock
 const ComponentReference = Component.lazy("ComponentReference", () => import("./Reference.ts").then((m) => m.ComponentReference))
 const ContractExample = Component.lazy("ContractExample", () => import("./ContractExample.ts").then((m) => m.ContractExample))
 const KeyboardTable = Component.lazy("KeyboardTable", () => import("./KeyboardTable.ts").then((m) => m.KeyboardTable))
+const QualityStrip = Component.lazy("QualityStrip", () => import("./Quality.ts").then((m) => m.QualityStrip))
 
 export const docPages = [
 	{ href: "/docs", label: "Introduction" },
 	{ href: "/docs/installation", label: "Installation" },
 	{ href: "/docs/updating", label: "Updating" },
 	{ href: aiInterfacesHref, label: "AI interfaces" },
+	{ href: "/quality", label: "Quality" },
 	{ href: componentIndex, label: "Components" },
 ] as const
 
@@ -154,11 +156,13 @@ export function Intro<M>(h: Html.H<M>): View.Content<M> {
 }
 
 export const introLinks = [["how-it-works", "How it works"], ["fit-together", "How the pieces fit"], ["whats-inside", "What’s inside"]] as const
+export const qualityLinks = [["totals", "Totals"], ["checks", "Checks"], ["pieces", "Every piece"]] as const
 
 /** Loads the code-split modules the page of the component `slug` renders, so it hydrates as served. */
 export const preloadComponentDocument = (slug: string): Promise<void> =>
 	Promise.all([
 		ComponentReference.preload(),
+		QualityStrip.preload(),
 		examplesOf(slug)?.demo === undefined ? preloadPreview(previewOf(slug)) : undefined,
 		examplesOf(slug) === undefined ? undefined : Promise.all([ExampleBlock.preload(), preloadExamples(slug)]),
 		contractOf(slug) === undefined ? undefined : ContractExample.preload(),
@@ -193,6 +197,7 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 			previous,
 			next,
 		}),
+		QualityStrip(h, { key: item.slug, props: { slug: item.slug }, fallback: () => h.div.attrs({ class: "quality-strip", hidden: "" }) }),
 		h.section.attrs({ id: "preview", class: "doc-section doc-section--example", "aria-label": `${item.title} example`, ...prerenderedPreviewAttrs }).children(
 			folder?.demo === undefined
 				? Preview(h, { key: item.slug, props: { slug: previewOf(item.slug), item: item.slug } })

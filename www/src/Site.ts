@@ -11,7 +11,7 @@ import { Catalog } from "./Catalog.ts"
 import { categories, componentHref, componentIndex, componentOf } from "./components.ts"
 import {
 	ComponentDocument, DocsLayout, DocsNav, Intro, aiInterfacesHref, componentLinks, docPages, introLinks,
-	preloadComponentDocument,
+	preloadComponentDocument, qualityLinks,
 } from "./Docs.ts"
 import { Installation, installationLinks, Updating, updatingLinks } from "./Installation.ts"
 import { Icon } from "./icons.ts"
@@ -26,6 +26,7 @@ const StandaloneStarter = Component.lazy("StandaloneStarter", () => import("./St
 const Landing = Component.lazy("Landing", () => import("./Landing.ts").then((module) => module.Landing))
 const ThemeEditor = Component.lazy("ThemeEditor", () => import("./theme-editor/ThemeEditor.ts").then((module) => module.ThemeEditor))
 const ThemesGallery = Component.lazy("ThemesGallery", () => import("./ThemePages.ts").then((module) => module.ThemesGallery))
+const QualityPage = Component.lazy("QualityPage", () => import("./Quality.ts").then((module) => module.QualityPage))
 const ThemePage = Component.lazy("ThemePage", () => import("./ThemePages.ts").then((module) => module.ThemePage))
 
 export const SiteRoute = Route.union({
@@ -34,6 +35,7 @@ export const SiteRoute = Route.union({
 	Installation: Route.make("/docs/installation"),
 	Updating: Route.make("/docs/updating"),
 	AiInterfaces: Route.make(aiInterfacesHref),
+	Quality: Route.make("/quality"),
 	Components: Route.make("/docs/components"),
 	Component: Route.make("/docs/components/:slug", { params: { slug: Schema.String } }),
 	Blocks: Route.make("/blocks"),
@@ -58,6 +60,7 @@ export const preloadRoute = async (route: typeof SiteRoute.Type): Promise<void> 
 	if (route._tag === "ThemeEditor" || (route._tag === "Themes" && route.search.theme !== undefined)) return ThemeEditor.preload()
 	if (route._tag === "Themes") return ThemesGallery.preload()
 	if (route._tag === "Theme") return ThemePage.preload()
+	if (route._tag === "Quality") return QualityPage.preload()
 	if (route._tag === "Component") {
 		const item = componentOf(route.params.slug)
 		if (item !== undefined) await preloadComponentDocument(item.slug)
@@ -267,6 +270,7 @@ const SiteNoDeps = Html.component({
 				case "Installation": return DocsLayout(h, current, [Installation(h)], installationLinks)
 				case "Updating": return DocsLayout(h, current, [Updating(h)], updatingLinks)
 				case "AiInterfaces": return DocsLayout(h, current, [AiInterfaces(h)], aiInterfaceLinks)
+				case "Quality": return DocsLayout(h, current, [QualityPage(h, { fallback })], qualityLinks)
 				case "Components": return DocsLayout(h, current, [Catalog(h, { props: {} })])
 				case "Component": if (item !== undefined) return DocsLayout(h, current, [ComponentDocument(h, item)], componentLinks(item.slug))
 					break
@@ -302,7 +306,7 @@ const SiteNoDeps = Html.component({
 				),
 			)
 		}
-		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "Updating" || route._tag === "AiInterfaces"
+		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "Updating" || route._tag === "AiInterfaces" || route._tag === "Quality"
 		const componentsActive = route._tag === "Components" || route._tag === "Component"
 		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview" || route._tag === "BlockPreviewFixture"
 		const themesActive = route._tag === "Themes" || route._tag === "ThemeEditor" || route._tag === "Theme"
