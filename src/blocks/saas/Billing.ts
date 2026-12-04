@@ -12,7 +12,7 @@ import { SettingsBody, SettingsSection } from "../../kit/Settings.ts"
 import { UsageMeter } from "../../kit/Usage.ts"
 import { RadioGroup } from "../../RadioGroup.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { formatMoney, isPending, outcomeOf } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -128,7 +128,7 @@ const styles = stylex.create({
 		gap: space.lg,
 		margin: 0,
 		paddingTop: space.lg,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 	},
@@ -137,14 +137,14 @@ const styles = stylex.create({
 	factValue: { margin: 0, fontSize: font.base, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
 	meters: { display: "grid", gap: space.xl, paddingBlock: space.xl },
 	cardRow: { display: "flex", alignItems: "center", gap: space.lg, paddingBlock: space.lg, flexWrap: "wrap" },
-	cardIcon: { display: "grid", placeItems: "center", width: 44, height: 30, borderRadius: radius.sm, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.raised, color: color.muted, flexShrink: 0 },
+	cardIcon: { display: "grid", placeItems: "center", width: 44, height: 30, borderRadius: `calc(${corner.control} - 2px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.raised, color: color.muted, flexShrink: 0 },
 	cardText: { display: "grid", gap: 2, flexGrow: 1, minWidth: 0 },
 	cardMain: { fontWeight: 500, overflowWrap: "anywhere" },
 	cardSub: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	divider: { height: 1, backgroundColor: color.line, marginInline: `calc(-1 * ${space.xl})` },
 	table: { inlineSize: "100%", borderCollapse: "collapse", fontSize: font.sm },
-	th: { textAlign: "start", fontWeight: 500, color: color.muted, paddingBlock: space.md, paddingInline: { default: space.sm, "@container (min-width: 480px)": space.lg }, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
-	td: { paddingBlock: space.md, paddingInline: { default: space.sm, "@container (min-width: 480px)": space.lg }, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, verticalAlign: "middle" },
+	th: { textAlign: "start", fontWeight: 500, color: color.muted, paddingBlock: space.md, paddingInline: { default: space.sm, "@container (min-width: 480px)": space.lg }, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
+	td: { paddingBlock: space.md, paddingInline: { default: space.sm, "@container (min-width: 480px)": space.lg }, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, verticalAlign: "middle" },
 	lastRow: { borderBottomWidth: 0 },
 	num: { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	wideOnly: { display: { default: "none", "@container (min-width: 640px)": "table-cell" } },
@@ -159,7 +159,7 @@ const styles = stylex.create({
 		gap: space.xs,
 		color: color.fg,
 		textDecoration: "none",
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		paddingBlock: space.xs,
 		paddingInline: space.sm,
 		minHeight: { default: null, "@media (pointer: coarse)": 40 },

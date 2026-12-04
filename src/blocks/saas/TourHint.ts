@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { Button } from "../../Button.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { Icon } from "./Icons.ts"
 
 // A product tour: one hint at a time, pointing at a real control on the page by its id. The hint
@@ -87,13 +87,13 @@ const styles = stylex.create({
 		padding: space.xl,
 		display: "grid",
 		gap: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.popover,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		fontFamily: font.sans,
 		// enters from its target's side; leaves faster
 		opacity: { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } },
@@ -106,7 +106,7 @@ const styles = stylex.create({
 	top: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	count: { fontSize: font.xs, fontWeight: 500, color: color.muted, fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em" },
 	dots: { display: "flex", gap: space.xs },
-	dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.lineStrong },
+	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.lineStrong },
 	dotOn: { backgroundColor: color.fg },
 	title: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
 	body: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.muted },

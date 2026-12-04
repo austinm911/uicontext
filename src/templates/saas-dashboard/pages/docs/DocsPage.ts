@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Kbd } from "../../../../Kbd.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { company } from "../../domain/Dashboard.ts"
 import { DashboardRoute } from "../../routes.ts"
@@ -37,8 +37,8 @@ const styles = stylex.create({
 	body: { display: "grid", gap: space.md, alignContent: "start", width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
 		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
 	intro: { display: "grid", gap: space.xs, marginBlockEnd: space.md },
-	article: { borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel },
-	summary: { display: "flex", alignItems: "center", minHeight: 48, paddingInline: space.xl, fontWeight: 600, cursor: "pointer", borderRadius: radius.lg,
+	article: { borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
+	summary: { display: "flex", alignItems: "center", minHeight: 48, paddingInline: space.xl, fontWeight: 600, cursor: "pointer", borderRadius: corner.card,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	text: { display: "grid", gap: space.md, paddingInline: space.xl, paddingBlockEnd: space.xl, color: color.muted, fontSize: font.sm, lineHeight: 1.6 },
 	para: { margin: 0 },

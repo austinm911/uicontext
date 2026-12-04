@@ -12,7 +12,7 @@ import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
 import { clockTime, day, localDate } from "../../components/format.ts"
@@ -53,9 +53,9 @@ const styles = stylex.create({
 	listPane: { display: "flex", flexDirection: "column", width: { default: 380, [narrow]: "100%" }, flexShrink: 0, minHeight: 0,
 		borderInlineEndWidth: { default: 1, [narrow]: 0 }, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
 	hideNarrow: { display: { default: "flex", [narrow]: "none" } },
-	tools: { display: "grid", gap: space.sm, padding: space.md, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	tools: { display: "grid", gap: space.sm, padding: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	list: { listStyle: "none", margin: 0, padding: 0, overflowY: "auto", flexGrow: 1, overscrollBehavior: "contain" },
-	row: { borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	row: { borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	rowLink: { display: "grid", gridTemplateColumns: "32px minmax(0, 1fr)", columnGap: space.md, padding: space.md, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
@@ -76,10 +76,10 @@ const styles = stylex.create({
 	metaSub: { color: color.muted, fontSize: font.xs, overflowWrap: "anywhere" },
 	body: { margin: 0, whiteSpace: "pre-wrap", lineHeight: 1.6, overflowWrap: "anywhere", maxWidth: "65ch" },
 	links: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center" },
-	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: 28, paddingInline: space.md, borderRadius: radius.full, fontSize: font.sm,
-		color: color.fg, textDecoration: "none", backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, boxShadow: `inset 0 0 0 1px ${color.line}`,
+	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: `calc(${density.control} - 4px)`, paddingInline: space.md, borderRadius: corner.pill, fontSize: font.sm,
+		color: color.fg, textDecoration: "none", backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	actions: { display: "flex", gap: space.sm, flexWrap: "wrap", paddingTop: space.md, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	actions: { display: "flex", gap: space.sm, flexWrap: "wrap", paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	pad: { padding: space.lg },
 })
 

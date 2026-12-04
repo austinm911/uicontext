@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { sx } from "../Sx.ts"
 import { Prose } from "./Prose.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { citeHost, citeTouch } from "./cite.stylex.ts"
 
 // K-CITE: links a claim or a number to where it came from: a page, a message, a file, a row, a web
@@ -107,7 +107,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		marginInline: space.px,
 		verticalAlign: "baseline",
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		borderWidth: 0,
 		backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
@@ -146,12 +146,12 @@ const styles = stylex.create({
 		maxWidth: { default: "min(300px, calc(100vw - 16px))", "@media (max-width: 480px)": "none" },
 		paddingBlock: space.md,
 		paddingInline: space.lg,
-		borderRadius: radius.md,
-		borderWidth: 1,
+		borderRadius: `calc(${corner.popover} - 4px)`,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.overlay,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		color: color.fg,
 		fontSize: font.sm,
 		fontWeight: 400,
@@ -192,7 +192,7 @@ const styles = stylex.create({
 	unavailable: {
 		cursor: "default",
 		color: color.faint,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "dashed",
 		borderColor: color.lineStrong,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "transparent" } },
@@ -346,7 +346,7 @@ const sourceStyles = stylex.create({
 		rowGap: space.xxs,
 		paddingBlock: space.md,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		color: color.fg,
 		textDecoration: "none",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
@@ -358,7 +358,7 @@ const sourceStyles = stylex.create({
 	gone: { opacity: 0.6 },
 	number: { gridRowStart: "1", gridRowEnd: "span 3", alignSelf: "start", paddingTop: 1, color: color.faint, fontSize: font.xs, fontWeight: 600, fontVariantNumeric: "tabular-nums", textAlign: "end" },
 	host: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.xs },
-	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 16, height: 16, borderRadius: radius.full, backgroundColor: color.selected, fontSize: 9, fontWeight: 700, textTransform: "uppercase" },
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 16, height: 16, borderRadius: corner.pill, backgroundColor: color.selected, fontSize: 9, fontWeight: 700, textTransform: "uppercase" },
 	hostName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	title: { fontSize: font.sm, fontWeight: 600, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	snippet: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" },

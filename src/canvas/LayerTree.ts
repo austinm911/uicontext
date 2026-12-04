@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { canvasColor } from "./canvas.stylex.ts"
 import { type CanvasChange, CanvasChange as CanvasChangeSchema, indexScene, isContainer, patch, reparent, Shape, type ShapeKind } from "./Scene.ts"
 import { direction, inlineKey } from "../Direction.ts"
@@ -239,10 +239,10 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.xs,
-		height: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.row} - 8px)`, "@media (pointer: coarse)": 40 },
 		paddingInlineEnd: space.xs,
 		marginInline: space.xs,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		color: color.fg,
 		fontSize: font.xs,
 		cursor: "default",
@@ -284,9 +284,9 @@ const styles = stylex.create({
 		height: 22,
 		paddingInline: space.xs,
 		borderWidth: 0,
-		borderRadius: 4,
+		borderRadius: `calc(${corner.tag} - 2px)`,
 		backgroundColor: color.panel,
-		boxShadow: `inset 0 0 0 1px ${canvasColor.selection}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${canvasColor.selection}`,
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
@@ -300,7 +300,7 @@ const styles = stylex.create({
 		height: 22,
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: 4,
+		borderRadius: `calc(${corner.tag} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
@@ -308,7 +308,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	toggleShown: { opacity: 1 },
-	line: { position: "absolute", insetInlineEnd: 0, height: 2, borderRadius: 1, backgroundColor: canvasColor.selection, pointerEvents: "none" },
+	line: { position: "absolute", insetInlineEnd: 0, height: 2, borderRadius: `calc(${corner.tag} - 5px)`, backgroundColor: canvasColor.selection, pointerEvents: "none" },
 	lineBefore: { top: -1 },
 	lineAfter: { bottom: -1 },
 	empty: { margin: 0, padding: space.lg, color: color.faint, fontSize: font.xs },

@@ -9,7 +9,7 @@ import { PersonaAvatar } from "../../../../kit/Persona.ts"
 import { nextRun } from "../../../../kit/ScheduledTasks.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../../shared/Frame.ts"
 import { fill } from "../../components/tint.ts"
 import { Bot, nextRunOf, Routine, routineLine, type Run, timeZone } from "../../domain/Bot.ts"
@@ -44,7 +44,7 @@ const phone = "@container schedule (max-width: 639px)"
 const styles = stylex.create({
 	root: { containerName: "schedule", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 56, paddingInline: { default: space.xxl, [phone]: space.sm },
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: 600 },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	page: { display: "flex", flexDirection: "column", gap: 40, width: "100%", maxWidth: 880, marginInline: "auto", boxSizing: "border-box", padding: { default: space.xxl, [phone]: space.lg } },
@@ -52,45 +52,45 @@ const styles = stylex.create({
 	heading: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, margin: 0, fontSize: font.lg, fontWeight: 600 },
 	sub: { color: color.muted, fontSize: font.sm, fontWeight: 400 },
 	// the day as a strip: hours along it, a mark per run, a line for now
-	strip: { position: "relative", height: 56, borderRadius: radius.lg, backgroundColor: color.raised, overflow: "hidden" },
+	strip: { position: "relative", height: 56, borderRadius: corner.card, backgroundColor: color.raised, overflow: "hidden" },
 	hour: { position: "absolute", insetBlock: 0, width: 1, backgroundColor: color.line },
 	hourLabel: { position: "absolute", insetBlockEnd: 4, color: color.faint, fontSize: 10, fontVariantNumeric: "tabular-nums", transform: "translateX(4px)" },
-	mark: { position: "absolute", insetBlockStart: 10, width: 10, height: 22, marginInlineStart: -5, borderRadius: 3 },
+	mark: { position: "absolute", insetBlockStart: 10, width: 10, height: 22, marginInlineStart: -5, borderRadius: `calc(${corner.tag} - 3px)` },
 	markUpcoming: { opacity: 0.35 },
 	markFailed: { outlineWidth: 2, outlineStyle: "solid", outlineColor: color.danger },
 	now: { position: "absolute", insetBlock: 0, width: 2, marginInlineStart: -1, backgroundColor: color.danger },
 	at: (start: string) => ({ insetInlineStart: start }),
 	agenda: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
-	slot: { display: "flex", alignItems: "center", gap: space.lg, minWidth: 0, paddingBlock: space.sm, paddingInline: space.md, borderRadius: radius.lg, color: color.fg, textDecoration: "none",
+	slot: { display: "flex", alignItems: "center", gap: space.lg, minWidth: 0, paddingBlock: space.sm, paddingInline: space.md, borderRadius: `calc(${corner.control} + 4px)`, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	time: { flexShrink: 0, width: 72, fontSize: font.sm, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
 	slotText: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flexGrow: 1 },
 	slotTitle: { fontSize: font.base, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	slotMeta: { color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	chip: { flexShrink: 0, display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: 22, paddingInline: space.md, borderRadius: radius.full, fontSize: font.xs, fontWeight: 500, backgroundColor: color.selected },
+	chip: { flexShrink: 0, display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: 22, paddingInline: space.md, borderRadius: corner.pill, fontSize: font.xs, fontWeight: 500, backgroundColor: color.selected },
 	done: { color: color.success },
 	failed: { color: color.danger },
 	running: { color: color.info },
 	next: { color: color.muted },
 	group: { display: "flex", flexDirection: "column", gap: space.xs },
 	groupTitle: { margin: 0, paddingInline: space.md, color: color.muted, fontSize: font.sm, fontWeight: 500 },
-	rows: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	rows: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderRadius: `calc(${corner.control} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
 	row: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) auto auto auto", [phone]: "minmax(0, 1fr) auto" }, alignItems: "center", gap: space.lg, padding: space.lg,
 		borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
-	who: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, color: color.fg, textDecoration: "none", borderRadius: radius.md,
+	who: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, color: color.fg, textDecoration: "none", borderRadius: corner.control,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	whoText: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
 	history: { display: { default: "flex", [phone]: "none" }, gap: 3, alignItems: "center" },
-	tick: { width: 8, height: 18, borderRadius: 2, backgroundColor: color.selected },
+	tick: { width: 8, height: 18, borderRadius: `calc(${corner.tag} - 4px)`, backgroundColor: color.selected },
 	tickOk: { backgroundColor: color.success },
 	tickBad: { backgroundColor: color.danger },
 	tickSkip: { backgroundColor: color.lineStrong },
 	nextAt: { display: { default: "block", [phone]: "none" }, minWidth: 96, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", textAlign: "end" },
 	controls: { display: "flex", alignItems: "center", gap: space.md, justifySelf: "end" },
 	run: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: 30, "@media (pointer: coarse)": 40 }, paddingInline: space.md, borderRadius: radius.full,
-		borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } },
+		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: 30, "@media (pointer: coarse)": 40 }, paddingInline: space.md, borderRadius: corner.pill,
+		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500, cursor: "pointer", whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, opacity: { default: 1, ":disabled": 0.5 },
 		transitionProperty: "transform", transitionDuration: motion.fast, transform: { default: "none", ":active": `scale(${motion.press})` },

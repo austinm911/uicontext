@@ -5,7 +5,8 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-CHANNEL-SIDEBAR: a chat app's list of conversations, in sections: Starred, the reader's own
 // sections ("Launch"), Channels, Direct messages, Apps. Each row says what it is (# public, a lock for
@@ -181,10 +182,10 @@ const styles = stylex.create({
 		gap: space.sm,
 		minBlockSize: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
@@ -207,7 +208,7 @@ const styles = stylex.create({
 		minBlockSize: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInline: space.xs,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
@@ -233,9 +234,9 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.md,
 		minWidth: 0,
-		minBlockSize: { default: 30, "@media (pointer: coarse)": 44 },
+		minBlockSize: { default: `calc(${density.row} - 6px)`, "@media (pointer: coarse)": 44 },
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		color: color.muted,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		fontSize: font.sm,
@@ -259,7 +260,7 @@ const styles = stylex.create({
 			insetInline: space.md,
 			insetBlockStart: -1,
 			blockSize: 2,
-			borderRadius: radius.full,
+			borderRadius: corner.pill,
 			backgroundColor: color.info,
 		},
 	},
@@ -268,7 +269,7 @@ const styles = stylex.create({
 	// two faces offset on the diagonal, the front one ringed in the sidebar's background; one initial each, so both read
 	faces: { position: "relative", flexShrink: 0, inlineSize: 24, blockSize: 24 },
 	faceBack: { position: "absolute", insetBlockStart: 0, insetInlineStart: 0, display: "grid" },
-	faceFront: { position: "absolute", insetBlockEnd: 0, insetInlineEnd: 0, display: "grid", borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.raised}` },
+	faceFront: { position: "absolute", insetBlockEnd: 0, insetInlineEnd: 0, display: "grid", borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.raised}` },
 	presence: {
 		position: "absolute",
 		insetInlineEnd: -2,
@@ -276,7 +277,7 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		inlineSize: 9,
 		blockSize: 9,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		boxShadow: `0 0 0 2px ${color.raised}`,
 	},
 	active: { backgroundColor: color.success },
@@ -291,7 +292,7 @@ const styles = stylex.create({
 		minInlineSize: 20,
 		blockSize: 18,
 		paddingInline: 6,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.danger,
 		color: color.panel,
 		fontSize: 11,
@@ -302,7 +303,7 @@ const styles = stylex.create({
 	},
 	glyph: { flexShrink: 0, color: color.faint },
 	// a call going on: a headphones glyph and the count, in the color of something live
-	live: { display: "inline-flex", alignItems: "center", gap: 2, paddingInline: 5, blockSize: 18, borderRadius: radius.full, backgroundColor: `color-mix(in srgb, ${color.success} 16%, transparent)`, color: color.success, fontSize: 11, fontWeight: 700, fontVariantNumeric: "tabular-nums" },
+	live: { display: "inline-flex", alignItems: "center", gap: 2, paddingInline: 5, blockSize: 18, borderRadius: corner.pill, backgroundColor: `color-mix(in srgb, ${color.success} 16%, transparent)`, color: color.success, fontSize: 11, fontWeight: 700, fontVariantNumeric: "tabular-nums" },
 	liveGlyph: { color: color.success },
 	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.lg, fontSize: font.sm, color: color.muted },
 })
@@ -316,7 +317,7 @@ const glyphs = {
 }
 const Glyph16 = <M>(h: Html.H<M>, d: string, style?: stylex.StyleXStyles) =>
 	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.glyph, style) })
-		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }))
 
 const presenceWords: Record<Presence, string> = { active: "active", away: "away", dnd: "notifications paused", offline: "offline" }
 

@@ -12,7 +12,7 @@ import { Input } from "../../../../FormControls.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { count, due, localDate } from "../../components/format.ts"
 import { CrmTag, me, type Task, teammateName } from "../../domain/Crm.ts"
@@ -71,8 +71,8 @@ const styles = stylex.create({
 	groupHead: { margin: 0, display: "flex", alignItems: "baseline", gap: space.sm, fontSize: font.sm, fontWeight: 600 },
 	groupCount: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
 	late: { color: color.danger },
-	list: { listStyle: "none", margin: 0, padding: 0, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel, overflow: "hidden" },
-	row: { display: "flex", alignItems: "center", gap: space.md, minHeight: 48, paddingInline: space.md, paddingBlock: space.sm,
+	list: { listStyle: "none", margin: 0, padding: 0, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, overflow: "hidden" },
+	row: { display: "flex", alignItems: "center", gap: space.md, minHeight: `calc(${density.row} + 12px)`, paddingInline: space.md, paddingBlock: space.sm,
 		borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line,
 		transitionProperty: "opacity", transitionDuration: motion.base, transitionTimingFunction: motion.ease },
 	rowDone: { opacity: 0.6 },

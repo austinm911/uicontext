@@ -12,7 +12,7 @@ import { Empty, Skeleton } from "../../../../../kit/States.ts"
 import { sx } from "../../../../../Sx.ts"
 import { TagInput } from "../../../../../TagInput.ts"
 import { showToast, ToastProvider } from "../../../../../Toast.ts"
-import { color, font, radius, space } from "../../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../../../../../tokens.stylex.ts"
 import { Dropzone } from "../../../../../upload/Dropzone.ts"
 import { frame, PageBar } from "../../../../shared/Frame.ts"
 import { admin } from "../../../components/admin.ts"
@@ -127,22 +127,22 @@ const EditorAgent = Agent.contract({
 const styles = stylex.create({
 	layout: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) 280px", "@container (max-width: 980px)": "minmax(0, 1fr)" }, gap: space.xl, alignItems: "start" },
 	side: { display: "grid", gap: space.lg, position: { default: "sticky", "@container (max-width: 980px)": "static" }, insetBlockStart: space.lg },
-	preview: { aspectRatio: "4 / 5", borderRadius: radius.lg, overflow: "hidden", backgroundColor: color.raised },
+	preview: { aspectRatio: "4 / 5", borderRadius: corner.card, overflow: "hidden", backgroundColor: color.raised },
 	media: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(104px, 1fr))", gap: space.md },
 	mediaItem: { position: "relative", display: "grid", gap: space.xs },
-	mediaBox: { aspectRatio: "4 / 5", borderRadius: radius.md, overflow: "hidden", backgroundColor: color.raised, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
-	cover: { position: "absolute", insetBlockStart: space.xs, insetInlineStart: space.xs, paddingInline: space.sm, borderRadius: radius.full, backgroundColor: color.fg, color: color.panel, fontSize: font.xs, fontWeight: 600 },
+	mediaBox: { aspectRatio: "4 / 5", borderRadius: `calc(${corner.card} - 4px)`, overflow: "hidden", backgroundColor: color.raised, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
+	cover: { position: "absolute", insetBlockStart: space.xs, insetInlineStart: space.xs, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel, fontSize: font.xs, fontWeight: 600 },
 	mediaActions: { display: "flex", gap: space.xxs, flexWrap: "wrap" },
 	margin: { display: "flex", gap: space.xl, flexWrap: "wrap", fontSize: font.sm, color: color.muted },
 	marginValue: { color: color.fg, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
-	matrixWrap: { overflowX: "auto", borderRadius: radius.md, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
-	cell: { paddingBlock: space.xs, paddingInline: space.sm, paddingInlineStart: { default: space.sm, ":first-child": space.lg }, borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, verticalAlign: "middle" },
+	matrixWrap: { overflowX: "auto", borderRadius: `calc(${corner.card} - 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
+	cell: { paddingBlock: space.xs, paddingInline: space.sm, paddingInlineStart: { default: space.sm, ":first-child": space.lg }, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, verticalAlign: "middle" },
 	variantName: { display: "flex", alignItems: "center", gap: space.sm, whiteSpace: "nowrap", fontWeight: 500 },
-	cellInput: { minInlineSize: "5rem", inlineSize: "5.5rem", blockSize: 32, minBlockSize: 32, paddingBlock: 0, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, fontVariantNumeric: "tabular-nums" },
+	cellInput: { minInlineSize: "5rem", inlineSize: "5.5rem", blockSize: density.control, minBlockSize: density.control, paddingBlock: 0, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, fontVariantNumeric: "tabular-nums" },
 	skuInput: { minInlineSize: "8rem", fontFamily: font.mono, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" } },
 	off: { opacity: 0.45 },
 	totals: { margin: 0, fontSize: font.sm, color: color.muted },
-	snippet: { display: "grid", gap: 2, padding: space.lg, borderRadius: radius.md, backgroundColor: color.raised, fontSize: font.sm, overflowWrap: "anywhere" },
+	snippet: { display: "grid", gap: 2, padding: space.lg, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm, overflowWrap: "anywhere" },
 	snippetUrl: { color: color.muted, fontSize: font.xs },
 	snippetTitle: { color: color.info, fontSize: font.lg, lineHeight: 1.3 },
 	snippetText: { color: color.muted, lineHeight: 1.45 },

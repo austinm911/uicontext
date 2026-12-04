@@ -7,7 +7,7 @@ import * as Agent from "../../agent/Agent.ts"
 import { Kbd } from "../../Kbd.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, motion, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
 import { frame, TemplateFrame, TemplateIcon } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -91,8 +91,8 @@ const push = (route: DocWorkspaceRoute) => Router.push(DocWorkspaceRoute, route)
 const styles = stylex.create({
 	nav: { display: "grid", gap: space.xxs, marginBottom: space.md },
 	item: {
-		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, minHeight: { default: 32, "@media (pointer: coarse)": 40 },
-		paddingInline: space.md, borderWidth: 0, borderRadius: radius.md, boxSizing: "border-box",
+		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, minHeight: { default: density.control, "@media (pointer: coarse)": 40 },
+		paddingInline: space.md, borderWidth: 0, borderRadius: corner.control, boxSizing: "border-box",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, textAlign: "start", textDecoration: "none", cursor: "pointer",
@@ -102,7 +102,7 @@ const styles = stylex.create({
 	current: { color: color.fg, backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } } },
 	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	kbd: { flexShrink: 0, display: { default: "inline-flex", "@media (pointer: coarse)": "none" } },
-	count: { flexShrink: 0, minWidth: 18, paddingInline: space.xs, borderRadius: radius.full, textAlign: "center",
+	count: { flexShrink: 0, minWidth: 18, paddingInline: space.xs, borderRadius: corner.pill, textAlign: "center",
 		color: color.accentFg, backgroundColor: color.danger, fontSize: font.xs, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
 	ask: { color: { default: color.agent, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.agent } } },
 })

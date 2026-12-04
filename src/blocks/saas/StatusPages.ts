@@ -7,7 +7,7 @@ import { CopyButton } from "../../CopyButton.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../../FormControls.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { isPending, outcomeOf } from "./form.ts"
 import { Icon, type IconName } from "./Icons.ts"
@@ -38,7 +38,7 @@ const styles = stylex.create({
 		textAlign: "center",
 	},
 	code: { fontSize: { default: 64, "@container (min-width: 560px)": 96 }, lineHeight: 1, fontWeight: 700, letterSpacing: "-0.05em", color: `color-mix(in srgb, ${color.faint} 75%, ${color.app})`, fontVariantNumeric: "tabular-nums" },
-	badge: { display: "grid", placeItems: "center", width: 56, height: 56, borderRadius: radius.xl, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg },
+	badge: { display: "grid", placeItems: "center", width: 56, height: 56, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg },
 	text: { display: "grid", gap: space.sm },
 	title: { margin: 0, fontSize: { default: font.xl, "@container (min-width: 560px)": 28 }, lineHeight: 1.2, fontWeight: 650, letterSpacing: "-0.025em", textWrap: "balance", overflowWrap: "anywhere" },
 	lede: { margin: 0, fontSize: font.base, lineHeight: 1.6, color: color.muted, textWrap: "pretty", overflowWrap: "anywhere" },
@@ -46,7 +46,7 @@ const styles = stylex.create({
 	actions: { display: "flex", gap: space.sm, flexWrap: "wrap", justifyContent: "center" },
 	search: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: space.sm, inlineSize: "100%" },
 	ref: { display: "flex", alignItems: "center", justifyContent: "center", gap: space.sm, flexWrap: "wrap", fontSize: font.sm, color: color.muted },
-	refCode: { fontFamily: font.mono, fontSize: font.xs, color: color.fg, paddingBlock: 2, paddingInline: space.sm, borderRadius: radius.sm, backgroundColor: color.raised },
+	refCode: { fontFamily: font.mono, fontSize: font.xs, color: color.fg, paddingBlock: 2, paddingInline: space.sm, borderRadius: corner.tag, backgroundColor: color.raised },
 	note: { margin: 0, fontSize: font.sm, color: color.muted },
 	form: { display: "grid", gap: space.lg, inlineSize: "100%", textAlign: "start" },
 	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },

@@ -2,7 +2,7 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../../tokens.stylex.ts"
 import { rhythm } from "./marketing.stylex.ts"
 import { type Action, BrandLink, type SiteBrand } from "./Section.ts"
 
@@ -18,7 +18,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: font.sans,
-		borderBlockStartWidth: 1,
+		borderBlockStartWidth: stroke.hairline,
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.line,
 	},
@@ -40,9 +40,9 @@ const styles = stylex.create({
 	link: {
 		display: "inline-flex",
 		alignItems: "center",
-		minBlockSize: { default: 32, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		fontSize: font.sm,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		textDecoration: "none",
@@ -74,7 +74,7 @@ const styles = stylex.create({
 		columnGap: space.xxl,
 		rowGap: space.md,
 		paddingBlock: space.xxl,
-		borderBlockStartWidth: 1,
+		borderBlockStartWidth: stroke.hairline,
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.line,
 	},

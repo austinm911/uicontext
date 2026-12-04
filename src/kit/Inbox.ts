@@ -7,7 +7,7 @@ import { Avatar, Glyph, GlyphView } from "../Glyph.ts"
 import { buttonStyle } from "../Button.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { timeText } from "./Activity.ts"
 import { Actor } from "../domain/Actor.ts"
 import { formatTime } from "../domain/Time.ts"
@@ -261,15 +261,15 @@ const styles = stylex.create({
 		gap: space.xs,
 		paddingInline: space.md,
 		paddingBlock: space.sm,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
 	tab: {
-		height: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
@@ -291,16 +291,16 @@ const styles = stylex.create({
 		gridTemplateColumns: "8px 24px minmax(0, 1fr) auto",
 		alignItems: "center",
 		columnGap: space.sm,
-		minHeight: 52,
+		minHeight: `calc(${density.row} + 16px)`,
 		paddingInline: space.sm,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
 	rowCurrent: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	// "needs you" is carried by the chip; the row itself stays calm
 	rowNeeds: {},
 	rowClosed: { opacity: 0.55 },
-	unread: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.accent },
+	unread: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.accent },
 	who: { display: "grid", placeItems: "center", color: color.agent },
 	link: {
 		display: "flex",
@@ -312,7 +312,7 @@ const styles = stylex.create({
 		textDecoration: "none",
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		// the whole row is the link's target
-		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: radius.md },
+		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: corner.control },
 		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: -2 },
 	},
 	line: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
@@ -332,7 +332,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		height: 18,
 		paddingInline: space.sm,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.fg,
 		color: color.panel,
 		fontSize: font.xs,
@@ -385,9 +385,9 @@ const styles = stylex.create({
 		display: "flex",
 		gap: space.xxs,
 		padding: space.xxs,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.panel,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		transform: { default: "translateY(-50%)", "@media (pointer: coarse)": "none" },
 		opacity: {
 			default: 0,
@@ -405,11 +405,11 @@ const styles = stylex.create({
 		},
 	},
 	tool: {
-		height: { default: 24, "@media (pointer: coarse)": 40 },
-		minWidth: { default: 24, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 },
+		minWidth: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
 		color: color.muted,
 		fontFamily: "inherit",
@@ -422,11 +422,11 @@ const styles = stylex.create({
 		justifyContent: "space-between",
 		gap: space.lg,
 		width: "100%",
-		height: 32,
+		height: density.control,
 		alignItems: "center",
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":focus-visible": color.hover },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -442,7 +442,7 @@ const styles = stylex.create({
 		paddingBlock: space.xs,
 		paddingInlineStart: space.lg,
 		paddingInlineEnd: space.sm,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 		fontSize: font.sm,
@@ -452,8 +452,8 @@ const styles = stylex.create({
 	kbd: {
 		marginInlineStart: space.xs,
 		paddingInline: space.xs,
-		borderRadius: radius.sm,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		borderRadius: corner.tag,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.faint,
 		fontFamily: "inherit",
 		fontSize: font.xs,
@@ -462,7 +462,7 @@ const styles = stylex.create({
 	// a finger needs 40px: tabs, row tools, answers and Undo grow on touch screens
 	touch: { minHeight: { default: null, "@media (pointer: coarse)": 40 } },
 	empty: { padding: space.xxl, textAlign: "center", color: color.faint },
-	skeleton: { height: 40, margin: space.xs, borderRadius: radius.md, backgroundColor: color.hover },
+	skeleton: { height: 40, margin: space.xs, borderRadius: corner.control, backgroundColor: color.hover },
 })
 
 const Row = Html.ref("Inbox.row", "a")

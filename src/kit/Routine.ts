@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { RunStatus } from "../domain/Run.ts"
@@ -302,17 +302,17 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.lg,
 		padding: space.xl,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		color: color.fg,
 		fontSize: font.base,
 	},
 	// a proposed routine is lifted like an approval; its badge carries the color
-	proposed: { backgroundColor: color.overlay, boxShadow: shadow.md },
+	proposed: { backgroundColor: color.overlay, boxShadow: elevation.raised },
 	ended: { opacity: 0.75, boxShadow: "none" },
 	head: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	title: {
@@ -330,9 +330,9 @@ const styles = stylex.create({
 		gap: `${space.sm} ${space.xl}`,
 		margin: 0,
 		padding: `${space.md} ${space.lg}`,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	dt: { fontSize: font.sm, color: color.muted },
 	dd: { margin: 0, fontSize: font.sm, minWidth: 0, overflowWrap: "anywhere" },
@@ -360,14 +360,14 @@ const styles = stylex.create({
 		gap: space.md,
 		margin: 0,
 		padding: space.lg,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		borderWidth: 0,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	row: { display: "flex", flexWrap: "wrap", gap: space.md, alignItems: "flex-end" },
 	grow: { flexGrow: 1, minWidth: 200 },
-	select: { height: 32 },
+	select: { height: density.control },
 	previewList: { margin: 0, paddingInlineStart: space.xl, fontSize: font.sm, color: color.muted },
 	previewError: { margin: 0, fontSize: font.sm, color: color.danger },
 	secret: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },

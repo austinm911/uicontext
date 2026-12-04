@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Accordion } from "../../Accordion.ts"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, motion, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { Icon, isIconName } from "../saas/Icons.ts"
 import { type Action, ActionLink, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
@@ -55,8 +55,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 1024px)": "minmax(0, 1fr) auto" },
 		padding: { default: space.xxl, "@container (min-width: 560px)": 40, "@container (min-width: 1024px)": 56 },
-		borderRadius: { default: radius.xl, "@container (min-width: 768px)": 24 },
-		borderWidth: 1,
+		borderRadius: { default: `calc(${corner.card} + 4px)`, "@container (min-width: 768px)": `calc(${corner.card} + 12px)` },
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.app,
@@ -87,10 +87,10 @@ const styles = stylex.create({
 	},
 	tableWrap: {
 		overflowX: "auto",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 		backgroundColor: color.panel,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
@@ -102,7 +102,7 @@ const styles = stylex.create({
 		textAlign: "center",
 		fontWeight: 600,
 		verticalAlign: "bottom",
-		borderBlockEndWidth: 1,
+		borderBlockEndWidth: stroke.hairline,
 		borderBlockEndStyle: "solid",
 		borderBlockEndColor: color.line,
 	},
@@ -117,7 +117,7 @@ const styles = stylex.create({
 		paddingInline: space.xl,
 		minInlineSize: { default: 128, "@container (min-width: 768px)": 200 },
 		maxInlineSize: { default: 160, "@container (min-width: 768px)": "none" },
-		borderBlockStartWidth: 1,
+		borderBlockStartWidth: stroke.hairline,
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.line,
 	},
@@ -126,7 +126,7 @@ const styles = stylex.create({
 		paddingInline: space.lg,
 		textAlign: "center",
 		color: color.muted,
-		borderBlockStartWidth: 1,
+		borderBlockStartWidth: stroke.hairline,
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.line,
 	},
@@ -161,10 +161,10 @@ const styles = stylex.create({
 		blockSize: "100%",
 		boxSizing: "border-box",
 		padding: space.xl,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.raised } },
 		color: color.fg,
 		textDecoration: "none",
@@ -180,9 +180,9 @@ const styles = stylex.create({
 		gridRow: "span 2",
 		inlineSize: 40,
 		blockSize: 40,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 	},

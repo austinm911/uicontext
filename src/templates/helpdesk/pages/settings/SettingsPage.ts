@@ -15,7 +15,7 @@ import { Skeleton } from "../../../../kit/States.ts"
 import { Tabs } from "../../../../kit/Tabs.ts"
 import { sx } from "../../../../Sx.ts"
 import { TagInput } from "../../../../TagInput.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { HelpdeskTag, knownTags, macroVariables, me, Priority, priorityLabel, type Settings, Status, statusLabel, statuses } from "../../domain/Helpdesk.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
@@ -71,9 +71,9 @@ const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
 	body: { display: "grid", gap: space.lg, alignContent: "start", width: "100%", maxWidth: 920, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
 		paddingInline: { default: space.xl, [narrow]: space.md } },
-	card: { display: "grid", minWidth: 0, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, overflow: "hidden" },
+	card: { display: "grid", minWidth: 0, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, overflow: "hidden" },
 	slaRow: { display: "grid", gridTemplateColumns: { default: "7rem repeat(3, minmax(0, 1fr)) auto", [narrow]: "repeat(3, minmax(0, 1fr))" }, alignItems: "end", gap: space.md,
-		paddingBlock: space.md, paddingInline: space.lg, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		paddingBlock: space.md, paddingInline: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	slaName: { fontWeight: 600, fontSize: font.sm, alignSelf: "center", gridColumnStart: { default: "auto", [narrow]: "1" }, gridColumnEnd: { default: "auto", [narrow]: "-1" } },
 	slaField: { display: "grid", gap: space.xxs, minWidth: 0 },
 	slaLabel: { color: color.muted, fontSize: font.xs },
@@ -81,7 +81,7 @@ const styles = stylex.create({
 	slaSave: { gridColumnStart: { default: "auto", [narrow]: "1" }, gridColumnEnd: { default: "auto", [narrow]: "-1" }, justifySelf: { default: "end", [narrow]: "start" } },
 	error: { margin: 0, color: color.danger, fontSize: font.sm, gridColumnStart: "1", gridColumnEnd: "-1" },
 	macro: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", gap: space.md, paddingBlock: space.md, paddingInline: space.lg,
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	macroText: { display: "grid", gap: space.xxs, minWidth: 0 },
 	macroName: { margin: 0, fontWeight: 600, fontSize: font.sm },
 	macroBody: { margin: 0, color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

@@ -3,7 +3,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { AppShell, type ShellShortcut, SidebarButton } from "../../kit/AppShell.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { formatCount, formatNumber } from "../../domain/Format.ts"
 
 // The frame every template shares: the app shell (rail, a resizable sidebar that turns into a drawer
@@ -31,13 +31,13 @@ export const frame = stylex.create({
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	bar: {
 		display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: space.md, flexShrink: 0,
-		minHeight: 52, paddingBlock: space.sm, paddingInline: { default: space.xl, [narrow]: space.lg },
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
+		minHeight: density.header, paddingBlock: space.sm, paddingInline: { default: space.xl, [narrow]: space.lg },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	// the trail keeps room for the current page's name; the actions give way first
 	trail: { display: "flex", alignItems: "center", gap: space.sm, minWidth: "min(7rem, 40%)", color: color.muted, fontSize: font.sm, whiteSpace: "nowrap", overflow: "hidden" },
 	trailLink: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	// one crumb and its separator, on one line; only the current page's label shrinks
 	crumb: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, flexShrink: 0, whiteSpace: "nowrap" },
 	crumbLast: { flexShrink: 1 },
@@ -54,19 +54,19 @@ export const frame = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minWidth: 0 },
 	tools: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: space.md,
 		paddingBlock: space.sm, paddingInline: { default: space.xl, [narrow]: space.lg },
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
-	pill: { display: "inline-flex", alignItems: "center", gap: space.xs, height: 20, borderRadius: radius.full, paddingInline: space.md,
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	pill: { display: "inline-flex", alignItems: "center", gap: space.xs, height: 20, borderRadius: corner.pill, paddingInline: space.md,
 		fontSize: font.xs, fontWeight: 500, whiteSpace: "nowrap", color: color.muted, backgroundColor: color.selected },
 	// a segmented toggle: the chosen option is a lifted chip on a quiet track
-	segmented: { display: "inline-flex", alignItems: "center", gap: space.xxs, padding: 3, borderRadius: radius.md, backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}` },
-	segment: { display: "inline-flex", alignItems: "center", gap: space.sm, height: 26, paddingInline: space.md, borderWidth: 0, borderRadius: radius.sm,
+	segmented: { display: "inline-flex", alignItems: "center", gap: space.xxs, padding: 3, borderRadius: corner.control, backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
+	segment: { display: "inline-flex", alignItems: "center", gap: space.sm, height: `calc(${density.control} - 6px)`, paddingInline: space.md, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: "transparent", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
 		transitionProperty: "background-color, color, box-shadow", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1 },
-	segmentOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `${shadow.sm}, 0 0 0 1px ${color.line}` },
+	segmentOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `${elevation.control}, 0 0 0 ${stroke.hairline} ${color.line}` },
 	// toolbar controls sit at the 32px control height, next to the segmented toggles
-	control: { minBlockSize: 32, blockSize: 32, paddingBlock: 0, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
+	control: { minBlockSize: density.control, blockSize: density.control, paddingBlock: 0, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	search: { width: "min(100%, 13rem)", minWidth: 0 },
 	select: { width: "9.5rem", maxWidth: "100%" },
 	modal: { display: "grid", gap: space.xl },
@@ -75,17 +75,17 @@ export const frame = stylex.create({
 
 const side = stylex.create({
 	brand: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 32, paddingInline: space.xs,
-		fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg, textDecoration: "none", borderRadius: radius.md,
+		fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg, textDecoration: "none", borderRadius: corner.control,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	brandName: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: radius.sm,
-		color: color.accentFg, backgroundColor: color.accent, fontSize: font.xs, fontWeight: 600, boxShadow: shadow.sm },
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.tag,
+		color: color.accentFg, backgroundColor: color.accent, fontSize: font.xs, fontWeight: 600, boxShadow: elevation.card },
 	body: { display: "flex", flexDirection: "column", gap: space.lg, flexGrow: 1, minHeight: 0, paddingInline: space.md, paddingBlock: space.md },
 	top: { display: "flex", flexDirection: "column", gap: space.xxs },
 	section: { display: "flex", flexDirection: "column", gap: space.xxs },
 	label: { color: color.faint, fontSize: font.xs, fontWeight: 500, paddingInline: space.md, paddingBlock: space.xs },
 	link: {
-		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 32, paddingInline: space.md, borderRadius: radius.md,
+		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.control, paddingInline: space.md, borderRadius: corner.control,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		fontSize: font.sm, fontWeight: 500, textDecoration: "none",
 		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
@@ -94,10 +94,10 @@ const side = stylex.create({
 	current: { color: color.fg, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	linkLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	count: { marginInlineStart: "auto", fontSize: font.xs, fontVariantNumeric: "tabular-nums", color: color.faint },
-	dot: { width: 8, height: 8, borderRadius: radius.full, flexShrink: 0 },
+	dot: { width: 8, height: 8, borderRadius: corner.pill, flexShrink: 0 },
 	footer: { display: "flex", alignItems: "center", gap: space.md, marginTop: "auto", paddingInline: space.md, paddingBlock: space.sm,
 		color: color.muted, fontSize: font.sm },
-	avatar: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: radius.full,
+	avatar: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.pill,
 		backgroundColor: color.selected, color: color.fg, fontSize: font.xs, fontWeight: 600 },
 	who: { display: "grid", minWidth: 0, lineHeight: 1.3 },
 	whoName: { color: color.fg, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

@@ -3,7 +3,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "./Sx.ts"
 import { initials } from "./domain/Format.ts"
-import { color, font, radius } from "./tokens.stylex.ts"
+import { color, corner, font, stroke } from "./tokens.stylex.ts"
+import { iconStroke } from "./IconStroke.ts"
 
 const styles = stylex.create({
 	icon: { flexShrink: 0 },
@@ -18,29 +19,30 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 1px light-dark(rgb(24 24 27 / 0.08), rgb(255 255 255 / 0.08))`,
 		userSelect: "none",
 	},
-	// neutral and raised, with a hairline ring a touch stronger than a person's
+	// fixed shape: neutral and raised, with a hairline ring a touch stronger than a person's; a glyph
+	// looks the same in every theme
 	agentTile: {
 		backgroundColor: color.raised,
 		color: color.fg,
-		boxShadow: `inset 0 0 0 1px ${color.lineStrong}, 0 1px 1px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.3))`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}, 0 1px 1px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.3))`,
 	},
 	agentMark: { display: "block", flexShrink: 0 },
 	initials: { "::before": { content: "attr(data-initials)" } },
 	image: { display: "block", width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" },
 	face: { position: "relative", display: "inline-grid", flexShrink: 0 },
-	presence: { position: "absolute", insetInlineEnd: -2, insetBlockEnd: -2, width: 8, height: 8, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.overlay}` },
+	presence: { position: "absolute", insetInlineEnd: -2, insetBlockEnd: -2, width: 8, height: 8, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.overlay}` },
 	active: { backgroundColor: color.success },
 	away: { backgroundColor: color.overlay, boxShadow: `inset 0 0 0 1.5px ${color.faint}, 0 0 0 2px ${color.overlay}` },
 	dnd: { backgroundColor: color.danger },
 	offline: { backgroundColor: color.overlay, boxShadow: `inset 0 0 0 1.5px ${color.lineStrong}, 0 0 0 2px ${color.overlay}` },
-	swatch: { flexShrink: 0, width: 8, height: 8, margin: 3, borderRadius: radius.full },
+	swatch: { flexShrink: 0, width: 8, height: 8, margin: 3, borderRadius: corner.pill },
 	text: { flexShrink: 0, width: 14, textAlign: "center", fontSize: font.sm, color: color.faint },
 	mark: {
 		display: "inline-flex",
 		flexShrink: 0,
 		alignItems: "center",
 		justifyContent: "center",
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.accent,
 		color: color.accentFg,
 		fontWeight: 700,
@@ -263,7 +265,7 @@ export const GlyphView = <M>(h: Html.H<M>, glyph: Glyph, size = 16) =>
 					? h.span.attrs({ class: sx(styles.swatch).class, style: `background:${glyph.color}` })
 					: glyph.icon !== undefined
 						? h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.text) })
-							.children(h.path.attrs({ d: TEXT_ICONS[glyph.icon], stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "stroke-linecap": "round" }))
+							.children(h.path.attrs({ d: TEXT_ICONS[glyph.icon], stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "stroke-linecap": "round", ...sx(iconStroke.w150) }))
 						: h.span.attrs(sx(styles.text)).children(glyph.text)
 
 /** An app's mark: one letter on the accent, drawn rather than text, so it never joins a name. */

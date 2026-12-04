@@ -5,7 +5,7 @@ import { type Item, type Property, type Value } from "../domain/Record.ts"
 import { Kbd } from "../Kbd.ts"
 import { Sheet } from "../Sheet.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space } from "../tokens.stylex.ts"
 import { CellMarks, isEmpty, readValue, ValueView } from "./Property.ts"
 
 // Peek: a record's preview beside the view it came from, so triage never leaves the list. Space on
@@ -67,7 +67,7 @@ const styles = stylex.create({
 	value: { display: "flex", alignItems: "center", gap: space.xs, minHeight: 32, minWidth: 0, margin: 0, fontSize: font.sm },
 	steps: { display: "flex", alignItems: "center", gap: space.xs, marginInlineEnd: "auto" },
 	position: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", paddingInline: space.xs },
-	body: { outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.md },
+	body: { outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: corner.control },
 })
 
 const STEP_KEYS: Readonly<Record<string, 1 | -1>> = { j: 1, ArrowDown: 1, k: -1, ArrowUp: -1 }

@@ -8,7 +8,7 @@ import { Prose } from "../../../../kit/Prose.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { MessagesTag, SavedTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { reminderChoices, whenPhrase } from "../../domain/Schedule.ts"
@@ -47,24 +47,24 @@ export class Unsave extends Command.Service<Unsave>()("team-chat/Unsave", {
 
 const styles = stylex.create({
 	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.panel },
-	head: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingInline: space.xl, paddingBlock: space.lg, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	head: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingInline: space.xl, paddingBlock: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { margin: 0, fontSize: font.lg, fontWeight: 650, letterSpacing: "-0.01em" },
-	tabs: { display: "inline-flex", gap: space.xxs, padding: 3, borderRadius: radius.md, backgroundColor: color.raised, boxShadow: `inset 0 0 0 1px ${color.line}` },
+	tabs: { display: "inline-flex", gap: space.xxs, padding: 3, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	tab: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, blockSize: { default: 26, "@media (pointer: coarse)": 36 }, paddingInline: space.md, borderWidth: 0, borderRadius: radius.sm,
+		display: "inline-flex", alignItems: "center", gap: space.xs, blockSize: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 36 }, paddingInline: space.md, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer", fontVariantNumeric: "tabular-nums",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast,
 	},
-	tabOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `0 0 0 1px ${color.line}` },
+	tabOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `0 0 0 ${stroke.hairline} ${color.line}` },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
-	item: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", gap: space.md, alignItems: "start", paddingInline: space.xl, paddingBlock: space.md, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	item: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", gap: space.md, alignItems: "start", paddingInline: space.xl, paddingBlock: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	check: { inlineSize: 18, blockSize: 18, marginBlockStart: 2, accentColor: color.accent, cursor: "pointer" },
 	main: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted },
 	author: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.fg, fontWeight: 600 },
 	where: { color: color.muted, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
-	reminder: { display: "inline-flex", alignItems: "center", paddingInline: space.sm, borderRadius: radius.full, backgroundColor: color.selected, color: color.fg, fontVariantNumeric: "tabular-nums" },
+	reminder: { display: "inline-flex", alignItems: "center", paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.selected, color: color.fg, fontVariantNumeric: "tabular-nums" },
 	due: { backgroundColor: `color-mix(in srgb, ${color.danger} 14%, transparent)`, color: color.danger, fontWeight: 600 },
 	body: { fontSize: font.sm, overflowWrap: "anywhere" },
 	doneBody: { color: color.muted, textDecorationLine: "line-through" },

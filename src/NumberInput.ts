@@ -2,7 +2,8 @@ import type { Html } from "@effect/ui/html"
 import { NumberField } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { iconStroke } from "./IconStroke.ts"
 
 // NumberInput: a number field with − and + buttons, a range, and the reader's own number format:
 // "€1.234,50", "12 kg", "45%". The kit's `NumberField` formats and parses for the locale, refuses
@@ -26,7 +27,7 @@ const styles = stylex.create({
 		inlineSize: "100%",
 		minInlineSize: 0,
 		blockSize: { default: 36, "@media (pointer: coarse)": 44 },
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
@@ -34,7 +35,7 @@ const styles = stylex.create({
 			":is([data-invalid])": color.danger,
 			":is([data-disabled], [data-readonly]):not(:focus-within)": color.lineStrong,
 		},
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":is([data-disabled], [data-readonly])": color.raised },
 		overflow: "hidden",
 		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)` },
@@ -88,7 +89,7 @@ const styles = stylex.create({
 const Icon = <M>(h: Html.H<M>, d: string) =>
 	h.svg
 		.attrs({ width: "14", height: "14", viewBox: "0 0 14 14", fill: "none", "aria-hidden": "true" })
-		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round" }))
+		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", ...sx(iconStroke.w160) }))
 
 type Format = NonNullable<Parameters<typeof NumberField>[1]["props"]["format"]>
 

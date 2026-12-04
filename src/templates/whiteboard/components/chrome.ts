@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { color, font, motion, radius, shadow, space } from "../../../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space } from "../../../tokens.stylex.ts"
 
 // The board's floating chrome: islands that sit over the canvas in its corners, and the square icon
 // buttons inside them. Pressing scales a button down a touch; hover tints only on a mouse.
@@ -10,9 +10,9 @@ export const chrome = stylex.create({
 		alignItems: "center",
 		gap: space.xxs,
 		padding: space.xxs,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.overlay,
-		boxShadow: shadow.md,
+		boxShadow: elevation.raised,
 		pointerEvents: "auto",
 	},
 	icon: {
@@ -24,7 +24,7 @@ export const chrome = stylex.create({
 		height: { default: 36, "@media (pointer: coarse)": 44 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: { default: color.fg, ":disabled": color.faint },
 		fontFamily: "inherit",
@@ -50,9 +50,9 @@ export const chrome = stylex.create({
 		alignContent: "start",
 		gap: space.md,
 		padding: space.md,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.overlay,
-		boxShadow: shadow.md,
+		boxShadow: elevation.raised,
 		pointerEvents: "auto",
 		overflowY: "auto",
 		overscrollBehavior: "contain",

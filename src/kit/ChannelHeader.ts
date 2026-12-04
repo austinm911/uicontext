@@ -8,7 +8,7 @@ import { Avatar } from "../Glyph.ts"
 import { Menu } from "../Menu.ts"
 import { direction, inlineKey } from "../Direction.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { ConversationIcon, ConversationKind, Presence } from "./ChannelSidebar.ts"
 import { formatCount } from "../domain/Format.ts"
 
@@ -91,12 +91,12 @@ const styles = stylex.create({
 		display: "flex",
 		flexDirection: "column",
 		flexShrink: 0,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		backgroundColor: color.panel,
 	},
-	bar: { display: "flex", alignItems: "center", gap: space.md, minBlockSize: 52, paddingInline: { default: space.xl, [narrow]: space.md } },
+	bar: { display: "flex", alignItems: "center", gap: space.md, minBlockSize: density.header, paddingInline: { default: space.xl, [narrow]: space.md } },
 	back: {
 		display: { default: "none", [narrow]: "inline-grid" },
 		placeItems: "center",
@@ -104,7 +104,7 @@ const styles = stylex.create({
 		inlineSize: 40,
 		blockSize: 40,
 		marginInlineStart: `calc(-1 * ${space.sm})`,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		color: color.fg,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -116,7 +116,7 @@ const styles = stylex.create({
 		minWidth: 0,
 		flexShrink: 2,
 		paddingInlineStart: space.md,
-		borderInlineStartWidth: 1,
+		borderInlineStartWidth: stroke.hairline,
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: color.line,
 		color: color.muted,
@@ -132,10 +132,10 @@ const styles = stylex.create({
 		gap: space.sm,
 		blockSize: { default: 32, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -153,7 +153,7 @@ const styles = stylex.create({
 	callLive: { borderColor: color.success, color: color.success },
 	faces: { display: "flex" },
 	// three faces at a size their initials read at, each ringed in the bar's background
-	face: { display: "grid", marginInlineStart: { default: -4, ":first-child": 0 }, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.panel}` },
+	face: { display: "grid", marginInlineStart: { default: -4, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
 	callLabel: { display: { default: "inline", [narrow]: "none" } },
 	tabs: { display: "flex", gap: space.lg, paddingInline: { default: space.xl, [narrow]: space.md }, overflowX: "auto", scrollbarWidth: "none" },
 	tab: {
@@ -161,7 +161,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		blockSize: { default: 36, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",
@@ -178,11 +178,11 @@ const styles = stylex.create({
 			insetInline: 0,
 			insetBlockEnd: -1,
 			blockSize: 2,
-			borderRadius: radius.full,
+			borderRadius: corner.pill,
 			backgroundColor: "transparent",
 		},
 	},
-	tabOn: { color: color.fg, "::after": { content: "''", position: "absolute", insetInline: 0, insetBlockEnd: -1, blockSize: 2, borderRadius: radius.full, backgroundColor: color.fg } },
+	tabOn: { color: color.fg, "::after": { content: "''", position: "absolute", insetInline: 0, insetBlockEnd: -1, blockSize: 2, borderRadius: corner.pill, backgroundColor: color.fg } },
 	tabCount: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	icon: { flexShrink: 0 },
 })

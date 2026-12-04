@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { dragMount } from "./Drag.ts"
 
 // NumberScrubber: the inspector's number field. Drag its label left or right to change the value
@@ -138,9 +138,9 @@ const styles = stylex.create({
 		alignItems: "center",
 		height: { default: 28, "@media (pointer: coarse)": 36 },
 		minWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: color.raised, ":focus-within": color.panel },
-		boxShadow: { default: `inset 0 0 0 1px transparent`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `inset 0 0 0 1px ${color.line}` }, ":focus-within": `inset 0 0 0 1px ${color.focusRing}` },
+		boxShadow: { default: `inset 0 0 0 1px transparent`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `inset 0 0 0 ${stroke.hairline} ${color.line}` }, ":focus-within": `inset 0 0 0 ${stroke.hairline} ${color.focusRing}` },
 		transitionProperty: "box-shadow, background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,

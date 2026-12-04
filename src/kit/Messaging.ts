@@ -2,7 +2,7 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space } from "../tokens.stylex.ts"
 
 // K-MESSAGING: the pieces of a one-to-one conversation with an agent, as a messaging app draws it.
 //
@@ -29,7 +29,7 @@ const styles = stylex.create({
 		maxWidth: "min(75%, 34rem)",
 		paddingBlock: 9,
 		paddingInline: 14,
-		borderRadius: 18,
+		borderRadius: `calc(${corner.card} + 6px)`,
 		fontSize: 15,
 		lineHeight: 1.45,
 		// break-word, not anywhere: anywhere shrinks a short bubble to one letter per line
@@ -52,7 +52,7 @@ const styles = stylex.create({
 		animationName: fade, animationDuration: motion.enter, animationTimingFunction: motion.easeOut,
 	},
 	subject: { display: "inline-flex", alignItems: "center", gap: space.xs, minWidth: 0, color: color.muted, fontWeight: 500,
-		textDecoration: "none", borderRadius: radius.sm, overflowWrap: "anywhere" },
+		textDecoration: "none", borderRadius: corner.tag, overflowWrap: "anywhere" },
 	subjectLink: { padding: 0, borderWidth: 0, backgroundColor: "transparent", fontFamily: "inherit", fontSize: "inherit", cursor: "pointer",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	icon: { flexShrink: 0 },

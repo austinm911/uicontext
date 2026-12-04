@@ -12,8 +12,9 @@ import { FormField, Input, Select, Textarea } from "../FormControls.ts"
 import { Switch } from "../Switch.ts"
 import { sx } from "../Sx.ts"
 import { TagInput } from "../TagInput.ts"
-import { choice, color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { describeRecurrence, EventColor, eventColors, Guest, millis, type Occurrence, Recurrence, ScheduleEvent, Weekday } from "./Events.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // An event's details beside it, and the form that writes one. EventPopover opens next to the event
 // a TimeGrid marks as `selected` (on a phone, from the bottom): the title, when it is in the reader's
@@ -68,13 +69,13 @@ const pop = stylex.create({
 		overflowY: "auto",
 		overscrollBehavior: "contain",
 		padding: 0,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: { default: radius.lg, [PHONE]: `${radius.xl} ${radius.xl} 0 0` },
+		borderRadius: { default: corner.popover, [PHONE]: `calc(${corner.modal} + 4px) calc(${corner.modal} + 4px) 0 0` },
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		positionTryFallbacks: `flip-inline, ${below}`,
 		outline: "none",
 		transformOrigin: "top left",
@@ -89,7 +90,7 @@ const pop = stylex.create({
 		transitionBehavior: "allow-discrete",
 	},
 	head: { display: "flex", alignItems: "start", gap: space.md, paddingBlock: space.lg, paddingInline: space.lg, paddingBlockEnd: space.sm },
-	swatch: { flexShrink: 0, inlineSize: 12, blockSize: 12, marginBlockStart: 5, borderRadius: radius.sm },
+	swatch: { flexShrink: 0, inlineSize: 12, blockSize: 12, marginBlockStart: 5, borderRadius: corner.tag },
 	title: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.lg, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	close: { flexShrink: 0, marginBlockStart: -4, marginInlineEnd: -6 },
 	body: { display: "grid", gap: space.md, paddingInline: space.lg, paddingBlockEnd: space.lg },
@@ -102,7 +103,7 @@ const pop = stylex.create({
 	guests: { display: "grid", gap: space.xs },
 	actions: {
 		display: "flex", flexWrap: "wrap", gap: space.sm, justifyContent: "end", paddingBlock: space.md, paddingInline: space.lg,
-		borderBlockStartWidth: 1, borderBlockStartStyle: "solid", borderBlockStartColor: color.line,
+		borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line,
 	},
 	join: { marginInlineEnd: "auto" },
 	locked: { fontSize: font.sm, color: color.muted, alignSelf: "center", marginInlineEnd: "auto" },
@@ -130,7 +131,7 @@ const icons = {
 } as const
 
 const Icon = <M>(h: Html.H<M>, name: keyof typeof icons) =>
-	h.svg.attrs({ viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(pop.icon) })
+	h.svg.attrs({ viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w140, pop.icon) })
 		.children(h.path.attrs({ d: icons[name] }))
 
 const isUrl = (text: string) => /^https?:\/\/\S+$/u.test(text.trim())
@@ -404,24 +405,24 @@ export const EventEditorProps = Schema.Struct({
 
 const ed = stylex.create({
 	form: { display: "grid", gap: space.lg, paddingInline: space.xxl, paddingBlockStart: space.md, paddingBlockEnd: space.lg, maxBlockSize: "min(70dvh, 640px)", overflowY: "auto", overscrollBehavior: "contain" },
-	titleInput: { fontSize: font.lg, fontWeight: 600, blockSize: 40 },
+	titleInput: { fontSize: font.lg, fontWeight: 600, blockSize: `calc(${density.control} + 8px)` },
 	when: { display: "grid", gap: space.md },
 	pair: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 420px)": "minmax(0, 1fr)" }, gap: space.md },
 	frame: { containerType: "inline-size" },
-	custom: { display: "grid", gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.raised },
+	custom: { display: "grid", gap: space.md, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised },
 	inline: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.sm },
 	small: { inlineSize: 72 },
 	days: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	day: {
 		display: "inline-grid", placeItems: "center", inlineSize: { default: 32, "@media (pointer: coarse)": 40 }, blockSize: { default: 32, "@media (pointer: coarse)": 40 },
-		borderRadius: radius.full, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg,
+		borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg,
 		fontFamily: "inherit", fontSize: font.xs, fontWeight: 600, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
 	},
 	dayOn: { backgroundColor: color.fg, color: color.panel, borderColor: color.fg },
 	colors: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	color: {
-		inlineSize: { default: 24, "@media (pointer: coarse)": 36 }, blockSize: { default: 24, "@media (pointer: coarse)": 36 }, borderRadius: radius.full, borderWidth: 2, borderStyle: "solid",
+		inlineSize: { default: 24, "@media (pointer: coarse)": 36 }, blockSize: { default: 24, "@media (pointer: coarse)": 36 }, borderRadius: corner.pill, borderWidth: 2, borderStyle: "solid",
 		borderColor: "transparent", padding: 0, cursor: "pointer", boxShadow: `inset 0 0 0 2px ${color.panel}`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},

@@ -11,7 +11,7 @@ import { SettingsBody, SettingsSection } from "../../kit/Settings.ts"
 import { ShownOnce } from "../../kit/Secret.ts"
 import { RadioGroup } from "../../RadioGroup.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { errorOf, isPending, outcomeOf, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -98,11 +98,11 @@ const silent = () => Component.noop
 const styles = stylex.create({
 	list: { margin: 0, padding: 0, listStyle: "none" },
 	row: { display: "flex", alignItems: "center", gap: space.lg, paddingBlock: space.lg, flexWrap: "wrap" },
-	rowBorder: { borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
-	icon: { display: "grid", placeItems: "center", width: 36, height: 36, flexShrink: 0, borderRadius: radius.md, backgroundColor: color.raised, color: color.muted },
+	rowBorder: { borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	icon: { display: "grid", placeItems: "center", width: 36, height: 36, flexShrink: 0, borderRadius: corner.control, backgroundColor: color.raised, color: color.muted },
 	text: { display: "grid", gap: space.xs, flexGrow: 1, flexBasis: 220, minWidth: 0 },
 	main: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", fontWeight: 500, overflowWrap: "anywhere" },
-	prefix: { fontFamily: font.mono, fontSize: font.xs, color: color.muted, paddingInline: space.xs, borderRadius: radius.sm, backgroundColor: color.raised },
+	prefix: { fontFamily: font.mono, fontSize: font.xs, color: color.muted, paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: color.raised },
 	sub: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	expired: { color: color.danger },
 	empty: { display: "grid", justifyItems: "center", gap: space.sm, paddingBlock: 40, textAlign: "center" },

@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../../Sx.ts"
-import { color, font, motion, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../tokens.stylex.ts"
 
 // A one-time code: one real input drawn as a row of boxes. Because it's one input, paste, the
 // phone's "from Messages" suggestion (`autocomplete="one-time-code"`), Backspace and selection all
@@ -45,16 +45,16 @@ export const CodeInputRef: Renderer.Ref<HTMLInputElement> = Html.ref("CodeField.
 const styles = stylex.create({
 	root: { position: "relative", display: "flex", justifyContent: "center", gap: space.sm },
 	group: { display: "grid", gridAutoFlow: "column", gridAutoColumns: "minmax(0, 48px)", gap: space.sm, minWidth: 0, flexGrow: 1, justifyContent: "center" },
-	dash: { alignSelf: "center", width: 8, height: 2, flexShrink: 0, borderRadius: 1, backgroundColor: color.lineStrong },
+	dash: { alignSelf: "center", width: 8, height: 2, flexShrink: 0, borderRadius: `calc(${corner.tag} - 5px)`, backgroundColor: color.lineStrong },
 	cell: {
 		boxSizing: "border-box",
 		display: "grid",
 		placeItems: "center",
 		height: { default: 52, "@container (max-width: 340px)": 46 },
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.controlLine,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		fontFamily: font.mono,
 		fontSize: 22,

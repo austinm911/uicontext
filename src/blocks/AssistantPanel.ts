@@ -9,7 +9,7 @@ import { Outcome, outcomeFor } from "../domain/Outcome.ts"
 import { Avatar } from "../Glyph.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { Composer } from "../kit/Composer.ts"
 import { ConversationViewport } from "../kit/ConversationViewport.ts"
 import { Diff, diffWords } from "../kit/Diff.ts"
@@ -17,6 +17,7 @@ import { makeRequestNonce } from "../kit/RequestNonce.ts"
 import { Thinking } from "../kit/Stream.ts"
 import { Suggest, SuggestValue } from "../kit/Suggest.ts"
 import { Conversation, ConversationMessage } from "../kit/Conversation.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // Assistant Panel: a side chat docked beside any work surface (a workflow, a table, a document). In
 // Ask it answers; in Build it proposes changes to the surface: each change shows as a diff or a
@@ -182,9 +183,9 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		minHeight: 52,
+		minHeight: density.header,
 		paddingInline: space.lg,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
@@ -206,12 +207,12 @@ const styles = stylex.create({
 		gap: space.sm,
 		minWidth: 0,
 		padding: space.md,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		transitionProperty: "opacity, border-color",
 		transitionDuration: motion.base,
 	},
@@ -238,7 +239,7 @@ const styles = stylex.create({
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		textUnderlineOffset: 2,
 		cursor: "pointer",
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	targetText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -254,7 +255,7 @@ const styles = stylex.create({
 		columnGap: space.xs,
 		paddingBlock: 3,
 		paddingInline: space.sm,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		fontSize: font.sm,
 		lineHeight: 1.5,
 		overflowWrap: "anywhere",
@@ -267,8 +268,8 @@ const styles = stylex.create({
 	plus: { color: color.success },
 	del: { textDecorationLine: "line-through", textDecorationColor: `color-mix(in srgb, ${color.danger} 70%, transparent)` },
 	ins: { textDecorationLine: "none" },
-	delWord: { borderRadius: 3, backgroundColor: `color-mix(in srgb, ${color.danger} 18%, transparent)`, color: color.danger },
-	insWord: { borderRadius: 3, backgroundColor: `color-mix(in srgb, ${color.success} 20%, transparent)`, color: `color-mix(in srgb, ${color.success} 70%, ${color.fg})` },
+	delWord: { borderRadius: `calc(${corner.tag} - 3px)`, backgroundColor: `color-mix(in srgb, ${color.danger} 18%, transparent)`, color: color.danger },
+	insWord: { borderRadius: `calc(${corner.tag} - 3px)`, backgroundColor: `color-mix(in srgb, ${color.success} 20%, transparent)`, color: `color-mix(in srgb, ${color.success} 70%, ${color.fg})` },
 	valueRow: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.sm, fontSize: font.sm },
 	field: { color: color.faint },
 	value: { fontWeight: 500, color: color.fg },
@@ -300,7 +301,7 @@ const ValueChange = <M>(h: Html.H<M>, before: string, after: string, code: boole
 
 const LinkIcon = <M>(h: Html.H<M>) =>
 	h.svg.attrs({ width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true" })
-		.children(h.path.attrs({ d: "M4.5 2.5h5v5M9.5 2.5 3 9", stroke: "currentColor", "stroke-width": "1.3", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+		.children(h.path.attrs({ d: "M4.5 2.5h5v5M9.5 2.5 3 9", stroke: "currentColor", "stroke-width": "1.3", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w130) }))
 
 export const AssistantPanel = Html.component({
 	name: "AssistantPanel",

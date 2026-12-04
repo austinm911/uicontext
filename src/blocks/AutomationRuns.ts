@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Select } from "../FormControls.ts"
 import { sx } from "../Sx.ts"
 import { RunDetail, RunHistory, RunHistoryEvents, RunStep, RunSummary } from "../kit/Runs.ts"
-import { color, font, space } from "../tokens.stylex.ts"
+import { color, font, space, stroke } from "../tokens.stylex.ts"
 import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
 
 const Filters = [
@@ -22,7 +22,7 @@ const Message = UiSchema.TaggedEnum({
 const styles = stylex.create({
 	stats: {
 		display: "grid", gridTemplateColumns: { default: "repeat(4, 1fr)", "@container (max-width: 650px)": "repeat(2, 1fr)" },
-		margin: 0, padding: 0, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
+		margin: 0, padding: 0, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	stat: { display: "grid", gap: space.xs, paddingInline: space.xxl, paddingBlock: space.lg },
 	count: { order: -1, margin: 0, fontSize: font.xl, fontWeight: 600, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em", lineHeight: 1.2 },

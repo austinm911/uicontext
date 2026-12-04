@@ -2,7 +2,7 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { frame } from "../../shared/Frame.ts"
 import { statusLabel, type WorkflowStatus } from "../domain/Workflow.ts"
 import { runsHref, workflowHref } from "../routes.ts"
@@ -14,11 +14,11 @@ const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
 	head: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", columnGap: space.md, rowGap: space.sm,
 		paddingTop: space.lg, paddingInline: { default: space.xl, [narrow]: space.lg },
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	text: { display: "grid", gap: space.xs, minWidth: 0, flexBasis: "18rem", flexGrow: 1, paddingBottom: space.sm },
 	titleRow: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, minWidth: 0 },
 	titleButton: { padding: 0, margin: 0, borderWidth: 0, backgroundColor: "transparent", color: "inherit", font: "inherit", textAlign: "start", cursor: "pointer",
-		borderRadius: radius.sm, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textDecorationColor: color.lineStrong, textUnderlineOffset: 4,
+		borderRadius: `calc(${corner.control} - 2px)`, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textDecorationColor: color.lineStrong, textUnderlineOffset: 4,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2, overflowWrap: "anywhere" },
 	right: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", columnGap: space.lg, rowGap: space.xs },
 	aside: { display: "flex", alignItems: "center", gap: space.sm, paddingBottom: space.sm },
@@ -27,7 +27,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontSize: font.sm, fontWeight: 500, textDecoration: "none", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent",
 		marginBottom: -1, transitionProperty: "color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderStartStartRadius: radius.sm, borderStartEndRadius: radius.sm },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderStartStartRadius: `calc(${corner.control} - 2px)`, borderStartEndRadius: `calc(${corner.control} - 2px)` },
 	current: { color: color.fg, borderBottomColor: color.fg },
 	count: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	on: { color: color.success },

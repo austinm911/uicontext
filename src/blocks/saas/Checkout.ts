@@ -8,7 +8,7 @@ import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select } from "../../FormControls.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, radius, shadow, space } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { emailProblem, errorOf, formatMoney, isPending, outcomeOf, refusal, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -200,19 +200,19 @@ const styles = stylex.create({
 		display: "grid",
 		gap: space.lg,
 		padding: space.xl,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
 	element: {
 		minHeight: 132,
 		padding: space.xl,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "dashed",
 		borderColor: color.lineStrong,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
 	elementHint: { margin: 0, fontSize: font.sm, color: color.muted },
@@ -221,12 +221,12 @@ const styles = stylex.create({
 		display: "grid",
 		gap: space.lg,
 		padding: space.xxl,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		position: { default: "static", "@container (min-width: 880px)": "sticky" },
 		top: space.xxl,
 		order: { default: 1, "@container (min-width: 880px)": 2 },
@@ -239,13 +239,13 @@ const styles = stylex.create({
 	stepLabel: { display: "grid", gap: 2 },
 	stepHint: { fontSize: font.sm, color: color.muted },
 	stepper: { display: "inline-flex", alignItems: "center", gap: 0 },
-	stepButton: { borderRadius: 0, ":first-child": { borderStartStartRadius: radius.md, borderEndStartRadius: radius.md }, ":last-child": { borderStartEndRadius: radius.md, borderEndEndRadius: radius.md } },
+	stepButton: { borderRadius: 0, ":first-child": { borderStartStartRadius: corner.control, borderEndStartRadius: corner.control }, ":last-child": { borderStartEndRadius: corner.control, borderEndEndRadius: corner.control } },
 	seats: { width: 64, textAlign: "center", borderRadius: 0, marginInline: -1, fontVariantNumeric: "tabular-nums", appearance: "textfield" },
-	lines: { display: "grid", gap: space.sm, margin: 0, paddingTop: space.lg, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, fontSize: font.sm },
+	lines: { display: "grid", gap: space.sm, margin: 0, paddingTop: space.lg, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, fontSize: font.sm },
 	line: { display: "flex", justifyContent: "space-between", gap: space.md, color: color.muted },
 	lineValue: { color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", margin: 0 },
 	discount: { color: color.success },
-	total: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.md, paddingTop: space.lg, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	total: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.md, paddingTop: space.lg, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	totalLabel: { fontWeight: 600 },
 	totalValue: { fontSize: font.xl, fontWeight: 650, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" },
 	renew: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },

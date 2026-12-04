@@ -5,7 +5,7 @@ import { Actor, ActorKind } from "../domain/Actor.ts"
 import { formatTime } from "../domain/Time.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 
 // K-ATTRIB: who did this, for whom, and who approved it, under any outward action or AI-made change:
 // "Sent by Scout on behalf of Ana · approved by Ben", "Ana via the API", "Routine: Monday
@@ -79,7 +79,7 @@ const styles = stylex.create({
 		textDecoration: "underline",
 		textUnderlineOffset: 2,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 	},
 	compact: {
 		display: "inline-flex",
@@ -87,7 +87,7 @@ const styles = stylex.create({
 		justifyContent: "center",
 		width: 16,
 		height: 16,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		fontSize: 9,
 		fontWeight: 600,
 		color: color.agent,
@@ -101,13 +101,13 @@ const styles = stylex.create({
 		gap: space.xs,
 		height: 20,
 		paddingInline: space.sm,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		fontSize: font.xs,
 		fontWeight: 500,
 		lineHeight: 1,
 		color: color.muted,
 		backgroundColor: color.panel,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		whiteSpace: "nowrap",
 	},
 	spark: { color: color.agent, fontSize: 10 },

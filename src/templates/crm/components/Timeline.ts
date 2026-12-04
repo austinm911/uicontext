@@ -7,7 +7,7 @@ import { Input, Textarea } from "../../../FormControls.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { TemplateIcon, type TemplateIconName } from "../../shared/Frame.ts"
 import { NewTouch, stageLabel, Touch, TouchKind } from "../domain/Crm.ts"
@@ -29,8 +29,8 @@ const styles = stylex.create({
 	entry: { position: "relative", display: "grid", gridTemplateColumns: "28px minmax(0, 1fr)", columnGap: space.md, paddingBottom: space.lg },
 	// the thread between icons: the entries read as one history
 	rail: { position: "absolute", insetInlineStart: 13.5, top: 30, bottom: 2, width: 1, backgroundColor: color.line },
-	icon: { display: "grid", placeItems: "center", width: 28, height: 28, borderRadius: radius.full, flexShrink: 0, color: color.muted, backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}` },
+	icon: { display: "grid", placeItems: "center", width: 28, height: 28, borderRadius: corner.pill, flexShrink: 0, color: color.muted, backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	email: { color: "light-dark(#1d5fb4, #8ab8f5)", backgroundColor: "light-dark(#eaf2fd, #16263b)" },
 	call: { color: "light-dark(#18794e, #6fd3a2)", backgroundColor: "light-dark(#e8f6ef, #13281f)" },
 	meeting: { color: "light-dark(#6d3fc8, #b9a0f4)", backgroundColor: "light-dark(#f1ebfc, #241a38)" },
@@ -41,7 +41,7 @@ const styles = stylex.create({
 	who: { color: color.fg, fontWeight: 500 },
 	when: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	subject: { margin: 0, fontSize: font.sm, fontWeight: 500, color: color.fg, overflowWrap: "anywhere" },
-	subjectLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, textDecoration: "none", borderRadius: radius.sm,
+	subjectLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, textDecoration: "none", borderRadius: `calc(${corner.control} - 2px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	text: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5, whiteSpace: "pre-line", overflowWrap: "anywhere", maxWidth: "65ch",
 		display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 3, overflow: "hidden" },
@@ -49,7 +49,7 @@ const styles = stylex.create({
 	empty: { margin: 0, paddingBlock: space.xl, color: color.muted, fontSize: font.sm, textAlign: "center" },
 	more: { justifySelf: "start" },
 	// the log form
-	composer: { display: "grid", gap: space.md, padding: space.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg,
+	composer: { display: "grid", gap: space.md, padding: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card,
 		backgroundColor: color.panel },
 	composerRow: { display: "flex", alignItems: "end", gap: space.md, flexWrap: { default: "nowrap", [narrow]: "wrap" } },
 	grow: { flexGrow: 1, minWidth: 0 },

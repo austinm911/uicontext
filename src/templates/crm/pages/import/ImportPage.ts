@@ -10,7 +10,7 @@ import { Callout } from "../../../../Callout.ts"
 import { Select } from "../../../../FormControls.ts"
 import { Stepper } from "../../../../Stepper.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { Dropzone } from "../../../../upload/Dropzone.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { parseCsv } from "../../components/csv.ts"
@@ -119,12 +119,12 @@ const styles = stylex.create({
 	row: { display: "flex", gap: space.sm, flexWrap: "wrap", alignItems: "center" },
 	end: { justifyContent: "flex-end" },
 	table: { width: "100%", borderCollapse: "collapse", fontSize: font.sm },
-	th: { textAlign: "start", fontWeight: 500, color: color.muted, fontSize: font.xs, paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
-	td: { paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, verticalAlign: "middle", overflowWrap: "anywhere" },
+	th: { textAlign: "start", fontWeight: 500, color: color.muted, fontSize: font.xs, paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
+	td: { paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, verticalAlign: "middle", overflowWrap: "anywhere" },
 	header: { fontWeight: 500 },
 	sample: { color: color.muted, maxWidth: "16rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	select: { minWidth: "10rem" },
-	scroll: { overflowX: "auto", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel },
+	scroll: { overflowX: "auto", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	line: { color: color.faint, fontVariantNumeric: "tabular-nums", width: "3rem" },
 	bad: { backgroundColor: `color-mix(in srgb, ${color.danger} 6%, transparent)` },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },

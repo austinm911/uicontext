@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button, buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke } from "../tokens.stylex.ts"
 
 // K-GATE: a feature this person can't use yet, and what would open it: a plan, an add-on, a role,
 // a region, a waitlist, or a count that reached its limit. It names the thing that lifts the gate
@@ -140,12 +140,12 @@ const styles = stylex.create({
 		alignItems: "flex-start",
 		gap: space.md,
 		padding: space.xl,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		color: color.fg,
 		fontSize: font.base,
 	},
@@ -156,12 +156,12 @@ const styles = stylex.create({
 		gap: space.lg,
 		paddingBlock: space.md,
 		paddingInline: space.lg,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		color: color.fg,
 		fontSize: font.base,
 	},
@@ -181,9 +181,9 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 28,
 		height: 28,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.muted,
 		fontSize: font.base,
 	},
@@ -197,7 +197,7 @@ const styles = stylex.create({
 	textLink: {
 		color: color.accent,
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
@@ -210,7 +210,7 @@ const styles = stylex.create({
 		fontSize: "inherit",
 		cursor: "pointer",
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},

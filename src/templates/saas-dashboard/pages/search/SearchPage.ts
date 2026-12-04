@@ -8,7 +8,7 @@ import { Avatar } from "../../../../Avatar.ts"
 import { Input } from "../../../../FormControls.ts"
 import { Empty } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, TemplateIcon, type TemplateIconName } from "../../../shared/Frame.ts"
 import { count, perMonth } from "../../components/format.ts"
 import { company, type Customer, statusLabel } from "../../domain/Dashboard.ts"
@@ -53,11 +53,11 @@ const pages: ReadonlyArray<PageHit> = [
 const styles = stylex.create({
 	body: { display: "grid", gap: space.xl, alignContent: "start", width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
 		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
-	field: { width: "100%", minBlockSize: 44, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" } },
+	field: { width: "100%", minBlockSize: `calc(${density.control} + 12px)`, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" } },
 	group: { display: "grid", gap: space.xs },
 	heading: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: 500, paddingInline: space.md },
 	list: { display: "grid", gap: 2, margin: 0, padding: 0, listStyle: "none" },
-	hit: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 44, paddingInline: space.md, borderRadius: radius.md, color: color.fg, textDecoration: "none",
+	hit: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 44, paddingInline: space.md, borderRadius: corner.control, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
@@ -65,7 +65,7 @@ const styles = stylex.create({
 	text: { display: "grid", minWidth: 0 },
 	label: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	hint: { color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	mark: { backgroundColor: `color-mix(in srgb, ${color.accent} 22%, transparent)`, color: "inherit", borderRadius: 2 },
+	mark: { backgroundColor: `color-mix(in srgb, ${color.accent} 22%, transparent)`, color: "inherit", borderRadius: `calc(${corner.tag} - 4px)` },
 })
 
 /** The text with each match of the query marked. */

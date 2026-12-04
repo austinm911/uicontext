@@ -2,7 +2,7 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import {
 	type Block,
 	indentOf,
@@ -16,6 +16,7 @@ import {
 	safeHref,
 } from "./Blocks.ts"
 import { editor } from "./editor.stylex.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // How K-EDITOR's blocks look, shared by the static copy (server, tests, read-only) and the live
 // editor's Mount, so the page doesn't shift when the editor takes over. `BlocksView` is also the
@@ -43,7 +44,7 @@ export const blockStyles = stylex.create({
 		whiteSpace: "pre-wrap",
 		fontWeight: 400,
 		fontSize: "1em",
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		// a block chosen with Escape or its handle, and the blocks a drag carries
 		backgroundColor: { default: null, ":is([data-selected])": `color-mix(in srgb, ${color.info} 14%, transparent)` },
 		opacity: { default: null, ":is([data-dragging])": 0.35 },
@@ -112,7 +113,7 @@ export const blockStyles = stylex.create({
 		height: "1.25em",
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontSize: "0.75em",
@@ -128,7 +129,7 @@ export const blockStyles = stylex.create({
 	toggleSummary: {
 		listStyleType: "none",
 		cursor: "pointer",
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		"::-webkit-details-marker": { display: "none" },
 	},
@@ -152,9 +153,9 @@ export const blockStyles = stylex.create({
 		gap: "0.6em",
 		paddingBlock: space.lg,
 		paddingInline: space.xl,
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.popover} - 4px)`,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		marginBlock: "4px",
 	},
 	calloutIcon: { flexShrink: 0, userSelect: "none", lineHeight: 1.5 },
@@ -164,9 +165,9 @@ export const blockStyles = stylex.create({
 		paddingBlockStart: 32,
 		paddingBlockEnd: 16,
 		paddingInline: space.xl,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		fontFamily: font.mono,
 		fontVariantLigatures: "none",
 		fontSize: "0.85em",
@@ -194,7 +195,7 @@ export const blockStyles = stylex.create({
 		paddingInline: "6px",
 		minBlockSize: { default: 0, "@media (pointer: coarse)": 32 },
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":focus-visible": color.hover },
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":focus-visible": color.fg },
 		fontFamily: "inherit",
@@ -216,12 +217,12 @@ export const blockStyles = stylex.create({
 		marginBlock: "4px",
 		paddingBlock: space.md,
 		paddingInline: space.lg,
-		borderRadius: radius.md,
-		borderWidth: 1,
+		borderRadius: corner.control,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		color: color.fg,
 		textDecoration: "none",
 		fontSize: "0.9em",
@@ -237,7 +238,7 @@ export const blockStyles = stylex.create({
 		alignItems: "center",
 		height: 20,
 		paddingInline: space.sm,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.selected,
 		color: color.muted,
 		fontSize: font.xs,
@@ -267,7 +268,7 @@ export const blockStyles = stylex.create({
 		fontSize: "0.85em",
 		paddingInline: "0.3em",
 		paddingBlock: "0.1em",
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: color.selected,
 		color: color.fg,
 	},
@@ -280,7 +281,7 @@ export const blockStyles = stylex.create({
 	},
 	mention: {
 		paddingInline: "0.15em",
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		color: color.fg,
 		fontWeight: 500,
 		textDecoration: "none",
@@ -293,7 +294,7 @@ export const blockStyles = stylex.create({
 		paddingInline: "0.4em",
 		paddingBlock: "0.05em",
 		marginInline: "0.05em",
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		fontWeight: 500,
 	},
@@ -321,8 +322,8 @@ export const blockStyles = stylex.create({
 		maxInlineSize: "100%",
 		blockSize: "auto",
 		marginInline: "auto",
-		borderRadius: radius.md,
-		boxShadow: `0 0 0 1px ${color.line}`,
+		borderRadius: corner.control,
+		boxShadow: `0 0 0 ${stroke.hairline} ${color.line}`,
 		backgroundColor: color.raised,
 		userSelect: "none",
 	},
@@ -334,9 +335,9 @@ export const blockStyles = stylex.create({
 		insetInlineStart: space.sm,
 		paddingBlock: space.xxs,
 		paddingInline: space.sm,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.overlay,
-		boxShadow: `0 0 0 1px ${color.line}`,
+		boxShadow: `0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.fg,
 		fontSize: font.xs,
 	},
@@ -349,9 +350,9 @@ export const blockStyles = stylex.create({
 		gap: space.md,
 		paddingBlock: space.lg,
 		paddingInline: space.lg,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.muted,
 		fontSize: "0.9em",
 		cursor: "default",
@@ -361,11 +362,11 @@ export const blockStyles = stylex.create({
 		position: "relative",
 		display: "inline-flex",
 		alignItems: "center",
-		minBlockSize: { default: 30, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		boxShadow: `inset 0 0 0 1px ${color.controlLine}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.controlLine}`,
 		color: color.fg,
 		fontWeight: 500,
 		cursor: "pointer",
@@ -381,8 +382,8 @@ export const blockStyles = stylex.create({
 		gap: space.md,
 		paddingBlock: space.lg,
 		paddingInline: space.lg,
-		borderRadius: radius.md,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		borderRadius: corner.control,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.muted,
 		fontSize: "0.9em",
 	},
@@ -501,7 +502,7 @@ export const PAGE_GLYPH = "M4.5 1.75h4.25l3 3v9.5h-7.25zM8.5 1.75v3.25h3.25M6.5 
 
 const PageGlyph = <M>(h: Html.H<M>) =>
 	h.svg
-		.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.3", "stroke-linejoin": "round", ...sx(blockStyles.mentionGlyph) })
+		.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.3", "stroke-linejoin": "round", ...sx(iconStroke.w130, blockStyles.mentionGlyph) })
 		.children(h.path.attr("d", PAGE_GLYPH))
 
 /** The class names of styles, for elements the Mount creates. */

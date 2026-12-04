@@ -154,6 +154,99 @@ const MOTION = [{
 	message: "Press with `scale(${motion.press})`, so reduced motion keeps the press still.",
 }]
 
+// Shape, density and depth come from the theme's roles (tokens/source.ts), so switching the design
+// language reshapes every component: corners from `corner`, lift from `elevation`, control and row
+// heights from `density`. The generic `radius` and `shadow` scales stay for app code, not components.
+// Where a value is the drawing itself (a chart bar, a canvas handle, a phone frame's glass), say so on
+// the line before it: `// fixed shape: <why>`.
+const CONTROL_KEY = /(button|btn|input|field|select|trigger|control|segment|toggle|tab|option|item|entry|link|action|tool|search|send|clear|remove|close|step|switch|chevron|arrow|more|add|choice|zoom|stepper|picker|combobox|chip)/i
+const ROW_KEY = /(row|line)(?!ar|Height)/i
+// a drop with blur: `0 4px 12px ...`, not a ring (`0 0 0 1px`) or a hard offset (`2px 2px 0 ...`)
+const DROP = /(^|,\s*)(?!inset)-?\d+(\.\d+)?(px)? -?\d+(\.\d+)?(px)? [1-9]\d*(\.\d+)?px/u
+const shapeRoles = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		const source = context.sourceCode
+		// a reason on the line before the value's property, or before the style it sits in
+		const fixed = (c) => /fixed shape: \S/u.test(c.value)
+		const excused = (node) => {
+			for (let n = node; n !== null && n !== undefined; n = n.parent) {
+				if (n.type !== "Property") continue
+				const line = n.loc.start.line
+				if (source.getCommentsBefore(n).some(fixed) || source.getAllComments().some((c) => c.loc.end.line === line - 1 && fixed(c))) return true
+			}
+			return false
+		}
+		const coarseKey = (p) => (p.key.type === "Literal" ? /pointer: coarse/u.test(String(p.key.value)) : p.computed && /coarse/iu.test(p.key.name ?? ""))
+		const report = (node, message) => { if (!excused(node)) context.report({ node, message }) }
+		/** the stylex.create style a node sits in, and whether it's under a coarse-pointer condition */
+		const styleOf = (node) => {
+			let coarse = false
+			let n = node
+			while (n.parent !== null && n.parent !== undefined) {
+				if (n.type === "Property" && coarseKey(n)) coarse = true
+				const call = n.parent.parent
+				if (n.type === "Property" && n.parent.type === "ObjectExpression" && call?.type === "CallExpression" && call.callee.type === "MemberExpression"
+					&& call.callee.object.name === "stylex" && call.callee.property.name === "create") return { key: n.key.name ?? String(n.key.value), coarse }
+				n = n.parent
+			}
+			return undefined
+		}
+		const literalPx = (node) => {
+			if (node.type === "Literal" && typeof node.value === "number") return node.value
+			if (node.type === "Literal" && typeof node.value === "string") {
+				const m = /^(\d+(?:\.\d+)?)px$/u.exec(node.value)
+				return m === null ? undefined : Number(m[1])
+			}
+			return undefined
+		}
+		return {
+			"MemberExpression[object.name='radius'][property.name=/^(sm|md|lg|xl|full)$/]"(node) {
+				report(node, "Use a corner role so the theme sets the shape: corner.control (buttons, inputs, selects), corner.tag (tags, badges, chips), corner.card (cards, panels), corner.popover (menus, popovers, tooltips), corner.modal (dialogs, sheets) or corner.pill, or calc() from one.")
+			},
+			"MemberExpression[object.name='shadow'][property.name=/^(sm|md|lg)$/]"(node) {
+				report(node, "Use an elevation role so the theme sets the depth: elevation.control (a button, a thumb), elevation.card (cards, panels), elevation.raised (floating toolbars and hints), elevation.menu (menus, popovers, tooltips) or elevation.modal (dialogs, sheets).")
+			},
+			"Property[key.name=/Radius$/]"(node) {
+				const style = styleOf(node)
+				if (style === undefined) return
+				const values = node.value.type === "ObjectExpression" ? node.value.properties.filter((p) => p.type === "Property").map((p) => p.value) : [node.value]
+				for (const v of values) {
+					const px = literalPx(v)
+					if (px !== undefined && px > 0) report(v, "Use a corner role (corner.tag, control, card, popover, modal or pill), or calc() from one, so the theme sets the shape.")
+				}
+			},
+			"Property[key.name=/^(height|blockSize|minHeight|minBlockSize)$/]"(node) {
+				const style = styleOf(node)
+				if (style === undefined || style.coarse) return
+				const control = CONTROL_KEY.test(style.key)
+				const row = ROW_KEY.test(style.key)
+				if (!control && !row) return
+				const values = node.value.type === "ObjectExpression"
+					? node.value.properties.filter((p) => p.type === "Property" && !coarseKey(p)).map((p) => p.value)
+					: [node.value]
+				for (const v of values) {
+					const px = literalPx(v)
+					if (px === undefined) continue
+					if (row && px >= 28 && px <= 56) report(v, `A row's height comes from density.row (36px in the default): write \`calc(\${density.row} ${px >= 36 ? "+" : "-"} ${Math.abs(px - 36)}px)\` or density.row, so the theme sets the density.`)
+					else if (control && px >= 24 && px <= 44) report(v, `A control's height comes from density.control (32px in the default): write \`calc(\${density.control} ${px >= 32 ? "+" : "-"} ${Math.abs(px - 32)}px)\` or density.control, so the theme sets the density.`)
+				}
+			},
+			"Property[key.name='boxShadow']"(node) {
+				if (styleOf(node) === undefined) return
+				const texts = []
+				const collect = (v) => {
+					if (v.type === "Literal" && typeof v.value === "string") texts.push([v, v.value])
+					else if (v.type === "TemplateLiteral") texts.push([v, v.quasis.map((q) => q.value.cooked).join("0")])
+					else if (v.type === "ObjectExpression") v.properties.forEach((p) => p.type === "Property" && collect(p.value))
+				}
+				collect(node.value)
+				for (const [v, text] of texts) if (DROP.test(text)) report(v, "Use an elevation role for a drop shadow (elevation.control, card, raised, menu or modal), so the theme sets the depth.")
+			},
+		}
+	},
+}
+
 export default [
 	{ ignores: ["node_modules/**", "www/dist/**", "public/**", "registry/app-setup/**", "verification/**", ".claude/**"] },
 	{
@@ -186,6 +279,13 @@ export default [
 				message: "Use \"start\" or \"end\" (\"inline-start\"/\"inline-end\" for float), so the style holds in right-to-left text.",
 			}],
 		},
+	},
+	{
+		files: ["src/**/*.ts"],
+		// the tokens and themes define the roles; the compact dashboard carries its own token set
+		ignores: ["src/tokens.stylex.ts", "src/themes.stylex.ts", "src/themeValues.ts", "src/tokenValues.ts", "src/compact-dashboard/**"],
+		plugins: { roles: { rules: { shape: shapeRoles } } },
+		rules: { "roles/shape": "error" },
 	},
 	{
 		// The generated themes file also exports the color-scheme styles beside its themes; consumers

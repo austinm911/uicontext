@@ -7,13 +7,14 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, space } from "../../../../tokens.stylex.ts"
+import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { TrashTag, TreeTag } from "../../domain/Doc.ts"
 import { ListTrash } from "../../queries/ListTrash.ts"
 import { DocWorkspaceRoute, homeHref, SIDEBAR } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
+import { iconStroke } from "../../../../IconStroke.ts"
 
 // `/trash`: pages moved to the trash, with the subpages they took along. Restore one to put it
 // back where it was (or at the top of the workspace when its parent is gone too), or delete it
@@ -50,8 +51,8 @@ const day = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" })
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 720, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
 	intro: { margin: 0, marginBottom: space.lg, color: color.muted, fontSize: font.sm },
-	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
-	row: { display: "flex", alignItems: "center", gap: space.md, paddingBlock: space.md, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	row: { display: "flex", alignItems: "center", gap: space.md, paddingBlock: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	icon: { fontSize: font.lg },
 	text: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
 	title: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -60,7 +61,7 @@ const styles = stylex.create({
 
 const TrashIcon = <M>(h: Html.H<M>) =>
 	h.svg
-		.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.35", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })
+		.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.35", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w135) })
 		.children(h.path.attr("d", "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"))
 
 const TrashAgent = Agent.contract({

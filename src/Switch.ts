@@ -3,7 +3,7 @@ import { Switch as KitSwitch } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 
 // Switch: turns a setting on or off at once, with no Save to press (use a Checkbox for a choice a form
 // submits later). A real button with role="switch": Space and Enter flip it, Tab reaches it, and a
@@ -19,7 +19,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.md,
-		minBlockSize: { default: 28, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.row} - 8px)`, "@media (pointer: coarse)": 40 },
 		color: color.fg,
 		fontSize: font.base,
 		lineHeight: 1.4,
@@ -36,7 +36,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		margin: 0,
 		padding: 2,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		// off: a hairline at control contrast around a quiet fill; on: the accent
 		borderColor: {
@@ -44,7 +44,7 @@ const styles = stylex.create({
 			":is([data-checked])": color.accent,
 			':is([aria-invalid="true"]):not([data-checked])': color.danger,
 		},
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: color.selected, ":is([data-checked])": color.accent },
 		cursor: { default: "pointer", ":disabled": "not-allowed", ":is([data-readonly])": "default" },
 		"::after": { content: '""', position: "absolute", inset: "-8px -4px" },
@@ -60,9 +60,9 @@ const styles = stylex.create({
 	sm: { width: 28, height: 16 },
 	thumb: {
 		display: "block",
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: color.muted, ":is([data-checked])": color.accentFg },
-		boxShadow: shadow.sm,
+		boxShadow: elevation.control,
 		// the thumb moves across: on-screen movement, so it eases both ways and stays put with reduced motion
 		transitionProperty: "translate, background-color, scale",
 		transitionDuration: `${motion.move}, ${motion.base}, ${motion.move}`,

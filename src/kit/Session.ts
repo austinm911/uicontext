@@ -9,7 +9,7 @@ import { ActorKind, Member } from "../domain/Actor.ts"
 import { Field, field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space } from "../tokens.stylex.ts"
 
 // The session: who is signed in (`Me`), signing in or making an account from the owner's claim link
 // or an invitation (`AuthScreen`), and signing out (`SignOut`). Apps use these as they are, with
@@ -443,7 +443,7 @@ const styles = stylex.create({
 		insetBlock: space.xxs,
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",

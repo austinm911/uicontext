@@ -9,7 +9,7 @@ import { field } from "../Controls.ts"
 import { DialogBody } from "../Dialog.ts"
 import { sx } from "../Sx.ts"
 import { initials } from "../domain/Format.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { Tone } from "../variants.ts"
 import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
@@ -40,7 +40,7 @@ const avatarStyles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		overflow: "hidden",
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		fontWeight: 600,
 		letterSpacing: "0.01em",
 		lineHeight: 1,
@@ -49,9 +49,9 @@ const avatarStyles = stylex.create({
 		// a hairline keeps pale tints and photos crisp against the panel
 		boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 8%, transparent)`,
 	},
-	sm: { width: 20, height: 20, fontSize: 9, borderRadius: radius.sm },
+	sm: { width: 20, height: 20, fontSize: 9, borderRadius: corner.tag },
 	md: { width: 32, height: 32, fontSize: font.xs },
-	lg: { width: 48, height: 48, fontSize: font.base, borderRadius: radius.lg },
+	lg: { width: 48, height: 48, fontSize: font.base, borderRadius: corner.card },
 	emoji: { backgroundColor: color.raised },
 })
 
@@ -194,12 +194,12 @@ const cardStyles = stylex.create({
 		columnGap: space.lg,
 		rowGap: space.xs,
 		padding: space.xl,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":has(a:hover)": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		backgroundColor: color.panel,
-		boxShadow: { default: shadow.sm, ":has(a:hover)": { default: null, "@media (hover: hover) and (pointer: fine)": shadow.md } },
+		boxShadow: { default: elevation.card, ":has(a:hover)": { default: null, "@media (hover: hover) and (pointer: fine)": elevation.raised } },
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
@@ -222,7 +222,7 @@ const cardStyles = stylex.create({
 		color: "inherit",
 		textDecoration: "none",
 		outline: { default: "none", ":focus": "2px solid transparent" },
-		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: radius.lg },
+		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: `calc(${corner.control} + 4px)` },
 		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: 2 },
 	},
 	description: {
@@ -772,7 +772,7 @@ const styles = stylex.create({
 		paddingInline: 0,
 		paddingBottom: 0,
 		borderWidth: 0,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 	},
@@ -798,7 +798,7 @@ const styles = stylex.create({
 	},
 	labelRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	labelText: { fontSize: font.sm, fontWeight: 500, color: color.fg },
-	insert: { height: 28, paddingInline: space.md, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, width: "auto", borderRadius: radius.md },
+	insert: { height: 28, paddingInline: space.md, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, width: "auto", borderRadius: corner.control },
 	count: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	select: { maxWidth: 360 },
 	options: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
@@ -807,12 +807,12 @@ const styles = stylex.create({
 		gridTemplateColumns: "auto 1fr",
 		columnGap: space.md,
 		alignItems: "start",
-		minHeight: 36,
+		minHeight: `calc(${density.control} + 4px)`,
 		paddingBlock: space.md,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":has(input:checked)": color.raised },
-		boxShadow: { default: "none", ":has(input:checked)": `inset 0 0 0 1px ${color.line}` },
+		boxShadow: { default: "none", ":has(input:checked)": `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 		cursor: "pointer",
 		transitionProperty: "background-color, box-shadow",
 		transitionDuration: motion.fast,
@@ -832,7 +832,7 @@ const styles = stylex.create({
 		gap: space.md,
 		minHeight: 44,
 		paddingBlock: space.sm,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
@@ -855,7 +855,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.md,
 		paddingBlock: space.lg,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 		backgroundColor: color.panel,

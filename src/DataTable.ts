@@ -2,7 +2,7 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, space } from "./tokens.stylex.ts"
+import { color, font, space, stroke } from "./tokens.stylex.ts"
 
 // the table's end fades while more columns lie past it, and stops fading once scrolled there
 const edgeFade = stylex.keyframes({ from: { maskPosition: "-32px 0" }, to: { maskPosition: "0 0" } })
@@ -34,7 +34,7 @@ const styles = stylex.create({
 		textAlign: "start",
 		verticalAlign: "middle",
 		overflowWrap: "anywhere",
-		borderBlockEndWidth: 1,
+		borderBlockEndWidth: stroke.hairline,
 		borderBlockEndStyle: "solid",
 		borderBlockEndColor: color.line,
 		fontSize: font.sm,

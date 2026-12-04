@@ -308,7 +308,7 @@ const styles = stylex.create({
 		color: surface.ink,
 		"::placeholder": { color: surface.inkMuted },
 	},
-	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingInline: space.md, minBlockSize: "28px", borderRadius: corner.pill, boxShadow: `inset 0 0 0 ${stroke.hairline} ${surface.hairline}`, color: surface.inkMuted },
+	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingInline: space.md, minBlockSize: `calc(${density.control} - 4px)`, borderRadius: corner.pill, boxShadow: `inset 0 0 0 ${stroke.hairline} ${surface.hairline}`, color: surface.inkMuted },
 
 	// query panel
 	editor: {

@@ -11,7 +11,7 @@ import { buttonStyle } from "../Button.ts"
 import { Avatar } from "../Glyph.ts"
 import { Kbd } from "../Kbd.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke } from "../tokens.stylex.ts"
 import { Tone } from "../variants.ts"
 
 // K-APPROVAL: the question before a risky action runs. It shows the exact action (what, where, to
@@ -78,29 +78,29 @@ const styles = stylex.create({
 		display: "flex",
 		flexDirection: "column",
 		minWidth: 0,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		// clip, not hidden: `hidden` makes the card a scroll container, whose automatic minimum height
 		// is 0, so a grid or flex parent that runs out of room squeezes it to its borders
 		overflow: "clip",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
-	pending: { borderColor: color.lineStrong, boxShadow: shadow.md },
+	pending: { borderColor: color.lineStrong, boxShadow: elevation.raised },
 	header: { display: "flex", alignItems: "flex-start", gap: space.lg, padding: `${space.lg} ${space.xl}` },
 	toolIcon: {
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		width: 32,
-		height: 32,
-		borderRadius: radius.md,
+		width: density.control,
+		height: density.control,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.fg,
 	},
 	heading: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
@@ -125,7 +125,7 @@ const styles = stylex.create({
 		margin: 0,
 		paddingBlock: space.sm,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		fontFamily: font.mono,
 		fontVariantLigatures: "none",
@@ -144,7 +144,7 @@ const styles = stylex.create({
 		gap: space.sm,
 		minHeight: 32,
 		padding: `${space.md} ${space.xl}`,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 		backgroundColor: color.raised,
@@ -153,7 +153,7 @@ const styles = stylex.create({
 	refusal: { flexBasis: "100%", margin: 0, fontSize: font.sm, color: color.danger, overflowWrap: "anywhere" },
 	outcome: { display: "inline-flex", alignItems: "baseline", gap: space.sm, fontSize: font.sm, color: color.muted },
 	// on the first line when the outcome wraps
-	dot: { flexShrink: 0, width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.faint, transform: "translateY(-1px)" },
+	dot: { flexShrink: 0, width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.faint, transform: "translateY(-1px)" },
 	approved: { backgroundColor: color.success },
 	buttons: { display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: space.sm, marginInlineStart: "auto", width: { default: "auto", [narrow]: "100%" } },
 	choice: { gap: space.sm, flexGrow: { default: 0, [narrow]: 1 }, minBlockSize: { default: null, "@media (pointer: coarse)": 40 } },

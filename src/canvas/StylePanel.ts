@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, space } from "../tokens.stylex.ts"
 import { type CanvasChange, indexScene, isConnector, patch, type Shape, type ShapePatch } from "./Scene.ts"
 import type { DrawStyle } from "./Viewport.ts"
 
@@ -102,9 +102,9 @@ const styles = stylex.create({
 		gap: space.md,
 		width: 208,
 		padding: space.md,
-		borderRadius: radius.lg,
+		borderRadius: corner.popover,
 		backgroundColor: color.overlay,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		pointerEvents: "auto",
 	},
 	label: { margin: 0, color: color.faint, fontSize: font.xs, fontWeight: 500 },
@@ -116,14 +116,14 @@ const styles = stylex.create({
 		minHeight: { default: 0, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	swatchOn: { backgroundColor: color.selected },
-	dot: { width: 18, height: 18, borderRadius: radius.full, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.12)" },
-	note: { width: 18, height: 18, borderRadius: 3, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.08)" },
+	dot: { width: 18, height: 18, borderRadius: corner.pill, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.12)" },
+	note: { width: 18, height: 18, borderRadius: `calc(${corner.tag} - 3px)`, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.08)" },
 })
 
 const dyn = stylex.create({ fill: (backgroundColor: string) => ({ backgroundColor }) })

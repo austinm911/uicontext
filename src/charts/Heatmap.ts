@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../Sx.ts"
-import { color, font, space } from "../tokens.stylex.ts"
+import { color, corner, font, space } from "../tokens.stylex.ts"
 import { chart } from "./chart.stylex.ts"
 import { ChartDay, ChartFormat, ChartStatus } from "./Data.ts"
 import { formatTime, formatValue } from "./Format.ts"
@@ -118,7 +118,7 @@ const gridOf = (props: HeatmapProps, width: number): Grid => {
 
 const styles = stylex.create({
 	scroller: { minWidth: 0, inlineSize: "100%" },
-	grid: { position: "relative", inlineSize: "fit-content", maxInlineSize: "100%", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 4, borderRadius: 4, touchAction: "manipulation" },
+	grid: { position: "relative", inlineSize: "fit-content", maxInlineSize: "100%", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 4, borderRadius: `calc(${corner.tag} - 2px)`, touchAction: "manipulation" },
 	svg: { display: "block", overflow: "visible" },
 	cell: { shapeRendering: "geometricPrecision", cursor: "default" },
 	l0: { fill: chart.q0 },
@@ -129,7 +129,7 @@ const styles = stylex.create({
 	active: { stroke: color.fg, strokeWidth: 1.5 },
 	foot: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, fontSize: font.xs, color: color.muted },
 	key: { display: "inline-flex", alignItems: "center", gap: 3 },
-	keyCell: { inlineSize: 10, blockSize: 10, borderRadius: 2 },
+	keyCell: { inlineSize: 10, blockSize: 10, borderRadius: `calc(${corner.tag} - 4px)` },
 	k0: { backgroundColor: chart.q0 },
 	k1: { backgroundColor: chart.q1 },
 	k2: { backgroundColor: chart.q2 },

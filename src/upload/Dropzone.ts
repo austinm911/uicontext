@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { acceptAttribute, checkFiles, describeAccept, UploadAccept, UploadRefusal } from "../domain/Upload.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { UploadGlyph, RefusalList } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 
@@ -75,10 +75,10 @@ const styles = stylex.create({
 		minBlockSize: 168,
 		paddingBlock: space.xxl,
 		paddingInline: space.xl,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "dashed",
 		borderColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.controlLine } },
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.hover} 50%, ${color.panel})` } },
 		color: color.fg,
 		textAlign: "center",
@@ -128,12 +128,12 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 40,
 		height: 40,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		color: color.muted,
 		transitionProperty: "transform, color",
 		transitionDuration: motion.base,
@@ -171,7 +171,7 @@ const styles = stylex.create({
 		borderWidth: 2,
 		borderStyle: "dashed",
 		borderColor: color.controlLine,
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 	},
 	coverCard: {
 		display: "flex",
@@ -180,9 +180,9 @@ const styles = stylex.create({
 		maxWidth: "min(100%, 28rem)",
 		paddingBlock: space.lg,
 		paddingInline: space.xl,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.overlay,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		fontSize: font.base,
 		fontWeight: 500,
 		overflowWrap: "anywhere",

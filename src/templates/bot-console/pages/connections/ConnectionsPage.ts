@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import { SidebarButton } from "../../../../kit/AppShell.ts"
 import { ConnectorCard } from "../../../../kit/Connect.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, space } from "../../../../tokens.stylex.ts"
+import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { Bot, connections } from "../../domain/Bot.ts"
 
 // `/connections`: the apps bots work in. Each says which bots use it; disconnect one and those bots
@@ -26,7 +26,7 @@ const phone = "@container connections (max-width: 639px)"
 const styles = stylex.create({
 	root: { containerName: "connections", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 56, paddingInline: { default: space.xxl, [phone]: space.sm },
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: 600 },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.md, width: "100%", maxWidth: 640, marginInline: "auto", boxSizing: "border-box", padding: { default: space.xxl, [phone]: space.lg } },

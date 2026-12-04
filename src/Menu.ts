@@ -7,7 +7,7 @@ import { buttonStyle } from "./Button.ts"
 import { formatKeys } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
-import { color, font, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, icon, space, stroke } from "./tokens.stylex.ts"
 
 // Menu: a button that opens a list of actions: plain items, checkbox items, a radio group, labels,
 // separators, shortcuts and one level of submenus. The arrow keys move through it, typing jumps to an
@@ -185,7 +185,7 @@ const styles = stylex.create({
 	// a menu button with words is a full touch target on a phone
 	touchTarget: { minHeight: { default: null, "@media (pointer: coarse)": 40 } },
 	// 24px by pointer, 40px by touch
-	xs: { height: { default: 24, "@media (pointer: coarse)": 40 }, minWidth: { default: 24, "@media (pointer: coarse)": 40 }, paddingInline: 0, borderRadius: radius.sm, fontSize: font.sm, color: color.faint },
+	xs: { height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 }, minWidth: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 }, paddingInline: 0, borderRadius: `calc(${corner.control} - 2px)`, fontSize: font.sm, color: color.faint },
 	// the browser's popover box, reset: the popup inside carries the look
 	positioner: {
 		margin: 0,
@@ -204,13 +204,13 @@ const styles = stylex.create({
 		overflowY: "auto",
 		overscrollBehavior: "contain",
 		padding: space.xs,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.popover,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	separator: {
@@ -228,10 +228,10 @@ const styles = stylex.create({
 		gap: space.md,
 		width: "100%",
 		// rows a finger can hit on a touch screen
-		height: { default: 32, "@media (pointer: coarse)": 40 },
+		height: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover, ":is([data-popup-open])": color.hover },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -246,14 +246,14 @@ const styles = stylex.create({
 	gutter: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 16, flexShrink: 0, color: color.fg },
 	entryLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// a row with a description grows to two lines
-	entryTall: { height: "auto", minHeight: { default: 32, "@media (pointer: coarse)": 40 }, alignItems: "flex-start", paddingBlock: space.sm },
+	entryTall: { height: "auto", minHeight: { default: density.control, "@media (pointer: coarse)": 40 }, alignItems: "flex-start", paddingBlock: space.sm },
 	entryText: { display: "flex", flexDirection: "column", gap: 1, flexGrow: 1, minWidth: 0 },
 	description: { color: color.muted, fontSize: font.sm, lineHeight: 1.35, whiteSpace: "normal" },
 	shortcut: { flexShrink: 0, color: color.faint, fontFamily: "inherit", fontSize: font.xs, letterSpacing: "0.04em" },
 	more: { flexShrink: 0, color: color.faint, fontSize: font.base, lineHeight: 1 },
 	mark: { width: 12, height: 12 },
-	stroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" },
-	dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: "currentColor" },
+	stroke: { fill: "none", stroke: "currentColor", strokeWidth: `calc(${icon.stroke} * 1.75 / 1.5)`, strokeLinecap: "round", strokeLinejoin: "round" },
+	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: "currentColor" },
 	// a preview: drawn in place, at rest
 	still: { transitionProperty: "none", width: "max-content", maxHeight: "none", overflowY: "visible" },
 	stillEntry: { cursor: "default" },

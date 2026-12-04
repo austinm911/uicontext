@@ -9,10 +9,11 @@ import { Outcome } from "../domain/Outcome.ts"
 import { acceptAttribute, checkFiles, describeAccept, UploadAccept, UploadRefusal } from "../domain/Upload.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { CropArea } from "./crop.ts"
 import { cropImage, ImageCrop } from "./ImageCrop.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // Avatar Upload: a person's photo or a workspace's logo, with Upload, Change and Remove beside it.
 // Choosing, dropping or pasting a picture opens a cropper (a circle for a person, a rounded square
@@ -133,7 +134,7 @@ const styles = stylex.create({
 	},
 	size: (px: string, text: string) => ({ width: px, height: px, fontSize: text }),
 	circle: { borderRadius: "50%" },
-	square: { borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	square: { borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
 	over: { outlineColor: color.fg },
 	photo: { width: "100%", height: "100%", objectFit: "cover", display: "block" },
 	faded: { opacity: 0.5 },
@@ -254,8 +255,8 @@ export const AvatarUpload = Html.component({
 				(saving || removing) &&
 					h.span.key("spinner").attrs({ role: "status", "aria-label": saving ? "Saving" : "Removing", ...sx(styles.spinner) }).children(
 						h.svg.attrs({ width: "20", height: "20", viewBox: "0 0 20 20", fill: "none", "aria-hidden": "true", ...sx(styles.spin) }).children(
-							h.circle.attrs({ cx: "10", cy: "10", r: "8", stroke: "currentColor", "stroke-opacity": "0.3", "stroke-width": "2.5" }),
-							h.path.attrs({ d: "M10 2a8 8 0 0 1 8 8", stroke: "currentColor", "stroke-width": "2.5", "stroke-linecap": "round" }),
+							h.circle.attrs({ cx: "10", cy: "10", r: "8", stroke: "currentColor", "stroke-opacity": "0.3", "stroke-width": "2.5", ...sx(iconStroke.w250) }),
+							h.path.attrs({ d: "M10 2a8 8 0 0 1 8 8", stroke: "currentColor", "stroke-width": "2.5", "stroke-linecap": "round", ...sx(iconStroke.w250) }),
 						),
 					),
 			)

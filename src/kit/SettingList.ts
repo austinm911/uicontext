@@ -2,7 +2,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
@@ -160,12 +160,12 @@ const styles = stylex.create({
 		paddingBlock: space.md,
 		fontSize: font.sm,
 		color: color.faint,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
-	select: { flexShrink: 0, minWidth: 200, height: 32, borderRadius: radius.md },
+	select: { flexShrink: 0, minWidth: 200, height: density.control, borderRadius: corner.control },
 	toggle: {
 		appearance: "none",
 		position: "relative",
@@ -174,10 +174,10 @@ const styles = stylex.create({
 		height: 18,
 		marginBlock: space.xxs,
 		marginInline: 0,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		// off: a hairline at control contrast around a quiet fill, as the Switch primitive; on: the accent
 		backgroundColor: { default: color.selected, ":checked": color.accent },
-		boxShadow: { default: `inset 0 0 0 1px ${color.controlLine}`, ":checked": `inset 0 0 0 1px ${color.accent}` },
+		boxShadow: { default: `inset 0 0 0 ${stroke.hairline} ${color.controlLine}`, ":checked": `inset 0 0 0 ${stroke.hairline} ${color.accent}` },
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		opacity: { default: 1, ":disabled": 0.55 },
 		transitionProperty: "background-color, box-shadow",
@@ -192,9 +192,9 @@ const styles = stylex.create({
 			insetInlineStart: 2,
 			width: 14,
 			height: 14,
-			borderRadius: radius.full,
+			borderRadius: corner.pill,
 			backgroundColor: color.muted,
-			boxShadow: shadow.sm,
+			boxShadow: elevation.control,
 			transitionProperty: "translate, background-color",
 			transitionDuration: `${motion.move}, ${motion.fast}`,
 			transitionTimingFunction: `${motion.easeInOut}, ${motion.ease}`,

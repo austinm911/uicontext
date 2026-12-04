@@ -9,7 +9,7 @@ import { buttonStyle } from "../../../Button.ts"
 import { Editor } from "../../../kit/Editor.ts"
 import { Skeleton } from "../../../kit/States.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { nameOf, type PageVersion } from "../domain/Doc.ts"
 import { GetAnalytics } from "../queries/GetAnalytics.ts"
@@ -25,7 +25,7 @@ const styles = stylex.create({
 	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	version: {
 		display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: space.md, rowGap: space.xxs, alignItems: "center", width: "100%",
-		minHeight: { default: 44, "@media (pointer: coarse)": 52 }, paddingBlock: space.sm, paddingInline: space.md, borderWidth: 0, borderRadius: radius.md,
+		minHeight: { default: 44, "@media (pointer: coarse)": 52 }, paddingBlock: space.sm, paddingInline: space.md, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
@@ -36,13 +36,13 @@ const styles = stylex.create({
 	diff: { fontVariantNumeric: "tabular-nums" },
 	added: { color: color.success },
 	removed: { color: color.danger },
-	preview: { display: "grid", gap: space.md, padding: space.md, borderRadius: radius.lg, boxShadow: `inset 0 0 0 1px ${color.line}`, backgroundColor: color.panel, minWidth: 0 },
+	preview: { display: "grid", gap: space.md, padding: space.md, borderRadius: corner.card, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, backgroundColor: color.panel, minWidth: 0 },
 	previewHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	previewTitle: { margin: 0, fontSize: font.base, fontWeight: 600, minWidth: 0, overflowWrap: "anywhere" },
 	previewBody: { maxHeight: 360, overflowY: "auto", overscrollBehavior: "contain", minWidth: 0 },
 	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	stats: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.md },
-	stat: { display: "grid", gap: space.xxs, padding: space.md, borderRadius: radius.md, backgroundColor: color.raised },
+	stat: { display: "grid", gap: space.xxs, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised },
 	statValue: { fontSize: font.xl, fontWeight: 600, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" },
 	statLabel: { color: color.muted, fontSize: font.xs },
 	chart: { display: "block", width: "100%", height: 64, color: color.info },

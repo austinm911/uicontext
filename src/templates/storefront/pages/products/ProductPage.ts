@@ -11,7 +11,7 @@ import { direction, inlineKey } from "../../../../Direction.ts"
 import { Empty } from "../../../../kit/States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { Price, QuantityStepper, Stars, srOnly, linkButton } from "../../components/Bits.ts"
 import { GridItem, ProductGrid, Section } from "../../components/Grid.ts"
 import { FocusById, TrackZoom, WatchVisible } from "../../components/mounts.ts"
@@ -28,6 +28,7 @@ import { ShopPageEvents } from "../HomePage.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { formatCount, formatNumber } from "../../../../domain/Format.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
+import { iconStroke } from "../../../../IconStroke.ts"
 
 // `/products/:handle`: one product. The gallery swipes on a phone and zooms under a mouse; any
 // picture opens full screen. Color and size show what's sold out; the chosen variant goes into the
@@ -105,19 +106,19 @@ const wide = "@container (min-width: 700px)"
 const styles = stylex.create({
 	page: { containerType: "inline-size", inlineSize: "100%", maxInlineSize: 1360, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.lg, "@container (min-width: 600px)": 40 }, display: "grid", gap: 72 },
 	crumbs: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, paddingBlock: space.xl, fontSize: font.sm, color: color.muted, listStyle: "none", margin: 0, paddingInline: 0 },
-	crumbLink: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", borderRadius: radius.sm, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	crumbLink: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	crumbCurrent: { color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxInlineSize: "40ch" },
 	top: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "minmax(0, 1.2fr) minmax(0, 1fr)" }, gap: { default: space.xxl, [wide]: 56 }, alignItems: "start" },
 	gallery: { display: { default: "none", [wide]: "grid" }, gridTemplateColumns: "72px minmax(0, 1fr)", gap: space.lg, alignItems: "start", position: "sticky", insetBlockStart: 84 },
 	thumbs: { display: "grid", gap: space.md, alignContent: "start" },
 	thumb: {
-		display: "block", aspectRatio: "4 / 5", padding: 0, borderWidth: 0, borderRadius: radius.md, overflow: "hidden", cursor: "pointer", backgroundColor: color.raised,
+		display: "block", aspectRatio: "4 / 5", padding: 0, borderWidth: 0, borderRadius: `calc(${corner.card} - 4px)`, overflow: "hidden", cursor: "pointer", backgroundColor: color.raised,
 		opacity: { default: 0.7, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": 1 } }, transitionProperty: "opacity, box-shadow", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},
 	thumbOn: { opacity: 1, boxShadow: `0 0 0 2px ${color.fg}` },
 	main: {
-		position: "relative", display: "block", inlineSize: "100%", aspectRatio: "4 / 5", padding: 0, borderWidth: 0, borderRadius: radius.xl, overflow: "hidden",
+		position: "relative", display: "block", inlineSize: "100%", aspectRatio: "4 / 5", padding: 0, borderWidth: 0, borderRadius: `calc(${corner.card} + 4px)`, overflow: "hidden",
 		backgroundColor: color.raised, cursor: "zoom-in",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},
@@ -127,16 +128,16 @@ const styles = stylex.create({
 		transitionProperty: "transform", transitionDuration: motion.slow, transitionTimingFunction: motion.easeOut,
 	},
 	zoomHint: {
-		position: "absolute", insetBlockEnd: space.lg, insetInlineEnd: space.lg, display: "inline-flex", alignItems: "center", gap: space.xs, paddingInline: space.md, blockSize: 28,
-		borderRadius: radius.full, backgroundColor: color.overlay, color: color.fg, fontSize: font.xs, fontWeight: 500, boxShadow: shadow.sm, pointerEvents: "none",
+		position: "absolute", insetBlockEnd: space.lg, insetInlineEnd: space.lg, display: "inline-flex", alignItems: "center", gap: space.xs, paddingInline: space.md, blockSize: `calc(${density.control} - 4px)`,
+		borderRadius: corner.pill, backgroundColor: color.overlay, color: color.fg, fontSize: font.xs, fontWeight: 500, boxShadow: elevation.control, pointerEvents: "none",
 		opacity: { default: 1, [stylex.when.ancestor(":hover", galleryMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": 0 } }, transitionProperty: "opacity", transitionDuration: motion.base,
 	},
 	swipe: { display: { default: "block", [wide]: "none" } },
-	slide: { display: "block", inlineSize: "100%", aspectRatio: "4 / 5", padding: 0, borderWidth: 0, borderRadius: radius.lg, overflow: "hidden", backgroundColor: color.raised, cursor: "zoom-in" },
+	slide: { display: "block", inlineSize: "100%", aspectRatio: "4 / 5", padding: 0, borderWidth: 0, borderRadius: corner.card, overflow: "hidden", backgroundColor: color.raised, cursor: "zoom-in" },
 	info: { display: "grid", gap: space.xl, alignContent: "start", minInlineSize: 0 },
 	head: { display: "grid", gap: space.md },
 	title: { margin: 0, fontSize: { default: 26, [wide]: 32 }, lineHeight: 1.15, letterSpacing: "-0.025em", fontWeight: 650, overflowWrap: "anywhere", textWrap: "balance" },
-	ratingLink: { color: "inherit", textDecoration: "none", justifySelf: "start", borderRadius: radius.sm, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	ratingLink: { color: "inherit", textDecoration: "none", justifySelf: "start", borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	price: { fontSize: font.xl },
 	saving: { color: color.danger, fontSize: font.sm, fontWeight: 500 },
 	description: { margin: 0, color: color.muted, lineHeight: 1.6, maxInlineSize: "60ch" },
@@ -144,14 +145,14 @@ const styles = stylex.create({
 	buy: { display: "flex", gap: space.md, alignItems: "center", flexWrap: "wrap" },
 	add: { flexGrow: 1, minInlineSize: "12rem", justifyContent: "center", blockSize: 48 },
 	stock: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
-	stockDot: { inlineSize: 8, blockSize: 8, borderRadius: radius.full, flexShrink: 0, backgroundColor: color.success },
+	stockDot: { inlineSize: 8, blockSize: 8, borderRadius: corner.pill, flexShrink: 0, backgroundColor: color.success },
 	stockLow: { backgroundColor: color.warning },
 	stockOut: { backgroundColor: color.danger },
-	delivery: { display: "grid", gap: space.xs, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.raised, fontSize: font.sm },
+	delivery: { display: "grid", gap: space.xs, padding: space.lg, borderRadius: corner.card, backgroundColor: color.raised, fontSize: font.sm },
 	deliveryTitle: { margin: 0, fontWeight: 600 },
 	deliveryText: { margin: 0, color: color.muted },
-	details: { borderBlockStartWidth: 1, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
-	disclosure: { borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
+	details: { borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
+	disclosure: { borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	summary: {
 		display: "flex", justifyContent: "space-between", alignItems: "center", minBlockSize: 48, cursor: "pointer", fontWeight: 500, listStyle: "none",
 		"::-webkit-details-marker": { display: "none" }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
@@ -165,16 +166,16 @@ const styles = stylex.create({
 	bars: { display: "grid", gap: space.xs },
 	bar: {
 		display: "grid", gridTemplateColumns: "3.5rem minmax(0, 1fr) 2.5rem", alignItems: "center", gap: space.md, inlineSize: "100%", minBlockSize: 28, paddingInline: space.xs,
-		borderWidth: 0, borderRadius: radius.sm, backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.sm,
+		borderWidth: 0, borderRadius: corner.tag, backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.sm,
 		cursor: { default: "pointer", ":disabled": "default" }, textAlign: "start", fontVariantNumeric: "tabular-nums",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	barOn: { backgroundColor: { default: color.selected, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } }, color: color.fg, fontWeight: 600 },
-	track: { display: "block", inlineSize: "100%", blockSize: 8, borderRadius: radius.full, backgroundColor: color.selected, overflow: "hidden" },
+	track: { display: "block", inlineSize: "100%", blockSize: 8, borderRadius: corner.pill, backgroundColor: color.selected, overflow: "hidden" },
 	fill: { fill: color.fg },
 	count: { textAlign: "end" },
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
-	review: { display: "grid", gap: space.sm, paddingBlock: space.xl, borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
+	review: { display: "grid", gap: space.sm, paddingBlock: space.xl, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	reviewTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	reviewBody: { margin: 0, color: color.fg, lineHeight: 1.6, maxInlineSize: "65ch" },
 	reviewMeta: { margin: 0, color: color.muted, fontSize: font.sm, display: "flex", flexWrap: "wrap", columnGap: space.md, rowGap: space.xs },
@@ -184,29 +185,29 @@ const styles = stylex.create({
 	bar2: {
 		position: "sticky", insetBlockEnd: 0, zIndex: 15, display: { default: "flex", [wide]: "none" }, alignItems: "center", gap: space.md,
 		marginInline: { default: `calc(-1 * ${space.lg})`, "@container (min-width: 600px)": -40 }, paddingInline: space.lg, paddingBlock: space.md,
-		paddingBlockEnd: `max(${space.md}, ${safeArea.bottom})`, backgroundColor: color.overlay, boxShadow: shadow.lg,
+		paddingBlockEnd: `max(${space.md}, ${safeArea.bottom})`, backgroundColor: color.overlay, boxShadow: elevation.menu,
 		transitionProperty: "transform, opacity", transitionDuration: motion.slow, transitionTimingFunction: motion.easeOut,
 	},
 	bar2Hidden: { transform: "translateY(110%)", opacity: 0, pointerEvents: "none", visibility: "hidden" },
 	bar2Info: { display: "grid", minInlineSize: 0, flexGrow: 1, fontSize: font.sm },
 	bar2Title: { fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	bar2Meta: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	bar2Add: { flexShrink: 0, blockSize: 44 },
+	bar2Add: { flexShrink: 0, blockSize: `calc(${density.control} + 12px)` },
 	lightbox: { display: "grid", gap: space.lg, justifyItems: "center" },
-	lightboxImage: { inlineSize: "min(100%, 70dvh * 0.8)", aspectRatio: "4 / 5", borderRadius: radius.lg, overflow: "hidden", backgroundColor: color.raised },
+	lightboxImage: { inlineSize: "min(100%, 70dvh * 0.8)", aspectRatio: "4 / 5", borderRadius: corner.card, overflow: "hidden", backgroundColor: color.raised },
 	lightboxBar: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, inlineSize: "100%" },
 	lightboxEnd: { display: "flex", gap: space.md },
 	lightboxCount: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	loading: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "minmax(0, 1.2fr) minmax(0, 1fr)" }, gap: 56, paddingBlockStart: 56 },
-	loadingImage: { aspectRatio: "4 / 5", inlineSize: "100%", borderRadius: radius.xl },
+	loadingImage: { aspectRatio: "4 / 5", inlineSize: "100%", borderRadius: `calc(${corner.card} + 4px)` },
 	loadingInfo: { display: "grid", gap: space.lg, alignContent: "start" },
 	w60: { inlineSize: "60%" },
 	w30: { inlineSize: "30%" },
 	related: { paddingBlockEnd: space.xxl },
 })
 
-const Chevron = <M>(h: Html.H<M>) => h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "aria-hidden": "true" }).children(h.path.attrs({ d: "m6 9 6 6 6-6" }))
-const Glass = <M>(h: Html.H<M>) => h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "aria-hidden": "true" }).children(h.path.attrs({ d: "m21 21-4.3-4.3M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0ZM10.5 8v5M8 10.5h5" }))
+const Chevron = <M>(h: Html.H<M>) => h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "aria-hidden": "true", ...sx(iconStroke.w180) }).children(h.path.attrs({ d: "m6 9 6 6 6-6" }))
+const Glass = <M>(h: Html.H<M>) => h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "aria-hidden": "true", ...sx(iconStroke.w200) }).children(h.path.attrs({ d: "m21 21-4.3-4.3M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0ZM10.5 8v5M8 10.5h5" }))
 
 const dateLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
 

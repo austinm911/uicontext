@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Carousel } from "../../../Carousel.ts"
 import { Empty } from "../../../kit/States.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { ProductArt } from "../components/ProductArt.ts"
 import { ProductCard } from "../components/ProductCard.ts"
 import { GridItem, GridSkeleton, ProductGrid, Section } from "../components/Grid.ts"
@@ -48,16 +48,16 @@ const styles = stylex.create({
 	lead: { margin: 0, fontSize: font.lg, lineHeight: 1.55, color: color.muted, maxInlineSize: "42ch", textWrap: "pretty" },
 	ctas: { display: "flex", flexWrap: "wrap", gap: space.md },
 	heroArt: { display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gridTemplateRows: "repeat(6, minmax(0, 1fr))", aspectRatio: "6 / 5", gap: space.md },
-	tile: { overflow: "hidden", borderRadius: radius.xl, backgroundColor: color.raised, minBlockSize: 0 },
+	tile: { overflow: "hidden", borderRadius: `calc(${corner.card} + 4px)`, backgroundColor: color.raised, minBlockSize: 0 },
 	tileA: { gridColumnStart: "1", gridColumnEnd: "4", gridRowStart: "1", gridRowEnd: "7" },
 	tileB: { gridColumnStart: "4", gridColumnEnd: "7", gridRowStart: "1", gridRowEnd: "4" },
 	tileC: { gridColumnStart: "4", gridColumnEnd: "7", gridRowStart: "4", gridRowEnd: "7" },
 	collections: { display: "grid", gridTemplateColumns: { default: "repeat(4, minmax(0, 1fr))", [narrow]: "repeat(2, minmax(0, 1fr))" }, gap: { default: space.xl, [narrow]: space.md } },
 	collection: {
-		position: "relative", display: "grid", gap: space.md, color: color.fg, textDecoration: "none", borderRadius: radius.lg,
+		position: "relative", display: "grid", gap: space.md, color: color.fg, textDecoration: "none", borderRadius: corner.card,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 4,
 	},
-	collectionArt: { aspectRatio: "1 / 1", overflow: "hidden", borderRadius: radius.lg, backgroundColor: color.raised },
+	collectionArt: { aspectRatio: "1 / 1", overflow: "hidden", borderRadius: corner.card, backgroundColor: color.raised },
 	collectionArtInner: {
 		inlineSize: "100%", blockSize: "100%",
 		transitionProperty: "transform", transitionDuration: motion.slow, transitionTimingFunction: motion.easeOut,
@@ -67,7 +67,7 @@ const styles = stylex.create({
 	collectionBlurb: { color: color.muted, fontSize: font.sm, marginBlockStart: -4 },
 	promises: {
 		display: "grid", gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", [narrow]: "minmax(0, 1fr)" }, gap: space.xl,
-		paddingBlock: space.xxl, borderBlockWidth: 1, borderBlockStyle: "solid", borderBlockColor: color.line,
+		paddingBlock: space.xxl, borderBlockWidth: stroke.hairline, borderBlockStyle: "solid", borderBlockColor: color.line,
 	},
 	promise: { display: "grid", gap: space.xs },
 	promiseTitle: { margin: 0, fontWeight: 600, fontSize: font.base },

@@ -6,9 +6,10 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { keyedChange, motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
-import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { formatTimeOfDay, IsoTime, minutesOf, parseTime, timeSlots, uses12Hour } from "./dates/DateMath.ts"
 import { makeSegmentField } from "./dates/SegmentField.ts"
+import { iconStroke } from "./IconStroke.ts"
 
 // Times of day. TimeField is typed part by part, like DateField: hour, minute and, on a 12-hour
 // clock, AM or PM, with the arrow keys stepping by `minuteStep`. TimePicker is one box you type in
@@ -39,14 +40,14 @@ const styles = stylex.create({
 		minBlockSize: { default: 36, "@media (pointer: coarse)": 44 },
 		paddingInlineStart: space.md,
 		paddingInlineEnd: space.xxs,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
 			":hover:not(:focus-within)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})` },
 			":focus-within": color.fg,
 		},
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)` },
 		transitionProperty: "border-color, box-shadow",
@@ -61,7 +62,7 @@ const styles = stylex.create({
 		// no intrinsic width: the box fits any column
 		inlineSize: 0,
 		minInlineSize: 0,
-		blockSize: { default: 30, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",
@@ -76,11 +77,11 @@ const styles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		inlineSize: { default: 28, "@media (pointer: coarse)": 40 },
-		blockSize: { default: 28, "@media (pointer: coarse)": 40 },
+		inlineSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
@@ -96,22 +97,22 @@ const styles = stylex.create({
 		overflowY: "auto",
 		overscrollBehavior: "contain",
 		padding: space.xs,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.popover,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 	},
 	item: {
 		display: "flex",
 		alignItems: "center",
 		justifyContent: "space-between",
 		gap: space.md,
-		blockSize: { default: 32, "@media (pointer: coarse)": 40 },
+		blockSize: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover },
 		fontSize: font.sm,
 		fontVariantNumeric: "tabular-nums",
@@ -287,7 +288,7 @@ export const TimePicker = Html.component({
 		const typed = model.text === null ? null : parseTime(model.text)
 		const hour12 = hour12Of(p)
 		const svg = (d: string) =>
-			h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }).children(h.path.attrs({ d }))
+			h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w150) }).children(h.path.attrs({ d }))
 		return Combobox(h, {
 			props: {
 				open: model.open,

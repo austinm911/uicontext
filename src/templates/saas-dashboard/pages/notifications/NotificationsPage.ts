@@ -10,7 +10,7 @@ import { Button } from "../../../../Button.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { company, type Notice, NoticesTag } from "../../domain/Dashboard.ts"
@@ -59,20 +59,20 @@ const styles = stylex.create({
 	day: { display: "grid", gap: space.xs },
 	dayLabel: { margin: 0, paddingInline: space.md, color: color.muted, fontSize: font.xs, fontWeight: 500 },
 	list: { display: "grid", gap: 2, margin: 0, padding: 0, listStyle: "none" },
-	row: { position: "relative", display: "flex", alignItems: "flex-start", gap: space.md, paddingBlock: space.md, paddingInline: space.md, borderRadius: radius.md,
+	row: { position: "relative", display: "flex", alignItems: "flex-start", gap: space.md, paddingBlock: space.md, paddingInline: space.md, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
 	unread: { backgroundColor: `color-mix(in srgb, ${color.accent} 5%, transparent)` },
 	link: { display: "grid", gap: 2, flexGrow: 1, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.sm, lineHeight: 1.45, outline: "none",
-		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: radius.md },
+		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: corner.control },
 		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: -2 } },
 	what: { overflowWrap: "anywhere" },
 	strong: { fontWeight: 600 },
 	excerpt: { color: color.muted, overflowWrap: "anywhere" },
 	time: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
-	dot: { position: "relative", zIndex: 1, display: "grid", placeItems: "center", flexShrink: 0, width: 28, height: 28, padding: 0, borderWidth: 0, borderRadius: radius.full,
+	dot: { position: "relative", zIndex: 1, display: "grid", placeItems: "center", flexShrink: 0, width: 28, height: 28, padding: 0, borderWidth: 0, borderRadius: corner.pill,
 		backgroundColor: "transparent", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
-	dotMark: { width: 8, height: 8, borderRadius: radius.full, boxShadow: `inset 0 0 0 1.5px ${color.lineStrong}` },
+	dotMark: { width: 8, height: 8, borderRadius: corner.pill, boxShadow: `inset 0 0 0 1.5px ${color.lineStrong}` },
 	dotOn: { backgroundColor: color.accent, boxShadow: "none" },
 })
 

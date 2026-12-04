@@ -11,7 +11,7 @@ import { FormField, Input } from "../../../FormControls.ts"
 import { Empty, Skeleton } from "../../../kit/States.ts"
 import { formatDateTime } from "../../../kit/Status.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { since, timeZone } from "../../shared/clock.ts"
 import { frame, PageBar, TemplateIcon } from "../../shared/Frame.ts"
 import { type Folder, FoldersTag, statusLabel, type WorkflowSummary, WorkflowsTag } from "../domain/Workflow.ts"
@@ -74,18 +74,18 @@ const styles = stylex.create({
 	intro: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", gap: space.md },
 	introText: { display: "grid", gap: space.xs, minWidth: 0 },
 	search: { width: { default: 260, [narrow]: "100%" } },
-	alert: { display: "grid", gap: space.sm, padding: space.lg, borderRadius: radius.lg,
+	alert: { display: "grid", gap: space.sm, padding: space.lg, borderRadius: corner.card,
 		backgroundColor: `color-mix(in srgb, ${color.danger} 7%, ${color.panel})`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.danger} 28%, transparent)` },
 	alertHead: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm },
 	alertTitle: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.danger },
 	alertList: { margin: 0, paddingInlineStart: space.lg, display: "grid", gap: space.xxs, fontSize: font.sm },
 	link: { color: color.fg, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: color.lineStrong,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	group: { display: "grid", gap: space.sm },
 	groupHead: { display: "flex", alignItems: "center", gap: space.sm, margin: 0, fontSize: font.sm, fontWeight: 600, color: color.muted },
 	groupCount: { color: color.faint, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
-	list: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderWidth: 1, borderStyle: "solid", borderColor: color.line,
-		borderRadius: radius.lg, overflow: "hidden", backgroundColor: color.panel },
+	list: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
+		borderRadius: corner.card, overflow: "hidden", backgroundColor: color.panel },
 	row: { position: "relative", display: "grid", gridTemplateColumns: { default: columns, [narrow]: "minmax(0, 1fr) auto" }, alignItems: "center",
 		gap: space.lg, paddingBlock: space.md, paddingInline: space.lg, color: color.fg,
 		borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line,
@@ -95,14 +95,14 @@ const styles = stylex.create({
 	// the whole row opens the workflow: the title's link stretches over it
 	title: { fontWeight: 600, fontSize: font.base, color: color.fg, textDecoration: "none", overflowWrap: "anywhere",
 		display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: corner.tag,
 		"::after": { content: "''", position: "absolute", inset: 0 } },
 	hint: { color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	setup: { color: color.warning },
 	cell: { display: { default: "flex", [narrow]: "none" }, flexDirection: "column", gap: space.xxs, color: color.muted, fontSize: font.sm, minWidth: 0 },
 	status: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.fg, fontWeight: 500, whiteSpace: "nowrap" },
 	statusPhone: { display: { default: "none", [narrow]: "inline-flex" } },
-	dot: { flexShrink: 0, width: 8, height: 8, borderRadius: radius.full, backgroundColor: color.neutral },
+	dot: { flexShrink: 0, width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.neutral },
 	on: { backgroundColor: color.success },
 	draft: { backgroundColor: color.caution },
 	failed: { color: color.danger },
@@ -111,7 +111,7 @@ const styles = stylex.create({
 	move: { position: "relative", zIndex: 1, width: "100%", minWidth: 0, height: 28, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" } },
 	head: { display: { default: "grid", [narrow]: "none" }, gridTemplateColumns: columns, gap: space.lg,
 		paddingBlock: space.sm, paddingInline: space.lg, color: color.faint, fontSize: font.xs, fontWeight: 500, backgroundColor: color.raised,
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	label: { display: { default: "inline", "@container (max-width: 640px)": "none" } },
 	dialogBody: { paddingInline: space.xxl, paddingBlock: space.xl },
 })

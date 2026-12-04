@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 
 // Reactions: the small emoji answers under a message ("👍 3"), and a picker to add one. A chip shows
 // the emoji and how many reacted; the reader's own reaction is tinted and pressed, and pressing a
@@ -56,12 +56,12 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: 5,
-		height: { default: 26, "@media (pointer: coarse)": 36 },
+		height: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 36 },
 		paddingInline: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
@@ -85,13 +85,13 @@ const styles = stylex.create({
 	add: {
 		display: "inline-grid",
 		placeItems: "center",
-		width: { default: 26, "@media (pointer: coarse)": 40 },
-		height: { default: 26, "@media (pointer: coarse)": 40 },
+		width: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 40 },
 		padding: 0,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.line } },
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
@@ -101,11 +101,11 @@ const styles = stylex.create({
 	choice: {
 		display: "grid",
 		placeItems: "center",
-		width: { default: 36, "@media (pointer: coarse)": 44 },
-		height: { default: 36, "@media (pointer: coarse)": 44 },
+		width: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 },
+		height: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":focus-visible": color.hover },
 		fontSize: 20,
 		cursor: "pointer",

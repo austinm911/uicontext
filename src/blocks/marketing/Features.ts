@@ -3,7 +3,7 @@ import type { Html } from "@effect/ui/html"
 import { Tabs } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
-import { color, font, motion, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { Icon, isIconName } from "../saas/Icons.ts"
 import { type Action, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
@@ -66,8 +66,8 @@ const styles = stylex.create({
 		inlineSize: 36,
 		blockSize: 36,
 		marginBlockEnd: space.xs,
-		borderRadius: radius.md,
-		borderWidth: 1,
+		borderRadius: corner.control,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
@@ -103,10 +103,10 @@ const styles = stylex.create({
 		minInlineSize: 0,
 		overflow: "hidden",
 		padding: { default: space.xxl, "@container (min-width: 1024px)": 28 },
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 		backgroundColor: color.panel,
 	},
 	cellMuted: { backgroundColor: color.app },
@@ -130,9 +130,9 @@ const styles = stylex.create({
 		overflowX: "auto",
 		scrollbarWidth: "none",
 		padding: space.xs,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.raised,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 	},
@@ -143,12 +143,12 @@ const styles = stylex.create({
 		flexShrink: 0,
 		flexGrow: { default: 1, "@container (min-width: 768px)": 0 },
 		gap: space.sm,
-		blockSize: { default: 36, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.xl,
 		borderWidth: 0,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: "transparent", ":is([aria-selected=true])": color.panel },
-		boxShadow: { default: "none", ":is([aria-selected=true])": `0 0 0 1px ${color.line}, 0 1px 2px rgb(0 0 0 / 0.06)` },
+		boxShadow: { default: "none", ":is([aria-selected=true])": `0 0 0 ${stroke.hairline} ${color.line}, ${elevation.control}` },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":is([aria-selected=true])": color.fg },
 		fontFamily: "inherit",
 		fontSize: font.base,

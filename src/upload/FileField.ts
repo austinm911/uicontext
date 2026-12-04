@@ -7,9 +7,10 @@ import { acceptAttribute, checkFiles, describeAccept, formatBytes, uploadFractio
 import { FileName } from "../kit/FileList.ts"
 import { KeepFocus } from "../kit/KeepFocus.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { CloseGlyph, FileThumb, ProgressTrack } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // File Field: a file input that sits with a form's other fields, the same height and edge. With one
 // file it holds the file itself (its name, size and a remove button); with several it lists them
@@ -70,18 +71,18 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		inlineSize: "100%",
 		minWidth: 0,
-		minBlockSize: { default: 36, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 40 },
 		paddingBlock: space.xxs,
 		paddingInlineStart: space.xs,
 		paddingInlineEnd: space.xs,
-		borderWidth: 1,
+		borderWidth: stroke.control,
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
 			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})` },
 			":has(> input:focus-visible)": color.fg,
 		},
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		boxShadow: { default: "none", ":has(> input:focus-visible)": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)` },
 		transitionProperty: "border-color, box-shadow, background-color",
@@ -108,8 +109,8 @@ const styles = stylex.create({
 		flexShrink: 0,
 		height: { default: 26, "@media (pointer: coarse)": 32 },
 		paddingInline: space.md,
-		borderRadius: radius.sm,
-		borderWidth: 1,
+		borderRadius: corner.tag,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
 		backgroundColor: color.raised,
@@ -145,7 +146,7 @@ const styles = stylex.create({
 		height: { default: 26, "@media (pointer: coarse)": 36 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
@@ -164,7 +165,7 @@ const styles = stylex.create({
 		minWidth: 0,
 		paddingBlock: space.xs,
 		paddingInline: space.xs,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 	},
 	track: { display: "block", marginBlockStart: 2 },
@@ -183,7 +184,7 @@ const metaOf = (item: UploadItem, locale?: string) => {
 
 const PaperClip = <M>(h: Html.H<M>) =>
 	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }).children(
-		h.path.attrs({ d: "m13.5 7.5-5.3 5.3a3.2 3.2 0 0 1-4.5-4.5l5.6-5.6a2.1 2.1 0 0 1 3 3L6.7 11.3a1 1 0 0 1-1.5-1.5l5-5", stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+		h.path.attrs({ d: "m13.5 7.5-5.3 5.3a3.2 3.2 0 0 1-4.5-4.5l5.6-5.6a2.1 2.1 0 0 1 3 3L6.7 11.3a1 1 0 0 1-1.5-1.5l5-5", stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w140) }),
 	)
 
 const Item = (h: Html.H<FileFieldMessage>, item: UploadItem, locale: string | undefined) => {

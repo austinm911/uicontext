@@ -7,7 +7,7 @@ import * as Agent from "../../../agent/Agent.ts"
 import { buttonStyle } from "../../../Button.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, radius, shadow, space } from "../../../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke } from "../../../tokens.stylex.ts"
 import { Effort, Mode, Model } from "../domain/Workspace.ts"
 import { ListRepos } from "../queries/ListRepos.ts"
 import { Workspaces, WorkspacesLive } from "../services/Workspaces.ts"
@@ -92,12 +92,12 @@ const styles = stylex.create({
 		display: "flex",
 		flexDirection: "column",
 		minWidth: 0,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 		backgroundColor: color.panel,
-		boxShadow: shadow.md,
+		boxShadow: elevation.raised,
 	},
 	top: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, paddingInline: space.sm, paddingBlockStart: space.sm },
 	branch: { display: "inline-flex", alignItems: "center", gap: 2, color: color.faint },

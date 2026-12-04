@@ -6,7 +6,7 @@ import { Button } from "../../Button.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { Input } from "../../FormControls.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, motion, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
 import { emailProblem, isPending, outcomeOf } from "../saas/form.ts"
 import { Icon } from "../saas/Icons.ts"
 
@@ -56,8 +56,8 @@ const styles = stylex.create({
 		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 360px)": "minmax(0, 1fr) auto" },
 	},
 	// the field and button share the marketing buttons' height
-	input: { blockSize: 44, fontSize: { default: 16, "@media (pointer: fine)": 15 }, paddingInline: space.lg, borderRadius: radius.lg },
-	button: { blockSize: 44, paddingInline: 20, fontSize: 15 },
+	input: { blockSize: `calc(${density.control} + 12px)`, fontSize: { default: 16, "@media (pointer: fine)": 15 }, paddingInline: space.lg, borderRadius: `calc(${corner.control} + 4px)` },
+	button: { blockSize: `calc(${density.control} + 12px)`, paddingInline: 20, fontSize: 15 },
 	error: { margin: 0, display: "flex", alignItems: "center", gap: space.xs, fontSize: font.sm, color: color.danger, textAlign: "start" },
 	errorCenter: { justifyContent: "center" },
 	note: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },
@@ -68,7 +68,7 @@ const styles = stylex.create({
 		margin: 0,
 		paddingBlock: space.lg,
 		paddingInline: space.xl,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: `color-mix(in srgb, ${color.success} 10%, ${color.panel})`,
 		color: color.fg,
 		fontSize: font.base,
@@ -91,7 +91,7 @@ const styles = stylex.create({
 		textDecoration: "underline",
 		textUnderlineOffset: 3,
 		cursor: "pointer",
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},

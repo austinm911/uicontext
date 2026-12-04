@@ -5,8 +5,9 @@ import { CopyButton } from "../CopyButton.ts"
 import { formatCount } from "../domain/Format.ts"
 import { RunStatus } from "../domain/Run.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { Citation } from "./Cite.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-TOOL-CALL: what an assistant's tools did, as calm one-line rows in its answer. A finished call
 // reads in the past tense with what it found ("Searched the web · 8 sources"); a running one reads
@@ -58,8 +59,8 @@ const styles = stylex.create({
 	list: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none", minWidth: 0 },
 	call: {
 		minWidth: 0,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
@@ -90,8 +91,8 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 24,
 		height: 24,
-		borderRadius: radius.sm,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		borderRadius: corner.tag,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		backgroundColor: color.raised,
 		color: color.muted,
 	},
@@ -129,7 +130,7 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		paddingBottom: space.md,
 		paddingTop: space.xs,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 	},
@@ -141,7 +142,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 18,
 		height: 18,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.selected,
 		color: color.muted,
 		fontSize: 10,
@@ -158,7 +159,7 @@ const styles = stylex.create({
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		textUnderlineOffset: 2,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 	},
 	host: { flexShrink: 0, maxWidth: "40%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.faint, fontSize: font.xs },
 	payloadHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, minHeight: 28 },
@@ -169,9 +170,9 @@ const styles = stylex.create({
 		maxHeight: 240,
 		overflow: "auto",
 		overscrollBehavior: "contain",
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		fontFamily: font.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
@@ -188,7 +189,7 @@ const styles = stylex.create({
 		minHeight: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInline: space.xs,
 		marginInlineStart: `calc(-1 * ${space.xs})`,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		listStyle: "none",
 		"::-webkit-details-marker": { display: "none" },
 		cursor: "pointer",
@@ -212,7 +213,7 @@ const styles = stylex.create({
 
 const icon = <M>(h: Html.H<M>, d: string, style: Style, size = 14) =>
 	h.svg.attrs({ viewBox: "0 0 16 16", width: String(size), height: String(size), fill: "none", "aria-hidden": "true", ...sx(style) }).children(
-		h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+		h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w140) }),
 	)
 
 /** "8 sources": what a call shows at its end, from its own words or its sources. */

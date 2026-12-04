@@ -10,7 +10,7 @@ import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { Empty } from "./States.ts"
 import { StatusBadge, VisuallyHidden } from "./Status.ts"
@@ -355,20 +355,20 @@ const styles = stylex.create({
 	},
 	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: space.md },
 	searchLabel: { flexGrow: 1, flexBasis: 220, minWidth: 0 },
-	select: { height: { default: 32, "@media (pointer: coarse)": 40 }, minWidth: 140, paddingInline: space.md },
-	searchInput: { height: { default: 32, "@media (pointer: coarse)": 40 } },
+	select: { height: { default: density.control, "@media (pointer: coarse)": 40 }, minWidth: 140, paddingInline: space.md },
+	searchInput: { height: { default: density.control, "@media (pointer: coarse)": 40 } },
 	filterLabel: { flexGrow: { default: 0, [narrow]: 1 }, flexBasis: { default: "auto", [narrow]: 140 } },
 	clear: { alignSelf: "flex-end" },
-	tools: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minHeight: 24 },
+	tools: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minHeight: `calc(${density.control} - 8px)` },
 	grow: { flexGrow: 1 },
 	scroller: {
 		overflowX: { default: "auto", [narrow]: "visible" },
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	table: { width: "100%", borderCollapse: "collapse", fontSize: font.sm },
@@ -377,7 +377,7 @@ const styles = stylex.create({
 		height: 36,
 		paddingBlock: 0,
 		paddingInline: space.md,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		color: color.muted,
@@ -390,7 +390,7 @@ const styles = stylex.create({
 		height: 30,
 		paddingBlock: { default: 0, [narrow]: space.sm },
 		paddingInline: space.md,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		backgroundColor: color.raised,
@@ -442,7 +442,7 @@ const styles = stylex.create({
 	link: {
 		color: color.accent,
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	place: { color: color.muted, whiteSpace: "nowrap" },
@@ -467,9 +467,9 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 20,
 		height: 20,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.muted,
 		fontSize: font.xs,
 	},

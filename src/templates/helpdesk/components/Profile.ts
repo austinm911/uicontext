@@ -1,7 +1,7 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
-import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { isActive, type Ticket } from "../domain/Helpdesk.ts"
 import { percent } from "./format.ts"
 import { TicketRows } from "./Tickets.ts"
@@ -18,12 +18,12 @@ export const profile = stylex.create({
 	sub: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	link: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 2 },
 	facts: { display: "grid", gridTemplateColumns: { default: "repeat(4, minmax(0, 1fr))", [narrow]: "repeat(2, minmax(0, 1fr))" }, gap: space.md, margin: 0 },
-	fact: { display: "grid", gap: space.xxs, minWidth: 0, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	fact: { display: "grid", gap: space.xxs, minWidth: 0, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	factLabel: { margin: 0, color: color.muted, fontSize: font.xs },
 	factValue: { margin: 0, fontSize: font.lg, fontWeight: 600, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	section: { display: "grid", gap: space.sm },
 	sectionTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
-	card: { padding: space.sm, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	card: { padding: space.sm, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	notes: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.55, maxWidth: "65ch" },
 })
 

@@ -6,7 +6,7 @@ import { type Outcome, pendingOf, refusalOf } from "../../../domain/Outcome.ts"
 import { ComputerPreview } from "../../../kit/Computer.ts"
 import { PersonaAvatar } from "../../../kit/Persona.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
 import { type Bot, connections, nextRunOf, possessive, type Report, type Routine, routineLine, type Screen, timeZone, tools } from "../domain/Bot.ts"
 import { screenImage } from "../domain/screen.ts"
@@ -25,14 +25,14 @@ const styles = stylex.create({
 	name: { margin: 0, fontSize: font.xl, fontWeight: 650, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	role: { margin: 0, color: color.muted, fontSize: font.sm },
 	badges: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: space.xs },
-	badge: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingInline: space.md, minHeight: 22, borderRadius: radius.full, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: 500 },
+	badge: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingInline: space.md, minHeight: 22, borderRadius: corner.pill, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: 500 },
 	active: { color: color.success },
 	paused: { color: color.warning },
-	dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: "currentColor" },
+	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: "currentColor" },
 	actions: { display: "flex", justifyContent: "center", flexWrap: "wrap", gap: space.sm, paddingTop: space.xs },
 	button: {
-		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, minHeight: { default: 32, [coarse]: 40 }, paddingInline: space.lg,
-		borderRadius: radius.full, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } },
+		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, minHeight: { default: density.control, [coarse]: 40 }, paddingInline: space.lg,
+		borderRadius: corner.pill, borderWidth: stroke.control, borderStyle: "solid", borderColor: color.line, backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer", textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -47,7 +47,7 @@ const styles = stylex.create({
 	sectionTitle: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: 500 },
 	text: { margin: 0, fontSize: font.sm, lineHeight: 1.55, overflowWrap: "anywhere" },
 	rows: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
-	row: { display: "flex", alignItems: "flex-start", gap: space.md, paddingBlock: space.sm, paddingInline: space.sm, borderRadius: radius.md,
+	row: { display: "flex", alignItems: "flex-start", gap: space.md, paddingBlock: space.sm, paddingInline: space.sm, borderRadius: corner.control,
 		color: color.fg, textDecoration: "none", backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	rowIcon: { display: "grid", placeItems: "center", flexShrink: 0, width: 18, height: 20, color: color.success },
@@ -56,17 +56,17 @@ const styles = stylex.create({
 	rowName: { fontSize: font.sm, fontWeight: 500, overflowWrap: "anywhere" },
 	rowMeta: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	chips: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
-	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: 26, paddingInline: space.md, borderRadius: radius.md, borderWidth: 1, borderStyle: "solid", borderColor: color.line, fontSize: font.xs, color: color.fg },
+	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: `calc(${density.control} - 6px)`, paddingInline: space.md, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, fontSize: font.xs, color: color.fg },
 	asks: { color: color.warning, fontWeight: 500 },
-	iconButton: { display: "grid", placeItems: "center", flexShrink: 0, width: { default: 28, [coarse]: 40 }, height: { default: 28, [coarse]: 40 }, padding: 0, borderWidth: 0, borderRadius: radius.md,
+	iconButton: { display: "grid", placeItems: "center", flexShrink: 0, width: { default: `calc(${density.control} - 4px)`, [coarse]: 40 }, height: { default: `calc(${density.control} - 4px)`, [coarse]: 40 }, padding: 0, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } }, color: color.muted, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
-	status: { width: 8, height: 8, marginBlockStart: 6, flexShrink: 0, borderRadius: radius.full },
+	status: { width: 8, height: 8, marginBlockStart: 6, flexShrink: 0, borderRadius: corner.pill },
 	succeeded: { backgroundColor: color.success },
 	failed: { backgroundColor: color.danger },
 	running: { backgroundColor: color.info },
 	other: { backgroundColor: color.faint },
-	confirm: { display: "flex", flexDirection: "column", gap: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.danger },
+	confirm: { display: "flex", flexDirection: "column", gap: space.md, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.danger },
 	confirmText: { margin: 0, fontSize: font.sm, lineHeight: 1.5 },
 	confirmActions: { display: "flex", gap: space.sm, flexWrap: "wrap" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },

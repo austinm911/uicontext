@@ -4,7 +4,7 @@ import { Markdown, MarkdownParser } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Option } from "effect"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
 
 // Prose: Markdown from people and agents, rendered as elements (never as HTML). Text the parser
 // doesn't accept (raw HTML, unknown syntax) shows as plain text, so nothing an agent writes can
@@ -32,7 +32,7 @@ const styles = stylex.create({
 		fontSize: "0.875em",
 		paddingBlock: 1,
 		paddingInline: space.xs,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: color.selected,
 	},
 	// code blocks: a well
@@ -41,9 +41,9 @@ const styles = stylex.create({
 		paddingBlock: space.lg,
 		paddingInline: space.xl,
 		overflowX: "auto",
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		fontFamily: font.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.sm,
@@ -66,15 +66,15 @@ const styles = stylex.create({
 	heading4: { fontSize: "1em" },
 	list: { margin: 0, paddingInlineStart: space.xxl, display: "flex", flexDirection: "column", gap: "0.25em" },
 	listItem: { paddingInlineStart: space.xxs, "::marker": { color: color.faint } },
-	rule: { width: "100%", margin: 0, borderWidth: 0, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
-	image: { display: "block", maxWidth: "100%", height: "auto", borderRadius: radius.md, boxShadow: `0 0 0 1px ${color.line}` },
+	rule: { width: "100%", margin: 0, borderWidth: 0, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	image: { display: "block", maxWidth: "100%", height: "auto", borderRadius: `calc(${corner.card} - 4px)`, boxShadow: `0 0 0 ${stroke.hairline} ${color.line}` },
 	// a wide table scrolls inside its own frame instead of widening the page
-	tableFrame: { maxWidth: "100%", overflowX: "auto", borderRadius: radius.md, boxShadow: `inset 0 0 0 1px ${color.line}` },
+	tableFrame: { maxWidth: "100%", overflowX: "auto", borderRadius: corner.control, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	table: { width: "100%", borderCollapse: "collapse", fontSize: "0.93em", fontVariantNumeric: "tabular-nums", overflowWrap: "normal" },
 	cell: {
 		paddingBlock: space.sm,
 		paddingInline: space.lg,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		textAlign: "start",

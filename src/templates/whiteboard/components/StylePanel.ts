@@ -5,7 +5,7 @@ import type { ArrowHead } from "../../../canvas/Scene.ts"
 import type { DrawStyle } from "../../../canvas/Viewport.ts"
 import { Slider } from "../../../Slider.ts"
 import { type Style, sx } from "../../../Sx.ts"
-import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../../../tokens.stylex.ts"
 import { chrome } from "./chrome.ts"
 import { Icon, type IconName } from "./icons.ts"
 import { backgroundColors, fonts, fontSizes, type StylePick, stickyColors, strokeColors, strokeWidths, type styleRows } from "./style.ts"
@@ -31,13 +31,13 @@ const styles = stylex.create({
 		height: { default: 26, "@media (pointer: coarse)": 36 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: "transparent",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 1,
 	},
-	chip: { width: 20, height: 20, borderRadius: 5, boxShadow: `inset 0 0 0 1px ${color.line}` },
+	chip: { width: 20, height: 20, borderRadius: `calc(${corner.tag} - 1px)`, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	chipOn: { boxShadow: `0 0 0 2px ${color.overlay}, 0 0 0 4px ${color.accent}` },
 	clear: {
 		backgroundImage: "linear-gradient(135deg, transparent 45%, #E03131 45%, #E03131 55%, transparent 55%)",
@@ -46,11 +46,11 @@ const styles = stylex.create({
 	option: {
 		display: "grid",
 		placeItems: "center",
-		width: { default: 32, "@media (pointer: coarse)": 40 },
-		height: { default: 32, "@media (pointer: coarse)": 40 },
+		width: { default: density.control, "@media (pointer: coarse)": 40 },
+		height: { default: density.control, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: color.hover, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -59,7 +59,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		scale: { default: 1, ":active": 0.97 },
 	},
-	optionOn: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } }, color: color.accent, boxShadow: `inset 0 0 0 1px ${color.accent}` },
+	optionOn: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } }, color: color.accent, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.accent}` },
 	word: { width: "auto", paddingInline: space.sm },
 })
 

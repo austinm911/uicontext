@@ -5,7 +5,7 @@ import { formatTime } from "../../../domain/Time.ts"
 import { PersonaAvatar } from "../../../kit/Persona.ts"
 import { Prose } from "../../../kit/Prose.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
 import { type Bot, type Metric, type Report, type ReportChart, timeZone } from "../domain/Bot.ts"
 import { reportHref } from "../routes.ts"
@@ -20,11 +20,11 @@ const fine = "@media (hover: hover) and (pointer: fine)"
 const styles = stylex.create({
 	card: {
 		display: "flex", flexDirection: "column", gap: space.md, width: "min(100%, 30rem)", boxSizing: "border-box", padding: space.xl,
-		borderRadius: radius.xl, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel,
+		borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel,
 		borderInlineStartWidth: 3,
 	},
 	cardHead: { display: "flex", alignItems: "flex-start", gap: space.md, minWidth: 0 },
-	cardIcon: { display: "grid", placeItems: "center", flexShrink: 0, width: 28, height: 28, borderRadius: radius.md, backgroundColor: color.selected, color: color.muted },
+	cardIcon: { display: "grid", placeItems: "center", flexShrink: 0, width: 28, height: 28, borderRadius: corner.control, backgroundColor: color.selected, color: color.muted },
 	cardTitles: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flexGrow: 1 },
 	cardTitle: { margin: 0, fontSize: font.base, fontWeight: 600, lineHeight: 1.35, overflowWrap: "anywhere" },
 	cardMeta: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
@@ -40,8 +40,8 @@ const styles = stylex.create({
 	trend: { display: "flex", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.xs },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	action: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: 32, "@media (pointer: coarse)": 40 }, paddingInline: space.lg,
-		borderRadius: radius.full, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } },
+		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: density.control, "@media (pointer: coarse)": 40 }, paddingInline: space.lg,
+		borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, textDecoration: "none", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -55,21 +55,21 @@ const styles = stylex.create({
 	byline: { display: "flex", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.sm },
 	lead: { margin: 0, fontSize: font.lg, lineHeight: 1.55, color: color.fg, maxInlineSize: "60ch" },
 	tiles: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(104px, 1fr))", gap: space.md, margin: 0 },
-	tile: { display: "flex", flexDirection: "column", gap: space.xs, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.raised, minWidth: 0 },
+	tile: { display: "flex", flexDirection: "column", gap: space.xs, padding: space.lg, borderRadius: corner.card, backgroundColor: color.raised, minWidth: 0 },
 	section: { display: "flex", flexDirection: "column", gap: space.md },
 	sectionTitle: { margin: 0, fontSize: font.lg, fontWeight: 600 },
 	prose: { fontSize: 15 },
 	links: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	link: { display: "inline-flex", alignItems: "center", gap: space.sm, color: color.info, fontSize: font.sm, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, overflowWrap: "anywhere",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	// a bar chart: one column per point, its value above and its label below
 	chart: { display: "flex", flexDirection: "column", gap: space.md, margin: 0 },
 	chartLabel: { margin: 0, color: color.muted, fontSize: font.sm },
 	bars: { display: "grid", gridAutoFlow: "column", gridAutoColumns: "minmax(0, 1fr)", alignItems: "end", gap: space.sm, blockSize: 168, margin: 0, padding: 0, listStyle: "none",
-		borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
+		borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	barCol: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: space.xs, blockSize: "100%", minWidth: 0 },
 	barValue: { color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	bar: { inlineSize: "100%", maxInlineSize: 40, borderStartStartRadius: radius.sm, borderStartEndRadius: radius.sm, opacity: 0.85 },
+	bar: { inlineSize: "100%", maxInlineSize: 40, borderStartStartRadius: corner.tag, borderStartEndRadius: corner.tag, opacity: 0.85 },
 	barLast: { opacity: 1 },
 	barHeight: (height: string) => ({ blockSize: height }),
 	barLabels: { display: "grid", gridAutoFlow: "column", gridAutoColumns: "minmax(0, 1fr)", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },

@@ -1,7 +1,7 @@
 import { Mount } from "@effect/ui"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
-import { color } from "../tokens.stylex.ts"
+import { color, corner } from "../tokens.stylex.ts"
 import {
 	backspaceAtStart,
 	Block,
@@ -176,7 +176,7 @@ const styles = stylex.create({
 	// one rectangle of a held range, drawn behind the text while focus is in an aside
 	held: {
 		position: "absolute",
-		borderRadius: 2,
+		borderRadius: `calc(${corner.tag} - 4px)`,
 		backgroundColor: `color-mix(in srgb, ${color.accent} 20%, transparent)`,
 		pointerEvents: "none",
 	},

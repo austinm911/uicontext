@@ -15,6 +15,7 @@ import { TemplateIcon } from "../../shared/Frame.ts"
 import { App, agentName, me, Plugin, WorkMode } from "../domain/Work.ts"
 import { scheduledHref, WorkRoute } from "../routes.ts"
 import { Work, WorkLive } from "../services/Work.ts"
+import { iconStroke } from "../../../IconStroke.ts"
 
 // `/`: what you're working on today. A greeting, the plugins' commands as cards, and the composer:
 // describe the outcome you want, pick Work (it does it in your apps) or Ask (it only answers), tick
@@ -104,7 +105,7 @@ const styles = stylex.create({
 })
 
 const Spark = <M>(h: Html.H<M>) =>
-	h.svg.attrs({ viewBox: "0 0 24 24", width: "36", height: "36", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "aria-hidden": "true" })
+	h.svg.attrs({ viewBox: "0 0 24 24", width: "36", height: "36", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "aria-hidden": "true", ...sx(iconStroke.w160) })
 		.children(h.path.attr("d", "M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1"))
 
 const startText = (text: string, command: string | undefined, plugins: ReadonlyArray<Plugin>) => {

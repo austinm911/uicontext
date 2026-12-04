@@ -3,7 +3,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { color, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, elevation, motion, space, stroke } from "./tokens.stylex.ts"
 
 // Popover: the native `popover="auto"` and CSS anchor positioning. The platform gives the top layer,
 // light dismiss (Escape, a click outside, another popover opening) and focus return; the trigger is a
@@ -36,13 +36,13 @@ const styles = stylex.create({
 		maxHeight: "min(60dvh, 480px)",
 		overflow: "auto",
 		overscrollBehavior: "contain",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.popover,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		positionTryFallbacks: "flip-block, flip-inline",
 		// grows from its trigger's corner and leaves faster than it came
 		opacity: { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } },

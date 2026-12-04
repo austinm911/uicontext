@@ -8,7 +8,7 @@ import { relativeTime } from "../domain/Time.ts"
 import { FormField, Input, Select, Textarea } from "../FormControls.ts"
 import { Switch } from "../Switch.ts"
 import { type Style, sx } from "../Sx.ts"
-import { choice, color, font, radius, space } from "../tokens.stylex.ts"
+import { choice, color, corner, font, space, stroke } from "../tokens.stylex.ts"
 
 // K-SCHEDULED-TASKS: work an agent does on its own, on a schedule, written as plain sentences.
 //
@@ -135,8 +135,8 @@ const fine = "@media (hover: hover) and (pointer: fine)"
 
 const styles = stylex.create({
 	card: {
-		display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0, padding: space.xl, borderRadius: radius.xl,
-		borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel,
+		display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0, padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`,
+		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel,
 	},
 	paused: { backgroundColor: color.raised },
 	top: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
@@ -146,7 +146,7 @@ const styles = stylex.create({
 	instruction: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: 1.55, overflowWrap: "anywhere",
 		display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	foot: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, marginTop: space.sm, paddingTop: space.md,
-		borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
+		borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	when: { display: "flex", flexDirection: "column", gap: 2, flexGrow: 1, minWidth: 0 },
 	sentence: { color: color.fg },
 	actions: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0 },
@@ -154,7 +154,7 @@ const styles = stylex.create({
 	// form
 	form: { display: "flex", flexDirection: "column", gap: space.xl, minWidth: 0 },
 	row: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(9rem, 1fr))", gap: space.lg },
-	preview: { display: "flex", alignItems: "center", gap: space.md, margin: 0, paddingBlock: space.md, paddingInline: space.lg, borderRadius: radius.md,
+	preview: { display: "flex", alignItems: "center", gap: space.md, margin: 0, paddingBlock: space.md, paddingInline: space.lg, borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.raised, color: color.fg, fontSize: font.sm },
 	previewIcon: { display: "grid", color: color.muted },
 	formActions: { display: "flex", justifyContent: "flex-end", gap: space.sm },

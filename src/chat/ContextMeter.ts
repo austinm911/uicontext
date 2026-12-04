@@ -6,7 +6,8 @@ import { Button } from "../Button.ts"
 import { CONTEXT_WARNING, contextShare, ContextUsage, formatTokens, usedTokens } from "../domain/Chat.ts"
 import { Popover } from "../Popover.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // Context Meter: how much of the model's context window a conversation has used. A small ring in the
 // composer fills as the chat grows; pressing it opens where the tokens go (instructions, files, the
@@ -32,12 +33,12 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		height: { default: 32, "@media (pointer: coarse)": 40 },
-		minWidth: { default: 32, "@media (pointer: coarse)": 40 },
+		height: { default: density.control, "@media (pointer: coarse)": 40 },
+		minWidth: { default: density.control, "@media (pointer: coarse)": 40 },
 		justifyContent: "center",
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
@@ -60,22 +61,22 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
 	title: { margin: 0, fontSize: font.sm, fontWeight: 600 },
 	total: { color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	bar: { display: "block", width: "100%", height: 8, borderRadius: radius.full, overflow: "hidden" },
+	bar: { display: "block", width: "100%", height: 8, borderRadius: corner.pill, overflow: "hidden" },
 	system: { fill: color.muted },
 	files: { fill: color.info },
 	conversation: { fill: color.agent },
 	free: { fill: color.selected },
 	rows: { display: "grid", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	row: { display: "grid", gridTemplateColumns: "10px minmax(0, 1fr) auto", alignItems: "center", gap: space.sm, fontSize: font.sm },
-	swatch: { width: 8, height: 8, borderRadius: 2 },
+	swatch: { width: 8, height: 8, borderRadius: `calc(${corner.tag} - 4px)` },
 	systemSwatch: { backgroundColor: color.muted },
 	filesSwatch: { backgroundColor: color.info },
 	conversationSwatch: { backgroundColor: color.agent },
-	freeSwatch: { backgroundColor: color.selected, boxShadow: `inset 0 0 0 1px ${color.lineStrong}` },
+	freeSwatch: { backgroundColor: color.selected, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}` },
 	rowLabel: { color: color.muted },
 	rowValue: { fontVariantNumeric: "tabular-nums", color: color.fg },
 	note: { margin: 0, color: color.muted, fontSize: font.xs, lineHeight: 1.5 },
-	warning: { display: "grid", gap: space.md, paddingTop: space.md, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	warning: { display: "grid", gap: space.md, paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	warningText: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.fg },
 })
 
@@ -141,7 +142,7 @@ export const ContextMeter = Html.component({
 				})
 				.children(
 					h.svg.attrs({ width: String(RING), height: String(RING), viewBox: `0 0 ${RING} ${RING}`, fill: "none", "aria-hidden": "true", ...sx(styles.ring) }).children(
-						h.circle.attrs({ cx: "7", cy: "7", r: String(RADIUS), "stroke-width": "2", ...sx(styles.track) }),
+						h.circle.attrs({ cx: "7", cy: "7", r: String(RADIUS), "stroke-width": "2", ...sx(iconStroke.w200, styles.track) }),
 						h.circle.attrs({
 							cx: "7",
 							cy: "7",

@@ -14,7 +14,7 @@ import { UsageMeter } from "../../../../kit/Usage.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
 import { ConnectionsTag, findStep, type HistoryEntry, RunSettings, RunsTag, SettingsTag, type TaskUsage, WorkflowsTag } from "../../domain/Workflow.ts"
@@ -121,26 +121,26 @@ export class DeleteHistoryRuns extends Command.Service<DeleteHistoryRuns>()("aut
 const stacked = "@container (max-width: 960px)"
 const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
-	tabs: { display: "flex", gap: space.lg, paddingInline: { default: space.xl, [narrow]: space.lg }, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
-	tab: { display: "inline-flex", alignItems: "center", minHeight: { default: 40, "@media (pointer: coarse)": 44 }, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
+	tabs: { display: "flex", gap: space.lg, paddingInline: { default: space.xl, [narrow]: space.lg }, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	tab: { display: "inline-flex", alignItems: "center", minHeight: { default: `calc(${density.control} + 8px)`, "@media (pointer: coarse)": 44 }, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontSize: font.sm, fontWeight: 500, textDecoration: "none", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent", marginBottom: -1,
 		transitionProperty: "color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	tabOn: { color: color.fg, borderBottomColor: color.fg },
 	filters: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, paddingBlock: space.md, paddingInline: { default: space.xl, [narrow]: space.lg },
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
-	select: { width: { default: "auto", [narrow]: "100%" }, minWidth: { default: "10rem", [narrow]: 0 }, maxWidth: { default: "16rem", [narrow]: "none" }, flexGrow: { default: 0, [narrow]: 1 }, height: 32, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	select: { width: { default: "auto", [narrow]: "100%" }, minWidth: { default: "10rem", [narrow]: 0 }, maxWidth: { default: "16rem", [narrow]: "none" }, flexGrow: { default: 0, [narrow]: 1 }, height: density.control, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	spacer: { flexGrow: 1 },
 	chips: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, paddingTop: space.sm, paddingInline: { default: space.xl, [narrow]: space.lg } },
-	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, height: 28, paddingInlineStart: space.md, paddingInlineEnd: space.xs, borderRadius: radius.full,
+	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, height: `calc(${density.control} - 4px)`, paddingInlineStart: space.md, paddingInlineEnd: space.xs, borderRadius: corner.pill,
 		backgroundColor: color.selected, fontSize: font.sm, maxWidth: "100%", minWidth: 0 },
 	chipText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
-	chipX: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, padding: 0, borderWidth: 0, borderRadius: radius.full, backgroundColor: "transparent",
+	chipX: { display: "grid", placeItems: "center", flexShrink: 0, width: `calc(${density.control} - 8px)`, height: `calc(${density.control} - 8px)`, padding: 0, borderWidth: 0, borderRadius: corner.pill, backgroundColor: "transparent",
 		color: color.muted, cursor: "pointer", fontSize: font.base,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transform: { default: "none", ":active": `scale(${motion.press})` } },
 	clear: { padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
-		textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: color.lineStrong, minHeight: 28,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
+		textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: color.lineStrong, minHeight: `calc(${density.control} - 4px)`,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	count: { margin: 0, color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	split: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(20rem, 26rem)", [stacked]: "minmax(0, 1fr)" },
 		flexGrow: 1, minHeight: 0, overflowY: { default: "hidden", [stacked]: "auto" }, overscrollBehavior: "contain" },
@@ -152,18 +152,18 @@ const styles = stylex.create({
 	// on a narrow page the list and the open run take turns
 	away: { display: { default: "grid", [stacked]: "none" } },
 	back: { display: { default: "none", [stacked]: "inline" } },
-	link: { color: color.fg, fontWeight: 500, textUnderlineOffset: 3, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
+	link: { color: color.fg, fontWeight: 500, textUnderlineOffset: 3, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	none: { margin: 0, color: color.muted, fontSize: font.sm },
 	autoreplay: { display: "flex", alignItems: "center", gap: space.sm },
 	usage: { width: "100%", maxWidth: 880, marginInline: "auto", display: "grid", gap: space.xl, padding: { default: space.xl, [narrow]: space.lg } },
-	card: { display: "grid", gap: space.md, padding: space.xl, borderRadius: radius.lg, backgroundColor: color.panel, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	card: { display: "grid", gap: space.md, padding: space.xl, borderRadius: corner.card, backgroundColor: color.panel, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
 	table: { width: "100%", borderCollapse: "collapse", fontSize: font.sm },
 	th: { textAlign: "start", paddingBlock: space.sm, paddingInline: space.sm, color: color.faint, fontWeight: 500, fontSize: font.xs,
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
-	td: { paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, overflowWrap: "anywhere" },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	td: { paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, overflowWrap: "anywhere" },
 	rowHead: { textAlign: "start", fontWeight: 400 },
 	num: { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	bar: { display: "block", height: 6, borderRadius: radius.full, backgroundColor: color.accent, minWidth: 2 },
+	bar: { display: "block", height: 6, borderRadius: corner.pill, backgroundColor: color.accent, minWidth: 2 },
 	barCell: { width: "30%" },
 	stack: { display: "grid", gap: space.xl },
 	settingNote: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },

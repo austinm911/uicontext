@@ -5,9 +5,10 @@ import { Schema } from "effect"
 import { Can } from "../domain/Permission.ts"
 import { Menu } from "../Menu.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { direction, inlineKey } from "../Direction.ts"
 import { formatNumber } from "../domain/Format.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // InlineDatabase: a view of records living inside a document. It draws the frame (the collection's
 // title, a switcher between its saved views, open and new) and the app draws the records in the
@@ -119,10 +120,10 @@ const styles = stylex.create({
 		gap: space.sm,
 		minWidth: 0,
 		maxWidth: "100%",
-		height: { default: 30, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.xs,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -136,11 +137,11 @@ const styles = stylex.create({
 	titleInput: {
 		boxSizing: "border-box",
 		width: "min(320px, 100%)",
-		height: 30,
+		height: `calc(${density.control} - 2px)`,
 		paddingInline: space.xs,
 		marginInlineStart: `calc(-1 * ${space.xs})`,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: color.hover,
 		color: color.fg,
 		fontFamily: "inherit",
@@ -165,10 +166,10 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.sm,
 		flexShrink: 0,
-		height: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
@@ -193,7 +194,7 @@ const styles = stylex.create({
 		minWidth: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
@@ -207,7 +208,7 @@ const styles = stylex.create({
 		color: { default: color.accentFg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accentFg } },
 		paddingInline: space.md,
 	},
-	body: { position: "relative", minWidth: 0, overflowX: "auto", borderRadius: radius.md },
+	body: { position: "relative", minWidth: 0, overflowX: "auto", borderRadius: corner.control },
 	// a thin bar that sweeps over the view's top edge while records load
 	loading: {
 		position: "absolute",
@@ -236,10 +237,10 @@ const styles = stylex.create({
 		gap: space.sm,
 		paddingBlock: space.xl,
 		paddingInline: space.lg,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "dashed",
 		borderColor: color.line,
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		color: color.muted,
 		fontSize: font.sm,
 		textAlign: "center",
@@ -405,7 +406,7 @@ export const InlineDatabase = Html.component({
 							.on("click", InlineDatabaseMessage.ClickedOpen())
 							.children(
 								h.svg
-									.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(styles.icon) })
+									.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w140, styles.icon) })
 									.children(h.path.attr("d", "M9.5 2.5h4v4M13.5 2.5 8 8M12 9.5v4h-9.5v-9.5h4")),
 							),
 						may(p, "create") &&

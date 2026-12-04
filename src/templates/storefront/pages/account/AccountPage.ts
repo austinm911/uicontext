@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Empty } from "../../../../kit/States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { AccountFrame, day, Pill, shopperStatus } from "../../components/Account.ts"
 import { linkButton } from "../../components/Bits.ts"
 import { ProductArt } from "../../components/ProductArt.ts"
@@ -23,7 +23,7 @@ const styles = stylex.create({
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.md },
 	row: {
 		display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) auto", "@container (max-width: 560px)": "minmax(0, 1fr)" }, gap: space.lg, alignItems: "center",
-		padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
+		padding: space.lg, borderRadius: `calc(${corner.control} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		backgroundColor: color.panel, color: color.fg, textDecoration: "none", transitionProperty: "border-color", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},
@@ -32,11 +32,11 @@ const styles = stylex.create({
 	number: { fontWeight: 600, fontVariantNumeric: "tabular-nums" },
 	meta: { color: color.muted, fontSize: font.sm },
 	thumbs: { display: "flex", gap: space.sm, alignItems: "center" },
-	thumb: { inlineSize: 44, aspectRatio: "4 / 5", borderRadius: radius.sm, overflow: "hidden", flexShrink: 0 },
+	thumb: { inlineSize: 44, aspectRatio: "4 / 5", borderRadius: corner.tag, overflow: "hidden", flexShrink: 0 },
 	more: { color: color.muted, fontSize: font.sm },
 	total: { fontWeight: 600, fontVariantNumeric: "tabular-nums", textAlign: { default: "end", "@container (max-width: 560px)": "start" } },
 	loading: { display: "grid", gap: space.md },
-	box: { blockSize: 108, borderRadius: radius.lg },
+	box: { blockSize: 108, borderRadius: corner.card },
 })
 
 export const AccountPageNoDeps = Html.component({

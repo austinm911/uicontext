@@ -7,7 +7,7 @@ import { Input, Select } from "../../../../../FormControls.ts"
 import { Empty, Skeleton } from "../../../../../kit/States.ts"
 import { Sheet } from "../../../../../Sheet.ts"
 import { sx } from "../../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../../tokens.stylex.ts"
 import { since } from "../../../../shared/clock.ts"
 import { frame, PageBar } from "../../../../shared/Frame.ts"
 import { day, fulfillmentStatus, Pill } from "../../../components/Account.ts"
@@ -37,7 +37,7 @@ const styles = stylex.create({
 	sort: { inlineSize: "auto", blockSize: 32, minBlockSize: 32, paddingBlock: 0, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	nameButton: {
 		display: "grid", textAlign: "start", minInlineSize: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: "inherit", cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,
 		"::after": { content: '""', position: "absolute", inset: 0 },
 	},
 	name: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxInlineSize: "26ch" },
@@ -45,11 +45,11 @@ const styles = stylex.create({
 	hideNarrow: { display: { default: "table-cell", "@container (max-width: 760px)": "none" } },
 	sheet: { display: "grid", gap: space.xl },
 	facts: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.md, margin: 0 },
-	fact: { display: "grid", gap: 2, padding: space.md, borderRadius: radius.md, backgroundColor: color.raised },
+	fact: { display: "grid", gap: 2, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised },
 	factLabel: { color: color.muted, fontSize: font.xs },
 	factValue: { margin: 0, fontWeight: 600, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" },
 	orders: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
-	order: { position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.md, paddingBlock: space.md, borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, fontSize: font.sm },
+	order: { position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.md, paddingBlock: space.md, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, fontSize: font.sm },
 	subtitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
 })
 

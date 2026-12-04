@@ -13,7 +13,7 @@ import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { Avatar } from "../../../../Avatar.ts"
 import { Empty } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { count, daysBetween, localDate, money, percentOf } from "../../components/format.ts"
 import { type Deal, isOpen, stages, team, weighted } from "../../domain/Crm.ts"
@@ -42,16 +42,16 @@ const styles = stylex.create({
 	sub: { margin: 0, color: color.muted, fontSize: font.sm },
 	stats: { display: "grid", gridTemplateColumns: { default: "repeat(4, minmax(0, 1fr))", "@container (max-width: 980px)": "repeat(2, minmax(0, 1fr))" }, gap: space.md },
 	grid: { display: "grid", gridTemplateColumns: { default: "minmax(0, 3fr) minmax(0, 2fr)", "@container (max-width: 980px)": "minmax(0, 1fr)" }, gap: space.md },
-	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: space.xl, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
-		borderRadius: radius.lg, backgroundColor: color.panel },
+	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: space.xl, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
+		borderRadius: corner.card, backgroundColor: color.panel },
 	cardHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	cardTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	cardHint: { margin: 0, fontSize: font.sm, color: color.muted },
 	table: { width: "100%", borderCollapse: "collapse", fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	th: { textAlign: "end", fontWeight: 500, color: color.muted, fontSize: font.xs, paddingBlock: space.sm, paddingInline: space.sm,
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
 	thStart: { textAlign: "start" },
-	td: { textAlign: "end", paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
+	td: { textAlign: "end", paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
 	who: { display: "flex", alignItems: "center", gap: space.sm, textAlign: "start", minWidth: 0 },
 	scroll: { overflowX: "auto" },
 })

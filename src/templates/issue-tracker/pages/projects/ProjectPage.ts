@@ -16,7 +16,7 @@ import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { Progress } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { HealthBadge, shortDate } from "../../components/ProjectParts.ts"
@@ -78,27 +78,27 @@ export class EditProjectIssue extends Command.Service<EditProjectIssue>()("issue
 const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 960, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box", display: "grid", gap: space.xl },
-	icon: { width: 36, height: 36, borderRadius: radius.md, display: "grid", placeItems: "center", color: color.accentFg, fontWeight: 700, fontSize: font.base },
+	icon: { width: 36, height: 36, borderRadius: corner.control, display: "grid", placeItems: "center", color: color.accentFg, fontWeight: 700, fontSize: font.base },
 	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.015em", lineHeight: 1.2 },
 	summary: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: 1.55, maxWidth: "70ch" },
 	props: { display: "grid", gridTemplateColumns: { default: "110px minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" }, gap: space.md, alignItems: "center", margin: 0 },
 	propLabel: { color: color.muted, fontSize: font.sm, margin: 0 },
 	propValue: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, margin: 0, fontSize: font.sm, minWidth: 0 },
-	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, height: 26, paddingInline: space.sm, borderRadius: radius.md, borderWidth: 1, borderStyle: "solid", borderColor: color.line, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
+	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, height: `calc(${density.control} - 6px)`, paddingInline: space.sm, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	faces: { display: "inline-flex", alignItems: "center" },
 	face: { marginInlineStart: -4 },
-	dot: { width: 8, height: 8, borderRadius: radius.full, flexShrink: 0 },
-	card: { display: "grid", gap: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	dot: { width: 8, height: 8, borderRadius: corner.pill, flexShrink: 0 },
+	card: { display: "grid", gap: space.md, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	cardHead: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
 	cardTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
 	updateBody: { margin: 0, fontSize: font.base, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	pendingUpdate: { opacity: 0.6 },
 	older: { display: "grid", gap: space.lg, margin: 0, padding: 0, listStyle: "none" },
-	olderItem: { display: "grid", gap: space.xs, paddingTop: space.md, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	olderItem: { display: "grid", gap: space.xs, paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	composer: { display: "grid", gap: space.md },
 	health: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	healthOption: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, height: 28, paddingInline: space.md, borderRadius: radius.full, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
+		display: "inline-flex", alignItems: "center", gap: space.xs, height: `calc(${density.control} - 4px)`, paddingInline: space.md, borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
 		transitionProperty: "background-color, color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
@@ -111,7 +111,7 @@ const styles = stylex.create({
 	milestoneName: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	milestoneDate: { color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	milestoneBar: { gridColumn: { default: "auto", [narrow]: "1 / -1" } },
-	issues: { display: "flex", flexDirection: "column", height: 520, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, overflow: "hidden" },
+	issues: { display: "flex", flexDirection: "column", height: 520, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, overflow: "hidden" },
 	section: { display: "grid", gap: space.md },
 	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
 	loading: { padding: space.xl },

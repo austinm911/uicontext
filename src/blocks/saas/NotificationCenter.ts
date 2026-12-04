@@ -8,7 +8,7 @@ import { Avatar } from "../../Glyph.ts"
 import { Popover, PopoverTrigger } from "../../Popover.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { Icon } from "./Icons.ts"
 
 // The notification center: a bell in the header with the unread count, opening a panel of what
@@ -93,7 +93,7 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		display: "grid",
 		placeItems: "center",
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.danger,
 		color: "#ffffff",
 		fontSize: 11,
@@ -115,7 +115,7 @@ const styles = stylex.create({
 		flexDirection: "column",
 		overflow: "hidden",
 	},
-	head: { display: "grid", gap: space.md, padding: space.lg, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	head: { display: "grid", gap: space.md, padding: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	headTop: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	title: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	body: { overflowY: "auto", overscrollBehavior: "contain", flexGrow: 1 },
@@ -160,18 +160,18 @@ const styles = stylex.create({
 		height: { default: 20, "@media (pointer: coarse)": 36 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	dotMark: { width: 8, height: 8, borderRadius: radius.full, borderWidth: 1.5, borderStyle: "solid", borderColor: color.lineStrong },
+	dotMark: { width: 8, height: 8, borderRadius: corner.pill, borderWidth: 1.5, borderStyle: "solid", borderColor: color.lineStrong },
 	dotUnread: { backgroundColor: color.info, borderColor: color.info },
 	empty: { display: "grid", justifyItems: "center", gap: space.sm, paddingBlock: 48, paddingInline: space.xl, textAlign: "center" },
-	emptyIcon: { display: "grid", placeItems: "center", width: 44, height: 44, borderRadius: radius.full, backgroundColor: color.raised, color: color.muted },
+	emptyIcon: { display: "grid", placeItems: "center", width: 44, height: 44, borderRadius: corner.pill, backgroundColor: color.raised, color: color.muted },
 	emptyTitle: { margin: 0, fontWeight: 500, fontSize: font.base },
 	emptyHint: { margin: 0, fontSize: font.sm, color: color.muted, maxWidth: "32ch" },
-	foot: { display: "flex", justifyContent: "center", padding: space.sm, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	foot: { display: "flex", justifyContent: "center", padding: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 

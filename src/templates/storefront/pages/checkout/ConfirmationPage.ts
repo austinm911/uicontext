@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Empty } from "../../../../kit/States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { BagLines, Summary } from "../../components/Bag.ts"
 import { linkButton } from "../../components/Bits.ts"
 import { addressLines, arrival, countryOf, localDay } from "../../domain/Shop.ts"
@@ -15,6 +15,7 @@ import { GetMyOrder } from "../../queries/GetMyOrder.ts"
 import { accountOrderHref, collectionHref } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 import { timeZone } from "../../../shared/clock.ts"
+import { iconStroke } from "../../../../IconStroke.ts"
 
 // `/checkout/thank-you/:id`: the order is in. It says what was ordered, where it's going and when it
 // should arrive, and where to follow it. It doesn't say the card was charged: the provider confirms
@@ -22,19 +23,19 @@ import { timeZone } from "../../../shared/clock.ts"
 
 const styles = stylex.create({
 	page: { containerType: "inline-size", inlineSize: "100%", maxInlineSize: 760, marginInline: "auto", boxSizing: "border-box", paddingInline: space.lg, paddingBlockStart: 48, display: "grid", gap: space.xxl },
-	check: { inlineSize: 44, blockSize: 44, borderRadius: radius.full, display: "grid", placeItems: "center", backgroundColor: `color-mix(in srgb, ${color.success} 14%, ${color.panel})`, color: color.success },
+	check: { inlineSize: 44, blockSize: 44, borderRadius: corner.pill, display: "grid", placeItems: "center", backgroundColor: `color-mix(in srgb, ${color.success} 14%, ${color.panel})`, color: color.success },
 	head: { display: "grid", gap: space.md },
 	eyebrow: { margin: 0, color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	title: { margin: 0, fontSize: 32, fontWeight: 650, letterSpacing: "-0.03em", lineHeight: 1.1 },
 	lead: { margin: 0, color: color.muted, lineHeight: 1.6, maxInlineSize: "60ch", overflowWrap: "anywhere" },
 	grid: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 520px)": "minmax(0, 1fr)" }, gap: space.lg },
-	card: { display: "grid", gap: space.xs, alignContent: "start", padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, fontSize: font.sm },
+	card: { display: "grid", gap: space.xs, alignContent: "start", padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, fontSize: font.sm },
 	cardTitle: { margin: 0, fontWeight: 600, color: color.fg },
 	cardText: { margin: 0, color: color.muted, lineHeight: 1.5, overflowWrap: "anywhere" },
-	items: { display: "grid", gap: space.lg, padding: space.xl, borderRadius: radius.xl, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	items: { display: "grid", gap: space.lg, padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.md },
 	loading: { display: "grid", gap: space.lg },
-	box: { blockSize: 120, borderRadius: radius.lg },
+	box: { blockSize: 120, borderRadius: corner.card },
 })
 
 export const ConfirmationPageNoDeps = Html.component({
@@ -58,7 +59,7 @@ const Confirmed = <M>(h: Html.H<M>, order: Order, now: string) => {
 	const rules = countryOf(order.address.country)
 	return [
 		h.div.key("head").attrs(sx(styles.head)).children(
-			h.span.attrs({ "aria-hidden": "true", ...sx(styles.check) }).children(h.svg.attrs({ width: "22", height: "22", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round" }).children(h.path.attrs({ d: "m5 12.5 4.5 4.5L19 7.5" }))),
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.check) }).children(h.svg.attrs({ width: "22", height: "22", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w220) }).children(h.path.attrs({ d: "m5 12.5 4.5 4.5L19 7.5" }))),
 			h.p.attrs(sx(styles.eyebrow)).children(`Order ${order.number}`),
 			h.h1.attrs({ tabindex: "-1", ...sx(styles.title) }).children(first === "" ? "Thanks, your order is in." : `Thanks, ${first}. Your order is in.`),
 			h.p.attrs(sx(styles.lead)).children(`We’ve sent the details to ${order.email}. You’ll get another email with tracking once it ships.`),

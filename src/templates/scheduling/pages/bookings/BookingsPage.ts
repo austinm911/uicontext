@@ -9,7 +9,7 @@ import { zoneCity } from "../../../../dates/DateMath.ts"
 import { Empty } from "../../../../kit/States.ts"
 import { millis } from "../../../../schedule/Events.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { type Booking, me } from "../../domain/Scheduling.ts"
@@ -25,7 +25,7 @@ const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
 	body: { display: "grid", gap: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, paddingBlock: space.xl, overflowY: "auto", overscrollBehavior: "contain", minBlockSize: 0, alignContent: "start" },
 	heading: { margin: 0, fontSize: font.base, fontWeight: 600 },
-	list: { margin: 0, padding: 0, listStyle: "none", display: "grid", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, overflow: "hidden" },
+	list: { margin: 0, padding: 0, listStyle: "none", display: "grid", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, overflow: "hidden" },
 	row: {
 		display: "grid", gridTemplateColumns: { default: "11rem minmax(0, 1fr) auto", [narrow]: "minmax(0, 1fr) auto" }, alignItems: "center", gap: space.md,
 		paddingBlock: space.md, paddingInline: space.lg, backgroundColor: color.panel,

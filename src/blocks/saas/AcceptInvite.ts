@@ -7,7 +7,7 @@ import { formatCount } from "../../domain/Format.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { Avatar, Mark } from "../../Glyph.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextLink } from "./AuthFrame.ts"
 import { isPending, outcomeOf } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -47,7 +47,7 @@ export const AcceptInviteEvents = UiSchema.TaggedEnum({
 
 const styles = stylex.create({
 	faces: { position: "relative", display: "flex", justifyContent: "center", paddingBottom: space.xs },
-	face: { borderRadius: radius.full, boxShadow: `0 0 0 3px ${color.panel}`, display: "inline-flex" },
+	face: { borderRadius: corner.pill, boxShadow: `0 0 0 3px ${color.panel}`, display: "inline-flex" },
 	faceOverlap: { marginInlineStart: -6 },
 	workspace: {
 		display: "grid",
@@ -55,8 +55,8 @@ const styles = stylex.create({
 		gap: space.lg,
 		alignItems: "center",
 		padding: space.lg,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.raised,

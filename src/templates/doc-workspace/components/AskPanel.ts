@@ -8,7 +8,7 @@ import { buttonStyle } from "../../../Button.ts"
 import { type Citation, CitedProse } from "../../../kit/Cite.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
 import { AskScope, type AskTurn, everywhere, teamspaceOf } from "../domain/Brain.ts"
 import { ChatTag, company } from "../domain/Doc.ts"
@@ -17,6 +17,7 @@ import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { askHref, pageHref } from "../routes.ts"
 import { Docs, DocsLive } from "../services/Docs.ts"
 import { formatCount } from "../../../domain/Format.ts"
+import { iconStroke } from "../../../IconStroke.ts"
 
 // Ask: questions answered from the workspace. Each answer cites the pages it read with `[n]`
 // markers, and lists them as cards that open the page at the cited block. Follow-ups, Copy and Try
@@ -116,7 +117,7 @@ const AskAgent = Agent.contract({
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", minHeight: 0, height: "100%", backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.xs, minHeight: 48, paddingInline: space.lg, flexShrink: 0,
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	headTitle: { flexGrow: 1, margin: 0, fontSize: font.base, fontWeight: 600, display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	spark: { color: color.agent, display: "inline-flex" },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
@@ -128,7 +129,7 @@ const styles = stylex.create({
 	suggestions: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	suggestion: {
 		display: "flex", alignItems: "center", gap: space.md, width: "100%", minHeight: { default: 34, "@media (pointer: coarse)": 44 },
-		paddingInline: space.md, borderWidth: 0, borderRadius: radius.md, textAlign: "start",
+		paddingInline: space.md, borderWidth: 0, borderRadius: corner.control, textAlign: "start",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -136,19 +137,19 @@ const styles = stylex.create({
 	},
 	suggestionIcon: { color: color.muted, display: "inline-flex", flexShrink: 0 },
 	turn: { display: "grid", gap: space.lg, minWidth: 0 },
-	question: { justifySelf: "end", maxWidth: "85%", margin: 0, paddingBlock: space.md, paddingInline: space.lg, borderRadius: radius.lg,
+	question: { justifySelf: "end", maxWidth: "85%", margin: 0, paddingBlock: space.md, paddingInline: space.lg, borderRadius: corner.card,
 		backgroundColor: color.selected, fontSize: font.base, lineHeight: 1.5, overflowWrap: "anywhere", whiteSpace: "pre-wrap" },
 	answer: { minWidth: 0, fontSize: font.base, lineHeight: 1.6 },
 	thinking: { display: "flex", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.sm },
-	dot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: color.agent,
+	dot: { width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.agent,
 		animationName: stylex.keyframes({ "0%": { opacity: 0.3 }, "50%": { opacity: 1 }, "100%": { opacity: 0.3 } }),
 		animationDuration: "1.2s", animationIterationCount: "infinite", animationTimingFunction: motion.easeInOut },
 	sourcesHead: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
 	sources: { display: "grid", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	source: {
 		display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", columnGap: space.md, rowGap: space.xxs, alignItems: "baseline",
-		paddingBlock: space.md, paddingInline: space.md, borderRadius: radius.md, textDecoration: "none", color: color.fg,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		paddingBlock: space.md, paddingInline: space.md, borderRadius: corner.control, textDecoration: "none", color: color.fg,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		backgroundColor: { default: color.panel, "@media (hover: hover) and (pointer: fine)": { default: color.panel, ":hover": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -162,7 +163,7 @@ const styles = stylex.create({
 	followUps: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	followUp: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: 28, "@media (pointer: coarse)": 40 }, maxWidth: "100%",
-		paddingInline: space.md, borderWidth: 0, borderRadius: radius.full, boxShadow: `inset 0 0 0 1px ${color.lineStrong}`,
+		paddingInline: space.md, borderWidth: 0, borderRadius: corner.pill, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}`,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.sm, textAlign: "start", cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -171,12 +172,12 @@ const styles = stylex.create({
 	notFound: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: 1.6 },
 	composerWrap: { flexShrink: 0, padding: space.lg, paddingTop: 0 },
 	composerPage: { maxWidth: 760, marginInline: "auto", width: "100%", boxSizing: "border-box" },
-	composer: { display: "grid", gap: space.sm, padding: space.md, borderRadius: radius.lg, backgroundColor: color.panel,
-		boxShadow: { default: `inset 0 0 0 1px ${color.lineStrong}, ${shadow.sm}`, ":focus-within": `inset 0 0 0 1px ${color.focusRing}, ${shadow.sm}` } },
-	input: { width: "100%", boxSizing: "border-box", minHeight: 44, maxHeight: 180, resize: "none", padding: space.xs, borderWidth: 0,
+	composer: { display: "grid", gap: space.sm, padding: space.md, borderRadius: corner.card, backgroundColor: color.panel,
+		boxShadow: { default: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}, ${elevation.card}`, ":focus-within": `inset 0 0 0 ${stroke.hairline} ${color.focusRing}, ${elevation.card}` } },
+	input: { width: "100%", boxSizing: "border-box", minHeight: `calc(${density.control} + 12px)`, maxHeight: 180, resize: "none", padding: space.xs, borderWidth: 0,
 		backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.5, outline: "none", fieldSizing: "content" },
 	composerRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minWidth: 0 },
-	send: { width: 30, height: 30, borderWidth: 0, borderRadius: radius.full, display: "grid", placeItems: "center", flexShrink: 0,
+	send: { width: `calc(${density.control} - 2px)`, height: `calc(${density.control} - 2px)`, borderWidth: 0, borderRadius: corner.pill, display: "grid", placeItems: "center", flexShrink: 0,
 		backgroundColor: { default: color.accent, ":disabled": color.selected }, color: { default: color.accentFg, ":disabled": color.faint },
 		cursor: { default: "pointer", ":disabled": "default" },
 		transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -357,7 +358,7 @@ export const AskPanelNoDeps = Html.component({
 						}),
 						h.button.attrs({ type: "button", "aria-label": "Send", disabled: model.draft.trim() === "" || model.pending !== null ? "" : undefined, ...sx(styles.send) })
 							.on("click", AskPanelMessage.ClickedSend())
-							.children(h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })
+							.children(h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w220) })
 								.children(h.path.attr("d", "M12 19V5m0 0-6 6m6-6 6 6"))),
 					),
 				),

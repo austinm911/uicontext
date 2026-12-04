@@ -6,7 +6,7 @@ import { Checkbox } from "../../Checkbox.ts"
 import { FormField, Select } from "../../FormControls.ts"
 import { SettingsBody, SettingsSection } from "../../kit/Settings.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, space } from "../../tokens.stylex.ts"
+import { color, font, space, stroke } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 
 // Notification preferences as a matrix: what happens down the side, where it reaches you across the
@@ -73,11 +73,11 @@ const styles = stylex.create({
 		textTransform: "uppercase",
 		color: color.muted,
 	},
-	rowHead: { textAlign: "start", fontWeight: 400, paddingBlock: space.md, paddingInlineEnd: space.md, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	rowHead: { textAlign: "start", fontWeight: 400, paddingBlock: space.md, paddingInlineEnd: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	label: { display: "block", fontWeight: 500, color: color.fg, fontSize: font.base },
 	description: { display: "block", color: color.muted, marginTop: 2, lineHeight: 1.45 },
 	reason: { display: "block", color: color.muted, marginTop: space.xs, fontStyle: "italic" },
-	cell: { textAlign: "center", borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, verticalAlign: "middle" },
+	cell: { textAlign: "center", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, verticalAlign: "middle" },
 	digest: { paddingBlock: space.xl, maxWidth: 360 },
 	// the box is 16px; a finger gets the cell around it
 	hit: { position: "relative", "::after": { content: '""', position: "absolute", inset: -12 } },

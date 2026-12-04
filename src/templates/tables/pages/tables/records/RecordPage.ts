@@ -10,7 +10,7 @@ import { Edit } from "../../../../../kit/Property.ts"
 import { Empty, Skeleton } from "../../../../../kit/States.ts"
 import { sx } from "../../../../../Sx.ts"
 import { Toaster } from "../../../../../Toast.ts"
-import { color, font, radius, space } from "../../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../shared/Frame.ts"
 import { noun, RecordsTag, TableName } from "../../../domain/Base.ts"
 import { GetRecord } from "../../../queries/GetRecord.ts"
@@ -56,7 +56,7 @@ const styles = stylex.create({
 	body: { width: "100%", maxWidth: 920, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg } },
 	about: { display: "grid", gap: space.sm },
 	aboutTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.muted },
-	people: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, overflow: "hidden" },
+	people: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, overflow: "hidden" },
 	person: { display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.md, paddingBlock: space.sm, paddingInline: space.md,
 		borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line, fontSize: font.sm },
 	personName: { fontWeight: 500, color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, textDecoration: "none" },

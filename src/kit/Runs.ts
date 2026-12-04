@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { Menu } from "../Menu.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { Empty, Skeleton } from "./States.ts"
 import {
@@ -140,7 +140,7 @@ const styles = stylex.create({
 		position: { default: null, "@container (min-width: 521px) and (max-width: 880px)": "sticky" },
 		insetInlineEnd: 0,
 		backgroundColor: { default: null, "@container (min-width: 521px) and (max-width: 880px)": color.panel },
-		// pinned over the scrolling columns: an edge and a soft shadow say the run's title runs on beneath it
+		// fixed shape: pinned over the scrolling columns, an edge and a soft shadow say the run's title runs on beneath it
 		boxShadow: {
 			default: null,
 			"@container (min-width: 521px) and (max-width: 880px)": `inset 1px 0 0 ${color.line}, -8px 0 12px -8px color-mix(in srgb, ${color.fg} 18%, transparent)`,
@@ -188,7 +188,7 @@ const styles = stylex.create({
 		fontWeight: 500,
 		color: color.muted,
 		whiteSpace: "nowrap",
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
@@ -206,7 +206,7 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		paddingBlock: space.sm,
 		verticalAlign: "middle",
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
@@ -226,7 +226,7 @@ const styles = stylex.create({
 		textUnderlineOffset: 2,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 	},
 	sub: { fontSize: font.xs, color: color.faint },
 	reason: { fontSize: font.xs, color: color.danger },
@@ -236,7 +236,7 @@ const styles = stylex.create({
 		height: 18,
 		marginInlineStart: space.sm,
 		paddingInline: space.sm,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.selected,
 		fontSize: font.xs,
 		fontWeight: 500,
@@ -260,8 +260,8 @@ const styles = stylex.create({
 		gap: space.xs,
 		height: { default: 26, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderRadius: radius.full,
-		borderWidth: 1,
+		borderRadius: corner.pill,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
@@ -282,7 +282,7 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.sm,
 		padding: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		borderInlineStartWidth: 3,
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: color.danger,
@@ -300,9 +300,9 @@ const styles = stylex.create({
 		gap: `${space.sm} ${space.xl}`,
 		margin: 0,
 		padding: `${space.md} ${space.lg}`,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	dt: { fontSize: font.sm, color: color.muted },
 	dd: { margin: 0, fontSize: font.sm, minWidth: 0, overflowWrap: "anywhere" },

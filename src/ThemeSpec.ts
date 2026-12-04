@@ -188,7 +188,7 @@ const styles = stylex.create({
 	elevations: {
 		display: "grid",
 		gap: space.xl,
-		gridTemplateColumns: { default: "1fr", "@container (min-width: 560px)": "repeat(3, minmax(0, 1fr))" },
+		gridTemplateColumns: { default: "1fr", "@container (min-width: 560px)": "repeat(auto-fit, minmax(140px, 1fr))" },
 		padding: space.xl,
 		borderRadius: corner.card,
 		backgroundColor: surface.canvas,
@@ -203,7 +203,9 @@ const styles = stylex.create({
 		minWidth: 0,
 		backgroundColor: surface.card,
 	},
+	levelControl: { borderRadius: corner.control, boxShadow: elevation.control },
 	levelCard: { borderRadius: corner.card, boxShadow: elevation.card },
+	levelRaised: { borderRadius: corner.card, boxShadow: elevation.raised },
 	levelMenu: {
 		borderRadius: corner.popover,
 		boxShadow: elevation.menu,
@@ -242,6 +244,7 @@ const styles = stylex.create({
 	spacing: { display: "grid", gap: space.xs },
 	spacingRow: { display: "grid", gridTemplateColumns: "3rem minmax(0, 1fr)", alignItems: "center", gap: space.md },
 	// drawn at four times the step, so the smallest still reads
+	// fixed shape: a measure on the sheet, not a piece of the theme
 	spacingBar: (width: string) => ({ inlineSize: `calc(${width} * 4)`, blockSize: "10px", borderRadius: "2px", backgroundColor: surface.accent }),
 	dimensions: { display: "grid", gap: space.md, gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))" },
 	dimension: { display: "grid", gap: space.xxs, padding: space.md, borderRadius: corner.control, backgroundColor: surface.subtle, minWidth: 0 },
@@ -309,6 +312,7 @@ const styles = stylex.create({
 	},
 	durations: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	duration: { display: "grid", gridTemplateColumns: "4rem minmax(0, 1fr) 3.5rem", alignItems: "center", gap: space.md },
+	// fixed shape: a measure on the sheet, not a piece of the theme
 	durationBar: (share: number) => ({ inlineSize: `${Math.round(share * 100)}%`, blockSize: "8px", borderRadius: "4px", backgroundColor: surface.accent }),
 	durationValue: { textAlign: "end", fontVariantNumeric: "tabular-nums" },
 })
@@ -516,14 +520,16 @@ const Typography = <M>(h: Html.H<M>, values: ThemeValues) =>
 const Elevation = <M>(h: Html.H<M>, values: ThemeValues, mode: Mode) =>
 	h.div.attrs(sx(styles.elevations)).children(
 		([
+			["control", "Controls", styles.levelControl],
 			["card", "Cards", styles.levelCard],
+			["raised", "Floating", styles.levelRaised],
 			["menu", "Menus", styles.levelMenu],
 			["modal", "Modals", styles.levelModal],
 		] as const).map(([key, label, style]) =>
 			h.div.key(key).attrs(sx(styles.level, style)).children(
 				h.span.attrs(sx(text.cardTitle)).children(label),
 				h.span.attrs(sx(styles.recipe)).children(values.elevation[key][mode]),
-				key === "card" || px(values.elevation.blur) === 0 ? null : h.span.attrs(sx(styles.recipe)).children(`blur ${values.elevation.blur} · ${Math.round(Number(values.elevation.opacity) * 100)}% fill`),
+				(key !== "menu" && key !== "modal") || px(values.elevation.blur) === 0 ? null : h.span.attrs(sx(styles.recipe)).children(`blur ${values.elevation.blur} · ${Math.round(Number(values.elevation.opacity) * 100)}% fill`),
 			),
 		),
 	)

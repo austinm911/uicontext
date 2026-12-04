@@ -4,7 +4,7 @@ import { Tabs as HeadlessTabs } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 
 export interface TabItem<V extends string> {
 	readonly value: V
@@ -49,19 +49,19 @@ const styles = stylex.create({
 		gap: space.xxs,
 		minWidth: 0,
 		padding: 2,
-		borderRadius: radius.lg,
+		borderRadius: `calc(${corner.control} + 4px)`,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	tab: {
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
 		// a 32px target, the kit's minimum for tabs; 40px for a finger
-		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
+		minHeight: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		fontWeight: 500,
@@ -79,7 +79,7 @@ const styles = stylex.create({
 	current: {
 		color: color.fg,
 		backgroundColor: color.panel,
-		boxShadow: `${shadow.sm}, 0 0 0 1px ${color.line}`,
+		boxShadow: `${elevation.control}, 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 })
 

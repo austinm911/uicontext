@@ -3,8 +3,9 @@ import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { mirrorInRtl } from "./Direction.ts"
+import { iconStroke } from "./IconStroke.ts"
 
 // Pagination: move through a long list a page at a time. It shows where you are ("21–40 of 1,284"),
 // the pages around the current one with the first and last always in reach, previous and next, and
@@ -44,7 +45,7 @@ const styles = stylex.create({
 		gap: space.sm,
 		whiteSpace: "nowrap",
 	},
-	select: { inlineSize: "auto", minBlockSize: { default: 32, "@media (pointer: coarse)": 40 }, paddingBlock: 0 },
+	select: { inlineSize: "auto", minBlockSize: { default: density.control, "@media (pointer: coarse)": 40 }, paddingBlock: 0 },
 	pages: { display: "flex", alignItems: "center", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	numbered: { display: { default: "flex", "@container (max-width: 420px)": "none" } },
 	compact: {
@@ -63,10 +64,10 @@ const styles = stylex.create({
 		minInlineSize: { default: 32, "@media (pointer: coarse)": 40 },
 		blockSize: { default: 32, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: "transparent", ":is([aria-current=page])": color.lineStrong },
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: {
 			default: "transparent",
 			":is([aria-current=page])": color.panel,
@@ -140,7 +141,7 @@ export interface PaginationOptions<M> {
 const Arrow = <M>(h: Html.H<M>, d: string) =>
 	h.svg
 		.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(mirrorInRtl) })
-		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }))
 
 export const Pagination = <M>(h: Html.H<M>, options: PaginationOptions<M>) => {
 	const { pageSize, total } = options

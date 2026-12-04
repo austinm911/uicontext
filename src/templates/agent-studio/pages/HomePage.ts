@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { DiffStat } from "../../../kit/DiffStat.ts"
 import { statusWords, WorkspaceGlyph } from "../../../kit/WorkspaceList.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { NewWorkspace } from "../components/NewWorkspace.ts"
 import { diffSize, statusOf, Workspace } from "../domain/Workspace.ts"
@@ -24,7 +24,7 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: { default: 28, "@container (max-width: 640px)": font.xl }, fontWeight: 600, letterSpacing: "-0.02em", textAlign: "center" },
 	section: { display: "flex", flexDirection: "column", gap: space.sm },
 	label: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.faint, letterSpacing: "0.04em", textTransform: "uppercase" },
-	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, overflow: "hidden", backgroundColor: color.panel },
+	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, overflow: "hidden", backgroundColor: color.panel },
 	row: {
 		display: "grid",
 		gridTemplateColumns: "16px minmax(0, 1fr) auto",
@@ -40,7 +40,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
 	},
-	divider: { borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	divider: { borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	text: { display: "flex", flexDirection: "column", minWidth: 0 },
 	name: { fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	sub: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

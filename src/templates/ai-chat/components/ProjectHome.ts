@@ -7,7 +7,7 @@ import { ProjectKnowledge } from "../../../chat/ProjectKnowledge.ts"
 import { formatAge } from "../../../domain/Time.ts"
 import { Empty, Skeleton } from "../../../kit/States.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
 import { ProjectsTag } from "../domain/Chat.ts"
 import { GetProject } from "../queries/GetProject.ts"
@@ -86,14 +86,14 @@ const styles = stylex.create({
 	mark: { display: "grid", placeItems: "center", flexShrink: 0, color: color.muted },
 	description: { margin: 0, marginTop: `calc(-1 * ${space.md})`, color: color.muted, fontSize: font.lg, lineHeight: 1.5 },
 	sectionTitle: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: 600 },
-	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	chat: {
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
 		minHeight: 52,
 		paddingInline: space.sm,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		color: color.fg,
@@ -101,12 +101,12 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 	},
 	chatTitle: { flexGrow: 1, minWidth: 0, fontSize: font.base, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	chatAge: { flexShrink: 0, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	empty: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
-	notice: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, margin: 0, paddingBlock: space.sm, paddingInline: space.lg, borderRadius: radius.md, backgroundColor: color.raised, color: color.danger, fontSize: font.sm },
+	notice: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, margin: 0, paddingBlock: space.sm, paddingInline: space.lg, borderRadius: corner.control, backgroundColor: color.raised, color: color.danger, fontSize: font.sm },
 	dismiss: { borderWidth: 0, backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", textDecoration: "underline" },
 	aside: { position: { default: "sticky", [narrow]: "static" }, top: space.xl, minWidth: 0 },
 })

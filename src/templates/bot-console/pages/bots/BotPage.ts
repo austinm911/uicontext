@@ -15,7 +15,7 @@ import { scheduleSentence } from "../../../../kit/ScheduledTasks.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../../shared/Frame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { Conversation } from "../../components/Conversation.ts"
@@ -173,8 +173,8 @@ const styles = stylex.create({
 	split: { display: "flex", flexGrow: 1, minHeight: 0 },
 	main: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 56, paddingInline: { default: space.lg, [phone]: space.sm },
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
-	who: { display: "flex", alignItems: "center", gap: space.md, flexGrow: 1, minWidth: 0, padding: 0, paddingInlineEnd: space.sm, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer", borderRadius: radius.md,
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	who: { display: "flex", alignItems: "center", gap: space.md, flexGrow: 1, minWidth: 0, padding: 0, paddingInlineEnd: space.sm, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer", borderRadius: corner.control,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	names: { display: "flex", flexDirection: "column", minWidth: 0 },
 	name: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -183,8 +183,8 @@ const styles = stylex.create({
 	captionLive: { color: color.info },
 	iconButton: {
 		position: "relative", display: "grid", placeItems: "center", flexShrink: 0,
-		width: { default: 32, "@media (pointer: coarse)": 40 }, height: { default: 32, "@media (pointer: coarse)": 40 },
-		padding: 0, borderWidth: 0, borderRadius: radius.md, backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
+		width: { default: density.control, "@media (pointer: coarse)": 40 }, height: { default: density.control, "@media (pointer: coarse)": 40 },
+		padding: 0, borderWidth: 0, borderRadius: corner.control, backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } }, cursor: "pointer", textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "background-color, color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -192,17 +192,17 @@ const styles = stylex.create({
 	},
 	lit: { color: color.info },
 	pressed: { backgroundColor: color.selected, color: color.fg },
-	liveDot: { position: "absolute", top: 6, insetInlineEnd: 6, width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.info },
+	liveDot: { position: "absolute", top: 6, insetInlineEnd: 6, width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.info },
 	thread: { display: "grid", flexGrow: 1, minHeight: 0 },
 	composer: { flexShrink: 0, display: "flex", flexDirection: "column", gap: space.sm, width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box",
 		paddingInline: { default: space.xl, [phone]: space.md }, paddingBottom: space.lg, paddingTop: space.xs },
 	about: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, paddingBlock: space.xs, paddingInlineStart: space.md, paddingInlineEnd: space.xs,
-		borderRadius: radius.md, backgroundColor: color.raised, color: color.muted, fontSize: font.sm },
+		borderRadius: corner.control, backgroundColor: color.raised, color: color.muted, fontSize: font.sm },
 	aboutText: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	aboutTitle: { color: color.fg, fontWeight: 500 },
-	paused: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap", padding: space.md, borderRadius: radius.lg, backgroundColor: color.raised, color: color.muted, fontSize: font.sm },
+	paused: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap", padding: space.md, borderRadius: corner.card, backgroundColor: color.raised, color: color.muted, fontSize: font.sm },
 	pausedText: { flexGrow: 1, minWidth: "12rem" },
-	resume: { minHeight: { default: 32, "@media (pointer: coarse)": 40 }, paddingInline: space.lg, borderWidth: 0, borderRadius: radius.full, backgroundColor: color.fg, color: color.panel,
+	resume: { minHeight: { default: 32, "@media (pointer: coarse)": 40 }, paddingInline: space.lg, borderWidth: 0, borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel,
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "transform", transitionDuration: motion.fast, transform: { default: "none", ":active": `scale(${motion.press})` } },
 	hello: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: space.md, height: "100%", padding: space.xl, textAlign: "center" },
@@ -210,13 +210,13 @@ const styles = stylex.create({
 	helloHint: { margin: 0, maxWidth: "36ch", color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	screen: { display: "flex", flexDirection: "column", gap: space.md, flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: { default: space.xl, [phone]: space.md } },
 	screenBar: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
-	textButton: { display: "inline-flex", alignItems: "center", gap: space.xs, height: 32, paddingInline: space.sm, marginInlineStart: `calc(-1 * ${space.sm})`, borderWidth: 0, borderRadius: radius.md,
+	textButton: { display: "inline-flex", alignItems: "center", gap: space.xs, height: density.control, paddingInline: space.sm, marginInlineStart: `calc(-1 * ${space.sm})`, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	panel: { display: "flex", flexDirection: "column", flexShrink: 0, width: 360, minHeight: 0,
-		borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.panel },
+		borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.panel },
 	panelHead: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, minHeight: 56, paddingInline: space.sm,
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	panelTitle: { flexGrow: 1, margin: 0, paddingInline: space.sm, fontSize: font.sm, fontWeight: 600, textAlign: "center" },
 	panelBody: { display: "flex", flexDirection: "column", gap: space.xl, flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg },
 	none: { margin: 0, paddingInline: space.sm, color: color.faint, fontSize: font.sm, lineHeight: 1.5 },

@@ -9,7 +9,7 @@ import { Button } from "../../Button.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
-import { color, space } from "../../tokens.stylex.ts"
+import { color, space, stroke } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
 import { frame, PageBar, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -96,7 +96,7 @@ const withValue = (segment: Segment, dimension: Dimension, value: string, on: bo
 
 const styles = stylex.create({
 	segment: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: space.lg, rowGap: space.sm, paddingBlock: space.sm,
-		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, borderBottomWidth: stroke.control, borderBottomStyle: "solid", borderBottomColor: color.line },
 	// a long period clips instead of running past a phone's edge; the padding keeps the focus ring
 	period: { minWidth: 0, maxWidth: "100%", overflow: "hidden", flexShrink: 1, padding: 3, margin: -3 },
 	drill: { display: "flex", alignItems: "center", gap: space.sm, marginInlineStart: "auto", color: color.muted },

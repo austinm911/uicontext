@@ -6,7 +6,7 @@ import { Badge } from "../../Badge.ts"
 import { Button } from "../../Button.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { formatMoney } from "./form.ts"
 import { Icon } from "./Icons.ts"
 
@@ -109,15 +109,15 @@ const styles = stylex.create({
 		rowGap: space.xl,
 		alignContent: "start",
 		padding: space.xxl,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		minWidth: 0,
 	},
-	planHighlight: { borderColor: color.fg, boxShadow: shadow.lg },
+	planHighlight: { borderColor: color.fg, boxShadow: elevation.menu },
 	planHead: { display: "grid", gap: space.sm },
 	planName: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, fontSize: font.lg, fontWeight: 600 },
 	planDescription: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5, minHeight: "3em" },
@@ -135,10 +135,10 @@ const styles = stylex.create({
 	sectionTitle: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.02em", textAlign: "center" },
 	tableWrap: {
 		overflowX: "auto",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 		backgroundColor: color.panel,
 	},
 	table: { inlineSize: "100%", minWidth: 560, borderCollapse: "collapse", fontSize: font.sm },
@@ -147,7 +147,7 @@ const styles = stylex.create({
 		paddingInline: space.lg,
 		textAlign: "center",
 		fontWeight: 600,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		position: "sticky",
@@ -179,11 +179,11 @@ const styles = stylex.create({
 		position: "sticky",
 		insetInlineStart: 0,
 	},
-	td: { paddingBlock: space.md, paddingInline: space.lg, textAlign: "center", color: color.muted, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
-	tdHead: { borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	td: { paddingBlock: space.md, paddingInline: space.lg, textAlign: "center", color: color.muted, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	tdHead: { borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	yes: { color: color.fg, display: "inline-flex" },
 	faq: { display: "grid", maxWidth: 760, marginInline: "auto", inlineSize: "100%" },
-	details: { borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	details: { borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	summary: {
 		display: "flex",
 		alignItems: "center",
@@ -195,7 +195,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		listStyle: "none",
 		"::-webkit-details-marker": { display: "none" },
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},

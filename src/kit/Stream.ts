@@ -6,8 +6,9 @@ import { buttonStyle } from "../Button.ts"
 import { CopyButton } from "../CopyButton.ts"
 import type { Actor } from "../domain/Actor.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-STREAM: a message an agent is still writing. Before the first word it shows a quiet shimmering
 // "Thinking…", never an empty row. Then the text as it arrives, a Stop button while it runs, and a
@@ -36,7 +37,7 @@ const styles = stylex.create({
 		height: "1em",
 		marginInlineStart: 2,
 		verticalAlign: "text-bottom",
-		borderRadius: 1,
+		borderRadius: `calc(${corner.tag} - 5px)`,
 		backgroundColor: color.fg,
 		animationName: { default: stylex.keyframes({ "0%, 100%": { opacity: 1 }, "50%": { opacity: 0.2 } }), "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1s",
@@ -67,7 +68,7 @@ const styles = stylex.create({
 		minHeight: 24,
 		marginInlineStart: `calc(-1 * ${space.xs})`,
 		paddingInline: space.xs,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontSize: font.sm,
 		fontWeight: 500,
@@ -110,9 +111,9 @@ const styles = stylex.create({
 		display: "flex",
 		flexDirection: "column",
 		minWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		overflow: "hidden",
 	},
 	codeBar: {
@@ -125,7 +126,7 @@ const styles = stylex.create({
 		paddingInlineEnd: space.xs,
 		// room around Copy, which grows to a 40px touch target on a phone
 		paddingBlock: space.xs,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		color: color.muted,
@@ -138,10 +139,10 @@ const styles = stylex.create({
 	codeTool: {
 		display: "inline-flex",
 		alignItems: "center",
-		height: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":is([aria-pressed=true])": color.selected },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":is([aria-pressed=true])": color.fg, ":disabled": color.faint },
 		fontFamily: font.sans,
@@ -158,7 +159,7 @@ const styles = stylex.create({
 	codeFold: {
 		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
 		borderWidth: 0,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
@@ -341,7 +342,7 @@ export const Reasoning = <M>(h: Html.H<M>, options: ReasoningOptions) => {
 	if (thinking && text === "") return h.div.attrs(sx(styles.reasoning)).children(Thinking(h))
 	const label = options.seconds === undefined ? "Thought" : thoughtFor(options.seconds)
 	const chevron = h.svg.attrs({ viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true", ...sx(styles.chevron) })
-		.children(h.path.attrs({ d: "M4.5 2.5 8 6l-3.5 3.5", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+		.children(h.path.attrs({ d: "M4.5 2.5 8 6l-3.5 3.5", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }))
 	return text === ""
 		? h.div.attrs(sx(styles.reasoning)).children(h.span.attrs(sx(styles.summary)).children(label))
 		: h.details.attrs(sx(styles.reasoning, stylex.defaultMarker())).children(

@@ -5,7 +5,7 @@ import { Effect, Stream } from "effect"
 import { Button } from "../Button.ts"
 import { type Style, sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 
 // K-SETTINGS: a settings page's body, a scrolling column of titled sections, each a heading, a
 // sentence about it, an optional control beside the heading, and a card that holds the controls.
@@ -38,12 +38,12 @@ export const settingsStyles = stylex.create({
 		minWidth: 0,
 		paddingInline: space.xl,
 		paddingBlock: space.xs,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 	},
 	flush: { paddingInline: 0, paddingBlock: 0, overflow: "hidden" },
 	padded: { paddingBlock: space.xl, gap: space.xl },
@@ -162,12 +162,12 @@ const barStyles = stylex.create({
 		gap: space.md,
 		paddingBlock: space.md,
 		paddingInline: space.lg,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.popover,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.overlay,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		animationName: rise,
 		animationDuration: motion.enter,
 		animationTimingFunction: motion.easeOut,

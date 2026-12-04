@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatAge } from "../../../domain/Time.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space } from "../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
 import type { Overview, Task } from "../domain/Work.ts"
 import { homeHref, scheduledHref, taskHref } from "../routes.ts"
@@ -18,7 +18,7 @@ const styles = stylex.create({
 	body: { display: "flex", flexDirection: "column", gap: space.lg, flexGrow: 1, minHeight: 0, paddingInline: space.md, paddingBlock: space.md },
 	nav: { display: "flex", flexDirection: "column", gap: 1 },
 	link: {
-		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: { default: 32, [coarse]: 40 }, paddingInline: space.md, borderWidth: 0, borderRadius: radius.md,
+		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: { default: density.control, [coarse]: 40 }, paddingInline: space.md, borderWidth: 0, borderRadius: corner.control,
 		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } },
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, textAlign: "start", textDecoration: "none", cursor: "pointer",
@@ -34,12 +34,12 @@ const styles = stylex.create({
 	heading: { margin: 0, paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
 	task: { fontWeight: 400 },
 	age: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
-	unread: { flexShrink: 0, width: 7, height: 7, borderRadius: radius.full, backgroundColor: color.info },
+	unread: { flexShrink: 0, width: 7, height: 7, borderRadius: corner.pill, backgroundColor: color.info },
 	unreadText: { fontWeight: 600, color: color.fg },
 	scroll: { display: "flex", flexDirection: "column", gap: space.lg, flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", marginInline: `calc(-1 * ${space.md})`, paddingInline: space.md },
 	empty: { margin: 0, paddingInline: space.md, color: color.faint, fontSize: font.sm, lineHeight: 1.5 },
 	footer: { display: "flex", alignItems: "center", gap: space.md, paddingInline: space.md, paddingBlock: space.sm, color: color.muted, fontSize: font.sm },
-	avatar: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: radius.full, backgroundColor: color.selected, color: color.fg, fontSize: font.xs, fontWeight: 600 },
+	avatar: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.pill, backgroundColor: color.selected, color: color.fg, fontSize: font.xs, fontWeight: 600 },
 	who: { display: "grid", minWidth: 0, lineHeight: 1.3 },
 	whoName: { color: color.fg, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	whoMeta: { color: color.faint, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

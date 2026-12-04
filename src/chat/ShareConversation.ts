@@ -9,7 +9,7 @@ import { formatCount } from "../domain/Format.ts"
 import { relativeTime } from "../domain/Time.ts"
 import { Switch } from "../Switch.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 
 // Share Conversation: a read-only link to a chat as it is now. The link is a snapshot: messages sent
 // after it stay private until the person updates it, and the dialog says how many that is. Copy the
@@ -54,9 +54,9 @@ const styles = stylex.create({
 		display: "grid",
 		gap: 2,
 		padding: space.lg,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	previewTitle: { margin: 0, fontSize: font.base, fontWeight: 600, overflowWrap: "anywhere" },
 	previewMeta: { margin: 0, color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
@@ -67,10 +67,10 @@ const styles = stylex.create({
 		minWidth: 0,
 		height: { default: 32, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: font.mono,
@@ -87,7 +87,7 @@ const styles = stylex.create({
 		margin: 0,
 		paddingBlock: space.md,
 		paddingInline: space.lg,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: `color-mix(in srgb, ${color.caution} 10%, ${color.panel})`,
 		color: color.fg,
 		fontSize: font.sm,

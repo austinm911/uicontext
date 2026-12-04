@@ -9,7 +9,7 @@ import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space } from "../tokens.stylex.ts"
 
 // K-USAGE: spend, credits or tasks against a limit, per scope, and what happens at the limit.
 //
@@ -78,21 +78,21 @@ const styles = stylex.create({
 		width: "100%",
 		height: 6,
 		borderWidth: 0,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.hover,
 		overflow: "hidden",
 		"::-webkit-meter-bar": {
 			height: 6,
 			borderWidth: 0,
-			borderRadius: radius.full,
+			borderRadius: corner.pill,
 			backgroundColor: color.hover,
 			// the browser draws these with gradients; drop them so the token color shows
 			backgroundImage: "none",
 		},
-		"::-webkit-meter-optimum-value": { backgroundColor: color.accent, backgroundImage: "none", borderRadius: radius.full },
-		"::-webkit-meter-suboptimum-value": { backgroundColor: color.warning, backgroundImage: "none", borderRadius: radius.full },
-		"::-webkit-meter-even-less-good-value": { backgroundColor: color.danger, backgroundImage: "none", borderRadius: radius.full },
-		"::-moz-meter-bar": { backgroundColor: color.accent, borderRadius: radius.full },
+		"::-webkit-meter-optimum-value": { backgroundColor: color.accent, backgroundImage: "none", borderRadius: corner.pill },
+		"::-webkit-meter-suboptimum-value": { backgroundColor: color.warning, backgroundImage: "none", borderRadius: corner.pill },
+		"::-webkit-meter-even-less-good-value": { backgroundColor: color.danger, backgroundImage: "none", borderRadius: corner.pill },
+		"::-moz-meter-bar": { backgroundColor: color.accent, borderRadius: corner.pill },
 	},
 	near: { color: color.warning, "::-moz-meter-bar": { backgroundColor: color.warning } },
 	full: { color: color.danger, "::-moz-meter-bar": { backgroundColor: color.danger } },

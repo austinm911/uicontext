@@ -6,8 +6,9 @@ import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { formatCount, formatNumber, middleTruncate } from "../domain/Format.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-CHANGE-SUMMARY: what an agent's turn changed, as one card at the end of it. "Edited 16 files
 // +824 −317" with Review, then the files with the most change first, each with its own stat, and
@@ -83,12 +84,12 @@ const styles = stylex.create({
 		display: "flex",
 		flexDirection: "column",
 		minWidth: 0,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		overflow: "hidden",
 	},
 	head: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.lg, paddingBlock: space.md },
@@ -98,13 +99,13 @@ const styles = stylex.create({
 		flexShrink: 0,
 		inlineSize: 32,
 		blockSize: 32,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		color: color.muted,
 	},
 	title: { display: "flex", flexDirection: "column", gap: 1, flexGrow: 1, minWidth: 0 },
 	heading: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
-	list: { margin: 0, padding: 0, listStyle: "none", borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	list: { margin: 0, padding: 0, listStyle: "none", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	file: {
 		display: "flex",
 		alignItems: "center",
@@ -129,23 +130,23 @@ const styles = stylex.create({
 	badge: {
 		flexShrink: 0,
 		paddingInline: space.sm,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		fontSize: font.xs,
 		fontWeight: 500,
 		color: color.success,
 		backgroundColor: `color-mix(in srgb, ${color.success} 12%, transparent)`,
 	},
 	removed: { color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 12%, transparent)` },
-	unseen: { flexShrink: 0, inlineSize: 6, blockSize: 6, borderRadius: radius.full, backgroundColor: color.info },
+	unseen: { flexShrink: 0, inlineSize: 6, blockSize: 6, borderRadius: corner.pill, backgroundColor: color.info },
 	more: {
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
 		inlineSize: "100%",
-		minBlockSize: { default: 32, "@media (pointer: coarse)": 44 },
+		minBlockSize: { default: density.control, "@media (pointer: coarse)": 44 },
 		paddingInline: space.lg,
 		borderWidth: 0,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
@@ -165,7 +166,7 @@ const styles = stylex.create({
 
 const FileGlyph = <M>(h: Html.H<M>) =>
 	h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }).children(
-		h.path.attrs({ d: "M4 2.5h5.5l2.5 2.5v8.5H4zM8 6.5v4M6 8.5h4", stroke: "currentColor", "stroke-width": "1.3", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+		h.path.attrs({ d: "M4 2.5h5.5l2.5 2.5v8.5H4zM8 6.5v4M6 8.5h4", stroke: "currentColor", "stroke-width": "1.3", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w130) }),
 	)
 
 /** "src/api/" and "client.ts", with the middle of a long folder cut. */

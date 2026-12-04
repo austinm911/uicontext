@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { GlyphView } from "../../../../Glyph.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { CapacityMeter, cycleDates, cycleWhen, CycleProgress } from "../../components/CycleProgress.ts"
@@ -30,17 +30,17 @@ export const CyclesPageMessage = UiSchema.TaggedEnum({
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 1080, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, boxSizing: "border-box" },
 	list: { display: "grid", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
-	card: { display: "grid", gap: space.lg, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	card: { display: "grid", gap: space.lg, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	cardCurrent: { borderColor: color.controlLine },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, rowGap: space.sm },
 	name: {
-		display: "inline-flex", alignItems: "center", gap: space.sm, color: color.fg, fontSize: font.base, fontWeight: 600, textDecoration: "none", borderRadius: radius.sm,
+		display: "inline-flex", alignItems: "center", gap: space.sm, color: color.fg, fontSize: font.base, fontWeight: 600, textDecoration: "none", borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 3,
 		transitionProperty: "color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
 	dates: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	tag: { display: "inline-flex", alignItems: "center", height: 22, paddingInline: space.sm, borderRadius: radius.sm, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: 500 },
+	tag: { display: "inline-flex", alignItems: "center", height: 22, paddingInline: space.sm, borderRadius: corner.tag, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: 500 },
 	end: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.lg, marginInlineStart: "auto", color: color.muted, fontSize: font.sm },
 	figure: { color: color.fg, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
 	loading: { padding: space.xl },

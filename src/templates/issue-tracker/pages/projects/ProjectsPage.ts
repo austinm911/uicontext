@@ -9,7 +9,7 @@ import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { Timeline } from "../../../../kit/Timeline.ts"
 import { Progress } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { HealthBadge, shortDate } from "../../components/ProjectParts.ts"
@@ -35,23 +35,23 @@ export const ProjectsPageMessage = UiSchema.TaggedEnum({
 const narrow = "@container (max-width: 720px)"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 1180, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, boxSizing: "border-box", display: "grid", gap: space.lg },
-	table: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	table: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	head: { display: { default: "grid", [narrow]: "none" }, gridTemplateColumns: "minmax(0, 2.2fr) 110px 150px 110px minmax(120px, 1fr)", gap: space.lg, paddingInline: space.md, paddingBlock: space.sm, color: color.faint, fontSize: font.xs, fontWeight: 500 },
 	row: {
 		display: "grid", gridTemplateColumns: { default: "minmax(0, 2.2fr) 110px 150px 110px minmax(120px, 1fr)", [narrow]: "minmax(0, 1fr) auto" },
 		alignItems: "center", gap: { default: space.lg, [narrow]: space.sm }, paddingInline: space.md, paddingBlock: space.md,
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
 	name: { display: "grid", gap: space.xxs, minWidth: 0 },
 	nameLink: {
-		display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.fg, fontWeight: 600, fontSize: font.sm, textDecoration: "none", borderRadius: radius.sm,
+		display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.fg, fontWeight: 600, fontSize: font.sm, textDecoration: "none", borderRadius: `calc(${corner.control} - 2px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	nameText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	summary: { color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	swatch: { width: 10, height: 10, borderRadius: radius.sm, flexShrink: 0 },
+	swatch: { width: 10, height: 10, borderRadius: corner.tag, flexShrink: 0 },
 	cell: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.sm, whiteSpace: "nowrap" },
 	hideNarrow: { display: { default: "flex", [narrow]: "none" } },
 	timeline: { display: "flex", flexDirection: "column", height: 360 },

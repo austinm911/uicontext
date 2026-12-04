@@ -9,10 +9,11 @@ import { FormField, Select } from "../FormControls.ts"
 import { Switch } from "../Switch.ts"
 import { sx } from "../Sx.ts"
 import { TimeZonePicker } from "../TimeZonePicker.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 import { Availability, formatHoursRange, formatMinute, type HoursRange, rangesProblem } from "./Availability.ts"
 import { millis } from "./Events.ts"
 import { formatCount } from "../domain/Format.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // AvailabilityEditor: when someone can be booked. Each weekday is on or off, with one or more
 // stretches of hours ("9:00 AM – 12:00 PM, 1:00 – 5:00 PM"); a day's hours copy to the rest of the
@@ -69,7 +70,7 @@ const styles = stylex.create({
 	section: { display: "grid", gap: space.md, minWidth: 0 },
 	heading: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted, maxInlineSize: "65ch" },
-	days: { margin: 0, padding: 0, listStyle: "none", display: "grid", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, overflow: "hidden" },
+	days: { margin: 0, padding: 0, listStyle: "none", display: "grid", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: `calc(${corner.control} + 4px)`, overflow: "hidden" },
 	day: {
 		display: "grid", gridTemplateColumns: { default: "9rem minmax(0, 1fr) auto", "@container (max-width: 520px)": "minmax(0, 1fr) auto" }, alignItems: "start",
 		gap: space.md, paddingBlock: space.md, paddingInline: space.lg, backgroundColor: color.panel,
@@ -87,11 +88,11 @@ const styles = stylex.create({
 	overrides: { margin: 0, padding: 0, listStyle: "none", display: "grid", gap: space.sm },
 	override: {
 		display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", gap: space.md, paddingBlock: space.sm, paddingInline: space.md,
-		borderRadius: radius.md, backgroundColor: color.raised, fontSize: font.sm,
+		borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm,
 	},
 	overrideDay: { fontWeight: 500 },
 	overrideHours: { color: color.muted },
-	adding: { display: "grid", gap: space.md, padding: space.md, borderRadius: radius.md, borderWidth: 1, borderStyle: "dashed", borderColor: color.lineStrong },
+	adding: { display: "grid", gap: space.md, padding: space.md, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.lineStrong },
 	row: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center" },
 	live: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)" },
 	icon: { inlineSize: 14, blockSize: 14 },
@@ -102,7 +103,7 @@ const copyPath = "M5.5 5.5V3h7.5v7.5h-2.5M3 5.5h7.5V13H3z"
 const xPath = "M4 4l8 8M12 4l-8 8"
 
 const Glyph = <M>(h: Html.H<M>, d: string) =>
-	h.svg.attrs({ viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(styles.icon) })
+	h.svg.attrs({ viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w150, styles.icon) })
 		.children(h.path.attrs({ d }))
 
 const replaceAt = <A>(list: ReadonlyArray<A>, index: number, value: A) => list.map((x, i) => (i === index ? value : x))

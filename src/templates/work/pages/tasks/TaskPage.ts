@@ -16,7 +16,7 @@ import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { WorkRail, type WorkRailCard } from "../../../../kit/WorkRail.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { TemplateIcon, type TemplateIconName } from "../../../shared/Frame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
@@ -144,13 +144,13 @@ const styles = stylex.create({
 	root: { containerName: "task", containerType: "inline-size", display: "flex", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%" },
 	main: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 52, paddingInline: { default: space.lg, [narrow]: space.sm },
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	titleBox: { display: "flex", alignItems: "center", gap: space.md, flexGrow: 1, minWidth: 0 },
 	title: { margin: 0, minWidth: 0, fontSize: font.base, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	iconButton: {
 		position: "relative", display: "grid", placeItems: "center", flexShrink: 0,
-		width: { default: 32, [coarse]: 40 }, height: { default: 32, [coarse]: 40 },
-		padding: 0, borderWidth: 0, borderRadius: radius.md,
+		width: { default: density.control, [coarse]: 40 }, height: { default: density.control, [coarse]: 40 },
+		padding: 0, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } }, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -158,23 +158,23 @@ const styles = stylex.create({
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
 	on: { backgroundColor: { default: color.selected, [fine]: { default: color.selected, ":hover": color.selected } }, color: color.fg },
-	live: { position: "absolute", top: 6, insetInlineEnd: 6, width: 7, height: 7, borderRadius: radius.full, backgroundColor: color.info, boxShadow: `0 0 0 2px ${color.panel}` },
+	live: { position: "absolute", top: 6, insetInlineEnd: 6, width: 7, height: 7, borderRadius: corner.pill, backgroundColor: color.info, boxShadow: `0 0 0 2px ${color.panel}` },
 	stop: {
 		display: "inline-flex", alignItems: "center", gap: space.sm, flexShrink: 0, height: { default: 30, [coarse]: 40 }, paddingInline: space.md,
-		borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.md, backgroundColor: color.panel, color: color.fg,
+		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, backgroundColor: color.panel, color: color.fg,
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 	},
-	stopMark: { width: 8, height: 8, borderRadius: 2, backgroundColor: "currentColor" },
+	stopMark: { width: 8, height: 8, borderRadius: `calc(${corner.tag} - 4px)`, backgroundColor: "currentColor" },
 	thread: { display: "grid", flexGrow: 1, minHeight: 0 },
 	composer: { flexShrink: 0, width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box",
 		paddingInline: { default: space.xxl, [narrow]: space.md }, paddingBottom: space.lg, paddingTop: space.xs },
 	rail: { flexShrink: 0, width: 304, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg, boxSizing: "border-box",
-		borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.raised },
+		borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.raised },
 	pane: { display: "flex", flexDirection: "column", flexShrink: 0, width: "clamp(420px, 54%, 900px)", minHeight: 0,
-		borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.panel },
+		borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.panel },
 	// the agent is driving the browser: a dashed frame says so
 	driving: { outlineWidth: 2, outlineStyle: "dashed", outlineColor: color.info, outlineOffset: -4 },
 	drivingBar: { display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minHeight: 36, paddingInline: space.lg, color: color.info, fontSize: font.sm,

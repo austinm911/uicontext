@@ -8,7 +8,7 @@ import { formatTime, relativeTime } from "../domain/Time.ts"
 import { buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { Stream } from "./Stream.ts"
@@ -165,9 +165,9 @@ const styles = stylex.create({
 		gap: space.md,
 		paddingBlock: space.lg,
 		paddingInline: space.xl,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	stale: { backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", minHeight: 28 },
@@ -180,15 +180,15 @@ const styles = stylex.create({
 		gap: space.xs,
 		height: 20,
 		paddingInline: space.sm,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		fontSize: font.xs,
 		fontWeight: 500,
 		color: color.muted,
 		backgroundColor: color.panel,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		whiteSpace: "nowrap",
 	},
-	staleDot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.warning },
+	staleDot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.warning },
 	meta: {
 		display: "flex",
 		flexWrap: "wrap",
@@ -209,7 +209,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		fontWeight: 500,
 		cursor: "pointer",
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	sources: { display: "flex", flexDirection: "column", gap: space.sm },

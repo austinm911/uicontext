@@ -1,4 +1,5 @@
 import { Component, UiSchema } from "@effect/ui"
+import { iconStroke } from "../../../IconStroke.ts"
 import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
@@ -7,7 +8,7 @@ import { Button } from "../../../Button.ts"
 import { formatCount } from "../../../domain/Format.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, priority, radius, space, status as statusInk } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, priority, space, status as statusInk, stroke } from "../../../tokens.stylex.ts"
 import {
 	ChannelListDoc, formatDue, groupByStatus, isOverdue, type ListItem, ListItem as ListItemSchema, ListPriority, ListStatus, ListView,
 	priorities, priorityLabel, statuses, statusLabel,
@@ -93,20 +94,20 @@ const styles = stylex.create({
 	titles: { display: "flex", alignItems: "baseline", gap: space.sm, flexGrow: 1, minWidth: 0 },
 	title: { margin: 0, fontSize: font.xl, fontWeight: 650, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	count: { flexShrink: 0, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	segmented: { display: "inline-flex", gap: space.xxs, padding: 3, borderRadius: radius.md, backgroundColor: color.raised, boxShadow: `inset 0 0 0 1px ${color.line}` },
+	segmented: { display: "inline-flex", gap: space.xxs, padding: 3, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	segment: {
 		...pressable,
-		blockSize: { default: 26, "@media (pointer: coarse)": 36 },
+		blockSize: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 36 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: "transparent",
 		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		fontWeight: 500,
 	},
-	segmentOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `0 1px 2px color-mix(in srgb, ${color.fg} 12%, transparent)` },
+	segmentOn: { backgroundColor: color.panel, color: color.fg, boxShadow: elevation.control },
 	// the table: a real table on a wide frame, stacked cards on a narrow one
 	table: { inlineSize: "100%", borderCollapse: "separate", borderSpacing: 0, fontSize: font.sm, display: { default: "table", [narrow]: "block" } },
 	thead: { display: { default: "table-header-group", [narrow]: "none" } },
@@ -118,7 +119,7 @@ const styles = stylex.create({
 		fontWeight: 500,
 		color: color.muted,
 		whiteSpace: "nowrap",
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
@@ -127,7 +128,7 @@ const styles = stylex.create({
 		gridTemplateColumns: "minmax(0, 1fr) auto",
 		gap: space.xs,
 		padding: { default: 0, [narrow]: space.md },
-		borderRadius: { default: 0, [narrow]: radius.lg },
+		borderRadius: { default: 0, [narrow]: corner.card },
 		borderWidth: { default: 0, [narrow]: 1 },
 		borderStyle: "solid",
 		borderColor: color.line,
@@ -171,12 +172,12 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		inlineSize: "100%",
 		minWidth: 0,
-		blockSize: { default: 30, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
-		borderWidth: 1,
+		borderWidth: stroke.control,
 		borderStyle: "solid",
 		borderColor: color.controlLine,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
@@ -190,22 +191,22 @@ const styles = stylex.create({
 		blockSize: { default: 24, "@media (pointer: coarse)": 36 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		fontFamily: "inherit",
 		fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
 		fontWeight: 600,
 		whiteSpace: "nowrap",
 		textAlign: "center",
 	},
-	chip: { borderRadius: radius.sm, paddingInline: space.sm, fontVariantNumeric: "tabular-nums" },
-	owner: { color: color.info, backgroundColor: `color-mix(in srgb, ${color.info} 12%, transparent)`, borderRadius: radius.sm, maxInlineSize: 180, textOverflow: "ellipsis" },
-	ownerNone: { color: color.muted, backgroundColor: "transparent", boxShadow: `inset 0 0 0 1px ${color.line}` },
+	chip: { borderRadius: corner.tag, paddingInline: space.sm, fontVariantNumeric: "tabular-nums" },
+	owner: { color: color.info, backgroundColor: `color-mix(in srgb, ${color.info} 12%, transparent)`, borderRadius: corner.tag, maxInlineSize: 180, textOverflow: "ellipsis" },
+	ownerNone: { color: color.muted, backgroundColor: "transparent", boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	date: {
 		...pressable,
 		blockSize: { default: 26, "@media (pointer: coarse)": 36 },
 		paddingInline: space.xs,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: "transparent",
 		color: color.fg,
 		fontFamily: "inherit",
@@ -218,11 +219,11 @@ const styles = stylex.create({
 		...pressable,
 		display: "inline-grid",
 		placeItems: "center",
-		inlineSize: { default: 28, "@media (pointer: coarse)": 40 },
-		blockSize: { default: 28, "@media (pointer: coarse)": 40 },
+		inlineSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		color: { default: color.faint, [fine]: { default: color.faint, ":hover": color.danger } },
 	},
@@ -230,16 +231,16 @@ const styles = stylex.create({
 	empty: { margin: 0, paddingBlock: space.xl, textAlign: "center", color: color.muted, fontSize: font.sm },
 	// the board: a column per status, scrolling sideways on a narrow frame
 	board: { display: "grid", gridAutoFlow: "column", gridAutoColumns: "minmax(240px, 1fr)", gap: space.md, overflowX: "auto", paddingBlockEnd: space.sm },
-	lane: { display: "flex", flexDirection: "column", gap: space.sm, padding: space.sm, borderRadius: radius.lg, minWidth: 0 },
+	lane: { display: "flex", flexDirection: "column", gap: space.sm, padding: space.sm, borderRadius: corner.card, minWidth: 0 },
 	laneHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, paddingInline: space.xs, paddingBlock: space.xs, fontSize: font.sm, fontWeight: 650 },
 	laneCount: { fontWeight: 500, fontVariantNumeric: "tabular-nums", opacity: 0.8 },
 	card: {
 		display: "grid",
 		gap: space.sm,
 		padding: space.md,
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.panel,
-		boxShadow: `0 0 0 1px ${color.line}, 0 1px 2px color-mix(in srgb, ${color.fg} 6%, transparent)`,
+		boxShadow: `0 0 0 ${stroke.hairline} ${color.line}, ${elevation.card}`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		fontSize: font.sm,
 	},
@@ -251,10 +252,10 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.xs,
-		blockSize: { default: 30, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		color: "inherit",
 		fontFamily: "inherit",
@@ -421,7 +422,7 @@ export const ChannelList = Html.component({
 			h.button.attrs({ type: "button", "aria-label": `Remove ${item.title}`, title: "Remove", ...sx(styles.remove) })
 				.on("click", ChannelListMessage.ClickedRemove({ id: item.id }))
 				.children(h.svg.attrs({ viewBox: "0 0 16 16", width: "14", height: "14", fill: "none", "aria-hidden": "true" }).children(
-					h.path.attrs({ d: "M4 4l8 8M12 4l-8 8", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round" }),
+					h.path.attrs({ d: "M4 4l8 8M12 4l-8 8", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", ...sx(iconStroke.w150) }),
 				))
 		const table = h.div.key("table").children(
 			list.items.length === 0 && model.adding === null

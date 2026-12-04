@@ -3,8 +3,9 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space } from "../tokens.stylex.ts"
 import { areaAtZoom, clampArea, coverArea, CropArea, panArea, placement, type Size, zoomArea, zoomOf } from "./crop.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // Image Crop: choose the part of a picture to keep. Drag to move it, pinch, scroll or use the
 // slider to zoom, or, from the keyboard, move with the arrow keys (Shift for bigger steps), zoom
@@ -72,7 +73,7 @@ const styles = stylex.create({
 		containerType: "size",
 		inlineSize: "100%",
 		overflow: "hidden",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: "#0b0b0c",
 		cursor: { default: "grab", ":active": "grabbing" },
 		touchAction: "none",
@@ -148,11 +149,11 @@ const styles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		width: { default: 28, "@media (pointer: coarse)": 40 },
-		height: { default: 28, "@media (pointer: coarse)": 40 },
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: { default: "pointer", ":disabled": "default" },
@@ -458,7 +459,7 @@ export const ImageCrop = Html.component({
 })
 
 const ZoomIcon = <M>(h: Html.H<M>, plus: boolean) =>
-	h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "aria-hidden": "true" })
+	h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "aria-hidden": "true", ...sx(iconStroke.w160) })
 		.children(h.path.attr("d", plus ? "M3.5 8h9M8 3.5v9" : "M3.5 8h9"))
 
 /**

@@ -23,7 +23,7 @@ import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { Table } from "../../../../kit/Table.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { frame, TemplateIcon } from "../../../shared/Frame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
@@ -56,6 +56,7 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, homeHref, pageHref, pageRoute, SIDEBAR, teamspaceHref } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
+import { iconStroke } from "../../../../IconStroke.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -433,14 +434,14 @@ const narrow = "@container (max-width: 560px)"
 const styles = stylex.create({
 	bar: {
 		position: "relative", display: "flex", flexShrink: 0, alignItems: "center", justifyContent: "space-between", gap: space.md,
-		minHeight: 48, paddingInline: space.md, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
+		minHeight: `calc(${density.header} - 4px)`, paddingInline: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	barLeft: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, overflow: "hidden" },
 	barRight: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0 },
 	edited: { color: color.faint, fontSize: font.sm, marginInlineEnd: space.sm, whiteSpace: "nowrap", display: { default: "inline", "@container (max-width: 860px)": "none" } },
 	iconButton: {
-		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, height: 30, minWidth: 30, paddingInline: space.sm,
-		borderWidth: 0, borderRadius: radius.md,
+		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, height: `calc(${density.control} - 2px)`, minWidth: `calc(${density.control} - 2px)`, paddingInline: space.sm,
+		borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, fontVariantNumeric: "tabular-nums", cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -464,7 +465,7 @@ const styles = stylex.create({
 	tocTitle: { margin: 0, marginBottom: space.sm, color: color.faint, fontSize: font.xs, fontWeight: 500 },
 	tocList: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	tocLink: {
-		display: "block", paddingBlock: space.xxs, borderRadius: radius.sm, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, lineHeight: 1.4,
+		display: "block", paddingBlock: space.xxs, borderRadius: `calc(${corner.control} - 2px)`, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, lineHeight: 1.4,
 		textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -472,12 +473,12 @@ const styles = stylex.create({
 	toc3: { paddingInlineStart: space.xl },
 	panel: {
 		display: "flex", flexDirection: "column", gap: space.md, flexShrink: 0, boxSizing: "border-box", width: 340, minWidth: 0, overflowY: "auto", overscrollBehavior: "contain",
-		padding: space.lg, borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.panel,
+		padding: space.lg, borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.panel,
 		// a narrow page keeps its width: the panel floats over its end instead
 		position: { default: "relative", "@container (max-width: 760px)": "absolute" },
 		insetBlock: 0, insetInlineEnd: 0, zIndex: 5,
 		maxWidth: "100%",
-		boxShadow: { default: "none", "@container (max-width: 760px)": shadow.lg },
+		boxShadow: { default: "none", "@container (max-width: 760px)": elevation.menu },
 	},
 	panelHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	panelTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
@@ -497,7 +498,7 @@ const styles = stylex.create({
 	templateList: { display: "flex", flexWrap: "wrap", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	template: {
 		display: "inline-flex", alignItems: "center", gap: space.sm, minHeight: { default: 32, "@media (pointer: coarse)": 44 }, paddingInline: space.md,
-		borderWidth: 0, borderRadius: radius.md, boxShadow: `inset 0 0 0 1px ${color.line}`,
+		borderWidth: 0, borderRadius: corner.control, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -505,17 +506,17 @@ const styles = stylex.create({
 	},
 	teamspace: {
 		display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, marginBlock: space.md,
-		paddingBlock: space.md, paddingInline: space.lg, borderRadius: radius.lg, backgroundColor: color.raised, fontSize: font.sm,
+		paddingBlock: space.md, paddingInline: space.lg, borderRadius: corner.card, backgroundColor: color.raised, fontSize: font.sm,
 	},
 	teamspaceText: { display: "grid", gap: space.xxs, minWidth: 0, flexBasis: 240, flexGrow: 1 },
 	teamspaceMeta: { color: color.muted, fontSize: font.xs },
 	faces: { display: "flex", alignItems: "center", flexShrink: 0 },
-	face: { marginInlineStart: -6, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.raised}` },
+	face: { marginInlineStart: -6, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.raised}` },
 })
 
 const Glyph = <M>(h: Html.H<M>, d: string) =>
 	h.svg
-		.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.35", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })
+		.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.35", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w135) })
 		.children(h.path.attr("d", d))
 const commentIcon = "M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"
 
@@ -694,7 +695,7 @@ export const PagePageNoDeps = Html.component({
 				h.button.attrs({ type: "button", "aria-pressed": `${favorite}`, "aria-label": favorite ? "Remove from favorites" : "Add to favorites", title: favorite ? "Remove from favorites" : "Add to favorites",
 					...sx(styles.iconButton, favorite && styles.starOn, styles.hideNarrow) })
 					.on("click", PagePageMessage.ClickedFavorite())
-					.children(h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: favorite ? "currentColor" : "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linejoin": "round", "aria-hidden": "true" })
+					.children(h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: favorite ? "currentColor" : "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w170) })
 						.children(h.path.attr("d", "m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"))),
 				Menu(h, {
 					key: "page-menu",

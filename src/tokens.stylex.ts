@@ -114,7 +114,7 @@ export const motion = stylex.defineVars({
 })
 
 // Design language roles: surfaces, type, strokes, corners, elevation, density, icons and motion by
-// what they are for. Every theme sets them; components move to them over time.
+// what they are for. Every theme sets them; components read corner, elevation, stroke, density and icon.
 
 export const surface = stylex.defineVars({
 	canvas: "light-dark(#fafafa, #09090b)",
@@ -204,16 +204,18 @@ export const stroke = stylex.defineVars({
 })
 
 export const corner = stylex.defineVars({
-	tag: "4px",
-	control: "6px",
-	card: "8px",
+	tag: "6px",
+	control: "8px",
+	card: "12px",
 	popover: "12px",
 	modal: "12px",
 	pill: "9999px",
 })
 
 export const elevation = stylex.defineVars({
-	card: "0 0 0 1px light-dark(rgb(24 24 27 / 0.04), rgb(255 255 255 / 0.06)), 0 1px 2px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.4)), 0 4px 12px -2px light-dark(rgb(24 24 27 / 0.06), rgb(0 0 0 / 0.5))",
+	control: "0 1px 2px light-dark(rgb(24 24 27 / 0.05), rgb(0 0 0 / 0.5))",
+	card: "0 1px 2px light-dark(rgb(24 24 27 / 0.05), rgb(0 0 0 / 0.5))",
+	raised: "0 0 0 1px light-dark(rgb(24 24 27 / 0.04), rgb(255 255 255 / 0.06)), 0 1px 2px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.4)), 0 4px 12px -2px light-dark(rgb(24 24 27 / 0.06), rgb(0 0 0 / 0.5))",
 	menu: "0 0 0 1px light-dark(rgb(24 24 27 / 0.05), rgb(255 255 255 / 0.08)), 0 8px 16px -4px light-dark(rgb(24 24 27 / 0.08), rgb(0 0 0 / 0.4)), 0 24px 48px -12px light-dark(rgb(24 24 27 / 0.16), rgb(0 0 0 / 0.7))",
 	modal: "0 0 0 1px light-dark(rgb(24 24 27 / 0.05), rgb(255 255 255 / 0.08)), 0 8px 16px -4px light-dark(rgb(24 24 27 / 0.08), rgb(0 0 0 / 0.4)), 0 24px 48px -12px light-dark(rgb(24 24 27 / 0.16), rgb(0 0 0 / 0.7))",
 	blur: "0px",

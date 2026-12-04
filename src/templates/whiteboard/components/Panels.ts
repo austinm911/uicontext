@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "../../../Button.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { chrome } from "./chrome.ts"
 import { sceneToSvg, svgDataUrl } from "./exportSvg.ts"
 import { Icon } from "./icons.ts"
@@ -23,10 +23,10 @@ const styles = stylex.create({
 		gap: space.xxs,
 		minWidth: 0,
 		padding: space.xs,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, "@media (hover: hover) and (pointer: fine)": { default: color.panel, ":hover": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -44,10 +44,10 @@ const styles = stylex.create({
 		minHeight: 112,
 		boxSizing: "border-box",
 		padding: space.sm,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.controlLine,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: font.mono,
@@ -59,11 +59,11 @@ const styles = stylex.create({
 	chips: { display: "flex", flexWrap: "wrap", gap: space.xxs },
 	chip: {
 		paddingInline: space.sm,
-		minHeight: { default: 26, "@media (pointer: coarse)": 36 },
-		borderWidth: 1,
+		minHeight: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 36 },
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
@@ -71,16 +71,16 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	section: { display: "grid", gap: space.sm, paddingTop: space.md, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
-	card: { display: "grid", gap: space.sm, padding: space.sm, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.md, backgroundColor: color.panel },
+	section: { display: "grid", gap: space.sm, paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	card: { display: "grid", gap: space.sm, padding: space.sm, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: `calc(${corner.card} - 4px)`, backgroundColor: color.panel },
 	cardHead: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, fontSize: font.sm, fontWeight: 500 },
-	preview: { width: "100%", maxHeight: 220, objectFit: "contain", borderRadius: radius.sm, backgroundColor: "#FFFFFF" },
+	preview: { width: "100%", maxHeight: 220, objectFit: "contain", borderRadius: corner.tag, backgroundColor: "#FFFFFF" },
 	actions: { display: "flex", justifyContent: "flex-end", gap: space.xs },
 	thinking: { display: "flex", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
 	pulse: {
 		width: 8,
 		height: 8,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.agent,
 		animationName: stylex.keyframes({ "0%": { opacity: 0.35 }, "50%": { opacity: 1 }, "100%": { opacity: 0.35 } }),
 		animationDuration: { default: "1.1s", "@media (prefers-reduced-motion: reduce)": "0s" },

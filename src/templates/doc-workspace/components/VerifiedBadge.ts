@@ -7,9 +7,10 @@ import { buttonStyle } from "../../../Button.ts"
 import { Menu } from "../../../Menu.ts"
 import { Popover } from "../../../Popover.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { me, nameOf, people, Verification } from "../domain/Doc.ts"
 import { formatCount } from "../../../domain/Format.ts"
+import { iconStroke } from "../../../IconStroke.ts"
 
 // A wiki page's trust: who owns it, and whether someone verified it is still right, and until when.
 // The badge opens "Verify page": for 90 days, for 30 days, with no end, or until a picked date. A
@@ -89,38 +90,38 @@ const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, marginBlock: space.md },
 	badge: {
 		display: "inline-flex", alignItems: "center", gap: space.sm, minHeight: { default: 28, "@media (pointer: coarse)": 40 }, paddingInline: space.md,
-		borderWidth: 0, borderRadius: radius.full, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
+		borderWidth: 0, borderRadius: corner.pill, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},
 	verified: { color: color.info, backgroundColor: `color-mix(in srgb, ${color.info} 12%, transparent)` },
 	warn: { color: color.warning, backgroundColor: `color-mix(in srgb, ${color.warning} 13%, transparent)` },
-	none: { color: color.muted, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, boxShadow: `inset 0 0 0 1px ${color.lineStrong}` },
+	none: { color: color.muted, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}` },
 	seal: { flexShrink: 0 },
 	menu: { display: "grid", gap: space.xxs, minWidth: 240, padding: space.xs },
 	menuTitle: { margin: 0, paddingInline: space.md, paddingTop: space.sm, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
 	option: {
 		display: "grid", gridTemplateColumns: "20px minmax(0, 1fr)", columnGap: space.md, alignItems: "center", width: "100%",
-		minHeight: { default: 36, "@media (pointer: coarse)": 44 }, paddingBlock: space.sm, paddingInline: space.md, borderWidth: 0, borderRadius: radius.md,
+		minHeight: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 }, paddingBlock: space.sm, paddingInline: space.md, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":focus-visible": color.hover }, color: color.fg,
 		fontFamily: "inherit", fontSize: font.sm, textAlign: "start", cursor: "pointer", outline: "none",
 	},
 	optionDetail: { gridColumn: "2", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	pick: { display: "flex", gap: space.sm, paddingInline: space.md, paddingBlock: space.xs },
-	date: { flexGrow: 1, minWidth: 0, height: 30, paddingInline: space.sm, borderWidth: 1, borderStyle: "solid", borderColor: color.lineStrong,
-		borderRadius: radius.md, backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, colorScheme: "light dark" },
+	date: { flexGrow: 1, minWidth: 0, height: 30, paddingInline: space.sm, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.lineStrong,
+		borderRadius: corner.control, backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, colorScheme: "light dark" },
 	sep: { height: 1, marginBlock: space.xs, backgroundColor: color.line, borderWidth: 0 },
 	danger: { color: color.danger },
 	reminder: {
 		display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, marginBlock: space.md,
-		paddingBlock: space.md, paddingInline: space.lg, borderRadius: radius.md, color: color.fg, fontSize: font.sm, lineHeight: 1.5,
+		paddingBlock: space.md, paddingInline: space.lg, borderRadius: corner.control, color: color.fg, fontSize: font.sm, lineHeight: 1.5,
 		backgroundColor: `color-mix(in srgb, ${color.warning} 9%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.warning} 25%, transparent)`,
 	},
 	reminderText: { margin: 0, minWidth: 0, flexBasis: 280, flexGrow: 1 },
 })
 
 /** A seal with a check, the verified mark. */
-const Seal = <M>(h: Html.H<M>) => h.svg.attrs({ width: "15", height: "15", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(styles.seal) })
+const Seal = <M>(h: Html.H<M>) => h.svg.attrs({ width: "15", height: "15", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w200, styles.seal) })
 	.children(h.path.attr("d", "M12 2.5 14.3 4.3 17.2 4 18.3 6.8 21 8 20.7 10.9 22.5 13.2 20.7 15.5 21 18.4 18.3 19.6 17.2 22.4 14.3 22.1 12 23.9 9.7 22.1 6.8 22.4 5.7 19.6 3 18.4 3.3 15.5 1.5 13.2 3.3 10.9 3 8 5.7 6.8 6.8 4 9.7 4.3Z"), h.path.attr("d", "m8.5 13 2.5 2.5 4.5-5"))
 
 export const VerifiedBadge = Html.component({

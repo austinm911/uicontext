@@ -6,7 +6,7 @@ import { contract } from "../agent/Agent.ts"
 import { formatKeys } from "../Kbd.ts"
 import { Menu, type MenuEntry } from "../Menu.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import {
 	Block,
 	BlockColor,
@@ -50,6 +50,7 @@ import {
 import { blockStyles, BlocksView, isPerson } from "./EditorBlocks.ts"
 import { AttachEditor, EditorChangeToken, type EditorReport, EditorSync, ImageFile, Trigger } from "./EditorMount.ts"
 import { formatCount } from "../domain/Format.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
 
@@ -607,13 +608,13 @@ const styles = stylex.create({
 		maxInlineSize: "calc(100vw - 16px)",
 		margin: 0,
 		padding: 0,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.popover,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		fontSize: font.base,
 		opacity: { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } },
 		transitionProperty: "opacity, display, overlay",
@@ -633,10 +634,10 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		minHeight: 32,
+		minHeight: density.control,
 		paddingBlock: space.xs,
 		paddingInline: space.sm,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		cursor: "pointer",
 		userSelect: "none",
 		transitionProperty: "background-color",
@@ -651,16 +652,16 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 32,
 		height: 32,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		borderWidth: 0,
 		backgroundColor: color.panel,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.fg,
 		fontSize: font.base,
 		fontWeight: 500,
 	},
 	tileAgent: { color: color.agent },
-	avatar: { width: 24, height: 24, borderRadius: radius.full, fontSize: font.xs },
+	avatar: { width: 24, height: 24, borderRadius: corner.pill, fontSize: font.xs },
 	itemText: { display: "flex", flexDirection: "column", gap: 1, minWidth: 0, flexGrow: 1 },
 	itemLabel: {
 		fontSize: font.sm,
@@ -678,7 +679,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xxs,
 		padding: space.xs,
-		borderRadius: radius.lg,
+		borderRadius: `calc(${corner.control} + 4px)`,
 		// on a phone the toolbar scrolls sideways rather than running off the screen
 		maxInlineSize: "100%",
 		overflowX: "auto",
@@ -690,11 +691,11 @@ const styles = stylex.create({
 		justifyContent: "center",
 		gap: space.xs,
 		flexShrink: 0,
-		minWidth: { default: 28, "@media (pointer: coarse)": 40 },
-		height: { default: 28, "@media (pointer: coarse)": 40 },
+		minWidth: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -718,7 +719,7 @@ const styles = stylex.create({
 		height: 28,
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -740,12 +741,12 @@ const styles = stylex.create({
 		width: 240,
 		minWidth: 0,
 		flexShrink: 1,
-		height: 28,
+		height: `calc(${density.control} - 4px)`,
 		paddingInline: space.sm,
-		borderWidth: 1,
+		borderWidth: stroke.control,
 		borderStyle: "solid",
 		borderColor: { default: color.controlLine, ":focus": color.fg },
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
@@ -770,16 +771,16 @@ const styles = stylex.create({
 		gap: space.md,
 		width: 232,
 		padding: space.lg,
-		borderInlineStartWidth: 1,
+		borderInlineStartWidth: stroke.hairline,
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: color.line,
 		backgroundColor: color.raised,
 	},
 	previewPage: {
 		padding: space.lg,
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.panel,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		fontSize: 12,
 		lineHeight: 1.45,
 		pointerEvents: "none",
@@ -795,7 +796,7 @@ const styles = stylex.create({
 		gap: space.lg,
 		paddingBlock: space.sm,
 		paddingInline: space.md,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 		color: color.faint,
@@ -809,8 +810,8 @@ const styles = stylex.create({
 		minWidth: 16,
 		height: 16,
 		paddingInline: 3,
-		borderRadius: 4,
-		boxShadow: `inset 0 0 0 1px ${color.lineStrong}`,
+		borderRadius: `calc(${corner.tag} - 2px)`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}`,
 		backgroundColor: color.panel,
 		color: color.muted,
 		fontFamily: "inherit",
@@ -838,11 +839,11 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		width: 24,
-		height: 24,
+		width: `calc(${density.control} - 8px)`,
+		height: `calc(${density.control} - 8px)`,
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
@@ -859,7 +860,7 @@ const styles = stylex.create({
 		zIndex: 3,
 		width: 0,
 		height: 3,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.info,
 		boxShadow: `0 0 0 1px color-mix(in srgb, ${color.info} 25%, transparent)`,
 		pointerEvents: "none",
@@ -889,9 +890,9 @@ const styles = stylex.create({
 		height: 24,
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		boxShadow: `${shadow.sm}, inset 0 0 0 1px ${color.line}`,
+		boxShadow: `${elevation.card}, inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
@@ -908,7 +909,7 @@ const styles = stylex.create({
 	bubbleActive: {
 		color: color.fg,
 		backgroundColor: { default: `color-mix(in srgb, ${color.caution} 18%, ${color.panel})`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.caution} 26%, ${color.panel})` } },
-		boxShadow: `${shadow.sm}, inset 0 0 0 1px color-mix(in srgb, ${color.caution} 50%, transparent)`,
+		boxShadow: `${elevation.control}, inset 0 0 0 1px color-mix(in srgb, ${color.caution} 50%, transparent)`,
 	},
 	bubbleIcon: { width: 13, height: 13 },
 })
@@ -1519,7 +1520,7 @@ export const Editor = Html.component({
 								.on("click", EditorMessage.ClickedAddBlock())
 								.children(
 									h.svg
-										.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", ...sx(styles.plus) })
+										.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", ...sx(iconStroke.w160, styles.plus) })
 										.children(h.path.attr("d", "M8 3v10M3 8h10")),
 								),
 							h.span
@@ -1565,7 +1566,7 @@ export const Editor = Html.component({
 									.on("click", EditorMessage.ClickedComment({ comment: c.id }))
 									.children(
 										h.svg
-											.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.4", "stroke-linejoin": "round", ...sx(styles.bubbleIcon) })
+											.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.4", "stroke-linejoin": "round", ...sx(iconStroke.w140, styles.bubbleIcon) })
 											.children(h.path.attr("d", "M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z")),
 										String(count),
 									)
@@ -1682,7 +1683,7 @@ export const Editor = Html.component({
 											.on("click", EditorMessage.ClickedOpenLink())
 											.children(
 												h.svg
-													.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", ...sx(styles.linkIcon) })
+													.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", ...sx(iconStroke.w150, styles.linkIcon) })
 													.children(h.path.attr("d", "M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5")),
 												h.span.attrs(sx(styles.linkHrefText)).children(card.href.replace(/^https?:\/\//u, "").replace(/^mailto:/u, "")),
 											),

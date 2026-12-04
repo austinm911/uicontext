@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { hslToRgb, hsvToRgb, parseHex, rgbToHsl, rgbToHsv, toHex, toHex6 } from "./Color.ts"
 import { dragMount, type DragPoint } from "./Drag.ts"
 
@@ -142,7 +142,7 @@ const styles = stylex.create({
 	square: {
 		position: "relative",
 		height: 160,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundImage: "linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent)",
 		touchAction: "none",
 		cursor: "crosshair",
@@ -159,7 +159,7 @@ const styles = stylex.create({
 		// eslint-disable-next-line no-restricted-syntax -- a point on the color square, which doesn't mirror
 		marginLeft: -7,
 		marginTop: -7,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		boxShadow: "0 0 0 2px #fff, 0 0 0 3px rgb(0 0 0 / 0.25), inset 0 0 0 1px rgb(0 0 0 / 0.2)",
 		pointerEvents: "none",
 	},
@@ -168,7 +168,7 @@ const styles = stylex.create({
 	slider: {
 		position: "relative",
 		height: 12,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		touchAction: "none",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -181,7 +181,7 @@ const styles = stylex.create({
 		backgroundSize: "8px 8px",
 	},
 	sliderThumb: { top: 6 },
-	alphaFill: { position: "absolute", inset: 0, borderRadius: radius.full, pointerEvents: "none" },
+	alphaFill: { position: "absolute", inset: 0, borderRadius: corner.pill, pointerEvents: "none" },
 	eyedropper: {
 		display: "grid",
 		placeItems: "center",
@@ -190,7 +190,7 @@ const styles = stylex.create({
 		height: 28,
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
@@ -202,10 +202,10 @@ const styles = stylex.create({
 	eyedropperOn: { backgroundColor: color.selected, color: color.fg },
 	fields: { display: "grid", gridTemplateColumns: "64px minmax(0, 1fr) 52px", gap: space.xs, alignItems: "center" },
 	select: {
-		height: 28,
+		height: `calc(${density.control} - 4px)`,
 		paddingInline: space.xs,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: color.raised,
 		color: color.fg,
 		fontFamily: "inherit",
@@ -216,16 +216,16 @@ const styles = stylex.create({
 	input: {
 		width: "100%",
 		minWidth: 0,
-		height: 28,
+		height: `calc(${density.control} - 4px)`,
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: color.raised,
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
 		fontVariantNumeric: "tabular-nums",
-		outline: { default: "none", ":focus-visible": `1px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.hairline} solid ${color.focusRing}` },
 	},
 	swatches: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(20px, 1fr))", gap: space.xs },
 	swatch: {
@@ -233,7 +233,7 @@ const styles = stylex.create({
 		aspectRatio: "1",
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.1)",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -249,7 +249,7 @@ const styles = stylex.create({
 		height: 28,
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -260,7 +260,7 @@ const styles = stylex.create({
 		outlineOffset: -2,
 	},
 	tokenOn: { backgroundColor: color.selected },
-	chip: { width: 14, height: 14, flexShrink: 0, borderRadius: 4, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.12)" },
+	chip: { width: 14, height: 14, flexShrink: 0, borderRadius: `calc(${corner.tag} - 2px)`, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.12)" },
 	tokenName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 })
 

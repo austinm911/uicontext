@@ -12,7 +12,7 @@ import { makeRequestNonce } from "../kit/RequestNonce.ts"
 import { sx } from "../Sx.ts"
 import { TagInput } from "../TagInput.ts"
 import { localZoneOf, TimeZonePicker } from "../TimeZonePicker.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { Availability, computeSlots, Slot, slotsByDay } from "./Availability.ts"
 import { millis } from "./Events.ts"
 import { icsFileName, toIcs } from "./Ics.ts"
@@ -181,7 +181,7 @@ const styles = stylex.create({
 	root: { containerType: "inline-size", containerName: "booking", inlineSize: "100%", color: color.fg },
 	card: {
 		display: "grid", gridTemplateColumns: { default: "minmax(220px, 280px) minmax(0, 1fr)", [NARROW]: "minmax(0, 1fr)" },
-		borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.xl, backgroundColor: color.panel, boxShadow: shadow.sm, overflow: "hidden",
+		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: `calc(${corner.card} + 4px)`, backgroundColor: color.panel, boxShadow: elevation.card, overflow: "hidden",
 	},
 	host: {
 		display: "grid", alignContent: "start", gap: space.md, padding: space.xxl,
@@ -197,13 +197,13 @@ const styles = stylex.create({
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.muted, whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxInlineSize: "65ch" },
 	durations: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	duration: {
-		minBlockSize: { default: 30, [COARSE]: 40 }, paddingInline: space.md, borderRadius: radius.full, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
+		minBlockSize: { default: 30, [COARSE]: 40 }, paddingInline: space.md, borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		backgroundColor: { default: color.panel, [HOVER]: { default: color.panel, ":hover": color.hover } }, color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500,
 		fontVariantNumeric: "tabular-nums", cursor: "pointer", transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
 	},
 	durationOn: { backgroundColor: { default: color.fg, [HOVER]: color.fg }, color: color.panel, borderColor: color.fg },
-	was: { margin: 0, padding: space.md, borderRadius: radius.md, backgroundColor: color.raised, fontSize: font.sm, color: color.muted },
+	was: { margin: 0, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm, color: color.muted },
 	wasTime: { textDecoration: "line-through" },
 	pick: {
 		display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) 220px", [NARROW]: "minmax(0, 1fr)" }, gap: space.xxl, padding: { default: space.xxl, [NARROW]: space.lg },
@@ -214,7 +214,7 @@ const styles = stylex.create({
 	monthHead: { display: "flex", alignItems: "center", gap: space.sm },
 	monthTitle: { margin: 0, marginInlineEnd: "auto", fontSize: font.base, fontWeight: 600 },
 	nav: {
-		display: "inline-grid", placeItems: "center", inlineSize: { default: 32, [COARSE]: 40 }, blockSize: { default: 32, [COARSE]: 40 }, borderRadius: radius.full, borderWidth: 0,
+		display: "inline-grid", placeItems: "center", inlineSize: { default: 32, [COARSE]: 40 }, blockSize: { default: 32, [COARSE]: 40 }, borderRadius: corner.pill, borderWidth: 0,
 		backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover:not(:disabled)": color.hover } }, color: { default: color.fg, ":disabled": color.faint },
 		cursor: { default: "pointer", ":disabled": "default" }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -223,7 +223,7 @@ const styles = stylex.create({
 	weekday: { paddingBlock: space.xs, fontSize: font.xs, fontWeight: 500, color: color.muted, textAlign: "center" },
 	cell: { padding: 2, textAlign: "center" },
 	day: {
-		position: "relative", inlineSize: "100%", maxInlineSize: 48, aspectRatio: "1", marginInline: "auto", display: "grid", placeItems: "center", borderRadius: radius.full, borderWidth: 0,
+		position: "relative", inlineSize: "100%", maxInlineSize: 48, aspectRatio: "1", marginInline: "auto", display: "grid", placeItems: "center", borderRadius: corner.pill, borderWidth: 0,
 		fontFamily: "inherit", fontSize: font.sm, fontVariantNumeric: "tabular-nums", cursor: "pointer", color: color.fg,
 		backgroundColor: { default: `color-mix(in srgb, ${color.info} 10%, transparent)`, [HOVER]: { default: `color-mix(in srgb, ${color.info} 10%, transparent)`, ":hover": `color-mix(in srgb, ${color.info} 20%, transparent)` } },
 		fontWeight: 600, transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast,
@@ -231,23 +231,23 @@ const styles = stylex.create({
 	},
 	dayNone: { backgroundColor: { default: "transparent", [HOVER]: "transparent" }, color: color.faint, fontWeight: 400, cursor: "default", transform: "none" },
 	dayOn: { backgroundColor: { default: color.fg, [HOVER]: color.fg }, color: color.panel },
-	todayDot: { position: "absolute", insetBlockEnd: "18%", inlineSize: 4, blockSize: 4, borderRadius: radius.full, backgroundColor: "currentColor" },
+	todayDot: { position: "absolute", insetBlockEnd: "18%", inlineSize: 4, blockSize: 4, borderRadius: corner.pill, backgroundColor: "currentColor" },
 	zone: { maxInlineSize: 320 },
 	slots: { display: "grid", gap: space.sm, alignContent: "start", minWidth: 0 },
 	slotsHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minBlockSize: 32 },
 	slotsTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, outline: "none" },
-	clock: { display: "inline-flex", padding: 2, borderRadius: radius.md, backgroundColor: color.raised, gap: 2 },
+	clock: { display: "inline-flex", padding: 2, borderRadius: corner.control, backgroundColor: color.raised, gap: 2 },
 	clockButton: {
-		minBlockSize: { default: 24, [COARSE]: 36 }, paddingInline: space.sm, borderWidth: 0, borderRadius: radius.sm, backgroundColor: "transparent", color: color.muted,
+		minBlockSize: { default: `calc(${density.control} - 8px)`, [COARSE]: 36 }, paddingInline: space.sm, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: "transparent", color: color.muted,
 		fontFamily: "inherit", fontSize: font.xs, fontWeight: 500, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	clockOn: { backgroundColor: color.panel, color: color.fg, boxShadow: shadow.sm },
+	clockOn: { backgroundColor: color.panel, color: color.fg, boxShadow: elevation.control },
 	slotList: {
 		margin: 0, padding: 0, listStyle: "none", display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [NARROW]: "repeat(auto-fill, minmax(96px, 1fr))" }, gap: space.sm,
 		maxBlockSize: { default: 420, [NARROW]: "none" }, overflowY: "auto", overscrollBehavior: "contain", paddingInlineEnd: space.xxs,
 	},
 	slot: {
-		inlineSize: "100%", minBlockSize: { default: 40, [COARSE]: 44 }, borderRadius: radius.md, borderWidth: 1, borderStyle: "solid",
+		inlineSize: "100%", minBlockSize: { default: 40, [COARSE]: 44 }, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid",
 		borderColor: { default: `color-mix(in srgb, ${color.info} 40%, ${color.line})`, [HOVER]: { default: `color-mix(in srgb, ${color.info} 40%, ${color.line})`, ":hover": color.info } },
 		backgroundColor: color.panel, color: color.info, fontFamily: "inherit", fontSize: font.sm, fontWeight: 600, fontVariantNumeric: "tabular-nums", cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, border-color", transitionDuration: motion.fast,
@@ -257,16 +257,16 @@ const styles = stylex.create({
 	form: { display: "grid", gap: space.lg, padding: { default: space.xxl, [NARROW]: space.lg }, maxInlineSize: 520 },
 	formTitle: { margin: 0, fontSize: font.lg, fontWeight: 600 },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center" },
-	refusal: { margin: 0, padding: space.md, borderRadius: radius.md, backgroundColor: `color-mix(in srgb, ${color.danger} 9%, transparent)`, color: color.danger, fontSize: font.sm },
+	refusal: { margin: 0, padding: space.md, borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.danger} 9%, transparent)`, color: color.danger, fontSize: font.sm },
 	done: { display: "grid", justifyItems: "center", gap: space.lg, padding: { default: space.xxl, [NARROW]: space.lg }, textAlign: "center" },
 	check: {
-		display: "grid", placeItems: "center", inlineSize: 48, blockSize: 48, borderRadius: radius.full, color: "#fff", backgroundColor: color.success,
+		display: "grid", placeItems: "center", inlineSize: 48, blockSize: 48, borderRadius: corner.pill, color: "#fff", backgroundColor: color.success,
 		opacity: { default: 1, "@starting-style": 0 }, transform: { default: "none", "@starting-style": `scale(${motion.pop})` },
 		transitionProperty: "opacity, transform", transitionDuration: motion.slow, transitionTimingFunction: motion.easeOut,
 	},
 	doneTitle: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em" },
 	summary: {
-		display: "grid", gap: space.sm, inlineSize: "min(100%, 26rem)", margin: 0, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.raised, textAlign: "start",
+		display: "grid", gap: space.sm, inlineSize: "min(100%, 26rem)", margin: 0, padding: space.lg, borderRadius: corner.card, backgroundColor: color.raised, textAlign: "start",
 	},
 	summaryRow: { display: "grid", gridTemplateColumns: "6rem minmax(0, 1fr)", gap: space.md, fontSize: font.sm },
 	summaryLabel: { color: color.muted },

@@ -36,7 +36,7 @@ export interface ThemeValues {
 	readonly stroke: { readonly [K in "hairline" | "control"]: string }
 	readonly corner: { readonly [K in "tag" | "control" | "card" | "popover" | "modal" | "pill"]: string }
 	/** card, menu and modal as `x y blur [spread] rgb(r g b / a)` layers; blur and opacity make a material */
-	readonly elevation: { readonly card: ColorPair; readonly menu: ColorPair; readonly modal: ColorPair; readonly blur: string; readonly opacity: string }
+	readonly elevation: { readonly control: ColorPair; readonly card: ColorPair; readonly raised: ColorPair; readonly menu: ColorPair; readonly modal: ColorPair; readonly blur: string; readonly opacity: string }
 	readonly density: { readonly [K in "row" | "control" | "sidebar" | "header" | "content" | "prose"]: string }
 	readonly icon: { readonly [K in "size" | "stroke"]: string }
 	readonly tempo: { readonly [K in "curve" | "hover" | "menu" | "modal" | "drawer"]: string }
@@ -89,9 +89,11 @@ export const defaultTheme: ThemeValues = {
 	},
 	weight: { regular: "400", medium: "500", semibold: "600", bold: "700" },
 	stroke: { hairline: "1px", control: "1px" },
-	corner: { tag: "4px", control: "6px", card: "8px", popover: "12px", modal: "12px", pill: "9999px" },
+	corner: { tag: "6px", control: "8px", card: "12px", popover: "12px", modal: "12px", pill: "9999px" },
 	elevation: {
-		card: {
+		control: { light: "0 1px 2px rgb(24 24 27 / 0.05)", dark: "0 1px 2px rgb(0 0 0 / 0.5)" },
+		card: { light: "0 1px 2px rgb(24 24 27 / 0.05)", dark: "0 1px 2px rgb(0 0 0 / 0.5)" },
+		raised: {
 			light: "0 0 0 1px rgb(24 24 27 / 0.04), 0 1px 2px rgb(24 24 27 / 0.04), 0 4px 12px -2px rgb(24 24 27 / 0.06)",
 			dark: "0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px -2px rgb(0 0 0 / 0.5)",
 		},
@@ -157,9 +159,14 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		stroke: { hairline: "0.5px", control: "1px" },
 		corner: { tag: "4px", control: "6px", card: "8px", popover: "10px", modal: "12px", pill: "9999px" },
 		elevation: {
+			control: { light: "0 1px 2px rgb(17 18 24 / 0.06)", dark: "0 1px 2px rgb(0 0 0 / 0.4)" },
 			card: {
 				light: "0 0 0 1px rgb(17 18 24 / 0.06), 0 1px 2px rgb(17 18 24 / 0.04)",
 				dark: "0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4)",
+			},
+			raised: {
+				light: "0 0 0 1px rgb(17 18 24 / 0.06), 0 2px 8px rgb(17 18 24 / 0.08)",
+				dark: "0 0 0 1px rgb(255 255 255 / 0.07), 0 2px 8px rgb(0 0 0 / 0.45)",
 			},
 			menu: {
 				light: "0 0 0 1px rgb(17 18 24 / 0.08), 0 4px 16px rgb(17 18 24 / 0.1)",
@@ -221,7 +228,12 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		stroke: { hairline: "1px", control: "1px" },
 		corner: { tag: "4px", control: "6px", card: "8px", popover: "12px", modal: "12px", pill: "9999px" },
 		elevation: {
+			control: { light: "0 0 0 0 rgb(0 0 0 / 0)", dark: "0 0 0 0 rgb(0 0 0 / 0)" },
 			card: { light: "0 0 0 1px rgb(0 0 0 / 0.08)", dark: "0 0 0 1px rgb(255 255 255 / 0.14)" },
+			raised: {
+				light: "0 0 0 1px rgb(0 0 0 / 0.08), 0 4px 12px rgb(0 0 0 / 0.06)",
+				dark: "0 0 0 1px rgb(255 255 255 / 0.14), 0 4px 12px rgb(0 0 0 / 0.5)",
+			},
 			menu: {
 				light: "0 0 0 1px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.08)",
 				dark: "0 0 0 1px rgb(255 255 255 / 0.16), 0 8px 24px rgb(0 0 0 / 0.6)",
@@ -282,9 +294,14 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		stroke: { hairline: "1px", control: "1px" },
 		corner: { tag: "4px", control: "6px", card: "10px", popover: "10px", modal: "12px", pill: "9999px" },
 		elevation: {
+			control: { light: "0 1px 1px rgb(0 0 0 / 0.06)", dark: "0 1px 1px rgb(0 0 0 / 0.4)" },
 			card: {
 				light: "0 0 0 1px rgb(50 50 93 / 0.05), 0 2px 5px rgb(50 50 93 / 0.09), 0 1px 1px rgb(0 0 0 / 0.04)",
 				dark: "0 0 0 1px rgb(255 255 255 / 0.06), 0 2px 5px rgb(0 0 0 / 0.4), 0 1px 1px rgb(0 0 0 / 0.3)",
+			},
+			raised: {
+				light: "0 0 0 1px rgb(50 50 93 / 0.06), 0 4px 10px rgb(50 50 93 / 0.1)",
+				dark: "0 0 0 1px rgb(255 255 255 / 0.07), 0 4px 10px rgb(0 0 0 / 0.45)",
 			},
 			menu: {
 				light: "0 0 0 1px rgb(50 50 93 / 0.06), 0 7px 14px rgb(50 50 93 / 0.1), 0 3px 6px rgb(0 0 0 / 0.07)",
@@ -346,9 +363,14 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		stroke: { hairline: "1px", control: "1px" },
 		corner: { tag: "4px", control: "6px", card: "8px", popover: "10px", modal: "12px", pill: "9999px" },
 		elevation: {
+			control: { light: "0 1px 2px rgb(84 72 49 / 0.06)", dark: "0 1px 2px rgb(0 0 0 / 0.4)" },
 			card: {
 				light: "0 0 0 1px rgb(84 72 49 / 0.08), 0 1px 2px rgb(84 72 49 / 0.06)",
 				dark: "0 0 0 1px rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.4)",
+			},
+			raised: {
+				light: "0 0 0 1px rgb(84 72 49 / 0.09), 0 3px 8px rgb(84 72 49 / 0.1)",
+				dark: "0 0 0 1px rgb(255 255 255 / 0.08), 0 3px 8px rgb(0 0 0 / 0.45)",
 			},
 			menu: {
 				light: "0 0 0 1px rgb(84 72 49 / 0.1), 0 3px 6px rgb(84 72 49 / 0.08), 0 9px 24px rgb(84 72 49 / 0.14)",
@@ -408,11 +430,16 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		},
 		weight: { regular: "400", medium: "500", semibold: "600", bold: "700" },
 		stroke: { hairline: "1px", control: "1px" },
-		corner: { tag: "6px", control: "8px", card: "12px", popover: "18px", modal: "24px", pill: "9999px" },
+		corner: { tag: "8px", control: "10px", card: "16px", popover: "18px", modal: "24px", pill: "9999px" },
 		elevation: {
+			control: { light: "0 1px 2px rgb(92 72 44 / 0.06)", dark: "0 1px 2px rgb(0 0 0 / 0.4)" },
 			card: {
 				light: "0 0 0 1px rgb(92 72 44 / 0.08), 0 1px 3px rgb(92 72 44 / 0.06)",
 				dark: "0 0 0 1px rgb(255 245 230 / 0.07), 0 1px 3px rgb(0 0 0 / 0.4)",
+			},
+			raised: {
+				light: "0 0 0 1px rgb(92 72 44 / 0.08), 0 2px 8px rgb(92 72 44 / 0.1)",
+				dark: "0 0 0 1px rgb(255 245 230 / 0.08), 0 2px 8px rgb(0 0 0 / 0.45)",
 			},
 			menu: {
 				light: "0 0 0 1px rgb(92 72 44 / 0.08), 0 4px 14px rgb(92 72 44 / 0.1)",
@@ -474,7 +501,12 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		stroke: { hairline: "1px", control: "1px" },
 		corner: { tag: "4px", control: "6px", card: "8px", popover: "8px", modal: "10px", pill: "9999px" },
 		elevation: {
+			control: { light: "0 0 0 0 rgb(0 0 0 / 0)", dark: "0 0 0 0 rgb(0 0 0 / 0)" },
 			card: { light: "0 0 0 1px rgb(0 0 0 / 0.08)", dark: "0 0 0 1px rgb(255 255 255 / 0.07)" },
+			raised: {
+				light: "0 0 0 1px rgb(0 0 0 / 0.1), 0 2px 6px rgb(0 0 0 / 0.05)",
+				dark: "0 0 0 1px rgb(255 255 255 / 0.09), 0 2px 6px rgb(0 0 0 / 0.3)",
+			},
 			menu: {
 				light: "0 0 0 1px rgb(0 0 0 / 0.1), 0 4px 12px rgb(0 0 0 / 0.06)",
 				dark: "0 0 0 1px rgb(255 255 255 / 0.09), 0 4px 12px rgb(0 0 0 / 0.3)",
@@ -535,9 +567,14 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		stroke: { hairline: "1px", control: "1px" },
 		corner: { tag: "4px", control: "8px", card: "10px", popover: "12px", modal: "16px", pill: "9999px" },
 		elevation: {
+			control: { light: "0 1px 2px rgb(20 20 30 / 0.06)", dark: "0 1px 2px rgb(0 0 0 / 0.4)" },
 			card: {
 				light: "0 0 0 1px rgb(255 255 255 / 0.6), 0 1px 3px rgb(20 20 30 / 0.08)",
 				dark: "0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 3px rgb(0 0 0 / 0.4)",
+			},
+			raised: {
+				light: "0 0 0 1px rgb(255 255 255 / 0.65), 0 4px 14px rgb(20 20 30 / 0.12)",
+				dark: "0 0 0 1px rgb(255 255 255 / 0.11), 0 4px 14px rgb(0 0 0 / 0.45)",
 			},
 			menu: {
 				light: "0 0 0 1px rgb(255 255 255 / 0.7), 0 10px 30px rgb(20 20 30 / 0.16)",
@@ -599,9 +636,14 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		stroke: { hairline: "2px", control: "2px" },
 		corner: { tag: "4px", control: "8px", card: "10px", popover: "12px", modal: "12px", pill: "9999px" },
 		elevation: {
+			control: { light: "2px 2px 0 0 rgb(20 20 20 / 1)", dark: "2px 2px 0 0 rgb(255 210 31 / 1)" },
 			card: {
 				light: "0 0 0 2px rgb(20 20 20 / 1), 2px 2px 0 2px rgb(20 20 20 / 1)",
 				dark: "0 0 0 2px rgb(245 236 208 / 1), 2px 2px 0 2px rgb(255 210 31 / 1)",
+			},
+			raised: {
+				light: "0 0 0 2px rgb(20 20 20 / 1), 3px 3px 0 2px rgb(20 20 20 / 1)",
+				dark: "0 0 0 2px rgb(245 236 208 / 1), 3px 3px 0 2px rgb(255 210 31 / 1)",
 			},
 			menu: {
 				light: "0 0 0 2px rgb(20 20 20 / 1), 4px 4px 0 2px rgb(20 20 20 / 1)",

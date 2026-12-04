@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Menu } from "../Menu.ts"
 import { direction, inlineKey } from "../Direction.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, icon, motion, space, stroke } from "../tokens.stylex.ts"
 
 // K-TAB-STRIP: document tabs over the app's main area, as an editor or a browser has them: one per
 // open thing, opened, closed and reordered by the person. Not the tabs inside a page (`Tabs`), which
@@ -214,7 +214,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		minWidth: 0,
 		maxWidth: 220,
-		borderInlineEndWidth: 1,
+		borderInlineEndWidth: stroke.hairline,
 		borderInlineEndStyle: "solid",
 		borderInlineEndColor: color.line,
 		backgroundColor: { default: "transparent", [hover]: { default: "transparent", ":hover": color.hover } },
@@ -264,7 +264,7 @@ const styles = stylex.create({
 		marginInlineEnd: space.sm,
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", [hover]: { default: "transparent", ":hover": color.selected } },
 		color: "inherit",
 		cursor: "pointer",
@@ -283,21 +283,21 @@ const styles = stylex.create({
 		margin: "auto",
 		width: 8,
 		height: 8,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.fg,
 		opacity: { default: 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 0 } },
 	},
-	icon: { width: 12, height: 12, fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" },
+	icon: { width: 12, height: 12, fill: "none", stroke: "currentColor", strokeWidth: `calc(${icon.stroke} * 1.6 / 1.5)`, strokeLinecap: "round" },
 	iconHidden: { opacity: { default: 0, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } } },
 	end: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0, paddingInline: space.xs },
 	add: {
 		display: "grid",
 		placeItems: "center",
-		width: { default: 28, "@media (pointer: coarse)": 40 },
-		height: { default: 28, "@media (pointer: coarse)": 40 },
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [hover]: { default: "transparent", ":hover": color.hover } },
 		color: color.muted,
 		cursor: "pointer",

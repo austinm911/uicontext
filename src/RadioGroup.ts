@@ -3,7 +3,7 @@ import { RadioGroup as KitRadioGroup } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 
 // Radio Group: pick exactly one of a few options that all stay in view (use a Select for a long list,
 // a Segmented Control for a compact switch between views). The group is one Tab stop; the arrow keys
@@ -35,7 +35,7 @@ const styles = stylex.create({
 		columnGap: space.md,
 		rowGap: space.xxs,
 		alignItems: "center",
-		minBlockSize: { default: 28, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		paddingBlock: space.xxs,
 		color: color.fg,
 		fontSize: font.base,
@@ -55,10 +55,10 @@ const styles = stylex.create({
 		height: 16,
 		margin: 0,
 		padding: 0,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.controlLine, ":is([data-checked])": color.accent },
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: color.panel, ":is([data-checked])": color.accent },
 		cursor: { default: "pointer", ":disabled": "not-allowed", ":is([data-readonly])": "default" },
 		opacity: { default: 1, ":disabled": 0.5 },
@@ -76,7 +76,7 @@ const styles = stylex.create({
 	dot: {
 		width: 6,
 		height: 6,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.accentFg,
 		scale: { default: 1, ":is([data-starting-style])": 0.4, ":is([data-ending-style])": 0.4 },
 		opacity: { default: 1, ":is([data-starting-style])": 0, ":is([data-ending-style])": 0 },

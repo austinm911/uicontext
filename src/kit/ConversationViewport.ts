@@ -4,7 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space } from "../tokens.stylex.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // A conversation's scrolling region, anchored to the bottom: it follows new messages until the reader
 // scrolls back, then offers "Jump to latest". Older messages loading above keep the reader's place
@@ -47,9 +48,9 @@ const styles = stylex.create({
 	top: { insetBlockEnd: "auto", insetBlockStart: space.md, zIndex: 4 },
 	jump: {
 		pointerEvents: "auto",
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: color.overlay, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.raised } },
-		boxShadow: shadow.md,
+		boxShadow: elevation.raised,
 		animationName: { default: stylex.keyframes({ from: { opacity: 0, transform: "translateY(4px) scale(0.97)" } }), "@media (prefers-reduced-motion: reduce)": stylex.keyframes({ from: { opacity: 0 } }) },
 		animationDuration: motion.base,
 		animationTimingFunction: motion.easeOut,
@@ -62,10 +63,10 @@ const styles = stylex.create({
 		minBlockSize: { default: 30, "@media (pointer: coarse)": 40 },
 		paddingInline: space.lg,
 		borderWidth: 0,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.danger,
 		color: "white",
-		boxShadow: shadow.md,
+		boxShadow: elevation.raised,
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		fontWeight: 600,
@@ -316,7 +317,7 @@ const ObserveViewport = Mount.makeStream("ConversationViewport.Observe", {
 
 const ArrowIcon = <M>(h: Html.H<M>, up: boolean) =>
 	h.svg.attrs({ viewBox: "0 0 16 16", width: "14", height: "14", fill: "none", "aria-hidden": "true", ...sx(styles.icon) }).children(
-		h.path.attrs({ d: up ? "M8 13V3M3.5 7.5 8 3l4.5 4.5" : "M8 3v10M3.5 8.5 8 13l4.5-4.5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+		h.path.attrs({ d: up ? "M8 13V3M3.5 7.5 8 3l4.5 4.5" : "M8 3v10M3.5 8.5 8 13l4.5-4.5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w160) }),
 	)
 
 /** A bounded conversation region that follows new content until the reader scrolls back.

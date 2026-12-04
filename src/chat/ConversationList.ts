@@ -9,7 +9,8 @@ import { conversationRow } from "./chat.stylex.ts"
 import { formatCount, formatNumber } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // Conversation List: the chats in an AI chat's sidebar. Pinned chats first, then each project with
 // its chats, then the rest by when they last changed: Today, Yesterday, Previous 7 days, Previous 30
@@ -144,13 +145,13 @@ const styles = stylex.create({
 	search: {
 		boxSizing: "border-box",
 		width: "100%",
-		height: { default: 32, "@media (pointer: coarse)": 40 },
+		height: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingInlineStart: 30,
 		paddingInlineEnd: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.control,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":focus": color.controlLine },
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
@@ -170,18 +171,18 @@ const styles = stylex.create({
 		fontWeight: 500,
 	},
 	list: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none", minWidth: 0 },
-	row: { position: "relative", display: "flex", alignItems: "center", minWidth: 0, borderRadius: radius.md },
+	row: { position: "relative", display: "flex", alignItems: "center", minWidth: 0, borderRadius: corner.control },
 	link: {
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
 		flexGrow: 1,
 		minWidth: 0,
-		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
+		minHeight: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingInlineStart: space.md,
 		// room for the ⋯ button that sits over the row's end
 		paddingInlineEnd: 32,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		fontSize: font.sm,
@@ -200,11 +201,11 @@ const styles = stylex.create({
 		insetInlineEnd: 2,
 		display: "grid",
 		placeItems: "center",
-		width: { default: 28, "@media (pointer: coarse)": 36 },
-		height: { default: 28, "@media (pointer: coarse)": 36 },
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 36 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 36 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
@@ -227,10 +228,10 @@ const styles = stylex.create({
 		minWidth: 0,
 		height: { default: 32, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.controlLine,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
@@ -246,7 +247,7 @@ const styles = stylex.create({
 		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -269,7 +270,7 @@ const styles = stylex.create({
 		height: { default: 32, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.faint,
 		cursor: "pointer",
@@ -298,22 +299,22 @@ const styles = stylex.create({
 		overflowY: "auto",
 		overscrollBehavior: "contain",
 		padding: space.xs,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.popover,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		outline: "none",
 	},
 	item: {
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
+		minHeight: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		fontSize: font.sm,
 		cursor: "default",
 		outline: "none",
@@ -328,7 +329,7 @@ const styles = stylex.create({
 
 const Svg = <M>(h: Html.H<M>, d: string, size = 14) =>
 	h.svg.attrs({ width: String(size), height: String(size), viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }).children(
-		h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+		h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }),
 	)
 
 const ConversationListAgent = Agent.contract({

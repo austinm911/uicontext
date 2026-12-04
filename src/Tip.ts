@@ -3,7 +3,7 @@ import type { Html } from "@effect/ui/html"
 import { Tooltip, TooltipProvider } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "./Sx.ts"
-import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space } from "./tokens.stylex.ts"
 
 // Tip: a styled `@effect/ui-kit` Tooltip for a short hint on a button or link. The kit owns the timing:
 // it opens after a short hover delay and at once on keyboard focus, and closes on leave, blur, Escape
@@ -39,10 +39,10 @@ const styles = stylex.create({
 		maxWidth: "min(280px, calc(100vw - 16px))",
 		paddingBlock: space.xs,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.popover} - 4px)`,
 		backgroundColor: color.fg,
 		color: color.app,
-		boxShadow: shadow.md,
+		boxShadow: elevation.menu,
 		fontFamily: font.sans,
 		fontSize: font.xs,
 		fontWeight: 500,

@@ -9,10 +9,11 @@ import { makeRequestNonce } from "../kit/RequestNonce.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { direction, inlineKey } from "../Direction.ts"
 import { sx } from "../Sx.ts"
-import { choice, color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { HoursRange } from "./Availability.ts"
 import { durationMinutes, type EventColor, millis, Occurrence } from "./Events.ts"
 import { allDayBars, clockMinutes, dayLength, dayStart, instantAt, isTimed, layoutDay, type PlacedSegment, segmentsOfDay } from "./Layout.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // TimeGrid: a day, three days, a work week or a week of hours, with the events on them. Overlapping
 // events sit side by side; an event past midnight shows on both days; all-day events and trips sit
@@ -592,14 +593,14 @@ const styles = stylex.create({
 	toolbar: {
 		display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, flexShrink: 0,
 		paddingBlock: space.md, paddingInline: { default: space.lg, [NARROW]: space.md },
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	title: { margin: 0, marginInlineEnd: "auto", minWidth: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
 	nav: { display: "inline-flex", alignItems: "center", gap: space.xxs },
 	navButton: {
 		display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box",
-		blockSize: { default: 30, [COARSE]: 40 }, minInlineSize: { default: 30, [COARSE]: 40 }, paddingInline: space.sm,
-		borderWidth: 1, borderStyle: "solid", borderColor: "transparent", borderRadius: radius.md,
+		blockSize: { default: `calc(${density.control} - 2px)`, [COARSE]: 40 }, minInlineSize: { default: `calc(${density.control} - 2px)`, [COARSE]: 40 }, paddingInline: space.sm,
+		borderWidth: stroke.control, borderStyle: "solid", borderColor: "transparent", borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover": color.hover } },
 		color: color.muted, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
@@ -612,7 +613,7 @@ const styles = stylex.create({
 	views: { display: { default: "inline-flex", [NARROW]: "none" } },
 	refusal: {
 		display: "flex", alignItems: "center", gap: space.sm, marginInline: space.lg, marginBlockStart: space.sm, paddingBlock: space.xs, paddingInline: space.md,
-		borderRadius: radius.md, backgroundColor: `color-mix(in srgb, ${color.danger} 9%, transparent)`, color: color.danger, fontSize: font.sm,
+		borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.danger} 9%, transparent)`, color: color.danger, fontSize: font.sm,
 	},
 	dismiss: {
 		marginInlineStart: "auto", minInlineSize: { default: 24, [COARSE]: 40 }, minBlockSize: { default: 24, [COARSE]: 40 },
@@ -623,7 +624,7 @@ const styles = stylex.create({
 	scroller: { flexGrow: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", scrollbarGutter: "stable" },
 	head: {
 		position: "sticky", insetBlockStart: 0, zIndex: 3, display: "grid", backgroundColor: color.panel,
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	row: { display: "grid", gridColumn: "2", minWidth: 0 },
 	gutterHead: {
@@ -635,50 +636,50 @@ const styles = stylex.create({
 		display: "flex", alignItems: "baseline", justifyContent: "center", gap: space.xs, minWidth: 0,
 		blockSize: { default: 44, [COARSE]: 48 }, paddingInline: space.xxs, borderWidth: 0, backgroundColor: "transparent",
 		color: color.muted, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", whiteSpace: "nowrap", overflow: "hidden",
-		borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, alignContent: "center", alignSelf: "stretch",
+		borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, alignContent: "center", alignSelf: "stretch",
 		paddingBlockStart: 12,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	weekdayName: { fontSize: font.xs, textTransform: "uppercase", letterSpacing: "0.04em" },
 	dateNumber: {
-		display: "inline-grid", placeItems: "center", minInlineSize: 26, blockSize: 26, borderRadius: radius.full, paddingInline: space.xxs,
+		display: "inline-grid", placeItems: "center", minInlineSize: 26, blockSize: 26, borderRadius: corner.pill, paddingInline: space.xxs,
 		fontSize: font.lg, fontWeight: 600, color: color.fg, fontVariantNumeric: "tabular-nums",
 		backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":is(button:hover *)": color.hover } },
 	},
 	pickedNumber: { backgroundColor: { default: color.fg, [HOVER]: color.fg }, color: color.panel },
 	strip: { gridColumnStart: "1", gridColumnEnd: "-1", paddingBlock: space.xs, paddingInline: space.sm },
 	stripDay: {
-		display: "flex", flexDirection: "column", alignItems: "center", gap: 2, minBlockSize: 56, paddingBlock: space.xs, borderWidth: 0, borderRadius: radius.md,
+		display: "flex", flexDirection: "column", alignItems: "center", gap: 2, minBlockSize: 56, paddingBlock: space.xs, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
-	stripDot: { inlineSize: 4, blockSize: 4, borderRadius: radius.full, backgroundColor: "transparent" },
+	stripDot: { inlineSize: 4, blockSize: 4, borderRadius: corner.pill, backgroundColor: "transparent" },
 	stripDotOn: { backgroundColor: color.faint },
 	todayNumber: { backgroundColor: { default: color.danger, [HOVER]: color.danger }, color: "#fff" },
 	pastDay: { color: color.faint },
 	allDay: { position: "relative", display: "grid", gridColumn: "2", minWidth: 0, paddingBlock: space.xxs, gap: space.xxs },
 	allDayGutter: {
 		gridColumn: "1", display: "flex", alignItems: "start", justifyContent: "end", paddingInlineEnd: space.sm, paddingBlockStart: space.xs,
-		fontSize: 10, color: color.faint, borderBlockStartWidth: 1, borderBlockStartStyle: "solid", borderBlockStartColor: color.line,
+		fontSize: 10, color: color.faint, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line,
 	},
-	allDayBorder: { borderBlockStartWidth: 1, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
+	allDayBorder: { borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	allDayCell: {
 		minBlockSize: { default: 26, [COARSE]: 36 }, borderWidth: 0, padding: 0, backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover": color.hover } },
-		borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, cursor: "pointer",
+		borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	allDayCellStatic: { cursor: "default" },
 	bar: {
 		position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, blockSize: { default: 22, [COARSE]: 30 },
-		marginInline: 2, paddingInline: space.sm, borderWidth: 0, borderRadius: radius.sm, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500,
+		marginInline: 2, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.tag, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500,
 		textAlign: "start", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
 	},
 	barCutStart: { borderStartStartRadius: 0, borderEndStartRadius: 0, marginInlineStart: 0 },
 	barCutEnd: { borderStartEndRadius: 0, borderEndEndRadius: 0, marginInlineEnd: 0 },
 	more: {
-		position: "relative", zIndex: 1, blockSize: 20, marginInline: 2, paddingInline: space.sm, borderWidth: 0, borderRadius: radius.sm,
+		position: "relative", zIndex: 1, blockSize: 20, marginInline: 2, paddingInline: space.sm, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500, textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -699,7 +700,7 @@ const styles = stylex.create({
 	},
 	column: {
 		position: "relative", minWidth: 0, backgroundColor: color.raised,
-		borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
+		borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
 		// an hour line, and a fainter line at the half hour
 		backgroundImage: `linear-gradient(to bottom, ${color.line} 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, ${color.line} 55%, transparent) 1px, transparent 1px)`,
 		backgroundSize: "100% calc(100% / 24), 100% calc(100% / 24)",
@@ -716,17 +717,17 @@ const styles = stylex.create({
 	pastTint: { position: "absolute", insetInline: 0, insetBlockStart: 0, backgroundColor: `color-mix(in srgb, ${color.app} 30%, transparent)`, pointerEvents: "none" },
 	event: {
 		position: "absolute", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 1, minWidth: 0, overflow: "hidden",
-		margin: 0, paddingBlock: 2, paddingInlineStart: space.sm, paddingInlineEnd: space.xs, borderWidth: 0, borderRadius: radius.sm,
+		margin: 0, paddingBlock: 2, paddingInlineStart: space.sm, paddingInlineEnd: space.xs, borderWidth: 0, borderRadius: corner.tag,
 		borderInlineStartWidth: 3, borderInlineStartStyle: "solid",
 		fontFamily: "inherit", textAlign: "start", color: color.fg, cursor: "pointer",
-		boxShadow: `0 0 0 1px ${color.panel}`,
+		boxShadow: `0 0 0 ${stroke.hairline} ${color.panel}`,
 		transitionProperty: "opacity, box-shadow, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
 	},
 	eventCutTop: { borderStartStartRadius: 0, borderStartEndRadius: 0 },
 	eventCutBottom: { borderEndStartRadius: 0, borderEndEndRadius: 0 },
 	eventMovable: { cursor: { default: "pointer", ":is([data-tg-dragging] *)": "grabbing" } },
-	eventSelected: { boxShadow: `0 0 0 1px ${color.panel}, 0 0 0 3px ${color.focusRing}`, zIndex: 2 },
+	eventSelected: { boxShadow: `0 0 0 ${stroke.hairline} ${color.panel}, 0 0 0 3px ${color.focusRing}`, zIndex: 2 },
 	eventDragging: { opacity: 0.35 },
 	eventPending: { opacity: 0.75 },
 	eventPast: { color: color.muted },
@@ -752,14 +753,14 @@ const styles = stylex.create({
 	repeatMark: { display: "inline-block", marginInlineStart: space.xxs, color: color.muted },
 	ghost: {
 		position: "absolute", zIndex: 4, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 1, overflow: "hidden", paddingBlock: 2, paddingInline: space.sm,
-		borderWidth: 1, borderStyle: "solid", borderRadius: radius.sm, pointerEvents: "none", boxShadow: shadow.md,
+		borderWidth: stroke.hairline, borderStyle: "solid", borderRadius: corner.tag, pointerEvents: "none", boxShadow: elevation.raised,
 		fontSize: font.xs, lineHeight: "14px", fontWeight: 600, fontVariantNumeric: "tabular-nums",
 	},
 	ghostTime: { fontWeight: 500, color: color.muted },
 	nowLine: { position: "absolute", insetInline: 0, zIndex: 3, blockSize: 2, marginBlockStart: -1, backgroundColor: color.danger, pointerEvents: "none" },
-	nowDot: { position: "absolute", insetInlineStart: -5, insetBlockStart: -4, inlineSize: 10, blockSize: 10, borderRadius: radius.full, backgroundColor: color.danger },
+	nowDot: { position: "absolute", insetInlineStart: -5, insetBlockStart: -4, inlineSize: 10, blockSize: 10, borderRadius: corner.pill, backgroundColor: color.danger },
 	cursor: {
-		position: "absolute", zIndex: 2, boxSizing: "border-box", borderRadius: radius.sm, pointerEvents: "none", opacity: { default: 0, ":focus-visible": 1 },
+		position: "absolute", zIndex: 2, boxSizing: "border-box", borderRadius: corner.tag, pointerEvents: "none", opacity: { default: 0, ":focus-visible": 1 },
 		backgroundColor: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		display: "flex", alignItems: "start", paddingInline: space.sm, paddingBlock: 2, fontSize: font.xs, color: color.fg, fontVariantNumeric: "tabular-nums",
 	},
@@ -804,7 +805,7 @@ const pct = (minute: number) => `${(minute / 1440) * 100}%`
 const clamps = [styles.clamp1, styles.clamp1, styles.clamp2, styles.clamp3, styles.clamp4] as const
 
 const chevron = <M>(h: Html.H<M>, d: string) =>
-	h.svg.attrs({ viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(styles.chevron, styles.flip) })
+	h.svg.attrs({ viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w160, styles.chevron, styles.flip) })
 		.children(h.path.attrs({ d }))
 
 /** The title for the period shown: "December 2026", "Dec 28, 2026 – Jan 3, 2027", "Monday, December 7". */

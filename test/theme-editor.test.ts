@@ -149,7 +149,9 @@ describe("theme editor: design languages", () => {
 
 	it("moves the roles with the person's choices", () => {
 		const midnight = languagePresets.find((p) => p.id === "midnight")!.spec
-		const tokens = deriveTokens({ ...midnight, radius: 16, row: 44, speed: 50, curve: "spring", elevation: "hard", serif: "headings", hairline: 20 })
+		const tokens = deriveTokens({ ...midnight, radius: 12, row: 44, speed: 50, curve: "spring", elevation: "hard", serif: "headings", hairline: 20 })
+		// the radius is the control's; the other corners keep their proportions to it
+		expect(tokens.corner.control).toBe("12px")
 		expect(tokens.corner.card).toBe("16px")
 		expect(tokens.corner.modal).toBe("24px")
 		expect(tokens.density).toMatchObject({ row: "44px", control: "38px" })

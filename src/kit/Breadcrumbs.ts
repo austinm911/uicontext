@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Menu } from "../Menu.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space } from "../tokens.stylex.ts"
 
 // Breadcrumbs: where a page sits, from the top of its tree down to it. Each step opens its page
 // (a real link when it has `href`); the last is the page itself. A long trail keeps its first step
@@ -66,10 +66,10 @@ const styles = stylex.create({
 		gap: space.sm,
 		minWidth: 0,
 		maxWidth: 180,
-		height: { default: 26, "@media (pointer: coarse)": 36 },
+		height: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 36 },
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",

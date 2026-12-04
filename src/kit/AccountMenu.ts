@@ -8,7 +8,7 @@ import { Actor } from "../domain/Actor.ts"
 import { Avatar, Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { motionStyles } from "../Motion.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke } from "../tokens.stylex.ts"
 
 // K-SHELL's account menu: the sidebar's first row. A button with the workspace (its mark and name) or
 // the signed-in person opens a menu (the kit's `Menu`, in the top layer): who is signed in, the
@@ -148,10 +148,10 @@ const styles = stylex.create({
 		gap: space.md,
 		minWidth: 0,
 		maxWidth: "100%",
-		height: { default: 32, "@media (pointer: coarse)": 40 },
+		height: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -173,7 +173,7 @@ const styles = stylex.create({
 		justifyContent: "center",
 		width: 20,
 		height: 20,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: color.accent,
 		color: color.accentFg,
 		fontSize: font.xs,
@@ -198,13 +198,13 @@ const styles = stylex.create({
 		overflowY: "auto",
 		overscrollBehavior: "contain",
 		padding: space.xs,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.popover,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	who: { display: "flex", flexDirection: "column", gap: 2, paddingInline: space.md, paddingBlock: space.sm },
@@ -224,11 +224,11 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.md,
 		width: "100%",
-		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
+		minHeight: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingBlock: space.xs,
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover },
 		color: color.fg,
 		fontFamily: "inherit",

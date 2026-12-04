@@ -2,19 +2,20 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Ring } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
-import { choice, color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { choice, color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { type ChannelId, channelLabels, type SlaClock, slaSentence, slaState, slaText, statuses, type Ticket } from "../domain/Helpdesk.ts"
 import { ticketHref } from "../routes.ts"
 import { day } from "./format.ts"
+import { iconStroke } from "../../../IconStroke.ts"
 
 // Small pieces the ticket screens share: the SLA clock as a pill, a status ring with its word, the
 // channel's icon, and a list of tickets that link to their pages.
 
 const styles = stylex.create({
 	sla: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, height: 22, paddingInline: space.sm, borderRadius: radius.full,
+		display: "inline-flex", alignItems: "center", gap: space.xs, height: 22, paddingInline: space.sm, borderRadius: corner.pill,
 		fontSize: font.xs, fontWeight: 500, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap",
-		borderWidth: 1, borderStyle: "solid", borderColor: color.line, color: color.muted, backgroundColor: color.panel,
+		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, color: color.muted, backgroundColor: color.panel,
 	},
 	slaRisk: { color: choice.orange, borderColor: `color-mix(in srgb, ${choice.orange} 35%, transparent)`, backgroundColor: `color-mix(in srgb, ${choice.orange} 8%, transparent)` },
 	slaBreached: { color: choice.red, borderColor: `color-mix(in srgb, ${choice.red} 40%, transparent)`, backgroundColor: `color-mix(in srgb, ${choice.red} 9%, transparent)` },
@@ -23,8 +24,8 @@ const styles = stylex.create({
 	channel: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.muted, fontSize: font.sm, whiteSpace: "nowrap" },
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
 	row: {
-		display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", columnGap: space.md, minHeight: 40,
-		paddingInline: space.sm, borderRadius: radius.md, textDecoration: "none", color: color.fg,
+		display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", columnGap: space.md, minHeight: `calc(${density.row} + 4px)`,
+		paddingInline: space.sm, borderRadius: corner.control, textDecoration: "none", color: color.fg,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
@@ -44,7 +45,7 @@ export const SlaBadge = <M>(h: Html.H<M>, clock: SlaClock, now: string, options:
 	return h.span.attrs({ role: "img", "aria-label": slaSentence(clock, now), title: slaSentence(clock, now), "data-sla": state,
 		...sx(styles.sla, state === "risk" && styles.slaRisk, state === "breached" && styles.slaBreached) }).children(
 		h.svg.attrs({ width: "12", height: "12", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.clockIcon) })
-			.children(h.path.attrs({ d: clockPath, stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round" })),
+			.children(h.path.attrs({ d: clockPath, stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", ...sx(iconStroke.w160) })),
 		options.long === true ? slaSentence(clock, now) : slaText(clock, now),
 	)
 }
@@ -68,7 +69,7 @@ const channelPaths: Record<ChannelId, string> = {
 export const ChannelMark = <M>(h: Html.H<M>, channel: ChannelId, options: { readonly iconOnly?: boolean; readonly prefix?: string } = {}) =>
 	h.span.attrs({ ...sx(styles.channel), ...(options.iconOnly === true ? { role: "img", "aria-label": channelLabels[channel], title: channelLabels[channel] } : {}) }).children(
 		h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" })
-			.children(h.path.attrs({ d: channelPaths[channel], stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "stroke-linecap": "round" })),
+			.children(h.path.attrs({ d: channelPaths[channel], stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "stroke-linecap": "round", ...sx(iconStroke.w150) })),
 		options.iconOnly !== true && `${options.prefix ?? ""}${channelLabels[channel]}`,
 	)
 

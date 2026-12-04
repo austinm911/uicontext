@@ -6,7 +6,8 @@ import { CopyButton } from "../CopyButton.ts"
 import type { RunStatus } from "../domain/Run.ts"
 import { Ring } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-STEPS and K-CHECKLIST: what an agent did and what it plans to do.
 //
@@ -52,7 +53,7 @@ const styles = stylex.create({
 			backgroundColor: color.line,
 		},
 	},
-	card: { borderRadius: radius.md },
+	card: { borderRadius: `calc(${corner.card} - 4px)` },
 	// icon, duration and chevron sit on the first line when a long title wraps
 	summary: {
 		display: "flex",
@@ -67,7 +68,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		listStyle: "none",
 		"::-webkit-details-marker": { display: "none" },
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
@@ -132,9 +133,9 @@ const styles = stylex.create({
 		maxHeight: 240,
 		overflow: "auto",
 		overscrollBehavior: "contain",
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		fontFamily: font.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
@@ -145,13 +146,13 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		minHeight: 28,
+		minHeight: `calc(${density.control} - 4px)`,
 		fontSize: font.sm,
 		color: color.fg,
 	},
 	done: { color: color.muted, textDecorationLine: "line-through", textDecorationColor: color.faint },
 	planList: { gap: 0 },
-	planItem: { minHeight: 40, gap: space.lg, fontSize: font.base },
+	planItem: { minHeight: `calc(${density.control} + 8px)`, gap: space.lg, fontSize: font.base },
 	planDone: { color: color.faint, transitionProperty: "color", transitionDuration: motion.slow, transitionTimingFunction: motion.ease },
 	planNow: { color: color.fg, fontWeight: 600 },
 	planLater: { color: color.muted },
@@ -225,7 +226,7 @@ export const Steps = <M, R = never>(h: Html.H<M>, options: StepsOptions<M, R>) =
 											h.svg
 												.attrs({ viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true", ...sx(styles.chevron) })
 												.children(
-													h.path.attrs({ d: "M4.5 2.5 8 6l-3.5 3.5", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+													h.path.attrs({ d: "M4.5 2.5 8 6l-3.5 3.5", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }),
 												),
 									),
 								hasPayload &&

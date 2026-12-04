@@ -7,7 +7,7 @@ import { Empty } from "../../../../kit/States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { Stepper } from "../../../../Stepper.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { AccountFrame, day } from "../../components/Account.ts"
 import { linkButton } from "../../components/Bits.ts"
 import { returnReasons, type ReturnRequest } from "../../domain/Store.ts"
@@ -23,14 +23,14 @@ const styles = stylex.create({
 	subtitle: { margin: 0, fontSize: font.lg, fontWeight: 600 },
 	hint: { margin: 0, color: color.muted, fontSize: font.sm },
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.lg },
-	card: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(0, 1.4fr)", "@container (max-width: 640px)": "minmax(0, 1fr)" }, gap: space.xl, padding: space.xl, borderRadius: radius.xl, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	card: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(0, 1.4fr)", "@container (max-width: 640px)": "minmax(0, 1fr)" }, gap: space.xl, padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	info: { display: "grid", gap: space.sm, alignContent: "start", minInlineSize: 0 },
 	title: { margin: 0, fontWeight: 600 },
 	meta: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	items: { margin: 0, paddingInlineStart: space.xl, fontSize: font.sm, display: "grid", gap: space.xs },
 	link: { color: color.fg, fontSize: font.sm, justifySelf: "start" },
 	loading: { display: "grid", gap: space.lg },
-	box: { blockSize: 160, borderRadius: radius.xl },
+	box: { blockSize: 160, borderRadius: `calc(${corner.card} + 4px)` },
 })
 
 const stages = [

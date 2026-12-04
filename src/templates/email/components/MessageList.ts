@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Avatar } from "../../../Avatar.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { displayName, firstName, isMe, type Label, type ThreadSummary } from "../domain/Mail.ts"
 import { laterTime, listTime } from "./format.ts"
 import { linkMarker, rowMarker } from "./mail.stylex.ts"
@@ -17,8 +17,8 @@ import { formatNumber } from "../../../domain/Format.ts"
 const touch = "@media (hover: none) and (pointer: coarse)"
 const styles = stylex.create({
 	group: { position: "sticky", top: 0, zIndex: 2, margin: 0, paddingBlock: space.xs, paddingInline: space.lg, fontSize: font.xs, fontWeight: 600, color: color.faint,
-		backgroundColor: color.panel, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
-	row: { position: "relative", overflow: "hidden", borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, contentVisibility: "auto", containIntrinsicBlockSize: "auto 88px" },
+		backgroundColor: color.panel, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	row: { position: "relative", overflow: "hidden", borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, contentVisibility: "auto", containIntrinsicBlockSize: "auto 88px" },
 	// what shows under a row as it's swiped: snooze on the start side, archive on the end
 	under: { position: "absolute", inset: 0, display: "grid", gridTemplateColumns: "1fr 1fr", color: "#fff", fontSize: font.sm, fontWeight: 600 },
 	underSnooze: { display: "flex", alignItems: "center", gap: space.sm, paddingInlineStart: space.xl, backgroundColor: color.caution },
@@ -33,13 +33,13 @@ const styles = stylex.create({
 	lead: { position: "relative", zIndex: 1, display: "grid", placeItems: "center", width: 36, height: 36 },
 	avatar: { gridRow: "1", gridColumn: "1", opacity: { default: 1, [stylex.when.ancestor(":hover", rowMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": 0 } }, transitionProperty: "opacity", transitionDuration: motion.fast },
 	avatarHidden: { opacity: 0 },
-	check: { gridRow: "1", gridColumn: "1", display: "grid", placeItems: "center", width: 36, height: 36, padding: 0, borderWidth: 0, borderRadius: radius.md, backgroundColor: "transparent", cursor: "pointer",
+	check: { gridRow: "1", gridColumn: "1", display: "grid", placeItems: "center", width: 36, height: 36, padding: 0, borderWidth: 0, borderRadius: corner.control, backgroundColor: "transparent", cursor: "pointer",
 		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover", rowMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transitionProperty: "opacity", transitionDuration: motion.fast },
 	checkShown: { opacity: 1 },
-	box: { display: "grid", placeItems: "center", width: 16, height: 16, borderRadius: 4, boxShadow: `inset 0 0 0 1.5px ${color.controlLine}`, backgroundColor: color.panel, color: color.panel },
+	box: { display: "grid", placeItems: "center", width: 16, height: 16, borderRadius: `calc(${corner.tag} - 2px)`, boxShadow: `inset 0 0 0 1.5px ${color.controlLine}`, backgroundColor: color.panel, color: color.panel },
 	boxOn: { backgroundColor: color.fg, boxShadow: "none" },
-	link: { display: "grid", gap: 3, minWidth: 0, color: color.fg, textDecoration: "none", borderRadius: radius.sm,
+	link: { display: "grid", gap: 3, minWidth: 0, color: color.fg, textDecoration: "none", borderRadius: `calc(${corner.control} - 2px)`,
 		outline: "none",
 		// the whole row is the link's target
 		"::after": { content: "''", position: "absolute", inset: 0 } },
@@ -56,25 +56,25 @@ const styles = stylex.create({
 	snippet: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, fontSize: font.sm, color: color.muted },
 	snippetText: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	chips: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, maxWidth: "45%" },
-	dot: { position: "absolute", insetInlineStart: 5, top: 26, width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.info },
+	dot: { position: "absolute", insetInlineStart: 5, top: 26, width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.info },
 	snoozed: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.xs, color: color.caution, whiteSpace: "nowrap" },
-	star: { position: "relative", zIndex: 1, display: "grid", placeItems: "center", width: 32, height: 32, marginTop: 4, padding: 0, borderWidth: 0, borderRadius: radius.md, backgroundColor: "transparent",
+	star: { position: "relative", zIndex: 1, display: "grid", placeItems: "center", width: 32, height: 32, marginTop: 4, padding: 0, borderWidth: 0, borderRadius: corner.control, backgroundColor: "transparent",
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover", rowMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, [touch]: 1 },
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "opacity, transform, color", transitionDuration: motion.fast },
 	starOn: { opacity: 1, color: { default: color.caution, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.caution } } },
 	// over the first line only, so a press on the subject or the snippet still opens the row; a
 	// narrow list keeps the row's text instead
-	actions: { position: "absolute", zIndex: 1, insetInlineEnd: 40, top: space.xs, display: { default: "flex", [touch]: "none", "@container mail-list (max-width: 380px)": "none" }, gap: space.xxs, padding: space.xxs, borderRadius: radius.md,
-		backgroundColor: color.panel, boxShadow: `0 0 0 1px ${color.line}`,
+	actions: { position: "absolute", zIndex: 1, insetInlineEnd: 40, top: space.xs, display: { default: "flex", [touch]: "none", "@container mail-list (max-width: 380px)": "none" }, gap: space.xxs, padding: space.xxs, borderRadius: corner.control,
+		backgroundColor: color.panel, boxShadow: `0 0 0 ${stroke.hairline} ${color.line}`,
 		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover", rowMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } },
 		// only the buttons take presses: a press between them opens the row, as anywhere else on it
 		pointerEvents: "none",
 		transitionProperty: "opacity", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
-	action: { pointerEvents: { default: "none", [stylex.when.ancestor(":hover", rowMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": "auto" } }, display: "grid", placeItems: "center", width: 26, height: 22, padding: 0, borderWidth: 0, borderRadius: radius.sm, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
+	action: { pointerEvents: { default: "none", [stylex.when.ancestor(":hover", rowMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": "auto" } }, display: "grid", placeItems: "center", width: 26, height: 22, padding: 0, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast },
-	mark: { backgroundColor: `color-mix(in srgb, ${color.caution} 28%, transparent)`, color: "inherit", borderRadius: 2 },
+	mark: { backgroundColor: `color-mix(in srgb, ${color.caution} 28%, transparent)`, color: "inherit", borderRadius: `calc(${corner.tag} - 4px)` },
 })
 
 export interface RowGroup {

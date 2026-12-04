@@ -10,7 +10,7 @@ import { type AppAccess, PermissionList } from "../../kit/PermissionSheet.ts"
 import { Empty, Skeleton } from "../../kit/States.ts"
 import { Sheet } from "../../Sheet.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, space } from "../../tokens.stylex.ts"
 import { clock, clockStart, timeZone } from "../shared/clock.ts"
 import { frame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -96,8 +96,8 @@ const greetingAt = (now: string) => {
 
 const styles = stylex.create({
 	shell: { height: "100%", minHeight: 0 },
-	brand: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.xs, color: color.fg, fontSize: font.base, fontWeight: 600, textDecoration: "none", borderRadius: radius.md },
-	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: radius.sm, color: color.panel, backgroundColor: color.agent, fontSize: font.xs },
+	brand: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.xs, color: color.fg, fontSize: font.base, fontWeight: 600, textDecoration: "none", borderRadius: corner.control },
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.tag, color: color.panel, backgroundColor: color.agent, fontSize: font.xs },
 	sheet: { display: "flex", flexDirection: "column", gap: space.lg },
 	intro: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	notice: { margin: 0, color: color.danger, fontSize: font.sm },

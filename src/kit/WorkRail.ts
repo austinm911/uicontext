@@ -2,7 +2,7 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../Sx.ts"
-import { choice, color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { choice, color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import type { SiteTone } from "./Browser.ts"
 import { FileName, KindTile } from "./FileList.ts"
 import type { ChecklistItem } from "./Steps.ts"
@@ -71,7 +71,7 @@ const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
 
 const styles = stylex.create({
 	rail: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0 },
-	card: { borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, overflow: "clip" },
+	card: { borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, overflow: "clip" },
 	summary: {
 		display: "flex", alignItems: "center", gap: space.sm, minHeight: { default: 40, [coarse]: 48 }, paddingInline: space.lg, listStyle: "none", cursor: "pointer",
 		fontSize: font.sm, fontWeight: 600, color: color.fg,
@@ -86,7 +86,7 @@ const styles = stylex.create({
 	body: { display: "flex", flexDirection: "column", gap: space.xs, paddingInline: space.lg, paddingBottom: space.lg },
 	list: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	step: { display: "flex", alignItems: "flex-start", gap: space.md, minWidth: 0, fontSize: font.sm, lineHeight: "20px" },
-	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 18, height: 18, marginTop: 1, borderRadius: radius.full },
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 18, height: 18, marginTop: 1, borderRadius: corner.pill },
 	markDone: { backgroundColor: choice.blue, color: color.panel },
 	markNow: { boxShadow: `inset 0 0 0 1.5px ${choice.blue}`, color: choice.blue },
 	markLater: { boxShadow: `inset 0 0 0 1.5px ${color.lineStrong}` },
@@ -96,7 +96,7 @@ const styles = stylex.create({
 	stepLater: { color: color.muted },
 	output: {
 		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, paddingBlock: space.sm, paddingInline: space.sm, marginInline: `calc(-1 * ${space.sm})`,
-		boxSizing: "content-box", borderWidth: 0, borderRadius: radius.md, color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
+		boxSizing: "content-box", borderWidth: 0, borderRadius: corner.control, color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -108,8 +108,8 @@ const styles = stylex.create({
 	meta: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	making: { color: color.agent },
 	label: { margin: 0, marginTop: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
-	row: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 28, fontSize: font.sm },
-	appMark: { display: "grid", placeItems: "center", flexShrink: 0, width: 18, height: 18, borderRadius: radius.sm, color: color.panel, fontSize: 10, fontWeight: 700 },
+	row: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: `calc(${density.row} - 8px)`, fontSize: font.sm },
+	appMark: { display: "grid", placeItems: "center", flexShrink: 0, width: 18, height: 18, borderRadius: corner.tag, color: color.panel, fontSize: 10, fontWeight: 700 },
 	name: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	access: { flexShrink: 0, color: color.faint, fontSize: font.xs },
 	folder: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 28, color: color.fg, fontSize: font.sm },

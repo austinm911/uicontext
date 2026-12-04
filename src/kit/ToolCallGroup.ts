@@ -6,8 +6,9 @@ import * as Agent from "../agent/Agent.ts"
 import { formatNumber, middleTruncate } from "../domain/Format.ts"
 import { RunStatus } from "../domain/Run.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { DiffStat } from "./DiffStat.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-TOOL-CALL-GROUP: a run of an agent's tool calls, folded into one receipt. Folded, it reads like a
 // sentence: "Read 4 files, edited 2 files, ran 3 commands". Open, each call is a row in the past
@@ -133,7 +134,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		marginInlineStart: `calc(-1 * ${space.sm})`,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
@@ -159,7 +160,7 @@ const styles = stylex.create({
 		paddingInlineEnd: 0,
 		paddingBlock: 0,
 		listStyle: "none",
-		borderInlineStartWidth: 1,
+		borderInlineStartWidth: stroke.hairline,
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: color.line,
 		marginInlineStart: space.xs,
@@ -176,7 +177,7 @@ const styles = stylex.create({
 		fontFamily: font.mono,
 		fontSize: font.xs,
 		paddingInline: space.xs,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: color.raised,
 	},
 	meta: { flexShrink: 0, marginInlineStart: "auto", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
@@ -198,7 +199,7 @@ const styles = stylex.create({
 		maxBlockSize: 200,
 		overflow: "auto",
 		overscrollBehavior: "contain",
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		fontFamily: font.mono,
 		fontSize: font.xs,
@@ -225,13 +226,13 @@ const kindIcons: Record<ToolCallKind, string> = {
 
 const Icon = <M>(h: Html.H<M>, d: string, ...style: ReadonlyArray<Style>) =>
 	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(...(style.length === 0 ? [styles.icon] : style)) })
-		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w140) }))
 
 /** A small turning arc, still when the reader asks for less motion. */
 export const Spinner = <M>(h: Html.H<M>, label = "Working") =>
 	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", role: "img", "aria-label": label, ...sx(styles.spinner) }).children(
-		h.circle.attrs({ cx: "8", cy: "8", r: "6", stroke: "currentColor", "stroke-opacity": "0.25", "stroke-width": "1.75" }),
-		h.path.attrs({ d: "M14 8a6 6 0 0 0-6-6", stroke: "currentColor", "stroke-width": "1.75", "stroke-linecap": "round" }),
+		h.circle.attrs({ cx: "8", cy: "8", r: "6", stroke: "currentColor", "stroke-opacity": "0.25", "stroke-width": "1.75", ...sx(iconStroke.w175) }),
+		h.path.attrs({ d: "M14 8a6 6 0 0 0-6-6", stroke: "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", ...sx(iconStroke.w175) }),
 	)
 
 /** A path reads best with its file name whole: the middle of a long one goes. */

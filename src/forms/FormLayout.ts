@@ -6,7 +6,7 @@ import { Button } from "../Button.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../Dialog.ts"
 import { formatCount } from "../domain/Format.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { fieldId, type FormError } from "./Form.ts"
 import { safeArea } from "../safeArea.stylex.ts"
 
@@ -68,12 +68,12 @@ const styles = stylex.create({
 		display: "grid",
 		gap: space.md,
 		padding: space.xl,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: `color-mix(in srgb, ${color.danger} 35%, ${color.line})`,
 		borderInlineStartWidth: 3,
 		borderInlineStartColor: color.danger,
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: `color-mix(in srgb, ${color.danger} 5%, ${color.panel})`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
@@ -88,7 +88,7 @@ const styles = stylex.create({
 		textDecorationThickness: 1,
 		textUnderlineOffset: 3,
 		overflowWrap: "anywhere",
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 1,
 		// a finger needs room
@@ -110,18 +110,18 @@ const styles = stylex.create({
 		paddingBlock: space.md,
 		paddingInlineStart: space.xl,
 		paddingInlineEnd: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.popover,
 		backgroundColor: color.overlay,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		animationName: rise,
 		animationDuration: motion.enter,
 		animationTimingFunction: motion.easeOut,
 	},
 	barText: { display: "flex", alignItems: "center", gap: space.sm, flexGrow: 1, minInlineSize: "10rem", margin: 0, fontSize: font.sm, color: color.fg },
-	barDot: { flexShrink: 0, inlineSize: 8, blockSize: 8, borderRadius: radius.full, backgroundColor: color.warning },
+	barDot: { flexShrink: 0, inlineSize: 8, blockSize: 8, borderRadius: corner.pill, backgroundColor: color.warning },
 	barDotSaved: { backgroundColor: color.success },
 	barDotFailed: { backgroundColor: color.danger },
 	barError: { color: color.danger },

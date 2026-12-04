@@ -5,9 +5,10 @@ import { buttonStyle } from "../Button.ts"
 import { formatCount } from "../domain/Format.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../tokens.stylex.ts"
 import { type CheckRun, ChecksBadge } from "./Checks.ts"
 import { DiffStat } from "./DiffStat.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-BRANCH-STRIP: the line that anchors shipping, above an agent's composer. Where the work goes and
 // how big it is ("main ← agent/dark-mode +85 −12"), how it stands against the base (behind, or in
@@ -50,10 +51,10 @@ const styles = stylex.create({
 		minWidth: 0,
 		paddingInline: space.md,
 		paddingBlock: space.sm,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 		fontSize: font.sm,
 	},
@@ -64,7 +65,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		inlineSize: 22,
 		blockSize: 22,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: `color-mix(in srgb, ${color.success} 14%, transparent)`,
 		color: color.success,
 	},
@@ -77,9 +78,9 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
-		minBlockSize: { default: 28, "@media (pointer: coarse)": 36 },
+		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 36 },
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		fontSize: font.xs,
 		fontWeight: 500,
 		whiteSpace: "nowrap",
@@ -93,7 +94,7 @@ const styles = stylex.create({
 
 const Branch = <M>(h: Html.H<M>, d: string) =>
 	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" })
-		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }))
 
 const pullGlyph = "M5 3v10M5 3a1.5 1.5 0 1 0 0 .01M5 13a1.5 1.5 0 1 0 0 .01M11 13a1.5 1.5 0 1 0 0 .01M11 11.5V6.5A2 2 0 0 0 9 4.5H7.5m1.5-2-2 2 2 2"
 

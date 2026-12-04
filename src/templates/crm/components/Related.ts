@@ -5,7 +5,7 @@ import { Avatar } from "../../../Avatar.ts"
 import { Badge } from "../../../Badge.ts"
 import { Checkbox } from "../../../Checkbox.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { type Deal, isOpen, type Person, stageLabel, type Task } from "../domain/Crm.ts"
 import { dealHref, personHref } from "../routes.ts"
 import { day, due, money } from "./format.ts"
@@ -19,10 +19,10 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
 	heading: { margin: 0, fontSize: font.sm, fontWeight: 600 },
 	headCount: { color: color.faint, fontSize: font.xs, fontWeight: 400, fontVariantNumeric: "tabular-nums", marginInlineStart: space.sm },
-	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg,
+	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card,
 		overflow: "hidden", backgroundColor: color.panel },
 	row: { borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
-	link: { display: "flex", alignItems: "center", gap: space.md, minHeight: 44, paddingInline: space.md, paddingBlock: space.sm, minWidth: 0,
+	link: { display: "flex", alignItems: "center", gap: space.md, minHeight: `calc(${density.control} + 12px)`, paddingInline: space.md, paddingBlock: space.sm, minWidth: 0,
 		color: color.fg, textDecoration: "none", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
@@ -31,7 +31,7 @@ const styles = stylex.create({
 	meta: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	amount: { flexShrink: 0, fontSize: font.sm, fontVariantNumeric: "tabular-nums", color: color.fg },
 	muted: { color: color.faint },
-	empty: { margin: 0, padding: space.lg, color: color.muted, fontSize: font.sm, borderWidth: 1, borderStyle: "dashed", borderColor: color.line, borderRadius: radius.lg },
+	empty: { margin: 0, padding: space.lg, color: color.muted, fontSize: font.sm, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.line, borderRadius: corner.card },
 	task: { display: "flex", alignItems: "center", gap: space.md, minHeight: 44, paddingInline: space.md, paddingBlock: space.xs, minWidth: 0 },
 	taskTitle: { flexGrow: 1, minWidth: 0, fontSize: font.sm, overflowWrap: "anywhere" },
 	done: { color: color.faint, textDecorationLine: "line-through" },

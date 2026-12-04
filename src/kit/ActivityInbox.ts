@@ -7,7 +7,7 @@ import { Actor } from "../domain/Actor.ts"
 import { relativeTime } from "../domain/Time.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { formatCount, formatNumber } from "../domain/Format.ts"
 
 // K-ACTIVITY-INBOX: everything in a chat aimed at the reader: mentions, replies in threads they're in,
@@ -128,10 +128,10 @@ const styles = stylex.create({
 		flexShrink: 0,
 		minBlockSize: { default: 30, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
@@ -149,7 +149,7 @@ const styles = stylex.create({
 		minBlockSize: { default: 30, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -166,7 +166,7 @@ const styles = stylex.create({
 		gap: space.md,
 		paddingInline: space.lg,
 		paddingBlock: space.md,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
@@ -181,9 +181,9 @@ const styles = stylex.create({
 		placeItems: "center",
 		inlineSize: 18,
 		blockSize: 18,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.panel,
-		boxShadow: `0 0 0 1px ${color.line}`,
+		boxShadow: `0 0 0 ${stroke.hairline} ${color.line}`,
 		fontSize: 11,
 		lineHeight: 1,
 	},
@@ -203,12 +203,12 @@ const styles = stylex.create({
 	snippet: { fontSize: font.sm, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" },
 	side: { position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "end", gap: space.xs },
 	time: { fontSize: font.xs, color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
-	dot: { inlineSize: 8, blockSize: 8, borderRadius: radius.full, backgroundColor: color.info },
+	dot: { inlineSize: 8, blockSize: 8, borderRadius: corner.pill, backgroundColor: color.info },
 	markRead: {
 		minBlockSize: { default: 24, "@media (pointer: coarse)": 36 },
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
 		color: color.muted,
 		fontFamily: "inherit",

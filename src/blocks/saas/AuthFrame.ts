@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Mark } from "../../Glyph.ts"
 import { type Style, sx } from "../../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { Icon, type IconName } from "./Icons.ts"
 
 // The frame every sign-in screen shares: the product's mark above a card, and the legal line under
@@ -71,7 +71,7 @@ export const authStyles = stylex.create({
 		fontWeight: 600,
 		letterSpacing: "-0.01em",
 		textDecoration: "none",
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 4,
 	},
@@ -83,18 +83,18 @@ export const authStyles = stylex.create({
 		inlineSize: "100%",
 		maxInlineSize: 400,
 		padding: { default: space.xl, "@container (min-width: 440px)": 32 },
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 	},
 	// on a phone the card's frame would only take width: the form sits on the page
 	cardBare: {
 		borderColor: { default: "transparent", "@container (min-width: 440px)": color.line },
 		backgroundColor: { default: "transparent", "@container (min-width: 440px)": color.panel },
-		boxShadow: { default: "none", "@container (min-width: 440px)": shadow.sm },
+		boxShadow: { default: "none", "@container (min-width: 440px)": elevation.card },
 		paddingInline: { default: 0, "@container (min-width: 440px)": 32 },
 	},
 	wide: { maxInlineSize: 480 },
@@ -106,8 +106,8 @@ export const authStyles = stylex.create({
 		width: 44,
 		height: 44,
 		marginBottom: space.xs,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.raised,
@@ -143,7 +143,7 @@ export const authStyles = stylex.create({
 		textDecorationColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		textUnderlineOffset: 3,
 		cursor: "pointer",
-		borderRadius: 2,
+		borderRadius: `calc(${corner.tag} - 4px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 		transitionProperty: "text-decoration-color",
@@ -160,7 +160,7 @@ export const authStyles = stylex.create({
 		margin: 0,
 		paddingBlock: space.md,
 		paddingInline: space.lg,
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		fontSize: font.sm,
 		lineHeight: 1.5,
 		overflowWrap: "anywhere",
@@ -177,12 +177,12 @@ export const authStyles = stylex.create({
 		minWidth: 0,
 		padding: 48,
 		margin: space.md,
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 		// dark in both themes, with a faint grid and a glow, so the words sit on something
 		backgroundColor: "#141416",
 		backgroundImage: "radial-gradient(60% 50% at 85% 10%, rgb(255 255 255 / 0.10), transparent 70%), linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px)",
 		backgroundSize: "auto, 32px 32px, 32px 32px",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: "rgb(255 255 255 / 0.08)",
 		color: "#fafafa",
@@ -194,7 +194,7 @@ export const authStyles = stylex.create({
 		placeItems: "center",
 		width: 28,
 		height: 28,
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: "#fafafa",
 		color: "#141416",
 		fontSize: font.base,
