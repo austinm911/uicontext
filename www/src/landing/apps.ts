@@ -59,6 +59,16 @@ export const cardWake = (app: LandingApp): "near" | "still" => {
 	return index > 0 && index < 6 ? "near" : "still"
 }
 
+/**
+ * Stills the page loads once it has loaded, from `stillHref`: the "More templates" cards, well below
+ * the first screen. Their frames hold their size, so nothing moves when they arrive.
+ */
+export const deferredStill = (slug: string) => moreApps.some((app) => app.slug === slug)
+
+/** Where a deferred still is served. */
+export const stillPath = (slug: string) => `/stills/${slug}`
+export const stillHref = (slug: string) => `${stillPath(slug)}.html`
+
 /** The apps whose cards show a still. */
 export const stillSlugs = (): ReadonlyArray<string> => [...flagships, ...moreApps].filter((app) => cardWake(app) === "still").map(({ slug }) => slug)
 

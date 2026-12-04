@@ -182,7 +182,7 @@ const styles = stylex.create({
 	sub: {
 		display: "flex", alignItems: "center", gap: space.md, minHeight: 38, minWidth: 0, paddingInline: space.sm,
 		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
 	subKey: { flexShrink: 0, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
@@ -194,7 +194,7 @@ const styles = stylex.create({
 	glyph: { display: "inline-flex", flexShrink: 0 },
 	addSub: {
 		boxSizing: "border-box", width: "100%", minHeight: 36, paddingInline: space.sm, borderWidth: 0, backgroundColor: "transparent",
-		color: color.fg, fontFamily: "inherit", fontSize: font.sm,
+		color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm,
 		"::placeholder": { color: color.faint },
 	},
@@ -420,7 +420,7 @@ export const IssuePageNoDeps = Html.component({
 										h.h2.attrs({ id: `issue-${issue.id}-activity`, ...sx(styles.heading) }).children("Activity"),
 										h.button
 											.attrs({
-												type: "button", "aria-pressed": String(subscribed),
+												type: "button", "aria-pressed": `${subscribed}`,
 												title: subscribed ? "You hear about every change" : `${subscribers.length === 0 ? "Nobody" : subscribers.map(personName).join(", ")} hears about changes`,
 												...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.subscribe })),
 											})

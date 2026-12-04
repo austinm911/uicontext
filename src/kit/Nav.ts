@@ -539,7 +539,7 @@ const styles = stylex.create({
 		borderWidth: 0,
 		borderRadius: radius.sm,
 		backgroundColor: "transparent",
-		color: { default: color.faint, ":hover": color.fg },
+		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.xs,
 		fontWeight: 500,
@@ -562,7 +562,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 		// "›" mirrors itself in right-to-left text, so it turns the other way to point down
 		rotate: { default: "90deg", ":dir(rtl)": "-90deg" },
-		opacity: { default: 0, [stylex.when.ancestor(":hover")]: 1, [stylex.when.ancestor(":focus-within")]: 1 },
+		opacity: { default: 0, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, [stylex.when.ancestor(":focus-within")]: 1 },
 	},
 	caretClosed: { rotate: "0deg", opacity: 1 },
 	tree: { display: "flex", flexDirection: "column", gap: space.px, margin: 0, padding: 0, listStyle: "none" },
@@ -577,8 +577,8 @@ const styles = stylex.create({
 		height: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInlineEnd: space.md,
 		borderRadius: radius.md,
-		color: { default: color.muted, ":hover": color.fg },
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		fontSize: font.base,
 		textDecoration: "none",
 		whiteSpace: "nowrap",
@@ -590,7 +590,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
-	current: { color: color.fg, fontWeight: 500, backgroundColor: { default: color.selected, ":hover": color.selected } },
+	current: { color: color.fg, fontWeight: 500, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	// dimmed by a quieter ink, not opacity, so the name still reads at 4.5:1
 	muted: { color: color.faint },
 	dropping: { backgroundColor: color.selected, outline: `1px dashed ${color.accent}` },
@@ -615,7 +615,7 @@ const styles = stylex.create({
 		color: color.faint,
 		fontSize: font.base,
 		lineHeight: 1,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
 	chevronOpen: { rotate: "90deg" },
 	chevronSpace: { display: "inline-block", flexShrink: 0, width: 16, marginInlineStart: -4 },
@@ -655,8 +655,8 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
-		color: { default: color.faint, ":hover": color.fg },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.base,
 		lineHeight: 1,
@@ -667,10 +667,10 @@ const styles = stylex.create({
 		position: "absolute",
 		top: 3,
 		insetInlineEnd: space.xs,
-		opacity: { default: 0, ":hover": 1, [stylex.when.siblingBefore(":hover")]: 1 },
+		opacity: { default: 0, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, [stylex.when.siblingBefore(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } },
 	},
 	moreOpen: { opacity: 1 },
-	add: { opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover")]: 1 } },
+	add: { opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } } },
 	loading: { height: 28, display: "flex", alignItems: "center", color: color.faint, fontSize: font.sm },
 	empty: { paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.sm },
 	menu: {
@@ -1001,7 +1001,7 @@ export const Nav = Html.component({
 						role: "treeitem",
 						tabindex: tabStop === item.id ? "0" : "-1",
 						"aria-level": String(row.level),
-						"aria-expanded": row.expandable ? String(row.expanded) : undefined,
+						"aria-expanded": row.expandable ? `${row.expanded}` : undefined,
 						"aria-current": current ? "page" : undefined,
 						"aria-keyshortcuts":
 							[
@@ -1021,7 +1021,7 @@ export const Nav = Html.component({
 							model.drop?.id === item.id && dropStyles[model.drop.place],
 							stylex.defaultMarker(),
 						),
-					}
+					} satisfies Html.Attributes
 					const onKey = (press: {
 						readonly key: string
 						readonly shift: boolean
@@ -1134,7 +1134,7 @@ export const Nav = Html.component({
 										.attrs({
 											type: "button",
 											id: titleId,
-											"aria-expanded": String(!closed),
+											"aria-expanded": `${!closed}`,
 											"aria-controls": closed || section.items.length === 0 ? undefined : treeId,
 											...sx(styles.title),
 										})

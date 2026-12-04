@@ -44,7 +44,7 @@ export class MarkAllRead extends Command.Service<MarkAllRead>()("team-chat/MarkA
 }
 
 const styles = stylex.create({
-	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", backgroundColor: color.panel },
+	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.panel },
 	head: {
 		position: "sticky", insetBlockStart: 0, zIndex: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, paddingInline: space.xl, paddingBlock: space.md,
 		backgroundColor: color.panel, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
@@ -58,7 +58,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},
 	groupHead: { display: "flex", alignItems: "center", gap: space.sm, paddingInline: space.md, paddingBlock: space.sm, backgroundColor: color.raised, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
-	where: { fontWeight: 650, fontSize: font.sm, color: color.fg, textDecoration: { default: "none", ":hover": "underline" }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	where: { fontWeight: 650, fontSize: font.sm, color: color.fg, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	newCount: { flexShrink: 0, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	markRead: { marginInlineStart: "auto", flexShrink: 0 },
 	list: { margin: 0, padding: 0, listStyle: "none" },

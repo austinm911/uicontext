@@ -81,7 +81,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: radius.sm,
-		backgroundColor: { default: color.panel, "@media (hover: hover)": { default: color.panel, ":hover": color.hover } },
+		backgroundColor: { default: color.panel, "@media (hover: hover) and (pointer: fine)": { default: color.panel, ":hover": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,

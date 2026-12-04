@@ -15,10 +15,10 @@ export const tableStyles = stylex.create({
 		borderBottomWidth: { default: 1, ":last-child": 0 },
 		backgroundColor: {
 			default: null,
-			":hover": `color-mix(in oklab, ${color.muted} 50%, transparent)`,
+			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in oklab, ${color.muted} 50%, transparent)` },
 		},
 	},
-	staticRow: { backgroundColor: { default: null, ":hover": "transparent" } },
+	staticRow: { backgroundColor: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "transparent" } } },
 	heading: {
 		height: 40,
 		paddingInline: space.md,

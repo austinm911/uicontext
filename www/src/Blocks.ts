@@ -6,7 +6,7 @@ import { BlockSlug, blockHref } from "./BlockCatalog.ts"
 import { BlockSource } from "./BlockSource.ts"
 import { BlockBack, BlockDetailHeader, BlockMode, BlockTabs, FullBlockPreview } from "./BlockTabs.ts"
 import { componentHref, componentOf } from "./components.ts"
-import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
+import { insetFreeClass, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { Directed, DirectionToggle, PreviewDirection } from "./Themes.ts"
 
 const previews = {
@@ -117,11 +117,11 @@ export const Blocks = Html.component({
 					mode === "Preview" && DirectionToggle(h, direction, (direction) => Message.ChoseDirection({ direction })),
 					FullBlockPreview(h, slug),
 				),
-				preview: h.div.attrs({ class: "block-demo", dir: direction }).children(Directed(h, direction, () => BlockDemo(h, slug))),
+				preview: h.div.attrs({ class: insetFreeClass("block-demo"), dir: direction }).children(Directed(h, direction, () => BlockDemo(h, slug))),
 				source: () => h.div.attr("class", "block-code-pane").children(
 					files.length > 1 && h.div.attrs({ role: "group", "aria-label": "Source files", class: "block-buttons block-files" }).children(
 						files.map((option) => h.button.key(option)
-							.attrs({ type: "button", "aria-pressed": String(shown === option) })
+							.attrs({ type: "button", "aria-pressed": `${shown === option}` })
 							.on("click", Message.ChoseFile({ file: option })).children(slugFile(option))),
 					),
 					BlockSource(h, { key: shown, props: { path: shown } }),
@@ -148,7 +148,7 @@ export const StandaloneBlock = Html.component({
 		const { title } = blocks[slug]
 		return h.div.attr("class", "blocks-shell block-standalone").children(
 			BlockBack(h, blockHref(slug), `Back to ${title}`),
-			h.div.attrs({ class: "block-example block-demo", "aria-label": `${title} preview`, ...prerenderedPreviewAttrs }).children(BlockDemo(h, slug)),
+			h.div.attrs({ class: insetFreeClass("block-example block-demo"), "aria-label": `${title} preview`, ...prerenderedPreviewAttrs }).children(BlockDemo(h, slug)),
 		)
 	},
 })

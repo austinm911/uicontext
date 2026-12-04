@@ -4,6 +4,7 @@ import { DateTime, Effect, Schema, Stream } from "effect"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import type { Style } from "../Sx.ts"
 import type { IsoDate } from "./DateMath.ts"
+import { safeArea } from "../safeArea.stylex.ts"
 
 // What the date pickers share: the popover that holds a calendar (a dropdown on a wide screen, a
 // sheet from the bottom on a phone), its anchoring to the field, focus on open, and the month
@@ -29,7 +30,7 @@ export const pickerStyles = stylex.create({
 		positionTryFallbacks: "flip-block, flip-inline",
 		inlineSize: { default: "max-content", [phone]: "100%" },
 		maxInlineSize: { default: "calc(100vw - 16px)", [phone]: "100%" },
-		maxBlockSize: { default: "min(80vh, 640px)", [phone]: "88dvh" },
+		maxBlockSize: { default: "min(80dvh, 640px)", [phone]: "88dvh" },
 		overflow: "auto",
 		overscrollBehavior: "contain",
 		borderWidth: 1,
@@ -77,7 +78,7 @@ export const pickerStyles = stylex.create({
 		display: "grid",
 		gap: space.md,
 		padding: { default: space.md, [phone]: space.xl },
-		paddingBottom: { default: space.md, [phone]: `max(${space.xl}, env(safe-area-inset-bottom))` },
+		paddingBottom: { default: space.md, [phone]: `max(${space.xl}, ${safeArea.bottom})` },
 	},
 	// the calendar
 	calendar: { display: "grid", gap: space.sm, outline: "none", justifyItems: { default: "start", [phone]: "stretch" } },
@@ -91,7 +92,7 @@ export const pickerStyles = stylex.create({
 		paddingInlineEnd: 22,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		backgroundImage: `linear-gradient(45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px)), linear-gradient(-45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px))`,
 		backgroundRepeat: "no-repeat",
 		backgroundPosition: { default: "right 12px center, right 8px center", ":dir(rtl)": "left 8px center, left 12px center" },
@@ -257,7 +258,7 @@ export const pickerStyles = stylex.create({
 		transitionTimingFunction: motion.easeOut,
 	},
 	primary: {
-		backgroundColor: { default: color.accent, ":hover:not(:disabled)": `color-mix(in srgb, ${color.accent} 86%, ${color.app})` },
+		backgroundColor: { default: color.accent, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.accent} 86%, ${color.app})` } },
 		color: color.accentFg,
 	},
 	trigger: {
@@ -378,3 +379,15 @@ const FocusInto = Command.make("DatePicker/FocusInto", { args: { id: Schema.Stri
 	}),
 )
 export const focusInto = (id: string) => FocusInto.make({ id }).pipe(Command.asNoop)
+
+/**
+ * Opens the popover with this id as its trigger button would, so a keyboard opening takes the same
+ * path: the popover's toggle reports it open, and focus moves in once it shows.
+ */
+const ShowPopover = Command.make("DatePicker/ShowPopover", { args: { id: Schema.String } }, ({ id }) =>
+	Effect.sync(() => {
+		const node = document.getElementById(id)
+		if (node !== null && !node.matches(":popover-open")) node.showPopover()
+	}),
+)
+export const showPopover = (id: string) => ShowPopover.make({ id }).pipe(Command.asNoop)

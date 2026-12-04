@@ -283,12 +283,12 @@ export const ResizableParts = Html.component({
 const styles = stylex.create({
 	root: { display: "flex", inlineSize: "100%", blockSize: "100%", minInlineSize: 0, minBlockSize: 0, overflow: "hidden" },
 	vertical: { flexDirection: "column" },
-	panel: { minInlineSize: 0, minBlockSize: 0, overflow: "auto", flexShrink: 1, flexGrow: 0 },
+	panel: { minInlineSize: 0, minBlockSize: 0, overflow: "auto", overscrollBehavior: "contain", flexShrink: 1, flexGrow: 0 },
 	handle: {
 		position: "relative",
 		flexShrink: 0,
 		inlineSize: 1,
-		backgroundColor: { default: color.line, ":hover": color.lineStrong, ":is([data-dragging])": color.focusRing, ":focus-visible": color.focusRing },
+		backgroundColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong }, ":is([data-dragging])": color.focusRing, ":focus-visible": color.focusRing },
 		cursor: "col-resize",
 		touchAction: "none",
 		userSelect: "none",

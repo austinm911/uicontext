@@ -46,7 +46,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 56, paddingInline: { default: space.xxl, [phone]: space.sm },
 		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: 600 },
-	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto" },
+	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	page: { display: "flex", flexDirection: "column", gap: 40, width: "100%", maxWidth: 880, marginInline: "auto", boxSizing: "border-box", padding: { default: space.xxl, [phone]: space.lg } },
 	section: { display: "flex", flexDirection: "column", gap: space.md },
 	heading: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, margin: 0, fontSize: font.lg, fontWeight: 600 },

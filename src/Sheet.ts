@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "./Button.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { safeArea } from "./safeArea.stylex.ts"
 
 // Sheet: a panel that slides in from the end, the start or the bottom of the screen, over the page:
 // filters, a record's details, a phone's menu. It's a modal dialog: focus moves in and stays, Escape
@@ -19,10 +20,6 @@ import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 
 
 const styles = stylex.create({
-	// the <dialog> spans the viewport, so it has a box of its own and tools see it as shown; the kit
-	// zeroes its width and height inline, which a minimum size outweighs. Presses on it outside the
-	// window count as presses on the page behind.
-	portalFrame: { minWidth: "100%", minHeight: "100%" },
 	backdrop: {
 		position: "fixed",
 		inset: 0,
@@ -65,9 +62,13 @@ const styles = stylex.create({
 		},
 		transitionTimingFunction: { default: motion.easeDrawer, "@media (prefers-reduced-motion: reduce)": motion.easeOut },
 	},
-	// sides follow the reading direction: the end is the right in English and the left in Arabic
+	// sides follow the reading direction: the end is the right in English and the left in Arabic. The
+	// panel paints to the screen's edges; its content stays clear of the notch and home indicator.
 	end: {
 		height: "100dvh",
+		paddingTop: safeArea.top,
+		paddingBottom: safeArea.bottom,
+		paddingInlineEnd: { default: safeArea.right, ":dir(rtl)": safeArea.left },
 		borderInlineStartWidth: 1,
 		transform: {
 			default: "translateX(var(--drawer-swipe-movement-x, 0px))",
@@ -76,6 +77,9 @@ const styles = stylex.create({
 	},
 	start: {
 		height: "100dvh",
+		paddingTop: safeArea.top,
+		paddingBottom: safeArea.bottom,
+		paddingInlineStart: { default: safeArea.left, ":dir(rtl)": safeArea.right },
 		borderInlineEndWidth: 1,
 		transform: {
 			default: "translateX(var(--drawer-swipe-movement-x, 0px))",
@@ -88,7 +92,9 @@ const styles = stylex.create({
 		borderTopWidth: 1,
 		borderStartStartRadius: radius.xl,
 		borderStartEndRadius: radius.xl,
-		paddingBottom: "env(safe-area-inset-bottom)",
+		paddingBottom: safeArea.bottom,
+		paddingInlineStart: { default: safeArea.left, ":dir(rtl)": safeArea.right },
+		paddingInlineEnd: { default: safeArea.right, ":dir(rtl)": safeArea.left },
 		transform: {
 			default: "translateY(var(--drawer-swipe-movement-y, 0px))",
 			":is([data-starting-style], [data-ending-style])": "translateY(100%)",
@@ -168,7 +174,9 @@ const styles = stylex.create({
 	line60: { width: "60%" },
 	line70: { width: "70%" },
 	frameBackdrop: { position: "absolute", inset: 0, backgroundColor: "rgb(0 0 0 / 0.4)" },
-	stillPopup: { position: "relative", height: "100%", maxWidth: "calc(100% - 48px)", transform: "none" },
+	// drawn inside a page, away from the screen's edges
+	stillPopup: { position: "relative", height: "100%", maxWidth: "calc(100% - 48px)", transform: "none",
+		paddingTop: 0, paddingBottom: 0, paddingInlineStart: 0, paddingInlineEnd: 0 },
 	stillBottom: { height: "auto", maxWidth: "100%", maxHeight: "85%", marginTop: "auto" },
 	x: { width: 14, height: 14 },
 	stroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" },
@@ -323,7 +331,7 @@ export const Sheet = <M, C extends View.Children<M>, F extends View.Children<M> 
 		view: (drawer) =>
 			h.div.children(
 				options.trigger?.(drawer),
-				drawer.portal(h.dialog)?.attrs({ "aria-modal": options.open ? "true" : undefined, ...sx(styles.portalFrame) }).children(
+				drawer.portal(h.div)?.children(
 					drawer.backdrop(h.div)?.attrs(sx(styles.backdrop)),
 					drawer
 						.viewport(h.div)

@@ -41,7 +41,7 @@ describe("SaaS dashboard template", () => {
 		const root = start()
 		const help = await find<HTMLButtonElement>(root, '[data-shell-region="status"] [data-shell-help]')
 		await userEvent.click(help)
-		const dialog = await find(document, 'dialog[aria-label="Keyboard shortcuts"]')
+		const dialog = await find(document, '[role="dialog"][aria-label="Keyboard shortcuts"]')
 		await until(() => dialog.checkVisibility(), "the shortcuts show")
 		await userEvent.keyboard("{Escape}")
 		await until(() => !dialog.checkVisibility(), "Escape closes them")

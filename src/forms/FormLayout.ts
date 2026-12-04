@@ -8,6 +8,7 @@ import { formatCount } from "../domain/Format.ts"
 import { type Style, sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { fieldId, type FormError } from "./Form.ts"
+import { safeArea } from "../safeArea.stylex.ts"
 
 // The frame around a form's fields: sections with a heading beside or above them, rows of two
 // fields that stack in a narrow container, the error summary at the top of a long form, the actions
@@ -100,7 +101,7 @@ const styles = stylex.create({
 		position: "sticky",
 		insetBlockEnd: { default: space.lg, "@media (max-width: 640px)": space.sm },
 		// clear of a phone's home indicator
-		marginBlockEnd: "env(safe-area-inset-bottom)",
+		marginBlockEnd: safeArea.bottom,
 		zIndex: 2,
 		display: "flex",
 		flexWrap: "wrap",

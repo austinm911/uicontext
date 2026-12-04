@@ -132,7 +132,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: radius.full,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.sm,
@@ -143,14 +143,14 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	filterOn: { borderColor: color.fg, backgroundColor: { default: color.fg, ":hover": color.fg }, color: color.panel },
+	filterOn: { borderColor: color.fg, backgroundColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, color: color.panel },
 	filterCount: { fontVariantNumeric: "tabular-nums", opacity: 0.75 },
 	markAll: {
 		minBlockSize: { default: 30, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.md,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
@@ -158,7 +158,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	list: { margin: 0, padding: 0, listStyle: "none", overflowY: "auto", minHeight: 0 },
+	list: { margin: 0, padding: 0, listStyle: "none", overflowY: "auto", overscrollBehavior: "contain", minHeight: 0 },
 	item: {
 		position: "relative",
 		display: "grid",
@@ -169,9 +169,9 @@ const styles = stylex.create({
 		borderBottomWidth: 1,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
-		backgroundColor: { default: "transparent", "@media (hover: hover)": { default: "transparent", ":hover": color.hover } },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 	},
-	unread: { backgroundColor: { default: `color-mix(in srgb, ${color.info} 5%, transparent)`, "@media (hover: hover)": { default: `color-mix(in srgb, ${color.info} 5%, transparent)`, ":hover": color.hover } } },
+	unread: { backgroundColor: { default: `color-mix(in srgb, ${color.info} 5%, transparent)`, "@media (hover: hover) and (pointer: fine)": { default: `color-mix(in srgb, ${color.info} 5%, transparent)`, ":hover": color.hover } } },
 	face: { position: "relative", alignSelf: "start" },
 	kindMark: {
 		position: "absolute",
@@ -209,12 +209,12 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", ":hover": color.selected },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
 		cursor: "pointer",
-		opacity: { default: 1, "@media (hover: hover)": { default: 0, [stylex.when.ancestor(":hover")]: 1, ":focus-visible": 1 } },
+		opacity: { default: 1, "@media (hover: hover) and (pointer: fine)": { default: 0, [stylex.when.ancestor(":hover")]: 1, ":focus-visible": 1 } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	empty: { margin: 0, paddingInline: space.lg, paddingBlock: space.xxl, textAlign: "center", fontSize: font.sm, color: color.muted },
@@ -249,7 +249,7 @@ export const ActivityInbox = Html.component({
 				h.div.attrs({ role: "group", "aria-label": "Show", ...sx(styles.filters) }).children(
 					...ActivityFilter.literals.map((f) => {
 						const n = props.items.filter((i) => i.unread && kindsOf[f].includes(i.kind)).length
-						return h.button.key(f).attrs({ type: "button", "aria-pressed": String(f === props.filter), ...sx(styles.filter, f === props.filter && styles.filterOn) })
+						return h.button.key(f).attrs({ type: "button", "aria-pressed": `${f === props.filter}`, ...sx(styles.filter, f === props.filter && styles.filterOn) })
 							.on("click", ActivityInboxMessage.ClickedFilter({ filter: f }))
 							.children(filterLabels[f], n > 0 && h.span.attrs({ "aria-label": `, ${n} unread`, ...sx(styles.filterCount) }).children(formatNumber(n)))
 					}),

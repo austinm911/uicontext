@@ -108,7 +108,7 @@ const styles = stylex.create({
 	failed: { color: color.danger },
 	sub: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	// above the stretched link, so it takes its own presses
-	move: { position: "relative", zIndex: 1, width: "100%", minWidth: 0, height: 28, fontSize: font.xs },
+	move: { position: "relative", zIndex: 1, width: "100%", minWidth: 0, height: 28, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" } },
 	head: { display: { default: "grid", [narrow]: "none" }, gridTemplateColumns: columns, gap: space.lg,
 		paddingBlock: space.sm, paddingInline: space.lg, color: color.faint, fontSize: font.xs, fontWeight: 500, backgroundColor: color.raised,
 		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },

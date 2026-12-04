@@ -39,7 +39,7 @@ const styles = stylex.create({
 	preview: { display: "grid", gap: space.md, padding: space.md, borderRadius: radius.lg, boxShadow: `inset 0 0 0 1px ${color.line}`, backgroundColor: color.panel, minWidth: 0 },
 	previewHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	previewTitle: { margin: 0, fontSize: font.base, fontWeight: 600, minWidth: 0, overflowWrap: "anywhere" },
-	previewBody: { maxHeight: 360, overflowY: "auto", minWidth: 0 },
+	previewBody: { maxHeight: 360, overflowY: "auto", overscrollBehavior: "contain", minWidth: 0 },
 	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	stats: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.md },
 	stat: { display: "grid", gap: space.xxs, padding: space.md, borderRadius: radius.md, backgroundColor: color.raised },
@@ -120,7 +120,7 @@ export const PageHistoryNoDeps = Html.component({
 				h.ul.attrs({ "aria-label": "Versions", ...sx(styles.list) }).children(versions.map((version, i) => {
 					const change = changeOf(version, versions[i + 1])
 					return h.li.key(version.id).children(
-						h.button.attrs({ type: "button", "aria-pressed": String(version.id === model.picked), ...sx(styles.version, version.id === model.picked && styles.versionOn) })
+						h.button.attrs({ type: "button", "aria-pressed": `${version.id === model.picked}`, ...sx(styles.version, version.id === model.picked && styles.versionOn) })
 							.on("click", PageHistoryMessage.PickedVersion({ version: version.id }))
 							.children(
 								Avatar(h, { id: version.author, name: nameOf(version.author), size: "xs", decorative: true }),

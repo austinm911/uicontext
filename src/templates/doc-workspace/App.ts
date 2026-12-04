@@ -93,7 +93,7 @@ const styles = stylex.create({
 	item: {
 		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, minHeight: { default: 32, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md, borderWidth: 0, borderRadius: radius.md, boxSizing: "border-box",
-		color: { default: color.muted, ":hover": color.fg },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, textAlign: "start", textDecoration: "none", cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -104,7 +104,7 @@ const styles = stylex.create({
 	kbd: { flexShrink: 0, display: { default: "inline-flex", "@media (pointer: coarse)": "none" } },
 	count: { flexShrink: 0, minWidth: 18, paddingInline: space.xs, borderRadius: radius.full, textAlign: "center",
 		color: color.accentFg, backgroundColor: color.danger, fontSize: font.xs, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
-	ask: { color: { default: color.agent, ":hover": color.agent } },
+	ask: { color: { default: color.agent, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.agent } } },
 })
 
 export const DocWorkspaceNoDeps = Html.component({
@@ -178,7 +178,7 @@ export const DocWorkspaceNoDeps = Html.component({
 					h.nav.key("top").attrs({ "aria-label": "Workspace", ...sx(styles.nav) }).children(
 						h.button.key("search").attrs({ type: "button", "aria-keyshortcuts": "Control+K Meta+K", ...sx(styles.item) }).on("click", DocWorkspaceMessage.ClickedSearch())
 							.children(TemplateIcon(h, "search", 16), label("Search"), keys("mod+k")),
-						h.button.key("ask").attrs({ type: "button", "aria-keyshortcuts": "Control+J Meta+J", "aria-pressed": String(askOpen || askHere), ...sx(styles.item, styles.ask, (askOpen || askHere) && styles.current) })
+						h.button.key("ask").attrs({ type: "button", "aria-keyshortcuts": "Control+J Meta+J", "aria-pressed": `${askOpen || askHere}`, ...sx(styles.item, styles.ask, (askOpen || askHere) && styles.current) })
 							.on("click", DocWorkspaceMessage.ClickedAsk()).children(TemplateIcon(h, "spark", 16), label("Ask AI"), keys("mod+j")),
 						link("home", homeHref(), route._tag === "Home").children(TemplateIcon(h, "doc", 16), label("Home")),
 						link("inbox", inboxHref(), route._tag === "Inbox").children(TemplateIcon(h, "inbox", 16), label("Inbox"),

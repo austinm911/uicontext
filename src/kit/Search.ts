@@ -283,7 +283,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
-		fontSize: font.base,
+		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		boxShadow: { default: shadow.sm, ":focus-visible": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
 		transitionProperty: "border-color, box-shadow",
@@ -302,8 +302,8 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: radius.full,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
-		color: { default: color.muted, ":hover": color.fg },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		fontWeight: 500,
@@ -314,7 +314,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	sourceOn: {
-		backgroundColor: { default: color.selected, ":hover": color.selected },
+		backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
 		color: color.fg,
 		borderColor: "transparent",
 	},
@@ -348,7 +348,7 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		paddingBlock: space.md,
 		borderRadius: radius.md,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		cursor: "pointer",
 		// no fade: the highlight keeps up with the arrow keys
 	},
@@ -501,7 +501,7 @@ export const Search = Html.component({
 		const sourceButton = (id: string, text: string, count: number | undefined, on: boolean) =>
 			h.button
 				.key(id)
-				.attrs({ type: "button", "aria-pressed": String(on), ...sx(styles.source, on && styles.sourceOn) })
+				.attrs({ type: "button", "aria-pressed": `${on}`, ...sx(styles.source, on && styles.sourceOn) })
 				.on("click", SearchMessage.ToggledSource({ id }))
 				// a count belongs to a query: before one, "Pages 0" would read as an empty workspace
 				.children(text, count !== undefined && query !== "" && h.span.attrs(sx(styles.sourceCount)).children(new Intl.NumberFormat(props.locale).format(count)))
@@ -570,7 +570,7 @@ export const Search = Html.component({
 							.attrs({
 								id: optionId(id),
 								role: "option",
-								"aria-selected": String(activeId === id),
+								"aria-selected": `${activeId === id}`,
 								...sx(styles.recentRow, activeId === id && styles.resultActive),
 							})
 							.on("pointermove", SearchMessage.HoveredResult({ id }))
@@ -615,7 +615,7 @@ export const Search = Html.component({
 											.attrs({
 												id: optionId(r.id),
 												role: "option",
-												"aria-selected": String(active),
+												"aria-selected": `${active}`,
 												...sx(styles.result, active && styles.resultActive),
 											})
 											.on("pointermove", SearchMessage.HoveredResult({ id: r.id }))
@@ -680,7 +680,7 @@ export const Search = Html.component({
 							autocomplete: "off",
 							"aria-label": label,
 							placeholder: props.placeholder ?? "Search…",
-							"aria-expanded": String((props.results.length > 0 && query !== "") || recent.length > 0),
+							"aria-expanded": `${(props.results.length > 0 && query !== "") || recent.length > 0}`,
 							"aria-controls": listId,
 							"aria-autocomplete": "list",
 							"aria-activedescendant": activeId === null ? undefined : optionId(activeId),

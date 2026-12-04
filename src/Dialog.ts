@@ -1,10 +1,11 @@
 import { Component, Mount, type View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
-import { Dialog as DialogRoot } from "@effect/ui-kit"
+import { AlertDialog as AlertDialogRoot, type AlertDialogParts, Dialog as DialogRoot } from "@effect/ui-kit"
 import { Effect, Stream } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { safeArea } from "./safeArea.stylex.ts"
 
 // Dialog: a modal window over the page, in the top layer. Focus moves in, stays inside and goes back
 // to where it was; the page behind is dimmed, takes no presses and is hidden from screen readers; and
@@ -16,11 +17,6 @@ import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 
 const styles = stylex.create({
 	anchor: { display: "contents" },
-	// the <dialog> spans the viewport, so it has a box of its own and tools see it as shown; the kit
-	// zeroes its width and height inline, which a minimum size outweighs. Presses on it outside the
-	// window count as presses on the page behind.
-	frame: { minWidth: "100%", minHeight: "100%" },
-
 	backdrop: {
 		position: "fixed",
 		inset: 0,
@@ -49,7 +45,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: { default: radius.lg, "@media (max-width: 640px)": `${radius.xl} ${radius.xl} 0 0` },
-		paddingBlockEnd: { default: 0, "@media (max-width: 640px)": "env(safe-area-inset-bottom)" },
+		paddingBlockEnd: { default: 0, "@media (max-width: 640px)": safeArea.bottom },
 		backgroundColor: color.overlay,
 		color: color.fg,
 		boxShadow: shadow.lg,
@@ -133,7 +129,7 @@ const KeepLayerEscape = Mount.makeStream("Dialog.KeepLayerEscape", {}, (node: HT
 					if (event.key !== "Escape" || event.isComposing) return
 					const target = event.target
 					if (!(target instanceof Element) || !node.contains(target)) return
-					const dialog = node.querySelector("dialog")
+					const dialog = node.querySelector("[data-dialog-portal]")
 					const layer = target.closest("[popover]")
 					if (dialog !== null && layer !== null && layer !== dialog && dialog.contains(layer) && layer.matches(":popover-open")) {
 						event.preventDefault()
@@ -149,45 +145,40 @@ const KeepLayerEscape = Mount.makeStream("Dialog.KeepLayerEscape", {}, (node: HT
 
 export const Dialog = <M, C extends View.Children<M>>(h: Html.H<M>, options: DialogOptions<M, C>) => {
 	const key = options.key ?? options.label ?? options.labelledBy
-	return DialogRoot(h, {
-		...(key === undefined ? {} : { key }),
-		// an alertdialog waits for an answer: a press on the page doesn't dismiss it, Escape still does
-		// kept in the page while closed, hidden, as a closed <dialog> is
-		props: { open: options.open, keepMounted: true, ...(options.alert === true ? { disablePointerDismissal: true } : {}) },
-		onEmit: {
-			RequestedOpen: () => undefined,
-			RequestedClose: () => options.onClose,
-			Settled: () => undefined,
-		},
-		// the dialog sits in the top layer; in the page it leaves only a box-less wrapper
-		view: (dialog) =>
-			h.div.attrs(sx(styles.anchor)).onMount(KeepLayerEscape({}).pipe(Mount.map(() => Component.noop))).children(
-			dialog
-				.portal(h.dialog)
-				?.attrs({
-					// the page behind is hidden from screen readers and takes no presses while it's open
-					"aria-modal": options.open ? "true" : undefined,
-					...sx(styles.frame),
-					"aria-label": options.label,
-					"aria-labelledby": options.labelledBy,
-					"aria-describedby": options.describedBy,
-					role: options.alert === true ? "alertdialog" : undefined,
-				})
-				.children(
-					dialog.backdrop(h.div)?.attrs(sx(styles.backdrop, options.instant === true && styles.instant)),
-					dialog
-						.viewport(h.div)
-						.attrs(sx(styles.viewport))
-						.children(
-							dialog
-								.popup(h.div)
-								// on a phone it's a bottom sheet: toasts rise above it
-								.attrs({ "data-toast-avoid": "", ...sx(styles.dialog, styles[options.size ?? "md"], options.instant === true && styles.instant, options.style) })
-								.children(options.children),
-						),
-				),
+	// the dialog sits in the top layer; in the page it leaves only a box-less wrapper
+	const view = (dialog: AlertDialogParts) =>
+		h.div.attrs(sx(styles.anchor)).onMount(KeepLayerEscape({}).pipe(Mount.map(() => Component.noop))).children(
+			dialog.portal(h.div)?.children(
+				dialog.backdrop(h.div)?.attrs(sx(styles.backdrop, options.instant === true && styles.instant)),
+				dialog
+					.viewport(h.div)
+					.attrs(sx(styles.viewport))
+					.children(
+						dialog
+							.popup(h.div)
+							// on a phone it's a bottom sheet: toasts rise above it
+							.attrs({
+								"aria-label": options.label,
+								"aria-labelledby": options.labelledBy,
+								"aria-describedby": options.describedBy,
+								"data-toast-avoid": "",
+								...sx(styles.dialog, styles[options.size ?? "md"], options.instant === true && styles.instant, options.style),
+							})
+							.children(options.children),
+					),
 			),
-	})
+		)
+	const onEmit = {
+		RequestedOpen: () => undefined,
+		RequestedClose: () => options.onClose,
+		Settled: () => undefined,
+	}
+	// kept in the page while closed, hidden, as a closed <dialog> is. An alertdialog waits for an
+	// answer: a press on the page doesn't dismiss it, Escape still does
+	const props = { open: options.open, keepMounted: true }
+	return options.alert === true
+		? AlertDialogRoot(h, { ...(key === undefined ? {} : { key }), props, onEmit, view })
+		: DialogRoot(h, { ...(key === undefined ? {} : { key }), props, onEmit, view })
 }
 
 /** The dialog's title and an optional description, at the top. */

@@ -341,7 +341,7 @@ const styles = stylex.create({
 		display: "flex",
 		gap: space.xxs,
 		// on hover of the comment (its marker), on keyboard focus, and always on touch screens
-		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: 1, "@media (hover: none)": 1 },
+		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, "@media (hover: none)": 1 },
 	},
 	tool: {
 		height: { default: 24, "@media (pointer: coarse)": 40 },
@@ -351,8 +351,8 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
-		color: { default: color.muted, ":hover": color.fg },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.xs,
 		fontWeight: 500,
@@ -437,7 +437,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
@@ -463,7 +463,7 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",
-		color: { default: color.muted, ":hover": color.fg },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		fontWeight: 500,
@@ -489,7 +489,7 @@ const styles = stylex.create({
 	idleReact: {
 		marginInlineStart: "auto",
 		marginBlock: { default: 0, "@media (pointer: coarse)": -9 },
-		opacity: { default: 0, ":focus-within": 1, ":has([data-popup-open])": 1, [stylex.when.ancestor(":hover")]: 1, "@media (hover: none)": 1 },
+		opacity: { default: 0, ":focus-within": 1, ":has([data-popup-open])": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, "@media (hover: none)": 1 },
 	},
 	toolsAfterReact: { marginInlineStart: 0 },
 	fold: {
@@ -502,7 +502,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: radius.full,
-		backgroundColor: { default: color.raised, ":hover": color.hover },
+		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.sm,
@@ -1039,7 +1039,7 @@ export const Comments = Html.component({
 										id: `${listId}-${i}`,
 										role: "option",
 										tabindex: "-1",
-										"aria-selected": String(i === model.mention?.index),
+										"aria-selected": `${i === model.mention?.index}`,
 										...sx(styles.mentionOption, i === model.mention?.index && styles.mentionActive),
 									})
 									.on("click", CommentsMessage.PickedMention({ box, actor: a.id }))
@@ -1180,7 +1180,7 @@ export const Comments = Html.component({
 			resolved.length > 0 &&
 				h.button
 					.ref(ResolvedToggle)
-					.attrs({ type: "button", "aria-expanded": String(model.showResolved), ...sx(styles.toggle) })
+					.attrs({ type: "button", "aria-expanded": `${model.showResolved}`, ...sx(styles.toggle) })
 					.on("click", CommentsMessage.ToggledResolved())
 					.children(model.showResolved ? "Hide resolved" : `Show ${resolved.length} resolved`),
 			...(model.showResolved ? resolved.map(threadView) : []),

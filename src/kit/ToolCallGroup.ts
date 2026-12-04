@@ -134,8 +134,8 @@ const styles = stylex.create({
 		marginInlineStart: `calc(-1 * ${space.sm})`,
 		borderWidth: 0,
 		borderRadius: radius.md,
-		backgroundColor: { default: "transparent", "@media (hover: hover)": { default: "transparent", ":hover": color.hover } },
-		color: { default: color.muted, ":hover": color.fg },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		textAlign: "start",
@@ -197,6 +197,7 @@ const styles = stylex.create({
 		padding: space.md,
 		maxBlockSize: 200,
 		overflow: "auto",
+		overscrollBehavior: "contain",
 		borderRadius: radius.md,
 		backgroundColor: color.raised,
 		fontFamily: font.mono,
@@ -255,7 +256,7 @@ export const ToolCallGroup = Html.component({
 		const failed = props.calls.filter((c) => c.status === "failed").length
 		const listId = h.id("calls")
 		return h.div.attrs(sx(styles.root)).children(
-			h.button.attrs({ type: "button", "aria-expanded": String(open), "aria-controls": listId, ...sx(styles.header) })
+			h.button.attrs({ type: "button", "aria-expanded": `${open}`, "aria-controls": listId, ...sx(styles.header) })
 				.on("click", ToolCallGroupMessage.ClickedHeader())
 				.children(
 					current !== undefined ? Spinner(h, "Running") : Icon(h, "m6 4 4 4-4 4", styles.chevron, open && styles.chevronOpen),

@@ -185,7 +185,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: radius.full,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
@@ -196,7 +196,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	unreadsOn: { borderColor: color.fg, backgroundColor: { default: color.fg, ":hover": color.fg }, color: color.panel },
+	unreadsOn: { borderColor: color.fg, backgroundColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, color: color.panel },
 	section: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0 },
 	heading: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
 	header: {
@@ -208,7 +208,7 @@ const styles = stylex.create({
 		paddingInline: space.xs,
 		borderWidth: 0,
 		borderRadius: radius.md,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
@@ -237,7 +237,7 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		borderRadius: radius.md,
 		color: color.muted,
-		backgroundColor: { default: "transparent", "@media (hover: hover)": { default: "transparent", ":hover": color.hover } },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		fontSize: font.sm,
 		textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -248,7 +248,7 @@ const styles = stylex.create({
 	rowMuted: { color: color.faint },
 	rowCurrent: {
 		color: color.fg,
-		backgroundColor: { default: color.selected, "@media (hover: hover)": { default: color.selected, ":hover": color.selected } },
+		backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } },
 	},
 	rowDragging: { opacity: 0.4 },
 	// where a dragged row would land: a line above the row it would go before
@@ -422,7 +422,7 @@ export const ChannelSidebar = Html.component({
 		const dropLine = (section: string, index: number) => model.drop?.section === section && model.drop.index === index
 		return h.div.attrs(sx(styles.root)).children(
 			props.unreadsFilter !== false && h.div.attrs(sx(styles.filter)).children(
-				h.button.attrs({ type: "button", "aria-pressed": String(props.unreadsOnly === true), ...sx(styles.unreads, props.unreadsOnly === true && styles.unreadsOn) })
+				h.button.attrs({ type: "button", "aria-pressed": `${props.unreadsOnly === true}`, ...sx(styles.unreads, props.unreadsOnly === true && styles.unreadsOn) })
 					.on("click", ChannelSidebarMessage.ClickedUnreadsOnly())
 					.children("Unreads"),
 			),
@@ -435,7 +435,7 @@ export const ChannelSidebar = Html.component({
 					const listId = h.id(`section-${section.id}`)
 					const header = h.button.attrs({
 						type: "button",
-						"aria-expanded": String(!collapsed),
+						"aria-expanded": `${!collapsed}`,
 						"aria-controls": listId,
 						...sx(styles.header, model.dragging !== null && dropLine(section.id, section.rows.length) && styles.headerDrop),
 					}).on("click", ChannelSidebarMessage.ClickedSection({ section: section.id }))

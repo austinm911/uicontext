@@ -79,16 +79,16 @@ type TriagePageModel = typeof TriagePageModel.Type
 const wide = "@container (min-width: 900px)"
 const styles = stylex.create({
 	split: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "minmax(320px, 440px) minmax(0, 1fr)" }, flexGrow: 1, minHeight: 0 },
-	queue: { margin: 0, padding: 0, listStyle: "none", overflowY: "auto", minHeight: 0, borderInlineEndWidth: { default: 0, [wide]: 1 }, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
+	queue: { margin: 0, padding: 0, listStyle: "none", overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, borderInlineEndWidth: { default: 0, [wide]: 1 }, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
 	row: {
 		display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", columnGap: space.md, rowGap: space.xxs,
 		paddingBlock: space.md, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg },
 		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, cursor: "pointer",
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
-	rowOn: { backgroundColor: { default: color.selected, ":hover": color.selected } },
+	rowOn: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	rowActions: { display: { default: "flex", [wide]: "none" }, flexWrap: "wrap", gap: space.sm, gridColumnStart: "1", gridColumnEnd: "-1", paddingTop: space.sm },
 	title: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg, fontSize: font.sm, fontWeight: 500 },
 	key: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "end" },
@@ -96,7 +96,7 @@ const styles = stylex.create({
 	sourceName: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	age: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", textAlign: "end", whiteSpace: "nowrap" },
 	dot: { width: 8, height: 8, borderRadius: radius.full, flexShrink: 0 },
-	preview: { display: { default: "none", [wide]: "flex" }, flexDirection: "column", gap: space.lg, minWidth: 0, overflowY: "auto", padding: space.xl },
+	preview: { display: { default: "none", [wide]: "flex" }, flexDirection: "column", gap: space.lg, minWidth: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.xl },
 	previewTitle: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.25 },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.sm },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm },
@@ -104,7 +104,7 @@ const styles = stylex.create({
 	bar: { display: { default: "flex", "@container (max-width: 640px)": "none" }, alignItems: "center", flexWrap: "wrap", gap: space.md, paddingInline: space.xl, paddingBlock: space.sm, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, color: color.faint, fontSize: font.xs },
 	barKeys: { display: "inline-flex", alignItems: "center", gap: space.xs },
 	loading: { padding: space.xl },
-	mergeList: { display: "grid", margin: 0, padding: 0, listStyle: "none", maxHeight: 320, overflowY: "auto" },
+	mergeList: { display: "grid", margin: 0, padding: 0, listStyle: "none", maxHeight: 320, overflowY: "auto", overscrollBehavior: "contain" },
 	mergeRow: {
 		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 36, paddingInline: space.md, borderRadius: radius.md, cursor: "pointer",
 		color: color.fg, fontSize: font.sm,
@@ -263,7 +263,7 @@ export const TriagePageNoDeps = Html.component({
 								const created = String(issue.values["created"] ?? now)
 								const on = issue.id === focus?.id
 								return h.li.key(issue.id)
-									.attrs({ id: `triage-${issue.id}`, role: "option", "aria-selected": String(on), tabindex: on ? "0" : "-1", "data-triage-row": issue.id, ...sx(styles.row, on && styles.rowOn) })
+									.attrs({ id: `triage-${issue.id}`, role: "option", "aria-selected": `${on}`, tabindex: on ? "0" : "-1", "data-triage-row": issue.id, ...sx(styles.row, on && styles.rowOn) })
 									.on("click", TriagePageMessage.ClickedRow({ id: issue.id }))
 									.on("dblclick", TriagePageMessage.PressedOpen())
 									.children(
@@ -324,7 +324,7 @@ export const TriagePageNoDeps = Html.component({
 						: h.ul.attrs({ id: "merge-targets", role: "listbox", "aria-label": "Issues", ...sx(styles.mergeList) }).children(...targets.map((t, index) => {
 							const glyph = statusGlyph(t.values["status"])
 							return h.li.key(t.id)
-								.attrs({ id: `merge-${t.id}`, role: "option", "aria-selected": String(index === model.merge?.active), ...sx(styles.mergeRow, index === model.merge?.active && styles.mergeOn) })
+								.attrs({ id: `merge-${t.id}`, role: "option", "aria-selected": `${index === model.merge?.active}`, ...sx(styles.mergeRow, index === model.merge?.active && styles.mergeOn) })
 								.on("pointermove", () => (index === model.merge?.active ? undefined : TriagePageMessage.HoveredMergeTarget({ index })))
 								.on("click", () => (model.merge === null ? undefined : decide(model.merge.id, { _tag: "Merge", into: t.id })))
 								.children(

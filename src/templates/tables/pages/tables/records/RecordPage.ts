@@ -59,7 +59,7 @@ const styles = stylex.create({
 	people: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, overflow: "hidden" },
 	person: { display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.md, paddingBlock: space.sm, paddingInline: space.md,
 		borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line, fontSize: font.sm },
-	personName: { fontWeight: 500, color: { default: color.fg, ":hover": color.accent }, textDecoration: "none" },
+	personName: { fontWeight: 500, color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, textDecoration: "none" },
 	muted: { margin: 0, color: color.muted, fontSize: font.sm },
 })
 

@@ -163,7 +163,7 @@ const styles = stylex.create({
 		paddingBlock: space.xs,
 		paddingInline: space.sm,
 		minHeight: { default: null, "@media (pointer: coarse)": 40 },
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	empty: { display: "grid", justifyItems: "center", gap: space.sm, paddingBlock: 40, paddingInline: space.xl, textAlign: "center" },

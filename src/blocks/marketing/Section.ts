@@ -89,7 +89,7 @@ export const sectionStyles = stylex.create({
 		fontSize: font.base,
 		fontWeight: 550,
 		color: color.fg,
-		textDecoration: { default: "none", ":hover": "underline" },
+		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		textUnderlineOffset: 4,
 		textDecorationThickness: 1,
 	},

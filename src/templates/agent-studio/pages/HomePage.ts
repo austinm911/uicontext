@@ -19,8 +19,8 @@ export const HomePageMessage = UiSchema.TaggedEnum({ CreatedWorkspace: { id: Sch
 const HomePageProps = Schema.Struct({ now: Schema.String, workspaces: Schema.Array(Workspace) })
 
 const styles = stylex.create({
-	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto" },
-	body: { display: "flex", flexDirection: "column", gap: space.xxl, inlineSize: "100%", maxInlineSize: 720, marginInline: "auto", paddingInline: space.xl, paddingBlock: { default: "12vh", "@container (max-width: 640px)": space.xl } },
+	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
+	body: { display: "flex", flexDirection: "column", gap: space.xxl, inlineSize: "100%", maxInlineSize: 720, marginInline: "auto", paddingInline: space.xl, paddingBlock: { default: "12svh", "@container (max-width: 640px)": space.xl } },
 	title: { margin: 0, fontSize: { default: 28, "@container (max-width: 640px)": font.xl }, fontWeight: 600, letterSpacing: "-0.02em", textAlign: "center" },
 	section: { display: "flex", flexDirection: "column", gap: space.sm },
 	label: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.faint, letterSpacing: "0.04em", textTransform: "uppercase" },
@@ -34,7 +34,7 @@ const styles = stylex.create({
 		paddingBlock: space.md,
 		color: color.fg,
 		textDecoration: "none",
-		backgroundColor: { default: "transparent", "@media (hover: hover)": { default: "transparent", ":hover": color.hover } },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 		transitionProperty: "background-color",

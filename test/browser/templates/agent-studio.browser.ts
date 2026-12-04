@@ -39,7 +39,7 @@ describe("agent studio template", () => {
 		const root = start()
 		await until(() => text(root).includes("What should an agent work on?"), "home loads")
 		await userEvent.keyboard("n")
-		const task = await find<HTMLTextAreaElement>(document.body, 'dialog textarea[aria-label="What should the agent work on?"]')
+		const task = await find<HTMLTextAreaElement>(document.body, '[role="dialog"] textarea[aria-label="What should the agent work on?"]')
 		await userEvent.type(task, "Add a health check for the queue")
 		await userEvent.keyboard("{Enter}")
 		await until(() => heading(root) === "Add a health check for the queue", "the new workspace opens")

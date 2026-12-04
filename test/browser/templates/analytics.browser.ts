@@ -57,9 +57,9 @@ describe("analytics template", () => {
 		const first = root.querySelector<HTMLAnchorElement>('ul[aria-label="Users"] a')!
 		const name = first.querySelector("span span span")?.textContent ?? ""
 		await userEvent.click(first)
-		await until(() => [...document.querySelectorAll("dialog, [role='dialog']")].some((d) => (d.textContent ?? "").includes("Recent events") && (d.textContent ?? "").includes(name)), "the drawer shows the user")
+		await until(() => [...document.querySelectorAll("[role='dialog']")].some((d) => (d.textContent ?? "").includes("Recent events") && (d.textContent ?? "").includes(name)), "the drawer shows the user")
 		await userEvent.keyboard("{Escape}")
-		await until(() => ![...document.querySelectorAll("dialog[open], [role='dialog']")].some((d) => (d.textContent ?? "").includes("Recent events") && (d as HTMLElement).offsetParent !== null), "the drawer closes")
+		await until(() => ![...document.querySelectorAll("[role='dialog']")].some((d) => (d.textContent ?? "").includes("Recent events") && (d as HTMLElement).offsetParent !== null), "the drawer closes")
 		await userEvent.type(await find(root, 'input[aria-label="Search users"]'), "zzz nobody")
 		await until(() => text(root).includes("No one matches “zzz nobody”"), "an empty search says so")
 	})

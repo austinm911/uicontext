@@ -6,6 +6,7 @@ import { Button as RegistryButton } from "../../registry/button.ts"
 import { Button, Toggle } from "../../src/Button.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../../src/Dialog.ts"
 import { sx } from "../../src/Sx.ts"
+import { insetFreeClass } from "./PreviewAttrs.ts"
 import { isSectionSlug, preloadSection, renderPreview } from "./sections/index.ts"
 import { Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, themeLabels } from "./Themes.ts"
 
@@ -137,7 +138,7 @@ export const Preview = Html.component({
 							h.button.key(option).attrs({
 								type: "button",
 								class: `theme-dot theme-dot--${option}`,
-								"aria-pressed": String(option === theme),
+								"aria-pressed": `${option === theme}`,
 								"aria-label": themeLabels[option],
 								title: themeLabels[option],
 							}).on("click", Message.ChoseTheme({ theme: option })),
@@ -153,7 +154,8 @@ export const Preview = Html.component({
 						"data-preview": slug,
 						"data-preview-item": item,
 						"data-copy-skip": "",
-						class: `example-stage${section ? " example-stage--section" : ""} ${themed.class ?? ""}`,
+						// an app frame drawn in the page, away from the screen's edges, leaves no room for a notch
+						class: slug === "app-shell" ? insetFreeClass(`example-stage${section ? " example-stage--section" : ""} ${themed.class ?? ""}`) : `example-stage${section ? " example-stage--section" : ""} ${themed.class ?? ""}`,
 						dir: direction,
 					})
 					.children(Directed(h, direction, () => h.div.attr("class", "example-stage-inner").children(example()))),

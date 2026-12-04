@@ -169,7 +169,7 @@ const styles = stylex.create({
 		blockSize: { default: 32, "@media (pointer: coarse)": 40 },
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		fontSize: 18,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -196,7 +196,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.md,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
@@ -217,7 +217,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
-		fontSize: font.sm,
+		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 	},
 	buttons: { display: "flex", justifyContent: "flex-end", gap: space.sm },
 	button: {
@@ -227,7 +227,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
 		borderRadius: radius.md,
-		backgroundColor: { default: color.panel, ":hover": color.hover },
+		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
@@ -238,7 +238,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	primary: { borderColor: color.accent, backgroundColor: { default: color.accent, ":hover": color.accent }, color: color.accentFg },
+	primary: { borderColor: color.accent, backgroundColor: { default: color.accent, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, color: color.accentFg },
 	section: { display: "grid", gap: space.sm, paddingBlockStart: space.md, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
 	sectionTitle: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted },
 	note: { margin: 0, fontSize: font.sm, color: color.muted },
@@ -249,7 +249,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: radius.full,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
@@ -349,7 +349,7 @@ export const StatusPicker = Html.component({
 			),
 			h.section.attrs({ "aria-label": "Availability", ...sx(styles.section) }).children(
 				h.h4.attrs(sx(styles.sectionTitle)).children("Availability"),
-				h.button.attrs({ type: "button", "aria-pressed": String(props.away), ...sx(styles.button) }).on("click", StatusPickerMessage.ClickedAway())
+				h.button.attrs({ type: "button", "aria-pressed": `${props.away}`, ...sx(styles.button) }).on("click", StatusPickerMessage.ClickedAway())
 					.children(props.away ? "Set yourself as active" : "Set yourself as away"),
 				paused
 					? h.div.attrs(sx(styles.row)).children(

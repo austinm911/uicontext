@@ -48,11 +48,12 @@ const styles = stylex.create({
 	bad: { backgroundColor: `color-mix(in srgb, ${color.danger} 10%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.danger} 40%, transparent)`, color: color.danger },
 	chipText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, paddingInlineStart: space.xxs },
 	remove: { display: "grid", placeItems: "center", flexShrink: 0, width: 20, height: 20, padding: 0, borderWidth: 0, borderRadius: radius.full,
-		backgroundColor: { default: "transparent", ":hover": color.hover }, color: color.muted, cursor: "pointer",
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	input: { flexGrow: 1, flexBasis: "8rem", minWidth: "6rem", height: 28, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg,
-		fontFamily: "inherit", fontSize: font.sm, outline: "none" },
+		fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, outline: "none" },
 	list: { position: "absolute", insetInlineStart: 0, top: "100%", zIndex: 5, display: "grid", width: "min(100%, 22rem)", maxHeight: "16rem", overflowY: "auto",
+	overscrollBehavior: "contain",
 		margin: 0, marginTop: space.xs, padding: space.xs, listStyle: "none", borderRadius: radius.md, backgroundColor: color.overlay, boxShadow: shadow.lg },
 	option: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", alignItems: "center", gap: space.md, minHeight: 40, paddingInline: space.md,
 		borderRadius: radius.sm, cursor: "pointer", transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
@@ -178,7 +179,7 @@ export const RecipientField = Html.component({
 			}),
 			h.input.key("field").attrs({
 				id: props.id, type: "text", autocomplete: "off", spellcheck: "false", role: "combobox",
-				"aria-expanded": String(open), "aria-controls": listId, "aria-autocomplete": "list",
+				"aria-expanded": `${open}`, "aria-controls": listId, "aria-autocomplete": "list",
 				"aria-activedescendant": open ? optionId(active) : undefined,
 				"aria-describedby": props.addresses.some((a) => !validEmail(a.email)) ? `${props.id}-problem` : undefined,
 				...sx(styles.input),
@@ -189,7 +190,7 @@ export const RecipientField = Html.component({
 				.on("blur", RecipientFieldMessage.LeftField()),
 			props.addresses.some((a) => !validEmail(a.email)) && h.span.attrs({ id: `${props.id}-problem`, ...sx(styles.hidden) }).children("One address isn’t valid."),
 			h.ul.attrs({ id: listId, role: "listbox", "aria-label": `${props.label} suggestions`, ...sx(styles.list, !open && styles.gone) }).children(
-				open && options.map((c, i) => h.li.key(c.email).attrs({ id: optionId(i), role: "option", "aria-selected": String(i === active), ...sx(styles.option, i === active && styles.optionOn) })
+				open && options.map((c, i) => h.li.key(c.email).attrs({ id: optionId(i), role: "option", "aria-selected": `${i === active}`, ...sx(styles.option, i === active && styles.optionOn) })
 					// pressing keeps focus in the field, so leaving it doesn't commit the half-typed text first
 					.on("mousedown", RecipientFieldMessage.HoveredOption({ index: i }), { preventDefault: true })
 					.on("pointermove", () => (i === active ? undefined : RecipientFieldMessage.HoveredOption({ index: i })))

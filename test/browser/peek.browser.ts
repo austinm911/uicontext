@@ -14,7 +14,7 @@ it("returns focus to the row of the record last stepped to", async () => {
 	const buttons = () => [...mounted.root.querySelectorAll<HTMLButtonElement>("button[aria-label^='Peek at']")]
 	await find(mounted.root, "button[aria-label^='Peek at']")
 	await userEvent.click(buttons()[0]!)
-	const dialog = await find<HTMLElement>(document, "dialog[aria-labelledby]")
+	const dialog = await find<HTMLElement>(document, "[role='dialog'][aria-labelledby]")
 	await until(() => dialog.contains(document.activeElement), "focus moves into the peek")
 	await userEvent.keyboard("j")
 	await userEvent.keyboard("j")

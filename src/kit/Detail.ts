@@ -343,7 +343,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: radius.md,
-		backgroundColor: { default: "transparent", ":hover:not(:disabled)": color.hover },
+		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":disabled": color.faint },
 		fontSize: font.sm,
 		cursor: { default: "pointer", ":disabled": "default" },
@@ -369,7 +369,7 @@ const styles = stylex.create({
 		paddingInline: space.xs,
 		borderWidth: 0,
 		borderRadius: radius.md,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: "inherit",
 		font: "inherit",
 		textAlign: "start",
@@ -502,7 +502,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 		borderWidth: 0,
 		borderRadius: radius.md,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		font: "inherit",
 		textAlign: "start",
@@ -511,7 +511,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, opacity",
 		transitionDuration: motion.fast,
 	},
-	fieldLocked: { backgroundColor: { default: "transparent", ":hover": "transparent" }, color: color.muted },
+	fieldLocked: { backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "transparent" } }, color: color.muted },
 	fieldPending: { opacity: 0.6 },
 	fieldRefused: { boxShadow: `inset 0 0 0 1px ${color.danger}` },
 	fieldOpen: { backgroundColor: color.hover },
@@ -584,7 +584,7 @@ const styles = stylex.create({
 		fontSize: font.base,
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
-	menuList: { maxHeight: 280, overflowY: "auto", padding: space.xs },
+	menuList: { maxHeight: 280, overflowY: "auto", overscrollBehavior: "contain", padding: space.xs },
 	menuItem: {
 		display: "flex",
 		alignItems: "center",
@@ -1090,7 +1090,7 @@ export const Detail = Html.component({
 												"aria-disabled": locked === undefined ? undefined : "true",
 												"aria-busy": shown._tag === "Pending" ? "true" : undefined,
 												"aria-haspopup": menuKind(property) && locked === undefined ? "menu" : undefined,
-												"aria-pressed": editorOf(property) === "toggle" ? String(value === true) : undefined,
+												"aria-pressed": editorOf(property) === "toggle" ? `${value === true}` : undefined,
 												"aria-describedby": hint,
 											})
 											.on("click", DetailMessage.ClickedProperty({ key }))
@@ -1121,7 +1121,7 @@ export const Detail = Html.component({
 					return h.aside.attrs({ "aria-label": props.panelLabel ?? "Properties", ...sx(styles.aside) }).children(
 						h.h2.attrs(sx(styles.asideTitle)).children(
 							h.button
-								.attrs({ type: "button", "aria-expanded": String(open), ...sx(styles.asideToggle) })
+								.attrs({ type: "button", "aria-expanded": `${open}`, ...sx(styles.asideToggle) })
 								.on("click", DetailMessage.ToggledPanel())
 								.children(props.panelLabel ?? "Properties", h.span.attrs({ "aria-hidden": "true", ...sx(styles.asideChevron, !open && styles.asideChevronClosed) }).children("⌄")),
 						),

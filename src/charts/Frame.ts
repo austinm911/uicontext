@@ -283,7 +283,7 @@ export const frameStyles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
-	tableWrap: { overflow: "auto", maxBlockSize: 360, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.md },
+	tableWrap: { overflow: "auto", overscrollBehavior: "contain", maxBlockSize: 360, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.md },
 	table: { inlineSize: "100%", borderCollapse: "collapse", fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	caption: { textAlign: "start", paddingBlock: space.sm, paddingInline: space.md, color: color.muted, fontSize: font.xs },
 	th: {
@@ -403,7 +403,7 @@ export const Legend = <M>(h: Html.H<M>, options: {
 				toggle === undefined
 					? h.span.attrs(sx(frameStyles.legendItem, frameStyles.legendStatic)).children(...content)
 					: h.button
-						.attrs({ type: "button", "aria-pressed": String(!entry.hidden), title: entry.hidden ? `Show ${entry.label}` : `Hide ${entry.label}`, ...sx(frameStyles.legendItem, entry.hidden && frameStyles.legendOff) })
+						.attrs({ type: "button", "aria-pressed": `${!entry.hidden}`, title: entry.hidden ? `Show ${entry.label}` : `Hide ${entry.label}`, ...sx(frameStyles.legendItem, entry.hidden && frameStyles.legendOff) })
 						.on("click", toggle(entry.id))
 						.children(...content),
 			)

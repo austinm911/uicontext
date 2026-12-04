@@ -114,7 +114,7 @@ const styles = stylex.create({
 		minBlockSize: { default: 34, "@media (pointer: coarse)": 44 },
 		paddingInline: space.lg,
 		borderWidth: 0,
-		backgroundColor: { default: "transparent", "@media (hover: hover)": { default: "transparent", ":hover": color.hover } },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
@@ -148,7 +148,7 @@ const styles = stylex.create({
 		borderTopWidth: 1,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
-		backgroundColor: { default: "transparent", "@media (hover: hover)": { default: "transparent", ":hover": color.hover } },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.sm,
@@ -229,7 +229,7 @@ export const ChangeSummary = Html.component({
 					)
 				}),
 			),
-			rest.length > 0 && h.button.attrs({ type: "button", "aria-expanded": String(model.expanded), ...sx(styles.more) })
+			rest.length > 0 && h.button.attrs({ type: "button", "aria-expanded": `${model.expanded}`, ...sx(styles.more) })
 				.on("click", ChangeSummaryMessage.ClickedMore())
 				.children(
 					h.span.attrs(sx(styles.moreLabel)).children(model.expanded ? "Show fewer" : `+${formatNumber(rest.length, locale)} more`),

@@ -41,19 +41,19 @@ export const button = stylex.create({
 	primary: {
 		backgroundColor: {
 			default: color.accent,
-			":hover:not(:disabled)": `color-mix(in srgb, ${color.accent} 86%, ${color.app})`,
+			":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.accent} 86%, ${color.app})` },
 		},
 		color: color.accentFg,
 	},
 	secondary: {
-		backgroundColor: { default: color.panel, ":hover:not(:disabled)": color.hover },
+		backgroundColor: { default: color.panel, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		borderColor: color.lineStrong,
 		color: color.fg,
 		boxShadow: shadow.sm,
 	},
 	ghost: {
-		backgroundColor: { default: "transparent", ":hover:not(:disabled)": color.hover },
-		color: { default: color.muted, ":hover:not(:disabled)": color.fg },
+		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: { default: color.muted, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 	},
 	icon: {
 		width: { default: 28, "@media (pointer: coarse)": 40 },
@@ -75,7 +75,7 @@ export const field = stylex.create({
 		// the same states as Input: hover, focus, invalid, then read-only and disabled on a quiet fill
 		borderColor: {
 			default: color.controlLine,
-			':hover:not(:focus-visible, :disabled, [readonly], [aria-invalid="true"])': `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})`,
+			':hover:not(:focus-visible, :disabled, [readonly], [aria-invalid="true"])': { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})` },
 			":focus-visible": color.fg,
 			":is(:disabled, [readonly]):not(:focus-visible)": color.lineStrong,
 			':is([aria-invalid="true"])': color.danger,

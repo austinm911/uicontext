@@ -69,12 +69,12 @@ const styles = stylex.create({
 	ctaActions: { display: "flex", flexWrap: "wrap", gap: space.lg },
 	// buttons on ink swap to paper, so the main one still reads as main
 	inkPrimary: {
-		backgroundColor: { default: color.panel, ":hover": `color-mix(in srgb, ${color.panel} 88%, ${color.fg})` },
+		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.panel} 88%, ${color.fg})` } },
 		color: color.fg,
 		borderColor: "transparent",
 	},
 	inkSecondary: {
-		backgroundColor: { default: "transparent", ":hover": `color-mix(in srgb, ${color.panel} 12%, transparent)` },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.panel} 12%, transparent)` } },
 		color: color.panel,
 		borderColor: `color-mix(in srgb, ${color.panel} 32%, transparent)`,
 		outlineColor: color.panel,
@@ -163,9 +163,9 @@ const styles = stylex.create({
 		padding: space.xl,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: { default: color.line, ":hover": color.lineStrong },
+		borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		borderRadius: radius.lg,
-		backgroundColor: { default: color.panel, ":hover": color.raised },
+		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.raised } },
 		color: color.fg,
 		textDecoration: "none",
 		transitionProperty: "background-color, border-color",
@@ -173,7 +173,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
-	cardAsk: { borderStyle: "dashed", backgroundColor: { default: "transparent", ":hover": color.hover } },
+	cardAsk: { borderStyle: "dashed", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } } },
 	cardIcon: {
 		display: "grid",
 		placeItems: "center",

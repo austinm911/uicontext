@@ -140,7 +140,7 @@ export const Avatar = <M>(h: Html.H<M>, options: AvatarOptions): View.Content<M>
 	const tile = [styles.avatar, styles[size], agent ? [styles.agent, agentRadius[size]] : hues[avatarHue(options.id)], options.presence === undefined && options.style]
 	const named = options.decorative === true
 		? { "aria-hidden": "true" as const }
-		: { role: "img", "aria-label": avatarLabel(options), title: options.name }
+		: { role: "img" as const, "aria-label": avatarLabel(options), title: options.name }
 	const face =
 		options.image === undefined
 			? h.span.attrs({ ...named, ...sx(...tile) }).children(fallbackOf(h, options, size))
@@ -186,7 +186,7 @@ const groupStyles = stylex.create({
 		paddingInline: space.xs,
 		borderWidth: 0,
 		borderRadius: radius.full,
-		backgroundColor: { default: color.selected, ":hover": color.lineStrong },
+		backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		color: color.fg,
 		boxShadow: "0 0 0 2px var(--avatar-ring, light-dark(#ffffff, #111113))",
 		fontFamily: font.sans,
@@ -210,7 +210,7 @@ const groupStyles = stylex.create({
 	boxMd: { minInlineSize: 32, blockSize: 32, fontSize: font.xs },
 	boxLg: { minInlineSize: 40, blockSize: 40, fontSize: font.sm },
 	boxXl: { minInlineSize: 64, blockSize: 64, fontSize: font.lg },
-	list: { margin: 0, padding: space.xs, listStyle: "none", minInlineSize: 220, maxBlockSize: 320, overflowY: "auto" },
+	list: { margin: 0, padding: space.xs, listStyle: "none", minInlineSize: 220, maxBlockSize: 320, overflowY: "auto", overscrollBehavior: "contain" },
 	heading: { margin: 0, paddingInline: space.md, paddingBlock: space.sm, fontSize: font.xs, fontWeight: 600, color: color.muted },
 	row: { display: "flex", alignItems: "center", gap: space.md, minBlockSize: { default: 32, "@media (pointer: coarse)": 40 }, paddingInline: space.md, borderRadius: radius.sm },
 	name: { minInlineSize: 0, flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.base, color: color.fg },

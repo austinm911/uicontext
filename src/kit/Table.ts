@@ -979,6 +979,7 @@ const styles = stylex.create({
 		flexGrow: 1,
 		minHeight: 0,
 		overflow: "auto",
+		overscrollBehavior: "contain",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 		// a fade 32px wide sits just past the right edge, so nothing fades until the grid scrolls
@@ -1068,7 +1069,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":disabled": color.faint },
 		fontFamily: "inherit",
 		fontSize: font.xs,
@@ -1092,7 +1093,7 @@ const styles = stylex.create({
 		zIndex: 1,
 		cursor: "col-resize",
 		touchAction: "none",
-		backgroundColor: { default: "transparent", ":hover": color.lineStrong },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 	},
 	headerMenu: {
 		flexShrink: 0,
@@ -1101,14 +1102,14 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", ":hover": color.selected },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
 		color: color.faint,
 		fontSize: font.xs,
 		cursor: "pointer",
 		opacity: {
 			default: 0,
 			":focus-visible": 1,
-			[stylex.when.ancestor(":hover")]: 1,
+			[stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 },
 			[stylex.when.ancestor(":focus-within")]: 1,
 		},
 	},
@@ -1120,7 +1121,7 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", ":hover": color.hover, ":focus-visible": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":focus-visible": color.hover },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
@@ -1136,8 +1137,8 @@ const styles = stylex.create({
 		height: "100%",
 		padding: 0,
 		borderWidth: 0,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
-		color: { default: color.faint, ":hover": color.fg },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontSize: font.lg,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -1148,7 +1149,7 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		height: 36,
 		padding: 0,
-		backgroundColor: { default: color.panel, ":hover": color.hover },
+		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		borderBottomWidth: 1,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
@@ -1177,14 +1178,14 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.md,
-		backgroundColor: { default: "transparent", ":hover": color.selected },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
 		color: color.muted,
 		fontSize: font.base,
 		cursor: "pointer",
 	},
 	resizerActive: { backgroundColor: color.focusRing },
 	row: {
-		backgroundColor: { default: color.panel, ":hover": color.hover },
+		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
 	rowHeight: (height: string) => ({ height }),
 	// The default height on a touch screen from the first paint. The server can't know the pointer, and
@@ -1281,7 +1282,7 @@ const styles = stylex.create({
 			default: 1,
 			// a touch screen has no hover to reveal the checkbox, so the checkbox shows instead
 			"@media (hover: none)": 0,
-			[stylex.when.ancestor(":hover")]: 0,
+			[stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 0 },
 			[stylex.when.ancestor(":focus-within")]: 0,
 			[stylex.when.ancestor("[aria-selected=true]")]: 0,
 		},
@@ -1290,7 +1291,7 @@ const styles = stylex.create({
 		opacity: {
 			default: 0,
 			"@media (hover: none)": 1,
-			[stylex.when.ancestor(":hover")]: 1,
+			[stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 },
 			[stylex.when.ancestor(":focus-within")]: 1,
 			[stylex.when.ancestor("[aria-selected=true]")]: 1,
 		},
@@ -1303,7 +1304,7 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
 		fontSize: font.sm,
@@ -1340,7 +1341,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
-		fontSize: font.base,
+		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	form: { display: "contents" },
@@ -1372,7 +1373,7 @@ const styles = stylex.create({
 		paddingInline: space.lg,
 		borderWidth: 0,
 		backgroundColor: "transparent",
-		color: { default: color.muted, ":hover": color.fg },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		cursor: "pointer",
@@ -1429,7 +1430,7 @@ const styles = stylex.create({
 		fontSize: font.base,
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
-	menuList: { maxHeight: 280, overflowY: "auto", padding: space.xs },
+	menuList: { maxHeight: 280, overflowY: "auto", overscrollBehavior: "contain", padding: space.xs },
 	menuItem: {
 		display: "flex",
 		alignItems: "center",
@@ -2521,7 +2522,7 @@ export const Table = Html.component({
 										tabindex: "-1",
 										"aria-label": `${column.property.label} column menu`,
 										"aria-haspopup": "dialog",
-										"aria-expanded": String(model.columnMenu === column.key),
+										"aria-expanded": `${model.columnMenu === column.key}`,
 										title: "Column menu (Shift+F10)",
 									})
 									// its own (empty) handler keeps the press from sorting the column; the popover still opens
@@ -2773,7 +2774,7 @@ export const Table = Html.component({
 				.on("pointerdown", ({ shift, button }) =>
 					button === 0 ? TableMessage.PressedCell({ item: item.id, key, shift }) : undefined,
 				)
-				.on("mouseenter", () => (model.selecting ? TableMessage.EnteredCell({ item: item.id, key }) : undefined))
+				.on("pointerenter", () => (model.selecting ? TableMessage.EnteredCell({ item: item.id, key }) : undefined))
 				.on("click", ({ shift }) => TableMessage.ClickedCell({ item: item.id, key, shift }))
 				.on("dblclick", TableMessage.DoubleClickedCell({ item: item.id, key }))
 				.children(
@@ -2824,7 +2825,7 @@ export const Table = Html.component({
 						const id = groupKey(group.value)
 						const option = layout.grouped === undefined ? undefined : optionOf(layout.grouped, group.value)
 						return element
-							.attrs({ "aria-level": "1", "aria-expanded": String(!entry.collapsed), ...sx(styles.groupRow) })
+							.attrs({ "aria-level": "1", "aria-expanded": `${!entry.collapsed}`, ...sx(styles.groupRow) })
 							.children(
 								h.td
 									.ref(cellRef(id, ""))
@@ -2910,7 +2911,7 @@ export const Table = Html.component({
 						})
 						return element
 							.attrs({
-								"aria-selected": selectable ? String(isSelected) : undefined,
+								"aria-selected": selectable ? `${isSelected}` : undefined,
 								"aria-disabled": item.locked === undefined ? undefined : "true",
 								"aria-level": layout.grouped === undefined ? undefined : "2",
 								...sx(

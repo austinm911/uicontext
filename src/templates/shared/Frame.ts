@@ -36,7 +36,7 @@ export const frame = stylex.create({
 	},
 	// the trail keeps room for the current page's name; the actions give way first
 	trail: { display: "flex", alignItems: "center", gap: space.sm, minWidth: "min(7rem, 40%)", color: color.muted, fontSize: font.sm, whiteSpace: "nowrap", overflow: "hidden" },
-	trailLink: { color: { default: color.muted, ":hover": color.fg }, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis",
+	trailLink: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
 	// one crumb and its separator, on one line; only the current page's label shrinks
 	crumb: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, flexShrink: 0, whiteSpace: "nowrap" },
@@ -59,12 +59,12 @@ export const frame = stylex.create({
 	segmented: { display: "inline-flex", alignItems: "center", gap: space.xxs, padding: 3, borderRadius: radius.md, backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 1px ${color.line}` },
 	segment: { display: "inline-flex", alignItems: "center", gap: space.sm, height: 26, paddingInline: space.md, borderWidth: 0, borderRadius: radius.sm,
-		backgroundColor: "transparent", color: { default: color.muted, ":hover": color.fg }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
+		backgroundColor: "transparent", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
 		transitionProperty: "background-color, color, box-shadow", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1 },
 	segmentOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `${shadow.sm}, 0 0 0 1px ${color.line}` },
 	// toolbar controls sit at the 32px control height, next to the segmented toggles
-	control: { minBlockSize: 32, blockSize: 32, paddingBlock: 0, fontSize: font.sm },
+	control: { minBlockSize: 32, blockSize: 32, paddingBlock: 0, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	search: { width: "min(100%, 13rem)", minWidth: 0 },
 	select: { width: "9.5rem", maxWidth: "100%" },
 	modal: { display: "grid", gap: space.xl },
@@ -84,12 +84,12 @@ const side = stylex.create({
 	label: { color: color.faint, fontSize: font.xs, fontWeight: 500, paddingInline: space.md, paddingBlock: space.xs },
 	link: {
 		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 32, paddingInline: space.md, borderRadius: radius.md,
-		color: { default: color.muted, ":hover": color.fg }, backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		fontSize: font.sm, fontWeight: 500, textDecoration: "none",
 		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
-	current: { color: color.fg, backgroundColor: { default: color.selected, ":hover": color.selected } },
+	current: { color: color.fg, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	linkLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	count: { marginInlineStart: "auto", fontSize: font.xs, fontVariantNumeric: "tabular-nums", color: color.faint },
 	dot: { width: 8, height: 8, borderRadius: radius.full, flexShrink: 0 },

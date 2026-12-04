@@ -125,7 +125,7 @@ describe("the app frame in the browser", () => {
 		await until(() => heard(mounted.root).endsWith("toggle-panel"), "the app hears the panel toggle")
 		await until(() => mounted.root.querySelector('[data-shell-region="panel"]') === null, "the panel closes")
 		await userEvent.keyboard("{Control>}/{/Control}")
-		const dialog = await find(document, 'dialog[aria-label="Keyboard shortcuts"]')
+		const dialog = await find(document, '[role="dialog"][aria-label="Keyboard shortcuts"]')
 		await until(() => dialog.checkVisibility(), "the shortcuts show")
 		expect(dialog.textContent).toContain("Move to the next region")
 		await userEvent.keyboard("{Escape}")

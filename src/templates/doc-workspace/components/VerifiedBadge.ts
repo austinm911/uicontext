@@ -95,20 +95,20 @@ const styles = stylex.create({
 	},
 	verified: { color: color.info, backgroundColor: `color-mix(in srgb, ${color.info} 12%, transparent)` },
 	warn: { color: color.warning, backgroundColor: `color-mix(in srgb, ${color.warning} 13%, transparent)` },
-	none: { color: color.muted, backgroundColor: { default: "transparent", ":hover": color.hover }, boxShadow: `inset 0 0 0 1px ${color.lineStrong}` },
+	none: { color: color.muted, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, boxShadow: `inset 0 0 0 1px ${color.lineStrong}` },
 	seal: { flexShrink: 0 },
 	menu: { display: "grid", gap: space.xxs, minWidth: 240, padding: space.xs },
 	menuTitle: { margin: 0, paddingInline: space.md, paddingTop: space.sm, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
 	option: {
 		display: "grid", gridTemplateColumns: "20px minmax(0, 1fr)", columnGap: space.md, alignItems: "center", width: "100%",
 		minHeight: { default: 36, "@media (pointer: coarse)": 44 }, paddingBlock: space.sm, paddingInline: space.md, borderWidth: 0, borderRadius: radius.md,
-		backgroundColor: { default: "transparent", ":hover": color.hover, ":focus-visible": color.hover }, color: color.fg,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":focus-visible": color.hover }, color: color.fg,
 		fontFamily: "inherit", fontSize: font.sm, textAlign: "start", cursor: "pointer", outline: "none",
 	},
 	optionDetail: { gridColumn: "2", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	pick: { display: "flex", gap: space.sm, paddingInline: space.md, paddingBlock: space.xs },
 	date: { flexGrow: 1, minWidth: 0, height: 30, paddingInline: space.sm, borderWidth: 1, borderStyle: "solid", borderColor: color.lineStrong,
-		borderRadius: radius.md, backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", fontSize: font.sm, colorScheme: "light dark" },
+		borderRadius: radius.md, backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, colorScheme: "light dark" },
 	sep: { height: 1, marginBlock: space.xs, backgroundColor: color.line, borderWidth: 0 },
 	danger: { color: color.danger },
 	reminder: {
@@ -167,7 +167,7 @@ export const VerifiedBadge = Html.component({
 			),
 			h.div.attrs(sx(styles.row)).children(
 				h.button.attrs({
-					type: "button", popovertarget: id, "aria-haspopup": "dialog", "aria-expanded": String(model.open),
+					type: "button", popovertarget: id, "aria-haspopup": "dialog", "aria-expanded": `${model.open}`,
 					...sx(styles.badge, state === "verified" ? styles.verified : state === "none" ? styles.none : styles.warn),
 				}).children(state === "none" ? "" : Seal(h), state === "none" ? "Verify page" : verificationLabel(verification, now)),
 				Popover(h, {

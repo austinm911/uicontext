@@ -99,7 +99,7 @@ const styles = stylex.create({
 	health: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	healthOption: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, height: 28, paddingInline: space.md, borderRadius: radius.full, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
-		backgroundColor: { default: "transparent", ":hover": color.hover }, color: color.muted, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
 		transitionProperty: "background-color, color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
 	},
@@ -248,7 +248,7 @@ export const ProjectPageNoDeps = Html.component({
 						.children(
 							h.div.attrs({ role: "radiogroup", "aria-label": "Health", ...sx(styles.health) }).children(...Health.literals.map((health) =>
 								h.button.key(health)
-									.attrs({ type: "button", role: "radio", "aria-checked": String(model.health === health), ...sx(styles.healthOption, model.health === health && styles.healthOn) })
+									.attrs({ type: "button", role: "radio", "aria-checked": `${model.health === health}`, ...sx(styles.healthOption, model.health === health && styles.healthOn) })
 									.on("click", ProjectPageMessage.PickedHealth({ health }))
 									.children(model.health === health ? HealthBadge(h, health) : healthLabel[health]))),
 							Textarea(h).attrs({ rows: "3", "aria-label": "What’s happening", placeholder: "What changed since the last update? What’s at risk?", "aria-invalid": model.error === null ? undefined : "true" })

@@ -182,7 +182,7 @@ const styles = stylex.create({
 	drivingText: { flexGrow: 1, minWidth: 0 },
 	full: { flexGrow: 1, width: "auto", borderInlineStartWidth: 0 },
 	sheetBody: { display: "flex", flexDirection: "column", height: "72dvh", minHeight: 0 },
-	sheetRail: { overflowY: "auto", paddingBottom: space.xl },
+	sheetRail: { overflowY: "auto", overscrollBehavior: "contain", paddingBottom: space.xl },
 	loading: { padding: space.xl },
 })
 
@@ -321,7 +321,7 @@ export const TaskPageNoDeps = Html.component({
 		const showPane = model.wide && model.paneOpen && !fileFills
 		const icon = (name: TemplateIconName) => TemplateIcon(h, name, 18)
 		const headButton = (label: string, name: TemplateIconName, message: TaskPageMessage, on: boolean, dot = false) =>
-			h.button.attrs({ type: "button", "aria-label": label, title: label, "aria-pressed": model.wide ? String(on) : undefined, ...sx(styles.iconButton, on && styles.on) })
+			h.button.attrs({ type: "button", "aria-label": label, title: label, "aria-pressed": model.wide ? `${on}` : undefined, ...sx(styles.iconButton, on && styles.on) })
 				.on("click", message).children(icon(name), dot && h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }))
 		const rail = (key: string) => detail === undefined
 			? Skeleton(h, { label: "Loading", shape: "rows", count: 3 })

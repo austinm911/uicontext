@@ -16,7 +16,7 @@ export const profile = stylex.create({
 	headText: { display: "grid", gap: space.xxs, minWidth: 0 },
 	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	sub: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
-	link: { color: { default: color.fg, ":hover": color.fg }, textDecoration: { default: "none", ":hover": "underline" }, textUnderlineOffset: 2 },
+	link: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 2 },
 	facts: { display: "grid", gridTemplateColumns: { default: "repeat(4, minmax(0, 1fr))", [narrow]: "repeat(2, minmax(0, 1fr))" }, gap: space.md, margin: 0 },
 	fact: { display: "grid", gap: space.xxs, minWidth: 0, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	factLabel: { margin: 0, color: color.muted, fontSize: font.xs },

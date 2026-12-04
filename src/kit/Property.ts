@@ -594,7 +594,7 @@ const styles = stylex.create({
 	// a long address ends in an ellipsis inside its cell; the title holds the whole of it
 	link: {
 		display: "inline-block", maxWidth: "100%", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", verticalAlign: "bottom",
-		color: color.accent, textDecoration: { default: "none", ":hover": "underline" },
+		color: color.accent, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 	},
 	label: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	agent: { color: color.agent, fontSize: font.xs, flexShrink: 0 },

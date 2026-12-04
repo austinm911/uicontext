@@ -30,6 +30,7 @@ import { GetThread } from "../../queries/GetThread.ts"
 import { GetTools } from "../../queries/GetTools.ts"
 import { conversationHref, dmsHref, homeHref, scheduledHref, TeamChatRoute } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
+import { safeArea } from "../../../../safeArea.stylex.ts"
 
 
 // `/c/:id` and `/c/:id/t/:thread`: one conversation. It opens at the "New" line when there's
@@ -342,16 +343,16 @@ const styles = stylex.create({
 	hiddenNarrow: { display: { default: "grid", "@container (max-width: 640px)": "none" } },
 	header: { display: "block", flexShrink: 0 },
 	headerHiddenNarrow: { display: { default: "block", "@container (max-width: 640px)": "none" } },
-	composer: { paddingTop: space.xs, paddingBottom: { default: space.lg, "@container (max-width: 640px)": `max(${space.md}, env(safe-area-inset-bottom))` }, paddingInline: { default: space.lg, "@container (max-width: 640px)": space.sm } },
+	composer: { paddingTop: space.xs, paddingBottom: { default: space.lg, "@container (max-width: 640px)": `max(${space.md}, ${safeArea.bottom})` }, paddingInline: { default: space.lg, "@container (max-width: 640px)": space.sm } },
 	readOnly: { margin: 0, paddingBlock: space.lg, paddingInline: space.xl, textAlign: "center", fontSize: font.sm, color: color.muted, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
 	error: { margin: 0, paddingInline: space.lg, paddingBlockEnd: space.xs, color: color.danger, fontSize: font.sm },
 	loading: { padding: space.xl },
-	panel: { overflowY: "auto", minHeight: 0, flexGrow: 1, padding: space.xl },
+	panel: { overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, flexGrow: 1, padding: space.xl },
 	panelEmpty: { margin: 0, color: color.muted, fontSize: font.sm },
 	files: { display: "grid", gap: space.lg },
 	fileGroup: { display: "grid", gap: space.sm },
 	fileMeta: { margin: 0, fontSize: font.xs, color: color.faint },
-	tool: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto" },
+	tool: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	// a huddle going on here: a quiet band over the composer with a Join button
 	live: {
 		display: "flex", alignItems: "center", gap: space.md, marginInline: { default: space.lg, "@container (max-width: 640px)": space.sm }, marginBlockEnd: space.sm,
@@ -368,7 +369,7 @@ const styles = stylex.create({
 		display: "flex", alignItems: "center", gap: space.sm, marginInline: { default: space.lg, "@container (max-width: 640px)": space.sm }, marginBlockEnd: space.xs,
 		fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums",
 	},
-	waitingLink: { color: color.accent, fontWeight: 500, textDecoration: { default: "none", ":hover": "underline" } },
+	waitingLink: { color: color.accent, fontWeight: 500, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	note: { margin: 0, marginInline: { default: space.lg, "@container (max-width: 640px)": space.sm }, marginBlockEnd: space.xs, fontSize: font.xs, color: color.success },
 	threadTools: { display: "flex", justifyContent: "flex-end", paddingInline: space.md, paddingBlockStart: space.sm },
 	summarize: {

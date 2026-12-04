@@ -6,6 +6,7 @@ import { Effect, Schema, Stream } from "effect"
 import { buttonStyle } from "./Button.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { safeArea } from "./safeArea.stylex.ts"
 
 // Toast: a short note that something happened ("Issue archived", "Couldn't save"), shown at the
 // bottom right of the screen (across the bottom on a phone) and gone after a few seconds. It's read
@@ -79,7 +80,7 @@ const styles = stylex.create({
 		width: { default: 360, "@media (max-width: 640px)": "100%" },
 		maxWidth: "100vw",
 		margin: 0,
-		padding: { default: 0, "@media (max-width: 640px)": `0 ${space.md} max(${space.md}, env(safe-area-inset-bottom))` },
+		padding: { default: 0, "@media (max-width: 640px)": `0 ${space.md} max(${space.md}, ${safeArea.bottom})` },
 		borderWidth: 0,
 		backgroundColor: "transparent",
 		color: color.fg,

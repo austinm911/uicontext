@@ -24,17 +24,17 @@ const styles = stylex.create({
 	underSnooze: { display: "flex", alignItems: "center", gap: space.sm, paddingInlineStart: space.xl, backgroundColor: color.caution },
 	underArchive: { display: "flex", alignItems: "center", justifyContent: "end", gap: space.sm, paddingInlineEnd: space.xl, backgroundColor: color.success },
 	face: { position: "relative", display: "grid", gridTemplateColumns: "36px minmax(0, 1fr) 32px", columnGap: space.md, alignItems: "start",
-		paddingBlock: space.md, paddingInlineStart: space.lg, paddingInlineEnd: space.sm, backgroundColor: { default: color.panel, ":hover": color.hover },
+		paddingBlock: space.md, paddingInlineStart: space.lg, paddingInlineEnd: space.sm, backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		touchAction: "pan-y", outline: { default: "none", [stylex.when.descendant(":focus-visible", linkMarker)]: `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
 	cursor: { boxShadow: `inset 2px 0 0 ${color.fg}` },
-	current: { backgroundColor: { default: color.selected, ":hover": color.selected } },
-	picked: { backgroundColor: { default: `color-mix(in srgb, ${color.info} 9%, ${color.panel})`, ":hover": `color-mix(in srgb, ${color.info} 13%, ${color.panel})` } },
+	current: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
+	picked: { backgroundColor: { default: `color-mix(in srgb, ${color.info} 9%, ${color.panel})`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.info} 13%, ${color.panel})` } } },
 	lead: { position: "relative", zIndex: 1, display: "grid", placeItems: "center", width: 36, height: 36 },
-	avatar: { gridRow: "1", gridColumn: "1", opacity: { default: 1, [stylex.when.ancestor(":hover", rowMarker)]: 0 }, transitionProperty: "opacity", transitionDuration: motion.fast },
+	avatar: { gridRow: "1", gridColumn: "1", opacity: { default: 1, [stylex.when.ancestor(":hover", rowMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": 0 } }, transitionProperty: "opacity", transitionDuration: motion.fast },
 	avatarHidden: { opacity: 0 },
 	check: { gridRow: "1", gridColumn: "1", display: "grid", placeItems: "center", width: 36, height: 36, padding: 0, borderWidth: 0, borderRadius: radius.md, backgroundColor: "transparent", cursor: "pointer",
-		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover", rowMarker)]: 1 },
+		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover", rowMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transitionProperty: "opacity", transitionDuration: motion.fast },
 	checkShown: { opacity: 1 },
 	box: { display: "grid", placeItems: "center", width: 16, height: 16, borderRadius: 4, boxShadow: `inset 0 0 0 1.5px ${color.controlLine}`, backgroundColor: color.panel, color: color.panel },
@@ -59,20 +59,20 @@ const styles = stylex.create({
 	dot: { position: "absolute", insetInlineStart: 5, top: 26, width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.info },
 	snoozed: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.xs, color: color.caution, whiteSpace: "nowrap" },
 	star: { position: "relative", zIndex: 1, display: "grid", placeItems: "center", width: 32, height: 32, marginTop: 4, padding: 0, borderWidth: 0, borderRadius: radius.md, backgroundColor: "transparent",
-		color: { default: color.faint, ":hover": color.fg }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover", rowMarker)]: 1, [touch]: 1 },
+		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover", rowMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, [touch]: 1 },
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "opacity, transform, color", transitionDuration: motion.fast },
-	starOn: { opacity: 1, color: { default: color.caution, ":hover": color.caution } },
+	starOn: { opacity: 1, color: { default: color.caution, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.caution } } },
 	// over the first line only, so a press on the subject or the snippet still opens the row; a
 	// narrow list keeps the row's text instead
 	actions: { position: "absolute", zIndex: 1, insetInlineEnd: 40, top: space.xs, display: { default: "flex", [touch]: "none", "@container mail-list (max-width: 380px)": "none" }, gap: space.xxs, padding: space.xxs, borderRadius: radius.md,
 		backgroundColor: color.panel, boxShadow: `0 0 0 1px ${color.line}`,
-		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover", rowMarker)]: 1 },
+		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover", rowMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } },
 		// only the buttons take presses: a press between them opens the row, as anywhere else on it
 		pointerEvents: "none",
 		transitionProperty: "opacity", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
-	action: { pointerEvents: { default: "none", [stylex.when.ancestor(":hover", rowMarker)]: "auto" }, display: "grid", placeItems: "center", width: 26, height: 22, padding: 0, borderWidth: 0, borderRadius: radius.sm, color: { default: color.muted, ":hover": color.fg },
-		backgroundColor: { default: "transparent", ":hover": color.hover }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	action: { pointerEvents: { default: "none", [stylex.when.ancestor(":hover", rowMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": "auto" } }, display: "grid", placeItems: "center", width: 26, height: 22, padding: 0, borderWidth: 0, borderRadius: radius.sm, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast },
 	mark: { backgroundColor: `color-mix(in srgb, ${color.caution} 28%, transparent)`, color: "inherit", borderRadius: 2 },
 })
@@ -155,7 +155,7 @@ export const MessageRows = <M>(h: Html.H<M>, options: MessageRowsOptions<M>) => 
 				t.unread && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
 				h.span.attrs(sx(styles.lead)).children(
 					h.span.attrs(sx(styles.avatar, selecting && styles.avatarHidden)).children(Avatar(h, { id: face.email || t.id, name: face.name || face.email || "?", size: "md", decorative: true })),
-					h.button.attrs({ type: "button", role: "checkbox", tabindex: "-1", "aria-checked": String(isOn), "aria-label": `Select ${t.subject || "conversation"}`, ...sx(styles.check, selecting && styles.checkShown) })
+					h.button.attrs({ type: "button", role: "checkbox", tabindex: "-1", "aria-checked": `${isOn}`, "aria-label": `Select ${t.subject || "conversation"}`, ...sx(styles.check, selecting && styles.checkShown) })
 						.on("click", ({ shift }) => options.onSelect(t.id, !isOn, shift))
 						.children(h.span.attrs(sx(styles.box, isOn && styles.boxOn)).children(isOn && MailIcon(h, "check", 12))),
 				),
@@ -183,7 +183,7 @@ export const MessageRows = <M>(h: Html.H<M>, options: MessageRowsOptions<M>) => 
 							chips.length > 1 && h.span.attrs(sx(styles.countBadge)).children(`+${chips.length - 1}`)),
 					),
 				),
-				h.button.attrs({ type: "button", tabindex: "-1", "aria-pressed": String(t.starred), "aria-label": t.starred ? "Remove star" : "Star", ...sx(styles.star, t.starred && styles.starOn) })
+				h.button.attrs({ type: "button", tabindex: "-1", "aria-pressed": `${t.starred}`, "aria-label": t.starred ? "Remove star" : "Star", ...sx(styles.star, t.starred && styles.starOn) })
 					.on("click", options.onStar(t.id, !t.starred)).children(MailIcon(h, "star", 16, t.starred)),
 				h.div.attrs({ "aria-hidden": "true", ...sx(styles.actions) }).children(
 					away ? actionButton(t.id, "inbox", "inbox", box === "spam" ? "Not spam" : "Move to Inbox") : actionButton(t.id, "archive", "archive", "Archive"),
