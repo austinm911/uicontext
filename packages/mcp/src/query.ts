@@ -365,20 +365,19 @@ export const formatCategories = (index: McpIndex) =>
 	].join("\n")
 
 const blockText = (index: McpIndex, block: SetupBlock): string => {
-	switch (block.kind) {
-		case "text": return block.text
-		case "command": return fence(block.value, "sh")
-		case "code": return `${block.label}:\n${fence(block.source, block.lang)}`
-		case "install": return fence(`npx ${index.cli} add ${index.registry}/${block.item}`, "sh")
+	if ("words" in block) return block.words
+	if ("command" in block) return fence(block.command, "sh")
+	if ("code" in block) return `${block.label}:\n${fence(block.code, block.lang ?? "ts")}`
+	if ("install" in block) return fence(`npx ${index.cli} add ${index.registry}/${block.install}`, "sh")
+	if ("steps" in block) {
+		return block.steps.map((step, i) => [`### ${i + 1}. ${step.title}`, ...step.blocks.map((inner) => blockText(index, inner))].join("\n\n")).join("\n\n")
 	}
+	if ("terms" in block) return block.terms.map(([term, description]) => `- ${term}: ${description}`).join("\n")
+	return block.links.map(({ href, label }) => `- [${label}](${href.startsWith("/") ? `${index.site}${href}` : href})`).join("\n")
 }
 
 const sectionText = (index: McpIndex, section: SetupSection) =>
-	[
-		`## ${section.title}`,
-		...section.intro.map((block) => blockText(index, block)),
-		...section.steps.map((step, i) => [`### ${i + 1}. ${step.title}`, ...step.blocks.map((block) => blockText(index, block))].join("\n\n")),
-	].join("\n\n")
+	[`## ${section.title}`, ...section.blocks.map((block) => blockText(index, block))].join("\n\n")
 
 const setupChoices: ReadonlyArray<readonly [id: string, words: RegExp]> = [
 	["monorepo", /mono|workspace|turbo|nx|pnpm-workspace/u],

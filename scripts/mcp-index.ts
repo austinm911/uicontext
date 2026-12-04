@@ -8,7 +8,7 @@ import type { App, ApiField, ApiPart, Category, McpIndex, Piece } from "../packa
 import { exampleMetaOf } from "../www/examples.plugin.ts"
 import { displaySource } from "../www/src/exampleText.ts"
 import { flagshipSlugs } from "../www/src/landing/flagships.ts"
-import { setupSections, shadcn } from "../www/src/setupGuide.ts"
+import { installation } from "../www/src/guides.ts"
 import { piecesOf } from "../www/templates.plugin.ts"
 import { buildApi, type ApiRow } from "./api-reference.ts"
 import { blockCategories, blocks } from "./blocks.ts"
@@ -17,6 +17,7 @@ import { starters } from "./starters.ts"
 
 const site = "https://uicontext.com"
 const registryName = "checkfu/uicontext"
+const shadcn = "shadcn@latest"
 const examplesRoot = "www/src/examples"
 
 type RegistryItem = {
@@ -169,5 +170,5 @@ export const buildIndex = (): McpIndex => {
 		{ name: "App templates", kind: "apps", description: "Whole apps to install and adapt: routes, pages, typed services with sample data, and agent tools.", pieces: apps.map((app) => app.slug) },
 	]
 
-	return { site, registry: registryName, cli: shadcn, categories, pieces, apps, setup: setupSections }
+	return { site, registry: registryName, cli: shadcn, categories, pieces, apps, setup: installation.sections.filter((section) => ["new-app", "existing-app", "monorepo"].includes(section.id)) }
 }

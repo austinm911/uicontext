@@ -1,5 +1,6 @@
 // The index the server answers from: every registry item, the catalog's groups, the app templates and
 // the setup guide, built once from the repository by scripts/mcp-index.ts.
+import type { GuideBlock, GuideSection } from "../../../www/src/guides.ts"
 
 /** A prop, option or event: name, type, required, default, description. */
 export type ApiField = readonly [name: string, type: string, required: boolean, fallback: string | null, description: string]
@@ -70,18 +71,9 @@ export interface Category {
 	readonly pieces: ReadonlyArray<string>
 }
 
-export type SetupBlock =
-	| { readonly kind: "text"; readonly text: string }
-	| { readonly kind: "command"; readonly value: string; readonly label: string }
-	| { readonly kind: "code"; readonly source: string; readonly label: string; readonly lang: string }
-	| { readonly kind: "install"; readonly item: string }
-
-export interface SetupSection {
-	readonly id: string
-	readonly title: string
-	readonly intro: ReadonlyArray<SetupBlock>
-	readonly steps: ReadonlyArray<{ readonly title: string; readonly blocks: ReadonlyArray<SetupBlock> }>
-}
+/** A section of the Installation guide, as the docs page renders it. */
+export type SetupSection = GuideSection
+export type SetupBlock = GuideBlock
 
 export interface McpIndex {
 	readonly site: string

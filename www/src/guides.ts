@@ -1,0 +1,369 @@
+// The words of the Introduction, Installation and Updating pages, as data: the pages render it, and
+// their Markdown twins print it, so the two can't drift apart.
+import { agents } from "./agentsGuide.ts"
+
+/** One piece of a guide. `words` takes `code` spans. */
+export type GuideBlock =
+	| { readonly words: string }
+	| { readonly command: string; readonly label: string }
+	| { readonly code: string; readonly label: string; readonly lang?: string }
+	/** an item's install command, for every package manager */
+	| { readonly install: string }
+	| { readonly steps: ReadonlyArray<{ readonly title: string; readonly blocks: ReadonlyArray<GuideBlock> }> }
+	| { readonly terms: ReadonlyArray<readonly [term: string, description: string]> }
+	/** links to read next: pill buttons, or plain links with an arrow */
+	| { readonly links: ReadonlyArray<{ readonly href: string; readonly label: string; readonly primary?: true }>; readonly pills?: true }
+
+export interface GuideSection {
+	readonly id: string
+	readonly title: string
+	readonly blocks: ReadonlyArray<GuideBlock>
+}
+
+export interface Guide {
+	readonly path: string
+	readonly title: string
+	readonly description: string
+	readonly trail: ReadonlyArray<{ readonly href?: string; readonly label: string }>
+	readonly sections: ReadonlyArray<GuideSection>
+}
+
+
+export const intro: Guide = {
+	path: "/docs",
+	title: "Introduction",
+	description: "Components and app templates for Effect UI and StyleX. Installing one copies its source into your app.",
+	trail: [],
+	sections: [
+		{ id: "how-it-works", title: "How it works", blocks: [
+			{ words: "Run a component's install command. The CLI copies its source, and the files it imports, into your app. From then on it's your code." },
+			{ install: "button" },
+		] },
+		{ id: "fit-together", title: "How the pieces fit", blocks: [
+			{ words: "Every piece uses the same records, people and runs. A record in a table is the same record on a board or in a form. A run's status means the same on a canvas, a timeline and a list." },
+			{ words: "Components never fetch or save data. They show what you pass in and ask for changes with events. Your app decides, then answers with an outcome." },
+		] },
+		{ id: "whats-inside", title: "What’s inside", blocks: [
+			{ terms: [
+				["Primitives", "Buttons, inputs, badges and alerts."],
+				["Components", "Whole features: a data grid, a board, a thread, run history."],
+				["Blocks", "Screens built from components: an issue detail, an assistant panel, a run inspector."],
+				["Templates", "Whole apps: an issue tracker, a doc workspace, a coding agent."],
+			] },
+			{ links: [
+				{ href: "/docs/installation", label: "Installation", primary: true },
+				{ href: "/docs/components", label: "Browse components" },
+				{ href: "/docs/ai-interfaces", label: "AI interfaces" },
+			], pills: true },
+		] },
+	],
+}
+
+const overrides = `{
+  "overrides": {
+    "effect": "4.2.0"
+  }
+}`
+
+const tsconfig = `{
+  "extends": "./tsconfig.uicontext.json",
+  "include": ["src"]
+}`
+
+const routes = `import { Route } from "effect/ui"
+import { Schema } from "effect"
+
+export const AppRoute = Route.union({
+  Home: Route.make("/"),
+  Claim: Route.make("/claim", { search: { code: Schema.optional(Schema.String) } }),
+  Join: Route.make("/join/:id", {
+    params: { id: Schema.String },
+    search: { code: Schema.optional(Schema.String) },
+  }),
+  NotFound: Route.make("/*"),
+})`
+
+const appModule = `import { createApp } from "./ui/uicontext/components/app/createApp.ts"
+import { AppShell } from "./ui/uicontext/components/kit/AppShell.ts"
+import { AppRoute } from "./routes.ts"
+
+export const app = createApp({
+  routes: AppRoute,
+  page: (h, { route, me }) =>
+    AppRoute.match(route, {
+      Home: () => h.h1.children(\`Hello, \${me.name}\`),
+      Claim: () => h.h1.children("Welcome"),
+      Join: () => h.h1.children("Welcome"),
+      NotFound: () => h.h1.children("Page not found"),
+    }),
+  shell: (h, { page }) =>
+    AppShell(h, {
+      props: { label: "Workspace" },
+      onEmit: () => undefined,
+      slots: { sidebar: h.nav.children(h.a.attr("href", "/").children("Home")), main: page },
+    }),
+})`
+
+const entry = `import "./ui/uicontext/app-setup/webmcp.ts"
+import "./base.css"
+import { app } from "./app.ts"
+
+app.run()`
+
+const html = `<!-- in <head>: the app paints to a phone's edges and keeps clear of its notch -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+
+<div id="app"></div>
+<script type="module" src="/src/entry.ts"></script>`
+
+const newAppTree = `my-app/
+├─ index.html
+├─ package.json            overrides for effect
+├─ tsconfig.json           extends tsconfig.uicontext.json
+├─ tsconfig.uicontext.json app-setup
+├─ vite.config.ts          app-setup
+├─ scripts/
+│  └─ uicontext-lock.ts    app-setup
+└─ src/
+   ├─ base.css             app-setup
+   ├─ entry.ts             app.run()
+   ├─ app.ts               createApp({ … })
+   ├─ routes.ts            AppRoute
+   └─ ui/uicontext/        installed source you own
+      ├─ app-setup/webmcp.ts
+      └─ components/
+         ├─ app/createApp.ts
+         └─ kit/AppShell.ts`
+
+const firstComponent = `import { FormField, Input } from "./ui/uicontext/components/FormControls.ts"
+
+Home: () =>
+  FormField(h, { id: "project", label: "Project name" }, (attrs) =>
+    Input(h).attrs({ ...attrs, name: "project", required: "" }),
+  ),`
+
+const viteMerge = `import stylex from "@stylexjs/unplugin"
+
+export default defineConfig({
+  plugins: [
+    stylex.vite({ devMode: "full", useCSSLayers: true, lightningcssOptions: { targets: {} } }),
+    // your other plugins
+  ],
+})`
+
+const ownRoot = `import { Me, SignOut, authPathsLayer } from "./ui/uicontext/components/kit/Session.ts"
+import { AuthGate } from "./ui/uicontext/components/app/AuthGate.ts"
+
+// in your root component
+queries: { me: { query: Me, args: () => ({}) } },
+view: (h, { route }) =>
+  AuthGate(h, {
+    session: h.queries.me,
+    arrival: { _tag: "SignIn" },
+    signedIn: (me) => Shell(h, { key: me.id, props: { route, me } }),
+  }),
+
+// and its Layers, with your session routes
+export const App = AppNoDeps.pipe(
+  Component.provide(Layer.mergeAll(Me.layer, SignOut.layer).pipe(Layer.provideMerge(authPathsLayer("/auth")))),
+)`
+
+const workspaceRoot = `{
+  "private": true,
+  "workspaces": {
+    "packages": ["apps/*", "packages/*"],
+    "catalog": {
+      "effect": "4.2.0",
+      "@stylexjs/stylex": "0.19.2",
+      "@stylexjs/unplugin": "0.19.2",
+      "vite": "8.3.8"
+    }
+  },
+  "overrides": {
+    "effect": "4.2.0"
+  }
+}`
+
+const workspaceApp = `{
+  "name": "@acme/web",
+  "dependencies": {
+    "effect": "catalog:",
+    "@stylexjs/stylex": "catalog:"
+  }
+}`
+
+const monorepoTree = `acme/
+├─ package.json            workspaces, catalog and overrides
+└─ apps/
+   └─ web/
+      ├─ components.json   marks the package the CLI installs into
+      ├─ package.json
+      ├─ tsconfig.json
+      ├─ vite.config.ts
+      └─ src/ui/uicontext/ installed source`
+
+const componentsJson = `{
+  "tsx": true,
+  "rsc": false,
+  "aliases": {
+    "components": "@/components",
+    "ui": "@/components/ui",
+    "lib": "@/lib",
+    "utils": "@/lib/utils",
+    "hooks": "@/hooks"
+  }
+}`
+
+export const installation: Guide = {
+	path: "/docs/installation",
+	title: "Installation",
+	description: "Start a new app, add UiContext to an existing one, or install into one package of a monorepo.",
+	trail: [{ href: "/docs", label: "Docs" }, { label: "Installation" }],
+	sections: [
+		{ id: "new-app", title: "Start a new app", blocks: [{ steps: [
+			{ title: "Create a Vite app", blocks: [
+				{ command: "npm create vite@latest my-app -- --template vanilla-ts", label: "Copy the create command" },
+				{ command: "cd my-app", label: "Copy the cd command" },
+			] },
+			{ title: "Pin Effect", blocks: [
+				{ words: "Effect UI ships in `effect`. Add these `overrides` to `package.json` so every item uses the same `effect`. Bun needs them before `add`." },
+				{ code: overrides, label: "the overrides", lang: "json" },
+			] },
+			{ title: "Add the app setup", blocks: [
+				{ words: "This installs `vite.config.ts` with StyleX, `src/base.css`, `tsconfig.uicontext.json`, the WebMCP polyfill for development and the lock script." },
+				{ command: "npx shadcn@latest add checkfu/uicontext/app-setup", label: "Copy the app setup command" },
+				{ words: "Then point `tsconfig.json` at the shared settings:" },
+				{ code: tsconfig, label: "tsconfig.json", lang: "json" },
+			] },
+			{ title: "Add the bootstrap and the shell", blocks: [
+				{ command: "npx shadcn@latest add checkfu/uicontext/app-bootstrap checkfu/uicontext/app-shell", label: "Copy the bootstrap command" },
+			] },
+			{ title: "Write the routes, the app and the entry", blocks: [
+				{ words: "`src/routes.ts` lists the pages. `Claim` and `Join` open the owner's claim link and invitations." },
+				{ code: routes, label: "src/routes.ts" },
+				{ words: "`src/app.ts` says what each route shows and what frames it. Sign-in comes first, on `/api/auth/*`; move it with `auth: { paths: \"/auth\" }`, or pass `auth: false` until your server has those routes." },
+				{ code: appModule, label: "src/app.ts" },
+				{ words: "`src/entry.ts` starts it. Replace the template's `main.ts` with it in `index.html`:" },
+				{ code: entry, label: "src/entry.ts" },
+				{ code: html, label: "index.html", lang: "html" },
+			] },
+			{ title: "Run it", blocks: [
+				{ command: "npm run dev", label: "Copy the dev command" },
+				{ words: "Your app now has these files:" },
+				{ code: newAppTree, label: "the app's files", lang: "text" },
+			] },
+			{ title: "Add your first component", blocks: [
+				{ install: "form-controls" },
+				{ code: firstComponent, label: "the first component" },
+			] },
+		] }] },
+		{ id: "existing-app", title: "Add to an existing app", blocks: [
+			{ words: "Install the setup without `--overwrite`. The CLI skips the files you already have, so merge these by hand:" },
+			{ command: "npx shadcn@latest add checkfu/uicontext/app-setup", label: "Copy the setup command for an existing app" },
+			{ steps: [
+				{ title: "Vite", blocks: [
+					{ words: "Add the StyleX plugin to your config. Keep `useCSSLayers` and the empty `targets`, which keep `light-dark()` colors as written." },
+					{ code: viteMerge, label: "the Vite plugin" },
+				] },
+				{ title: "Base stylesheet", blocks: [
+					{ words: "Copy the `@layer priority1 { … }` reset and the `color-scheme` rules from `src/base.css` into your stylesheet. Rules outside that layer win over every component style." },
+				] },
+				{ title: "TypeScript", blocks: [
+					{ words: "Extend `tsconfig.uicontext.json`, or set `strict`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax` and `allowImportingTsExtensions`, with `ES2023` and `DOM` in `lib`." },
+				] },
+				{ title: "Entry", blocks: [
+					{ words: "Import `./ui/uicontext/app-setup/webmcp.ts` first in your entry, then your stylesheet." },
+				] },
+				{ title: "Your own root", blocks: [
+					{ words: "Keep your root component and add the gate where the app starts. Your session routes go in `authPathsLayer`, or in `createApp`'s `auth.paths`." },
+					{ code: ownRoot, label: "a root with the auth gate" },
+				] },
+			] },
+		] },
+		{ id: "monorepo", title: "Install into a monorepo", blocks: [
+			{ words: "Run the CLI with `--cwd` set to the app's package. Files land beside that package's `components.json`. Items import each other by relative path, so your aliases don't affect them." },
+			{ code: monorepoTree, label: "the workspace's files", lang: "text" },
+			{ steps: [
+				{ title: "Pin versions once, at the root", blocks: [
+					{ words: "Put the overrides and a version catalog in the root `package.json`. Each package then takes `catalog:` versions." },
+					{ code: workspaceRoot, label: "the root package.json", lang: "json" },
+					{ code: workspaceApp, label: "apps/web/package.json", lang: "json" },
+				] },
+				{ title: "Mark the app's package", blocks: [
+					{ words: "Add `components.json` to `apps/web`. Its aliases can be anything your tools use." },
+					{ code: componentsJson, label: "apps/web/components.json", lang: "json" },
+				] },
+				{ title: "Install into the package", blocks: [
+					{ command: "npx shadcn@latest add --cwd apps/web checkfu/uicontext/app-setup checkfu/uicontext/app-bootstrap", label: "Copy the workspace install command" },
+				] },
+			] },
+		] },
+		{ id: "pin-a-revision", title: "Pin a revision", blocks: [
+			{ words: "Add `#` and a commit SHA to an item to install it as it was at that commit, with every file it imports. Record what you installed in `uicontext.lock.json` so updates show up as diffs." },
+			{ links: [{ href: "/docs/updating", label: "Updating" }] },
+		] },
+		{ id: "full-registry", title: "Install everything", blocks: [
+			{ words: "Every component, theme and helper at once." },
+			{ install: "all" },
+			{ links: [{ href: "/docs/components/app-bootstrap", label: "App Bootstrap API" }] },
+		] },
+	],
+}
+
+const lockExample = `{
+  "registry": "checkfu/uicontext",
+  "items": {
+    "app-shell": {
+      "ref": "4464127",
+      "files": {
+        "src/ui/uicontext/components/kit/AppShell.ts": "sha256-…",
+        "src/ui/uicontext/components/kit/appShell.stylex.ts": "sha256-…"
+      }
+    }
+  }
+}`
+
+const statusExample = `app-shell @ 4464127
+session @ 4464127
+
+Changed since install (keep these edits when you update):
+  edited  src/ui/uicontext/components/kit/AppShell.ts  (app-shell)`
+
+export const updating: Guide = {
+	path: "/docs/updating",
+	title: "Updating",
+	description: "Record the commit each item came from. To update, install a newer commit and read the diff.",
+	trail: [{ href: "/docs", label: "Docs" }, { label: "Updating" }],
+	sections: [
+		{ id: "lock", title: "Record what you installed", blocks: [
+			{ words: "The app setup installs `scripts/uicontext-lock.ts`. After an install, record the items and the commit you installed them from. Commit `uicontext.lock.json` with the files." },
+			{ command: "node scripts/uicontext-lock.ts record 4464127 app-setup app-bootstrap app-shell", label: "Copy the record command" },
+			{ code: lockExample, label: "uicontext.lock.json", lang: "json" },
+			{ words: "The lock holds a hash of each file as installed, so it can tell which files you have edited since." },
+		] },
+		{ id: "update", title: "Update an item", blocks: [{ steps: [
+			{ title: "See what you changed", blocks: [
+				{ words: "Start from a clean working tree. `status` lists the installed files you edited: keep those edits through the update." },
+				{ command: "node scripts/uicontext-lock.ts status", label: "Copy the status command" },
+				{ code: statusExample, label: "the status output", lang: "text" },
+			] },
+			{ title: "Install the newer commit", blocks: [
+				{ words: "`--overwrite` replaces the item's files, and the files it imports, with that commit's." },
+				{ command: "npx shadcn@latest add checkfu/uicontext/app-shell#<sha> --overwrite", label: "Copy the update command" },
+			] },
+			{ title: "Read the diff", blocks: [
+				{ words: "Review the changes, put back your own edits, and run your typecheck and tests." },
+				{ command: "git diff", label: "Copy the diff command" },
+			] },
+			{ title: "Record the new commit", blocks: [
+				{ command: "node scripts/uicontext-lock.ts record <sha> app-shell", label: "Copy the record command" },
+				{ words: "Commit the lock with the update. The lock's diff then shows which items moved and from which commit." },
+			] },
+		] }] },
+	],
+}
+
+export const guides: ReadonlyArray<Guide> = [intro, installation, updating, agents]
+
+/** A guide's table of contents: each section's id and title. */
+export const guideLinks = (guide: Guide) => guide.sections.map(({ id, title }) => [id, title] as const)

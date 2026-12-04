@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from "node:fs"
 export const pinFiles = [
 	"package.json",
 	"README.md",
-	"www/src/setupGuide.ts",
+	"www/src/guides.ts",
 	"verification/registry-consumer/common/package.json",
 	"verification/registry-consumer/cases/app-bootstrap/package.json",
 ] as const
