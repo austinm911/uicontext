@@ -1103,6 +1103,7 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 			}
 			if (k.startsWith("Arrow") && ids.length > 0) {
 				const step = message.shift ? 10 : 1
+				// physical arrows: they nudge shapes in canvas coordinates, which run left to right in every direction
 				const dx = k === "ArrowLeft" ? -step : k === "ArrowRight" ? step : 0
 				const dy = k === "ArrowUp" ? -step : k === "ArrowDown" ? step : 0
 				return { model: m, events: [change([moveChanges(props.shapes, ids, dx, dy)], "nudge")] }
