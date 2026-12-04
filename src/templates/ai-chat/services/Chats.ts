@@ -1,4 +1,4 @@
-import { Clock, Context, Duration, Effect, Layer, Ref, Stream } from "effect"
+import { Context, Duration, Effect, Layer, Ref, Stream } from "effect"
 import type { Effort } from "../../../chat/ComposerControls.ts"
 import type { SharedLink } from "../../../chat/ShareConversation.ts"
 import type { ChatModel, KnowledgeFile, Rating } from "../../../domain/Chat.ts"
@@ -11,6 +11,7 @@ import {
 } from "../domain/Chat.ts"
 import { answerTo } from "./answers.ts"
 import { chunksFor, defaultSettings, models, seedConversations, seedProjects, transcriptAt, worstConversations, worstProjects } from "./seed.ts"
+import { sampleClock } from "../../shared/clock.ts"
 
 // Every read and write the chat app makes goes through this service: the chats and their messages,
 // the answers as they stream, sharing, ratings and settings. Queries and Commands capture it; no page
@@ -88,7 +89,7 @@ export class Chats extends Context.Service<Chats, {
 	 */
 	static readonly sampleWith = (conversations?: (now: number) => ReadonlyArray<Conversation>) =>
 		Layer.effect(Chats, Effect.gen(function* () {
-			const started = yield* Clock.currentTimeMillis
+			const started = yield* sampleClock
 			const fixture = conversations === undefined ? wantsFixture() ?? (yield* Effect.service(ChatsFixture)) : "sample"
 			const startWith = conversations ?? (fixture === "worst" ? worstConversations : fixture === "empty" ? () => [] : seedConversations)
 			const chats = yield* Ref.make<ReadonlyArray<Conversation>>(startWith(started))
@@ -101,7 +102,7 @@ export class Chats extends Context.Service<Chats, {
 			})
 			const changeProject = (id: string, f: (project: Project) => Project) =>
 				Effect.flatMap(findProject(id), () => Ref.update(projects, (all) => all.map((p) => (p.id === id ? f(p) : p))))
-			const nowIso = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
+			const nowIso = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 			const find = (id: string) => Effect.flatMap(Ref.get(chats), (all) => {
 				const found = all.find((c) => c.id === id)
 				return found === undefined ? Effect.fail(new ChatNotFound({ id })) : Effect.succeed(found)
@@ -243,7 +244,7 @@ export class Chats extends Context.Service<Chats, {
 				share: (id, showName) => roundTrip(Effect.gen(function* () {
 					const chat = yield* find(id)
 					const link: SharedLink = {
-						url: `https://chat.example.com/share/${id}-${chat.nodes.length.toString(36)}${(yield* Clock.currentTimeMillis).toString(36).slice(-5)}`,
+						url: `https://chat.example.com/share/${id}-${chat.nodes.length.toString(36)}${(yield* sampleClock).toString(36).slice(-5)}`,
 						createdAt: yield* nowIso,
 						messages: pathOf(chat.nodes, chat.selected).length,
 						showName,
@@ -285,7 +286,7 @@ export class Chats extends Context.Service<Chats, {
 					const big = files.find((f) => f.size > 30 * 1024 * 1024)
 					if (big !== undefined) return yield* new ChatRefused({ reason: `${big.name} is over 30 MB. Split it, or add a smaller export.` })
 					const at = yield* nowIso
-					const stamp = (yield* Clock.currentTimeMillis).toString(36)
+					const stamp = (yield* sampleClock).toString(36)
 					const added: ReadonlyArray<KnowledgeFile> = files.map((f, i) => ({ id: `${id}-file-${stamp}-${project.files.length + i}`, name: f.name, size: f.size, ...(f.type === "" ? {} : { type: f.type }), addedAt: at }))
 					yield* changeProject(id, (p) => ({ ...p, files: [...added, ...p.files] }))
 				})),
@@ -293,7 +294,7 @@ export class Chats extends Context.Service<Chats, {
 				createProject: (name) => roundTrip(Effect.gen(function* () {
 					const trimmed = name.trim()
 					if (trimmed === "") return yield* new ChatRefused({ reason: "Give the project a name." })
-					const id = `project-${(yield* Clock.currentTimeMillis).toString(36)}`
+					const id = `project-${(yield* sampleClock).toString(36)}`
 					yield* Ref.update(projects, (all) => [...all, { id, name: trimmed, description: "", instructions: "", files: [] }])
 					return id
 				})),

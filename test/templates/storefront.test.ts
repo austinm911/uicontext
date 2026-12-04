@@ -4,6 +4,7 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { applyFilters, filtersOf, inCollection } from "../../src/templates/storefront/pages/collections/CollectionPage.ts"
 import { rebuildVariants } from "../../src/templates/storefront/pages/admin/products/ProductEditorPage.ts"
 import { draftProblems } from "../../src/templates/storefront/pages/admin/discounts/DiscountsPage.ts"
+import { sampleMillis } from "../../src/templates/shared/clock.ts"
 import {
 	addressProblems, bySize, deliveryOptions, emptyAddress, localDay, normalizePostal, offered, parseMoney, refundAmount, salesByDay, totalsOf, variantFor, withEdits,
 } from "../../src/templates/storefront/domain/Shop.ts"
@@ -19,7 +20,7 @@ import { Store, type StoreFixture, StoreFixtureRef, StoreTimeZone } from "../../
 const run = <A, E>(effect: Effect.Effect<A, E, Store>, fixture: StoreFixture = "sample") =>
 	Effect.runPromise(effect.pipe(Effect.provide(Store.sample.pipe(Layer.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(StoreFixtureRef, fixture)))))))
 
-const address = { name: "Maya Okafor", line1: "2210 SE Ankeny St", line2: "", city: "Portland", region: "OR", postal: "97214", country: "US", phone: "" }
+const address = { name: "Lucía Romero", line1: "2210 SE Ankeny St", line2: "", city: "Portland", region: "OR", postal: "97214", country: "US", phone: "" }
 
 describe("storefront: sample Store service", () => {
 	it("sells 40 products, each with a variant for sale, believable prices and reviews", () =>
@@ -156,7 +157,7 @@ describe("storefront: pure pieces", () => {
 		const route = StoreRoute.Collection({ params: { id: "apparel" }, search: { sort: "price-asc", page: 1, size: "M", color: "Sage,Clay", max: 60, stock: "1" } })
 		const f = filtersOf(route.search)
 		expect(f).toMatchObject({ sizes: ["M"], colors: ["Sage", "Clay"], max: 60, stock: true })
-		const apparel = inCollection(products, { id: "apparel", title: "", blurb: "", kinds: ["tee", "sweater", "beanie", "cap"], cover: { kind: "tee", color: "Bone" } }, "apparel", new Date().toISOString())
+		const apparel = inCollection(products, { id: "apparel", title: "", blurb: "", kinds: ["tee", "sweater", "beanie", "cap"], cover: { kind: "tee", color: "Bone" } }, "apparel", new Date(sampleMillis()).toISOString())
 		const shown = applyFilters(apparel, f, "price-asc")
 		expect(shown.length).toBeGreaterThan(0)
 		for (const p of shown) expect(offered(p).some((v) => v.size === "M" && (v.color === "Sage" || v.color === "Clay") && v.price <= 6000 && v.stock > 0)).toBe(true)
@@ -223,7 +224,7 @@ describe("storefront: pure pieces", () => {
 			const store = yield* Store
 			const zone = "Pacific/Kiritimati"
 			const days = (yield* store.dashboard).days
-			expect(days.at(-1)!.date).toBe(localDay(new Date().toISOString(), zone))
+			expect(days.at(-1)!.date).toBe(localDay(new Date(sampleMillis()).toISOString(), zone))
 		}).pipe(Effect.provide(Store.sample.pipe(Layer.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(StoreTimeZone, "Pacific/Kiritimati"))))))))
 
 	it("checks a new discount code before it's sent", () => {

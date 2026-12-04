@@ -34,7 +34,7 @@ describe("task manager: sample workspace", () => {
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
 			const created = yield* issues.create({ title: "  Ship the template  ", values: { team: "plat", priority: "high" } })
-			expect(created).toMatchObject({ id: "PLT-69", title: "Ship the template", values: { status: "todo", priority: "high", team: "plat", creator: "maya" } })
+			expect(created).toMatchObject({ id: "PLT-69", title: "Ship the template", values: { status: "todo", priority: "high", team: "plat", creator: "kwame" } })
 			expect((yield* issues.create({ title: "Next", values: { team: "plat" } })).id).toBe("PLT-70")
 			expect((yield* Effect.flip(issues.create({ title: " ", values: {} })))._tag).toBe("IssueRefused")
 		})))
@@ -105,7 +105,7 @@ describe("task manager: cycles and projects", () => {
 			const issues = yield* Issues
 			yield* issues.postUpdate({ project: "api", health: "atRisk", body: " Webhooks slip a week. " })
 			const api = (yield* issues.workspace).projects.find((p) => p.id === "api")
-			expect(api?.updates.at(-1)).toMatchObject({ health: "atRisk", body: "Webhooks slip a week.", author: "maya" })
+			expect(api?.updates.at(-1)).toMatchObject({ health: "atRisk", body: "Webhooks slip a week.", author: "kwame" })
 			expect((yield* Effect.flip(issues.postUpdate({ project: "api", health: "onTrack", body: "  " })))._tag).toBe("IssueRefused")
 		})))
 

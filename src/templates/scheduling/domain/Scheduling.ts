@@ -20,7 +20,7 @@ export type Person = typeof Person.Type
 
 export const EventTypeRecord = Schema.Struct({
 	...BookingType.fields,
-	/** the last part of its public link: /book/maya/intro */
+	/** the last part of its public link: /book/esther/intro */
 	slug: Schema.String,
 	host: Schema.String,
 	color: EventColor,
@@ -68,6 +68,6 @@ export const CalendarTag = Query.Tag("scheduling/calendar")
 export const BookingTag = Query.Tag("scheduling/booking")
 
 /** Who's signed in, in the sample. */
-export const me = "maya"
+export const me = "esther"
 
 export { ScheduleEvent }

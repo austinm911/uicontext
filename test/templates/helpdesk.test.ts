@@ -5,6 +5,7 @@ import { fillMacro, inView, queueOrder, type SlaClock, slaOf, slaState, slaText,
 import { HelpdeskRoute, ticketRoute } from "../../src/templates/helpdesk/routes.ts"
 import { Helpdesk, HelpdeskFixture } from "../../src/templates/helpdesk/services/Helpdesk.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { sampleMillis } from "../../src/templates/shared/clock.ts"
 
 // The helpdesk's sample service: what a backend must do for the template to work, checked against the
 // in-memory implementation, and the pure pieces the screens lean on (the SLA clock, macros, undo).
@@ -23,13 +24,13 @@ describe("helpdesk: sample service", () => {
 				expect(customers.some((c) => c.id === t.requester)).toBe(true)
 				expect(t.sla === null).toBe(!(t.status === "new" || t.status === "open"))
 			}
-			const now = new Date().toISOString()
+			const now = new Date(sampleMillis()).toISOString()
 			// some breached, one a few seconds from its first-reply target
 			expect(tickets.filter((t) => t.sla !== null && slaState(t.sla, now) === "breached").length).toBeGreaterThan(3)
 			const ticking = tickets.find((t) => t.id === "4820")!
 			expect(ticking.sla?.kind).toBe("first-reply")
-			expect(Date.parse(ticking.sla!.due) - Date.now()).toBeGreaterThan(0)
-			expect(Date.parse(ticking.sla!.due) - Date.now()).toBeLessThan(60_000)
+			expect(Date.parse(ticking.sla!.due) - sampleMillis()).toBeGreaterThan(0)
+			expect(Date.parse(ticking.sla!.due) - sampleMillis()).toBeLessThan(60_000)
 		})))
 
 	it("replies: answers the customer, stops the next-reply clock, and refuses unfilled variables", () =>

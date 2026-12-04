@@ -1,5 +1,5 @@
 import type { ChannelMessage } from "../../../kit/Channel.ts"
-import { type AssistantSettings, ben, type ChannelApproval, type ChannelInfo, me, mira, scout } from "../domain/Team.ts"
+import { type AssistantSettings, kofi, type ChannelApproval, type ChannelInfo, me, sasha, scout } from "../domain/Team.ts"
 import { fresh } from "../../shared/clock.ts"
 
 // The sample team the in-memory service starts from: a small product team, its channels, and Scout,
@@ -43,39 +43,39 @@ export const seedApprovals: ReadonlyArray<ChannelApproval & { readonly channel: 
 /** What Scout posts after a decision on an approval. */
 export const afterDecision = (approved: boolean, id: string, at: string): ChannelMessage => approved
 	? { id, actor: scout, onBehalfOf: me, at, status: { status: "succeeded", label: "Moved 3 issues to Payments" },
-		body: "PAY-412 is **Urgent** and assigned to Ben; PAY-415 and PAY-418 are **High** in the Payments backlog. I posted a summary in #payments." }
+		body: "PAY-412 is **Urgent** and assigned to Kofi; PAY-415 and PAY-418 are **High** in the Payments backlog. I posted a summary in #payments." }
 	: { id, actor: scout, at, ephemeral: true, body: "Okay, I left the three issues in Triage." }
 
 export const seedMessages: Readonly<Record<string, ReadonlyArray<ChannelMessage>>> = {
 	triage: [
-		{ id: "t1", actor: ben, at: fresh("2026-11-29T17:52:00.000Z"), body: "Heads up: checkout errors are up since the 5 PM deploy. Looking into it." },
+		{ id: "t1", actor: kofi, at: fresh("2026-11-29T17:52:00.000Z"), body: "Heads up: checkout errors are up since the 5 PM deploy. Looking into it." },
 		{
 			id: "t2", actor: me, at: fresh("2026-11-30T09:41:00.000Z"),
 			body: "@Scout can you triage the bugs that came in overnight? Anything that touches checkout goes to Payments.",
-			replies: { count: 3, participants: [scout, ben, me], lastAt: fresh("2026-11-30T09:58:00.000Z") },
-			reactions: [{ emoji: "👀", count: 2, mine: false, names: ["Ben Okafor", "Mira Patel"] }],
+			replies: { count: 3, participants: [scout, kofi, me], lastAt: fresh("2026-11-30T09:58:00.000Z") },
+			reactions: [{ emoji: "👀", count: 2, mine: false, names: ["Kofi Boateng", "Sasha Ivanova"] }],
 		},
 		{
 			id: "t3", actor: scout, onBehalfOf: me, at: fresh("2026-11-30T09:43:00.000Z"),
 			status: { status: "succeeded", label: "Triaged 14 issues", detail: "9 duplicates closed" },
 			reasoning: { seconds: 11, text: "Search issues opened after 18:00. Match titles and stack traces against open issues. Checkout bugs: payments, cart and invoice components." },
 			body: "Three new bugs touch checkout:\n\n- **PAY-412** Card declined when retrying payment\n- **PAY-415** VAT shown twice on EU invoices\n- **PAY-418** Apple Pay button missing on iPad\n\nI'd like to move them to Payments.",
-			reactions: [{ emoji: "🎉", count: 2, mine: false, names: ["Ben Okafor", "Mira Patel"] }],
+			reactions: [{ emoji: "🎉", count: 2, mine: false, names: ["Kofi Boateng", "Sasha Ivanova"] }],
 		},
 		{ id: "t-approve", actor: scout, onBehalfOf: me, at: fresh("2026-11-30T09:43:00.000Z"), body: "" },
 		{
 			id: "t4", actor: scout, at: fresh("2026-11-30T09:44:00.000Z"), ephemeral: true,
 			body: "Two issues assigned to you were closed as duplicates: **ENG-88** and **ENG-91**. Their reporters were added to the originals.",
 		},
-		{ id: "t5", actor: mira, at: fresh("2026-11-30T09:46:00.000Z"), body: "Thanks! I'll take PAY-415, VAT is mine." },
-		{ id: "t6", actor: mira, at: fresh("2026-11-30T09:47:00.000Z"), body: "The invoice template changed on Tuesday, I bet that's it." },
+		{ id: "t5", actor: sasha, at: fresh("2026-11-30T09:46:00.000Z"), body: "Thanks! I'll take PAY-415, VAT is mine." },
+		{ id: "t6", actor: sasha, at: fresh("2026-11-30T09:47:00.000Z"), body: "The invoice template changed on Tuesday, I bet that's it." },
 	],
 	payments: [
-		{ id: "p1", actor: ben, at: fresh("2026-11-30T08:15:00.000Z"), body: "Refund volume is back to normal after Friday's fix." },
-		{ id: "p2", actor: mira, at: fresh("2026-11-30T08:20:00.000Z"), body: "Nice. I’m pairing with design on the new invoice layout next." },
+		{ id: "p1", actor: kofi, at: fresh("2026-11-30T08:15:00.000Z"), body: "Refund volume is back to normal after Friday's fix." },
+		{ id: "p2", actor: sasha, at: fresh("2026-11-30T08:20:00.000Z"), body: "Nice. I’m pairing with design on the new invoice layout next." },
 	],
 	general: [
-		{ id: "g1", actor: mira, at: fresh("2026-11-30T09:00:00.000Z"), body: "Standup moves 15 minutes later from now on ☀️" },
+		{ id: "g1", actor: sasha, at: fresh("2026-11-30T09:00:00.000Z"), body: "Standup moves 15 minutes later from now on ☀️" },
 	],
 }
 
@@ -87,28 +87,28 @@ export const seedThreads: Readonly<Record<string, ReadonlyArray<ChannelMessage>>
 			status: { status: "succeeded", label: "Searched issues opened since 6 PM", detail: "14 found" },
 			body: "On it. 14 issues came in overnight; I'm checking them against open reports.",
 		},
-		{ id: "r2", actor: ben, at: fresh("2026-11-30T09:55:00.000Z"), body: "PAY-412 is from the 5 PM deploy. I'm rolling it back now." },
-		{ id: "r3", actor: me, at: fresh("2026-11-30T09:58:00.000Z"), body: "Thanks Ben 🙏" },
+		{ id: "r2", actor: kofi, at: fresh("2026-11-30T09:55:00.000Z"), body: "PAY-412 is from the 5 PM deploy. I'm rolling it back now." },
+		{ id: "r3", actor: me, at: fresh("2026-11-30T09:58:00.000Z"), body: "Thanks Kofi 🙏" },
 	],
 }
 
 /** What Scout says when it's mentioned, by what it was asked; the sample stands in for a real agent. */
 export const replyTo = (text: string, channel: string) =>
 	/summar/iu.test(text)
-		? `Here's #${channel} since yesterday:\n\n- **14 bugs** triaged, 9 closed as duplicates\n- **PAY-412** rolled back by Ben\n- Mira owns **PAY-415** (VAT on EU invoices)`
+		? `Here's #${channel} since yesterday:\n\n- **14 bugs** came in overnight; 3 touch checkout and are waiting to move to Payments\n- **ENG-88** and **ENG-91** were closed as duplicates\n- **PAY-412** came from the 5 PM deploy; Kofi is rolling it back\n- Sasha took **PAY-415** (VAT on EU invoices)`
 		: /assign|owner|who/iu.test(text)
-			? "Ben is on call for Payments this week, and Mira owns invoices. I'd assign PAY-418 to Ben."
-			: `Done. I read the latest in #${channel}; nothing new needs routing right now.`
+			? "Kofi is on call for Payments this week, and Sasha owns invoices. I'd assign PAY-418 to Kofi."
+			: "I can summarize a channel, triage new bugs, or assign and close issues. Try “@Scout assign PAY-418 to Kofi”."
 
 /**
- * What Scout does when it's asked in a thread to change an issue: "assign PAY-418 to Ben" becomes a
+ * What Scout does when it's asked in a thread to change an issue: "assign PAY-418 to Kofi" becomes a
  * request to approve, with what it'll say once someone answers. Undefined when the text asks for
  * no change.
  */
 export const actionFor = (text: string, id: string) => {
 	const issue = /\b([A-Z]{2,}-\d+)\b/u.exec(text)?.[1]
 	if (issue === undefined) return undefined
-	const person = [ben, mira, me].find((p) => new RegExp(`\\bto (@?${p.name.split(" ")[0]})\\b`, "iu").test(text))
+	const person = [kofi, sasha, me].find((p) => new RegExp(`\\bto (@?${p.name.split(" ")[0]})\\b`, "iu").test(text))
 	if (/assign/iu.test(text) && person !== undefined) {
 		return {
 			approval: {

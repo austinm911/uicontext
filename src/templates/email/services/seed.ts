@@ -23,20 +23,20 @@ const hours = (n: number) => minutes(n * 60)
 const days = (n: number, extraHours = 0) => minutes((n * 24 + extraHours) * 60)
 
 const person = (name: string, email: string): Address => ({ name, email })
-const priya = person("Priya Raman", "priya@tidewater.studio")
+const priya = person("Priya Varma", "priya@tidewater.studio")
 const theo = person("Theo Lindqvist", "theo@tidewater.studio")
 const mateo = person("Mateo Alvarez", "mateo@tidewater.studio")
-const jonah = person("Jonah Reyes", "jonah@fernhill.co")
+const jonah = person("Jonah Pierce", "jonah@fernhill.co")
 const elif = person("Elif Kaya", "elif@fernhill.co")
 const daniel = person("Daniel Cho", "dcho@harborlegal.com")
-const hannah = person("Hannah Becker", "hannah.becker@lumenhealth.org")
+const hannah = person("Hannah Albrecht", "hannah.albrecht@lumenhealth.org")
 const sofia = person("Sofia Marchetti", "sofia@copperleafprint.com")
-const kenji = person("Kenji Watanabe", "kenji@orbitlabs.dev")
-const grace = person("Grace Whitfield", "grace@whitfieldarchitects.com")
+const kenji = person("Kenji Morita", "kenji@orbitlabs.dev")
+const grace = person("Grace Holloway", "grace@hollowayarchitects.com")
 const mom = person("Ngozi Okafor", "ngozi.okafor@kitemail.net")
 const tobi = person("Tobi Okafor", "tobi.okafor@kitemail.net")
 const rae = person("Rae Thompson", "rae@elmstreetrentals.com")
-const nadia = person("Nadia Haddad", "nadia@ledgerline.tax")
+const nadia = person("Nadia Farah", "nadia@ledgerline.tax")
 const forge = person("Code review", "notifications@forge.tidewater.studio")
 const bank = person("First Harbor Credit Union", "alerts@firstharbor.org")
 const security = person("Account security", "no-reply@tidewater.studio")
@@ -132,13 +132,13 @@ const labels: ReadonlyArray<Label> = [
 	{ id: "receipts", name: "Receipts", color: "#71717a" },
 ]
 
-const sig = "Maya Okafor\nDesign lead, Tidewater Studio"
+const sig = "Chioma Okafor\nDesign lead, Tidewater Studio"
 
 const threads = (): ReadonlyArray<Thread> => [
 	// --- today ---
 	thread({ id: "t1", subject: "Fernhill homepage: last round of feedback", labels: ["clients", "fernhill"], messages: [
-		{ from: me, to: [jonah], cc: [priya], at: days(3, 2), body: "Hi Jonah,\n\nHere’s v3 of the homepage with the new hero and the shorter product grid. The hero photo is a placeholder until the shoot on the 9th.\n\nCould you and Elif send notes by Friday? Then we can lock it next week.\n\nThanks,\nMaya", files: [image("homepage-v3.png", 812, 152, "grid")] },
-		{ from: jonah, to: [me], cc: [priya, elif], at: days(2, 5), body: "Maya, this is close. Two things from our side:\n\n1. The hero headline wraps to three lines on my laptop. Can it be two?\n2. We’d like the seasonal collection above the story section.\n\nElif has a few copy notes, she’ll reply here.", quoted: "Here’s v3 of the homepage with the new hero and the shorter product grid." },
+		{ from: me, to: [jonah], cc: [priya], at: days(3, 2), body: "Hi Jonah,\n\nHere’s v3 of the homepage with the new hero and the shorter product grid. The hero photo is a placeholder until the shoot on the 9th.\n\nCould you and Elif send notes by Friday? Then we can lock it next week.\n\nThanks,\nChioma", files: [image("homepage-v3.png", 812, 152, "grid")] },
+		{ from: jonah, to: [me], cc: [priya, elif], at: days(2, 5), body: "Chioma, this is close. Two things from our side:\n\n1. The hero headline wraps to three lines on my laptop. Can it be two?\n2. We’d like the seasonal collection above the story section.\n\nElif has a few copy notes, she’ll reply here.", quoted: "Here’s v3 of the homepage with the new hero and the shorter product grid." },
 		{ from: elif, to: [me, jonah], cc: [priya], at: days(1, 7), body: "Copy notes are in the doc, mostly small. The one bigger change: **“Made slowly, on purpose”** should be the headline, not the subhead.\n\nI attached the marked-up PDF.", files: [pdf("homepage-copy-notes.pdf", 245)], quoted: "Elif has a few copy notes, she’ll reply here." },
 		{ from: me, to: [jonah, elif], cc: [priya], at: hours(20), body: "Got it, all three make sense. Moving the seasonal collection up pushes the story section below the fold on phones, so I tried a tighter version too. v4 attached with both options.", files: [image("homepage-v4-a.png", 904, 152, "grid"), image("homepage-v4-b.png", 918, 28, "arch")] },
 		{ from: jonah, to: [me], cc: [priya, elif], at: minutes(25), body: "Option B. The tighter story section reads better anyway.\n\nIf we can see the final hero crop by Thursday we’re good to sign off. Nice work on this.", quoted: "v4 attached with both options.", unread: true },
@@ -147,7 +147,7 @@ const threads = (): ReadonlyArray<Thread> => [
 		{ from: priya, to: [me, theo, mateo], at: hours(1), unread: true, body: "Booking an hour to walk through the onboarding flows before we send them to Hannah. Bring the edge cases: no insurance on file, a family plan, and someone who skips the profile step.", invite: { title: "Design review: Lumen onboarding flows", start: days(-3, 0.25), end: days(-3, -0.75), location: "Studio, big table", organizer: priya, guests: 4, response: null } },
 	] }),
 	thread({ id: "t3", subject: "Master services agreement: redlines", labels: ["clients", "finance"], messages: [
-		{ from: daniel, at: hours(30), body: "Maya,\n\nAttached are our redlines on the Lumen MSA. The main points:\n\n- Payment terms moved from 45 to 30 days\n- The IP clause now assigns on final payment, not on delivery\n- Liability cap matches fees paid in the prior 12 months\n\nLet me know if you’d like to talk through any of it.\n\nDaniel", files: [pdf("Lumen-MSA-redlines.pdf", 412), file("Lumen-MSA-v3.docx", 88 * 1024, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")] },
+		{ from: daniel, at: hours(30), body: "Chioma,\n\nAttached are our redlines on the Lumen MSA. The main points:\n\n- Payment terms moved from 45 to 30 days\n- The IP clause now assigns on final payment, not on delivery\n- Liability cap matches fees paid in the prior 12 months\n\nLet me know if you’d like to talk through any of it.\n\nDaniel", files: [pdf("Lumen-MSA-redlines.pdf", 412), file("Lumen-MSA-v3.docx", 88 * 1024, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")] },
 		{ from: me, to: [daniel], at: hours(26), body: "Thanks Daniel. The payment terms and the IP change are fine. On the liability cap, could we make it fees paid under the relevant statement of work instead? That’s what we agreed with Hannah on the call.", quoted: "Liability cap matches fees paid in the prior 12 months" },
 		{ from: daniel, at: hours(3), unread: true, body: "That works. I’ll send a clean copy for signature tomorrow morning.", quoted: "could we make it fees paid under the relevant statement of work instead?" },
 	] }),
@@ -171,7 +171,7 @@ const threads = (): ReadonlyArray<Thread> => [
 		{ from: tobi, to: [mom, me], at: days(1, 10), body: "Wait, there’s leftover rice? I’m coming Sunday too." },
 		{ from: mom, to: [me, tobi], at: days(1, 9), body: "There is enough for both of you if Tobi brings the plantains he promised last week." },
 		{ from: tobi, to: [mom, me], at: days(1, 8), body: "Fine, fine. Plantains. 2pm?" },
-		{ from: mom, to: [me, tobi], at: days(1, 2), unread: true, body: "2pm. Maya, bring the photo album, Auntie wants to see the wedding pictures." },
+		{ from: mom, to: [me, tobi], at: days(1, 2), unread: true, body: "2pm. Chioma, bring the photo album, Auntie wants to see the wedding pictures." },
 	] }),
 	thread({ id: "t8", subject: "Issue 112: Variable fonts in the wild", kind: "newsletter", list: "Slow Type Weekly", messages: [
 		{ from: slowType, at: days(1, 5), unread: true, body: "## This week\n\nThree studios on shipping one variable font instead of twelve static files, and what it did to their page weight.\n\n- **A 70% smaller type budget**, measured on a news homepage\n- Optical sizes that change with the viewport\n- Why your fallback stack still matters\n\nPlus: a reader asks how to pair a grotesk with a slab." },
@@ -187,15 +187,15 @@ const threads = (): ReadonlyArray<Thread> => [
 		{ from: priya, to: [me, theo], at: days(4, 3), body: "We have 9 applicants through the first screen. I’ve split them so each of us reviews 6, with overlap on 3. Scores in the sheet by Friday please." },
 		{ from: theo, to: [priya, me], at: days(4, 1), body: "On it. Is the rubric the same as last spring?" },
 		{ from: priya, to: [theo, me], at: days(3, 9), body: "Same rubric, plus one line on how they explain a decision they’d change." },
-		{ from: me, to: [priya, theo], at: days(2, 9), body: "Done with mine. Two stand out: the transit wayfinding project and the one with the ceramics shop. Happy to lead their second interviews.", files: [file("scores-maya.csv", 3 * 1024, "text/csv")] },
+		{ from: me, to: [priya, theo], at: days(2, 9), body: "Done with mine. Two stand out: the transit wayfinding project and the one with the ceramics shop. Happy to lead their second interviews.", files: [file("scores-chioma.csv", 3 * 1024, "text/csv")] },
 	] }),
 	thread({ id: "t12", subject: "Heating repair visit", messages: [
-		{ from: rae, at: days(5, 4), body: "Hi Maya, the technician can come Thursday between 9 and 11 to look at the radiator in the back bedroom. Will someone be home?" },
+		{ from: rae, at: days(5, 4), body: "Hi Chioma, the technician can come Thursday between 9 and 11 to look at the radiator in the back bedroom. Will someone be home?" },
 		{ from: me, to: [rae], at: days(5, 2), body: "Thursday works, I’ll work from home that morning. Thanks for getting it booked so fast." },
 		{ from: rae, at: days(4, 6), body: "Great. He said it’s likely the valve, so it should be a short visit. I’ll text you his name." },
 	] }),
 	thread({ id: "t13", subject: "Brand guidelines, version 2", labels: ["clients"], messages: [
-		{ from: hannah, at: days(6, 4), body: "Hi Maya, here is the updated brand guide. The color section changed the most: the teal is a little darker so it passes contrast on white.", files: [pdf("Lumen-brand-guidelines-v2.pdf", 6_410), image("palette.png", 220, 178, "wave")] },
+		{ from: hannah, at: days(6, 4), body: "Hi Chioma, here is the updated brand guide. The color section changed the most: the teal is a little darker so it passes contrast on white.", files: [pdf("Lumen-brand-guidelines-v2.pdf", 6_410), image("palette.png", 220, 178, "wave")] },
 		{ from: me, to: [hannah], at: days(6, 1), body: "Thank you! The darker teal will make the onboarding buttons much easier. I’ll update our tokens this week." },
 	] }),
 	thread({ id: "t14", subject: "December meetup: the type of street signs", kind: "newsletter", list: "Kerning Club", messages: [
@@ -214,7 +214,7 @@ const threads = (): ReadonlyArray<Thread> => [
 	] }),
 	thread({ id: "t17", subject: "Q1 retainer proposal", starred: true, labels: ["clients"], messages: [
 		{ from: me, to: [kenji], at: days(14, 3), body: "Hi Kenji,\n\nAs promised, here’s the proposal for a Q1 design retainer: two days a week across product and marketing, with a monthly review.", files: [pdf("Orbit-Labs-Q1-retainer.pdf", 318)] },
-		{ from: kenji, at: days(12, 5), body: "Thanks Maya. The scope looks right. Finance wants to know if the rate holds for Q2 if we renew." },
+		{ from: kenji, at: days(12, 5), body: "Thanks Chioma. The scope looks right. Finance wants to know if the rate holds for Q2 if we renew." },
 		{ from: me, to: [kenji], at: days(12, 2), body: "Yes, the rate holds through June if you renew by March 15." },
 	] }),
 	thread({ id: "t18", subject: "New sign-in on a Linux computer", kind: "notification", messages: [
@@ -232,7 +232,7 @@ const threads = (): ReadonlyArray<Thread> => [
 		{ from: grocer, at: days(1, 1), body: "Thanks for shopping with us.\n\n12 items, total $64.18. You saved $5.40 with member prices." },
 	] }),
 	thread({ id: "t22", subject: "Moodboard for the café rebrand", labels: ["clients"], messages: [
-		{ from: grace, at: days(13, 6), body: "Hi Maya, as discussed, here’s the moodboard for the café inside our new library building. We’re drawn to warm plaster tones and simple signage.", files: [image("moodboard.jpg", 2_100, 30, "arch")] },
+		{ from: grace, at: days(13, 6), body: "Hi Chioma, as discussed, here’s the moodboard for the café inside our new library building. We’re drawn to warm plaster tones and simple signage.", files: [image("moodboard.jpg", 2_100, 30, "arch")] },
 		{ from: me, to: [grace], at: days(13, 2), body: "Love the plaster palette. I’ll put together three directions by next Friday." },
 	] }),
 	thread({ id: "t23", subject: "Type specimen for the café", labels: ["clients"], messages: [
@@ -315,8 +315,8 @@ const threads = (): ReadonlyArray<Thread> => [
 	] }),
 	thread({ id: "t34", subject: "Recommendation for an accountant?", inbox: false, labels: ["finance"], messages: [
 		{ from: me, to: [grace], at: days(60, 4), body: "Do you still work with the accountant you mentioned in the spring? The studio needs someone for year-end." },
-		{ from: grace, at: days(59, 8), body: "Yes, Nadia Haddad at Ledgerline. She’s great with small studios. I’ll introduce you.", cc: [nadia] },
-		{ from: nadia, to: [me], cc: [grace], at: days(58, 5), body: "Nice to meet you, Maya. I’d be glad to help. Shall we find 30 minutes next week?" },
+		{ from: grace, at: days(59, 8), body: "Yes, Nadia Farah at Ledgerline. She’s great with small studios. I’ll introduce you.", cc: [nadia] },
+		{ from: nadia, to: [me], cc: [grace], at: days(58, 5), body: "Nice to meet you, Chioma. I’d be glad to help. Shall we find 30 minutes next week?" },
 	] }),
 	thread({ id: "t35", subject: "Issue 109: Grids that bend", kind: "newsletter", list: "Slow Type Weekly", inbox: false, messages: [
 		{ from: slowType, at: days(22, 5), body: "On layouts that keep their rhythm when the text doesn’t fit, and three templates you can borrow." },
@@ -341,16 +341,16 @@ const threads = (): ReadonlyArray<Thread> => [
 	] }),
 	thread({ id: "t41", subject: "[forge] Dark mode tokens (#409)", kind: "notification", inbox: false, messages: [
 		{ from: forge, at: days(11, 7), body: "**mateo** requested your review on #409." },
-		{ from: forge, at: days(11, 2), body: "**maya** approved these changes." },
+		{ from: forge, at: days(11, 2), body: "**chioma** approved these changes." },
 		{ from: forge, at: days(10, 8), body: "**mateo** merged #409 into main." },
 	] }),
 	// --- sent only ---
 	thread({ id: "t45", subject: "Quote: packaging redesign", inbox: false, labels: ["clients"], messages: [
-		{ from: me, to: [person("Lena Park", "lena@saltandember.com")], at: days(2, 4), body: "Hi Lena,\n\nThanks for the call. Attached is our quote for the packaging redesign: discovery, three directions, and production files for the four candle sizes.\n\nHappy to adjust the scope if the timeline is tight.\n\nMaya", files: [pdf("Salt-and-Ember-quote.pdf", 182)] },
+		{ from: me, to: [person("Lena Park", "lena@saltandember.com")], at: days(2, 4), body: "Hi Lena,\n\nThanks for the call. Attached is our quote for the packaging redesign: discovery, three directions, and production files for the four candle sizes.\n\nHappy to adjust the scope if the timeline is tight.\n\nChioma", files: [pdf("Salt-and-Ember-quote.pdf", 182)] },
 	] }),
 	// --- snoozed ---
 	thread({ id: "t46", subject: "Documents for this year’s return", labels: ["finance"], inbox: false, snoozedUntil: days(-3, 5.75), messages: [
-		{ from: nadia, at: days(7, 3), body: "Hi Maya, when you have a moment, please upload the studio’s receipts for Q4 and your mileage log. No rush before December." },
+		{ from: nadia, at: days(7, 3), body: "Hi Chioma, when you have a moment, please upload the studio’s receipts for Q4 and your mileage log. No rush before December." },
 	] }),
 	thread({ id: "t47", subject: "Reminder: renew your passport", kind: "notification", inbox: false, snoozedUntil: days(-1, 5.75), messages: [
 		{ from: person("Passport office", "reminders@passports.gov.example"), at: days(16, 3), body: "Your passport expires in 7 months. Some countries need 6 months left on it to enter." },
@@ -370,7 +370,7 @@ const threads = (): ReadonlyArray<Thread> => [
 const settings = (): Settings => ({
 	signatures: [
 		{ id: "work", name: "Work", body: sig },
-		{ id: "short", name: "Short", body: "Maya" },
+		{ id: "short", name: "Short", body: "Chioma" },
 	],
 	defaultSignature: "work",
 	filters: [

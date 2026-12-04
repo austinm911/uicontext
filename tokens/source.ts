@@ -798,7 +798,6 @@ export const templateThemes: Readonly<Record<string, ThemeName>> = {
 	"saas-dashboard": "slate",
 	"doc-workspace": "paper",
 	"ai-chat": "parchment",
-	work: "parchment",
 	// run history, step input and output, IDs and JSON: the data-heaviest template, and mono suits it
 	"automation-builder": "carbon",
 	whiteboard: "sunburst",
