@@ -98,7 +98,7 @@ const styles = stylex.create({
 		tabSize: 2,
 	},
 	codeHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm },
-	empty: { margin: 0, color: color.faint, padding: space.lg },
+	empty: { margin: 0, color: color.faint, padding: space.lg, fontSize: font.xs, lineHeight: 1.5 },
 })
 
 const dyn = stylex.create({ fill: (backgroundColor: string) => ({ backgroundColor }) })

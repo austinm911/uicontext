@@ -15,6 +15,8 @@ export const canvasColor = stylex.defineVars({
 	guide: "light-dark(#ec2d72, #ff4f8f)",
 	measure: "light-dark(#e5482b, #ff6a4d)",
 	component: "light-dark(#8a3ffc, #b28cff)",
+	/** an agent at work: the frames it's drawing */
+	agent: "light-dark(#5b5bd6, #9b9eff)",
 	frameLabel: "light-dark(#6b6b73, #9a9aa3)",
 	/** the frame label of a frame people may edit, when selected */
 	wire: "light-dark(#0b84f3, #3d9cff)",

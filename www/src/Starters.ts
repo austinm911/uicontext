@@ -1,4 +1,4 @@
-import { Component, UiSchema, type View } from "@effect/ui"
+import { UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { starters, templateSource } from "../../scripts/starters.ts"
@@ -11,30 +11,15 @@ import { Icon } from "./icons.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { sx } from "../../src/Sx.ts"
 import { templateThemes } from "../../tokens/source.ts"
+import { templateRoots } from "./templateRoots.ts"
 import { DataToggle, Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, ThemeDots } from "./Themes.ts"
 
 /** The design language a template starts in: its own, or the default. */
 export const templateTheme = (slug: string): PreviewTheme => templateThemes[slug] ?? "default"
 
-/** A template's root: it brings its own in-memory router, and its manifest says what props it takes. */
-type TemplateRoot = Component.Lazy<Readonly<Record<string, unknown>>, never>
-
-// Each template's App.ts in a chunk of its own, loaded when its page opens.
-const apps = import.meta.glob<Readonly<Record<string, Component.Any>>>("../../src/templates/*/App.ts")
-
-const templates: Readonly<Record<string, TemplateRoot>> = Object.fromEntries(Object.entries(starters).map(([slug, { dir, entry }]) => {
-	const load = apps[`../../src/templates/${dir}/App.ts`]
-	if (load === undefined) throw new Error(`The template ${slug} has no src/templates/${dir}/App.ts.`)
-	return [slug, Component.lazy(entry, () => load().then((module) => {
-		const root = module[entry]
-		if (root === undefined) throw new Error(`src/templates/${dir}/App.ts exports no ${entry}.`)
-		return root
-	})) as TemplateRoot]
-}))
-
 const starterOf = (slug: StarterSlug) => {
 	const starter = starters[slug]
-	const template = templates[slug]
+	const template = templateRoots[slug]
 	if (starter === undefined || template === undefined) throw new Error(`No template is named ${slug}.`)
 	return { ...starter, template }
 }

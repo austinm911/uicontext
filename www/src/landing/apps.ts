@@ -1,0 +1,93 @@
+import { starters, type TemplateManifest } from "../../../scripts/starters.ts"
+import { templateThemes } from "../../../tokens/source.ts"
+import { componentHref, componentOf } from "../components.ts"
+import { PreviewTheme, previewThemes } from "../Themes.ts"
+import type { AppIconName } from "./icons.ts"
+
+// The apps the landing page shows: the flagships in the hero's tabs, in this order and under these
+// short names, then every other template in the grid.
+
+const flagshipList: ReadonlyArray<readonly [slug: string, name: string, icon: AppIconName]> = [
+	["issue-tracker", "Task manager", "tasks"],
+	["team-chat", "Team chat", "chat"],
+	["doc-workspace", "Company brain", "brain"],
+	["automation-builder", "Workflow builder", "flow"],
+	["ai-chat", "Chat", "sparkle"],
+	["work", "Work", "work"],
+	["agent-studio", "Agent studio", "code"],
+	["bot-console", "Bots", "bot"],
+	["design-tool", "Design", "pen"],
+	["whiteboard", "Whiteboard", "shapes"],
+	["saas-dashboard", "SaaS dashboard", "dashboard"],
+]
+
+const icons: Readonly<Record<string, AppIconName>> = {
+	crm: "people",
+	analytics: "chart",
+	email: "mail",
+	scheduling: "calendar",
+	helpdesk: "help",
+	storefront: "bag",
+	tables: "grid",
+	"team-assistant": "assistant",
+}
+
+export interface LandingApp {
+	readonly slug: string
+	readonly name: string
+	readonly icon: AppIconName
+	readonly template: TemplateManifest
+}
+
+const appOf = (slug: string, name: string, icon: AppIconName): LandingApp => {
+	const template = starters[slug]
+	if (template === undefined) throw new Error(`The landing page names a template that doesn't exist: ${slug}.`)
+	return { slug, name, icon, template }
+}
+
+export const flagships: ReadonlyArray<LandingApp> = flagshipList.map(([slug, name, icon]) => appOf(slug, name, icon))
+
+/** Every other template, in the catalog's order. */
+/**
+ * How a card's app comes to life. The grid's first two rows render their apps in full, to hydrate as
+ * they near the viewport; the rest show a still of their first screen until then, which keeps the
+ * page light. So does the hero's own app, which the page already shows in full.
+ */
+export const cardWake = (app: LandingApp): "near" | "still" => {
+	const index = flagships.indexOf(app)
+	return index > 0 && index < 6 ? "near" : "still"
+}
+
+/** The apps whose cards show a still. */
+export const stillSlugs = (): ReadonlyArray<string> => [...flagships, ...moreApps].filter((app) => cardWake(app) === "still").map(({ slug }) => slug)
+
+export const moreApps: ReadonlyArray<LandingApp> = Object.values(starters)
+	.filter(({ slug }) => !flagships.some((app) => app.slug === slug))
+	.map(({ slug, title }) => appOf(slug, title, icons[slug] ?? "grid"))
+
+export const previewHref = (slug: string) => `/blocks/${slug}/preview`
+
+/** The props the template's preview starts it with. */
+export const previewProps = (template: TemplateManifest): Readonly<Record<string, unknown>> => template.preview?.props ?? {}
+
+/**
+ * The theme an app is shown in: its manifest's `theme` when it names one the site knows, otherwise the
+ * design language the template starts in, otherwise the default, which follows the page's appearance.
+ */
+export const themeOf = (template: TemplateManifest): PreviewTheme => {
+	const named = (template as { readonly theme?: unknown }).theme
+	return typeof named === "string" && Object.hasOwn(previewThemes, named) ? named as PreviewTheme : templateThemes[template.slug] ?? "default"
+}
+export const themeStyles = (template: TemplateManifest) => previewThemes[themeOf(template)]
+
+// Each template's catalog pieces, read from its imports at build time (www/templates.plugin.ts).
+const piecesByFile = import.meta.glob<ReadonlyArray<string>>("../../../src/templates/*/template.ts", { query: "?pieces", import: "default", eager: true })
+
+export interface Piece { readonly slug: string; readonly title: string; readonly href: string }
+
+/** The registry pieces a template is built from, by their names, each with its docs page. */
+export const piecesOf = (template: TemplateManifest): ReadonlyArray<Piece> =>
+	(piecesByFile[`../../../src/templates/${template.dir}/template.ts`] ?? []).flatMap((slug) => {
+		const item = componentOf(slug)
+		return item === undefined ? [] : [{ slug, title: item.title, href: componentHref(slug) }]
+	})

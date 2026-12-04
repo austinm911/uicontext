@@ -15,6 +15,7 @@ import {
 } from "./Docs.ts"
 import { Installation, installationLinks, Updating, updatingLinks } from "./Installation.ts"
 import { Icon } from "./icons.ts"
+import { pageKeys } from "./landing/keys.ts"
 import { absolute, ogImage, pageAt, repository, siteDescription, siteName, siteUrl } from "./pages.ts"
 import { themeNames, themeValues } from "../../src/themeValues.ts"
 
@@ -215,7 +216,7 @@ const pageHead = (route: typeof SiteRoute.Type) => {
 const Brand = <M>(h: Html.H<M>) =>
 	h.a.attrs({ href: "/", class: "site-brand" }).children(h.span.attrs({ class: "wordmark-icon", "aria-hidden": "true" }), "UiContext")
 
-export const Site = Html.component({
+const SiteNoDeps = Html.component({
 	name: "Site",
 	props: Schema.Struct({ route: SiteRoute }),
 	/** `route` is the page shown; `next` the one the URL names, shown once its code has loaded */
@@ -396,3 +397,6 @@ export const Site = Html.component({
 		)
 	},
 })
+
+// The home page holds live apps with their own shortcuts: the page hears keys only while focus is outside them.
+export const Site = Component.provide(SiteNoDeps, pageKeys)

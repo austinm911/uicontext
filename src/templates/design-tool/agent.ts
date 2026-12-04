@@ -29,6 +29,13 @@ export const tasks: ReadonlyArray<TaskTool> = [
 		input: Schema.Struct({ kind: Schema.String, x: Schema.Number, y: Schema.Number, w: Schema.Number, h: Schema.Number, text: Schema.optional(Schema.String), parent: Schema.optional(Schema.String) }),
 	},
 	{
+		name: "design_tool_generate",
+		title: "Design a screen",
+		description: "Ask the design agent for a screen, such as \"a settings screen\": it draws three themed variants beside the open page's frames. Its work is one undo step.",
+		target: { id: "design-file", action: "SubmittedPrompt" },
+		input: Schema.Struct({ prompt: Schema.String }),
+	},
+	{
 		name: "design_tool_mode",
 		title: "Switch mode",
 		description: "Switch between design, prototype and inspect.",
