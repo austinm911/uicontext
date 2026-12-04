@@ -497,6 +497,24 @@ describe("List on the server", () => {
 		expect(html).toContain('aria-readonly="true"')
 	})
 
+	it("sizes a label's slot to its longest value and an empty field's to a 28px target, so the title takes the rest", async () => {
+		const fields: ReadonlyArray<Property> = [
+			...properties,
+			{ key: "project", label: "Project", kind: "select", options: [{ value: "a", label: "Checkout redesign" }] },
+			{ key: "milestone", label: "Milestone", kind: "select", options: [{ value: "m", label: "Beta" }] },
+		]
+		const records = items.map((i, n) => ({ ...i, values: { ...i.values, project: n === 0 ? "a" : null, milestone: null } }))
+		const { html } = await Effect.runPromise(
+			HtmlServer.renderToHtml(List, props({ records, fields, columns: [{ key: "status" }, { key: "project" }, { key: "milestone" }] })),
+		)
+		// "In Progress" is the longest status, "Checkout redesign" the only project
+		expect(html).toContain("calc(11 * .85ch + 28px)")
+		expect(html).toContain("calc(17 * .85ch + 28px)")
+		// no record has a milestone: its slot keeps a target to set one, and no more
+		expect(html).toMatch(/aria-label="Milestone: empty"/u)
+		expect(html).not.toContain("calc(0 * .85ch")
+	})
+
 	it("renders groups as expandable rows", async () => {
 		const { html } = await Effect.runPromise(
 			HtmlServer.renderToHtml(Page, { refuse: false, count: 6, groupBy: "status" }),

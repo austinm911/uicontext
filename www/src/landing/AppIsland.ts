@@ -140,20 +140,28 @@ const guardFocus = () => {
 	guardLinks()
 	let pointer: { island: Element | null; at: number } = { island: null, at: -Infinity }
 	let tabAt = -Infinity
+	// focus this guard sends back is not itself sent back: two waking apps would bounce it forever
+	let restoring = false
 	let scroll = { x: scrollX, y: scrollY }
 	addEventListener("scroll", () => (scroll = { x: scrollX, y: scrollY }), { passive: true })
 	document.addEventListener("pointerdown", (event) => (pointer = { island: islandOf(event.target), at: performance.now() }), true)
 	document.addEventListener("keydown", (event) => event.key === "Tab" && (tabAt = performance.now()), true)
 	document.addEventListener("focusin", (event) => {
 		const into = islandOf(event.target)
-		if (into === null || into === event.target || into === islandOf(event.relatedTarget)) return
+		if (restoring || into === null || into === event.target || into === islandOf(event.relatedTarget)) return
 		const now = performance.now()
 		const woke = wokeAt.get(into.getAttribute(ISLAND) ?? "")
 		if (woke === undefined || now - woke > WAKING_MS) return
 		if ((pointer.island === into && now - pointer.at < 1000) || now - tabAt < 500) return
 		const back = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null
-		if (back !== null) back.focus({ preventScroll: true })
-		else (event.target as HTMLElement).blur()
+		if (back !== null) {
+			restoring = true
+			try {
+				back.focus({ preventScroll: true })
+			} finally {
+				restoring = false
+			}
+		} else (event.target as HTMLElement).blur()
 		scrollTo(scroll.x, scroll.y)
 	}, true)
 }
