@@ -456,7 +456,8 @@ const styles = stylex.create({
 	threadMeta: { fontSize: font.xs, color: color.faint },
 	resolved: { opacity: 0.6 },
 	phoneBar: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, paddingInline: space.xs, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, backgroundColor: color.panel },
-	grow: { flexGrow: 1, minWidth: 0 },
+	// the name truncates inside the space left, so it never runs under the board menu beside it
+	grow: { flexGrow: 1, minWidth: 0, display: "flex" },
 	empty: { position: "absolute", inset: 0, pointerEvents: "none", fontFamily: "\"Comic Neue\", \"Chalkboard SE\", \"Segoe Print\", \"Bradley Hand\", cursive", color: color.faint },
 	emptyCenter: { position: "absolute", insetInline: 0, top: "34%", display: "grid", justifyItems: "center", gap: space.sm, textAlign: "center" },
 	emptyTitle: { margin: 0, fontSize: 44, color: color.muted },
