@@ -11,19 +11,16 @@
 //   TOUCH_URL=http://localhost:5173 bun scripts/verify-touch-targets.ts   a running server instead
 //   bun scripts/verify-touch-targets.ts button chat     only the pages whose path contains one of these
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { chromium, type Page } from "playwright"
 import { preview } from "vite"
+import { flagshipSlugs } from "../www/src/landing/flagships.ts"
 import { allPaths } from "../www/src/pages.ts"
 
 const minimum = 44
 const filters = process.argv.slice(2)
-// the landing page's flagships, read from its list: the module itself needs StyleX's compiler
-const apps = readFileSync(new URL("../www/src/landing/apps.ts", import.meta.url), "utf8")
-const flagshipList = apps.slice(apps.indexOf("const flagshipList"), apps.indexOf("]\n\n", apps.indexOf("const flagshipList")))
-const templates = [...flagshipList.matchAll(/^\t\["([a-z-]+)",/gmu)].map(([, slug]) => `/blocks/${slug}/preview`)
-assert(templates.length >= 10, "Couldn't read the flagship templates from www/src/landing/apps.ts.")
+// the landing page's flagships, from their plain list
+const templates = flagshipSlugs.map((slug) => `/blocks/${slug}/preview`)
 const paths = [...allPaths.filter((path) => /^\/docs\/components\/[^/]+$/u.test(path)), ...templates]
 	.filter((path) => filters.length === 0 || filters.some((f) => path.includes(f)))
 const lanes = Number(process.env["TOUCH_LANES"] ?? 4)
