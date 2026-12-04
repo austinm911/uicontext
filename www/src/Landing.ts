@@ -7,7 +7,7 @@ import { installCommand } from "./components.ts"
 import { CopyIcon } from "./Copy.ts"
 import { Icon } from "./icons.ts"
 import { installCommandFor } from "./Install.ts"
-import { cardWake, flagships, type LandingApp, moreApps, piecesOf, previewHref } from "./landing/apps.ts"
+import { cardWake, deferredStill, flagships, type LandingApp, moreApps, piecesOf, previewHref, stillHref } from "./landing/apps.ts"
 import { AppIsland, preloadWhenIdle, type Wake } from "./landing/AppIsland.ts"
 import { AppIcon } from "./landing/icons.ts"
 import { templateRoot } from "./templateRoots.ts"
@@ -62,6 +62,27 @@ const LeaveOnEscape = Mount.makeStream("Landing.LeaveOnEscape", {}, (node: HTMLE
 		),
 	),
 )
+
+/**
+ * Once the page has loaded and the browser is idle, the "More templates" cards get their stills, one
+ * after another. A card that already went live has no still to fill.
+ */
+const LoadStills = Mount.make("Landing.LoadStills", {}, (node: HTMLElement) =>
+	Effect.sync(() => {
+		const sheets = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'), (link) => link.outerHTML).join("")
+		const fill = async () => {
+			for (const host of Array.from(node.querySelectorAll<HTMLElement>("[data-app-still]"))) {
+				const slug = host.dataset.appStill
+				if (slug === undefined || host.shadowRoot !== null || !deferredStill(slug)) continue
+				const html = await fetch(stillHref(slug)).then((response) => (response.ok ? response.text() : "")).catch(() => "")
+				if (html === "" || !host.isConnected || host.shadowRoot !== null) continue
+				host.attachShadow({ mode: "open" }).innerHTML = sheets + html
+			}
+		}
+		const idle = () => ("requestIdleCallback" in window ? requestIdleCallback(() => void fill(), { timeout: 3000 }) : setTimeout(fill, 500))
+		if (document.readyState === "complete") idle()
+		else addEventListener("load", idle, { once: true })
+	}).pipe(Effect.as(Component.noop)))
 
 const steps: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
@@ -194,7 +215,7 @@ export const Landing = Html.component({
 				),
 				h.ul.attrs({ class: "app-grid", "aria-label": "Flagship apps" }).children(flagships.map((app) => AppCard(h, app, "h3", cardWake(app)))),
 				h.h3.attr("class", "app-grid-label").children("More templates"),
-				h.ul.attrs({ class: "app-grid", "aria-label": "More templates" }).children(moreApps.map((app) => AppCard(h, app, "h3", cardWake(app)))),
+				h.ul.attrs({ class: "app-grid", "aria-label": "More templates" }).onMount(LoadStills({})).children(moreApps.map((app) => AppCard(h, app, "h3", cardWake(app)))),
 			),
 		)
 	},

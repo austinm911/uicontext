@@ -3,7 +3,7 @@ import { Effect } from "effect"
 import { starters } from "../../../scripts/starters.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
 import { loadTemplate } from "../templateRoots.ts"
-import { previewProps } from "./apps.ts"
+import { deferredStill, previewProps } from "./apps.ts"
 import { compact } from "./compact.ts"
 
 // A card far down the home page shows its app's first screen as a still: the server renders the app
@@ -32,6 +32,9 @@ export const renderStill = (slug: string): Promise<string> => {
 }
 
 const ready = new Map<string, string>()
+
+/** A deferred still on its own, for the page to load after it has loaded. */
+export const stillFile = (slug: string) => renderStill(slug)
 /** Waits for `slug`'s still, so the page that shows it can be filled in without waiting. */
 export const awaitStill = (slug: string) => renderStill(slug).then((html) => void ready.set(slug, html))
 
@@ -43,7 +46,7 @@ export const fillStills = (page: string): string => {
 	const sheets = (page.match(/<link[^>]*rel="stylesheet"[^>]*>/gu) ?? []).join("")
 	return page.replace(host, (whole, before: string, slug: string, after: string) => {
 		const still = ready.get(slug)
-		if (still === undefined || still === "") return whole
+		if (still === undefined || still === "" || deferredStill(slug)) return whole
 		return `<div${before} data-app-still="${slug}"${after}><template shadowrootmode="open">${sheets}${still}</template></div>`
 	})
 }
