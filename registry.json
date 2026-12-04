@@ -1857,6 +1857,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
@@ -1954,6 +1959,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/FormControls.ts",
@@ -2306,6 +2316,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/FormControls.ts",
@@ -2816,6 +2831,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -4067,6 +4087,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
@@ -4194,6 +4219,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/FormControls.ts",
@@ -5473,6 +5503,7 @@
       "description": "A document's big title, icon, cover and properties.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -5481,6 +5512,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Glyph.ts",
@@ -7855,6 +7891,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
@@ -9911,6 +9952,7 @@
       "description": "The file an agent hands back: a card in the conversation, and a viewer with page thumbnails, zoom, sheets, download and expand.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -9924,6 +9966,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -10531,6 +10578,11 @@
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -13707,6 +13759,11 @@
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Popover.ts",
