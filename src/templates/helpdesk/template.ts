@@ -18,5 +18,5 @@ export const template = {
 	],
 	backend: { file: "services/Helpdesk.ts", service: "Helpdesk", sample: "services/seed.ts" },
 	remove: ["services/seed.ts, and Helpdesk.sample in services/Helpdesk.ts", "The drafted replies, if you have no model to write them: `answers` in services/Helpdesk.ts and the Suggest card in pages/ticket/TicketPage.ts"],
-	preview: { fixtures: true },
+	preview: { fixtures: ["worst", "empty"] },
 } as const satisfies TemplateManifest

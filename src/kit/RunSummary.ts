@@ -2,6 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { formatCount } from "../domain/Format.ts"
 
 // K-RUN-SUMMARY: an agent's run folded into one line. While it works the line reads "Working · 42s"
 // with what it's on ("Using the browser…") and its receipts show; once it's done it folds to
@@ -144,7 +145,7 @@ export const RunSummary = <M>(h: Html.H<M>, options: RunSummaryOptions<M>) => {
 	const open = options.open ?? options.running
 	const worked = formatWorked(options.seconds)
 	const label = options.running ? `Working · ${worked}` : `Worked for ${worked}`
-	const summary = h.summary.attrs({ "aria-label": `${label}, ${options.receipts.length} ${options.receipts.length === 1 ? "step" : "steps"}`, ...sx(styles.summary, options.running && styles.working) }).children(
+	const summary = h.summary.attrs({ "aria-label": `${label}, ${formatCount(options.receipts.length, "step")}`, ...sx(styles.summary, options.running && styles.working) }).children(
 		options.running
 			? h.span.attrs(sx(styles.spinner)).children(Glyph(h, "M12 3a9 9 0 1 0 9 9", 14))
 			: null,

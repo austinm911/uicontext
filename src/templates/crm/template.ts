@@ -20,5 +20,5 @@ export const template = {
 	],
 	backend: { file: "services/Crm.ts", service: "Crm", sample: "services/seed.ts" },
 	remove: ["services/seed.ts, and Crm.sample in services/Crm.ts", "The sample CSV in pages/import/ImportPage.ts"],
-	preview: { fixtures: true },
+	preview: { fixtures: ["worst", "empty"] },
 } as const satisfies TemplateManifest

@@ -9,6 +9,7 @@ import { TurnFooter } from "../../../kit/TurnFooter.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, radius, space } from "../../../tokens.stylex.ts"
 import { modelName, type Turn, type Workspace } from "../domain/Workspace.ts"
+import { formatCount } from "../../../domain/Format.ts"
 
 // A workspace's conversation: the setup that made its worktree, then each turn as the person's
 // message and what the agent did, with its tool calls folded into receipts, the files it changed as
@@ -95,7 +96,7 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 				h.div.attrs(sx(styles.prompt)).children(
 					(turn.mode === "ask" || turn.comments !== undefined) && h.div.attrs(sx(styles.promptMeta)).children(
 						turn.mode === "ask" && h.span.attrs(sx(styles.tag, styles.askTag)).children("Ask"),
-						turn.comments !== undefined && h.span.attrs(sx(styles.tag)).children(`Review · ${turn.comments} ${turn.comments === 1 ? "comment" : "comments"}`),
+						turn.comments !== undefined && h.span.attrs(sx(styles.tag)).children(`Review · ${formatCount(turn.comments, "comment")}`),
 					),
 					turn.comments === undefined
 						? turn.prompt

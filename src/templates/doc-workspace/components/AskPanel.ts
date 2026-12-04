@@ -16,6 +16,7 @@ import { GetChat } from "../queries/GetChat.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { askHref, pageHref } from "../routes.ts"
 import { Docs, DocsLive } from "../services/Docs.ts"
+import { formatCount } from "../../../domain/Format.ts"
 
 // Ask: questions answered from the workspace. Each answer cites the pages it read with `[n]`
 // markers, and lists them as cards that open the page at the cited block. Follow-ups, Copy and Try
@@ -270,7 +271,7 @@ export const AskPanelNoDeps = Html.component({
 					: h.p.attrs(sx(styles.notFound)).children(turn.answer),
 				turn.sources.length > 0 && h.section.attrs({ "aria-label": "Sources", ...sx(styles.turn) }).children(
 					h.h3.attrs(sx(styles.sourcesHead)).children(
-						`Searched ${new Intl.NumberFormat("en").format(turn.searched)} ${turn.searched === 1 ? "page" : "pages"} · cited ${pages} ${pages === 1 ? "page" : "pages"}`),
+						`Searched ${new Intl.NumberFormat("en").format(turn.searched)} ${turn.searched === 1 ? "page" : "pages"} · cited ${formatCount(pages, "page")}`),
 					h.ol.attrs(sx(styles.sources)).children(turn.sources.map((s) => h.li.key(String(s.n)).children(
 						h.a.attrs({ href: pageHref(s.page, s.block), ...sx(styles.source) }).children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.sourceIcon) }).children(s.icon ?? "📄"),

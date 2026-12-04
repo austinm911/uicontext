@@ -14,4 +14,5 @@ export const template = {
 	],
 	backend: { file: "services/Work.ts", service: "Work", sample: "services/seed.ts" },
 	remove: ["services/seed.ts, and Work.sample in services/Work.ts, which simulates the agent's runs", "components/SamplePage.ts, which draws the sample sites (a real backend shows the live page)"],
+	preview: { fixtures: ["worst", "empty"] },
 } as const satisfies TemplateManifest

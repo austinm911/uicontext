@@ -19,5 +19,5 @@ export const template = {
 	],
 	backend: { file: "services/Scheduling.ts", service: "Scheduling", sample: "services/seed.ts" },
 	remove: ["services/seed.ts, and Scheduling.sample in services/Scheduling.ts", "The meet.example.com links a new booking gets in services/Scheduling.ts: your video service makes them"],
-	preview: { fixtures: true },
+	preview: { fixtures: ["worst", "empty"] },
 } as const satisfies TemplateManifest

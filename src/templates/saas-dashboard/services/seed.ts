@@ -88,11 +88,23 @@ const generated = (name: string, i: number): Customer => {
 /** Every account, written against the sample's today. */
 export const sampleCustomers: ReadonlyArray<Customer> = [...stories.map(fromStory), ...generatedNames.map(generated)]
 
-/** The stress case: very long names, huge numbers and a one-letter account. */
+const longEmail = "bartholomew.fitzgerald@northwind-industries-holdings.example.com"
+
+/**
+ * The stress case: very long names and emails, a one-letter account, non-Latin and right-to-left
+ * names, emoji, zero and huge numbers, an account using more seats than it pays for, and every status.
+ */
 export const worstCustomers: ReadonlyArray<Customer> = [
-	{ ...sampleCustomers[0]!, id: "long", name: "Consolidated Intercontinental Freight & Logistics Holdings (Europe) GmbH", domain: "consolidated-intercontinental-freight-logistics.example", mrr: 1_284_000, mrrBefore: 990_000, seats: 25_000, seatsUsed: 24_310 },
-	{ ...sampleCustomers[1]!, id: "q", name: "Q", domain: "q.example" },
-	{ ...sampleCustomers[2]!, id: "cjk", name: "株式会社サンプル商事", domain: "sample-shoji.example" },
+	{
+		...sampleCustomers[0]!, id: "long", name: "Consolidated Intercontinental Freight & Logistics Holdings (Europe) GmbH", domain: "consolidated-intercontinental-freight-logistics.example",
+		mrr: 1_284_000, mrrBefore: 990_000, seats: 25_000, seatsUsed: 24_310, owner: "Aleksandra Wiśniewska-Kowalczyk", country: "Bosnia and Herzegovina",
+		contact: { name: "Christopher Alexander Montgomery III", email: longEmail },
+	},
+	{ ...sampleCustomers[1]!, id: "q", name: "Q", domain: "q.example", owner: "J", contact: { name: "Jo", email: "a@b.test" }, mrr: 1, mrrBefore: 0, seats: 1, seatsUsed: 1, health: 0 },
+	{ ...sampleCustomers[2]!, id: "cjk", name: "株式会社サンプル商事", domain: "sample-shoji.example", contact: { name: "王秀英", email: "xiuying@sample-shoji.example" }, country: "Japan" },
+	{ ...sampleCustomers[3]!, id: "rtl", name: "شركة نور الهدى للتجارة", domain: "noor-alhuda.example", contact: { name: "نور الهدى عبد الرحمن", email: "noor@noor-alhuda.example" }, status: "past_due", mrr: 12_345_678.9, mrrBefore: 12_345_678.9 },
+	{ ...sampleCustomers[4]!, id: "emoji", name: "🦊 Fox & Friends Daycare", domain: "fox-friends.example", contact: { name: "👩🏽‍💻 Priya", email: "first.last+billing-notifications@example.com" }, status: "cancelling", seats: 10, seatsUsed: 1284 },
+	{ ...sampleCustomers[5]!, id: "zero", name: "Benachrichtigungseinstellungen AG", domain: "benachrichtigungseinstellungen.example", mrr: 0, mrrBefore: 1_000_000, seats: 0, seatsUsed: 0, health: 100, contact: { name: "Đặng Thị Ngọc Hân", email: "han@benachrichtigungseinstellungen.example" } },
 	...sampleCustomers,
 ]
 
@@ -123,6 +135,15 @@ export const sampleNotices: ReadonlyArray<Notice> = [
 	{ id: "n4", actor: { id: "lena", name: "Lena Fischer" }, action: "upgraded", target: "Quartz Robotics", at: "2026-11-29T16:10:00.000Z", read: true, href: "/customers/quartz-robotics" },
 	{ id: "n5", actor: { id: "billing", name: "Billing" }, action: "flagged a cancellation from", target: "Pinecrest Schools", at: "2026-11-28T10:00:00.000Z", read: true, href: "/customers/pinecrest-schools" },
 	{ id: "n6", actor: { id: "marcus", name: "Marcus Chen" }, action: "started a trial for", target: "Lumio Health", at: "2026-11-21T15:30:00.000Z", read: true, href: "/customers/lumio-health" },
+]
+
+/** The notifications of the stress case: long names, an unbroken email and URL, and a count of 1,284. */
+export const worstNotices: ReadonlyArray<Notice> = [
+	{ id: "w1", actor: { id: "aleksandra", name: "Aleksandra Wiśniewska-Kowalczyk" }, action: "mentioned you on", target: "Consolidated Intercontinental Freight & Logistics Holdings (Europe) GmbH", excerpt: `Forward the renewal to ${longEmail} and check https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved before the call.`, at: "2026-11-30T13:44:00.000Z", read: false, mention: true, href: "/customers/long" },
+	{ id: "w2", actor: { id: "billing", name: "Billing" }, action: "couldn’t charge 1,284 invoices for", target: "شركة نور الهدى للتجارة", at: "2026-11-30T11:05:00.000Z", read: false, href: "/billing" },
+	{ id: "w3", actor: { id: "j", name: "J" }, action: "added a note to", target: "Q", excerpt: "ok", at: "2026-11-30T09:40:00.000Z", read: false, href: "/customers/q" },
+	{ id: "w4", actor: { id: "fox", name: "🦊 Fox" }, action: "flagged a cancellation from", target: "🦊 Fox & Friends Daycare", at: "2026-11-29T16:10:00.000Z", read: true, href: "/customers/emoji" },
+	...sampleNotices,
 ]
 
 /**

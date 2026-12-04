@@ -26,6 +26,7 @@ import { ListAddresses } from "../../queries/ListAddresses.ts"
 import { collectionHref, href, StoreRoute } from "../../routes.ts"
 import { Store, StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 
 // `/checkout`: contact, then where it goes (the fields follow the country: a state and ZIP code in
 // the US, a prefecture and postal code in Japan, no region in the UK), then how fast, then payment,
@@ -256,7 +257,7 @@ export const CheckoutPageNoDeps = Html.component({
 			h.div.attrs(sx(styles.layout)).children(
 				h.div.attrs(sx(styles.stack)).children(
 					h.details.attrs(sx(styles.fold)).children(
-						h.summary.attrs(sx(styles.foldSummary)).children(`Order summary · ${itemCount(cart)} ${itemCount(cart) === 1 ? "item" : "items"}`, h.span.attrs(sx(styles.foldTotal)).children(moneyExact(totals.total))),
+						h.summary.attrs(sx(styles.foldSummary)).children(`Order summary · ${formatCount(itemCount(cart), "item")}`, h.span.attrs(sx(styles.foldTotal)).children(moneyExact(totals.total))),
 						h.div.attrs(sx(styles.foldBody)).children(summary()),
 					),
 					FormWizard(h, {

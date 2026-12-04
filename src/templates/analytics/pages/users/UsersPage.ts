@@ -23,6 +23,7 @@ import { GetUser } from "../../queries/GetUser.ts"
 import { ListUsers } from "../../queries/ListUsers.ts"
 import { AnalyticsRoute, eventHref, userHref } from "../../routes.ts"
 import { AnalyticsLive } from "../../services/Analytics.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 
 // `/users` and `/users/:id`: everyone in the segment, searched and sorted, a page at a time; a
 // person opens in a drawer over the list, with what they did lately, and the list stays where it
@@ -153,7 +154,7 @@ export const UsersPageNoDeps = Html.component({
 					.on("change", ({ value }) => UsersPageMessage.PickedSort({ sort: value }))
 					.children(h.option.attr("value", "lastSeen").children("Last seen"), h.option.attr("value", "signedUp").children("Newest"),
 						h.option.attr("value", "revenue").children("Revenue"), h.option.attr("value", "events").children("Most active"))),
-				page !== undefined && h.span.attrs({ "aria-live": "polite", ...sx(styles.total) }).children(`${number(page.total)} ${page.total === 1 ? "user" : "users"}`),
+				page !== undefined && h.span.attrs({ "aria-live": "polite", ...sx(styles.total) }).children(`${formatCount(page.total, "user")}`),
 			),
 			headings,
 			page === undefined

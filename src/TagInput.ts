@@ -6,6 +6,7 @@ import { Schema } from "effect"
 import { motionStyles } from "./Motion.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { formatCount } from "./domain/Format.ts"
 
 // TagInput: a field that turns what you type into tags: labels on an issue, people to invite by
 // email, keywords. Type and press Enter or a comma to add; Backspace in the empty field removes the
@@ -210,7 +211,7 @@ const admit = (props: TagInputProps, tags: ReadonlyArray<string>, candidates: Re
 		}
 		next.push(tag)
 	}
-	const error = full ? `Up to ${props.max} ${props.max === 1 ? "tag" : "tags"}.` : refused.length === 1 ? refused[0]! : refused.length > 1 ? `${refused.length} weren't added: ${refused[0]!}` : null
+	const error = full ? `Up to ${formatCount(props.max ?? 0, "tag")}.` : refused.length === 1 ? refused[0]! : refused.length > 1 ? `${refused.length} weren't added: ${refused[0]!}` : null
 	return { tags: next, error }
 }
 

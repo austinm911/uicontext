@@ -162,7 +162,7 @@ export const DashboardNoDeps = Html.component({
 	props: Schema.Struct({
 		route: Schema.optional(DashboardRoute),
 		/** the sample to start from, for a preview: the stress case; read where the service is built */
-		fixture: Schema.optional(Schema.Literals(["sample", "worst"])),
+		fixture: Schema.optional(Schema.Literals(["sample", "worst", "empty"])),
 	}),
 	model: DashboardModel,
 	message: DashboardMessage,
@@ -345,7 +345,7 @@ export const DashboardNoDeps = Html.component({
 export const DashboardApp = DashboardNoDeps.pipe(Component.provide(Layer.mergeAll(ListCustomers.layer, ListNotices.layer, SyncNow.layer).pipe(Layer.provideMerge(DashboardLive))))
 
 /** The whole app on its own in-memory Router, starting at `route` (the overview by default). */
-export const DashboardTemplate = DashboardApp.pipe(Component.provide((props: { readonly route?: DashboardRoute | undefined; readonly fixture?: "sample" | "worst" | undefined }) =>
+export const DashboardTemplate = DashboardApp.pipe(Component.provide((props: { readonly route?: DashboardRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | undefined }) =>
 	props.fixture === undefined
 		? Router.memory({ routes: DashboardRoute, url: DashboardRoute.print(props.route ?? DashboardRoute.Overview()) })
 		: Layer.mergeAll(Router.memory({ routes: DashboardRoute, url: DashboardRoute.print(props.route ?? DashboardRoute.Overview()) }), Layer.succeed(DashboardFixture, props.fixture))))
