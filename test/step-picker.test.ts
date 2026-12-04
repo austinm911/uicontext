@@ -1,5 +1,5 @@
-import { HtmlCommand, HtmlServer } from "@effect/ui/html"
-import { Story } from "@effect/ui/testing"
+import { HtmlCommand, HtmlServer } from "effect/ui/html"
+import { Story } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import { StepPicker, type StepPickerApp, StepPickerEvents } from "../src/kit/StepPicker.ts"

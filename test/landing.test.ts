@@ -1,4 +1,4 @@
-import { HtmlServer } from "@effect/ui/html"
+import { HtmlServer } from "effect/ui/html"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import { flagships, moreApps } from "../www/src/landing/apps.ts"

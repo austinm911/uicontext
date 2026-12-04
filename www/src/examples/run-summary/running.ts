@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { RunSummary } from "../../../../src/kit/RunSummary.ts"
 
 export const example = {

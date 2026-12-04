@@ -1,5 +1,5 @@
-import { Component } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { AuthScreen, arrivalOf } from "../../../../src/kit/Session.ts"

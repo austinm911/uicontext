@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { Picker, type PickerOption } from "../src/Picker.ts"

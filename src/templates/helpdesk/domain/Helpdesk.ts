@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { IsoDate } from "../../../dates/DateMath.ts"
 import { Actor } from "../../../domain/Actor.ts"

@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Skeleton, SkeletonGroup } from "../../../Skeleton.ts"
 import { sx, type Style } from "../../../Sx.ts"

@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { AssistantTag } from "../domain/Base.ts"
 import { AssistantState, Base } from "../services/Base.ts"
 

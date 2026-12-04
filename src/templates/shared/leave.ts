@@ -1,4 +1,4 @@
-import { Component, Mount } from "@effect/ui"
+import { Component, Mount } from "effect/ui"
 import { Effect, Schema, Stream } from "effect"
 
 // An autosave waits for a pause in the typing, so leaving inside that wait (Back, a link, closing

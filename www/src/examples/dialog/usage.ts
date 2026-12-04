@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { Button } from "../../../../src/Button.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../../../../src/Dialog.ts"
 

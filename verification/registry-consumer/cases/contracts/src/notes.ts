@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Button } from "./ui/uicontext/components/Button.ts"
 import { Block, paragraph, plainText } from "./ui/uicontext/components/kit/Blocks.ts"

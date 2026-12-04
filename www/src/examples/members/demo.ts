@@ -1,5 +1,5 @@
-import { Command, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Effect, Redacted, Schema } from "effect"
 import { Outcome, pending } from "../../../../src/domain/Outcome.ts"
 import { Member, Members, PendingInvitation } from "../../../../src/kit/Members.ts"

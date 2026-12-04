@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import type { Block } from "../../../../src/kit/Blocks.ts"
 import { BlocksView } from "../../../../src/kit/EditorBlocks.ts"
 

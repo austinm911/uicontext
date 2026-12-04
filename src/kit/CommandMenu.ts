@@ -1,5 +1,5 @@
-import { Component, Mount } from "@effect/ui"
-import { Html, HtmlCommand, HtmlSubscription } from "@effect/ui/html"
+import { Component, Mount } from "effect/ui"
+import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"

@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { Share, ShareEntry } from "../../../../src/kit/Share.ts"

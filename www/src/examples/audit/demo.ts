@@ -1,5 +1,5 @@
-import { Command, Component, UiSchema } from "@effect/ui"
-import { Html, HtmlFiles } from "@effect/ui/html"
+import { Command, Component, UiSchema } from "effect/ui"
+import { Html, HtmlFiles } from "effect/ui/html"
 import { Effect, Schema } from "effect"
 import { AuditLog, type AuditFilter, auditToCsv, filterAudit } from "../../../../src/kit/Audit.ts"
 import { auditEntries } from "../_shared/workspace.ts"

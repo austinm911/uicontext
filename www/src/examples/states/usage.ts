@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { Empty, Skeleton } from "../../../../src/kit/States.ts"
 
 export const IssuesBody = <M>(h: Html.H<M>, issues: ReadonlyArray<string> | null) =>

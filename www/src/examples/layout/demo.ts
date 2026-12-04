@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { AppFrame, Crumbs, EmptyState, NavItem, NavSection, Page } from "../../../../src/Layout.ts"
 import { sx } from "../../../../src/Sx.ts"

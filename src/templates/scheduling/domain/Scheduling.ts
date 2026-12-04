@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { Availability } from "../../../schedule/Availability.ts"
 import { BookingDetails, BookingType } from "../../../schedule/Booking.ts"

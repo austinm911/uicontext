@@ -1,4 +1,4 @@
-import { HtmlServer } from "@effect/ui/html"
+import { HtmlServer } from "effect/ui/html"
 import { Effect } from "effect"
 import { starters } from "../../../scripts/starters.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"

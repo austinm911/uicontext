@@ -1,4 +1,4 @@
-import { Route } from "@effect/ui"
+import { Route } from "effect/ui"
 import { createApp } from "../../../../src/app/createApp.ts"
 
 const AppRoute = Route.union({

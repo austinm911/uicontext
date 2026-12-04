@@ -1,5 +1,5 @@
-import { HtmlServer } from "@effect/ui/html"
-import { Story, TestHost } from "@effect/ui/testing"
+import { HtmlServer } from "effect/ui/html"
+import { Story, TestHost } from "effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import type { Item, Property } from "../src/kit/Property.ts"

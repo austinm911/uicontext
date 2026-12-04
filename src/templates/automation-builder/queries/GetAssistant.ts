@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { AssistantState, AssistantTag } from "../domain/Workflow.ts"
 import { Workflows } from "../services/Workflows.ts"

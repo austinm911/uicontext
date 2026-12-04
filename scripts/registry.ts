@@ -74,8 +74,6 @@ const makeItem = (name: string, title: string, description: string, roots: reado
 		imports.packages.forEach((dependency) => packages.add(dependency))
 	}
 	roots.forEach(collect)
-	if (packages.has("@effect/ui-kit")) packages.add("@effect/ui")
-	if (packages.has("@effect/ui")) packages.add("effect")
 	paths.add("LICENSE")
 	const files = [...paths].sort().map((path) => ({ path, type: "registry:file", target: targetFor(path) }))
 	if (new Set(files.map(({ target }) => target.toLowerCase())).size !== files.length) {

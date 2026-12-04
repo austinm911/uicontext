@@ -1,17 +1,16 @@
 # UiContext
 
-Components and app templates for [Effect UI](https://github.com/Effect-TS/ui) and StyleX. Installing an item copies its source into your app.
+Components and app templates for [Effect UI](https://effect.website) and StyleX. Installing an item copies its source into your app.
 
 [Docs](https://uicontext.com/docs) · [Components](https://uicontext.com/docs/components) · [Templates](https://uicontext.com/blocks)
 
 ## Install
 
-Pin Effect UI in your root `package.json`. Bun needs this before `add` works.
+Pin `effect`, which includes Effect UI, in your root `package.json`. Bun needs this before `add` works.
 
 ```json
 {
   "overrides": {
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
     "effect": "4.2.0"
   }
 }

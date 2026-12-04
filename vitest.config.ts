@@ -1,5 +1,5 @@
 import stylex from "@stylexjs/unplugin"
-import { configDefaults, defineConfig } from "vitest/config"
+import { defineConfig } from "vitest/config"
 import { exampleMeta } from "./www/examples.plugin.ts"
 import { templatePieces } from "./www/templates.plugin.ts"
 
@@ -7,6 +7,5 @@ import { templatePieces } from "./www/templates.plugin.ts"
 // the apps build with.
 export default defineConfig({
 	plugins: [stylex.vite({ devMode: "full", useCSSLayers: true }), exampleMeta(), templatePieces()],
-	// the terminal and native views run under vitest.hosts.config.ts
-	test: { include: ["test/**/*.test.ts"], exclude: [...configDefaults.exclude, "test/hosts/**"] },
+	test: { include: ["test/**/*.test.ts"] },
 })

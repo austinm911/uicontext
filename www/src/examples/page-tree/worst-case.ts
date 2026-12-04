@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { PageTree } from "../../../../src/kit/PageTree.ts"
 import { sx } from "../../../../src/Sx.ts"

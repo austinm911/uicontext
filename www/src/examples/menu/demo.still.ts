@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { MenuPreview } from "../../../../src/Menu.ts"
 
 // The issue menu as it looks open, drawn at rest under its button.

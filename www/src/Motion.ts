@@ -1,4 +1,4 @@
-import { Mount } from "@effect/ui"
+import { Mount } from "effect/ui"
 import { Effect, Stream } from "effect"
 
 // DOM-only behavior the site's chrome needs and no Model holds: where a tab row's indicator sits and

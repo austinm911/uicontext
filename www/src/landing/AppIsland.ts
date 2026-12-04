@@ -1,5 +1,5 @@
-import { Component, Mount, UiSchema } from "@effect/ui"
-import { Html, HtmlSubscription } from "@effect/ui/html"
+import { Component, Mount, UiSchema } from "effect/ui"
+import { Html, HtmlSubscription } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { starters } from "../../../scripts/starters.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
