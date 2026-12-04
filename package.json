@@ -25,10 +25,10 @@
     "verify:checks": "bun run typecheck && bun run lint && bun run test && bun run registry:generate && bun run test:consumer && bun run build && bun run test:previews && bun run test:a11y"
   },
   "dependencies": {
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
     "@stylexjs/stylex": "0.19.2",
-    "effect": "4.1.7"
+    "effect": "4.2.0"
   },
   "devDependencies": {
     "@babel/eslint-parser": "^8.1.2",
@@ -49,7 +49,7 @@
     "webmcp-types": "0.2.1"
   },
   "overrides": {
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-    "effect": "4.1.7"
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
+    "effect": "4.2.0"
   }
 }

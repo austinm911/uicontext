@@ -138,7 +138,7 @@ const AssistantRow = <M>(h: Html.H<M>, assistant: TreeAssistant<M>) => {
 			),
 			assistant.onStar !== undefined && h.button.attrs({
 				type: "button",
-				"aria-pressed": String(starred),
+				"aria-pressed": `${starred}`,
 				"aria-label": `Star ${assistant.name}`,
 				title: starred ? "Unstar" : "Star",
 				...sx(styles.star, starred && styles.starOn),

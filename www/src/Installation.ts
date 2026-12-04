@@ -8,7 +8,7 @@ import { InstallBlock } from "./Install.ts"
 // The Installation and Updating guides: exact commands, the files they make, and the code to write,
 // one short step at a time.
 
-const effectUi = "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab"
+const effectUi = "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82"
 
 /** One numbered step: a title, a sentence or two, then commands and code. */
 const Step = <M>(h: Html.H<M>, title: string, children: View.Children<M, never>): View.Content<M> =>
@@ -21,7 +21,7 @@ const Words = <M>(h: Html.H<M>, text: string): View.Content<M> =>
 const overrides = `{
   "overrides": {
     "@effect/ui": "${effectUi}",
-    "effect": "4.1.7"
+    "effect": "4.2.0"
   }
 }`
 
@@ -131,7 +131,7 @@ const workspaceRoot = `{
     "packages": ["apps/*", "packages/*"],
     "catalog": {
       "@effect/ui": "${effectUi}",
-      "effect": "4.1.7",
+      "effect": "4.2.0",
       "@stylexjs/stylex": "0.19.2",
       "@stylexjs/unplugin": "0.19.2",
       "vite": "8.3.8"
@@ -139,7 +139,7 @@ const workspaceRoot = `{
   },
   "overrides": {
     "@effect/ui": "${effectUi}",
-    "effect": "4.1.7"
+    "effect": "4.2.0"
   }
 }`
 

@@ -32,7 +32,7 @@ export const DirectionToggle = <M>(h: Html.H<M>, current: PreviewDirection, choo
 		PreviewDirection.literals.map((option) =>
 			h.button.key(option).attrs({
 				type: "button",
-				"aria-pressed": String(option === current),
+				"aria-pressed": `${option === current}`,
 				title: option === "ltr" ? "Left to right" : "Right to left",
 			}).on("click", choose(option)).children(option.toUpperCase()),
 		),

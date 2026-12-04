@@ -229,7 +229,7 @@ export const ChangeSummary = Html.component({
 					)
 				}),
 			),
-			rest.length > 0 && h.button.attrs({ type: "button", "aria-expanded": String(model.expanded), ...sx(styles.more) })
+			rest.length > 0 && h.button.attrs({ type: "button", "aria-expanded": `${model.expanded}`, ...sx(styles.more) })
 				.on("click", ChangeSummaryMessage.ClickedMore())
 				.children(
 					h.span.attrs(sx(styles.moreLabel)).children(model.expanded ? "Show fewer" : `+${formatNumber(rest.length, locale)} more`),

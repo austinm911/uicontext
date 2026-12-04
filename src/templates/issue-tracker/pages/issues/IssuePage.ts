@@ -420,7 +420,7 @@ export const IssuePageNoDeps = Html.component({
 										h.h2.attrs({ id: `issue-${issue.id}-activity`, ...sx(styles.heading) }).children("Activity"),
 										h.button
 											.attrs({
-												type: "button", "aria-pressed": String(subscribed),
+												type: "button", "aria-pressed": `${subscribed}`,
 												title: subscribed ? "You hear about every change" : `${subscribers.length === 0 ? "Nobody" : subscribers.map(personName).join(", ")} hears about changes`,
 												...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.subscribe })),
 											})

@@ -58,7 +58,7 @@ export const InstallBlock = Html.component({
 							type: "button",
 							role: "tab",
 							id: tab(option),
-							"aria-selected": String(option === shown),
+							"aria-selected": `${option === shown}`,
 							"aria-controls": panel,
 							tabindex: option === shown ? "0" : "-1",
 						}).on("click", Message.ClickedManager({ manager: option })).children(option === "manual" ? "Manual" : option),

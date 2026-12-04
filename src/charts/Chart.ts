@@ -698,12 +698,12 @@ export const Chart = Html.component({
 		const top = (showLegend || canToggle) && h.div.attrs(sx(frameStyles.top, styles.top)).children(
 			showLegend ? Legend(h, { label: `${props.label}: series`, entries: legendEntries, toggle: (id) => ChartMessage.ClickedLegend({ id }), style: styles.legendRow }) : h.span,
 			canToggle && h.button
-				.attrs({ type: "button", "aria-pressed": String(model.table), ...sx(frameStyles.tableToggle) })
+				.attrs({ type: "button", "aria-pressed": `${model.table}`, ...sx(frameStyles.tableToggle) })
 				.on("click", ChartMessage.ClickedTableToggle())
 				.children(model.table ? "View as chart" : "View as table"),
 		)
 		if (layout === undefined || state !== undefined) {
-			return h.figure.attrs({ "aria-label": props.label, "aria-busy": String(status === "loading"), ...sx(frameStyles.root) }).children(top, state)
+			return h.figure.attrs({ "aria-label": props.label, "aria-busy": `${status === "loading"}`, ...sx(frameStyles.root) }).children(top, state)
 		}
 		const reading = model.active === null || model.active >= layout.keys.length ? undefined : readingAt(props, layout, model.active)
 		const active = reading === undefined ? null : model.active
@@ -725,7 +725,7 @@ export const Chart = Html.component({
 			const y = model.keyboard || !Number.isFinite(model.pointerY) ? (Number.isFinite(topOfActive) ? topOfActive : layout.top) : model.pointerY
 			return Tooltip(h, { x: along, y: Math.max(0, Math.min(y - 16, layout.bottom - 72)), width: layout.width, title: reading.title, rows: reading.rows, total: reading.total })
 		})()
-		return h.figure.attrs({ "aria-label": props.label, "aria-busy": String(status === "refreshing"), ...sx(frameStyles.root) }).children(
+		return h.figure.attrs({ "aria-label": props.label, "aria-busy": `${status === "refreshing"}`, ...sx(frameStyles.root) }).children(
 			top,
 			h.div
 				.attrs({

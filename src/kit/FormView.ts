@@ -1077,7 +1077,7 @@ const Control = (
 		readonly: locked ? "" : undefined,
 	}
 	const change = (value: Value) => FormViewMessage.ChangedField({ field: asked.key, value })
-	const group = (role: string) => ({
+	const group = (role: Html.AriaRole) => ({
 		role,
 		id: ids.id,
 		"aria-labelledby": ids.labelId,

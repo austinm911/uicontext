@@ -1,0 +1,42 @@
+name: Update Effect
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-effect
+
+jobs:
+  update:
+    name: Update Effect and Effect UI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+      - name: Move the pins
+        id: pins
+        run: echo "versions=$(bun scripts/update-effect.ts)" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: bun install --ignore-scripts
+      # PRs opened with the default token don't start CI, so a token from EFFECT_UPDATE_TOKEN is
+      # used when the repository has one
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ secrets.EFFECT_UPDATE_TOKEN || github.token }}
+          branch: update-effect
+          delete-branch: true
+          title: Update Effect and Effect UI
+          commit-message: Update Effect and Effect UI
+          body: Moves every pin to ${{ steps.pins.outputs.versions }}.

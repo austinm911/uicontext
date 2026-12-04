@@ -216,7 +216,7 @@ export const AgentCreate = Html.component({
 				h.h2.attrs({ id: `${uid}-suggestions`, ...sx(styles.heading) }).children("Suggestions"),
 				h.ul.attrs(sx(styles.grid)).children(props.suggestions.map((s) =>
 					h.li.key(s.id).children(
-						h.button.attrs({ type: "button", "aria-pressed": String(model.suggestion === s.id), ...sx(styles.card, model.suggestion === s.id && styles.cardOn) })
+						h.button.attrs({ type: "button", "aria-pressed": `${model.suggestion === s.id}`, ...sx(styles.card, model.suggestion === s.id && styles.cardOn) })
 							.on("click", AgentCreateMessage.ClickedSuggestion({ id: s.id }))
 							.children(
 								PersonaAvatar(h, { persona: s.persona, size: "lg", state: "idle" }),

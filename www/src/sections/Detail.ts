@@ -173,7 +173,7 @@ export const DetailSection = Html.component({
 							].map(([state, label]) =>
 								h.button
 									.key(state!)
-									.attrs({ type: "button", "aria-pressed": String(model.state === state) })
+									.attrs({ type: "button", "aria-pressed": `${model.state === state}` })
 									.on("click", DetailSectionMessage.ClickedDetailState({ state: state! }))
 									.children(label!),
 							),

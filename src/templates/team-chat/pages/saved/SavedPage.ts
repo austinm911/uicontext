@@ -109,7 +109,7 @@ export const SavedPageNoDeps = Html.component({
 		const done = items.filter((x) => x.done)
 		const shown = model.filter === "open" ? open : done
 		const tab = (filter: "open" | "done", label: string, n: number) =>
-			h.button.key(filter).attrs({ type: "button", "aria-pressed": String(model.filter === filter), ...sx(styles.tab, model.filter === filter && styles.tabOn) })
+			h.button.key(filter).attrs({ type: "button", "aria-pressed": `${model.filter === filter}`, ...sx(styles.tab, model.filter === filter && styles.tabOn) })
 				.on("click", SavedPageMessage.ClickedFilter({ filter }))
 				.children(label, h.span.attrs({ "aria-hidden": "true" }).children(n === 0 ? "" : String(n)))
 		return h.div.attrs(sx(styles.page)).children(

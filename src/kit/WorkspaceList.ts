@@ -342,7 +342,7 @@ export const WorkspaceList = Html.component({
 				return h.section.key(group.id).attrs(sx(styles.group)).children(
 					h.div.attrs(sx(styles.groupHead)).children(
 						h.h3.attrs(sx(styles.heading)).children(
-							h.button.attrs({ type: "button", "aria-expanded": String(!collapsed), "aria-controls": listId, ...sx(styles.groupButton) })
+							h.button.attrs({ type: "button", "aria-expanded": `${!collapsed}`, "aria-controls": listId, ...sx(styles.groupButton) })
 								.on("click", WorkspaceListMessage.ClickedGroup({ group: group.id }))
 								.children(
 									Glyph(h, paths.chevron, styles.chevron, collapsed && styles.chevronClosed),

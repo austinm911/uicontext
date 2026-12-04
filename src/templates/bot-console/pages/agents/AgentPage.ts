@@ -448,7 +448,7 @@ export const AgentPageNoDeps = Html.component({
 						h.button.attrs({
 							type: "button", "aria-label": model.wide ? (showPanel ? "Hide panel" : "Show panel") : "Screen and routines",
 							title: model.wide ? (showPanel ? "Hide panel" : "Show panel") : "Screen and routines",
-							"aria-pressed": model.wide ? String(showPanel) : undefined,
+							"aria-pressed": model.wide ? `${showPanel}` : undefined,
 							...sx(styles.iconButton, model.wide && showPanel && styles.pressed, live && styles.lit),
 						}).on("click", AgentPageMessage.ClickedSide()).children(icon("monitor"), live && h.span.attrs({ "aria-hidden": "true", ...sx(styles.liveDot) })),
 					),

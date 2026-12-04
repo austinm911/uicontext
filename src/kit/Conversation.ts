@@ -1129,7 +1129,7 @@ type ActionButton<M> = Html.Element<M, never, Html.Events, HTMLButtonElement, "b
 const SAME = "__same"
 
 /** A tool button's attributes, for a menu trigger drawn in its place. */
-type ToolAttrs = { readonly type: "button"; readonly title: string | undefined; readonly "aria-pressed": string | undefined; readonly class: string | undefined; readonly style: string | undefined }
+type ToolAttrs = { readonly type: "button"; readonly title: string | undefined; readonly "aria-pressed": "true" | "false" | undefined; readonly class: string | undefined; readonly style: string | undefined }
 
 const messageTools = <M>(
 	h: Html.H<M>,

@@ -137,7 +137,7 @@ export const Preview = Html.component({
 							h.button.key(option).attrs({
 								type: "button",
 								class: `theme-dot theme-dot--${option}`,
-								"aria-pressed": String(option === theme),
+								"aria-pressed": `${option === theme}`,
 								"aria-label": themeLabels[option],
 								title: themeLabels[option],
 							}).on("click", Message.ChoseTheme({ theme: option })),

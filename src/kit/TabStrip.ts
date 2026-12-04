@@ -389,7 +389,7 @@ export const TabStrip = Html.component({
 								role: "tab",
 								id: `${h.id("tab")}-${tab.id}`,
 								tabindex: tab.id === focusable ? "0" : "-1",
-								"aria-selected": String(shown),
+								"aria-selected": `${shown}`,
 								"aria-keyshortcuts": closable ? "Delete" : undefined,
 								title: tab.title ?? tab.label,
 								...sx(styles.tab, !closable && styles.tabFixed),

@@ -694,7 +694,7 @@ export const Calendar = Html.component({
 				"aria-keyshortcuts": movable ? "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown" : undefined,
 				"aria-busy": shown._tag === "Pending" ? "true" : undefined,
 				...look,
-			}
+			} satisfies Html.Attributes
 			// a chip's own handler keeps its keys from the calendar's, so it pages the month itself
 			const keys = ({ key, shift, alt, ctrl, meta }: Html.KeyPayload) =>
 				movable && alt && !ctrl && !meta && CHIP_KEYS.has(key)

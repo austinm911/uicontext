@@ -113,10 +113,10 @@ it.each(["light", "dark"] as const)("keeps a protected step selectable and a sib
 		// on showing it; take it from there once that frame has run (the starting style is gone). Look
 		// the confirm button up after that, so a re-render while it opens can't leave a stale element.
 		await until(() => {
-			const open = document.querySelector("dialog:popover-open")
+			const open = document.querySelector("[data-dialog-portal]:popover-open")
 			return open !== null && open.querySelector("[data-starting-style]") === null && open.contains(document.activeElement)
 		}, "the confirmation has opened, with focus inside")
-		const confirm = await find<HTMLButtonElement>(root, 'dialog:popover-open button:last-child')
+		const confirm = await find<HTMLButtonElement>(root, '[data-dialog-portal]:popover-open button:last-child')
 		expect(confirm.textContent?.trim()).toBe("Delete")
 		confirm.focus()
 		await until(() => document.activeElement === confirm, "the confirm button has focus")
@@ -143,7 +143,7 @@ it.each(["light", "dark"] as const)("blocks an open removal confirmation after a
 		await userEvent.keyboard("{Enter}")
 		expect(root.querySelector("#events")?.textContent).toBe("[]")
 		await userEvent.keyboard("{Escape}")
-		await until(() => root.querySelector("dialog:popover-open") === null, "Escape closes the confirmation")
+		await until(() => root.querySelector("[data-dialog-portal]:popover-open") === null, "Escape closes the confirmation")
 	} finally {
 		await dispose()
 	}

@@ -324,7 +324,7 @@ export const AppShellSection = Html.component({
 			children: [
 				h.div.attrs(sx(gallery.row)).children(
 					Button(h, { emphasis: "outline" })
-						.attrs({ "aria-pressed": String(model.narrow) })
+						.attrs({ "aria-pressed": `${model.narrow}` })
 						.on("click", Message.ToggledNarrow())
 						.children("Narrow frame"),
 					model.note !== null && h.span.attrs({ role: "status", ...sx(gallery.note) }).children(model.note),
@@ -347,7 +347,7 @@ export const AppShellSection = Html.component({
 								h.header.attrs(sx(styles.header)).children(
 									h.h3.attrs(sx(styles.title)).children(labelOf(model, model.current)),
 									Button(h, { size: "sm", emphasis: model.panel ? "soft" : "outline" })
-										.attrs({ "aria-pressed": String(model.panel) })
+										.attrs({ "aria-pressed": `${model.panel}` })
 										.on("click", Message.ClickedPanel())
 										.children("Agent"),
 								),

@@ -1685,7 +1685,7 @@ export const List = Html.component({
 						const row = element
 							.attrs({
 								role: "row",
-								"aria-selected": selectable ? String(isSelected) : undefined,
+								"aria-selected": selectable ? `${isSelected}` : undefined,
 								"aria-level": layout.grouped === undefined ? undefined : String((layout.subGrouped === undefined ? 2 : 3) + (item.depth ?? 0)),
 								"aria-disabled": item.locked === undefined ? undefined : "true",
 								...sx(
@@ -1721,7 +1721,7 @@ export const List = Html.component({
 						const id = groupKey(entry.group.value)
 						const isFocus = focusItem?.item === id
 						return element
-							.attrs({ role: "row", "aria-level": String(entry.depth), "aria-expanded": String(!entry.collapsed) })
+							.attrs({ role: "row", "aria-level": `${entry.depth}`, "aria-expanded": `${!entry.collapsed}` })
 							.children(
 								h.div
 									.ref(cellRef(id, TITLE))

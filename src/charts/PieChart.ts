@@ -198,7 +198,7 @@ export const PieChart = Html.component({
 		}))
 		const legend = Legend(h, { label: `${props.label}: slices`, entries, toggle: (id) => PieChartMessage.ClickedLegend({ id }), style: styles.legend })
 		const toggle = props.tableToggle !== false && state === undefined && h.button
-			.attrs({ type: "button", "aria-pressed": String(model.table), ...sx(frameStyles.tableToggle) })
+			.attrs({ type: "button", "aria-pressed": `${model.table}`, ...sx(frameStyles.tableToggle) })
 			.on("click", PieChartMessage.ClickedTableToggle())
 			.children(model.table ? "View as chart" : "View as table")
 		const table = {
@@ -229,7 +229,7 @@ export const PieChart = Html.component({
 		const center = active === undefined
 			? [h.span.key("v").attrs(sx(styles.value)).children(formatShort(total, props.format, locale)), h.span.key("c").attrs(sx(styles.caption)).children(props.center ?? "Total")]
 			: [h.span.key("v").attrs(sx(styles.value)).children(formatShort(active.value, props.format, locale)), h.span.key("c").attrs(sx(styles.caption)).children(`${active.label} · ${share(active.value)}`)]
-		return h.figure.attrs({ "aria-label": props.label, "aria-busy": String(status === "refreshing"), ...sx(frameStyles.root) }).children(
+		return h.figure.attrs({ "aria-label": props.label, "aria-busy": `${status === "refreshing"}`, ...sx(frameStyles.root) }).children(
 			h.div.attrs(sx(frameStyles.top)).children(h.span, toggle),
 			h.div.attrs(sx(styles.body, status === "refreshing" && frameStyles.busy)).children(
 				h.div
@@ -241,7 +241,7 @@ export const PieChart = Html.component({
 						...sx(styles.figure, styles.size(`${size}px`)),
 					})
 					.on("keydown", ({ key }) => (navigationKeys.has(key) || key === "Enter" || key === " " || (key === "Escape" && model.active !== null) ? PieChartMessage.PressedKey({ key }) : undefined), { preventDefault: true })
-					.on("mouseleave", PieChartMessage.LeftChart())
+					.on("pointerleave", PieChartMessage.LeftChart())
 					.on("blur", PieChartMessage.BlurredChart())
 					.children(
 						h.svg.attrs({ viewBox: "-6 -6 212 212", "aria-hidden": "true", ...sx(styles.svg, frameStyles.enterFade) }).children(...paths),

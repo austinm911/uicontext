@@ -255,7 +255,7 @@ export const ToolCallGroup = Html.component({
 		const failed = props.calls.filter((c) => c.status === "failed").length
 		const listId = h.id("calls")
 		return h.div.attrs(sx(styles.root)).children(
-			h.button.attrs({ type: "button", "aria-expanded": String(open), "aria-controls": listId, ...sx(styles.header) })
+			h.button.attrs({ type: "button", "aria-expanded": `${open}`, "aria-controls": listId, ...sx(styles.header) })
 				.on("click", ToolCallGroupMessage.ClickedHeader())
 				.children(
 					current !== undefined ? Spinner(h, "Running") : Icon(h, "m6 4 4 4-4 4", styles.chevron, open && styles.chevronOpen),

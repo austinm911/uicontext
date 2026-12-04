@@ -248,7 +248,7 @@ export const ProjectPageNoDeps = Html.component({
 						.children(
 							h.div.attrs({ role: "radiogroup", "aria-label": "Health", ...sx(styles.health) }).children(...Health.literals.map((health) =>
 								h.button.key(health)
-									.attrs({ type: "button", role: "radio", "aria-checked": String(model.health === health), ...sx(styles.healthOption, model.health === health && styles.healthOn) })
+									.attrs({ type: "button", role: "radio", "aria-checked": `${model.health === health}`, ...sx(styles.healthOption, model.health === health && styles.healthOn) })
 									.on("click", ProjectPageMessage.PickedHealth({ health }))
 									.children(model.health === health ? HealthBadge(h, health) : healthLabel[health]))),
 							Textarea(h).attrs({ rows: "3", "aria-label": "What’s happening", placeholder: "What changed since the last update? What’s at risk?", "aria-invalid": model.error === null ? undefined : "true" })

@@ -904,7 +904,7 @@ export const PageTree = Html.component({
 					role: "treeitem",
 					tabindex: tabStop === row.key ? "0" : "-1",
 					"aria-level": String(row.level),
-					"aria-expanded": row.expandable ? String(row.expanded) : undefined,
+					"aria-expanded": row.expandable ? `${row.expanded}` : undefined,
 					"aria-current": current ? "page" : undefined,
 					"aria-label": label,
 					"aria-keyshortcuts": movable ? "F2 Shift+F10 Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Control+Z Meta+Z" : "F2 Shift+F10",
@@ -1029,7 +1029,7 @@ export const PageTree = Html.component({
 				}
 				const tops = byParent.get(null) ?? []
 				const title = h.button
-					.attrs({ type: "button", id: titleId, "aria-expanded": String(!closed), "aria-controls": closed || rows.length === 0 ? undefined : treeId, ...sx(styles.title) })
+					.attrs({ type: "button", id: titleId, "aria-expanded": `${!closed}`, "aria-controls": closed || rows.length === 0 ? undefined : treeId, ...sx(styles.title) })
 					.on("click", PageTreeMessage.ClickedSection({ section }))
 					.children(
 						h.span.children(sectionTitle(props, section)),

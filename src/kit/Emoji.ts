@@ -330,7 +330,7 @@ export const EmojiPanel = <M>(h: Html.H<M>, options: EmojiPanelOptions<M>) => {
 			...EMOJI_CATEGORIES.map((c) => options.tab(h.button.key(c.id).attrs({
 				type: "button",
 				"aria-label": c.label,
-				"aria-pressed": String(c.id === options.category),
+				"aria-pressed": `${c.id === options.category}`,
 				title: c.label,
 				...sx(styles.tab, c.id === options.category && styles.tabOn),
 			}), c.id).children(c.icon)),
@@ -343,7 +343,7 @@ export const EmojiPanel = <M>(h: Html.H<M>, options: EmojiPanelOptions<M>) => {
 					type: "button",
 					tabindex: "-1",
 					"aria-label": `${e.name.replaceAll("_", " ")}${mine.has(e.emoji) ? ", yours" : ""}`,
-					"aria-pressed": String(mine.has(e.emoji)),
+					"aria-pressed": `${mine.has(e.emoji)}`,
 					title: `:${e.name}:`,
 					...sx(styles.choice, mine.has(e.emoji) && styles.chosen),
 				}), e.emoji, !mine.has(e.emoji)).children(e.emoji)),

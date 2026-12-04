@@ -97,7 +97,7 @@ export const UsagePage = Html.component({
 				h.div.attrs(sx(styles.head)).children(
 					h.h2.attrs({ id: "usage-workspaces", ...sx(styles.label) }).children("Workspaces"),
 					h.div.attrs({ role: "group", "aria-label": "Sort by", ...sx(styles.sort) }).children((["cost", "tokens"] as const).map((by) =>
-						h.button.key(by).attrs({ type: "button", "aria-pressed": String(model.by === by), ...sx(styles.sortButton, model.by === by && styles.sortOn) })
+						h.button.key(by).attrs({ type: "button", "aria-pressed": `${model.by === by}`, ...sx(styles.sortButton, model.by === by && styles.sortOn) })
 							.on("click", UsagePageMessage.ClickedSort({ by })).children(by === "cost" ? "Cost" : "Tokens"))),
 				),
 				rows.length === 0

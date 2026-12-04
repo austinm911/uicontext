@@ -92,7 +92,7 @@ export const IssueWorkspace = Html.component({
 				visible.length === 0 ? h.p.attrs(sx(workspace.muted)).children("No issues match these filters.") :
 					h.ul.attrs({ "aria-label": "Issues", ...sx(styles.list) }).children(visible.map((item) =>
 						h.li.key(item.id).attrs(sx(styles.item)).children(
-							h.button.attrs({ type: "button", "aria-pressed": String(selected?.id === item.id), ...sx(styles.row, selected?.id === item.id && styles.selected) })
+							h.button.attrs({ type: "button", "aria-pressed": `${selected?.id === item.id}`, ...sx(styles.row, selected?.id === item.id && styles.selected) })
 								.on("click", Message.Opened({ id: item.id })).children(
 									h.span.attrs(sx(styles.name)).children(item.prefix && h.span.attrs(sx(styles.key)).children(item.prefix), item.title),
 									status !== undefined && ValueView(h, { property: status, value: item.values[statusKey] ?? null }),

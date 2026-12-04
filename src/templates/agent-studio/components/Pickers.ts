@@ -82,7 +82,7 @@ export const effortOptions: ReadonlyArray<PillOption> = (["low", "medium", "high
 export const ModeSwitch = <M>(h: Html.H<M>, o: { readonly value: Mode; readonly picked: (mode: Mode) => M; readonly disabled?: boolean }) =>
 	h.span.attrs({ role: "group", "aria-label": "Mode", ...sx(styles.modes) }).children(
 		([["code", "Code", "Reads, edits and runs code"], ["ask", "Ask", "Reads and answers; changes nothing"]] as const).map(([value, label, hint]) =>
-			h.button.key(value).attrs({ type: "button", "aria-pressed": String(o.value === value), title: hint, ...sx(styles.mode, o.value === value && styles.modeOn) })
+			h.button.key(value).attrs({ type: "button", "aria-pressed": `${o.value === value}`, title: hint, ...sx(styles.mode, o.value === value && styles.modeOn) })
 				.disabled(o.disabled === true)
 				.on("click", o.picked(value))
 				.children(label)),

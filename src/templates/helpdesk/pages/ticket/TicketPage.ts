@@ -463,7 +463,7 @@ export const TicketPageNoDeps = Html.component({
 					...(stepper === false ? [] : stepper),
 					ticket !== undefined && ticket.mergedInto === null && Button(h, { size: "sm", style: styles.hideNarrow }).on("click", TicketPageMessage.OpenedMerge()).children("Merge"),
 					ticket !== undefined && !closed && Button(h, { size: "sm", tone: "primary" }).attrs({ title: "Solve (E)", "aria-keyshortcuts": "E" }).on("click", TicketPageMessage.ClickedSolve()).children(TemplateIcon(h, "check"), "Solve"),
-					!model.wide && Button(h, { size: "sm" }).attrs({ "aria-haspopup": "dialog", "aria-expanded": String(model.sheet) }).on("click", TicketPageMessage.ToggledSheet({ open: true })).children("Details"),
+					!model.wide && Button(h, { size: "sm" }).attrs({ "aria-haspopup": "dialog", "aria-expanded": `${model.sheet}` }).on("click", TicketPageMessage.ToggledSheet({ open: true })).children("Details"),
 				],
 			}),
 			AsyncResult.match(result, {
@@ -691,7 +691,7 @@ const MergeDialog = (h: H, model: TicketPageModel, ticket: Ticket, tickets: Read
 				candidates.length === 0
 					? h.p.attrs(sx(styles.hint)).children(needle === "" ? "No other open tickets from this requester. Search for one." : `No ticket matches “${merge.query.trim()}”.`)
 					: h.ul.attrs({ role: "listbox", "aria-label": "Tickets", ...sx(styles.mergeList) }).children(candidates.map((t) =>
-						h.li.key(t.id).attrs({ role: "presentation" }).children(h.button.attrs({ type: "button", role: "option", "aria-selected": String(merge.target === t.id), ...sx(styles.mergeOption, merge.target === t.id && styles.mergeOn) })
+						h.li.key(t.id).attrs({ role: "presentation" }).children(h.button.attrs({ type: "button", role: "option", "aria-selected": `${merge.target === t.id}`, ...sx(styles.mergeOption, merge.target === t.id && styles.mergeOn) })
 							.on("click", TicketPageMessage.PickedMergeTarget({ id: t.id }))
 							.children(
 								h.span.attrs(sx(styles.mergeId)).children(`#${t.id}`),

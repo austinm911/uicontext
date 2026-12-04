@@ -121,7 +121,7 @@ export const Blocks = Html.component({
 				source: () => h.div.attr("class", "block-code-pane").children(
 					files.length > 1 && h.div.attrs({ role: "group", "aria-label": "Source files", class: "block-buttons block-files" }).children(
 						files.map((option) => h.button.key(option)
-							.attrs({ type: "button", "aria-pressed": String(shown === option) })
+							.attrs({ type: "button", "aria-pressed": `${shown === option}` })
 							.on("click", Message.ChoseFile({ file: option })).children(slugFile(option))),
 					),
 					BlockSource(h, { key: shown, props: { path: shown } }),

@@ -402,7 +402,7 @@ export const Legend = <M>(h: Html.H<M>, options: {
 				toggle === undefined
 					? h.span.attrs(sx(frameStyles.legendItem, frameStyles.legendStatic)).children(...content)
 					: h.button
-						.attrs({ type: "button", "aria-pressed": String(!entry.hidden), title: entry.hidden ? `Show ${entry.label}` : `Hide ${entry.label}`, ...sx(frameStyles.legendItem, entry.hidden && frameStyles.legendOff) })
+						.attrs({ type: "button", "aria-pressed": `${!entry.hidden}`, title: entry.hidden ? `Show ${entry.label}` : `Hide ${entry.label}`, ...sx(frameStyles.legendItem, entry.hidden && frameStyles.legendOff) })
 						.on("click", toggle(entry.id))
 						.children(...content),
 			)

@@ -1598,7 +1598,7 @@ export const Editor = Html.component({
 												...sx(styles.item, active && styles.active),
 											})
 											.on("mousedown", () => EditorMessage.PickedItem({ index }), keep)
-											.on("mouseenter", () => (active ? undefined : EditorMessage.HoveredItem({ index })))
+											.on("pointerenter", ({ pointerType }) => (active || pointerType === "touch" ? undefined : EditorMessage.HoveredItem({ index })))
 											.children(...menuRow(h, item, active))
 										return heading === null
 											? [option]

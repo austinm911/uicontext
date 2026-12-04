@@ -176,7 +176,7 @@ export const DocWorkspaceNoDeps = Html.component({
 					h.nav.key("top").attrs({ "aria-label": "Workspace", ...sx(styles.nav) }).children(
 						h.button.key("search").attrs({ type: "button", "aria-keyshortcuts": "Control+K Meta+K", ...sx(styles.item) }).on("click", DocWorkspaceMessage.ClickedSearch())
 							.children(TemplateIcon(h, "search", 16), label("Search"), keys("mod+k")),
-						h.button.key("ask").attrs({ type: "button", "aria-keyshortcuts": "Control+J Meta+J", "aria-pressed": String(askOpen || askHere), ...sx(styles.item, styles.ask, (askOpen || askHere) && styles.current) })
+						h.button.key("ask").attrs({ type: "button", "aria-keyshortcuts": "Control+J Meta+J", "aria-pressed": `${askOpen || askHere}`, ...sx(styles.item, styles.ask, (askOpen || askHere) && styles.current) })
 							.on("click", DocWorkspaceMessage.ClickedAsk()).children(TemplateIcon(h, "spark", 16), label("Ask AI"), keys("mod+j")),
 						link("home", homeHref(), route._tag === "Home").children(TemplateIcon(h, "doc", 16), label("Home")),
 						link("inbox", inboxHref(), route._tag === "Inbox").children(TemplateIcon(h, "inbox", 16), label("Inbox"),

@@ -852,7 +852,7 @@ export const CommandMenu = Html.component({
 														.attrs({
 															id: optionId(command.id),
 															role: "option",
-															"aria-selected": String(active),
+															"aria-selected": `${active}`,
 															"aria-disabled": command.disabled === undefined ? undefined : "true",
 															"aria-haspopup": opens ? "listbox" : undefined,
 															...sx(

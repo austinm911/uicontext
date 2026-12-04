@@ -103,7 +103,7 @@ export const ProjectsPageNoDeps = Html.component({
 			values: { start: p.start, target: p.target, lead: p.lead },
 		}))
 		const segment = (layout: "list" | "timeline", label: string) =>
-			h.button.key(layout).attrs({ type: "button", "aria-pressed": String(model.layout === layout), ...sx(frame.segment, model.layout === layout && frame.segmentOn) })
+			h.button.key(layout).attrs({ type: "button", "aria-pressed": `${model.layout === layout}`, ...sx(frame.segment, model.layout === layout && frame.segmentOn) })
 				.on("click", ProjectsPageMessage.PickedLayout({ layout })).children(label)
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { trail: [{ label: "Projects" }], actions: [h.div.attrs({ role: "group", "aria-label": "Layout", ...sx(frame.segmented) }).children(segment("list", "List"), segment("timeline", "Timeline"))] }),

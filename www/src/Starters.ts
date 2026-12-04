@@ -114,7 +114,7 @@ export const StarterDetail = Html.component({
 		const { slug } = h.props
 		const { title, description, dir, entry, screens, backend, remove } = starterOf(slug)
 		const tool = (name: string, icon: "desktop" | "mobile" | "refresh", message: typeof Message.Type, pressed?: boolean) =>
-			h.button.attrs({ type: "button", "aria-label": name, title: name, "aria-pressed": pressed === undefined ? undefined : String(pressed) })
+			h.button.attrs({ type: "button", "aria-label": name, title: name, "aria-pressed": pressed === undefined ? undefined : `${pressed}` })
 				.on("click", message).children(Icon(h, icon, 16))
 		const files = treeOf(dir)
 		const open = (path: string) => Message.SelectedFile({ file: path })

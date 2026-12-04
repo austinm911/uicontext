@@ -349,7 +349,7 @@ export const StatusPicker = Html.component({
 			),
 			h.section.attrs({ "aria-label": "Availability", ...sx(styles.section) }).children(
 				h.h4.attrs(sx(styles.sectionTitle)).children("Availability"),
-				h.button.attrs({ type: "button", "aria-pressed": String(props.away), ...sx(styles.button) }).on("click", StatusPickerMessage.ClickedAway())
+				h.button.attrs({ type: "button", "aria-pressed": `${props.away}`, ...sx(styles.button) }).on("click", StatusPickerMessage.ClickedAway())
 					.children(props.away ? "Set yourself as active" : "Set yourself as away"),
 				paused
 					? h.div.attrs(sx(styles.row)).children(

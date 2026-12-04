@@ -166,7 +166,7 @@ export const VerifiedBadge = Html.component({
 			),
 			h.div.attrs(sx(styles.row)).children(
 				h.button.attrs({
-					type: "button", popovertarget: id, "aria-haspopup": "dialog", "aria-expanded": String(model.open),
+					type: "button", popovertarget: id, "aria-haspopup": "dialog", "aria-expanded": `${model.open}`,
 					...sx(styles.badge, state === "verified" ? styles.verified : state === "none" ? styles.none : styles.warn),
 				}).children(state === "none" ? "" : Seal(h), state === "none" ? "Verify page" : verificationLabel(verification, now)),
 				Popover(h, {

@@ -154,7 +154,7 @@ export const MessageRows = <M>(h: Html.H<M>, options: MessageRowsOptions<M>) => 
 				t.unread && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
 				h.span.attrs(sx(styles.lead)).children(
 					h.span.attrs(sx(styles.avatar, selecting && styles.avatarHidden)).children(Avatar(h, { id: face.email || t.id, name: face.name || face.email || "?", size: "md", decorative: true })),
-					h.button.attrs({ type: "button", role: "checkbox", tabindex: "-1", "aria-checked": String(isOn), "aria-label": `Select ${t.subject || "conversation"}`, ...sx(styles.check, selecting && styles.checkShown) })
+					h.button.attrs({ type: "button", role: "checkbox", tabindex: "-1", "aria-checked": `${isOn}`, "aria-label": `Select ${t.subject || "conversation"}`, ...sx(styles.check, selecting && styles.checkShown) })
 						.on("click", ({ shift }) => options.onSelect(t.id, !isOn, shift))
 						.children(h.span.attrs(sx(styles.box, isOn && styles.boxOn)).children(isOn && MailIcon(h, "check", 12))),
 				),
@@ -182,7 +182,7 @@ export const MessageRows = <M>(h: Html.H<M>, options: MessageRowsOptions<M>) => 
 							chips.length > 1 && h.span.attrs(sx(styles.countBadge)).children(`+${chips.length - 1}`)),
 					),
 				),
-				h.button.attrs({ type: "button", tabindex: "-1", "aria-pressed": String(t.starred), "aria-label": t.starred ? "Remove star" : "Star", ...sx(styles.star, t.starred && styles.starOn) })
+				h.button.attrs({ type: "button", tabindex: "-1", "aria-pressed": `${t.starred}`, "aria-label": t.starred ? "Remove star" : "Star", ...sx(styles.star, t.starred && styles.starOn) })
 					.on("click", options.onStar(t.id, !t.starred)).children(MailIcon(h, "star", 16, t.starred)),
 				h.div.attrs({ "aria-hidden": "true", ...sx(styles.actions) }).children(
 					away ? actionButton(t.id, "inbox", "inbox", box === "spam" ? "Not spam" : "Move to Inbox") : actionButton(t.id, "archive", "archive", "Archive"),

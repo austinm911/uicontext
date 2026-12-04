@@ -74,7 +74,7 @@ describe("K-CMD", () => {
 	it("renders only its trigger on the server; the dialog stays empty until opened", async () => {
 		const html = await ssr(Host, {})
 		expect(html).toMatch(/<button [^>]*aria-haspopup="dialog"/u)
-		expect(html).toMatch(/<dialog [^>]*aria-label="Command menu"/u)
+		expect(html).toMatch(/<div [^>]*aria-label="Command menu"/u)
 		expect(html).not.toContain('role="listbox"')
 	})
 

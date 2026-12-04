@@ -173,7 +173,7 @@ it("peeks with Space, steps with j, and gives focus back to the card on Escape",
 	try {
 		;(await find<HTMLElement>(root, '[aria-label="ENG-1 Export drops the last row"]')).focus()
 		await userEvent.keyboard(" ")
-		const peek = await find<HTMLElement>(document, "dialog[aria-labelledby]")
+		const peek = await find<HTMLElement>(document, "[role='dialog'][aria-labelledby]")
 		const title = () => document.getElementById(peek.getAttribute("aria-labelledby") ?? "")?.textContent ?? ""
 		await until(() => title() === "Export drops the last row", "the peek shows the focused card")
 		await until(() => peek.textContent?.includes("1 of 4") === true, "and where it is")
@@ -186,7 +186,7 @@ it("peeks with Space, steps with j, and gives focus back to the card on Escape",
 		// the hover action peeks too, and Open in the peek asks for the record
 		await card("ENG-4 Bulk move").hover()
 		await page.getByRole("button", { name: "Peek at ENG-4 Bulk move" }).click()
-		const again = await find<HTMLElement>(document, "dialog[aria-labelledby]")
+		const again = await find<HTMLElement>(document, "[role='dialog'][aria-labelledby]")
 		await until(
 			() => document.getElementById(again.getAttribute("aria-labelledby") ?? "")?.textContent === "Bulk move",
 			"the hover action peeks at its card",

@@ -359,7 +359,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 		const minimized = props.mode === "minimized"
 		// a minimized window's bar, and an open one's footer, keep toasts above them
 		const bar = h.div.attrs({ "data-toast-avoid": minimized ? "" : undefined, ...sx(styles.bar) }).children(
-			h.button.attrs({ type: "button", "aria-expanded": String(!minimized), ...sx(styles.title) }).on("click", ComposeWindowMessage.ClickedTitle()).children(title),
+			h.button.attrs({ type: "button", "aria-expanded": `${!minimized}`, ...sx(styles.title) }).on("click", ComposeWindowMessage.ClickedTitle()).children(title),
 			minimized ? tip("restore", "up", "Open", ComposeWindowMessage.ClickedTitle()) : tip("minimize", "minimize", "Minimize", ComposeWindowMessage.ClickedMinimize(), "Esc"),
 			tip("expand", props.mode === "expanded" ? "shrink" : "expand", props.mode === "expanded" ? "Exit full screen" : "Full screen", ComposeWindowMessage.ClickedExpand()),
 			tip("close", "close", "Save and close", ComposeWindowMessage.ClickedClose()),
@@ -398,7 +398,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 				}),
 				signature !== undefined && h.p.attrs({ "aria-label": "Signature", ...sx(styles.signature) }).children(`--\n${signature.body}`),
 				model.quoted !== null && [
-					h.button.attrs({ type: "button", "aria-expanded": String(model.showQuoted), "aria-label": model.showQuoted ? "Hide quoted text" : "Show quoted text", ...sx(styles.quoteToggle) })
+					h.button.attrs({ type: "button", "aria-expanded": `${model.showQuoted}`, "aria-label": model.showQuoted ? "Hide quoted text" : "Show quoted text", ...sx(styles.quoteToggle) })
 						.on("click", ComposeWindowMessage.ClickedQuoted()).children(MailIcon(h, "more", 16)),
 					model.showQuoted && h.blockquote.attrs(sx(styles.quote)).children(model.quoted),
 				],

@@ -2517,7 +2517,7 @@ export const Table = Html.component({
 										tabindex: "-1",
 										"aria-label": `${column.property.label} column menu`,
 										"aria-haspopup": "dialog",
-										"aria-expanded": String(model.columnMenu === column.key),
+										"aria-expanded": `${model.columnMenu === column.key}`,
 										title: "Column menu (Shift+F10)",
 									})
 									// its own (empty) handler keeps the press from sorting the column; the popover still opens
@@ -2769,7 +2769,7 @@ export const Table = Html.component({
 				.on("pointerdown", ({ shift, button }) =>
 					button === 0 ? TableMessage.PressedCell({ item: item.id, key, shift }) : undefined,
 				)
-				.on("mouseenter", () => (model.selecting ? TableMessage.EnteredCell({ item: item.id, key }) : undefined))
+				.on("pointerenter", () => (model.selecting ? TableMessage.EnteredCell({ item: item.id, key }) : undefined))
 				.on("click", ({ shift }) => TableMessage.ClickedCell({ item: item.id, key, shift }))
 				.on("dblclick", TableMessage.DoubleClickedCell({ item: item.id, key }))
 				.children(
@@ -2820,7 +2820,7 @@ export const Table = Html.component({
 						const id = groupKey(group.value)
 						const option = layout.grouped === undefined ? undefined : optionOf(layout.grouped, group.value)
 						return element
-							.attrs({ "aria-level": "1", "aria-expanded": String(!entry.collapsed), ...sx(styles.groupRow) })
+							.attrs({ "aria-level": "1", "aria-expanded": `${!entry.collapsed}`, ...sx(styles.groupRow) })
 							.children(
 								h.td
 									.ref(cellRef(id, ""))
@@ -2906,7 +2906,7 @@ export const Table = Html.component({
 						})
 						return element
 							.attrs({
-								"aria-selected": selectable ? String(isSelected) : undefined,
+								"aria-selected": selectable ? `${isSelected}` : undefined,
 								"aria-disabled": item.locked === undefined ? undefined : "true",
 								"aria-level": layout.grouped === undefined ? undefined : "2",
 								...sx(
