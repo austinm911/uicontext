@@ -193,7 +193,7 @@ export const WorkRail = <M>(h: Html.H<M>, options: WorkRailOptions<M>) => {
 			children: options.outputs.length === 0
 				? h.p.attrs(sx(styles.empty)).children("Files the task makes show here.")
 				: h.ul.attrs({ "aria-label": "Outputs", ...sx(styles.list) }).children(options.outputs.map((output) => h.li.key(output.id).children(
-					h.button.attrs({ type: "button", "aria-pressed": String(output.current === true), ...sx(styles.output, output.current === true && styles.outputOn) })
+					h.button.attrs({ type: "button", "aria-pressed": `${output.current === true}`, ...sx(styles.output, output.current === true && styles.outputOn) })
 						.disabled(output.generating === true)
 						.on("click", output.onOpen)
 						.children(

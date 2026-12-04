@@ -1046,7 +1046,7 @@ export const Share = Html.component({
 										.attrs({
 											id: optionId(i),
 											role: "option",
-											"aria-selected": String(i === model.active),
+											"aria-selected": `${i === model.active}`,
 											...sx(styles.suggestion, i === model.active && styles.suggestionActive),
 										})
 										.on("mousedown", () => ShareMessage.PickedSuggestion({ index: i }), { preventDefault: true })

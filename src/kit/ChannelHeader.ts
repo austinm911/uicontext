@@ -327,7 +327,7 @@ export const ChannelHeader = Html.component({
 						type: "button",
 						role: "tab",
 						id: tabId(props, tab),
-						"aria-selected": String(tab === props.tab),
+						"aria-selected": `${tab === props.tab}`,
 						// one Tab stop for the row; the arrow keys move within it
 						tabindex: tab === props.tab ? "0" : "-1",
 						...sx(styles.tab, tab === props.tab && styles.tabOn),

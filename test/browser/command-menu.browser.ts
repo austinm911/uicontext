@@ -55,7 +55,7 @@ describe("K-CMD in the browser", () => {
 	it("leaves composition Enter to the input method", async () => {
 		const mounted = mount(Host, {})
 		dispose = mounted.dispose
-		const dialog = await find<HTMLDialogElement>(mounted.root, "dialog")
+		const dialog = await find<HTMLElement>(mounted.root, "[data-dialog-portal]")
 		await userEvent.click(await find(mounted.root, 'button[aria-haspopup="dialog"]'))
 		await until(() => dialog.matches(":popover-open"), "the trigger opens the menu")
 		const input = await find<HTMLInputElement>(dialog, 'input[role="combobox"]')
@@ -81,7 +81,7 @@ describe("K-CMD in the browser", () => {
 	it("opens on Ctrl K and on ⌘K with focus in the input, and gives focus back on Escape", async () => {
 		const mounted = mount(Host, {})
 		dispose = mounted.dispose
-		const dialog = await find<HTMLDialogElement>(mounted.root, "dialog")
+		const dialog = await find<HTMLElement>(mounted.root, "[data-dialog-portal]")
 		const elsewhere = await find(mounted.root, "#elsewhere")
 		for (const chord of ["{Control>}k{/Control}", "{Meta>}k{/Meta}"]) {
 			elsewhere.focus()
@@ -101,7 +101,7 @@ describe("K-CMD in the browser", () => {
 	it("opens from its trigger, keeps focus in the input through a page, and Escape steps back first", async () => {
 		const mounted = mount(Host, {})
 		dispose = mounted.dispose
-		const dialog = await find<HTMLDialogElement>(mounted.root, "dialog")
+		const dialog = await find<HTMLElement>(mounted.root, "[data-dialog-portal]")
 		const trigger = await find(mounted.root, 'button[aria-haspopup="dialog"]')
 		await userEvent.click(trigger)
 		await until(() => dialog.matches(":popover-open"), "the trigger opens the menu")
@@ -136,7 +136,7 @@ describe("K-CMD in the browser", () => {
 	it("finds commands on inner pages from the top, and letters inside words, marking them", async () => {
 		const mounted = mount(Host, {})
 		dispose = mounted.dispose
-		const dialog = await find<HTMLDialogElement>(mounted.root, "dialog")
+		const dialog = await find<HTMLElement>(mounted.root, "[data-dialog-portal]")
 		await userEvent.click(await find(mounted.root, 'button[aria-haspopup="dialog"]'))
 		const input = await find<HTMLInputElement>(dialog, 'input[role="combobox"]')
 		await until(() => document.activeElement === input, "focus is in the input")

@@ -374,7 +374,7 @@ export const Ask = Html.component({
 				"aria-describedby": problem !== undefined ? errorId : undefined,
 				placeholder: props.input?.placeholder ?? (kind === "date" ? undefined : "Your answer"),
 				readonly: busy ? "" : undefined,
-			}
+			} satisfies Html.Attributes
 			return kind === "long"
 				? h.textarea
 						.ref(LongField)

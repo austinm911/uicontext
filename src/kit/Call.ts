@@ -278,11 +278,11 @@ export const Call = Html.component({
 		const length = callLength(props.startedAt, props.now)
 		const speaking = people.filter((p) => p.speaking === true && p.muted !== true)
 		const controls = [
-			h.button.key("mute").attrs({ type: "button", "aria-label": props.muted ? "Unmute" : "Mute", "aria-pressed": String(props.muted), title: props.muted ? "Unmute" : "Mute",
+			h.button.key("mute").attrs({ type: "button", "aria-label": props.muted ? "Unmute" : "Mute", "aria-pressed": `${props.muted}`, title: props.muted ? "Unmute" : "Mute",
 				...sx(styles.control, props.muted && styles.controlOff) }).on("click", CallMessage.ClickedMute()).children(Icon(h, props.muted ? icons.micOff : icons.mic)),
-			h.button.key("video").attrs({ type: "button", "aria-label": props.video ? "Turn off camera" : "Turn on camera", "aria-pressed": String(props.video), title: "Camera",
+			h.button.key("video").attrs({ type: "button", "aria-label": props.video ? "Turn off camera" : "Turn on camera", "aria-pressed": `${props.video}`, title: "Camera",
 				...sx(styles.control, props.video && styles.controlOn) }).on("click", CallMessage.ClickedVideo()).children(Icon(h, props.video ? icons.video : icons.videoOff)),
-			h.button.key("share").attrs({ type: "button", "aria-label": props.sharing ? "Stop sharing" : "Share your screen", "aria-pressed": String(props.sharing), title: "Share screen",
+			h.button.key("share").attrs({ type: "button", "aria-label": props.sharing ? "Stop sharing" : "Share your screen", "aria-pressed": `${props.sharing}`, title: "Share screen",
 				...sx(styles.control, props.sharing && styles.controlOn) }).on("click", CallMessage.ClickedShare()).children(Icon(h, icons.share)),
 			h.button.key("layout").attrs({ type: "button", "aria-label": props.layout === "bar" ? `Open the ${nounOf(props)}` : `Dock the ${nounOf(props)}`, title: props.layout === "bar" ? "Open" : "Dock",
 				...sx(styles.control) }).on("click", CallMessage.ClickedLayout()).children(Icon(h, props.layout === "bar" ? icons.expand : icons.collapse)),

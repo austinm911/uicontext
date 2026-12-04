@@ -36,7 +36,7 @@ const setup = async () => {
 	const { queue, policy } = await Effect.runPromise(make())
 	const mounted = mount(Page, {}, { layer: Layer.succeed(AgentConfirmQueue, queue) as Layer.Layer<never> })
 	dispose = mounted.dispose
-	const dialog = await find<HTMLDialogElement>(mounted.root, 'dialog[role="alertdialog"]')
+	const dialog = await find<HTMLElement>(mounted.root, '[role="alertdialog"]')
 	const typing = await find<HTMLInputElement>(mounted.root, "#typing")
 	typing.focus()
 	const ask = (s: Step) => Effect.runPromise(policy.decide(s))
@@ -65,7 +65,7 @@ describe("AgentConfirm in the browser", () => {
 		const { dialog, held } = await setup()
 		const target = `${"x".repeat(240)}<final value>`
 		const { answer } = await held(step({ target }))
-		await until(() => dialog.matches(":popover-open") && focusedText() === "Deny", "the dialog opens with Deny focused")
+		await until(() => (dialog.closest(":popover-open") !== null) && focusedText() === "Deny", "the dialog opens with Deny focused")
 		const details = await find<HTMLDetailsElement>(dialog, "details")
 		const full = await find(details, "pre")
 		expect(details.open).toBe(false)
@@ -80,8 +80,8 @@ describe("AgentConfirm in the browser", () => {
 	it("opens as a modal with Deny focused, traps Tab inside, and Escape denies and gives focus back", async () => {
 		const { dialog, typing, held } = await setup()
 		const { answer } = await held(step())
-		await until(() => dialog.matches(":popover-open"), "the dialog opens")
-		expect(dialog.matches(":popover-open")).toBe(true)
+		await until(() => (dialog.closest(":popover-open") !== null), "the dialog opens")
+		expect((dialog.closest(":popover-open") !== null)).toBe(true)
 		await until(() => focusedText() === "Deny", "Deny has focus first")
 		expect(dialog.getAttribute("aria-labelledby")).toBe("agent-confirm-title")
 		expect(document.getElementById("agent-confirm-title")?.textContent).toBe("Delete everything in the trash, for good")
@@ -92,14 +92,14 @@ describe("AgentConfirm in the browser", () => {
 		expect(focusedText()).toBe("Deny")
 		await userEvent.keyboard("{Escape}")
 		expect(await answer).toBe("refuse")
-		await until(() => !dialog.matches(":popover-open"), "Escape closes it")
+		await until(() => !(dialog.closest(":popover-open") !== null), "Escape closes it")
 		await until(() => document.activeElement === typing, "focus goes back to where the person was typing")
 	})
 
 	it("counts down the time left, and says when a step can't be undone", async () => {
 		const { dialog, held } = await setup()
 		const { answer } = await held(step())
-		await until(() => dialog.matches(":popover-open"), "the dialog opens")
+		await until(() => (dialog.closest(":popover-open") !== null), "the dialog opens")
 		await until(() => /Denied in [12]:\d\d without an answer/.test(dialog.textContent ?? ""), "the time left shows")
 		const first = /Denied in (\d:\d\d)/.exec(dialog.textContent ?? "")![1]
 		await until(() => /Denied in (\d:\d\d)/.exec(dialog.textContent ?? "")?.[1] !== first, "it ticks")
@@ -112,7 +112,7 @@ describe("AgentConfirm in the browser", () => {
 		const { dialog, typing, ask, held, queue } = await setup()
 		const hide = step({ action: "ClickedHide", description: "Hide the trash", reversible: true })
 		const { answer } = await held(hide)
-		await until(() => dialog.matches(":popover-open"), "the dialog opens")
+		await until(() => (dialog.closest(":popover-open") !== null), "the dialog opens")
 		await until(() => focusedText() === "Deny", "Deny has focus first")
 		const box = await find<HTMLInputElement>(dialog, 'input[type="checkbox"]')
 		// Shift+Tab from Deny reaches the checkbox, which Space ticks
@@ -123,10 +123,10 @@ describe("AgentConfirm in the browser", () => {
 		await userEvent.keyboard("{Tab}{Tab}{Enter}")
 		expect(await answer).toBe("allow")
 		expect(queue.remembered()).toEqual(["Bin.ClickedHide"])
-		await until(() => !dialog.matches(":popover-open"), "Allow closes it")
+		await until(() => !(dialog.closest(":popover-open") !== null), "Allow closes it")
 		await until(() => document.activeElement === typing, "focus goes back")
 		// asked again, it's allowed without the dialog
 		expect(await ask(hide)).toBe("allow")
-		expect(dialog.matches(":popover-open")).toBe(false)
+		expect((dialog.closest(":popover-open") !== null)).toBe(false)
 	})
 })

@@ -1039,7 +1039,7 @@ export const Comments = Html.component({
 										id: `${listId}-${i}`,
 										role: "option",
 										tabindex: "-1",
-										"aria-selected": String(i === model.mention?.index),
+										"aria-selected": `${i === model.mention?.index}`,
 										...sx(styles.mentionOption, i === model.mention?.index && styles.mentionActive),
 									})
 									.on("click", CommentsMessage.PickedMention({ box, actor: a.id }))
@@ -1180,7 +1180,7 @@ export const Comments = Html.component({
 			resolved.length > 0 &&
 				h.button
 					.ref(ResolvedToggle)
-					.attrs({ type: "button", "aria-expanded": String(model.showResolved), ...sx(styles.toggle) })
+					.attrs({ type: "button", "aria-expanded": `${model.showResolved}`, ...sx(styles.toggle) })
 					.on("click", CommentsMessage.ToggledResolved())
 					.children(model.showResolved ? "Hide resolved" : `Show ${resolved.length} resolved`),
 			...(model.showResolved ? resolved.map(threadView) : []),

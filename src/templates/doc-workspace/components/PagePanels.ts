@@ -120,7 +120,7 @@ export const PageHistoryNoDeps = Html.component({
 				h.ul.attrs({ "aria-label": "Versions", ...sx(styles.list) }).children(versions.map((version, i) => {
 					const change = changeOf(version, versions[i + 1])
 					return h.li.key(version.id).children(
-						h.button.attrs({ type: "button", "aria-pressed": String(version.id === model.picked), ...sx(styles.version, version.id === model.picked && styles.versionOn) })
+						h.button.attrs({ type: "button", "aria-pressed": `${version.id === model.picked}`, ...sx(styles.version, version.id === model.picked && styles.versionOn) })
 							.on("click", PageHistoryMessage.PickedVersion({ version: version.id }))
 							.children(
 								Avatar(h, { id: version.author, name: nameOf(version.author), size: "xs", decorative: true }),

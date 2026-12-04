@@ -379,3 +379,15 @@ const FocusInto = Command.make("DatePicker/FocusInto", { args: { id: Schema.Stri
 	}),
 )
 export const focusInto = (id: string) => FocusInto.make({ id }).pipe(Command.asNoop)
+
+/**
+ * Opens the popover with this id as its trigger button would, so a keyboard opening takes the same
+ * path: the popover's toggle reports it open, and focus moves in once it shows.
+ */
+const ShowPopover = Command.make("DatePicker/ShowPopover", { args: { id: Schema.String } }, ({ id }) =>
+	Effect.sync(() => {
+		const node = document.getElementById(id)
+		if (node !== null && !node.matches(":popover-open")) node.showPopover()
+	}),
+)
+export const showPopover = (id: string) => ShowPopover.make({ id }).pipe(Command.asNoop)

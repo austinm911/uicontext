@@ -279,7 +279,7 @@ const TrackKeys = Mount.makeStream("BoardPage.TrackKeys", {}, (node: HTMLElement
 			Effect.sync(() => {
 				const keydown = (e: KeyboardEvent) => {
 					if (editable(e.target) || e.isComposing) return
-					if ((e.target as Element | null)?.closest?.("dialog, [role=menu]") != null) return
+					if ((e.target as Element | null)?.closest?.("[role=dialog], [role=menu]") != null) return
 					if (!node.contains(document.activeElement) && document.activeElement !== document.body) return
 					// while presenting or following, the slide keys and Escape are the board's, whatever the canvas did with them
 					const steering = node.hasAttribute("data-presenting") || node.hasAttribute("data-following")

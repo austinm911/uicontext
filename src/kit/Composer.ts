@@ -1055,7 +1055,7 @@ export const Composer = ComposerDef.make({
 				id: `${listId}-${i}`,
 				role: "option",
 				tabindex: "-1",
-				"aria-selected": String(i === active),
+				"aria-selected": `${i === active}`,
 				...sx(styles.option, i === active && styles.optionActive),
 			})
 		const form = h.form
@@ -1179,7 +1179,7 @@ export const Composer = ComposerDef.make({
 							readonly: sending ? "" : undefined,
 							"aria-controls": choices.length > 0 ? listId : undefined,
 							role: suggests ? "combobox" : undefined,
-							"aria-expanded": suggests ? String(choices.length > 0) : undefined,
+							"aria-expanded": suggests ? `${choices.length > 0}` : undefined,
 							"aria-autocomplete": suggests ? "list" : undefined,
 							"aria-activedescendant": choices.length > 0 ? `${listId}-${active}` : undefined,
 							...sx(styles.textarea),
@@ -1240,7 +1240,7 @@ export const Composer = ComposerDef.make({
 							.attrs({
 								type: "button",
 								"aria-label": "Formatting",
-								"aria-pressed": String(model.formatting === true),
+								"aria-pressed": `${model.formatting === true}`,
 								title: model.formatting === true ? "Hide formatting" : "Show formatting",
 								...sx(styles.tool, model.formatting === true && styles.toolOn),
 							})

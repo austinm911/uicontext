@@ -1599,7 +1599,8 @@ export const Editor = Html.component({
 												...sx(styles.item, active && styles.active),
 											})
 											.on("mousedown", () => EditorMessage.PickedItem({ index }), keep)
-											.on("mouseenter", () => (active ? undefined : EditorMessage.HoveredItem({ index })))
+											// a pointer that moves takes the highlight, not a row that opens under a resting one
+											.on("pointermove", ({ pointerType }) => (active || pointerType === "touch" ? undefined : EditorMessage.HoveredItem({ index })))
 											.children(...menuRow(h, item, active))
 										return heading === null
 											? [option]

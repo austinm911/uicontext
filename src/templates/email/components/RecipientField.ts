@@ -179,7 +179,7 @@ export const RecipientField = Html.component({
 			}),
 			h.input.key("field").attrs({
 				id: props.id, type: "text", autocomplete: "off", spellcheck: "false", role: "combobox",
-				"aria-expanded": String(open), "aria-controls": listId, "aria-autocomplete": "list",
+				"aria-expanded": `${open}`, "aria-controls": listId, "aria-autocomplete": "list",
 				"aria-activedescendant": open ? optionId(active) : undefined,
 				"aria-describedby": props.addresses.some((a) => !validEmail(a.email)) ? `${props.id}-problem` : undefined,
 				...sx(styles.input),
@@ -190,7 +190,7 @@ export const RecipientField = Html.component({
 				.on("blur", RecipientFieldMessage.LeftField()),
 			props.addresses.some((a) => !validEmail(a.email)) && h.span.attrs({ id: `${props.id}-problem`, ...sx(styles.hidden) }).children("One address isn’t valid."),
 			h.ul.attrs({ id: listId, role: "listbox", "aria-label": `${props.label} suggestions`, ...sx(styles.list, !open && styles.gone) }).children(
-				open && options.map((c, i) => h.li.key(c.email).attrs({ id: optionId(i), role: "option", "aria-selected": String(i === active), ...sx(styles.option, i === active && styles.optionOn) })
+				open && options.map((c, i) => h.li.key(c.email).attrs({ id: optionId(i), role: "option", "aria-selected": `${i === active}`, ...sx(styles.option, i === active && styles.optionOn) })
 					// pressing keeps focus in the field, so leaving it doesn't commit the half-typed text first
 					.on("mousedown", RecipientFieldMessage.HoveredOption({ index: i }), { preventDefault: true })
 					.on("pointermove", () => (i === active ? undefined : RecipientFieldMessage.HoveredOption({ index: i })))

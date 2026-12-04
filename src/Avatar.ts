@@ -140,7 +140,7 @@ export const Avatar = <M>(h: Html.H<M>, options: AvatarOptions): View.Content<M>
 	const tile = [styles.avatar, styles[size], agent ? [styles.agent, agentRadius[size]] : hues[avatarHue(options.id)], options.presence === undefined && options.style]
 	const named = options.decorative === true
 		? { "aria-hidden": "true" as const }
-		: { role: "img", "aria-label": avatarLabel(options), title: options.name }
+		: { role: "img" as const, "aria-label": avatarLabel(options), title: options.name }
 	const face =
 		options.image === undefined
 			? h.span.attrs({ ...named, ...sx(...tile) }).children(fallbackOf(h, options, size))

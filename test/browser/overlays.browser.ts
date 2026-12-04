@@ -84,7 +84,7 @@ describe("Sheet in the browser", () => {
 		dispose = mounted.dispose
 		const trigger = await find<HTMLButtonElement>(mounted.root, "#open-filters")
 		await userEvent.click(trigger)
-		const dialog = await find<HTMLElement>(document, "dialog[aria-labelledby]")
+		const dialog = await find<HTMLElement>(document, "[role='dialog'][aria-labelledby]")
 		await until(() => dialog.contains(document.activeElement), "focus moves into the sheet")
 		expect(dialog.getAttribute("aria-labelledby")).toBeTruthy()
 		for (let i = 0; i < 6; i++) {
@@ -92,7 +92,7 @@ describe("Sheet in the browser", () => {
 			expect(dialog.contains(document.activeElement)).toBe(true)
 		}
 		await userEvent.keyboard("{Escape}")
-		await until(() => document.querySelector("dialog") === null || !dialog.isConnected, "Escape closes it")
+		await until(() => document.querySelector("[role='dialog']") === null || !dialog.isConnected, "Escape closes it")
 		await until(() => document.activeElement === trigger, "focus is back on the trigger")
 	})
 })

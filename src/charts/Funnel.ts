@@ -113,7 +113,7 @@ export const Funnel = <M>(h: Html.H<M>, options: FunnelOptions<M>) => {
 			const select = options.select
 			const row = select === undefined
 				? h.div.attrs(sx(styles.row)).children(...content)
-				: h.button.attrs({ type: "button", "aria-pressed": String(options.selected === step.id), ...sx(styles.row, styles.button, options.selected === step.id && styles.pressed) }).on("click", select(step.id)).children(...content)
+				: h.button.attrs({ type: "button", "aria-pressed": `${options.selected === step.id}`, ...sx(styles.row, styles.button, options.selected === step.id && styles.pressed) }).on("click", select(step.id)).children(...content)
 			return h.li.key(step.id).attrs(sx(styles.step)).children(
 				i > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.drop) }).children(
 					`${percent(step.fromBefore)} continued · ${formatValue(Math.max(0, (rates[i - 1]?.value ?? 0) - step.value), options.format, locale)} dropped`,

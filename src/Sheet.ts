@@ -20,10 +20,6 @@ import { safeArea } from "./safeArea.stylex.ts"
 
 
 const styles = stylex.create({
-	// the <dialog> spans the viewport, so it has a box of its own and tools see it as shown; the kit
-	// zeroes its width and height inline, which a minimum size outweighs. Presses on it outside the
-	// window count as presses on the page behind.
-	portalFrame: { minWidth: "100%", minHeight: "100%" },
 	backdrop: {
 		position: "fixed",
 		inset: 0,
@@ -335,7 +331,7 @@ export const Sheet = <M, C extends View.Children<M>, F extends View.Children<M> 
 		view: (drawer) =>
 			h.div.children(
 				options.trigger?.(drawer),
-				drawer.portal(h.dialog)?.attrs({ "aria-modal": options.open ? "true" : undefined, ...sx(styles.portalFrame) }).children(
+				drawer.portal(h.div)?.children(
 					drawer.backdrop(h.div)?.attrs(sx(styles.backdrop)),
 					drawer
 						.viewport(h.div)

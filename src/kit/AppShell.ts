@@ -1016,7 +1016,7 @@ export const AppShellComponent = Html.component({
 					"aria-label": toggleLabel,
 					title: `${toggleLabel} (⌘B)`,
 					"aria-controls": sidebarId,
-					"aria-expanded": String(shown),
+					"aria-expanded": `${shown}`,
 					...sx(styles.toggle),
 				})
 				.on("click", ShellMessage.ClickedSidebarToggle({ place }))

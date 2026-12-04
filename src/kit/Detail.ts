@@ -1090,7 +1090,7 @@ export const Detail = Html.component({
 												"aria-disabled": locked === undefined ? undefined : "true",
 												"aria-busy": shown._tag === "Pending" ? "true" : undefined,
 												"aria-haspopup": menuKind(property) && locked === undefined ? "menu" : undefined,
-												"aria-pressed": editorOf(property) === "toggle" ? String(value === true) : undefined,
+												"aria-pressed": editorOf(property) === "toggle" ? `${value === true}` : undefined,
 												"aria-describedby": hint,
 											})
 											.on("click", DetailMessage.ClickedProperty({ key }))
@@ -1121,7 +1121,7 @@ export const Detail = Html.component({
 					return h.aside.attrs({ "aria-label": props.panelLabel ?? "Properties", ...sx(styles.aside) }).children(
 						h.h2.attrs(sx(styles.asideTitle)).children(
 							h.button
-								.attrs({ type: "button", "aria-expanded": String(open), ...sx(styles.asideToggle) })
+								.attrs({ type: "button", "aria-expanded": `${open}`, ...sx(styles.asideToggle) })
 								.on("click", DetailMessage.ToggledPanel())
 								.children(props.panelLabel ?? "Properties", h.span.attrs({ "aria-hidden": "true", ...sx(styles.asideChevron, !open && styles.asideChevronClosed) }).children("⌄")),
 						),

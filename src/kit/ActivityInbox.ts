@@ -249,7 +249,7 @@ export const ActivityInbox = Html.component({
 				h.div.attrs({ role: "group", "aria-label": "Show", ...sx(styles.filters) }).children(
 					...ActivityFilter.literals.map((f) => {
 						const n = props.items.filter((i) => i.unread && kindsOf[f].includes(i.kind)).length
-						return h.button.key(f).attrs({ type: "button", "aria-pressed": String(f === props.filter), ...sx(styles.filter, f === props.filter && styles.filterOn) })
+						return h.button.key(f).attrs({ type: "button", "aria-pressed": `${f === props.filter}`, ...sx(styles.filter, f === props.filter && styles.filterOn) })
 							.on("click", ActivityInboxMessage.ClickedFilter({ filter: f }))
 							.children(filterLabels[f], n > 0 && h.span.attrs({ "aria-label": `, ${n} unread`, ...sx(styles.filterCount) }).children(formatNumber(n)))
 					}),

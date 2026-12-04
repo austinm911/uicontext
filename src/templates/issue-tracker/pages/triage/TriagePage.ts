@@ -263,7 +263,7 @@ export const TriagePageNoDeps = Html.component({
 								const created = String(issue.values["created"] ?? now)
 								const on = issue.id === focus?.id
 								return h.li.key(issue.id)
-									.attrs({ id: `triage-${issue.id}`, role: "option", "aria-selected": String(on), tabindex: on ? "0" : "-1", "data-triage-row": issue.id, ...sx(styles.row, on && styles.rowOn) })
+									.attrs({ id: `triage-${issue.id}`, role: "option", "aria-selected": `${on}`, tabindex: on ? "0" : "-1", "data-triage-row": issue.id, ...sx(styles.row, on && styles.rowOn) })
 									.on("click", TriagePageMessage.ClickedRow({ id: issue.id }))
 									.on("dblclick", TriagePageMessage.PressedOpen())
 									.children(
@@ -324,7 +324,7 @@ export const TriagePageNoDeps = Html.component({
 						: h.ul.attrs({ id: "merge-targets", role: "listbox", "aria-label": "Issues", ...sx(styles.mergeList) }).children(...targets.map((t, index) => {
 							const glyph = statusGlyph(t.values["status"])
 							return h.li.key(t.id)
-								.attrs({ id: `merge-${t.id}`, role: "option", "aria-selected": String(index === model.merge?.active), ...sx(styles.mergeRow, index === model.merge?.active && styles.mergeOn) })
+								.attrs({ id: `merge-${t.id}`, role: "option", "aria-selected": `${index === model.merge?.active}`, ...sx(styles.mergeRow, index === model.merge?.active && styles.mergeOn) })
 								.on("pointermove", () => (index === model.merge?.active ? undefined : TriagePageMessage.HoveredMergeTarget({ index })))
 								.on("click", () => (model.merge === null ? undefined : decide(model.merge.id, { _tag: "Merge", into: t.id })))
 								.children(

@@ -52,7 +52,7 @@ export const withAgent = <P>(
 	})
 
 /** The server-rendered HTML of a component, before any script runs. */
-export const ssr = (component: any, props: unknown) =>
+export const ssr = (component: any, props: any) =>
 	Effect.runPromise(HtmlServer.renderToHtml(component, props)).then((r) => r.html)
 
 /** The visible text of some HTML, roughly: tags dropped, whitespace collapsed. */

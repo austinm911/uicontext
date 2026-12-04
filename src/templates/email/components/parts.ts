@@ -101,7 +101,7 @@ export const IconButton = <M>(h: Html.H<M>, options: IconButtonOptions<M>): View
 		trigger: (tooltip) => tooltip.trigger(h.button).attrs({
 			type: "button",
 			"aria-label": options.label,
-			"aria-pressed": options.pressed === undefined ? undefined : String(options.pressed),
+			"aria-pressed": options.pressed === undefined ? undefined : `${options.pressed}`,
 			"aria-keyshortcuts": options.shortcut,
 			disabled: options.disabled === true ? "" : undefined,
 			...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true }), styles.iconButton, options.pressed === true && options.filled === true && styles.on, options.style),

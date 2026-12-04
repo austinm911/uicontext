@@ -70,7 +70,7 @@ export const ExampleBlock = Html.component({
 							type: "button",
 							role: "tab",
 							id: tabId(option),
-							"aria-selected": String(option === tab),
+							"aria-selected": `${option === tab}`,
 							"aria-controls": panelId(option),
 							tabindex: option === tab ? "0" : "-1",
 						}).on("click", Message.ClickedTab({ tab: option })).children(option === "preview" ? "Preview" : "Code"),
@@ -84,7 +84,7 @@ export const ExampleBlock = Html.component({
 							h.button.key(option).attrs({
 								type: "button",
 								class: `theme-dot theme-dot--${option}`,
-								"aria-pressed": String(option === theme),
+								"aria-pressed": `${option === theme}`,
 								"aria-label": themeLabels[option],
 								title: themeLabels[option],
 							}).on("click", Message.ClickedTheme({ theme: option })),
@@ -119,7 +119,7 @@ export const ExampleBlock = Html.component({
 				example.files.length === 1 ? null : h.div.attr("class", "code-head").children(
 					h.div.attrs({ class: "file-tabs", role: "group", "aria-label": "Files" }).children(
 						example.files.map((path) =>
-							h.button.key(path).attrs({ type: "button", "aria-pressed": String(path === shownFile), "data-copy-skip": "" })
+							h.button.key(path).attrs({ type: "button", "aria-pressed": `${path === shownFile}`, "data-copy-skip": "" })
 								.on("click", Message.ClickedFile({ file: path })).children(tabName(path)),
 						),
 					),

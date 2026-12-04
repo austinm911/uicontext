@@ -422,7 +422,7 @@ export const ChannelSidebar = Html.component({
 		const dropLine = (section: string, index: number) => model.drop?.section === section && model.drop.index === index
 		return h.div.attrs(sx(styles.root)).children(
 			props.unreadsFilter !== false && h.div.attrs(sx(styles.filter)).children(
-				h.button.attrs({ type: "button", "aria-pressed": String(props.unreadsOnly === true), ...sx(styles.unreads, props.unreadsOnly === true && styles.unreadsOn) })
+				h.button.attrs({ type: "button", "aria-pressed": `${props.unreadsOnly === true}`, ...sx(styles.unreads, props.unreadsOnly === true && styles.unreadsOn) })
 					.on("click", ChannelSidebarMessage.ClickedUnreadsOnly())
 					.children("Unreads"),
 			),
@@ -435,7 +435,7 @@ export const ChannelSidebar = Html.component({
 					const listId = h.id(`section-${section.id}`)
 					const header = h.button.attrs({
 						type: "button",
-						"aria-expanded": String(!collapsed),
+						"aria-expanded": `${!collapsed}`,
 						"aria-controls": listId,
 						...sx(styles.header, model.dragging !== null && dropLine(section.id, section.rows.length) && styles.headerDrop),
 					}).on("click", ChannelSidebarMessage.ClickedSection({ section: section.id }))

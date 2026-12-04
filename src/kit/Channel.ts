@@ -1234,7 +1234,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 				channel.save(h.button.key("save").attrs({
 					type: "button",
 					"aria-label": m.saved === true ? "Remove from saved" : "Save for later",
-					"aria-pressed": String(m.saved === true),
+					"aria-pressed": `${m.saved === true}`,
 					title: m.saved === true ? "Remove from saved" : "Save for later",
 					...sx(styles.tool, m.saved === true && styles.toolOn),
 				}), m.id, m.saved !== true).children(ToolGlyph(h, actionIcon["save"]!, m.saved === true)),
@@ -1260,7 +1260,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 						...FREQUENT_EMOJI.slice(0, 6).map((emoji) => channel.reaction(h.button.key(emoji).attrs({
 							type: "button",
 							"aria-label": `React with ${emojiName(emoji)}`,
-							"aria-pressed": String(mineSet.has(emoji)),
+							"aria-pressed": `${mineSet.has(emoji)}`,
 							...sx(menuStyles.sheetEmoji, mineSet.has(emoji) && menuStyles.sheetEmojiOn),
 						}), m.id, emoji, !mineSet.has(emoji)).children(emoji)),
 						channel.openPicker(h.button.key("more").attrs({ type: "button", "aria-label": "More reactions", ...sx(menuStyles.sheetEmoji) }), m.id).children(AddReactionIcon(h)),

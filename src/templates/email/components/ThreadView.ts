@@ -472,7 +472,7 @@ const OpenMessage = (h: Html.H<ThreadViewMessage>, m: Message, thread: Thread, m
 					? h.div.attrs(sx(styles.fromHead)).children(h.span.attrs(sx(styles.name)).children(m.from.name || m.from.email), m.from.name !== "" && h.span.attrs(sx(styles.email)).children(m.from.email))
 					: h.button.attrs({ type: "button", "aria-expanded": "true", ...sx(styles.fromHead) }).on("click", ThreadViewMessage.ClickedMessage({ message: m.id })).children(
 						h.span.attrs(sx(styles.name)).children(m.from.name || m.from.email), m.from.name !== "" && h.span.attrs(sx(styles.email)).children(m.from.email)),
-				h.button.attrs({ type: "button", "aria-expanded": String(showAll), "aria-label": `${recipientLine(m)}. ${showAll ? "Hide" : "Show"} details`, ...sx(styles.to) })
+				h.button.attrs({ type: "button", "aria-expanded": `${showAll}`, "aria-label": `${recipientLine(m)}. ${showAll ? "Hide" : "Show"} details`, ...sx(styles.to) })
 					.on("click", ThreadViewMessage.ClickedRecipients({ message: m.id })).children(h.span.attrs(sx(styles.toText)).children(recipientLine(m)), MailIcon(h, showAll ? "up" : "down", 12)),
 			),
 			h.div.attrs(sx(styles.tools)).children(
@@ -490,7 +490,7 @@ const OpenMessage = (h: Html.H<ThreadViewMessage>, m: Message, thread: Thread, m
 		m.invite !== null && Invitation(h, m, response),
 		m.body.trim() !== "" && h.div.attrs(sx(styles.text)).children(BlocksView(h, { blocks: blocksOf(m), compact: true })),
 		m.quoted !== null && [
-			h.button.attrs({ type: "button", "aria-expanded": String(model.quotes.includes(m.id)), "aria-label": model.quotes.includes(m.id) ? "Hide quoted text" : "Show quoted text", ...sx(styles.quoteToggle) })
+			h.button.attrs({ type: "button", "aria-expanded": `${model.quotes.includes(m.id)}`, "aria-label": model.quotes.includes(m.id) ? "Hide quoted text" : "Show quoted text", ...sx(styles.quoteToggle) })
 				.on("click", ThreadViewMessage.ClickedQuote({ message: m.id })).children(MailIcon(h, "more", 16)),
 			model.quotes.includes(m.id) && h.blockquote.attrs(sx(styles.quote)).children(m.quoted),
 		],
@@ -526,7 +526,7 @@ const Invitation = (h: Html.H<ThreadViewMessage>, m: Message, response: InviteRe
 		),
 		h.div.attrs({ role: "group", "aria-label": "Going?", ...sx(styles.answers) }).children(
 			h.span.attrs(sx(styles.going)).children("Going?"),
-			answers.map((a) => h.button.key(a.value).attrs({ type: "button", "aria-pressed": String(response === a.value), ...sx(...buttonStyle({ size: "sm" }), styles.answer, response === a.value && styles.answerOn) })
+			answers.map((a) => h.button.key(a.value).attrs({ type: "button", "aria-pressed": `${response === a.value}`, ...sx(...buttonStyle({ size: "sm" }), styles.answer, response === a.value && styles.answerOn) })
 				.on("click", ThreadViewMessage.PickedResponse({ message: m.id, response: a.value })).children(response === a.value && MailIcon(h, "check", 14), a.label)),
 		),
 	)

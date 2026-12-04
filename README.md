@@ -11,8 +11,8 @@ Pin Effect UI in your root `package.json`. Bun needs this before `add` works.
 ```json
 {
   "overrides": {
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-    "effect": "4.1.7"
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
+    "effect": "4.2.0"
   }
 }
 ```

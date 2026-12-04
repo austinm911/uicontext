@@ -501,7 +501,7 @@ export const BotPageNoDeps = Html.component({
 						h.button.attrs({
 							type: "button", "aria-label": model.wide ? (showPanel ? "Hide profile" : "Show profile") : "Profile",
 							title: model.wide ? (showPanel ? "Hide profile" : "Show profile") : "Profile",
-							"aria-pressed": model.wide ? String(showPanel) : undefined,
+							"aria-pressed": model.wide ? `${showPanel}` : undefined,
 							...sx(styles.iconButton, model.wide && showPanel && styles.pressed),
 						}).on("click", BotPageMessage.ClickedSide()).children(icon("panel")),
 					),

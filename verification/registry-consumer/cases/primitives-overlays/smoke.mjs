@@ -51,10 +51,9 @@ export async function run({ page, baseURL }) {
 		// Sheet: opens as a dialog, Escape closes it and focus returns to its trigger
 		const opener = page.getByRole("button", { name: "Open filters" })
 		await opener.click()
-		// the dialog element is an empty box in the top layer; its popup carries the content
 		const title = page.getByRole("dialog", { name: "Filters" }).getByRole("heading", { name: "Filters" })
 		await title.waitFor()
-		await page.waitForFunction(() => document.activeElement?.closest("dialog") != null)
+		await page.waitForFunction(() => document.activeElement?.closest("[role=dialog]") != null)
 		await page.keyboard.press("Escape")
 		await title.waitFor({ state: "hidden" })
 		await page.waitForFunction((node) => node === document.activeElement, await opener.elementHandle())

@@ -2218,7 +2218,7 @@ export const ViewToolbar = Html.component({
 									...layouts.map((layout) =>
 										h.button
 											.key(layout)
-											.attrs({ type: "button", "aria-pressed": String(layout === view.layout), ...sx(bar.layoutTile, layout === view.layout && bar.layoutTileOn) })
+											.attrs({ type: "button", "aria-pressed": `${layout === view.layout}`, ...sx(bar.layoutTile, layout === view.layout && bar.layoutTileOn) })
 											.on("click", ViewToolbarMessage.PickedLayout({ layout }))
 											.children(h.span.attrs({ "aria-hidden": "true", ...sx(bar.layoutTileGlyph) }).children(layoutGlyph[layout]), layoutNames[layout]),
 									),
@@ -2263,7 +2263,7 @@ export const ViewToolbar = Html.component({
 										const shown = !view.hidden.includes(f.key)
 										return h.button
 											.key(f.key)
-											.attrs({ type: "button", "aria-pressed": String(shown), ...sx(bar.displayChip, shown && bar.displayChipOn) })
+											.attrs({ type: "button", "aria-pressed": `${shown}`, ...sx(bar.displayChip, shown && bar.displayChipOn) })
 											.on("click", ViewToolbarMessage.ToggledField({ key: f.key, shown: !shown }))
 											.children(f.label)
 									}),

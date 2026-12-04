@@ -336,7 +336,7 @@ const entryForm = <M>(h: Html.H<M>, options: EntryFormArgs<M>) => {
 					autocapitalize: "off",
 					"aria-describedby": describedBy,
 					"aria-invalid": options.problem !== null && secret ? "true" : undefined,
-				}
+				} satisfies Html.Attributes
 				const control =
 					secret && input.multiline === true
 						? h.textarea

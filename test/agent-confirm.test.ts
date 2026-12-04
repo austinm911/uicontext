@@ -304,7 +304,7 @@ describe("AgentConfirm", () => {
 
 	it("renders a closed alertdialog on the server, with Deny focused first when it opens", async () => {
 		const html = await renderHtml(AgentConfirm, {})
-		expect(html).toMatch(/<dialog [^>]*role="alertdialog"/u)
+		expect(html).toMatch(/<div [^>]*role="alertdialog"/u)
 		expect(html).not.toContain(" open")
 	})
 

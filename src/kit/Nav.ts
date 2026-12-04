@@ -1001,7 +1001,7 @@ export const Nav = Html.component({
 						role: "treeitem",
 						tabindex: tabStop === item.id ? "0" : "-1",
 						"aria-level": String(row.level),
-						"aria-expanded": row.expandable ? String(row.expanded) : undefined,
+						"aria-expanded": row.expandable ? `${row.expanded}` : undefined,
 						"aria-current": current ? "page" : undefined,
 						"aria-keyshortcuts":
 							[
@@ -1021,7 +1021,7 @@ export const Nav = Html.component({
 							model.drop?.id === item.id && dropStyles[model.drop.place],
 							stylex.defaultMarker(),
 						),
-					}
+					} satisfies Html.Attributes
 					const onKey = (press: {
 						readonly key: string
 						readonly shift: boolean
@@ -1134,7 +1134,7 @@ export const Nav = Html.component({
 										.attrs({
 											type: "button",
 											id: titleId,
-											"aria-expanded": String(!closed),
+											"aria-expanded": `${!closed}`,
 											"aria-controls": closed || section.items.length === 0 ? undefined : treeId,
 											...sx(styles.title),
 										})

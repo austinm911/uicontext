@@ -580,7 +580,7 @@ export const Inbox = Html.component({
 				.key(view)
 				.attrs({
 					type: "button",
-					"aria-pressed": String(model.view === view),
+					"aria-pressed": `${model.view === view}`,
 					...sx(styles.tab, model.view === view && styles.tabOn),
 				})
 				.on("click", InboxMessage.ChoseView({ view }))

@@ -164,7 +164,7 @@ export const ReactionChips = <M>(h: Html.H<M>, options: {
 		return options.chip(
 			h.button.key(r.emoji).attrs({
 				type: "button",
-				"aria-pressed": String(r.mine),
+				"aria-pressed": `${r.mine}`,
 				"aria-label": `${r.emoji} ${r.count}: ${who} reacted${r.mine ? ", including you" : ""}`,
 				title: `${who} reacted with ${r.emoji}`,
 				disabled: options.disabled === true ? "" : undefined,
@@ -249,7 +249,7 @@ export const ReactionGrid = <M>(h: Html.H<M>, options: {
 				h.button.key(emoji).attrs({
 					type: "button",
 					"aria-label": `React with ${emoji}`,
-					"aria-pressed": String(mine.has(emoji)),
+					"aria-pressed": `${mine.has(emoji)}`,
 					...sx(styles.choice, mine.has(emoji) && styles.chosen),
 				}),
 				emoji,

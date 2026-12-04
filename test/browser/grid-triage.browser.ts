@@ -105,7 +105,7 @@ afterEach(() => dispose())
 
 /** Peek's dialog, while it shows a record. */
 const peekDialog = () =>
-	Array.from(document.querySelectorAll<HTMLElement>("dialog[aria-labelledby]")).find((d) => d.matches("[open], :popover-open") && (d.textContent ?? "") !== "")
+	Array.from(document.querySelectorAll<HTMLElement>("[role='dialog'][aria-labelledby]")).find((d) => d.closest(":popover-open") !== null && (d.textContent ?? "") !== "")
 const peeked = () => peekDialog()?.textContent ?? undefined
 
 const cell = (root: HTMLElement, row: number, column: number) =>
